@@ -79,13 +79,14 @@ public record FinanceInvoiceTotals(
     }
 
     /**
-     * The one VAT rate every position carries, in tenths of a percent as an outgoing invoice records it, or null where
-     * the positions carry several rates.
+     * The one VAT rate above zero the taxed positions share, in tenths of a percent as an outgoing invoice records it,
+     * or null where no position is taxed or the taxed ones carry several rates.
      *
      * @return the rate in tenths of a percent, or null
      */
     public @Nullable Integer singleRatePermille() {
-        return vat.size() == 1 ? vat.getFirst().rate() * 10 : null;
+        var taxed = vat.stream().filter(share -> share.rate() > 0).toList();
+        return taxed.size() == 1 ? taxed.getFirst().rate() * 10 : null;
     }
 
     /**

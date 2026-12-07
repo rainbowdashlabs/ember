@@ -36,6 +36,7 @@ import {
     type FinanceDuesPlan,
     type FinanceHolder,
     type FinanceInvoice,
+    type FinanceInvoicePosition,
     type FinanceYearState,
     type FinanceOverview,
     type InvoiceReading,
@@ -66,12 +67,12 @@ export const SAMPLE_HOLDERS: readonly FinanceHolder[] = [
         id: 1, stationId: STATION, name: 'Förderverein der Feuerwehr Musterstadt e.V.', address: 'Wachstraße 12\n12345 Musterstadt',
         taxNumber: '12/345/67890', taxOffice: 'Finanzamt Musterstadt', exemptionKind: ExemptionKind.EXEMPTION_NOTICE, exemptionNoticeDate: '2025-03-14',
         exemptionPeriodFrom: 2021, exemptionPeriodTo: 2023,
-        exemptPurposes: 'Förderung des Feuerschutzes', signatory: 'Sabine Hoffmann', vatNote: null,
+        exemptPurposes: 'Förderung des Feuerschutzes', signatory: 'Sabine Hoffmann', vatNote: null, vatLiable: true,
         createdAt: CREATED,
     },
     {
         id: 2, stationId: STATION, name: 'Jugendfeuerwehr Musterstadt', address: 'Wachstraße 12\n12345 Musterstadt',
-        taxNumber: null, taxOffice: null, exemptionKind: null, exemptionNoticeDate: null, exemptionPeriodFrom: null, exemptionPeriodTo: null, exemptPurposes: null, signatory: null, vatNote: null,
+        taxNumber: null, taxOffice: null, exemptionKind: null, exemptionNoticeDate: null, exemptionPeriodFrom: null, exemptionPeriodTo: null, exemptPurposes: null, signatory: null, vatNote: 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.', vatLiable: false,
         createdAt: CREATED,
     },
 ]
@@ -483,4 +484,10 @@ export const SAMPLE_DOCUMENTS: readonly FinanceDocument[] = [
     }),
     financeDocument(2, FinanceDocumentKind.DONATION_RECEIPT, 'SP-2026-0007', 'Bäckerei Korn', 25000),
     financeDocument(3, FinanceDocumentKind.COLLECTIVE_RECEIPT, 'SP-2026-0001', 'Paul Becker', 12000, {issuedOn: '2026-01-20'}),
+]
+
+/** The positions of an invoice for renting the hall to a club, one taxed at 19 % and one at 7 %. */
+export const SAMPLE_INVOICE_POSITIONS: readonly FinanceInvoicePosition[] = [
+    {text: 'Saalmiete Gerätehaus', quantity: 2.5, unit: 'Tag', unitPriceCents: 4000, vatRate: 19},
+    {text: 'Getränke', quantity: 12, unit: 'Kiste', unitPriceCents: 1450, vatRate: 7},
 ]

@@ -46,7 +46,6 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.Period;
@@ -277,11 +276,15 @@ public class PlaceholderResolver {
                             || placeholder == BuiltInPlaceholder.ISSUER_FUNCTION
                             || placeholder == BuiltInPlaceholder.GENERATED_BY)
                     .isPresent();
-            String value = aboutNoMember ? reading.value(key).map(String::strip).orElse("") : "";
-            if (value.isEmpty()) {
-                missing.add(key);
+            var read = aboutNoMember ? reading.value(key).map(String::strip) : Optional.<String>empty();
+            boolean emptyIsAValue = read.isPresent()
+                    && BuiltInPlaceholder.of(key)
+                            .filter(BuiltInPlaceholder::mayBeEmpty)
+                            .isPresent();
+            if (read.filter(value -> !value.isEmpty() || emptyIsAValue).isPresent()) {
+                values.put(key, read.get());
             } else {
-                values.put(key, value);
+                missing.add(key);
             }
         }
         return new ResolvedValues(values, missing, List.of());
@@ -633,10 +636,6 @@ public class PlaceholderResolver {
                 case FINANCE_NUMBER,
                         FINANCE_AMOUNT,
                         FINANCE_AMOUNT_IN_WORDS,
-                        FINANCE_NET_AMOUNT,
-                        FINANCE_VAT_AMOUNTS,
-                        FINANCE_GROSS_AMOUNT,
-                        FINANCE_POSITIONS,
                         FINANCE_PURPOSE,
                         FINANCE_RECIPIENT_NAME,
                         FINANCE_RECIPIENT_ADDRESS,
@@ -655,6 +654,10 @@ public class PlaceholderResolver {
                         FINANCE_IBAN,
                         FINANCE_BANK_NAME ->
                     finance().map(facts -> financeText(placeholder, facts)).orElse(null);
+                case FINANCE_NET_AMOUNT, FINANCE_VAT_AMOUNTS, FINANCE_GROSS_AMOUNT, FINANCE_POSITIONS ->
+                    finance()
+                            .map(facts -> invoiceText(placeholder, facts.invoice()))
+                            .orElse(null);
                 case MEMBER_AGE ->
                     birthDate()
                             .map(born ->
@@ -703,8 +706,6 @@ public class PlaceholderResolver {
                         case FINANCE_NUMBER -> facts.number();
                         case FINANCE_AMOUNT -> EuroAmounts.figures(facts.amountCents(), documentLanguage);
                         case FINANCE_AMOUNT_IN_WORDS -> EuroAmounts.words(facts.amountCents(), documentLanguage);
-                        case FINANCE_NET_AMOUNT, FINANCE_VAT_AMOUNTS, FINANCE_GROSS_AMOUNT, FINANCE_POSITIONS ->
-                            invoiceText(placeholder, facts.invoice());
                         case FINANCE_PURPOSE -> facts.purpose();
                         case FINANCE_RECIPIENT_NAME -> facts.recipientName();
                         case FINANCE_RECIPIENT_ADDRESS -> facts.recipientAddress();
@@ -744,7 +745,7 @@ public class PlaceholderResolver {
 
         /**
          * The VAT of an invoice, one line per rate above zero with the net amount it is due on, such as
-         * {@code 19 % USt. auf 100,00 €: 19,00 €}; where no position carries VAT, the VAT of nothing.
+         * {@code 19 % USt. auf 100,00 €: 19,00 €}; empty, though not missing, where no position carries VAT.
          */
         private String vatList(FinanceFacts.Invoice invoice) {
             boolean german = documentLanguage == DocumentLanguage.DE;
@@ -754,7 +755,7 @@ public class PlaceholderResolver {
                             + EuroAmounts.figures(share.netCents(), documentLanguage) + ": "
                             + EuroAmounts.figures(share.vatCents(), documentLanguage))
                     .toList();
-            return lines.isEmpty() ? EuroAmounts.figures(0, documentLanguage) : String.join("\n", lines);
+            return String.join("\n", lines);
         }
 
         /**
@@ -771,16 +772,10 @@ public class PlaceholderResolver {
         private String positionLine(int number, FinanceFacts.Position position) {
             String unit = position.unit() == null ? "" : " " + position.unit();
             return number + ". " + position.text()
-                    + "  " + quantityText(position.quantity()) + unit
+                    + "  " + PositionTable.quantity(position.quantity(), documentLanguage) + unit
                     + " × " + EuroAmounts.figures(position.unitPriceCents(), documentLanguage)
                     + "  " + position.vatRate() + " %"
                     + "  " + EuroAmounts.figures(position.netCents(), documentLanguage);
-        }
-
-        /** A quantity without trailing zeros, with the decimal separator of the template's language. */
-        private String quantityText(BigDecimal quantity) {
-            String plain = quantity.stripTrailingZeros().toPlainString();
-            return documentLanguage == DocumentLanguage.DE ? plain.replace('.', ',') : plain;
         }
 
         /**

@@ -94,6 +94,35 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
         assertEquals(holder, setup.findHolder(holder.id()).orElseThrow());
     }
 
+    /**
+     * Whether a holder is liable to VAT: a new one is not unless the draft says so, a change that sets it is stored,
+     * and a change that leaves it out keeps what is stored.
+     */
+    @Test
+    void aChangeLeavingOutTheVatLiabilityKeepsIt() {
+        var created = setup.createHolder(
+                station.id(),
+                new HolderDraft("Kegelkasse", null, null, null, null, null, null, null, null, null, null));
+        try {
+            assertFalse(created.vatLiable());
+            var liable = setup.updateHolder(
+                    created.id(),
+                    new HolderDraft("Kegelkasse", null, null, null, null, null, null, null, null, null, null, true));
+            assertTrue(liable.vatLiable());
+            var kept = setup.updateHolder(
+                    created.id(),
+                    new HolderDraft("Kegelkasse", null, null, null, null, null, null, null, null, null, null));
+            assertTrue(kept.vatLiable());
+            assertFalse(setup.updateHolder(
+                            created.id(),
+                            new HolderDraft(
+                                    "Kegelkasse", null, null, null, null, null, null, null, null, null, null, false))
+                    .vatLiable());
+        } finally {
+            setup.deleteHolder(created.id());
+        }
+    }
+
     /** A holder needs a name. */
     @Test
     void aHolderWithoutANameIsRefused() {

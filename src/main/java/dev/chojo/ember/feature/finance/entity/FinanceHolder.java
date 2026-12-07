@@ -23,6 +23,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param exemptionPeriodFrom the first year of the assessment period the notice covers, or null with the last
  * @param exemptionPeriodTo   the last year of that period, or null with the first
  * @param vatNote             what an invoice prints instead of a VAT rate, for a holder not subject to VAT
+ * @param vatLiable           whether the holder is liable to VAT; a holder not liable charges no VAT on its invoices
  */
 public record FinanceHolder(
         int id,
@@ -38,6 +39,7 @@ public record FinanceHolder(
         @Nullable String exemptPurposes,
         @Nullable String signatory,
         @Nullable String vatNote,
+        boolean vatLiable,
         Instant createdAt) {
 
     /** Reads a holder row. */
@@ -56,6 +58,7 @@ public record FinanceHolder(
                 row.getString("exempt_purposes"),
                 row.getString("signatory"),
                 row.getString("vat_note"),
+                row.getBoolean("vat_liable"),
                 row.get("created_at", INSTANT_TIMESTAMP));
     }
 

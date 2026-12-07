@@ -28,7 +28,8 @@ import java.util.Objects;
  * <p>A row becomes a grid with one column per cell, each as wide as its share of the row, with a line
  * in every gap between two columns where the row asks for one. A cell is a text, a picture, a line, a
  * gap, a signature line, or rows stacked in it, which are walked the same way. A vertical line is drawn
- * in the middle of its column, as tall as its row. A block the member does
+ * in the middle of its column, as tall as its row. An invoice's positions are a table of their own. A block the
+ * member does
  * not see ({@link MemberView#sees}) is left out, and so is everything stacked inside it; its column
  * stays, empty, so the others keep their place. A row left with nothing to print is dropped.
  *
@@ -89,6 +90,14 @@ final class LetterLayout {
          * @return how the boxes are drawn
          */
         default Map<String, Object> fillIn(ContentCell cell, List<FillInField> fields) {
+            return Map.of();
+        }
+
+        /**
+         * @param cell the block listing an invoice's positions
+         * @return how the table of positions is drawn
+         */
+        default Map<String, Object> positions(ContentCell cell) {
             return Map.of();
         }
     }
@@ -234,6 +243,7 @@ final class LetterLayout {
                 int number = nextFillIn++;
                 yield visible ? fillIn(number, cell) : null;
             }
+            case FINANCE_POSITIONS -> visible ? blocks.positions(cell) : null;
             case NESTED_ROWS -> {
                 var nested = cell.config() instanceof CellConfig.NestedRowsConfig config
                         ? rows(ContentRows.read(config.rows()), visible)

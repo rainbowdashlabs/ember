@@ -9,10 +9,12 @@ import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.TestUploads;
+import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
+import dev.chojo.ember.feature.finance.entity.FinanceInvoicePosition;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
@@ -23,6 +25,7 @@ import dev.chojo.ember.feature.finance.service.FinanceInvoiceService;
 import dev.chojo.ember.feature.finance.service.InvoicePaymentCodes;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -102,6 +105,44 @@ class FinanceInvoiceRoutesTest {
                 client -> client.get(PREFIX + "/finance/invoices/4/payment-code?amountCents=viel", session));
 
         assertEquals(FinanceRefusal.PAYMENT_AMOUNT_NOT_POSITIVE, refusalOf(refused));
+    }
+
+    /**
+     * The positions of an invoice are read through the invoice's own read check: a viewer of its account reads them,
+     * a member who reads no account of it and a member of another station are refused as for the invoice itself. The
+     * check is the real guard over a reading that only the viewer's actor gets the invoice from.
+     */
+    @Test
+    void thePositionsAreReadLikeTheInvoice() {
+        var realInvoices = mock(FinanceInvoiceService.class);
+        var realAccess = mock(FinanceAccessService.class);
+        var viewer = mock(FinanceActor.class);
+        var stranger = mock(FinanceActor.class);
+        when(realAccess.actorOf(any())).thenAnswer(call -> {
+            StationSession asking = call.getArgument(0);
+            return asking.stationId() == STATION && asking.hasPermission(StationPermission.FINANCE_BUDGET_READ)
+                    ? viewer
+                    : stranger;
+        });
+        var invoice = view();
+        when(realInvoices.findReadable(viewer, 4)).thenReturn(Optional.of(invoice));
+        when(realInvoices.findReadable(stranger, 4)).thenReturn(Optional.empty());
+        var position = new FinanceInvoicePosition("Saalmiete", BigDecimal.valueOf(2), "Tag", 4000, 19);
+        when(realInvoices.positions(invoice)).thenReturn(List.of(position));
+        var guarded = RouteHarness.serving(new FinanceInvoiceRoutes(
+                realInvoices, payments, new FinanceInvoiceGuards(realInvoices, realAccess), codes, realAccess));
+        String path = PREFIX + "/finance/invoices/4/positions";
+
+        var read = guarded.request(client ->
+                client.get(path, guarded.as(TestSessions.member(STATION, StationPermission.FINANCE_BUDGET_READ))));
+        var refused = guarded.request(client -> client.get(path, guarded.as(TestSessions.member(STATION))));
+        var elsewhere = guarded.request(client -> client.get(path, guarded.as(TestSessions.member(STATION + 1))));
+
+        assertEquals(200, read.code());
+        assertEquals("Saalmiete", RouteHarness.json(read).get(0).get("text").asString());
+        assertEquals(FinanceRefusal.INVOICE_NOT_HERE, refusalOf(refused));
+        assertEquals(FinanceRefusal.INVOICE_NOT_HERE, refusalOf(elsewhere));
+        verify(realInvoices).positions(invoice);
     }
 
     /** The file of an invoice is served with its type. */

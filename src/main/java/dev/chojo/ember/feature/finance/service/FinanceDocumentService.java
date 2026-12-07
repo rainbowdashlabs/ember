@@ -214,16 +214,42 @@ public class FinanceDocumentService {
      */
     public List<FinanceReceiptHolder> receiptHolders(StationSession session) {
         var today = today(session);
-        var holderIds = new HashSet<Integer>();
-        access.readable(session).stream()
-                .filter(readable -> readable.access().books())
-                .forEach(readable -> holderIds.addAll(access.holdersOf(readable.account())));
+        var holderIds = bookkeptHolders(session);
         return holders.findByStation(session.stationId()).stream()
                 .filter(holder -> holderIds.contains(holder.id()))
                 .filter(FinanceHolder::mayIssueDonationReceipts)
                 .map(holder -> new FinanceReceiptHolder(holder.id(), holder.name(), !holder.exemptionCurrentOn(today)))
                 .sorted(Comparator.comparing(FinanceReceiptHolder::name))
                 .toList();
+    }
+
+    /**
+     * The holders an invoice can be issued for: those of the accounts and funds the caller keeps the books of, each
+     * with whether it is liable to VAT, which decides whether its positions may carry VAT, and whether its VAT note is
+     * entered, which a holder not liable needs to issue invoices.
+     *
+     * @param session the caller
+     * @return the holders by name
+     */
+    public List<FinanceInvoiceHolder> invoiceHolders(StationSession session) {
+        var holderIds = bookkeptHolders(session);
+        return holders.findByStation(session.stationId()).stream()
+                .filter(holder -> holderIds.contains(holder.id()))
+                .map(holder -> new FinanceInvoiceHolder(
+                        holder.id(),
+                        holder.name(),
+                        holder.vatLiable(),
+                        !Texts.strip(holder.vatNote()).isEmpty()))
+                .sorted(Comparator.comparing(FinanceInvoiceHolder::name))
+                .toList();
+    }
+
+    private Set<Integer> bookkeptHolders(StationSession session) {
+        var holderIds = new HashSet<Integer>();
+        access.readable(session).stream()
+                .filter(readable -> readable.access().books())
+                .forEach(readable -> holderIds.addAll(access.holdersOf(readable.account())));
+        return holderIds;
     }
 
     /**
@@ -684,6 +710,7 @@ public class FinanceDocumentService {
         long amount = totals.grossCents();
         var holder =
                 holders.findById(access.holderOf(account, fundId)).orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise);
+        requireVatFits(holder, positions);
         var kind = FinanceDocumentKind.INVOICE;
         int year = issuedOn.getYear();
         int number = documents.nextNumber(holder.id(), kind.series(), year);
@@ -742,6 +769,19 @@ public class FinanceDocumentService {
         documents.addPositions(id, positions.positions());
         log.info("Issued invoice {} as finance document {}", reference, id);
         return id;
+    }
+
+    /**
+     * Refuses VAT on an invoice of a holder not liable to it, since stating VAT the holder does not owe makes it owed
+     * (§ 14c UStG), and refuses such an invoice while the holder's VAT note, which it prints instead, is not entered.
+     */
+    private static void requireVatFits(FinanceHolder holder, FinanceInvoicePositions.Checked positions) {
+        if (holder.vatLiable()) return;
+        if (positions.positions().stream().anyMatch(position -> position.vatRate() > 0)) {
+            throw FinanceRefusal.INVOICE_VAT_NOT_LIABLE.raise();
+        }
+        String note = holder.vatNote();
+        if (note == null || note.isBlank()) throw FinanceRefusal.INVOICE_VAT_NOTE_MISSING.raise();
     }
 
     /** The positions of an invoice and what they add up to, as a template prints them. */
@@ -1093,6 +1133,16 @@ public class FinanceDocumentService {
      *                notice is entered
      */
     public record FinanceReceiptHolder(int id, String name, boolean expired) {}
+
+    /**
+     * A holder an invoice can be issued for.
+     *
+     * @param id        the holder
+     * @param name      its name
+     * @param vatLiable whether it is liable to VAT, so its positions may carry 7 or 19 %
+     * @param vatNote   whether its VAT note is entered, which a holder not liable prints on every invoice
+     */
+    public record FinanceInvoiceHolder(int id, String name, boolean vatLiable, boolean vatNote) {}
 
     /**
      * A guardian a donation receipt for a member can name as donor instead of the member.

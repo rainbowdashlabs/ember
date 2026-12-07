@@ -31176,6 +31176,27 @@
         }
       }
     },
+    "/api/v1/finance/documents/invoice-holders" : {
+      "get" : {
+        "summary" : "The holders of the accounts and funds the caller keeps the books of, and whether each is liable to VAT",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceInvoiceHolder"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/finance/documents/invoices" : {
       "post" : {
         "summary" : "Issue an invoice, which stays open on its account until a booking settles it",
@@ -32619,6 +32640,36 @@
           "in" : "query",
           "schema" : {
             "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/invoices/{id}/positions" : {
+      "get" : {
+        "summary" : "The positions an invoice the caller reads charges, empty for an invoice that came in",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceInvoicePosition"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         } ]
       }
@@ -67987,6 +68038,8 @@
         }, {
           "$ref" : "#/components/schemas/FinanceBudgetsConfig"
         }, {
+          "$ref" : "#/components/schemas/FinancePositionsConfig"
+        }, {
           "$ref" : "#/components/schemas/FormsCtaConfig"
         }, {
           "$ref" : "#/components/schemas/HeroBannerConfig"
@@ -68155,13 +68208,16 @@
           },
           "FINANCE_BUDGETS" : {
             "$ref" : "#/components/schemas/FinanceBudgetsConfig"
+          },
+          "FINANCE_POSITIONS" : {
+            "$ref" : "#/components/schemas/FinancePositionsConfig"
           }
         },
-        "required" : [ "EMPTY", "MARKDOWN", "IMAGE", "VIDEO", "CALLOUT", "QUOTE", "DIVIDER", "SPACER", "ACCORDION", "PDF", "FILE_DOWNLOAD", "COUNTDOWN", "FEATURED_EVENT", "UPCOMING_EVENTS", "KB_ARTICLE", "NEWS_TEASER", "PAGE_LINK", "MAP", "ADDRESS_CARD", "PARTNER_STATIONS", "MEMBER_SPOTLIGHT", "MEMBER_LIST_SPOTLIGHT", "STATS_COUNTER", "IMAGE_GALLERY", "HERO_BANNER", "PAST_EVENT_RECAP", "TABS", "ACHIEVEMENTS", "EXTERNAL_LINK_CARD", "BLOG_SIGNUP", "AUDIO_EMBED", "POLL_EMBED", "QUIZ_TEASER", "FORMS_CTA", "CODE_BLOCK", "NESTED_ROWS", "SIGNATURE", "FILL_IN", "FINANCE_BUDGETS" ]
+        "required" : [ "EMPTY", "MARKDOWN", "IMAGE", "VIDEO", "CALLOUT", "QUOTE", "DIVIDER", "SPACER", "ACCORDION", "PDF", "FILE_DOWNLOAD", "COUNTDOWN", "FEATURED_EVENT", "UPCOMING_EVENTS", "KB_ARTICLE", "NEWS_TEASER", "PAGE_LINK", "MAP", "ADDRESS_CARD", "PARTNER_STATIONS", "MEMBER_SPOTLIGHT", "MEMBER_LIST_SPOTLIGHT", "STATS_COUNTER", "IMAGE_GALLERY", "HERO_BANNER", "PAST_EVENT_RECAP", "TABS", "ACHIEVEMENTS", "EXTERNAL_LINK_CARD", "BLOG_SIGNUP", "AUDIO_EMBED", "POLL_EMBED", "QUIZ_TEASER", "FORMS_CTA", "CODE_BLOCK", "NESTED_ROWS", "SIGNATURE", "FILL_IN", "FINANCE_BUDGETS", "FINANCE_POSITIONS" ]
       },
       "CellContentType" : {
         "type" : "string",
-        "enum" : [ "EMPTY", "MARKDOWN", "IMAGE", "VIDEO", "CALLOUT", "QUOTE", "DIVIDER", "SPACER", "ACCORDION", "PDF", "FILE_DOWNLOAD", "COUNTDOWN", "FEATURED_EVENT", "UPCOMING_EVENTS", "KB_ARTICLE", "NEWS_TEASER", "PAGE_LINK", "MAP", "ADDRESS_CARD", "PARTNER_STATIONS", "MEMBER_SPOTLIGHT", "MEMBER_LIST_SPOTLIGHT", "STATS_COUNTER", "IMAGE_GALLERY", "HERO_BANNER", "PAST_EVENT_RECAP", "TABS", "ACHIEVEMENTS", "EXTERNAL_LINK_CARD", "BLOG_SIGNUP", "AUDIO_EMBED", "POLL_EMBED", "QUIZ_TEASER", "FORMS_CTA", "CODE_BLOCK", "NESTED_ROWS", "SIGNATURE", "FILL_IN", "FINANCE_BUDGETS" ]
+        "enum" : [ "EMPTY", "MARKDOWN", "IMAGE", "VIDEO", "CALLOUT", "QUOTE", "DIVIDER", "SPACER", "ACCORDION", "PDF", "FILE_DOWNLOAD", "COUNTDOWN", "FEATURED_EVENT", "UPCOMING_EVENTS", "KB_ARTICLE", "NEWS_TEASER", "PAGE_LINK", "MAP", "ADDRESS_CARD", "PARTNER_STATIONS", "MEMBER_SPOTLIGHT", "MEMBER_LIST_SPOTLIGHT", "STATS_COUNTER", "IMAGE_GALLERY", "HERO_BANNER", "PAST_EVENT_RECAP", "TABS", "ACHIEVEMENTS", "EXTERNAL_LINK_CARD", "BLOG_SIGNUP", "AUDIO_EMBED", "POLL_EMBED", "QUIZ_TEASER", "FORMS_CTA", "CODE_BLOCK", "NESTED_ROWS", "SIGNATURE", "FILL_IN", "FINANCE_BUDGETS", "FINANCE_POSITIONS" ]
       },
       "CellResponse" : {
         "type" : "object",
@@ -78516,11 +78572,14 @@
           "vatNote" : {
             "type" : [ "string", "null" ]
           },
+          "vatLiable" : {
+            "type" : "boolean"
+          },
           "createdAt" : {
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "stationId", "name", "address", "taxNumber", "taxOffice", "exemptionKind", "exemptionNoticeDate", "exemptionPeriodFrom", "exemptionPeriodTo", "exemptPurposes", "signatory", "vatNote", "createdAt" ]
+        "required" : [ "id", "stationId", "name", "address", "taxNumber", "taxOffice", "exemptionKind", "exemptionNoticeDate", "exemptionPeriodFrom", "exemptionPeriodTo", "exemptPurposes", "signatory", "vatNote", "vatLiable", "createdAt" ]
       },
       "FinanceInvoice" : {
         "type" : "object",
@@ -78625,6 +78684,25 @@
         },
         "required" : [ "id", "stationId", "documentId", "direction", "status", "accountId", "fundId", "categoryId", "counterpartyId", "memberId", "counterpartyName", "invoiceNumber", "invoiceDate", "dueDate", "amountCents", "vatRatePermille", "vatCents", "note", "bookingId", "paidOn", "paidCopy", "createdBy", "createdAt", "updatedAt" ]
       },
+      "FinanceInvoiceHolder" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "vatLiable" : {
+            "type" : "boolean"
+          },
+          "vatNote" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "name", "vatLiable", "vatNote" ]
+      },
       "FinanceInvoiceIssue" : {
         "type" : "object",
         "properties" : {
@@ -78671,6 +78749,29 @@
             "format" : "int32"
           }
         }
+      },
+      "FinanceInvoicePosition" : {
+        "type" : "object",
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "unit" : {
+            "type" : [ "string", "null" ]
+          },
+          "unitPriceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "vatRate" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "text", "quantity", "unit", "unitPriceCents", "vatRate" ]
       },
       "FinanceOverview" : {
         "type" : "object",
@@ -79049,6 +79150,10 @@
           }
         },
         "required" : [ "id", "stationId", "accountId", "partnerStationUid", "partnerName", "actorName", "action", "subject", "happenedAt" ]
+      },
+      "FinancePositionsConfig" : {
+        "type" : "object",
+        "properties" : { }
       },
       "FinancePublicBudget" : {
         "type" : "object",
@@ -82063,6 +82168,9 @@
           },
           "vatNote" : {
             "type" : [ "string", "null" ]
+          },
+          "vatLiable" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },

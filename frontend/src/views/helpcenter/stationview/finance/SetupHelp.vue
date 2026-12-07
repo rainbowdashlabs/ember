@@ -67,6 +67,7 @@ const table = useDataTable<AccountSetup>({
       <p>{{ t('helpCenter.financeSetup.exemptionKindText') }}</p>
       <p>{{ t('helpCenter.financeSetup.exemptionText') }}</p>
       <p>{{ t('helpCenter.financeSetup.exemptionAgeText') }}</p>
+      <p>{{ t('helpCenter.financeSetup.vatText') }}</p>
       <div inert class="space-y-2">
         <HolderCard v-for="holder in SAMPLE_HOLDERS" :key="holder.id" :holder="holder" :accounts="holder.id === 1 ? 3 : 1" :today="SAMPLE_TODAY"/>
       </div>

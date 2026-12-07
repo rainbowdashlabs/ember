@@ -152,6 +152,14 @@ public enum BuiltInPlaceholder {
         return needsNoMember() || category == PlaceholderCategory.APPOINTMENT;
     }
 
+    /**
+     * @return whether an empty value is a value of its own rather than a missing one: the VAT of an invoice that
+     *         charges none prints nothing
+     */
+    public boolean mayBeEmpty() {
+        return this == FINANCE_VAT_AMOUNTS;
+    }
+
     /** @return whether only a finance template may use it, since only a finance document has its value */
     public boolean financeOnly() {
         return category == PlaceholderCategory.FINANCE;

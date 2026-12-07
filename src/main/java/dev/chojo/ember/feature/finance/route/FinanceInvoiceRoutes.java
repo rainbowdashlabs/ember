@@ -11,6 +11,7 @@ import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
+import dev.chojo.ember.feature.finance.entity.FinanceInvoicePosition;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
@@ -71,6 +72,11 @@ public class FinanceInvoiceRoutes implements Routes {
         routes.post(prefix + "/finance/invoices", this::upload, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(prefix + "/finance/invoices/{id}", this::get, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(prefix + "/finance/invoices/{id}/file", this::file, StationPermission.LOGIN, StationModule.FINANCE);
+        routes.get(
+                prefix + "/finance/invoices/{id}/positions",
+                this::positions,
+                StationPermission.LOGIN,
+                StationModule.FINANCE);
         routes.get(
                 prefix + "/finance/invoices/{id}/payment-code",
                 this::paymentCode,
@@ -138,6 +144,18 @@ public class FinanceInvoiceRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = InvoiceView.class)))
     private void get(Context ctx) {
         ctx.json(guards.requireInvoice(StationSession.from(ctx), pathInt(ctx, "id")));
+    }
+
+    @OpenApi(
+            path = "/api/v1/finance/invoices/{id}/positions",
+            methods = HttpMethod.GET,
+            summary = "The positions an invoice the caller reads charges, empty for an invoice that came in",
+            tags = {"Finance"},
+            pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
+            responses =
+                    @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceInvoicePosition[].class)))
+    private void positions(Context ctx) {
+        ctx.json(invoices.positions(guards.requireInvoice(StationSession.from(ctx), pathInt(ctx, "id"))));
     }
 
     @OpenApi(

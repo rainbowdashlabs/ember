@@ -152,7 +152,7 @@ class PlaceholderResolverTest extends RepositoryTestBase {
     /**
      * An invoice prints its net total, its VAT per rate above zero with the net amount it is due on, its gross total,
      * which is also its amount, and its positions as plain text, one line each with the quantity in the template's
-     * language. An invoice without VAT prints its VAT as nothing.
+     * language. An invoice without VAT prints its VAT as an empty value rather than a missing one.
      */
     @Test
     void anInvoicePrintsItsPositionsAndTotals() {
@@ -187,7 +187,9 @@ class PlaceholderResolverTest extends RepositoryTestBase {
                 6000,
                 0,
                 6000);
-        assertEquals("0,00 €", invoice(DocumentLanguage.DE, untaxed).get("finance.vatAmounts"));
+        var untaxedValues = invoice(DocumentLanguage.DE, untaxed);
+        assertEquals("", untaxedValues.get("finance.vatAmounts"));
+        assertEquals("60,00 €", untaxedValues.get("finance.grossAmount"));
     }
 
     /**

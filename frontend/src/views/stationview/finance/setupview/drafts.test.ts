@@ -17,7 +17,7 @@ describe('holderRequest', () => {
 
         expect(holderRequest(draft)).toEqual({
             name: 'Förderverein', address: null, taxNumber: null, taxOffice: null, exemptionNoticeDate: '2025-03-14',
-            exemptionKind: null, exemptionPeriodFrom: null, exemptionPeriodTo: null, exemptPurposes: null, signatory: 'Sabine', vatNote: null,
+            exemptionKind: null, exemptionPeriodFrom: null, exemptionPeriodTo: null, exemptPurposes: null, signatory: 'Sabine', vatNote: null, vatLiable: false,
         })
     })
 

@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.finance.service.FinanceDocumentGuards;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceCollectiveReceiptIssue;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceDuesInvoiceIssue;
+import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceInvoiceHolder;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceInvoiceIssue;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceReceiptDonor;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceReceiptHolder;
@@ -66,6 +67,7 @@ public class FinanceDocumentRoutes implements Routes {
         String base = prefix + "/finance/documents";
         routes.get(base, this::list, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(base + "/holders", this::holders, StationPermission.LOGIN, StationModule.FINANCE);
+        routes.get(base + "/invoice-holders", this::invoiceHolders, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(
                 base + "/donors/{memberId}/guardians", this::guardians, StationPermission.LOGIN, StationModule.FINANCE);
         routes.post(base + "/invoices", this::issueInvoice, StationPermission.LOGIN, StationModule.FINANCE);
@@ -106,6 +108,19 @@ public class FinanceDocumentRoutes implements Routes {
                     @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceReceiptHolder[].class)))
     private void holders(Context ctx) {
         ctx.json(documents.receiptHolders(StationSession.from(ctx)));
+    }
+
+    @OpenApi(
+            path = "/api/v1/finance/documents/invoice-holders",
+            methods = HttpMethod.GET,
+            summary =
+                    "The holders of the accounts and funds the caller keeps the books of, and whether each is liable to "
+                            + "VAT",
+            tags = {"Finance"},
+            responses =
+                    @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceInvoiceHolder[].class)))
+    private void invoiceHolders(Context ctx) {
+        ctx.json(documents.invoiceHolders(StationSession.from(ctx)));
     }
 
     @OpenApi(

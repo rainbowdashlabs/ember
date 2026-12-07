@@ -39,6 +39,7 @@ import FormsCtaCell from './cells/FormsCtaCell.vue'
 import CodeBlockCell from './cells/CodeBlockCell.vue'
 import SignatureCell from './cells/SignatureCell.vue'
 import FillInCell from './cells/FillInCell.vue'
+import FinancePositionsCell from './cells/FinancePositionsCell.vue'
 import CalloutEditor from './editors/CalloutEditor.vue'
 import QuoteEditor from './editors/QuoteEditor.vue'
 import DividerEditor from './editors/DividerEditor.vue'
@@ -49,6 +50,7 @@ import FileDownloadEditor from './editors/FileDownloadEditor.vue'
 import CountdownEditor from './editors/CountdownEditor.vue'
 import PartnerStationsEditor from './editors/PartnerStationsEditor.vue'
 import FinanceBudgetsEditor from './editors/FinanceBudgetsEditor.vue'
+import FinancePositionsEditor from './editors/FinancePositionsEditor.vue'
 import StatsCounterEditor from './editors/StatsCounterEditor.vue'
 import TabsEditor from './editors/TabsEditor.vue'
 import AchievementsEditor from './editors/AchievementsEditor.vue'
@@ -152,6 +154,7 @@ export const LAYOUT_CELLS: Record<LayoutKindName, LayoutCell> = {
     CODE_BLOCK: {render: part(CodeBlockCell, 'content'), editor: part(CodeBlockEditor, 'content')},
     SIGNATURE: {render: part(SignatureCell, 'content'), editor: part(SignatureEditor, 'content')},
     FILL_IN: {render: part(FillInCell), editor: part(FillInEditor)},
+    FINANCE_POSITIONS: {render: part(FinancePositionsCell), editor: part(FinancePositionsEditor)},
 }
 
 /**

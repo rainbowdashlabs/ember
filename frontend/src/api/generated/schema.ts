@@ -38024,6 +38024,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/documents/invoice-holders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The holders of the accounts and funds the caller keeps the books of, and whether each is liable to VAT */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceInvoiceHolder"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/documents/invoices": {
         parameters: {
             query?: never;
@@ -39590,6 +39626,44 @@ export interface paths {
                     };
                     content: {
                         "image/png": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/invoices/{id}/positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The positions an invoice the caller reads charges, empty for an invoice that came in */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceInvoicePosition"][];
                     };
                 };
             };
@@ -81692,7 +81766,7 @@ export interface components {
             /** Format: int32 */
             count: number;
         };
-        CellConfig: components["schemas"]["AccordionConfig"] | components["schemas"]["AchievementsConfig"] | components["schemas"]["AddressCardConfig"] | components["schemas"]["AudioEmbedConfig"] | components["schemas"]["BlogSignupConfig"] | components["schemas"]["CalloutConfig"] | components["schemas"]["CodeBlockConfig"] | components["schemas"]["CountdownConfig"] | components["schemas"]["DividerConfig"] | components["schemas"]["ExternalLinkCardConfig"] | components["schemas"]["FeaturedEventConfig"] | components["schemas"]["FileDownloadConfig"] | components["schemas"]["FillInConfig"] | components["schemas"]["FinanceBudgetsConfig"] | components["schemas"]["FormsCtaConfig"] | components["schemas"]["HeroBannerConfig"] | components["schemas"]["ImageConfig"] | components["schemas"]["ImageGalleryConfig"] | components["schemas"]["KbArticleConfig"] | components["schemas"]["MapConfig"] | components["schemas"]["MarkdownConfig"] | components["schemas"]["MemberListConfig"] | components["schemas"]["MemberSpotlightConfig"] | components["schemas"]["NestedRowsConfig"] | components["schemas"]["NewsTeaserConfig"] | components["schemas"]["PageLinkConfig"] | components["schemas"]["PartnerStationsConfig"] | components["schemas"]["PastEventRecapConfig"] | components["schemas"]["PdfConfig"] | components["schemas"]["PollEmbedConfig"] | components["schemas"]["QuizTeaserConfig"] | components["schemas"]["QuoteConfig"] | components["schemas"]["SignatureConfig"] | components["schemas"]["SpacerConfig"] | components["schemas"]["StatsCounterConfig"] | components["schemas"]["TabsConfig"] | components["schemas"]["UpcomingEventsConfig"] | components["schemas"]["VideoConfig"];
+        CellConfig: components["schemas"]["AccordionConfig"] | components["schemas"]["AchievementsConfig"] | components["schemas"]["AddressCardConfig"] | components["schemas"]["AudioEmbedConfig"] | components["schemas"]["BlogSignupConfig"] | components["schemas"]["CalloutConfig"] | components["schemas"]["CodeBlockConfig"] | components["schemas"]["CountdownConfig"] | components["schemas"]["DividerConfig"] | components["schemas"]["ExternalLinkCardConfig"] | components["schemas"]["FeaturedEventConfig"] | components["schemas"]["FileDownloadConfig"] | components["schemas"]["FillInConfig"] | components["schemas"]["FinanceBudgetsConfig"] | components["schemas"]["FinancePositionsConfig"] | components["schemas"]["FormsCtaConfig"] | components["schemas"]["HeroBannerConfig"] | components["schemas"]["ImageConfig"] | components["schemas"]["ImageGalleryConfig"] | components["schemas"]["KbArticleConfig"] | components["schemas"]["MapConfig"] | components["schemas"]["MarkdownConfig"] | components["schemas"]["MemberListConfig"] | components["schemas"]["MemberSpotlightConfig"] | components["schemas"]["NestedRowsConfig"] | components["schemas"]["NewsTeaserConfig"] | components["schemas"]["PageLinkConfig"] | components["schemas"]["PartnerStationsConfig"] | components["schemas"]["PastEventRecapConfig"] | components["schemas"]["PdfConfig"] | components["schemas"]["PollEmbedConfig"] | components["schemas"]["QuizTeaserConfig"] | components["schemas"]["QuoteConfig"] | components["schemas"]["SignatureConfig"] | components["schemas"]["SpacerConfig"] | components["schemas"]["StatsCounterConfig"] | components["schemas"]["TabsConfig"] | components["schemas"]["UpcomingEventsConfig"] | components["schemas"]["VideoConfig"];
         CellConfigByType: {
             ACCORDION: components["schemas"]["AccordionConfig"];
             ACHIEVEMENTS: components["schemas"]["AchievementsConfig"];
@@ -81709,6 +81783,7 @@ export interface components {
             FILE_DOWNLOAD: components["schemas"]["FileDownloadConfig"];
             FILL_IN: components["schemas"]["FillInConfig"];
             FINANCE_BUDGETS: components["schemas"]["FinanceBudgetsConfig"];
+            FINANCE_POSITIONS: components["schemas"]["FinancePositionsConfig"];
             FORMS_CTA: components["schemas"]["FormsCtaConfig"];
             HERO_BANNER: components["schemas"]["HeroBannerConfig"];
             IMAGE: components["schemas"]["ImageConfig"];
@@ -81735,7 +81810,7 @@ export interface components {
             VIDEO: components["schemas"]["VideoConfig"];
         };
         /** @enum {string} */
-        CellContentType: "EMPTY" | "MARKDOWN" | "IMAGE" | "VIDEO" | "CALLOUT" | "QUOTE" | "DIVIDER" | "SPACER" | "ACCORDION" | "PDF" | "FILE_DOWNLOAD" | "COUNTDOWN" | "FEATURED_EVENT" | "UPCOMING_EVENTS" | "KB_ARTICLE" | "NEWS_TEASER" | "PAGE_LINK" | "MAP" | "ADDRESS_CARD" | "PARTNER_STATIONS" | "MEMBER_SPOTLIGHT" | "MEMBER_LIST_SPOTLIGHT" | "STATS_COUNTER" | "IMAGE_GALLERY" | "HERO_BANNER" | "PAST_EVENT_RECAP" | "TABS" | "ACHIEVEMENTS" | "EXTERNAL_LINK_CARD" | "BLOG_SIGNUP" | "AUDIO_EMBED" | "POLL_EMBED" | "QUIZ_TEASER" | "FORMS_CTA" | "CODE_BLOCK" | "NESTED_ROWS" | "SIGNATURE" | "FILL_IN" | "FINANCE_BUDGETS";
+        CellContentType: "EMPTY" | "MARKDOWN" | "IMAGE" | "VIDEO" | "CALLOUT" | "QUOTE" | "DIVIDER" | "SPACER" | "ACCORDION" | "PDF" | "FILE_DOWNLOAD" | "COUNTDOWN" | "FEATURED_EVENT" | "UPCOMING_EVENTS" | "KB_ARTICLE" | "NEWS_TEASER" | "PAGE_LINK" | "MAP" | "ADDRESS_CARD" | "PARTNER_STATIONS" | "MEMBER_SPOTLIGHT" | "MEMBER_LIST_SPOTLIGHT" | "STATS_COUNTER" | "IMAGE_GALLERY" | "HERO_BANNER" | "PAST_EVENT_RECAP" | "TABS" | "ACHIEVEMENTS" | "EXTERNAL_LINK_CARD" | "BLOG_SIGNUP" | "AUDIO_EMBED" | "POLL_EMBED" | "QUIZ_TEASER" | "FORMS_CTA" | "CODE_BLOCK" | "NESTED_ROWS" | "SIGNATURE" | "FILL_IN" | "FINANCE_BUDGETS" | "FINANCE_POSITIONS";
         CellResponse: {
             checked: boolean;
             /** Format: int32 */
@@ -85320,6 +85395,7 @@ export interface components {
             stationId: string;
             taxNumber: string | null;
             taxOffice: string | null;
+            vatLiable: boolean;
             vatNote: string | null;
         };
         FinanceInvoice: {
@@ -85361,6 +85437,13 @@ export interface components {
             /** Format: int32 */
             vatRatePermille: number | null;
         };
+        FinanceInvoiceHolder: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            vatLiable: boolean;
+            vatNote: boolean;
+        };
         FinanceInvoiceIssue: {
             /** Format: int32 */
             accountId?: number;
@@ -85373,6 +85456,15 @@ export interface components {
             positions?: components["schemas"]["InvoicePositionDraft"][] | null;
             purpose?: string | null;
             recipient?: components["schemas"]["FinanceDocumentRecipient"] | null;
+        };
+        FinanceInvoicePosition: {
+            quantity: number;
+            text: string;
+            unit: string | null;
+            /** Format: int64 */
+            unitPriceCents: number;
+            /** Format: int32 */
+            vatRate: number;
         };
         FinanceOverview: {
             accounts: components["schemas"]["FinanceOverviewAccount"][];
@@ -85512,6 +85604,7 @@ export interface components {
             stationId: string;
             subject: string;
         };
+        FinancePositionsConfig: Record<string, never>;
         FinancePublicBudget: {
             categoryName: string;
             income: components["schemas"]["BudgetSide"];
@@ -86528,6 +86621,7 @@ export interface components {
             signatory?: string | null;
             taxNumber?: string | null;
             taxOffice?: string | null;
+            vatLiable?: boolean | null;
             vatNote?: string | null;
         };
         HourlyStats: {
@@ -96412,7 +96506,9 @@ export type FinanceGivenBudgetSetup = components['schemas']['FinanceGivenBudgetS
 export type FinanceGiveRequest = components['schemas']['FinanceGiveRequest'];
 export type FinanceHolder = components['schemas']['FinanceHolder'];
 export type FinanceInvoice = components['schemas']['FinanceInvoice'];
+export type FinanceInvoiceHolder = components['schemas']['FinanceInvoiceHolder'];
 export type FinanceInvoiceIssue = components['schemas']['FinanceInvoiceIssue'];
+export type FinanceInvoicePosition = components['schemas']['FinanceInvoicePosition'];
 export type FinanceOverview = components['schemas']['FinanceOverview'];
 export type FinanceOverviewAccount = components['schemas']['FinanceOverviewAccount'];
 export type FinanceOverviewBudget = components['schemas']['FinanceOverviewBudget'];
@@ -96427,6 +96523,7 @@ export type FinanceOwnReceipt = components['schemas']['FinanceOwnReceipt'];
 export type FinanceOwnReceiptRequest = components['schemas']['FinanceOwnReceiptRequest'];
 export type FinancePartnerAction = components['schemas']['FinancePartnerAction'];
 export type FinancePartnerActivity = components['schemas']['FinancePartnerActivity'];
+export type FinancePositionsConfig = components['schemas']['FinancePositionsConfig'];
 export type FinancePublicBudget = components['schemas']['FinancePublicBudget'];
 export type FinanceReachedPartnerAccount = components['schemas']['FinanceReachedPartnerAccount'];
 export type FinanceReceiptBlocker = components['schemas']['FinanceReceiptBlocker'];
@@ -98005,6 +98102,7 @@ export const CellContentType = {
     FILE_DOWNLOAD: "FILE_DOWNLOAD",
     FILL_IN: "FILL_IN",
     FINANCE_BUDGETS: "FINANCE_BUDGETS",
+    FINANCE_POSITIONS: "FINANCE_POSITIONS",
     FORMS_CTA: "FORMS_CTA",
     HERO_BANNER: "HERO_BANNER",
     IMAGE: "IMAGE",

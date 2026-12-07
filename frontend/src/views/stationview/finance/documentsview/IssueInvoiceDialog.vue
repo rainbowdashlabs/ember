@@ -17,14 +17,20 @@ import TextInput from '@/components/input/text/TextInput.vue'
 import RecipientFields from '@/components/finance/RecipientFields.vue'
 import {emptyRecipient, recipientChosen, recipientRequest, type RecipientDraft} from '@/components/finance/financeDocuments'
 import {invoiceCategories} from '@/components/finance/invoices'
-import MoneyInput from '@/components/finance/MoneyInput.vue'
+import InvoicePositionsField from './InvoicePositionsField.vue'
+import InvoiceVatHint from './InvoiceVatHint.vue'
+import {emptyPosition, positionComplete, positionRequests, type PositionDraft} from './invoicePositions'
+import {useInvoiceHolder} from './useInvoiceHolder'
 import FinanceTemplateHint from '@/components/finance/FinanceTemplateHint.vue'
 import {useDialogForm} from '@/composables/useDialogForm'
 
 /**
- * Writes an invoice from the station's invoice template, which is shown, or shown missing, up front: to whom, over what amount and what for, paid into which account
- * and booked on which category of income once paid, issued and due on which day. It takes the next number of
- * the account holder's invoices and stays open on the account until a booking settles it.
+ * Writes an invoice from the station's invoice template, which is shown, or shown missing, up front: to whom, what it
+ * charges as positions with quantity, unit and net unit price, paid into which account and booked on which category of
+ * income once paid, what the transfer quotes as purpose, issued and due on which day. A holder liable to VAT sets a
+ * rate per position; one that is not charges none and prints its VAT note, which it needs entered first. The total is
+ * shown as the server works it out. The invoice takes the next number of the holder's invoices and stays open on the
+ * account until a booking settles it.
  */
 const open = defineModel<boolean>({required: true})
 
@@ -43,7 +49,7 @@ const accountId = ref<number | null>(null)
 const fundId = ref<number | null>(null)
 const categoryId = ref<number | null>(null)
 const recipient = ref<RecipientDraft>(emptyRecipient())
-const cents = ref<number | null>(null)
+const positions = ref<PositionDraft[]>([emptyPosition(1)])
 const purpose = ref('')
 const issuedOn = ref('')
 const dueDate = ref('')
@@ -51,16 +57,11 @@ const templateMissing = ref(false)
 
 const accountChoices = computed(() => props.accounts.filter(account => !account.archived))
 const categoryChoices = computed(() => invoiceCategories(props.categories, InvoiceDirection.OUTGOING, null))
+const {holder, vatLiable} = useInvoiceHolder(() => props.accounts, accountId, fundId)
+const noteMissing = computed(() => holder.value !== null && !holder.value.vatLiable && !holder.value.vatNote)
 const ready = computed(() => accountId.value !== null && categoryId.value !== null
-  && recipientChosen(recipient.value) && cents.value !== null && cents.value > 0 && issuedOn.value !== '' && !templateMissing.value)
-
-/**
- * The text of the one position the dialog charges: the purpose, or the category's name where none is given.
- * TODO the dialog takes several positions with quantity, unit and VAT rate
- */
-function positionText(): string {
-  return purpose.value.trim() || categoryChoices.value.find(choice => choice.id === categoryId.value)?.label || t('finance.documents.issueInvoice')
-}
+  && recipientChosen(recipient.value) && positions.value.every(positionComplete) && issuedOn.value !== ''
+  && !templateMissing.value && !noteMissing.value)
 
 function idOf(value: string | number | null | undefined): number | null {
   return value === null || value === undefined || value === '' ? null : Number(value)
@@ -74,17 +75,17 @@ const {running, failure, run: issue} = useDialogForm(open, () => {
   accountId.value = only && accountChoices.value.length === 1 ? only.id : null
   categoryId.value = null
   recipient.value = emptyRecipient()
-  cents.value = null
+  positions.value = [emptyPosition(1)]
   purpose.value = ''
   issuedOn.value = props.today
   dueDate.value = ''
 }, async () => {
-  if (accountId.value === null || cents.value === null) return false
+  if (accountId.value === null) return false
   await issueFinanceInvoice({
     accountId: accountId.value,
     categoryId: categoryId.value,
     recipient: recipientRequest(recipient.value),
-    positions: [{text: positionText(), quantity: 1, unit: null, unitPriceCents: cents.value, vatRate: 0}],
+    positions: positionRequests(positions.value, vatLiable.value),
     purpose: purpose.value.trim(),
     issuedOn: issuedOn.value,
     dueDate: dueDate.value || null,
@@ -113,9 +114,6 @@ const {running, failure, run: issue} = useDialogForm(open, () => {
           <option v-for="choice in categoryChoices" :key="choice.id" :value="choice.id">{{ choice.label }}</option>
         </SelectInput>
       </LabelledField>
-      <LabelledField :label="t('finance.bookings.amount')">
-        <MoneyInput v-model="cents" data-testid="finance-document-amount"/>
-      </LabelledField>
       <LabelledField :label="t('finance.documents.purpose')" hint>
         <TextInput v-model="purpose" maxlength="200" data-testid="finance-document-purpose"/>
       </LabelledField>
@@ -126,5 +124,7 @@ const {running, failure, run: issue} = useDialogForm(open, () => {
         <DateInput v-model="dueDate" data-testid="finance-document-due"/>
       </LabelledField>
     </div>
+    <InvoiceVatHint :holder="holder"/>
+    <InvoicePositionsField v-model="positions" :vat-liable="vatLiable"/>
   </FormDialog>
 </template>

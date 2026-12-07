@@ -22,6 +22,8 @@ export interface HolderFormDraft {
     exemptPurposes: string
     signatory: string
     vatNote: string
+    /** Whether the holder is liable to VAT; not liable unless chosen. */
+    vatLiable: boolean
 }
 
 /**
@@ -42,6 +44,7 @@ export function holderDraft(holder?: FinanceHolder | null): HolderFormDraft {
         exemptPurposes: holder?.exemptPurposes ?? '',
         signatory: holder?.signatory ?? '',
         vatNote: holder?.vatNote ?? '',
+        vatLiable: holder?.vatLiable ?? false,
     }
 }
 
@@ -68,6 +71,7 @@ export function holderRequest(draft: HolderFormDraft): HolderDraft {
         exemptPurposes: given(draft.exemptPurposes),
         signatory: given(draft.signatory),
         vatNote: given(draft.vatNote),
+        vatLiable: draft.vatLiable,
     }
 }
 

@@ -39,7 +39,9 @@ import type {
     ReadableFund,
     FinanceFund,
     FinanceHolder,
+    FinanceInvoiceHolder,
     FinanceInvoiceIssue,
+    FinanceInvoicePosition,
     FinanceOverview,
     FinanceOwnDonations,
     FinanceOwnDues,
@@ -654,5 +656,17 @@ export async function issueOwnReceipt(request: FinanceOwnReceiptRequest): Promis
 /** The PDF of a donation receipt addressed to the reader or a child they look after. */
 export async function getOwnReceiptFile(id: number): Promise<Blob> {
     const res = await withReadableRefusal(client.get<Blob>(`/finance/donations/mine/receipts/${id}/file`, {responseType: 'blob'}))
+    return res.data
+}
+
+/** The holders of the accounts and funds the reader keeps the books of, and whether each is liable to VAT. */
+export async function listInvoiceHolders(): Promise<FinanceInvoiceHolder[]> {
+    const res = await client.get<FinanceInvoiceHolder[]>('/finance/documents/invoice-holders')
+    return res.data
+}
+
+/** The positions an invoice the reader reads charges, empty for an invoice that came in. */
+export async function listInvoicePositions(invoiceId: number): Promise<FinanceInvoicePosition[]> {
+    const res = await client.get<FinanceInvoicePosition[]>(`/finance/invoices/${invoiceId}/positions`)
     return res.data
 }

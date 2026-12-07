@@ -168,6 +168,9 @@ public class TemplateChecks {
                         : name + " {{member.lastName}} {{today}}");
         var content = content(owner, request, existing);
         if (financeKind.drawsFinance() && signs(content)) throw FinanceRefusal.FINANCE_TEMPLATE_SIGNING.raise();
+        if (financeKind != TemplateFinanceKind.INVOICE && listsPositions(content)) {
+            throw FinanceRefusal.FINANCE_POSITIONS_OUTSIDE_INVOICE.raise();
+        }
         int cooldown = Objects.requireNonNullElse(request.cooldownDays(), DEFAULT_COOLDOWN_DAYS);
         if (cooldown < 0) throw DocumentRefusal.DOCUMENT_TEMPLATE_COOLDOWN_NEGATIVE.raise();
         var audience = Objects.requireNonNullElse(request.audience(), RestrictionAudience.empty());
@@ -229,6 +232,14 @@ public class TemplateChecks {
                         .anyMatch(field ->
                                 field.kind() == PdfFieldKind.SIGNATURE || field.kind() == PdfFieldKind.FILL_IN);
         };
+    }
+
+    /** Whether a template's letter prints an invoice's positions, which only an invoice has. */
+    private static boolean listsPositions(TemplateContent content) {
+        return content instanceof LetterContent letter
+                && Stream.of(letter.header(), letter.footer(), letter.body())
+                        .flatMap(LetterContent::blocks)
+                        .anyMatch(cell -> cell.contentType() == CellContentType.FINANCE_POSITIONS);
     }
 
     /**

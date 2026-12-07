@@ -98,8 +98,9 @@ import java.util.UUID;
  * on the bank account, a one-time budget for a new station house runs above the range of an int, and the station's
  * financial year starts in July with its budgets visible to all members and the address of a donor read from two text
  * profile fields. The holder has the starter template for receipts members draw themselves, and its exemption notice
- * covers the assessment period 2022 to 2024. The mail rule stays behind with its mailbox. The bank account is shared
- * with a partner station to keep its books, the gear budget is given to it, an account and a budget that partner shares
+ * covers the assessment period 2022 to 2024; it is liable to VAT. The mail rule stays behind with its mailbox. The
+ * bank account is shared with a partner station to keep its books, the gear budget is given to it, an account and a
+ * budget that partner shares
  * with the station have the member and the group named for them, and a change the partner's people made is recorded on
  * the bank account. The member's boots were ordered as a procurement that names the paid invoice and carries its price.
  * The cash box has two funds: the first it started with takes the transfer, the youth fund has a share of the opening
@@ -201,7 +202,8 @@ record FinanceTransferData(
                         PERIOD_TO,
                         "Feuerschutz",
                         null,
-                        null));
+                        null,
+                        true));
         new FinanceReceiptTemplates(templates).ensureStarter(stationId);
         var giro = accounts.create(
                 stationId,

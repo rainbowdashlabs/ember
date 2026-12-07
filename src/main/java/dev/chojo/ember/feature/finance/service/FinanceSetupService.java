@@ -100,15 +100,21 @@ public class FinanceSetupService {
     }
 
     /**
-     * Replaces the values of a holder. Once it may issue donation receipts, a station without a collective receipt
-     * template in use gets the starter template.
+     * Replaces the values of a holder. A draft that leaves out whether the holder is liable to VAT keeps what is
+     * stored. Once it may issue donation receipts, a station without a collective receipt template in use gets the
+     * starter template.
      *
      * @param holderId the holder, already known to be at the caller's station
      * @param draft    the values entered
      * @return the stored holder
      */
     public FinanceHolder updateHolder(int holderId, HolderDraft draft) {
-        var values = checked(draft);
+        var checked = checked(draft);
+        var values = checked.vatLiable() != null
+                ? checked
+                : checked.withVatLiable(holders.findById(holderId)
+                        .orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise)
+                        .vatLiable());
         return Transactions.call(
                 () -> withStarter(holders.update(holderId, values).orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise)));
     }
@@ -281,7 +287,8 @@ public class FinanceSetupService {
                 draft.exemptionPeriodTo(),
                 Texts.strippedOrNull(draft.exemptPurposes()),
                 Texts.strippedOrNull(draft.signatory()),
-                Texts.strippedOrNull(draft.vatNote()));
+                Texts.strippedOrNull(draft.vatNote()),
+                draft.vatLiable());
     }
 
     private AccountDraft checked(int stationId, AccountDraft draft) {

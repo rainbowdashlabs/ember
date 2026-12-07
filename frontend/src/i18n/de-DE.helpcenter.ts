@@ -2302,6 +2302,12 @@ volumes:
             financeOneText: 'Je Finanzart ist in der Organisation genau eine Vorlage in Gebrauch, und aus ihr entstehen alle '
                 + 'Dokumente dieser Art. Eine Art, die schon eine andere Vorlage hat, ist ausgegraut. Darunter steht, '
                 + 'welche Vorlage sie hat, mit einem Link dorthin. Willst du sie ersetzen, archiviere die alte Vorlage zuerst.',
+            financePositionsText: 'In einer Vorlage für Rechnungen gibt es im Hauptteil den Baustein „Positionen“. Er '
+                + 'druckt die Positionen der Rechnung als Tabelle mit Menge, Einheit, Einzelpreis, Steuersatz und Betrag, '
+                + 'darunter Nettobetrag, Umsatzsteuer je Steuersatz und Gesamtbetrag. Berechnet die Rechnung keine '
+                + 'Umsatzsteuer, entfallen die Spalte für den Steuersatz und die Steuerzeilen. Im Editor zeigt er '
+                + 'Beispielpositionen; einzustellen gibt es nichts. In anderen Vorlagen und in Kopf- und Fußzeile steht '
+                + 'er nicht zur Wahl.',
             financeHiddenText: 'Ein Finanzdokument gehört zu keinem Mitglied und wird nie unterschrieben. Für eine '
                 + 'Finanzart blendet der Editor deshalb aus, was nur für Dokumente von Mitgliedern gilt: Tags, für '
                 + 'Termine, rechtlich, Aufbewahren, Verbergen, den Reiter für Zielgruppe und Selbst-Erstellen und die '
@@ -2724,6 +2730,12 @@ volumes:
                 + 'Klicke dazu im Reiter Kontoinhaber auf „Kontoinhaber anlegen“. Nur der Name muss ausgefüllt sein.',
             taxText: 'Die steuerlichen Angaben brauchst du erst für Spendenquittungen und Rechnungen. Ist das '
                 + 'Datum des Bescheids eingetragen, trägt der Kontoinhaber ein grünes Abzeichen.',
+            vatText: 'Unter „Umsatzsteuer“ wählst du, ob der Kontoinhaber umsatzsteuerpflichtig ist. Neu angelegt ist '
+                + 'er es nicht, wie die meisten Vereine als Kleinunternehmer oder befreit. Dann weisen seine Rechnungen '
+                + 'keine Umsatzsteuer aus, denn ausgewiesene Steuer wäre geschuldet, und tragen stattdessen seinen '
+                + 'Hinweis zur Umsatzsteuer, der vor der ersten Rechnung eingetragen sein muss. Ein '
+                + 'umsatzsteuerpflichtiger Kontoinhaber trägt ein gelbes Abzeichen und berechnet je Position 0, 7 oder '
+                + '19 %.',
             exemptionKindText: 'Unter „Art des Bescheids“ wählst du, worauf die Steuerbegünstigung beruht: einen '
                 + 'Freistellungsbescheid, eine Anlage zum Körperschaftsteuerbescheid oder, bei einem neu gegründeten '
                 + 'Verein, einen Feststellungsbescheid nach § 60a AO. Die Startvorlage druckt dazu den passenden Satz '
@@ -3064,6 +3076,9 @@ volumes:
                 + 'stehen die Konten zur Wahl, deren Bücher du führst.',
             vatText: 'Gibst du Bruttobetrag und Steuersatz ein, wird die Umsatzsteuer vorgeschlagen. Steht auf der '
                 + 'Rechnung ein anderer Betrag, trage ihn ein.',
+            positionsText: 'Eine Rechnung, die die Organisation selbst ausgestellt hat, zeigt ihre Positionen mit Menge, '
+                + 'Einheit, Einzelpreis und Betrag, darunter was sie zusammen ausmachen: mit Umsatzsteuer je Steuersatz, '
+                + 'wenn der Kontoinhaber umsatzsteuerpflichtig ist, sonst nur den Gesamtbetrag.',
             actionsTitle: 'Freigeben, stornieren, löschen',
             approveText: 'Mit „Prüfen und freigeben“ holst du die Rechnung aus dem Eingang. Dafür braucht sie ein Konto, '
                 + 'dessen Bücher du führst, einen Betrag und eine Kategorie. Danach wartet sie auf die Zahlung.',
@@ -3120,9 +3135,20 @@ volumes:
             numbersText: 'Rechnungen bekommen je Kontoinhaber und Jahr eine laufende Nummer wie RE-2026-0012, '
                 + 'Zuwendungsbestätigungen eine eigene wie SP-2026-0007. Eine vergebene Nummer wird nie wieder vergeben.',
             invoicesTitle: 'Rechnungen',
-            invoicesText: 'Mit „Rechnung schreiben“ wählst du Empfänger, Betrag, Zweck, das Konto, auf das gezahlt '
-                + 'wird, und die Kategorie. Die Rechnung steht danach offen bei den Rechnungen des Kontos, bis eine '
-                + 'Zahlung sie begleicht.',
+            invoicesText: 'Mit „Rechnung schreiben“ wählst du Empfänger, das Konto, auf das gezahlt wird, die Kategorie '
+                + 'und den Zweck, den die Überweisung angibt. Die Rechnung steht danach offen bei den Rechnungen des '
+                + 'Kontos, bis eine Zahlung sie begleicht.',
+            positionsText: 'Was die Rechnung berechnet, trägst du als Positionen ein: Bezeichnung, Menge, Einheit und '
+                + 'Einzelpreis ohne Umsatzsteuer, etwa 2,5 Tage Saalmiete zu 40,00 €. Mit dem Plus kommt eine Position '
+                + 'dazu, mit dem Papierkorb fällt eine weg, und mit den Pfeilen änderst du die Reihenfolge. Darunter '
+                + 'steht laufend, was die Rechnung ausmacht.',
+            vatText: 'Ist der Kontoinhaber umsatzsteuerpflichtig, wählst du je Position 0, 7 oder 19 %. Die Rechnung '
+                + 'zeigt dann den Nettobetrag, die Umsatzsteuer je Steuersatz und den Gesamtbetrag. Ist er es nicht, '
+                + 'gibt es keinen Steuersatz: Die Rechnung weist keine Umsatzsteuer aus und trägt stattdessen seinen '
+                + 'Hinweis zur Umsatzsteuer. Fehlt dieser Hinweis, lässt sich die Rechnung erst nach dem Eintragen '
+                + 'beim Kontoinhaber ausstellen.',
+            totalText: 'Was gezahlt, gebucht und gestempelt wird, ist immer der Gesamtbetrag. Gerundet wird je Position '
+                + 'auf den Cent und die Umsatzsteuer einmal je Steuersatz, genau wie auf der gedruckten Rechnung.',
             duesText: 'Für einen offenen Beitrag stellst du die Rechnung auf der Seite des Beitragsplans aus. Sie gilt als '
                 + 'bezahlt, sobald der Beitrag ganz bezahlt ist. Wird der Beitrag erlassen, wird die Rechnung storniert; '
                 + 'ist er danach wieder offen, stellst du eine neue aus.',

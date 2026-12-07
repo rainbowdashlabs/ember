@@ -211,4 +211,7 @@ export default {
     'FI-236': 'Ein Einzelpreis ist null oder mehr und nicht größer als der höchste Betrag',
     'FI-237': 'Der Umsatzsteuersatz einer Position ist 0, 7 oder 19 Prozent',
     'FI-238': 'Die Positionen einer Rechnung ergeben zusammen mehr als null',
+    'FI-239': 'Dieser Kontoinhaber ist nicht umsatzsteuerpflichtig. Seine Rechnungen weisen keine Umsatzsteuer aus, jede Position steht bei 0 Prozent',
+    'FI-240': 'Ein Kontoinhaber, der nicht umsatzsteuerpflichtig ist, druckt seinen Hinweis zur Umsatzsteuer auf jede Rechnung. Trag ihn zuerst beim Kontoinhaber ein',
+    'FI-241': 'Der Baustein „Positionen“ gehört in den Hauptteil einer Vorlage für Rechnungen',
 }

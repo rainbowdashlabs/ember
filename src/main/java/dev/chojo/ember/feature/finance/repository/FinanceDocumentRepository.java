@@ -182,12 +182,7 @@ public class FinanceDocumentRepository {
                 WHERE document_id = :document_id
                 ORDER BY position;""")
                 .single(call().bind("document_id", documentId))
-                .map(row -> new FinanceInvoicePosition(
-                        row.getString("text"),
-                        row.getBigDecimal("quantity").stripTrailingZeros(),
-                        row.getString("unit"),
-                        row.getLong("unit_price_cents"),
-                        row.getInt("vat_rate")))
+                .map(FinanceInvoicePosition.map())
                 .all();
     }
 

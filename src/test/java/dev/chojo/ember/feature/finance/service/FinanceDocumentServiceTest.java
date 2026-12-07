@@ -77,6 +77,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 import java.util.zip.ZipInputStream;
 
+import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.positions;
 import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.row;
 import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.text;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -99,6 +100,7 @@ import static org.mockito.Mockito.when;
  * kept away from members.
  */
 class FinanceDocumentServiceTest extends GeneratorTestBase {
+    private static final String YOUTH_VAT_NOTE = "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.";
     private static final LocalDate ISSUED = LocalDate.of(2026, 10, 1);
     private static final String STATEMENT_COLUMNS =
             "{\"dateColumn\":\"Tag\",\"amountColumn\":\"Betrag\",\"purposeColumn\":\"Zweck\",\"nameColumn\":\"Name\","
@@ -286,10 +288,12 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         null,
                         "Förderung des Feuerschutzes",
                         "Karla Keeper",
-                        null));
+                        null,
+                        true));
         var youth = setup.createHolder(
                 stationId,
-                new HolderDraft("Jugend", "Wachstraße 1", null, null, null, null, null, null, null, null, null));
+                new HolderDraft(
+                        "Jugend", "Wachstraße 1", null, null, null, null, null, null, null, null, YOUTH_VAT_NOTE));
         giro = setup.createAccount(
                         stationId,
                         new AccountDraft(
@@ -376,6 +380,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 kept.stream().map(FinanceInvoicePosition::text).toList());
         assertEquals(0, new BigDecimal("2.5").compareTo(kept.getFirst().quantity()));
         assertEquals("Tag", kept.getFirst().unit());
+        assertEquals(kept, invoiceService.positions(invoiceView(issued.invoiceId())));
         var invoice = invoiceRepo.findById(issued.invoiceId()).orElseThrow();
         assertEquals(gross, invoice.amountCents());
         assertEquals(1975L, invoice.vatCents());
@@ -638,7 +643,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         null,
                         "Förderung des Feuerschutzes",
                         "Karla Keeper",
-                        null));
+                        YOUTH_VAT_NOTE));
         var account = setup.createAccount(
                         stationId,
                         new AccountDraft(holder.id(), "Spendenkonto", AccountKind.CASH, null, null, null, false),
@@ -684,7 +689,17 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         var holder = setup.createHolder(
                 stationId,
                 new HolderDraft(
-                        "Offener Verein", "Wachstraße 1", null, null, null, null, null, null, null, null, null));
+                        "Offener Verein",
+                        "Wachstraße 1",
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        YOUTH_VAT_NOTE));
         var open = setup.createAccount(
                         stationId,
                         new AccountDraft(holder.id(), "Offene Kasse", AccountKind.CASH, null, null, null, true),
@@ -743,7 +758,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         null,
                         "Förderung des Feuerschutzes",
                         "Karla Keeper",
-                        null));
+                        YOUTH_VAT_NOTE));
         var first = setup.createAccount(
                         stationId,
                         new AccountDraft(holder.id(), "Erste Kasse", AccountKind.CASH, null, null, null, false),
@@ -960,7 +975,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
 
         var moving = setup.createHolder(
                 stationId,
-                new HolderDraft("Umzug", "Wachstraße 1", null, null, null, null, null, null, null, null, null));
+                new HolderDraft(
+                        "Umzug", "Wachstraße 1", null, null, null, null, null, null, null, null, YOUTH_VAT_NOTE));
         var movingAccount = setup.createAccount(
                         stationId,
                         new AccountDraft(moving.id(), "Umzugskasse", AccountKind.CASH, null, null, null, false),
@@ -1211,6 +1227,116 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
     private static FinanceInvoiceIssue invoice(long cents) {
         return new FinanceInvoiceIssue(
                 giro.id(), fees.id(), recipient(), charge(cents), "Saalmiete", ISSUED, ISSUED.plusDays(14), null);
+    }
+
+    /**
+     * A holder not liable to VAT charges no VAT and prints its VAT note instead: a position above 0 % is refused, and
+     * so is an invoice of such a holder while its note is not entered, an invoice for dues included.
+     */
+    @Test
+    void aHolderNotLiableToVatChargesNone() {
+        var taxed = List.of(new InvoicePositionDraft("Saalmiete", BigDecimal.ONE, null, 1000, 19));
+        assertRefused(
+                FinanceRefusal.INVOICE_VAT_NOT_LIABLE,
+                () -> documents.issueInvoice(
+                        session(keeper),
+                        new FinanceInvoiceIssue(plain.id(), fees.id(), recipient(), taxed, "x", ISSUED, null, null)));
+
+        var noteless = setup.createHolder(
+                wiring.station().id(),
+                new HolderDraft("Ohne Hinweis", "", null, null, null, null, null, null, null, null, null));
+        var account = setup.createAccount(
+                        wiring.station().id(),
+                        new AccountDraft(
+                                noteless.id(), "Kasse ohne Hinweis", AccountKind.CASH, null, null, null, false),
+                        only(keeper),
+                        RestrictionAudience.empty())
+                .account();
+        assertRefused(
+                FinanceRefusal.INVOICE_VAT_NOTE_MISSING,
+                () -> documents.issueInvoice(
+                        session(keeper),
+                        new FinanceInvoiceIssue(
+                                account.id(), fees.id(), recipient(), charge(1000), "x", ISSUED, null, null)));
+        var plan = duesService.create(
+                session(keeper),
+                account.id(),
+                new DuesPlanDraft(fees.id(), "Beitrag ohne Hinweis", 2026, 6000L, ISSUED, List.of()),
+                new RestrictionAudience(List.of(), List.of(), List.of(), List.of(donor.id()), RestrictionMode.AND));
+        var entry = duesService.entries(session(keeper), plan).getFirst();
+        assertRefused(
+                FinanceRefusal.INVOICE_VAT_NOTE_MISSING,
+                () -> documents.issueDuesInvoice(
+                        session(keeper), entry, new FinanceDuesInvoiceIssue(ISSUED, null, null, null)));
+        assertTrue(!noteless.vatLiable()
+                && setup.holders(wiring.station().id()).stream()
+                        .anyMatch(holder -> holder.vatLiable() && holder.id() == giro.holderId()));
+    }
+
+    /**
+     * The positions block prints an invoice's positions as a table: with VAT, the rate column, the net amount, the VAT
+     * of every rate and the total; for a holder not liable to VAT, the positions and the total alone. Outside an
+     * invoice template the block is refused.
+     */
+    @Test
+    void thePositionsBlockPrintsTheTable() {
+        var owner = wiring.owner();
+        int table;
+        try {
+            wiring.templates().setArchived(owner, invoiceTemplate, true, 1, true);
+            var request = TemplateRequestBuilder.letter("Rechnung mit Positionen")
+                    .body(List.of(row(text("Rechnung {{finance.number}}")), row(positions())))
+                    .financeKind(TemplateFinanceKind.INVOICE)
+                    .build();
+            table = wiring.templates().create(owner, request, 1, true).id();
+            var taxed = documents.issueInvoice(
+                    session(keeper),
+                    new FinanceInvoiceIssue(
+                            giro.id(),
+                            fees.id(),
+                            recipient(),
+                            List.of(
+                                    new InvoicePositionDraft("Saalmiete", new BigDecimal("2.5"), "Tag", 4000, 19),
+                                    new InvoicePositionDraft("Getränke", BigDecimal.ONE, null, 1070, 7)),
+                            "Feier",
+                            ISSUED,
+                            null,
+                            null));
+            var untaxed = documents.issueInvoice(
+                    session(keeper),
+                    new FinanceInvoiceIssue(plain.id(), fees.id(), recipient(), charge(2500), "x", ISSUED, null, null));
+
+            String withVat = wiring.textOf(taxed.documentId());
+            for (String expected : List.of(
+                    "Saalmiete",
+                    "2,5",
+                    "Tag",
+                    "40,00 €",
+                    "19 %",
+                    "Nettobetrag",
+                    "110,70 €",
+                    "zzgl. 7 % USt.",
+                    "0,75 €",
+                    "zzgl. 19 % USt.",
+                    "19,00 €",
+                    "Gesamtbetrag",
+                    "130,45 €")) {
+                assertTrue(withVat.contains(expected), () -> expected + " missing in " + withVat);
+            }
+            String withoutVat = wiring.textOf(untaxed.documentId());
+            assertTrue(withoutVat.contains("Gesamtbetrag"), withoutVat);
+            assertTrue(withoutVat.contains("25,00 €"), withoutVat);
+            assertFalse(withoutVat.contains("USt."), withoutVat);
+            assertFalse(withoutVat.contains("Nettobetrag"), withoutVat);
+            wiring.templates().setArchived(owner, table, true, 1, true);
+        } finally {
+            wiring.templates().setArchived(owner, invoiceTemplate, false, 1, true);
+        }
+        var forMembers = TemplateRequestBuilder.letter("Brief mit Positionen")
+                .body(List.of(row(positions())))
+                .build();
+        assertRefused(FinanceRefusal.FINANCE_POSITIONS_OUTSIDE_INVOICE, () -> wiring.templates()
+                .create(owner, forMembers, 1, true));
     }
 
     /** One position at the amount, without VAT, as most invoices of these tests charge. */

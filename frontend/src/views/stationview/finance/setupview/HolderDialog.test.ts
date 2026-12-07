@@ -82,3 +82,24 @@ describe('the kind of notice of a holder', () => {
         }))
     })
 })
+
+/** Whether a holder is liable to VAT, chosen as one of two, and the note a holder not liable needs for its invoices. */
+describe('the VAT liability of a holder', () => {
+    it('starts a new holder as not liable, and saves the choice of liable', async () => {
+        const wrapper = await dialog(null)
+        await wrapper.get('[data-testid="finance-holder-name"]').setValue('Förderverein')
+
+        expect(wrapper.get('[data-testid="finance-holder-vat-not-liable"]').attributes('aria-pressed')).toBe('true')
+        await wrapper.get('[data-testid="finance-holder-vat-liable"]').trigger('click')
+        await submit(wrapper)
+
+        expect(api.createHolder).toHaveBeenCalledWith(expect.objectContaining({name: 'Förderverein', vatLiable: true}))
+    })
+
+    it('keeps the choice of a holder and its note', async () => {
+        const wrapper = await dialog(createFinanceHolder({id: 3, name: 'Jugend', vatLiable: false, vatNote: 'Gemäß § 19 UStG'}))
+        await submit(wrapper)
+
+        expect(api.updateHolder).toHaveBeenCalledWith(3, expect.objectContaining({vatLiable: false, vatNote: 'Gemäß § 19 UStG'}))
+    })
+})

@@ -19,6 +19,7 @@ import {useDialogForm} from '@/composables/useDialogForm'
 import {coversPeriod, holderDraft, holderRequest, yearOf, type HolderFormDraft} from './holderDraft'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import HintIcon from '@/components/typography/HintIcon.vue'
+import HolderVatFields from './HolderVatFields.vue'
 
 /**
  * Adds a holder, or changes one: its name and address, the tax details its donation receipts and invoices will
@@ -97,8 +98,6 @@ const {running: saving, failure, run: submit} = useDialogForm(open, () => {
     <LabelledField help-as-hint :label="t('finance.holder.exemptPurposes')" :help="t('finance.setup.holders.exemptPurposesHelp')" hint>
       <TextAreaInput v-model="draft.exemptPurposes" :rows="2"/>
     </LabelledField>
-    <LabelledField help-as-hint :label="t('finance.holder.vatNote')" :help="t('finance.setup.holders.vatNoteHelp')" hint>
-      <TextAreaInput v-model="draft.vatNote" :rows="2"/>
-    </LabelledField>
+    <HolderVatFields v-model="draft"/>
   </FormDialog>
 </template>

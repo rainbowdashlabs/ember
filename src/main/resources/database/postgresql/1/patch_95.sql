@@ -15,6 +15,7 @@ CREATE TABLE ember_schema.finance_holder
     exempt_purposes       TEXT,
     signatory             TEXT,
     vat_note              TEXT,
+    vat_liable            BOOLEAN     NOT NULL DEFAULT FALSE,
     created_at            TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT finance_holder_exemption_period CHECK (
         (exemption_period_from IS NULL) = (exemption_period_to IS NULL)
@@ -43,6 +44,7 @@ COMMENT ON COLUMN ember_schema.finance_holder.exemption_period_to IS 'The last y
 COMMENT ON COLUMN ember_schema.finance_holder.exempt_purposes IS 'The purposes the holder is recognised for, as printed on donation receipts, or NULL.';
 COMMENT ON COLUMN ember_schema.finance_holder.signatory IS 'The person who signs the holder''s receipts and invoices, or NULL.';
 COMMENT ON COLUMN ember_schema.finance_holder.vat_note IS 'The note an invoice of a holder not subject to VAT prints instead of a VAT rate, or NULL when the holder charges VAT.';
+COMMENT ON COLUMN ember_schema.finance_holder.vat_liable IS 'Whether the holder is liable to VAT. A holder not liable, a small business under § 19 UStG or one exempt, charges every invoice position at 0 % and prints its VAT note instead; one that is liable charges 0, 7 or 19 % per position.';
 COMMENT ON COLUMN ember_schema.finance_holder.created_at IS 'When the holder was added.';
 
 CREATE TABLE ember_schema.finance_account

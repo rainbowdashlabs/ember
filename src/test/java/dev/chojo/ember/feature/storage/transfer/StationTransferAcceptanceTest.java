@@ -878,6 +878,7 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
         var holder = new FinanceHolderRepository().findByStation(destination).getFirst();
         assertEquals(ExemptionKind.EXEMPTION_NOTICE, holder.exemptionKind());
         assertEquals(FinanceTransferData.PERIOD_FROM, holder.exemptionPeriodFrom());
+        assertTrue(holder.vatLiable());
         assertEquals(FinanceTransferData.PERIOD_TO, holder.exemptionPeriodTo());
         var arrivedTemplates = templates.financeTemplates(new Owner.Station(destination));
         assertEquals(

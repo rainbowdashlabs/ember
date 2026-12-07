@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.finance.repository;
 
 import de.chojo.sadu.mapper.wrapper.Row;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
+import dev.chojo.ember.feature.finance.entity.FinanceInvoicePosition;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceReading;
@@ -530,5 +531,23 @@ public class FinanceInvoiceRepository {
      */
     public boolean categoryUsed(int categoryId) {
         return exists("SELECT 1 FROM finance_invoice WHERE category_id = :id;", call().bind("id", categoryId));
+    }
+
+    /**
+     * The positions an invoice charges where it was issued here, in its order; none for an invoice that came in.
+     *
+     * @param invoiceId the invoice
+     * @return the positions
+     */
+    public List<FinanceInvoicePosition> positionsOf(int invoiceId) {
+        return query("""
+                SELECT p.text, p.quantity, p.unit, p.unit_price_cents, p.vat_rate
+                FROM finance_document_position p
+                         JOIN finance_document d ON d.id = p.document_id
+                WHERE d.invoice_id = :invoice_id
+                ORDER BY p.position;""")
+                .single(call().bind("invoice_id", invoiceId))
+                .map(FinanceInvoicePosition.map())
+                .all();
     }
 }

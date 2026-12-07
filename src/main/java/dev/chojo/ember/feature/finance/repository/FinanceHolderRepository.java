@@ -25,7 +25,7 @@ public class FinanceHolderRepository {
     private static final String COLUMNS = """
             id, station_id, name, address, tax_number, tax_office, exemption_kind, exemption_notice_date,
             exemption_period_from, exemption_period_to, exempt_purposes,
-            signatory, vat_note, created_at""";
+            signatory, vat_note, vat_liable, created_at""";
 
     /**
      * The holders of a station, by name.
@@ -83,11 +83,11 @@ public class FinanceHolderRepository {
                 INTO
                     finance_holder(station_id, name, address, tax_number, tax_office, exemption_kind,
                                    exemption_notice_date, exemption_period_from, exemption_period_to,
-                                   exempt_purposes, signatory, vat_note)
+                                   exempt_purposes, signatory, vat_note, vat_liable)
                 VALUES
                     (:station_id, :name, :address, :tax_number, :tax_office, :exemption_kind,
                      :exemption_notice_date, :exemption_period_from, :exemption_period_to,
-                     :exempt_purposes, :signatory, :vat_note)
+                     :exempt_purposes, :signatory, :vat_note, :vat_liable)
                 RETURNING %s;""", bindDraft(call().bind("station_id", stationId), draft), FinanceHolder.map(), COLUMNS);
     }
 
@@ -111,7 +111,8 @@ public class FinanceHolderRepository {
                     exemption_period_to = :exemption_period_to,
                     exempt_purposes = :exempt_purposes,
                     signatory = :signatory,
-                    vat_note = :vat_note
+                    vat_note = :vat_note,
+                    vat_liable = :vat_liable
                 WHERE id = :id
                 RETURNING %s;""", COLUMNS)
                 .single(bindDraft(call().bind("id", id), draft))
@@ -152,6 +153,7 @@ public class FinanceHolderRepository {
                 .bind("exemption_period_to", draft.exemptionPeriodTo())
                 .bind("exempt_purposes", draft.exemptPurposes())
                 .bind("signatory", draft.signatory())
-                .bind("vat_note", draft.vatNote());
+                .bind("vat_note", draft.vatNote())
+                .bind("vat_liable", Boolean.TRUE.equals(draft.vatLiable()));
     }
 }

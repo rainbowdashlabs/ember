@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:157e9c5647c0cb330cb076556ed96c124e772c5827952f1f784c387912b031a7",
-  "generatedAt": "2026-12-07T00:58:25Z",
+  "schemaHash": "sha256:f4935fd9017149e1f20bc3e5d1e36dd17a29061bdaab9905ee0a28a041dfe98a",
+  "generatedAt": "2026-12-07T01:39:45Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -19911,7 +19911,7 @@
     "finance_holder": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:17017b6f489dbe322f2934d26c1f54cd0208fc6f920a4211e7fa1c8ba51502b5",
+      "tableHash": "sha256:753ac50d2f71d62e3d742ead370fc07e29788f23fcff257a669bf97cfcab3556",
       "columns": [
         {
           "name": "id",
@@ -20003,6 +20003,13 @@
           "nullable": true,
           "verified": true,
           "description": "The note an invoice of a holder not subject to VAT prints instead of a VAT rate, or NULL when the holder charges VAT."
+        },
+        {
+          "name": "vat_liable",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether the holder is liable to VAT. A holder not liable, a small business under § 19 UStG or one exempt, charges every invoice position at 0 % and prints its VAT note instead; one that is liable charges 0, 7 or 19 % per position."
         },
         {
           "name": "created_at",

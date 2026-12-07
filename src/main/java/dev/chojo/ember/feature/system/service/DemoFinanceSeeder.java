@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.system.service;
 
 import dev.chojo.ember.api.StationSession;
+import dev.chojo.ember.feature.content.route.BlockRowRequest;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
@@ -82,6 +83,7 @@ import java.util.Objects;
 import static dev.chojo.ember.feature.system.service.DemoLetterBlocks.PAGE;
 import static dev.chojo.ember.feature.system.service.DemoLetterBlocks.cell;
 import static dev.chojo.ember.feature.system.service.DemoLetterBlocks.letterhead;
+import static dev.chojo.ember.feature.system.service.DemoLetterBlocks.positions;
 import static dev.chojo.ember.feature.system.service.DemoLetterBlocks.rows;
 import static dev.chojo.ember.feature.system.service.DemoLetterBlocks.text;
 
@@ -163,8 +165,9 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
 
             **Rechnung {{finance.number}}** vom {{finance.date}}
 
-            {{finance.purpose}}: **{{finance.amount}}**
+            {{finance.purpose}}""";
 
+    private static final String INVOICE_CLOSING = """
             Zahlbar bis zum {{finance.dueDate}} auf das Konto {{finance.iban}} bei der {{finance.bankName}}.
 
             {{finance.vatNote}}
@@ -600,7 +603,7 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
             var owner = new Owner.Station(station.stationId());
             int author =
                     Objects.requireNonNull(admin.accountId(), "the station administrator is seeded with an account");
-            templates.create(owner, template("Rechnung", TemplateFinanceKind.INVOICE, INVOICE_TEXT), author, true);
+            templates.create(owner, invoiceTemplate(), author, true);
             templates.create(
                     owner,
                     template("Zuwendungsbestätigung", TemplateFinanceKind.DONATION_RECEIPT, RECEIPT_TEXT),
@@ -829,7 +832,22 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
     }
 
     /** A letter template drawing a kind of finance document, as the editor of the finance manager sends it. */
+    /** The demo's invoice: the recipient and the number, the table of positions, and where to pay. */
+    private static DocumentTemplateRequest invoiceTemplate() {
+        return template(
+                "Rechnung",
+                TemplateFinanceKind.INVOICE,
+                rows(List.of(
+                        List.of(cell(100, text(INVOICE_TEXT))),
+                        List.of(cell(100, positions())),
+                        List.of(cell(100, text(INVOICE_CLOSING))))));
+    }
+
     private static DocumentTemplateRequest template(String name, TemplateFinanceKind kind, String body) {
+        return template(name, kind, rows(List.of(List.of(cell(100, text(body))))));
+    }
+
+    private static DocumentTemplateRequest template(String name, TemplateFinanceKind kind, List<BlockRowRequest> body) {
         return new DocumentTemplateRequest(
                 DocumentTemplateKind.LETTER,
                 name,
@@ -848,7 +866,7 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                 null,
                 letterhead(),
                 List.of(),
-                rows(List.of(List.of(cell(100, text(body))))),
+                body,
                 PAGE,
                 null,
                 null,

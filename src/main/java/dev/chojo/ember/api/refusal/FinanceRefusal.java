@@ -751,7 +751,23 @@ public enum FinanceRefusal implements Refusal {
     INVOICE_POSITION_VAT_RATE(237, HttpStatus.BAD_REQUEST, "A VAT rate is 0, 7 or 19 percent"),
 
     /** Positions that add up to nothing, so the invoice would ask for no money. */
-    INVOICE_TOTAL_NOT_POSITIVE(238, HttpStatus.BAD_REQUEST, "The positions of an invoice add up to more than zero");
+    INVOICE_TOTAL_NOT_POSITIVE(238, HttpStatus.BAD_REQUEST, "The positions of an invoice add up to more than zero"),
+
+    /** A position charging VAT on an invoice of a holder not liable to VAT, which would make the VAT owed. */
+    INVOICE_VAT_NOT_LIABLE(
+            239,
+            HttpStatus.BAD_REQUEST,
+            "This holder is not liable to VAT, so every position of its invoices is charged at 0 percent"),
+
+    /** An invoice of a holder not liable to VAT whose VAT note is not entered, which the invoice has to print. */
+    INVOICE_VAT_NOTE_MISSING(
+            240,
+            HttpStatus.CONFLICT,
+            "A holder not liable to VAT prints its VAT note on every invoice; enter it on the holder first"),
+
+    /** The positions block outside the body of an invoice template, the one document that has positions. */
+    FINANCE_POSITIONS_OUTSIDE_INVOICE(
+            241, HttpStatus.BAD_REQUEST, "The positions block belongs in the body of an invoice template");
 
     private final Definition definition;
 

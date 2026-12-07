@@ -5,9 +5,14 @@
  */
 package dev.chojo.ember.feature.finance.entity;
 
+import dev.chojo.ember.util.Json;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -44,6 +49,64 @@ class FinanceInvoiceTotalsTest {
         assertNull(totals.singleRatePermille());
     }
 
+    /**
+     * Every case of the rounding cases the issue dialog's own total is held to as well, so the total shown while an
+     * invoice is written is the one it is issued with.
+     */
+    @Test
+    void theSharedCasesAddUpAsTheDialogShowsThem() throws IOException {
+        JsonNode cases;
+        try (InputStream in = FinanceInvoiceTotalsTest.class.getResourceAsStream("/finance/invoice-totals.json")) {
+            cases = Json.MAPPER.readTree(in);
+        }
+        for (JsonNode shared : cases) {
+            var totals = FinanceInvoiceTotals.of(positionsOf(shared));
+            String name = shared.get("name").asString();
+            assertEquals(shared.get("netCents").asLong(), totals.netCents(), name);
+            assertEquals(shared.get("vatCents").asLong(), totals.vatCents(), name);
+            assertEquals(shared.get("grossCents").asLong(), totals.grossCents(), name);
+            var vat = new ArrayList<FinanceInvoiceTotals.VatShare>();
+            shared.get("vat")
+                    .forEach(share -> vat.add(new FinanceInvoiceTotals.VatShare(
+                            share.get("rate").asInt(),
+                            share.get("netCents").asLong(),
+                            share.get("vatCents").asLong())));
+            assertEquals(vat, totals.vat(), name);
+            if (shared.has("lines")) {
+                var lines = new ArrayList<Long>();
+                shared.get("lines").forEach(line -> lines.add(line.asLong()));
+                assertEquals(
+                        lines,
+                        totals.lines().stream()
+                                .map(FinanceInvoiceTotals.Line::netCents)
+                                .toList(),
+                        name);
+            }
+        }
+    }
+
+    private static List<FinanceInvoicePosition> positionsOf(JsonNode shared) {
+        var positions = new ArrayList<FinanceInvoicePosition>();
+        JsonNode listed = shared.get("positions");
+        if (listed != null && listed.isArray()) {
+            listed.forEach(position -> positions.add(read(position)));
+        } else {
+            var repeat = shared.get("repeat");
+            for (int index = 0; index < repeat.get("count").asInt(); index++)
+                positions.add(read(repeat.get("position")));
+        }
+        return positions;
+    }
+
+    private static FinanceInvoicePosition read(JsonNode position) {
+        return new FinanceInvoicePosition(
+                "Posten",
+                new BigDecimal(position.get("quantity").asString()),
+                null,
+                position.get("unitPriceCents").asLong(),
+                position.get("vatRate").asInt());
+    }
+
     /** A fractional quantity is multiplied exactly and the net amount rounded half up to the cent. */
     @Test
     void fractionalQuantitiesRoundHalfUp() {
@@ -66,6 +129,19 @@ class FinanceInvoiceTotalsTest {
         assertEquals(19, totals.vatCents());
         assertEquals(119, totals.grossCents());
         assertEquals(190, totals.singleRatePermille());
+    }
+
+    /**
+     * The outgoing invoice records a single rate only where the taxed positions share one: positions at 0 % beside
+     * them do not count, and positions without VAT record none.
+     */
+    @Test
+    void aSingleRateIsTheOneTaxedRate() {
+        assertEquals(
+                190,
+                FinanceInvoiceTotals.of(List.of(position("1", 500, 0), position("1", 2000, 19)))
+                        .singleRatePermille());
+        assertNull(FinanceInvoiceTotals.of(List.of(position("1", 500, 0))).singleRatePermille());
     }
 
     /** VAT of half a cent rounds up, just under half a cent rounds down. */

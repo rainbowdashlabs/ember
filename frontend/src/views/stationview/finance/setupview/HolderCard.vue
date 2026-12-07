@@ -10,6 +10,7 @@ import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import SuccessBadge from '@/components/badge/SuccessBadge.vue'
 import ErrorBadge from '@/components/badge/ErrorBadge.vue'
+import InfoBadge from '@/components/badge/InfoBadge.vue'
 import BaseBadge from '@/components/badge/BaseBadge.vue'
 import IconButton from '@/components/button/IconButton.vue'
 import DeleteButton from '@/components/button/DeleteButton.vue'
@@ -20,7 +21,7 @@ import {exemptionAge} from './holderDraft'
  * One holder as its setup lists it: name, address and tax number, how many accounts belong to it, and
  * whether its details are enough for donation receipts. A notice in the last half year of its years shows a warning
  * badge, one past them an error badge, since it carries no receipts any more: five years, three for a finding under
- * § 60a AO, counted to the station's today.
+ * § 60a AO, counted to the station's today. A holder liable to VAT carries a badge for it.
  */
 const props = defineProps<{
   holder: FinanceHolder
@@ -51,6 +52,7 @@ const age = computed(() => exemptionAge(props.holder.exemptionNoticeDate, props.
         <ErrorBadge v-else-if="age === 'expired'" :data-testid="`finance-holder-expired-${holder.id}`">
           {{ t('finance.setup.holders.exemptionExpired') }}
         </ErrorBadge>
+        <InfoBadge v-if="holder.vatLiable" :data-testid="`finance-holder-vat-liable-${holder.id}`">{{ t('finance.holder.vatLiable') }}</InfoBadge>
       </div>
       <MutedText v-if="holder.address" tag="p" size="sm" class="whitespace-pre-line">{{ holder.address }}</MutedText>
       <MutedText v-if="holder.taxNumber" tag="p" size="sm">{{ t('finance.setup.holders.taxNumberLine', {number: holder.taxNumber}) }}</MutedText>

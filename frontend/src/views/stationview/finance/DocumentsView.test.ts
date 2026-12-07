@@ -17,6 +17,7 @@ const api = vi.hoisted(() => ({
     listCategories: vi.fn(),
     listCounterparties: vi.fn(async () => []),
     listReceiptHolders: vi.fn(async (): Promise<{id: number, name: string, expired: boolean}[]> => []),
+    listInvoiceHolders: vi.fn(async () => []),
     issueFinanceInvoice: vi.fn(async () => ({})),
     issueCollectiveReceipt: vi.fn(),
     getFinanceDocumentFile: vi.fn(),
@@ -93,13 +94,14 @@ describe('DocumentsView', () => {
         await wrapper.get('[data-testid="finance-booking-payee-kind"]').setValue('TEXT')
         await wrapper.get('[data-testid="finance-booking-payee-name"]').setValue('Schützenverein')
         await wrapper.get('[data-testid="finance-document-category"]').setValue('4')
-        await wrapper.get('[data-testid="finance-document-amount"]').setValue('150')
+        await wrapper.get('[data-testid="invoice-position-text"]').setValue('Hallenmiete Mai')
+        await wrapper.get('[data-testid="invoice-position-price"]').setValue('150')
         await wrapper.get('[data-testid="finance-document-issue"]').trigger('click')
         await flushPromises()
 
         expect(api.issueFinanceInvoice).toHaveBeenCalledWith(expect.objectContaining({
             accountId: 1, categoryId: 4,
-            positions: [expect.objectContaining({quantity: 1, unitPriceCents: 15000, vatRate: 0})],
+            positions: [{text: 'Hallenmiete Mai', quantity: 1, unit: null, unitPriceCents: 15000, vatRate: 0}],
             recipient: {memberId: null, counterpartyId: null, name: 'Schützenverein', address: null, email: null},
         }))
     })
