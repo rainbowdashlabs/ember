@@ -572,7 +572,7 @@ export default {
                 groupsText: 'Gruppen können eigene Berechtigungen zugewiesen bekommen. Alle Mitglieder einer Gruppe erben diese Berechtigungen automatisch.',
                 groupsText2: 'Beispiel: Die Gruppe „Ausbilder" bekommt die Berechtigung „Anwesenheitsverwaltung". Jeder in dieser Gruppe kann dann Anwesenheit erfassen.',
                 categoryManagers: 'Verwalter einer Terminkategorie',
-                categoryManagersText: 'Eine Terminkategorie kann eigene Verwalter haben. Sie kümmern sich um die Termine dieser Kategorie und deren Anmeldungen, ohne die Berechtigungen „Termine erstellen“ oder „Anmeldungen verwalten“ zu haben. Für alle anderen Termine gelten diese Berechtigungen wie gewohnt.',
+                categoryManagersText: 'Eine Terminkategorie kann eigene Verwalter haben. Sie kümmern sich um die Termine dieser Kategorie und deren Anmeldungen, ohne die Berechtigungen „Termine erstellen“ oder „Anmeldungen verwalten“ zu haben. Für alle anderen Termine gelten diese Berechtigungen wie gewohnt; „Termine erstellen“ schließt „Anmeldungen verwalten“ ein.',
                 categoryManagersExample: 'Beispiel aus der Demo: Die Gruppe „Betreuer“ verwaltet die Kategorie „Wettbewerbe“. Lisa Weber hat keine Terminberechtigung und betreut trotzdem den Kreiswettbewerb.',
                 owner: 'Wachen-Eigentümer',
                 ownerText: 'Ein Verwalter kann als Eigentümer der Wache festgelegt werden. Der Eigentümer hat besondere Rechte:',

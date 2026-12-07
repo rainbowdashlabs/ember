@@ -4582,7 +4582,7 @@ export default {
         },
         EVENT_EDIT: {
             label: 'Termine erstellen',
-            desc: 'Kann Termine erstellen und bearbeiten.',
+            desc: 'Kann Termine erstellen und bearbeiten und ihre Anmeldungen verwalten.',
         },
         EVENT_INTERNAL: {
             label: 'Interne Termindaten',

@@ -15,6 +15,7 @@ Inventare, ihre Arten und ihre Stücke tragen Dokumente aus der Mediathek, etwa 
 
 ### Änderungen
 
+- **Wer Termine bearbeitet, verwaltet auch ihre Anmeldungen.** Wer Termine erstellen und bearbeiten darf, bestätigt und lehnt auch ihre Anmeldungen ab, ohne das eigene Recht für Anmeldungen.
 - **Arten klappen in der Liste auf.** Auf der Bearbeitungsseite eines Inventars öffnet ein Klick auf eine Art sie direkt in der Liste, mit Name, Symbol, Foto, Feldern und Dokumenten, statt in einem Fenster. Löschen liegt im Aktionsmenü neben der Art.
 
 ### Fehlerbehebungen

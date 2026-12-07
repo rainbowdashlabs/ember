@@ -15,6 +15,7 @@ Inventories, their kinds and their pieces carry documents from the media library
 
 ### Changes
 
+- **Editing appointments includes their sign-ups.** Whoever may create and edit appointments also confirms and declines their sign-ups, without the separate right for sign-ups.
 - **Kinds open in place.** On the edit page of an inventory, a click on a kind opens it in the list with its name, icon, photo, fields and documents, instead of a window. Deleting a kind sits in the actions menu next to it.
 
 ### Fixes
