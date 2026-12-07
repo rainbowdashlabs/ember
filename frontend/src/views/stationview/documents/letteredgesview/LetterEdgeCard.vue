@@ -4,20 +4,14 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
-import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import ActionsMenu from '@/components/button/ActionsMenu.vue'
 import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
-import ContentBlocks from '@/components/content/ContentBlocks.vue'
-import LetterSheet from '@/components/documents/LetterSheet.vue'
 import AppIcon from '@/components/display/AppIcon.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import type {LetterEdgeResponse} from '@/api/generated/schema'
-import {useEditorFontArea} from '@/composables/useEditorFonts'
-import {internalContentContext} from '@/util/contentContext'
-import {DEFAULT_PAGE} from '../templateeditview/templateDraft'
-import {stripOf} from './edgeStrip'
+import LetterEdgeStrip from './LetterEdgeStrip.vue'
 
 /**
  * One shared header or footer as a list shows it: printed on a strip of paper in its font, with its name,
@@ -26,7 +20,7 @@ import {stripOf} from './edgeStrip'
  * use print is refused with their names. A station's view of its association's variants shows them
  * marked as the association's, without a menu. Pictures come from the library of the variant's owner.
  */
-const props = defineProps<{
+defineProps<{
   edge: LetterEdgeResponse
 }>()
 
@@ -39,9 +33,6 @@ const emit = defineEmits<{
 
 const {t} = useI18n()
 
-const font = useEditorFontArea(() => props.edge.font ?? null, () => DEFAULT_PAGE.fontSizePt)
-const context = computed(() => internalContentContext(props.edge.libraryUid, props.edge.name))
-const strip = computed(() => stripOf(props.edge.part))
 </script>
 
 <template>
@@ -70,11 +61,6 @@ const strip = computed(() => stripOf(props.edge.part))
         </ActionsMenu>
       </div>
     </div>
-    <LetterSheet :page="strip">
-      <div v-bind="font">
-        <ContentBlocks v-if="edge.rows.length > 0" :rows="edge.rows" :context="context"/>
-        <MutedText v-else size="sm" tag="p">{{ t('letterEdges.empty') }}</MutedText>
-      </div>
-    </LetterSheet>
+    <LetterEdgeStrip :edge="edge"/>
   </article>
 </template>

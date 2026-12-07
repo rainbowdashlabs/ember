@@ -45,6 +45,7 @@ const ofAssociation: LetterEdgeResponse = {
 
 async function bar(state: State, edges: LetterEdgeResponse[] = [variant, ofAssociation]) {
     const view = await mountSuspended(LetterEdgeBar, {
+        attachTo: document.body,
         props: {
             title: 'Kopfzeile',
             station: true,
@@ -65,13 +66,21 @@ async function bar(state: State, edges: LetterEdgeResponse[] = [variant, ofAssoc
     return view
 }
 
+/** Opens the picker and picks one of its choices, which the dialog shows outside the bar. */
+async function pick(view: Awaited<ReturnType<typeof bar>>, value: string) {
+    await view.get('[data-testid="letter-edge-choice"]').trigger('click')
+    await flushPromises()
+    document.querySelector<HTMLElement>(`[data-testid="letter-edge-option-${value}"]`)?.click()
+    await flushPromises()
+}
+
 /** The bar above the header picks what the part prints: its own rows, a shared variant, or nothing. */
 describe('LetterEdgeBar', () => {
     it('prints a picked variant with its rows and its font', async () => {
         const state: State = {edgeId: null, rows: [], font: null, editing: false}
         const view = await bar(state)
 
-        await view.get('[data-testid="letter-edge-choice"]').setValue('5')
+        await pick(view, '5')
 
         expect(state.edgeId).toBe(5)
         expect(state.rows).toHaveLength(1)
@@ -92,7 +101,7 @@ describe('LetterEdgeBar', () => {
         const state: State = {edgeId: 5, rows: toEditRows([savedRow]), font: null, editing: false}
         const view = await bar(state)
 
-        await view.get('[data-testid="letter-edge-choice"]').setValue('none')
+        await pick(view, 'none')
 
         expect(state.edgeId).toBeNull()
         expect(state.rows).toEqual([])
@@ -124,9 +133,9 @@ describe('LetterEdgeBar', () => {
         const state: State = {edgeId: null, rows: own, font: 'Eigene Schrift', editing: false}
         const view = await bar(state)
 
-        await view.get('[data-testid="letter-edge-choice"]').setValue('5')
+        await pick(view, '5')
         await view.setProps({edgeId: state.edgeId, rows: state.rows, font: state.font})
-        await view.get('[data-testid="letter-edge-choice"]').setValue('own')
+        await pick(view, 'own')
 
         expect(state.edgeId).toBeNull()
         expect(state.rows).toEqual(own)
@@ -137,11 +146,11 @@ describe('LetterEdgeBar', () => {
         const state: State = {edgeId: null, rows: [], font: null, editing: false}
         const view = await bar(state)
 
-        await view.get('[data-testid="letter-edge-choice"]').setValue('own')
+        await pick(view, 'own')
         expect(state.editing).toBe(true)
 
         await view.setProps({editing: state.editing})
-        await view.get('[data-testid="letter-edge-choice"]').setValue('5')
+        await pick(view, '5')
         expect(state.editing).toBe(false)
     })
 
@@ -151,7 +160,9 @@ describe('LetterEdgeBar', () => {
 
         expect(view.find('[data-testid="letter-edge-detach"]').exists()).toBe(false)
         expect(view.find('[data-testid="letter-edge-kept-pictures"]').exists()).toBe(true)
-        expect(view.get('option[value="own"]').attributes('disabled')).toBeDefined()
+        await view.get('[data-testid="letter-edge-choice"]').trigger('click')
+        await flushPromises()
+        expect(document.querySelector('[data-testid="letter-edge-option-own"]')?.hasAttribute('disabled')).toBe(true)
         expect(view.find('[data-testid="letter-edge-variant-page"]').exists()).toBe(false)
     })
 
@@ -166,7 +177,7 @@ describe('LetterEdgeBar', () => {
         const state: State = {edgeId: 42, rows: toEditRows([savedRow]), font: null, editing: false}
         const view = await bar(state, [])
 
-        expect(view.get('option[value="42"]').text()).toBe('Variante')
+        expect(view.get('[data-testid="letter-edge-choice"]').text()).toBe('Variante')
         await view.get('[data-testid="letter-edge-detach"]').trigger('click')
         expect(state.edgeId).toBeNull()
         expect(state.rows).toHaveLength(1)

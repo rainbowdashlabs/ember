@@ -2234,8 +2234,9 @@ volumes:
             defaultText: 'Eine Variante je Kopf- und Fußzeile kann der Standard sein, gesetzt über „Als Standard '
                 + 'setzen“ im Menü oder den Schalter im Bearbeiten-Dialog. Neue Briefvorlagen beginnen mit ihr.',
             useTitle: 'In einer Vorlage verwenden',
-            useText: 'Im Vorlageneditor wählst du über dem Briefkopf und unter der Fußzeile, was die Vorlage '
-                + 'druckt: „Eigene“, „Keine“ oder eine Variante. Eine gewählte Variante lässt sich dort nicht '
+            useText: 'Im Vorlageneditor öffnet die Schaltfläche über dem Briefkopf und unter der Fußzeile eine '
+                + 'Auswahl, die jede Möglichkeit so zeigt, wie sie gedruckt wird: „Eigene“, „Keine“ oder eine '
+                + 'Variante. Eine gewählte Variante lässt sich dort nicht '
                 + 'bearbeiten. Mit „Lösen“ behält die Vorlage sie als eigene Kopf- oder Fußzeile, die du dann frei '
                 + 'änderst. Mit „Als Variante speichern“ wird eine eigene Kopf- oder Fußzeile zu einer neuen '
                 + 'Variante.',

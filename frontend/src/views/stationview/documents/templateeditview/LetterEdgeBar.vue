@@ -9,7 +9,7 @@ import {useI18n} from 'vue-i18n'
 import {RouterLink} from 'vue-router'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
-import SelectInput from '@/components/input/select/SelectInput.vue'
+import LetterEdgePicker from './LetterEdgePicker.vue'
 import SingleFieldModal from '@/components/feedback/SingleFieldModal.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import AppIcon from '@/components/display/AppIcon.vue'
@@ -27,12 +27,12 @@ import {showsLibraryPictures} from './edgePictures'
  * way to it on its page in a new tab and a way to keep it as the letter's own ("Lösen"); for an own part a
  * way to close the block editor and to keep it as a new variant that the letter then prints.
  *
- * <p>Picking a variant shows its rows and prints in its font. Going back to "Eigene" brings back the own
+ * <p>What the part prints is picked in a dialog that draws every choice as it prints. Picking a variant shows its rows and prints in its font. Going back to "Eigene" brings back the own
  * rows and font the part had before a variant was tried; letting go of a variant the template already
  * printed keeps what it printed as the letter's own rows, so nothing changes on the paper until it is
  * edited. An association's variant showing pictures of the association's media library cannot be let go
  * of: the letter's own rows take pictures only from its own library. A variant that is not in the list,
- * such as when the list could not be read, still shows by its id and can be let go of.
+ * such as when the list could not be read, still shows as a variant and can be let go of.
  *
  * <p>An association's variant is changed only by the association, so a station's screen offers no way to
  * its page for one.
@@ -70,7 +70,15 @@ const choice = computed(() => {
 })
 
 const linked = computed(() => props.edges.find(edge => edge.id === edgeId.value) ?? null)
-const unlisted = computed(() => edgeId.value != null && linked.value === null)
+/** What the part prints now, as the button that opens the picker shows it. */
+const choiceName = computed(() => {
+  if (choice.value === OWN) return t('letterEdges.own')
+  if (choice.value === NONE) return t('letterEdges.nothing')
+  return linked.value?.name ?? t('letterEdges.unlisted')
+})
+
+const picking = ref(false)
+
 
 /** What an own part held before a variant was tried. */
 interface HeldOwn {
@@ -145,15 +153,10 @@ function askName() {
     <div class="flex flex-wrap items-center justify-between gap-2">
       <SubHeader>{{ title }}</SubHeader>
       <ButtonRow>
-        <SelectInput :model-value="choice" :aria-label="t('letterEdges.choice', {part: title})"
-                     data-testid="letter-edge-choice" @update:model-value="choose">
-          <option :value="OWN" :disabled="!keepable">{{ t('letterEdges.own') }}</option>
-          <option :value="NONE">{{ t('letterEdges.nothing') }}</option>
-          <option v-for="edge in edges" :key="edge.id" :value="String(edge.id)">
-            {{ edge.ofAssociation ? t('letterEdges.ofAssociationNamed', {name: edge.name}) : edge.name }}
-          </option>
-          <option v-if="unlisted" :value="String(edgeId)">{{ t('letterEdges.unlisted') }}</option>
-        </SelectInput>
+        <SecondaryButton :icon="['fas', 'layer-group']" :aria-label="t('letterEdges.choice', {part: title})"
+                         data-testid="letter-edge-choice" @click="picking = true">
+          {{ choiceName }}
+        </SecondaryButton>
         <template v-if="edgeId != null">
           <RouterLink v-if="changeable" :to="{name: edgesRoute, query: {edit: String(edgeId)}}" target="_blank"
                       class="text-sm text-(--link) hover:underline" data-testid="letter-edge-variant-page">
@@ -178,6 +181,8 @@ function askName() {
     <MutedText v-if="edgeId != null && !keepable" size="sm" tag="p" data-testid="letter-edge-kept-pictures">
       {{ t('letterEdges.keptPictures') }}
     </MutedText>
+    <LetterEdgePicker v-model:open="picking" :title="t('letterEdges.choice', {part: title})" :current="choice"
+                      :edges="edges" :own-allowed="keepable" @pick="choose"/>
     <SingleFieldModal v-model:show="naming" v-model:value="name" :title="t('letterEdges.keepAsVariant')"
                       :placeholder="t('letterEdges.name')" :confirm-label="t('common.save')"
                       :busy="keeping.running.value" :failure="keeping.failure.value" @confirm="keeping.run()"/>
