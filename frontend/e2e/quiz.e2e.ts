@@ -552,7 +552,9 @@ test.describe('Quiz by link', () => {
         await page.goto(`/station/quiz/tests/${created.id}`)
         await page.getByTestId('test-link-create').click()
         const url = await page.getByTestId('test-link-url').textContent()
-        await expect(page.getByTestId('test-link-qr')).toBeVisible()
+        await page.getByTestId('test-link-show').click()
+        await expect(page.getByTestId('test-link-page-qr')).toBeVisible()
+        await expect(page.getByTestId('test-link-page-url')).toHaveText(url!.trim())
 
         const phone = await phoneOpening(browser, url!.trim())
         try {
