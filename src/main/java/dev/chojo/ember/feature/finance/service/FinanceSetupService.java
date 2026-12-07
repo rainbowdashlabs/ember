@@ -24,6 +24,7 @@ import dev.chojo.ember.util.Texts;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -40,22 +41,27 @@ import java.util.Optional;
 @Singleton
 public class FinanceSetupService {
     private static final Logger log = LoggerFactory.getLogger(FinanceSetupService.class);
+    private static final int FIRST_PERIOD_YEAR = 1900;
+    private static final int LAST_PERIOD_YEAR = 2999;
 
     private final FinanceHolderRepository holders;
     private final FinanceAccountRepository accounts;
     private final FinanceBookingRepository bookings;
     private final RestrictionService restrictions;
+    private final FinanceReceiptTemplates receiptTemplates;
 
     @Inject
     public FinanceSetupService(
             FinanceHolderRepository holders,
             FinanceAccountRepository accounts,
             FinanceBookingRepository bookings,
-            RestrictionService restrictions) {
+            RestrictionService restrictions,
+            FinanceReceiptTemplates receiptTemplates) {
         this.holders = holders;
         this.accounts = accounts;
         this.bookings = bookings;
         this.restrictions = restrictions;
+        this.receiptTemplates = receiptTemplates;
     }
 
     /**
@@ -79,27 +85,45 @@ public class FinanceSetupService {
     }
 
     /**
-     * Adds a holder.
+     * Adds a holder. Once a holder may issue donation receipts, a station without a collective receipt template in
+     * use gets the starter template.
      *
      * @param stationId the station keeping it
      * @param draft     the values entered
      * @return the stored holder
      */
     public FinanceHolder createHolder(int stationId, HolderDraft draft) {
-        var created = holders.create(stationId, checked(draft));
+        var values = checked(draft);
+        var created = Transactions.call(() -> withStarter(holders.create(stationId, values)));
         log.info("Added finance holder {} at station {}", created.id(), stationId);
         return created;
     }
 
     /**
-     * Replaces the values of a holder.
+     * Replaces the values of a holder. A draft that leaves out whether the holder is liable to VAT keeps what is
+     * stored. Once it may issue donation receipts, a station without a collective receipt template in use gets the
+     * starter template.
      *
      * @param holderId the holder, already known to be at the caller's station
      * @param draft    the values entered
      * @return the stored holder
      */
     public FinanceHolder updateHolder(int holderId, HolderDraft draft) {
-        return holders.update(holderId, checked(draft)).orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise);
+        var checked = checked(draft);
+        var values = checked.vatLiable() != null
+                ? checked
+                : checked.withVatLiable(holders.findById(holderId)
+                        .orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise)
+                        .vatLiable());
+        return Transactions.call(
+                () -> withStarter(holders.update(holderId, values).orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise)));
+    }
+
+    private FinanceHolder withStarter(FinanceHolder holder) {
+        if (!holder.mayIssueDonationReceipts()) return holder;
+        holders.lockStarter(holder.stationId());
+        receiptTemplates.ensureStarter(holder.stationId());
+        return holder;
     }
 
     /**
@@ -233,18 +257,38 @@ public class FinanceSetupService {
         if (!restrictions.ofStation(stationId, audience)) throw FinanceRefusal.ACCOUNT_AUDIENCE_ELSEWHERE.raise();
     }
 
+    /**
+     * Refuses an assessment period with only one of its years, a last year before the first, or a year outside
+     * the range a tax year can have.
+     */
+    private static void requirePeriod(@Nullable Integer from, @Nullable Integer to) {
+        if (from == null && to == null) return;
+        boolean valid = from != null && to != null && from >= FIRST_PERIOD_YEAR && to <= LAST_PERIOD_YEAR && from <= to;
+        if (!valid) throw FinanceRefusal.EXEMPTION_PERIOD_INVALID.raise();
+    }
+
     private static HolderDraft checked(HolderDraft draft) {
         String name = Texts.strip(draft.name());
         if (name.isEmpty()) throw FinanceRefusal.HOLDER_NAME_MISSING.raise();
+        requirePeriod(draft.exemptionPeriodFrom(), draft.exemptionPeriodTo());
+        var kind = draft.exemptionKind();
+        if (draft.exemptionNoticeDate() != null && kind == null) throw FinanceRefusal.EXEMPTION_KIND_MISSING.raise();
+        if (kind != null && !kind.coversPeriod() && draft.exemptionPeriodFrom() != null) {
+            throw FinanceRefusal.EXEMPTION_PERIOD_NOT_FOR_FINDING.raise();
+        }
         return new HolderDraft(
                 name,
                 Texts.strippedOrNull(draft.address()),
                 Texts.strippedOrNull(draft.taxNumber()),
                 Texts.strippedOrNull(draft.taxOffice()),
+                draft.exemptionNoticeDate() == null ? null : kind,
                 draft.exemptionNoticeDate(),
+                draft.exemptionPeriodFrom(),
+                draft.exemptionPeriodTo(),
                 Texts.strippedOrNull(draft.exemptPurposes()),
                 Texts.strippedOrNull(draft.signatory()),
-                Texts.strippedOrNull(draft.vatNote()));
+                Texts.strippedOrNull(draft.vatNote()),
+                draft.vatLiable());
     }
 
     private AccountDraft checked(int stationId, AccountDraft draft) {

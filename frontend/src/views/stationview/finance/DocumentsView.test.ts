@@ -16,8 +16,8 @@ const api = vi.hoisted(() => ({
     listReadableAccounts: vi.fn(),
     listCategories: vi.fn(),
     listCounterparties: vi.fn(async () => []),
-    listReceiptHolders: vi.fn(async () => []),
-    listFinanceTemplates: vi.fn(async () => [{id: 9, name: 'Rechnung', kind: 'INVOICE'}]),
+    listReceiptHolders: vi.fn(async (): Promise<{id: number, name: string, expired: boolean}[]> => []),
+    listInvoiceHolders: vi.fn(async () => []),
     issueFinanceInvoice: vi.fn(async () => ({})),
     issueCollectiveReceipt: vi.fn(),
     getFinanceDocumentFile: vi.fn(),
@@ -94,13 +94,34 @@ describe('DocumentsView', () => {
         await wrapper.get('[data-testid="finance-booking-payee-kind"]').setValue('TEXT')
         await wrapper.get('[data-testid="finance-booking-payee-name"]').setValue('Schützenverein')
         await wrapper.get('[data-testid="finance-document-category"]').setValue('4')
-        await wrapper.get('[data-testid="finance-document-amount"]').setValue('150')
+        await wrapper.get('[data-testid="invoice-position-text"]').setValue('Hallenmiete Mai')
+        await wrapper.get('[data-testid="invoice-position-price"]').setValue('150')
         await wrapper.get('[data-testid="finance-document-issue"]').trigger('click')
         await flushPromises()
 
         expect(api.issueFinanceInvoice).toHaveBeenCalledWith(expect.objectContaining({
-            templateId: 9, accountId: 1, categoryId: 4, amountCents: 15000,
+            accountId: 1, categoryId: 4,
+            positions: [{text: 'Hallenmiete Mai', quantity: 1, unit: null, unitPriceCents: 15000, vatRate: 0}],
             recipient: {memberId: null, counterpartyId: null, name: 'Schützenverein', address: null, email: null},
         }))
+    })
+
+    it('shows a holder whose notice is too old, but offers only the others for a collective receipt', async () => {
+        api.listReceiptHolders.mockResolvedValue([
+            {id: 1, name: 'Förderverein', expired: false},
+            {id: 2, name: 'Neuer Verein', expired: true},
+        ])
+        const wrapper = await page([{account: GIRO, access: AccountAccess.BOOKKEEPER, fundId: null}])
+
+        await wrapper.get('[data-testid="finance-document-new-collective"]').trigger('click')
+        await flushPromises()
+        const select = wrapper.get<HTMLSelectElement>('[data-testid="finance-document-holder"]')
+        const options = select.findAll('option')
+        const expired = options.find(option => option.attributes('value') === '2')!
+
+        expect(expired.text()).toBe('Neuer Verein (Bescheid zu alt)')
+        expect(expired.attributes('disabled')).toBeDefined()
+        expect(options.find(option => option.attributes('value') === '1')!.attributes('disabled')).toBeUndefined()
+        expect(select.element.value).toBe('1')
     })
 })

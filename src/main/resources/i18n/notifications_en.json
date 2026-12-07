@@ -243,7 +243,8 @@
     "FINANCE_REIMBURSEMENT_PAID": "Reimbursement paid: {description}",
     "FINANCE_REIMBURSEMENT_REJECTED": "Reimbursement rejected: {description}",
     "FINANCE_DUES_OWED": "Dues owed: {planName}",
-    "FINANCE_DUES_PAID": "Dues paid: {planName}"
+    "FINANCE_DUES_PAID": "Dues paid: {planName}",
+    "FINANCE_DUES_OVERDUE": "Dues overdue: {planName}"
   },
   "digest": {
     "subject.one": "{stationName}: 1 new notification",
@@ -333,7 +334,8 @@
     "FINANCE_REIMBURSEMENT_PAID": "Reimbursement paid",
     "FINANCE_REIMBURSEMENT_REJECTED": "Reimbursement rejected",
     "FINANCE_DUES_OWED": "Dues owed",
-    "FINANCE_DUES_PAID": "Dues paid"
+    "FINANCE_DUES_PAID": "Dues paid",
+    "FINANCE_DUES_OVERDUE": "Dues overdue"
   },
   "message": {
     "notification.newNews": "{title} - by {author}",
@@ -442,6 +444,11 @@
     "notification.financeReimbursementPaid": "Your reimbursement is paid: {description}",
     "notification.financeReimbursementRejected": "Your reimbursement was rejected: {description}. Reason: {reason}",
     "notification.financeDuesOwed": "You owe dues: {planName}",
+    "notification.financeDuesOwed.TRANSFER": "You owe dues: {planName}. Transfer {amount} to {payee}, IBAN {iban}, purpose: {purpose}",
+    "notification.financeDuesOwed.PAYEE": "You owe dues: {planName}. Pay {amount} to {payee}, purpose: {purpose}",
+    "notification.financeDuesOverdue": "Your dues are overdue: {planName}",
+    "notification.financeDuesOverdue.TRANSFER": "Your dues are overdue: {planName}. Transfer {amount} to {payee}, IBAN {iban}, purpose: {purpose}",
+    "notification.financeDuesOverdue.PAYEE": "Your dues are overdue: {planName}. Pay {amount} to {payee}, purpose: {purpose}",
     "notification.financeDuesPaid": "Your dues are paid: {planName}"
   },
   "push": {

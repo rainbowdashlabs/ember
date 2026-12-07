@@ -10,6 +10,9 @@ import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceDocument;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentMail;
+import dev.chojo.ember.feature.finance.entity.FinanceDonationTotal;
+import dev.chojo.ember.feature.finance.entity.FinanceInvoicePosition;
+import dev.chojo.ember.feature.finance.entity.FinanceOwnReceipt;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
@@ -51,6 +54,30 @@ public class FinanceDocumentRepository {
                                    WHERE document_id = f.id
                                    ORDER BY sent_at DESC, id DESC
                                    LIMIT 1) m ON TRUE""";
+
+    /** The columns of a donation booking, as a booking row reads them. */
+    private static final String BOOKING_COLUMNS = """
+            b.id, b.station_id, b.account_id, b.fund_id, b.year, b.number, b.booked_on, b.amount_cents,
+            b.category_id, b.counterparty_id, b.member_id, b.counterparty_name, b.purpose, b.transfer_id,
+            b.created_by, b.created_at, b.updated_at""";
+
+    /**
+     * Income bookings in a category of donations, with the account and fund that show whose holder the money went to.
+     */
+    private static final String DONATIONS = """
+            FROM finance_booking b
+                 JOIN finance_account a ON a.id = b.account_id
+                 LEFT JOIN finance_fund f ON f.id = b.fund_id
+                 JOIN finance_category c ON c.id = b.category_id
+            WHERE c.donation
+              AND b.amount_cents > 0""";
+
+    /** The holder a donation went to: its fund's, else its account's. */
+    private static final String DONATION_HOLDER = "COALESCE(f.holder_id, a.holder_id)";
+
+    /** A donation no receipt confirms yet. */
+    private static final String UNCONFIRMED =
+            "NOT EXISTS (SELECT 1 FROM finance_document_booking db WHERE db.booking_id = b.id)";
 
     /**
      * Hands out the next number of a holder's series in a year. A number handed out stays used, also when the
@@ -113,6 +140,50 @@ public class FinanceDocumentRepository {
                 .map(row -> row.getInt("id"))
                 .first()
                 .orElseThrow();
+    }
+
+    /**
+     * Records the positions an issued invoice charges, numbered from one in their order.
+     *
+     * @param documentId the invoice
+     * @param positions  what it charges, in the order of the invoice
+     */
+    public void addPositions(int documentId, List<FinanceInvoicePosition> positions) {
+        for (int index = 0; index < positions.size(); index++) {
+            var position = positions.get(index);
+            query("""
+                    INSERT
+                    INTO
+                        finance_document_position(document_id, position, text, quantity, unit, unit_price_cents,
+                                                  vat_rate)
+                    VALUES
+                        (:document_id, :position, :text, :quantity, :unit, :unit_price_cents, :vat_rate);""")
+                    .single(call().bind("document_id", documentId)
+                            .bind("position", index + 1)
+                            .bind("text", position.text())
+                            .bind("quantity", position.quantity())
+                            .bind("unit", position.unit())
+                            .bind("unit_price_cents", position.unitPriceCents())
+                            .bind("vat_rate", position.vatRate()))
+                    .insert();
+        }
+    }
+
+    /**
+     * The positions an issued invoice charges, in its order; none for a receipt.
+     *
+     * @param documentId the document
+     * @return the positions
+     */
+    public List<FinanceInvoicePosition> positionsOf(int documentId) {
+        return query("""
+                SELECT text, quantity, unit, unit_price_cents, vat_rate
+                FROM finance_document_position
+                WHERE document_id = :document_id
+                ORDER BY position;""")
+                .single(call().bind("document_id", documentId))
+                .map(FinanceInvoicePosition.map())
+                .all();
     }
 
     /**
@@ -279,26 +350,96 @@ public class FinanceDocumentRepository {
     public List<FinanceBooking> unconfirmedDonations(
             int holderId, @Nullable Integer memberId, @Nullable Integer counterpartyId, int year) {
         return query("""
-                SELECT b.id, b.station_id, b.account_id, b.fund_id, b.year, b.number, b.booked_on, b.amount_cents, b.category_id,
-                       b.counterparty_id, b.member_id, b.counterparty_name, b.purpose, b.transfer_id, b.created_by,
-                       b.created_at, b.updated_at
-                FROM finance_booking b
-                     JOIN finance_account a ON a.id = b.account_id
-                     LEFT JOIN finance_fund f ON f.id = b.fund_id
-                     JOIN finance_category c ON c.id = b.category_id
-                WHERE COALESCE(f.holder_id, a.holder_id) = :holder_id
-                  AND c.donation
-                  AND b.amount_cents > 0
+                SELECT %s
+                %s
+                  AND %s = :holder_id
                   AND b.member_id IS NOT DISTINCT FROM :member_id
                   AND b.counterparty_id IS NOT DISTINCT FROM :counterparty_id
                   AND extract(YEAR FROM b.booked_on) = :year
-                  AND NOT EXISTS (SELECT 1 FROM finance_document_booking db WHERE db.booking_id = b.id)
-                ORDER BY b.booked_on, b.id;""")
+                  AND %s
+                ORDER BY b.booked_on, b.id;""", BOOKING_COLUMNS, DONATIONS, DONATION_HOLDER, UNCONFIRMED)
                 .single(call().bind("holder_id", holderId)
                         .bind("member_id", memberId)
                         .bind("counterparty_id", counterpartyId)
                         .bind("year", year))
                 .map(FinanceBooking.map())
+                .all();
+    }
+
+    /**
+     * The donations of several members to a holder in a calendar year that no receipt confirms yet, as
+     * {@link #unconfirmedDonations} reads them for one donor.
+     *
+     * @param holderId  the holder
+     * @param memberIds the members the donations were given for
+     * @param year      the calendar year the money came in
+     * @return the bookings, the earliest first
+     */
+    public List<FinanceBooking> unconfirmedDonationsOf(int holderId, Collection<Integer> memberIds, int year) {
+        if (memberIds.isEmpty()) return List.of();
+        return query("""
+                SELECT %s
+                %s
+                  AND %s = :holder_id
+                  AND b.member_id = ANY(:member_ids)
+                  AND extract(YEAR FROM b.booked_on) = :year
+                  AND %s
+                ORDER BY b.booked_on, b.id;""", BOOKING_COLUMNS, DONATIONS, DONATION_HOLDER, UNCONFIRMED)
+                .single(call().bind("holder_id", holderId)
+                        .bind("member_ids", List.copyOf(memberIds), PostgreSqlTypes.INTEGER)
+                        .bind("year", year))
+                .map(FinanceBooking.map())
+                .all();
+    }
+
+    /**
+     * What one member gave per holder and calendar year, in categories of donations, with the part no receipt
+     * confirms yet, as {@link #unconfirmedDonations} reads it.
+     *
+     * @param stationId the station the bookings are kept at
+     * @param memberId  the member who gave
+     * @return a total per holder and year, the latest year first
+     */
+    public List<FinanceDonationTotal> donationTotals(int stationId, int memberId) {
+        return query("""
+                SELECT %s AS holder_id,
+                       extract(YEAR FROM b.booked_on)::INTEGER AS year,
+                       sum(b.amount_cents) AS total_cents,
+                       COALESCE(sum(b.amount_cents) FILTER (WHERE %s), 0) AS unconfirmed_cents
+                %s
+                  AND b.station_id = :station_id
+                  AND b.member_id = :member_id
+                GROUP BY 1, 2
+                ORDER BY 2 DESC, 1;""", DONATION_HOLDER, UNCONFIRMED, DONATIONS)
+                .single(call().bind("station_id", stationId).bind("member_id", memberId))
+                .map(FinanceDonationTotal.map())
+                .all();
+    }
+
+    /**
+     * The donation receipts addressed to one of the given members, whoever the donations they confirm were given
+     * for, each with the year of the donations it confirms.
+     *
+     * @param stationId   the station that issued them
+     * @param addressedTo the members they are addressed to
+     * @return the receipts, the earliest first
+     */
+    public List<FinanceOwnReceipt> receiptsAddressedTo(int stationId, Collection<Integer> addressedTo) {
+        if (addressedTo.isEmpty()) return List.of();
+        return query("""
+                SELECT f.id, f.holder_id, f.kind, f.reference, f.issued_on, f.amount_cents,
+                       min(extract(YEAR FROM b.booked_on))::INTEGER AS donation_year
+                FROM finance_document f
+                     JOIN finance_document_booking db ON db.document_id = f.id
+                     JOIN finance_booking b ON b.id = db.booking_id
+                WHERE f.station_id = :station_id
+                  AND f.kind IN ('DONATION_RECEIPT', 'COLLECTIVE_RECEIPT')
+                  AND f.member_id = ANY(:addressed_to)
+                GROUP BY f.id
+                ORDER BY f.issued_on, f.id;""")
+                .single(call().bind("station_id", stationId)
+                        .bind("addressed_to", List.copyOf(addressedTo), PostgreSqlTypes.INTEGER))
+                .map(FinanceOwnReceipt.map())
                 .all();
     }
 

@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.system.service;
 
 import dev.chojo.ember.api.StationSession;
+import dev.chojo.ember.feature.content.route.BlockRowRequest;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
@@ -15,11 +16,14 @@ import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.Counterparty;
 import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
-import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
+import dev.chojo.ember.feature.finance.entity.DuesFeeDraft;
+import dev.chojo.ember.feature.finance.entity.DuesJoinRule;
+import dev.chojo.ember.feature.finance.entity.ExemptionKind;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
+import dev.chojo.ember.feature.finance.entity.FinanceDuesFee;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
@@ -39,6 +43,8 @@ import dev.chojo.ember.feature.finance.service.FinanceDocumentService;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceCollectiveReceiptIssue;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceDuesInvoiceIssue;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceReceiptIssue;
+import dev.chojo.ember.feature.finance.service.FinanceDuesFeeService;
+import dev.chojo.ember.feature.finance.service.FinanceDuesPeriodService;
 import dev.chojo.ember.feature.finance.service.FinanceDuesService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoicePaymentService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceService;
@@ -51,6 +57,7 @@ import dev.chojo.ember.feature.generator.entity.DocumentTemplateKind;
 import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.service.DocumentTemplateRequest;
 import dev.chojo.ember.feature.generator.service.DocumentTemplateService;
+import dev.chojo.ember.feature.members.entity.ProfileField;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
@@ -76,6 +83,7 @@ import java.util.Objects;
 import static dev.chojo.ember.feature.system.service.DemoLetterBlocks.PAGE;
 import static dev.chojo.ember.feature.system.service.DemoLetterBlocks.cell;
 import static dev.chojo.ember.feature.system.service.DemoLetterBlocks.letterhead;
+import static dev.chojo.ember.feature.system.service.DemoLetterBlocks.positions;
 import static dev.chojo.ember.feature.system.service.DemoLetterBlocks.rows;
 import static dev.chojo.ember.feature.system.service.DemoLetterBlocks.text;
 
@@ -87,7 +95,9 @@ import static dev.chojo.ember.feature.system.service.DemoLetterBlocks.text;
  * reads both as cash auditor. The station's administrator sets up the finances but holds no role on an account,
  * so the setup shows them the accounts without their money. The
  * association has its exemption notice on record, so it issues donation receipts, which confirm its dues as
- * membership fees. The budget plan is open to the members who may read it. Last year is closed on both
+ * membership fees. The finance settings read a member's address from the profile fields street and place, and Hans
+ * Berger, a guardian, gave a donation this year that no receipt confirms yet, so he draws his own receipt. The
+ * budget plan is open to the members who may read it. Last year is closed on both
  * accounts with the balance the bookings show. The current year holds what a treasurer has on the desk: an
  * invoice waiting in the inbox and one read from an e-invoice, an approved one not yet paid and a paid one with
  * its stamped copy, three reimbursements of Michael Wagner at each step, the year's dues of the young members
@@ -155,8 +165,9 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
 
             **Rechnung {{finance.number}}** vom {{finance.date}}
 
-            {{finance.purpose}}: **{{finance.amount}}**
+            {{finance.purpose}}""";
 
+    private static final String INVOICE_CLOSING = """
             Zahlbar bis zum {{finance.dueDate}} auf das Konto {{finance.iban}} bei der {{finance.bankName}}.
 
             {{finance.vatNote}}
@@ -182,23 +193,6 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
             Musterstadt, {{finance.date}}\\
             {{finance.signatory}}""";
 
-    private static final String COLLECTIVE_TEXT = """
-            **Sammelbestätigung über Zuwendungen {{finance.number}}**
-
-            Name und Anschrift des Zuwendenden: {{finance.recipientName}}, {{finance.recipientAddress}}
-
-            Art der Zuwendungen: {{finance.receiptKind}}
-
-            Gesamtbetrag der Zuwendungen im Jahr {{finance.year}}: {{finance.amount}} ({{finance.amountInWords}})
-
-            {{finance.donations}}
-
-            Wir sind wegen {{finance.exemptPurposes}} nach dem Freistellungsbescheid des {{finance.taxOffice}}, \
-            Steuernummer {{finance.taxNumber}}, vom {{finance.exemptionNoticeDate}} von der Körperschaftsteuer befreit.
-
-            Musterstadt, {{finance.date}}\\
-            {{finance.signatory}}""";
-
     private final FinanceSetupService setup;
     private final FinanceCategoryService categories;
     private final FinanceBudgetService budgets;
@@ -210,6 +204,8 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
     private final FinanceInvoicePaymentService payments;
     private final FinanceReimbursementService reimbursements;
     private final FinanceDuesService dues;
+    private final FinanceDuesFeeService standingFees;
+    private final FinanceDuesPeriodService periods;
     private final FinanceDocumentService documents;
     private final FinanceStatementService statements;
     private final DocumentTemplateService templates;
@@ -229,6 +225,8 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
             FinanceInvoicePaymentService payments,
             FinanceReimbursementService reimbursements,
             FinanceDuesService dues,
+            FinanceDuesFeeService standingFees,
+            FinanceDuesPeriodService periods,
             FinanceDocumentService documents,
             FinanceStatementService statements,
             DocumentTemplateService templates,
@@ -245,6 +243,8 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
         this.payments = payments;
         this.reimbursements = reimbursements;
         this.dues = dues;
+        this.standingFees = standingFees;
+        this.periods = periods;
         this.documents = documents;
         this.statements = statements;
         this.templates = templates;
@@ -299,6 +299,7 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
         private Counterparty bank;
         private FinanceDuesEntry billed;
         private FinanceDuesEntry owing;
+        private FinanceDuesFee membershipFee;
 
         Treasury(DemoStationContext station, String iban) {
             this.station = station;
@@ -330,7 +331,10 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
             statement();
         }
 
-        /** The association, its two accounts with their keepers and readers, and the categories it books on. */
+        /**
+         * The association, its two accounts with their keepers and readers, the categories it books on, and the
+         * profile fields the address on receipts members draw themselves is read from.
+         */
         private void setUp() {
             int stationId = station.stationId();
             holder = setup.createHolder(
@@ -340,8 +344,11 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                             ADDRESS,
                             "12/345/67890",
                             "Finanzamt Musterstadt",
+                            ExemptionKind.EXEMPTION_NOTICE,
                             today.minusYears(1).withDayOfMonth(1),
-                            "die Förderung der Jugendhilfe und des Feuerschutzes",
+                            year - 4,
+                            year - 2,
+                            "Förderung der Jugendhilfe und des Feuerschutzes",
                             "Lisa Weber, Kassenwartin",
                             "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet."));
             var readers = members(auditor);
@@ -364,7 +371,13 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                             members(treasurer),
                             readers)
                     .account();
-            categories.saveSettings(stationId, 1, BudgetVisibility.MEMBERS);
+            categories.saveSettings(
+                    stationId,
+                    1,
+                    BudgetVisibility.MEMBERS,
+                    station.members().addressFields().stream()
+                            .map(ProfileField::id)
+                            .toList());
             fees = categories.create(
                     station.stationId(),
                     new CategoryDraft(
@@ -454,8 +467,8 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
         }
 
         /**
-         * Last year from its opening balances to its close: dues, a summer festival, the camp, gear, donations,
-         * cash taken to the cash box and the bank's fees every month.
+         * Last year from its opening balances to its close: the membership fee's period paid in full, a summer
+         * festival, the camp, gear, donations, cash taken to the cash box and the bank's fees every month.
          */
         private void lastYear() {
             var first = LocalDate.of(lastYear, 1, 1);
@@ -464,7 +477,11 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
             for (int month = 1; month <= 12; month++) {
                 book(giro, LocalDate.of(lastYear, month, 28), -790, bankFees, bank, null, "Kontoführung");
             }
-            book(giro, LocalDate.of(lastYear, 3, 15), 148000, fees, null, null, "Mitgliedsbeiträge " + lastYear);
+            membershipFee();
+            var lastPeriod = periods.openYear(membershipFee, lastYear, false).orElseThrow();
+            for (var entry : dues.entries(keeper, lastPeriod)) {
+                dues.pay(keeper, entry, LocalDate.of(lastYear, 3, 15), null, null);
+            }
             book(giro, LocalDate.of(lastYear, 4, 9), -59990, gear, outfitter, null, "Rechnung " + lastYear + "-031");
             book(giro, LocalDate.of(lastYear, 5, 12), 5000, donations, null, donor, "Spende Zeltlager");
             book(giro, LocalDate.of(lastYear, 6, 3), -24000, training, null, null, "Erste-Hilfe-Kurs DRK");
@@ -482,7 +499,8 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
 
         /**
          * The current year so far: the bank's fee of every month, the running month's on today at the latest, so
-         * there is always one to match a statement line to; a donation, new gear and change for the cash box.
+         * there is always one to match a statement line to; the car dealer's donation, one of Hans Berger's that no
+         * receipt confirms yet, so he draws one himself, new gear and change for the cash box.
          */
         private void currentYear() {
             for (int month = 1; month <= today.getMonthValue(); month++) {
@@ -490,6 +508,7 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                 book(giro, day.isAfter(today) ? today : day, -790, bankFees, bank, null, "Kontoführung");
             }
             book(giro, on(1, 6), 25000, donations, carDealer, null, "Spende Ausbildung");
+            book(giro, on(1, 3), 3000, donations, null, donor, "Spende Jugendfeuerwehr");
             book(giro, on(1, 4), -18990, gear, outfitter, null, "Handschuhe und Helmlampen");
             bookings.transfer(keeper, new TransferDraft(giro.id(), cash.id(), on(1, 3), 15000, "Wechselgeld"));
         }
@@ -525,30 +544,44 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
         }
 
         /**
-         * This year's dues of the young members, the same for every child and open to paying more, due at the end of
-         * the first quarter: most paid in full, one in part, one waived, and one billed with an invoice.
+         * The standing membership fee of the young members, the same for every child and open to paying more,
+         * requested in the middle of January and due at the end of the first quarter. It started last year, whose
+         * period is opened without telling anybody, a request to pay long answered, and paid with that year's books.
+         */
+        private void membershipFee() {
+            var members = station.members();
+            membershipFee = standingFees.create(
+                    keeper,
+                    FinanceDuesService.DuesTarget.own(giro.id()),
+                    null,
+                    new DuesFeeDraft(
+                            fees.id(),
+                            "Mitgliedsbeitrag",
+                            DUES_PER_CHILD_CENTS,
+                            1,
+                            15,
+                            3,
+                            31,
+                            List.of(),
+                            new RestrictionAudience(
+                                    List.of(),
+                                    List.of(
+                                            members.groupAnfaenger().id(),
+                                            members.groupFortgeschritten().id()),
+                                    List.of(),
+                                    List.of(),
+                                    RestrictionMode.OR),
+                            DuesJoinRule.DUE_DATE_CUTS_OFF,
+                            true,
+                            null));
+        }
+
+        /**
+         * This year's period of the membership fee, whose payers are told what they owe as the yearly plan's were: most
+         * paid in full, one in part, one waived, and one billed with an invoice.
          */
         private void dues() {
-            var members = station.members();
-            var plan = dues.create(
-                    keeper,
-                    giro.id(),
-                    new DuesPlanDraft(
-                            fees.id(),
-                            "Jahresbeitrag " + year,
-                            year,
-                            DUES_PER_CHILD_CENTS,
-                            LocalDate.of(year, 3, 31),
-                            List.of(),
-                            true),
-                    new RestrictionAudience(
-                            List.of(),
-                            List.of(
-                                    members.groupAnfaenger().id(),
-                                    members.groupFortgeschritten().id()),
-                            List.of(),
-                            List.of(),
-                            RestrictionMode.OR));
+            var plan = periods.openYear(membershipFee, year, true).orElseThrow();
             var entries = dues.entries(keeper, plan);
             for (int index = 0; index < PAID_IN_FULL_COUNT; index++) {
                 dues.pay(keeper, entries.get(index), on(1, 2), null, null);
@@ -561,44 +594,33 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
         }
 
         /**
-         * The templates for invoices, donation receipts and collective receipts, set up by the administrator,
-         * who sets up the finances; then a receipt for this year's donation of the car dealer, a collective
-         * receipt for Hans Berger's donations of last year, and the invoice for the billed dues.
+         * The templates for invoices and donation receipts, set up by the administrator, who sets up the finances,
+         * beside the starter template for collective receipts the station got with the association's notice; then a
+         * receipt for this year's donation of the car dealer, a collective receipt for Hans Berger's donations of
+         * last year, and the invoice for the billed dues.
          */
         private void documents() {
             var owner = new Owner.Station(station.stationId());
             int author =
                     Objects.requireNonNull(admin.accountId(), "the station administrator is seeded with an account");
-            int invoiceTemplate = templates
-                    .create(owner, template("Rechnung", TemplateFinanceKind.INVOICE, INVOICE_TEXT), author, true)
-                    .id();
-            int receiptTemplate = templates
-                    .create(
-                            owner,
-                            template("Zuwendungsbestätigung", TemplateFinanceKind.DONATION_RECEIPT, RECEIPT_TEXT),
-                            author,
-                            true)
-                    .id();
-            int collectiveTemplate = templates
-                    .create(
-                            owner,
-                            template("Sammelbestätigung", TemplateFinanceKind.COLLECTIVE_RECEIPT, COLLECTIVE_TEXT),
-                            author,
-                            true)
-                    .id();
+            templates.create(owner, invoiceTemplate(), author, true);
+            templates.create(
+                    owner,
+                    template("Zuwendungsbestätigung", TemplateFinanceKind.DONATION_RECEIPT, RECEIPT_TEXT),
+                    author,
+                    true);
             var gift = bookings.bookings(keeper, readable(giro), year).stream()
                     .map(line -> line.booking())
                     .filter(booking -> Integer.valueOf(carDealer.id()).equals(booking.counterpartyId()))
                     .filter(booking -> booking.amountCents() > 0)
                     .findFirst()
                     .orElseThrow();
-            documents.issueDonationReceipt(keeper, gift, new FinanceReceiptIssue(receiptTemplate, today, null, null));
+            documents.issueDonationReceipt(keeper, gift, new FinanceReceiptIssue(today, null, null));
             documents.issueCollectiveReceipt(
                     keeper,
                     new FinanceCollectiveReceiptIssue(
-                            collectiveTemplate, holder.id(), donor.id(), null, lastYear, today, BERGER_ADDRESS, null));
-            documents.issueDuesInvoice(
-                    keeper, billed, new FinanceDuesInvoiceIssue(invoiceTemplate, today, null, PARENT_ADDRESS, null));
+                            holder.id(), donor.id(), null, lastYear, today, BERGER_ADDRESS, null));
+            documents.issueDuesInvoice(keeper, billed, new FinanceDuesInvoiceIssue(today, null, PARENT_ADDRESS, null));
         }
 
         /**
@@ -810,7 +832,22 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
     }
 
     /** A letter template drawing a kind of finance document, as the editor of the finance manager sends it. */
+    /** The demo's invoice: the recipient and the number, the table of positions, and where to pay. */
+    private static DocumentTemplateRequest invoiceTemplate() {
+        return template(
+                "Rechnung",
+                TemplateFinanceKind.INVOICE,
+                rows(List.of(
+                        List.of(cell(100, text(INVOICE_TEXT))),
+                        List.of(cell(100, positions())),
+                        List.of(cell(100, text(INVOICE_CLOSING))))));
+    }
+
     private static DocumentTemplateRequest template(String name, TemplateFinanceKind kind, String body) {
+        return template(name, kind, rows(List.of(List.of(cell(100, text(body))))));
+    }
+
+    private static DocumentTemplateRequest template(String name, TemplateFinanceKind kind, List<BlockRowRequest> body) {
         return new DocumentTemplateRequest(
                 DocumentTemplateKind.LETTER,
                 name,
@@ -829,7 +866,7 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                 null,
                 letterhead(),
                 List.of(),
-                rows(List.of(List.of(cell(100, text(body))))),
+                body,
                 PAGE,
                 null,
                 null,

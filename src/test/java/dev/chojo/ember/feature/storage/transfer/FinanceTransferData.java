@@ -16,9 +16,12 @@ import dev.chojo.ember.feature.finance.entity.BudgetVisibility;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
+import dev.chojo.ember.feature.finance.entity.DuesJoinRule;
+import dev.chojo.ember.feature.finance.entity.ExemptionKind;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesRate;
+import dev.chojo.ember.feature.finance.entity.FinanceInvoicePosition;
 import dev.chojo.ember.feature.finance.entity.FinancePartnerAction;
 import dev.chojo.ember.feature.finance.entity.FinanceSettings;
 import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
@@ -37,6 +40,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
@@ -46,6 +50,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository
 import dev.chojo.ember.feature.finance.repository.FinanceShareRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceYearRepository;
+import dev.chojo.ember.feature.finance.service.FinanceReceiptTemplates;
 import dev.chojo.ember.feature.finance.service.FinanceStatementService;
 import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.service.DocumentTemplateService;
@@ -59,8 +64,11 @@ import dev.chojo.ember.feature.mailimport.entity.MailSecurity;
 import dev.chojo.ember.feature.mailimport.entity.MailTitleSource;
 import dev.chojo.ember.feature.mailimport.repository.MailMailboxRepository;
 import dev.chojo.ember.feature.mailimport.repository.MailRuleRepository;
+import dev.chojo.ember.feature.members.entity.ProfileFieldConfig;
 import dev.chojo.ember.feature.members.repository.MemberGroupRepository;
+import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
 import dev.chojo.ember.feature.members.repository.UserTagRepository;
+import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.restriction.RestrictionType;
@@ -69,6 +77,7 @@ import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.storage.credential.EncryptedBlob;
 import dev.chojo.ember.owner.Owner;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -77,21 +86,25 @@ import java.util.UUID;
 
 /**
  * The finances of a station as the transfer test builds them: a holder with a bank account and a cash box, two
- * categories, an address book entry, a member's bank details, bookings including a transfer, a paid invoice
- * with its stamped copy and what was read from it, a reimbursement with the account it suggests, a dues plan with
- * an entry paid in full at an amount set by hand and its invoice, an issued donation receipt with its number, a
- * closed year of the bank account that was reopened once before it was closed again, a bank statement whose only
- * line is confirmed with the CSV layout kept for the account, and a mail rule that files invoices for the bank
- * account. Who keeps the books of the accounts and who views the bank account is set by member, group and tag, a
- * budget for gear on the bank account has a part for boots and an owner, the dues plan charges a group a rate of its
- * own, the dues category has a sub-category, a one-time budget for a new station house runs above the range of an
- * int, and the station's financial year starts in July with its budgets visible to all members. The mail rule
- * stays behind with its mailbox. The bank account is shared with a partner station to keep its books, the gear
- * budget is given to it, an account and a budget that partner shares with the station have the member and the
- * group named for them, and a change the partner's people made is recorded on the bank account. The member's boots
- * were ordered as a procurement that names the paid invoice and carries its price. The cash box has two funds: the
- * first it started with takes the transfer, the youth fund has a share of the opening balance, a viewer named by tag and a
- * booking of its own.
+ * categories, an address book entry, a member's bank details, bookings including a transfer, a paid invoice with its
+ * stamped copy and what was read from it, a reimbursement with the account it suggests, a dues plan with an entry paid
+ * in full at an amount set by hand and its invoice with the position it charges, an issued donation receipt with its
+ * number, a closed year of the bank account that was reopened once before it was closed again, a bank statement
+ * whose only line is confirmed with the CSV layout kept for the account, and a mail rule that files invoices for the
+ * bank account. Who keeps the books of the accounts and who views the bank account is set by member, group and tag,
+ * a budget for gear on the bank account
+ * has a part for boots and an owner, the dues plan charges a group a rate of its own, the dues category has a
+ * sub-category, a standing membership fee paid by the group with a rate for the tag has opened its period of the year
+ * on the bank account, a one-time budget for a new station house runs above the range of an int, and the station's
+ * financial year starts in July with its budgets visible to all members and the address of a donor read from two text
+ * profile fields. The holder has the starter template for receipts members draw themselves, and its exemption notice
+ * covers the assessment period 2022 to 2024; it is liable to VAT. The mail rule stays behind with its mailbox. The
+ * bank account is shared with a partner station to keep its books, the gear budget is given to it, an account and a
+ * budget that partner shares
+ * with the station have the member and the group named for them, and a change the partner's people made is recorded on
+ * the bank account. The member's boots were ordered as a procurement that names the paid invoice and carries its price.
+ * The cash box has two funds: the first it started with takes the transfer, the youth fund has a share of the opening
+ * balance, a viewer named by tag and a booking of its own.
  *
  * @param invoiceFile     the bytes of the paid invoice's file
  * @param paidCopy        the bytes of its stamped copy
@@ -121,13 +134,20 @@ record FinanceTransferData(
     static final String STATEMENT_PRESET = "SPARKASSE";
     static final String FEE_PURPOSE = "Kontoführung Mai";
     static final String DUES_INVOICE = "RE-2026-0001";
+    static final FinanceInvoicePosition DUES_POSITION =
+            new FinanceInvoicePosition("Beitrag 2026", new BigDecimal("1.5"), "Halbjahr", 4000, 0);
     static final String GROUP = "Kassenprüfung";
     static final String TAG = "Kasse";
     static final String FRAME = "Ausrüstung 2026";
     static final String PART = "Stiefel 2026";
     static final String SUB_CATEGORY = "Jugendbeiträge";
     static final long GROUP_RATE = 2400;
+    static final String STANDING_FEE = "Mitgliedsbeitrag";
+    static final long TAG_RATE = 1200;
     static final FinanceSettings SETTINGS = new FinanceSettings(7, BudgetVisibility.MEMBERS);
+    static final int PERIOD_FROM = 2022;
+    static final int PERIOD_TO = 2024;
+    static final List<String> ADDRESS_FIELDS = List.of("Anschrift Straße", "Anschrift Ort");
     static final String BIG_BUDGET = "Neues Gerätehaus";
     static final long BIG_BUDGET_CENTS = 5_000_000_000L;
     static final UUID PARTNER_ACCOUNT = UUID.fromString("6f1d1c7e-2b9a-4d38-9c55-1f2e3d4c5b6a");
@@ -171,7 +191,20 @@ record FinanceTransferData(
 
         var holder = holders.create(
                 stationId,
-                new HolderDraft("Förderverein", "Wachstraße 1", "12/345", "Finanzamt", DAY, "Feuerschutz", null, null));
+                new HolderDraft(
+                        "Förderverein",
+                        "Wachstraße 1",
+                        "12/345",
+                        "Finanzamt",
+                        ExemptionKind.EXEMPTION_NOTICE,
+                        DAY,
+                        PERIOD_FROM,
+                        PERIOD_TO,
+                        "Feuerschutz",
+                        null,
+                        null,
+                        true));
+        new FinanceReceiptTemplates(templates).ensureStarter(stationId);
         var giro = accounts.create(
                 stationId,
                 new AccountDraft(
@@ -185,7 +218,15 @@ record FinanceTransferData(
                 stationId, new CounterpartyDraft("Bäckerei Korn", null, null, "Markt 1", "korn@example.org", ""));
         book.saveBank(memberId, "Dora Donor", "DE02120300000000202051", null);
         categories.create(stationId, new CategoryDraft(fees.id(), SUB_CATEGORY, CategoryDirection.INCOME));
-        categories.saveSettings(stationId, SETTINGS);
+        var profileFields = new ProfileFieldRepository();
+        var addressFieldIds = ADDRESS_FIELDS.stream()
+                .map(name -> profileFields
+                        .create(stationId, name, FieldType.TEXT, ProfileFieldConfig.empty(), false, false, null)
+                        .id())
+                .toList();
+        categories.saveSettings(
+                stationId,
+                new FinanceSettings(SETTINGS.yearStartMonth(), SETTINGS.budgetVisibility(), addressFieldIds));
 
         int group = groups.create(stationId, GROUP).id();
         groups.addMember(group, memberId);
@@ -325,7 +366,23 @@ record FinanceTransferData(
         int entry = dues.createEntry(plan, memberId, "Dora Donor", 6000).orElseThrow();
         dues.addPayment(duesPayment.id(), entry);
         dues.setAmount(entry, 6000, false);
-        dues.setRates(plan, List.of(new FinanceDuesRate(group, GROUP_RATE)));
+        dues.setRates(plan, List.of(FinanceDuesRate.group(group, GROUP_RATE)));
+        var standing = new FinanceDuesFeeRepository();
+        int standingFee = standing.create(
+                stationId,
+                new FinanceDuesFeeRepository.Target(
+                        giro.id(), funds.findByAccount(giro.id()).getFirst().id(), fees.id(), null, null),
+                new FinanceDuesFeeRepository.Terms(
+                        STANDING_FEE, 6000, 1, 15, 3, 31, DuesJoinRule.JOINING_YEAR, true, YEAR),
+                memberId);
+        standing.setRates(standingFee, List.of(FinanceDuesRate.tag(tag, TAG_RATE)));
+        restrictions.setAudience(
+                RestrictionType.FINANCE_DUES_FEE_PAYERS,
+                standingFee,
+                new RestrictionAudience(List.of(), List.of(group), List.of(), List.of(), RestrictionMode.OR));
+        int period =
+                dues.createPlan(stationId, giro.id(), fees.id(), STANDING_FEE + " " + YEAR, YEAR, 6000, DAY, memberId);
+        dues.setFee(period, standingFee);
 
         var template = templates.create(
                 new Owner.Station(stationId),
@@ -406,6 +463,7 @@ record FinanceTransferData(
                 "Beitrag 2026",
                 template.id(),
                 memberId));
+        financeDocuments.addPositions(issuedInvoice, List.of(DUES_POSITION));
         dues.setDocument(entry, issuedInvoice);
 
         var fee = book(bookings, giro.id(), gear.id(), -790, null, null, FEE_PURPOSE);

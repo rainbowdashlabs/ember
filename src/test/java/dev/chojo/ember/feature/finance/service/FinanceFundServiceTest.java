@@ -31,6 +31,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -44,6 +45,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.mock;
 
 /**
  * Funds of an account: an account starts with one fund that takes its bookings and opening balance, every booking
@@ -89,7 +91,8 @@ class FinanceFundServiceTest extends RepositoryTestBase {
         guards = new FinanceBookingGuards(
                 access, new FinanceBookingRepository(), new FinanceAccountRepository(), new FinanceFundRepository());
         var holders = new FinanceHolderRepository();
-        setup = new FinanceSetupService(holders, financeAccounts, bookingRepo, restrictionService);
+        setup = new FinanceSetupService(
+                holders, financeAccounts, bookingRepo, restrictionService, mock(FinanceReceiptTemplates.class));
         funds = new FinanceFundService(fundRepo, financeAccounts, holders, bookingRepo, access, restrictionService);
         var categories = new FinanceCategoryService(
                 categoryRepo,
@@ -97,7 +100,8 @@ class FinanceFundServiceTest extends RepositoryTestBase {
                 bookingRepo,
                 new FinanceInvoiceRepository(),
                 new FinanceDuesRepository(),
-                stationRepo);
+                stationRepo,
+                new ProfileFieldRepository());
         station = stationRepo.create("Finance Fund Station");
         keeperAccount = accountRepo.create("fund-keeper@test.com", "Kurt", "Keeper");
         youthAccount = accountRepo.create("fund-youth@test.com", "Jana", "Youth");
@@ -106,9 +110,11 @@ class FinanceFundServiceTest extends RepositoryTestBase {
         youthKeeper = stationMemberRepo.create(station.id(), youthAccount.id());
         youthReader = stationMemberRepo.create(station.id(), readerAccount.id());
         association = setup.createHolder(
-                station.id(), new HolderDraft("Förderverein", null, null, null, null, null, null, null));
+                station.id(),
+                new HolderDraft("Förderverein", null, null, null, null, null, null, null, null, null, null));
         youth = setup.createHolder(
-                station.id(), new HolderDraft("Jugendfeuerwehr", null, null, null, null, null, null, null));
+                station.id(),
+                new HolderDraft("Jugendfeuerwehr", null, null, null, null, null, null, null, null, null, null));
         donations = categories.create(station.id(), new CategoryDraft(null, "Spenden", CategoryDirection.INCOME));
     }
 
@@ -123,7 +129,7 @@ class FinanceFundServiceTest extends RepositoryTestBase {
     /**
      * An account starts with one fund named after it and held by its holder, whose opening balance is the account's and
      * which takes its bookings; adding a fund needs nothing before it, a booking naming no fund still lands in the
-     * first, and the account's opening balance then follows the shares of its funds.
+     * first, and a share given to the new fund comes out of the first fund, so the account's opening stays.
      */
     @Test
     void anAccountStartsWithOneFundHoldingItsBookings() {
@@ -144,8 +150,9 @@ class FinanceFundServiceTest extends RepositoryTestBase {
         assertEquals(50_000, first.openingBalanceCents());
         assertEquals(first.id(), bookingRepo.findById(before.id()).orElseThrow().fundId());
         assertEquals(first.id(), after.fundId());
-        assertEquals(70_000, financeAccounts.openingOf(giro.id()).balanceCents());
-        assertEquals(71_300, bookings.summary(whole, 2026).closingCents());
+        assertEquals(50_000, financeAccounts.openingOf(giro.id()).balanceCents());
+        assertEquals(30_000, fundRepo.findById(first.id()).orElseThrow().openingBalanceCents());
+        assertEquals(51_300, bookings.summary(whole, 2026).closingCents());
         assertEquals(
                 20_000,
                 bookings.summary(guards.requireAccount(session(keeper), giro.id(), second.id()), 2026)
@@ -291,6 +298,7 @@ class FinanceFundServiceTest extends RepositoryTestBase {
         var giro = newAccount("Giro Checked");
         var other = newAccount("Giro Elsewhere");
         var first = fundRepo.findByAccount(giro.id()).getFirst();
+        bookings.setOpening(guards.requireAccount(session(keeper), giro.id()), null, 5_000);
         var youthFund = funds.create(giro, new FundDraft("Jugend", youth.id(), null), nobody(), nobody())
                 .fund();
         var spare = funds.create(giro, new FundDraft("Rücklage", association.id(), 3_000L), nobody(), nobody())
@@ -302,8 +310,8 @@ class FinanceFundServiceTest extends RepositoryTestBase {
         var pair = bookings.transfer(
                 session(keeper), new TransferDraft(giro.id(), giro.id(), DAY, 50, null, first.id(), youthFund.id()));
         var elsewhere = stationRepo.create("Finance Fund Elsewhere");
-        var strange =
-                setup.createHolder(elsewhere.id(), new HolderDraft("Fremd", null, null, null, null, null, null, null));
+        var strange = setup.createHolder(
+                elsewhere.id(), new HolderDraft("Fremd", null, null, null, null, null, null, null, null, null, null));
 
         assertRefused(FinanceRefusal.FUND_IN_USE, () -> funds.delete(youthFund));
         assertRefused(
@@ -362,32 +370,94 @@ class FinanceFundServiceTest extends RepositoryTestBase {
     }
 
     /**
-     * On an account with several funds the start of the books takes its day from the opening, and its balance is the
-     * sum of the funds' shares; a reader of the whole account who keeps one fund's books finds that fund among their
-     * funds.
+     * Changing a share moves the difference between the fund and the first fund, so the account's opening stays: a
+     * larger share leaves the first fund, a smaller one returns to it, more than the first fund holds is refused, and a
+     * closed year keeps every share. Changing the first fund's own share changes the account's opening instead, and a
+     * fund with a negative share is removed whatever the first fund holds by then.
      */
     @Test
-    void theOpeningOfAnAccountWithSeveralFundsIsTheSumOfItsShares() {
+    void changingAShareMovesTheDifferenceToTheFirstFund() {
+        var giro = newAccount("Giro Shares");
+        var whole = guards.requireAccount(session(keeper), giro.id());
+        bookings.setOpening(whole, null, 10_000);
+        var first = fundRepo.findByAccount(giro.id()).getFirst();
+        var youthFund = funds.create(giro, new FundDraft("Jugend", youth.id(), 1_000L), nobody(), nobody())
+                .fund();
+
+        funds.update(youthFund, new FundDraft("Jugend", youth.id(), 4_000L), nobody(), nobody());
+        assertEquals(6_000, fundRepo.findById(first.id()).orElseThrow().openingBalanceCents());
+        assertEquals(10_000, financeAccounts.openingOf(giro.id()).balanceCents());
+        funds.update(youthFund, new FundDraft("Jugend", youth.id(), 2_500L), nobody(), nobody());
+        assertEquals(7_500, fundRepo.findById(first.id()).orElseThrow().openingBalanceCents());
+        assertRefused(
+                FinanceRefusal.FUND_SHARE_BEYOND_FIRST,
+                () -> funds.update(youthFund, new FundDraft("Jugend", youth.id(), 10_001L), nobody(), nobody()));
+        assertRefused(
+                FinanceRefusal.PAYMENT_AMOUNT_TOO_HIGH,
+                () -> funds.update(youthFund, new FundDraft("Jugend", youth.id(), Long.MIN_VALUE), nobody(), nobody()));
+
+        funds.update(
+                fundRepo.findById(first.id()).orElseThrow(),
+                new FundDraft(first.name(), association.id(), 8_000L),
+                nobody(),
+                nobody());
+        assertEquals(2_500, fundRepo.findById(youthFund.id()).orElseThrow().openingBalanceCents());
+        assertEquals(10_500, financeAccounts.openingOf(giro.id()).balanceCents());
+
+        var minus = funds.create(giro, new FundDraft("Minus", youth.id(), -500L), nobody(), nobody())
+                .fund();
+        assertEquals(8_500, fundRepo.findById(first.id()).orElseThrow().openingBalanceCents());
+        funds.update(
+                fundRepo.findById(first.id()).orElseThrow(),
+                new FundDraft(first.name(), association.id(), 0L),
+                nobody(),
+                nobody());
+        funds.delete(minus);
+        assertEquals(-500, fundRepo.findById(first.id()).orElseThrow().openingBalanceCents());
+
+        bookingRepo.close(giro.id(), 2025, null);
+        assertRefused(
+                FinanceRefusal.OPENING_AFTER_BOOKINGS,
+                () -> funds.update(youthFund, new FundDraft("Jugend", youth.id(), 100L), nobody(), nobody()));
+        assertEquals(-500, fundRepo.findById(first.id()).orElseThrow().openingBalanceCents());
+    }
+
+    /**
+     * On an account with several funds the account's opening stays as entered: a share given to another fund comes out
+     * of the first fund, more than it holds is refused, and removing the fund gives the share back. A reader of the whole
+     * account who keeps one fund's books finds that fund among their funds.
+     */
+    @Test
+    void theFirstFundGivesUpTheShareOfAnother() {
         var giro = setup.createAccount(
                         station.id(),
                         new AccountDraft(association.id(), "Giro Opening", AccountKind.BANK, null, null, null, false),
                         only(keeper),
                         only(youthKeeper))
                 .account();
+        var whole = guards.requireAccount(session(keeper), giro.id());
+        bookings.setOpening(whole, LocalDate.of(2026, 1, 1), 99_999);
+        var first = fundRepo.findByAccount(giro.id()).getFirst();
         var youthFund = funds.create(giro, new FundDraft("Jugend", youth.id(), 1_500L), only(youthKeeper), nobody())
                 .fund();
 
-        var opening = bookings.setOpening(
-                guards.requireAccount(session(keeper), giro.id()), LocalDate.of(2026, 1, 1), 99_999);
-
-        assertEquals(1_500, opening.balanceCents());
+        var opening = financeAccounts.openingOf(giro.id());
+        assertEquals(99_999, opening.balanceCents());
         assertEquals(LocalDate.of(2026, 1, 1), opening.openingOn());
+        assertEquals(98_499, fundRepo.findById(first.id()).orElseThrow().openingBalanceCents());
+        assertRefused(
+                FinanceRefusal.FUND_SHARE_BEYOND_FIRST,
+                () -> funds.create(giro, new FundDraft("Zu viel", youth.id(), 98_500L), nobody(), nobody()));
         assertEquals(
                 List.of(youthFund.id()),
                 access.readableFunds(session(youthKeeper)).stream()
                         .filter(fund -> fund.account().id() == giro.id())
                         .map(fund -> fund.fund().id())
                         .toList());
+
+        funds.delete(youthFund);
+        assertEquals(99_999, fundRepo.findById(first.id()).orElseThrow().openingBalanceCents());
+        assertEquals(99_999, financeAccounts.openingOf(giro.id()).balanceCents());
     }
 
     private static List<Integer> idsOf(List<BookingLine> lines) {

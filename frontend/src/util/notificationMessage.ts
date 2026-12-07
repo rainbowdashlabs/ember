@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {NotificationType} from '@/api/generated/schema'
+import {formatCents} from '@/components/finance/money'
 import {STATION_MODULE_OPTIONS} from '@/data/stationModules'
 import {formatDate} from './format'
 import {notificationMessageKey} from './notificationMessageKey'
@@ -60,7 +61,7 @@ function moduleLabel(t: Translate, module: string): string {
 /**
  * The parameters of a notification with every enum value they carry written as a word: the status
  * of a registration or a lending request, the parts of a changed appointment, the answer to a
- * waiting-list invitation and the module a cluster switched off.
+ * waiting-list invitation and the module a cluster switched off. An amount of owed or overdue dues reads as euros.
  */
 function readableParams(t: Translate, type: NotificationType, raw: Record<string, string>): Record<string, string> {
     const params = withReadableDates(raw)
@@ -78,6 +79,10 @@ function readableParams(t: Translate, type: NotificationType, raw: Record<string
     }
     if (type === NotificationType.CLUSTER_MODULE_DENIED && params.module) {
         params.module = moduleLabel(t, params.module)
+    }
+    const dues = type === NotificationType.FINANCE_DUES_OWED || type === NotificationType.FINANCE_DUES_OVERDUE
+    if (dues && /^-?\d+$/.test(String(params.amount ?? ''))) {
+        params.amount = formatCents(Number(params.amount))
     }
     return params
 }

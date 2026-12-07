@@ -31,12 +31,15 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param year         the year the dues are for
  * @param dueOn        the day the dues are due
  * @param accountId    the own account the dues are paid into, or null where they are collected on a partner's
- * @param fundId          the fund of the account the dues are paid into, or null where they are collected on a partner's
+ * @param fundId          the fund of the account the dues are paid into, or null where they are collected on a
+ *                        partner's
  * @param sourceEventId   the appointment whose sign-ups the plan follows, or null
  * @param sourceEventDate the date of that appointment, or null
  * @param documentId   the invoice issued for the dues, null while none was
  * @param partnerAccountId the account of a partner station the dues are collected on, as this station knows it,
  *                         or null
+ * @param leftOn       the day the member left the payers of the standing fee whose period this is, or null while
+ *                     they belong to them
  */
 public record FinanceDuesEntry(
         int id,
@@ -62,7 +65,8 @@ public record FinanceDuesEntry(
         @Nullable Integer documentId,
         Instant createdAt,
         Instant updatedAt,
-        @Nullable Integer partnerAccountId) {
+        @Nullable Integer partnerAccountId,
+        @Nullable LocalDate leftOn) {
 
     /** Reads an entry row joined with its plan and the sum of its payments. */
     public static RowMapping<FinanceDuesEntry> map() {
@@ -93,7 +97,8 @@ public record FinanceDuesEntry(
                     row.getObject("document_id", Integer.class),
                     row.get("created_at", INSTANT_TIMESTAMP),
                     row.get("updated_at", INSTANT_TIMESTAMP),
-                    row.getObject("partner_account_id", Integer.class));
+                    row.getObject("partner_account_id", Integer.class),
+                    row.getObject("left_on", LocalDate.class));
         };
     }
 
@@ -127,7 +132,8 @@ public record FinanceDuesEntry(
                 documentId,
                 createdAt,
                 updatedAt,
-                partnerAccountId);
+                partnerAccountId,
+                leftOn);
     }
 
     /**

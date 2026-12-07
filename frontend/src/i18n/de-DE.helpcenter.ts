@@ -2165,8 +2165,9 @@ volumes:
                 + 'und wählt, für wen. Das geht nur, wenn der Verband die Vorlage dafür anbietet.',
             listTitle: 'Die Liste der Vorlagen',
             listText: 'Jede Vorlage steht als Kachel mit einem Bild ihrer ersten Seite da, die Platzhalter mit ihrem '
-                + 'Namen statt mit Daten. Abzeichen nennen die Art und jede Einstellung, die an ist: rechtlich, für '
-                + 'Termine, Selbst erstellen, vom Verband, archiviert. Die Liste beginnt mit den Vorlagen, aus denen '
+                + 'Namen statt mit Daten. Abzeichen zeigen die Art und jede Einstellung, die an ist: rechtlich, für '
+                + 'Termine, Selbst erstellen, vom Verband, archiviert. Eine Vorlage für Finanzdokumente trägt ein '
+                + 'gelbes Abzeichen mit ihrer Art: Rechnung, Zuwendungsbestätigung oder Sammelbestätigung. Die Liste beginnt mit den Vorlagen, aus denen '
                 + 'an dieser Wache zuletzt ein Dokument erstellt wurde. Oben suchst du nach dem Namen, filterst nach '
                 + 'Brief oder PDF und sortierst nach Name oder Datum, immer über alle Vorlagen und nicht nur über die '
                 + 'gerade gezeigte Seite.',
@@ -2197,8 +2198,9 @@ volumes:
                 + 'Ort und Treffpunkt. Der Ort ist, wo der Termin stattfindet, etwa für eine Fotoerlaubnis. Der Treffpunkt '
                 + 'ist der Ort, den auch das Kalenderabo zeigt, und ohne eigenen Treffpunkt wieder der Ort. '
                 + 'Eine solche Vorlage ist immer ein rechtliches Dokument.',
-            financeText: 'Wer die Finanzen einrichtet, macht eine Vorlage unter „Finanzen“ zur Vorlage für Rechnungen, '
-                + 'Zuwendungsbestätigungen oder Sammelbestätigungen. Sie erstellt dann Dokumente ohne Mitglied, bietet die '
+            financeText: 'Wer die Finanzen einrichtet, legt unter „Art der Vorlage“ fest, ob eine Vorlage Rechnungen, '
+                + 'Zuwendungsbestätigungen oder Sammelbestätigungen erstellt. Je Art ist eine Vorlage in Gebrauch, '
+                + 'und aus ihr entstehen alle Dokumente dieser Art. Sie erstellt Dokumente ohne Mitglied, bietet die '
                 + 'Werte unter „Finanzen“ an und wird nicht zum Selbstausstellen, für Termine oder als Schritt eines '
                 + 'Ablaufs angeboten. Ändern, archivieren und kopieren kann eine solche Vorlage nur, wer die Finanzen '
                 + 'einrichtet; alle anderen sehen sie nur an, mit einem Hinweis darauf.',
@@ -2293,6 +2295,24 @@ volumes:
                 + 'vor dem Mitglied verborgen sind.',
             legalText: 'Ein rechtliches Dokument nennt Mitglieder nur mit ihrem amtlichen Namen. Den Rufnamen bietet '
                 + 'der Editor dann nicht an, und Ember erstellt kein rechtliches Dokument, das ihn enthält.',
+            financeTitle: 'Vorlagen für Rechnungen und Zuwendungsbestätigungen',
+            financeKindText: 'Die erste Wahl unter Allgemein ist die Art der Vorlage: Dokument für Mitglieder, Rechnung, '
+                + 'Zuwendungsbestätigung oder Sammelbestätigung. Die drei Finanzarten wählt nur, wer die Finanzen '
+                + 'einrichtet; alle anderen sehen die Wahl nur bei einer Vorlage, die schon eine Finanzart hat.',
+            financeOneText: 'Je Finanzart ist in der Organisation genau eine Vorlage in Gebrauch, und aus ihr entstehen alle '
+                + 'Dokumente dieser Art. Eine Art, die schon eine andere Vorlage hat, ist ausgegraut. Darunter steht, '
+                + 'welche Vorlage sie hat, mit einem Link dorthin. Willst du sie ersetzen, archiviere die alte Vorlage zuerst.',
+            financePositionsText: 'In einer Vorlage für Rechnungen gibt es im Hauptteil den Baustein „Positionen“. Er '
+                + 'druckt die Positionen der Rechnung als Tabelle mit Menge, Einheit, Einzelpreis, Steuersatz und Betrag, '
+                + 'darunter Nettobetrag, Umsatzsteuer je Steuersatz und Gesamtbetrag. Berechnet die Rechnung keine '
+                + 'Umsatzsteuer, entfallen die Spalte für den Steuersatz und die Steuerzeilen. Im Editor zeigt er '
+                + 'Beispielpositionen; einzustellen gibt es nichts. In anderen Vorlagen und in Kopf- und Fußzeile steht '
+                + 'er nicht zur Wahl.',
+            financeHiddenText: 'Ein Finanzdokument gehört zu keinem Mitglied und wird nie unterschrieben. Für eine '
+                + 'Finanzart blendet der Editor deshalb aus, was nur für Dokumente von Mitgliedern gilt: Tags, für '
+                + 'Termine, rechtlich, Aufbewahren, Verbergen, den Reiter für Zielgruppe und Selbst-Erstellen und die '
+                + 'Einstellungen zum Unterschreiben. Unterschriftszeilen, Unterschriftsfelder und Zeilen zum Ausfüllen '
+                + 'sind in einer solchen Vorlage nicht erlaubt; ein Hinweis zeigt sie an, bevor du speicherst.',
             issuerTitle: 'Ausstellende Person',
             issuerText: 'Unter Allgemein wählst du, wer die Dokumente der Vorlage ausstellt: ein aktuelles Mitglied '
                 + 'der Wache und seine Funktion, etwa „Jugendfeuerwehrwartin". Die Platzhalter „Ausstellende Person: '
@@ -2635,6 +2655,21 @@ volumes:
                 + 'Nur wer bei einem Konto dieser Wache die Bücher führt, sieht es, und nur, um dir Geld zu überweisen.',
             bankChangeText: 'Mit „Bearbeiten“ änderst du die Bankverbindung, mit „Entfernen“ löschst du sie. Vorher '
                 + 'erscheint eine Rückfrage.',
+            donationsTitle: 'Zuwendungen',
+            donationsText: 'Hast du gespendet, erscheint der Kasten Zuwendungen. Je Kontoinhaber und Jahr steht dort, '
+                + 'wie viel du gegeben hast. Ein blaues Abzeichen zeigt, wie viel davon noch keine Bestätigung hat. '
+                + 'Ein grünes Abzeichen zeigt, dass alles bestätigt ist.',
+            donationsIssueText: 'Mit „Bestätigung erstellen“ bekommst du sofort eine Zuwendungsbestätigung für alles, was '
+                + 'noch offen ist. Darüber erscheint ein Knopf, mit dem du sie gleich speicherst. Die Bestätigung gibst du '
+                + 'dem Finanzamt. Spendest du im selben Jahr später noch einmal, erstellst du dafür eine weitere.',
+            donationsReceiptsText: 'Jede Bestätigung steht mit Nummer, Betrag und Datum bei ihrem Jahr. Mit dem Pfeil '
+                + 'speicherst du sie als PDF.',
+            donationsWardsText: 'Betreust du Kinder, steht unter deiner eigenen Zeile jedes Kind mit Namen und Betrag. '
+                + 'Eine Bestätigung umfasst deine Zuwendungen und die der Kinder. Darauf stehst du als Zuwendender, weil du '
+                + 'das Geld gegeben hast. In der Anlage steht bei den Zeilen eines Kindes, für wen sie waren.',
+            donationsBlockedText: 'Fehlt deine Anschrift, steht beim Jahr, welche Felder du in deinem Profil ausfüllen '
+                + 'musst. Der Link führt direkt dorthin. Sind die Bestätigungen noch nicht fertig eingerichtet, steht das '
+                + 'ebenfalls dabei. Dann hilft dir, wer die Finanzen einrichtet.',
             accessTitle: 'Wer ein Konto sieht',
             accessText: 'Bei jedem Konto ist eingetragen, wer die Bücher führt und wer es nur einsehen darf. Nur '
                 + 'diese Personen sehen das Konto. Ist niemand eingetragen, sieht es niemand.',
@@ -2642,7 +2677,7 @@ volumes:
                 + 'trotzdem nur, wenn sie sich selbst dort einträgt.',
             pagesTitle: 'Die Seiten im Bereich Finanzen',
             pageOwn: 'Der Überblick über deine Konten, offene Rechnungen und Budgets, deine Beiträge, deine '
-                + 'Erstattungen und deine Bankverbindung.',
+                + 'Erstattungen, deine Spenden mit ihren Bestätigungen und deine Bankverbindung.',
             pageReimbursements: 'Erstattungen der Mitglieder freigeben, auszahlen oder ablehnen. Nur für alle, die Bücher führen.',
             pageDues: 'Mitgliedsbeiträge planen, Zahlungen buchen und sehen, wer noch fehlt. Für alle, die ein Konto lesen, auf das Beiträge gezahlt werden.',
             pageDocuments: 'Rechnungen schreiben, Zuwendungsbestätigungen ausstellen und beides per E-Mail verschicken. Für alle, die Bücher führen.',
@@ -2694,9 +2729,31 @@ volumes:
             holdersText: 'Lege zuerst die Kontoinhaber an, zum Beispiel den Förderverein und die Jugendfeuerwehr. '
                 + 'Klicke dazu im Reiter Kontoinhaber auf „Kontoinhaber anlegen“. Nur der Name muss ausgefüllt sein.',
             taxText: 'Die steuerlichen Angaben brauchst du erst für Spendenquittungen und Rechnungen. Ist das '
-                + 'Datum des Freistellungsbescheids eingetragen, trägt der Kontoinhaber ein grünes Abzeichen.',
+                + 'Datum des Bescheids eingetragen, trägt der Kontoinhaber ein grünes Abzeichen.',
+            vatText: 'Unter „Umsatzsteuer“ wählst du, ob der Kontoinhaber umsatzsteuerpflichtig ist. Neu angelegt ist '
+                + 'er es nicht, wie die meisten Vereine als Kleinunternehmer oder befreit. Dann weisen seine Rechnungen '
+                + 'keine Umsatzsteuer aus, denn ausgewiesene Steuer wäre geschuldet, und tragen stattdessen seinen '
+                + 'Hinweis zur Umsatzsteuer, der vor der ersten Rechnung eingetragen sein muss. Ein '
+                + 'umsatzsteuerpflichtiger Kontoinhaber trägt ein gelbes Abzeichen und berechnet je Position 0, 7 oder '
+                + '19 %.',
+            exemptionKindText: 'Unter „Art des Bescheids“ wählst du, worauf die Steuerbegünstigung beruht: einen '
+                + 'Freistellungsbescheid, eine Anlage zum Körperschaftsteuerbescheid oder, bei einem neu gegründeten '
+                + 'Verein, einen Feststellungsbescheid nach § 60a AO. Die Startvorlage druckt dazu den passenden Satz '
+                + 'des amtlichen Musters.',
+            exemptionText: 'Bei den ersten beiden trägst du unter „Veranlagungszeitraum von / bis“ den letzten '
+                + 'Veranlagungszeitraum aus dem Bescheid ein, zum Beispiel 2022 bis 2024. Für ein einzelnes Jahr steht in '
+                + 'beiden Feldern dasselbe. Ein Feststellungsbescheid hat keinen Zeitraum, deshalb fehlen dort die Felder.',
+            exemptionAgeText: 'Ein Freistellungsbescheid und eine Anlage zum Körperschaftsteuerbescheid tragen '
+                + 'Zuwendungsbestätigungen fünf Jahre lang, ein Feststellungsbescheid drei. Ein halbes Jahr vorher zeigt '
+                + 'der Kontoinhaber ein gelbes Abzeichen „Bescheid läuft bald ab“, danach ein rotes „Bescheid zu alt“. '
+                + 'Dann stellt er keine Bestätigungen mehr aus, bis du das Datum eines neueren Bescheids einträgst.',
             removeHolderText: 'Mit dem Stift änderst du einen Kontoinhaber, mit dem Papierkorb entfernst du ihn. '
                 + 'Solange ihm noch Konten gehören, lässt er sich nicht entfernen.',
+            receiptTemplateText: 'Rechnungen und Zuwendungsbestätigungen kommen aus der einen Vorlage ihrer Art, die in '
+                + 'Gebrauch ist. Trägst du bei einem Kontoinhaber das Datum des Bescheids ein und gibt es noch '
+                + 'keine Vorlage für Sammelbestätigungen, legt Ember die Startvorlage „Sammelbestätigung über '
+                + 'Geldzuwendungen“ an. Jeder Kontoinhaber füllt sie mit seinen eigenen Angaben. Du passt sie unter den '
+                + 'Dokumentvorlagen an.',
             accountsTitle: 'Konten',
             accountsText: 'Im Reiter Konten legst du mit „Konto anlegen“ ein Konto an. Wähle den Kontoinhaber, gib '
                 + 'dem Konto einen Namen und wähle seine Art.',
@@ -2712,7 +2769,9 @@ volumes:
             fundsText: 'Jedes Konto hat mindestens einen Topf. Der erste entsteht mit dem Konto, trägt seinen Namen und '
                 + 'gehört seinem Inhaber. Teilen sich zwei Inhaber ein Konto, etwa Förderverein und Jugendfeuerwehr, fügst '
                 + 'du über das Topf-Symbol in der Kontenliste einen weiteren Topf hinzu. Er bekommt einen Inhaber und einen '
-                + 'Anteil am Anfangsbestand. Solange ein Konto nur einen Topf hat, erscheinen auf den übrigen Seiten keine Töpfe.',
+                + 'Anteil am Anfangsbestand, der aus dem ersten Topf kommt: Der erste Topf behält, was übrig bleibt, und der '
+                + 'Anfangsbestand des Kontos bleibt gleich. Mehr, als der erste Topf hat, lässt sich nicht abgeben. Solange ein '
+                + 'Konto nur einen Topf hat, erscheinen auf den übrigen Seiten keine Töpfe.',
             fundsPeopleText: 'Je Topf trägst du Personen ein, die nur diesen Topf führen oder sehen. Sie sehen Stand und '
                 + 'Buchungen, Beitragspläne, Rechnungen und Budgets ihres Topfs, nie den Rest des Kontos. Kontoauszüge liest '
                 + 'nur ein, wer das ganze Konto führt. Wer das ganze Konto führt oder sieht, sieht alle Töpfe. Den '
@@ -2744,8 +2803,13 @@ volumes:
             visibilityText: 'Daneben wählst du, wer die Budgets sieht: nur wer ein Konto einsieht, Mitglieder mit dem Recht '
                 + '„Haushaltsplan einsehen“ oder die Öffentlichkeit. Öffentlich zeigst du sie mit dem Baustein „Budgets“, den du im Seiteneditor '
                 + 'einer öffentlichen Seite hinzufügst.',
+            addressFieldsText: 'Darunter wählst du die Profilfelder, aus denen die Anschrift auf den Zuwendungsbestätigungen '
+                + 'kommt, die Mitglieder selbst erstellen. Jedes Feld wird eine Zeile, zum Beispiel Straße und Ort. Mit den '
+                + 'Pfeilen änderst du die Reihenfolge, mit dem Kreuz nimmst du ein Feld wieder heraus. Zur Wahl stehen nur '
+                + 'Textfelder, die die Mitglieder selbst ausfüllen. Ein gewähltes Feld, das es so nicht mehr gibt, trägt ein '
+                + 'rotes Abzeichen; nimm es heraus. Ist kein Feld gewählt, können Mitglieder keine Bestätigung selbst erstellen.',
             budgetPlanText: 'Die Budgets selbst legst du im Haushaltsplan an, für jedes Geschäftsjahr. Im Reiter Haushalt '
-                + 'stehen nur der Beginn des Geschäftsjahres und wer die Budgets sieht.',
+                + 'stehen nur der Beginn des Geschäftsjahres, wer die Budgets sieht und die Felder der Anschrift.',
             openText: 'Mit „Für alle Mitglieder einsehbar“ dürfen alle Mitglieder der Wache das Konto einsehen. '
                 + 'Buchen dürfen sie nicht, und öffentlich wird das Konto dadurch nie.',
             shareTitle: 'Konten mit Partnerwachen teilen',
@@ -2871,7 +2935,8 @@ volumes:
             payeeText: 'Als Zahlungspartner wählst du ein Mitglied, einen Eintrag aus dem Adressbuch oder gibst einen '
                 + 'Namen ein.',
             transferText: 'Mit „Umbuchung“ schiebst du Geld auf ein anderes Konto, dessen Bücher du auch führst. Die '
-                + 'Buchung erscheint dann auf beiden Konten.',
+                + 'Buchung erscheint dann auf beiden Konten. Führst du auf einem anderen Konto nur die Bücher eines Topfs, '
+                + 'nimmt die Umbuchung diesen Topf als Ziel.',
             editText: 'Mit dem Stift änderst du eine Buchung, mit dem Papierkorb löschst du sie. Löschst du eine '
                 + 'Umbuchung, verschwindet sie auf beiden Konten. Vorher erscheint eine Rückfrage.',
             receiptText: 'Bei einer Spende stellst du mit dem Beleg-Symbol eine Zuwendungsbestätigung aus. Danach bleibt '
@@ -3011,6 +3076,9 @@ volumes:
                 + 'stehen die Konten zur Wahl, deren Bücher du führst.',
             vatText: 'Gibst du Bruttobetrag und Steuersatz ein, wird die Umsatzsteuer vorgeschlagen. Steht auf der '
                 + 'Rechnung ein anderer Betrag, trage ihn ein.',
+            positionsText: 'Eine Rechnung, die die Organisation selbst ausgestellt hat, zeigt ihre Positionen mit Menge, '
+                + 'Einheit, Einzelpreis und Betrag, darunter was sie zusammen ausmachen: mit Umsatzsteuer je Steuersatz, '
+                + 'wenn der Kontoinhaber umsatzsteuerpflichtig ist, sonst nur den Gesamtbetrag.',
             actionsTitle: 'Freigeben, stornieren, löschen',
             approveText: 'Mit „Prüfen und freigeben“ holst du die Rechnung aus dem Eingang. Dafür braucht sie ein Konto, '
                 + 'dessen Bücher du führst, einen Betrag und eine Kategorie. Danach wartet sie auf die Zahlung.',
@@ -3059,15 +3127,28 @@ volumes:
                 + 'Datei mit der Anschrift des Empfängers.',
             templatesTitle: 'Vorlagen und Nummern',
             templatesText: 'Jedes Dokument entsteht aus einer Dokumentvorlage. Wer die Finanzen einrichtet, legt im Editor '
-                + 'der Vorlage unter „Finanzen“ fest, dass sie Rechnungen, Zuwendungsbestätigungen oder '
-                + 'Sammelbestätigungen erstellt. Dann bietet die Vorlage die Werte unter „Finanzen“ an, etwa Nummer, '
+                + 'unter „Art der Vorlage“ fest, dass sie Rechnungen, Zuwendungsbestätigungen oder Sammelbestätigungen '
+                + 'erstellt. Je Art ist genau eine Vorlage in Gebrauch, und jedes Dokument dieser Art entsteht aus ihr, '
+                + 'ohne dass jemand eine wählt. Der Dialog zum Ausstellen zeigt, welche es ist, und weist gleich darauf '
+                + 'hin, wenn für die Art noch keine eingerichtet ist. Dann bietet die Vorlage die Werte unter „Finanzen“ an, etwa Nummer, '
                 + 'Betrag, Betrag in Worten, Empfänger und die Angaben zum Freistellungsbescheid.',
             numbersText: 'Rechnungen bekommen je Kontoinhaber und Jahr eine laufende Nummer wie RE-2026-0012, '
                 + 'Zuwendungsbestätigungen eine eigene wie SP-2026-0007. Eine vergebene Nummer wird nie wieder vergeben.',
             invoicesTitle: 'Rechnungen',
-            invoicesText: 'Mit „Rechnung schreiben“ wählst du Vorlage, Empfänger, Betrag, Zweck, das Konto, auf das gezahlt '
-                + 'wird, und die Kategorie. Die Rechnung steht danach offen bei den Rechnungen des Kontos, bis eine '
-                + 'Zahlung sie begleicht.',
+            invoicesText: 'Mit „Rechnung schreiben“ wählst du Empfänger, das Konto, auf das gezahlt wird, die Kategorie '
+                + 'und den Zweck, den die Überweisung angibt. Die Rechnung steht danach offen bei den Rechnungen des '
+                + 'Kontos, bis eine Zahlung sie begleicht.',
+            positionsText: 'Was die Rechnung berechnet, trägst du als Positionen ein: Bezeichnung, Menge, Einheit und '
+                + 'Einzelpreis ohne Umsatzsteuer, etwa 2,5 Tage Saalmiete zu 40,00 €. Mit dem Plus kommt eine Position '
+                + 'dazu, mit dem Papierkorb fällt eine weg, und mit den Pfeilen änderst du die Reihenfolge. Darunter '
+                + 'steht laufend, was die Rechnung ausmacht.',
+            vatText: 'Ist der Kontoinhaber umsatzsteuerpflichtig, wählst du je Position 0, 7 oder 19 %. Die Rechnung '
+                + 'zeigt dann den Nettobetrag, die Umsatzsteuer je Steuersatz und den Gesamtbetrag. Ist er es nicht, '
+                + 'gibt es keinen Steuersatz: Die Rechnung weist keine Umsatzsteuer aus und trägt stattdessen seinen '
+                + 'Hinweis zur Umsatzsteuer. Fehlt dieser Hinweis, lässt sich die Rechnung erst nach dem Eintragen '
+                + 'beim Kontoinhaber ausstellen.',
+            totalText: 'Was gezahlt, gebucht und gestempelt wird, ist immer der Gesamtbetrag. Gerundet wird je Position '
+                + 'auf den Cent und die Umsatzsteuer einmal je Steuersatz, genau wie auf der gedruckten Rechnung.',
             duesText: 'Für einen offenen Beitrag stellst du die Rechnung auf der Seite des Beitragsplans aus. Sie gilt als '
                 + 'bezahlt, sobald der Beitrag ganz bezahlt ist. Wird der Beitrag erlassen, wird die Rechnung storniert; '
                 + 'ist er danach wieder offen, stellst du eine neue aus.',
@@ -3093,7 +3174,7 @@ volumes:
             title: 'Beiträge',
             subtitle: 'Mitgliedsbeiträge planen und einsammeln',
             whatIs: 'Was ist das?',
-            whatIsText: 'Ein Beitragsplan legt fest, was die Mitglieder für ein Jahr zahlen, bis wann und auf welches Konto. '
+            whatIsText: 'Ein Beitragsplan legt fest, was die Mitglieder einmal zahlen, bis wann und auf welches Konto. '
                 + 'Für jedes Mitglied steht darunter ein Beitrag: offen, bezahlt oder erlassen. Ein offener Beitrag nach '
                 + 'dem Fälligkeitsdatum ist überfällig.',
             whoText: 'Die Seite sieht, wer ein Konto liest, auf das Beiträge gezahlt werden. Wer bei dem Konto die Bücher '
@@ -3102,16 +3183,35 @@ volumes:
             planText: 'Gib dem Plan einen Namen, ein Jahr, einen Betrag und ein Fälligkeitsdatum. Wähle das Konto und die '
                 + 'Kategorie, auf die die Zahlungen gebucht werden. Unter „Wer zahlt“ wählst du Gruppen, Merkmale oder '
                 + 'einzelne Mitglieder; ohne Auswahl zahlen alle aktuellen Mitglieder.',
-            ratesText: 'Mit einer Ermäßigung zahlen die Mitglieder einer Gruppe weniger, etwa die Jugend. Wer in mehreren '
-                + 'Gruppen mit Ermäßigung ist, zahlt den niedrigsten Betrag. Ein Klick auf den Namen öffnet den Plan.',
+            ratesText: 'Mit einem abweichenden Betrag zahlen die Mitglieder einer Gruppe oder mit einem Tag stattdessen einen '
+                + 'anderen Betrag, etwa die Jugend. Wer zu mehreren gehört, zahlt den niedrigsten davon, wer zu keiner den vollen '
+                + 'Betrag. Ein Klick auf den Namen öffnet den Plan.',
+            feeTitle: 'Wiederkehrende Beiträge',
+            feeText: 'Einen Mitgliedsbeitrag legst du einmal als wiederkehrenden Beitrag an. Jedes Jahr am Tag der Anforderung '
+                + 'eröffnet er den Zeitraum des Jahres: alle, die dann zahlen, bekommen ihren Beitrag mit Empfänger, IBAN, '
+                + 'Verwendungszweck und Zahlcode. Frühere Jahre bleiben als ihre Zeiträume lesbar.',
+            feeDatesText: 'Tag der Anforderung und Fälligkeitstag gibst du als Tag und Monat an; den 29. Februar gibt es nicht. '
+                + 'Das erste Jahr ist „ab diesem Jahr“ oder „ab nächstem Jahr“. Ist der Tag der Anforderung in diesem Jahr '
+                + 'schon vorbei, beginnt der Beitrag ohne Wahl im nächsten, damit kein Jahr doppelt verlangt wird.',
+            feeJoinText: 'Wer bis zum Fälligkeitstag dazukommt, zahlt im selben Jahr. Für einen späteren Eintritt legt der '
+                + 'Beitrag fest, ob erst ab dem nächsten Jahr oder schon im Jahr des Eintritts gezahlt wird. Es zählt das '
+                + 'Eintrittsdatum des Mitglieds, bei einer neuen Gruppe oder einem neuen Tag der Tag der Änderung. Wer per '
+                + 'Import nach dem Fälligkeitstag dazukommt, zahlt bei „ab dem nächsten Jahr“ nichts, auch mit früherem '
+                + 'Eintrittsdatum.',
+            feeLeaveText: 'Gehört jemand vor dem Fälligkeitstag nicht mehr zu den Zahlenden, wird ein Beitrag ohne Zahlung '
+                + 'erlassen. Ist schon etwas bezahlt, bleibt der Beitrag stehen und zeigt „Nicht mehr zahlend seit …“ mit dem offenen '
+                + 'Rest, den du erlässt oder einforderst. Kommt das Mitglied zurück, gilt der Beitrag wieder.',
+            feeReminderText: 'Am Tag nach dem Fälligkeitstag bekommt jedes Mitglied, das noch etwas schuldet, eine einzige '
+                + 'Erinnerung mit den Zahlungsdaten. Archivierst du einen wiederkehrenden Beitrag, eröffnet er keine Zeiträume '
+                + 'mehr; die bisherigen bleiben.',
             missingTitle: 'Wer noch fehlt',
             missingText: 'Unter „Offene Beiträge“ stehen alle Beiträge aller Pläne, die noch nicht bezahlt sind. Eine '
                 + 'Zahlung buchst du direkt hier mit dem Geldschein.',
             memberTitle: 'Für die Mitglieder',
             memberText: 'Jedes Mitglied sieht seine Beiträge unter Meine Finanzen, mit Empfänger, IBAN, '
                 + 'Verwendungszweck und einem Zahlcode für die Banking-App.',
-            noticeText: 'Ein Mitglied wird benachrichtigt, wenn es einen Beitrag zu zahlen hat und wenn sein Beitrag '
-                + 'ganz bezahlt ist.',
+            noticeText: 'Ein Mitglied wird benachrichtigt, wenn es einen Beitrag zu zahlen hat, mit den Zahlungsdaten, und '
+                + 'wenn sein Beitrag ganz bezahlt ist.',
             tip: 'Hat das Konto des Plans eine IBAN, können die Mitglieder mit dem Zahlcode überweisen, ohne etwas '
                 + 'abzutippen.',
             eventTitle: 'Teilnahmebeiträge',
@@ -3128,6 +3228,30 @@ volumes:
             partnerPaidText: 'Die Partnerwache bucht eine Zahlung mit der Referenz beim Einlesen ihres Kontoauszugs und meldet sie '
                 + 'hierher zurück, dann steht der Beitrag als bezahlt da. Eine Barzahlung trägst du wie gewohnt ein; sie wird bei '
                 + 'der Partnerwache gebucht. Eine Rechnung zu solchen Beiträgen stellt eure Wache nicht aus.',
+        },
+        financeDuesFee: {
+            title: 'Wiederkehrender Beitrag',
+            subtitle: 'Ein Beitrag, der jedes Jahr verlangt wird',
+            whatIs: 'Was zeigt diese Seite?',
+            whatIsText: 'Oben stehen Konto, voller Betrag, Tag der Anforderung und Fälligkeitstag des Beitrags und das erste '
+                + 'Jahr. Darunter wählst du ein Jahr; die Seite öffnet mit dem laufenden. Jedes Jahr zeigt seine Beiträge wie '
+                + 'ein Beitragsplan.',
+            periodTitle: 'Ein Jahr verwalten',
+            periodText: 'Zahlungen buchst du wie bei einem Plan. Wer in einem Jahr zahlt, legen die Zahlenden des Beitrags '
+                + 'fest; Mitglieder fügst du hier nicht von Hand hinzu und entfernst sie nicht. Wer nicht zahlen soll, bekommt '
+                + 'seinen Beitrag erlassen.',
+            leftText: 'Ein Beitrag mit „Nicht mehr zahlend seit …“ gehört zu jemandem, der nicht mehr zu den Zahlenden gehört, aber schon '
+                + 'etwas bezahlt hat. Daneben steht, was noch offen ist. „Erinnert am …“ zeigt, wann die Erinnerung nach dem '
+                + 'Fälligkeitstag verschickt wurde.',
+            changeTitle: 'Den Beitrag ändern',
+            changeText: 'Im Menü bearbeitest du den Beitrag. Eine Änderung gilt ab dem nächsten Zeitraum, der eröffnet wird; eröffnete Jahre behalten '
+                + 'Betrag, abweichende Beträge und Fälligkeit. Das Konto bleibt, das erste Jahr nur, bis ein Jahr eröffnet ist. '
+                + 'Archivieren hält den Beitrag an, „Wieder in Gebrauch nehmen“ setzt ihn fort, und löschen lässt er sich, '
+                + 'solange er kein Jahr eröffnet hat.',
+            periodChangeText: 'Eine Änderung am Beitrag erreicht erst den nächsten Zeitraum. Einen Fehler im laufenden Zeitraum '
+                + 'korrigierst du mit „Zeitraum bearbeiten“ am Zeitraum selbst: Betrag, Fälligkeit, abweichende Beträge und ob '
+                + 'Mitglieder mehr zahlen dürfen; das Jahr bleibt.',
+            tip: 'Ein abweichender Betrag gilt für eine Gruppe oder einen Tag. Wer zu mehreren gehört, zahlt den niedrigsten.',
         },
         financeDuesPlan: {
             title: 'Beitragsplan',
@@ -3146,7 +3270,7 @@ volumes:
             invoiceText: 'Für einen offenen Beitrag stellst du im Menü eine Rechnung aus. Sie gilt als bezahlt, '
                 + 'sobald der Beitrag ganz bezahlt ist; danach speicherst du sie aus demselben Menü.',
             changeTitle: 'Den Plan ändern',
-            changeText: 'Änderst du den Betrag oder die Ermäßigungen, übernehmen ihn alle Beiträge ohne Zahlung, die '
+            changeText: 'Änderst du den Betrag oder die abweichenden Beträge, übernehmen ihn alle Beiträge ohne Zahlung, die '
                 + 'weder erlassen noch einzeln geändert sind. Änderst du nur Name, Jahr oder Fälligkeit, bleiben '
                 + 'alle Beträge, wie sie sind. Neue Mitglieder kommen mit „Mitglieder hinzufügen“ dazu. Bearbeiten und Löschen '
                 + 'des Plans stehen im Menü daneben. Einen Beitrag oder einen ganzen Plan, auf den noch nichts gezahlt wurde, '

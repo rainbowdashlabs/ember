@@ -10,10 +10,12 @@ import HelpSection from '@/components/helpcenter/HelpSection.vue'
 import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import HelpFeatureItem from '@/components/helpcenter/HelpFeatureItem.vue'
 import OwnFinancesHelp from './overviewhelp/OwnFinancesHelp.vue'
+import OwnDonationsHelp from './overviewhelp/OwnDonationsHelp.vue'
 
 /**
- * The finance area and the page it opens on, the reader's own finances: holders and accounts, who
- * reaches an account, the reader's bank details, and what each page of the area is for.
+ * The finance area and the page it opens on, the reader's own finances: holders and accounts, the donations
+ * with the receipts members draw themselves, who reaches an account, the reader's bank details, and what each
+ * page of the area is for.
  */
 const {t} = useI18n()
 </script>
@@ -27,6 +29,8 @@ const {t} = useI18n()
     </HelpSection>
 
     <OwnFinancesHelp/>
+
+    <OwnDonationsHelp/>
 
     <HelpSection :title="t('helpCenter.financeOverview.accessTitle')">
       <p>{{ t('helpCenter.financeOverview.accessText') }}</p>

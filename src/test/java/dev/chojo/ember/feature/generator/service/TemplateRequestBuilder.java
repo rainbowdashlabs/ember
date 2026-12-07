@@ -182,6 +182,11 @@ public final class TemplateRequestBuilder {
         return new BlockCellRequest(0, 100.0, CellContentType.SPACER.name(), "", config);
     }
 
+    /** The table of an invoice's positions, which has no settings. */
+    public static BlockCellRequest positions() {
+        return block(CellContentType.FINANCE_POSITIONS, "", null);
+    }
+
     /** A block of any kind with no settings. */
     static BlockCellRequest block(CellContentType type, String content, @Nullable RestrictionAudience audience) {
         return new BlockCellRequest(

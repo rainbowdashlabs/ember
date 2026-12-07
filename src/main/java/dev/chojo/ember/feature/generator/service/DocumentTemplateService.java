@@ -365,9 +365,27 @@ public class DocumentTemplateService {
         requireFinanceKindAllowed(request, null, managesFinances);
         requireAudienceAllowed(owner, request);
         var draft = checks.draft(owner, request, null);
+        requireFinanceKindFree(owner, draft.financeKind(), null);
         var template = Transactions.call(() -> write(owner, draft, request.audience(), authorId));
         log.info("Document template {} created for {}", template.id(), owner);
         return response(template);
+    }
+
+    /**
+     * Creates a template a station is given from the start, such as its starter template for donation receipts.
+     * Nobody is recorded as its author, and it may carry a finance kind.
+     *
+     * @param station the station that keeps it
+     * @param request the template
+     * @return the template as written
+     */
+    public DocumentTemplate createStarter(Owner.Station station, DocumentTemplateRequest request) {
+        requireAudienceAllowed(station, request);
+        var draft = checks.draft(station, request, null);
+        requireFinanceKindFree(station, draft.financeKind(), null);
+        var template = Transactions.call(() -> write(station, draft, request.audience(), null));
+        log.info("Starter document template {} created for {}", template.id(), station);
+        return template;
     }
 
     /**
@@ -377,11 +395,14 @@ public class DocumentTemplateService {
      * @param owner    the station or the association that keeps it
      * @param draft    the template
      * @param audience for whom it is meant, everybody where null
-     * @param authorId the account that creates it
+     * @param authorId the account that creates it, or null for a template the product sets up itself
      * @return the template as written
      */
     DocumentTemplate write(
-            Owner owner, DocumentTemplateDraft draft, @Nullable RestrictionAudience audience, int authorId) {
+            Owner owner,
+            DocumentTemplateDraft draft,
+            @Nullable RestrictionAudience audience,
+            @Nullable Integer authorId) {
         var written = templates.create(owner, draft, authorId);
         writeContent(written.id(), draft.content());
         questions.write(written.id(), draft.questions());
@@ -430,6 +451,7 @@ public class DocumentTemplateService {
         requireFinanceKindAllowed(request, existing, managesFinances);
         requireAudienceAllowed(owner, request);
         var draft = checks.draft(owner, request, existing);
+        if (!existing.archived()) requireFinanceKindFree(owner, draft.financeKind(), templateId);
         var template = Transactions.call(() -> {
             var written = templates
                     .update(templateId, draft, authorId)
@@ -442,6 +464,60 @@ public class DocumentTemplateService {
         log.info("Document template {} changed to version {}", templateId, template.version());
         return response(template);
     }
+
+    /**
+     * The station's own template in use that draws a kind of finance document. A station has at most one per kind,
+     * and every document of that kind is drawn from it.
+     *
+     * @param station the station
+     * @param kind    the kind of finance document
+     * @return the template, empty where the station uses none of that kind
+     */
+    public Optional<DocumentTemplate> financeTemplate(Owner.Station station, TemplateFinanceKind kind) {
+        return templates.findByOwner(station, false).stream()
+                .filter(template -> template.financeKind() == kind)
+                .findFirst();
+    }
+
+    /**
+     * The station's templates in use that draw finance documents, one per kind at most, for the editor to show
+     * which kinds are taken.
+     *
+     * @param owner the station or the association
+     * @return the templates in use with a finance kind, by kind
+     */
+    public List<FinanceTemplateInUse> financeTemplates(Owner owner) {
+        return templates.findByOwner(owner, false).stream()
+                .filter(template -> template.financeKind().drawsFinance())
+                .map(template -> new FinanceTemplateInUse(template.financeKind(), template.id(), template.name()))
+                .sorted(Comparator.comparing(FinanceTemplateInUse::kind))
+                .toList();
+    }
+
+    /**
+     * Refuses a template in use with a finance kind another of the owner's templates in use already draws. An
+     * archived template does not count, so a replacement is put in place by archiving the old one first.
+     *
+     * @param owner    the station or the association
+     * @param kind     the finance kind the template is to have
+     * @param exceptId the template being changed, which may keep its own kind, or null for a new one
+     */
+    void requireFinanceKindFree(Owner owner, TemplateFinanceKind kind, @Nullable Integer exceptId) {
+        if (!kind.drawsFinance()) return;
+        boolean taken = templates.findByOwner(owner, false).stream()
+                .anyMatch(template -> template.financeKind() == kind
+                        && !Integer.valueOf(template.id()).equals(exceptId));
+        if (taken) throw FinanceRefusal.FINANCE_TEMPLATE_KIND_TAKEN.raise();
+    }
+
+    /**
+     * A station's template in use that draws a kind of finance document.
+     *
+     * @param kind       the kind of finance document
+     * @param templateId the template
+     * @param name       what it is called
+     */
+    public record FinanceTemplateInUse(TemplateFinanceKind kind, int templateId, String name) {}
 
     /**
      * Refuses a request that sets or changes the finance kind of a template, unless its author sets up the
@@ -503,7 +579,10 @@ public class DocumentTemplateService {
             Owner owner, int templateId, boolean archived, int authorId, boolean managesFinances) {
         var template = requireOwned(owner, templateId);
         requireMayChange(template, managesFinances);
-        if (!archived) checks.requireNameFree(owner, template.name(), templateId);
+        if (!archived) {
+            checks.requireNameFree(owner, template.name(), templateId);
+            requireFinanceKindFree(owner, template.financeKind(), templateId);
+        }
         templates.setArchived(templateId, archived, authorId);
         log.info("Document template {} {}", templateId, archived ? "archived" : "taken back into use");
         return detail(owner, templateId);

@@ -11,6 +11,8 @@ import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
+import dev.chojo.ember.feature.finance.entity.FinanceDonationShare;
+import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementLine;
 import dev.chojo.ember.feature.finance.entity.Iban;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
@@ -24,6 +26,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
@@ -31,6 +34,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceYearRepository;
 import dev.chojo.ember.feature.finance.service.FinanceAccessService;
+import dev.chojo.ember.feature.finance.service.FinanceOwnDonationService;
 import dev.chojo.ember.feature.finance.service.FinanceStatementService;
 import dev.chojo.ember.feature.mail.service.EmailService;
 import dev.chojo.ember.feature.members.entity.Permission;
@@ -69,6 +73,7 @@ class DemoFinanceSeederTest extends DemoTestBase {
     private static DemoFinanceSeeder seeder;
     private static FinanceAccessService access;
     private static FinanceStatementService statementService;
+    private static FinanceOwnDonationService ownDonations;
 
     @BeforeAll
     static void seedTheTreasury() {
@@ -77,7 +82,51 @@ class DemoFinanceSeederTest extends DemoTestBase {
         seeder = demo.seeder();
         access = demo.access();
         statementService = demo.statements();
+        ownDonations = demo.ownDonations();
         seeder.seed(run);
+    }
+
+    /**
+     * Hans Berger, a guardian, finds last year's own donations confirmed and his children's membership fees of that
+     * year still open, and draws one receipt for all of the children's fees at once; then he draws the receipt for
+     * his own donation of this year, both with his address at hand.
+     */
+    @Test
+    void aGuardianDrawsHisOwnReceipt() {
+        for (var station : run.stations()) {
+            var berger = station.members().eltern().getFirst();
+            var session = new DemoSessions(accountRepo, stationMemberRepo, memberPermissionResolver)
+                    .of(station.station(), berger.id());
+            var own = ownDonations.donations(session);
+            assertEquals(List.of("Straße", "Ort"), own.addressFields());
+            assertTrue(own.missingAddressFields().isEmpty());
+            var years = own.years();
+            var past = years.stream()
+                    .filter(year -> year.year() == lastYear())
+                    .findFirst()
+                    .orElseThrow();
+            var ownShare = past.shares().getFirst();
+            assertEquals(berger.id(), ownShare.memberId());
+            assertEquals(0, ownShare.unconfirmedCents());
+            assertEquals(1, past.receipts().size());
+            var children =
+                    past.shares().stream().filter(FinanceDonationShare::ward).toList();
+            assertTrue(children.size() > 1, "his children paid membership fees last year");
+            assertTrue(past.canIssue());
+            var forChildren = ownDonations.issue(session, past.holderId(), past.year());
+            assertEquals(
+                    children.stream()
+                            .mapToLong(FinanceDonationShare::unconfirmedCents)
+                            .sum(),
+                    forChildren.amountCents());
+            var current = years.stream()
+                    .filter(year -> year.year() == lastYear() + 1)
+                    .findFirst()
+                    .orElseThrow();
+            assertTrue(current.canIssue());
+            var receipt = ownDonations.issue(session, current.holderId(), current.year());
+            assertEquals(current.unconfirmedCents(), receipt.amountCents());
+        }
     }
 
     /**
@@ -201,7 +250,8 @@ class DemoFinanceSeederTest extends DemoTestBase {
     }
 
     /**
-     * The dues are paid in full and in part, one entry is waived and one billed; the association issued a receipt,
+     * The membership fee is a standing fee with last year's period paid in full and this year's paid in full and in
+     * part, one entry waived and one billed; the association issued a receipt,
      * a collective receipt and the dues invoice; and the statement waits for review with its fee matched.
      */
     @Test
@@ -209,10 +259,26 @@ class DemoFinanceSeederTest extends DemoTestBase {
         for (var station : run.stations()) {
             var stationAccounts = accounts.findByStation(station.stationId());
             var duesRepo = new FinanceDuesRepository();
-            var plan = duesRepo.findPlans(
-                            station.stationId(),
-                            stationAccounts.stream().map(FinanceAccount::id).toList())
-                    .getFirst();
+            var fee =
+                    new FinanceDuesFeeRepository().findFees(station.stationId()).getFirst();
+            var periods = duesRepo.findPeriods(station.stationId(), List.of(fee.id()));
+            assertEquals(
+                    List.of(lastYear() + 1, lastYear()),
+                    periods.stream().map(FinanceDuesPlan::year).toList());
+            assertTrue(duesRepo.findEntries(periods.getLast().id()).stream()
+                    .allMatch(entry -> entry.status() == DuesStatus.PAID));
+            assertTrue(
+                    duesRepo
+                            .findPlans(
+                                    station.stationId(),
+                                    stationAccounts.stream()
+                                            .map(FinanceAccount::id)
+                                            .toList())
+                            .stream()
+                            .noneMatch(
+                                    plan -> plan.feeId() == null && plan.name().startsWith("Jahresbeitrag")),
+                    "membership dues come from the standing fee, not from yearly plans");
+            var plan = periods.getFirst();
             var entries = duesRepo.findEntries(plan.id());
             assertTrue(entries.stream().anyMatch(entry -> entry.status() == DuesStatus.PAID));
             assertTrue(entries.stream().anyMatch(entry -> entry.status() == DuesStatus.OPEN && entry.paidCents() > 0));

@@ -3,29 +3,30 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends DuesTargetDraft">
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
-import {InvoiceDirection, type FinanceAccount, type FinanceCategory, type FinanceDuesPlan, type FinanceReachedPartnerAccount} from '@/api/generated/schema'
+import {InvoiceDirection, type FinanceAccount, type FinanceCategory, type FinanceReachedPartnerAccount} from '@/api/generated/schema'
 import {getFederatedSettings} from '@/api/financeFederation'
 import Alert from '@/components/feedback/Alert.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import FundSelect from '@/components/finance/FundSelect.vue'
-import type {DuesPlanDraft} from '@/components/finance/dues'
+import type {DuesTargetDraft, DuesTargetOwner} from '@/components/finance/dues'
 import {invoiceCategories} from '@/components/finance/invoices'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 
 /**
- * Where a dues plan is paid and on which category: an own account with its fund and a category of the station, or an
- * account a partner station shares, whose categories are the partner's and are read from it once it is chosen. The
- * account of an existing plan stays.
+ * Where a dues plan or a standing fee is paid and on which category: an own account with its fund and a category of the
+ * station, or an account a partner station shares, whose categories are the partner's and are read from it once it is
+ * chosen. The account of an existing plan or fee stays.
  */
-const draft = defineModel<DuesPlanDraft>({required: true})
+const draft = defineModel<T>({required: true})
 
 const props = defineProps<{
-  plan: FinanceDuesPlan | null
+  /** The plan or fee whose target is shown, fixed; nothing for a new one. */
+  plan: DuesTargetOwner | null
   /** The own accounts the reader keeps the books of. */
   accounts: readonly FinanceAccount[]
   /** The accounts of partner stations the reader keeps the books of. */

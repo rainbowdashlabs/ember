@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplate;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplateDraft;
 import dev.chojo.ember.feature.generator.entity.FieldStatements;
+import dev.chojo.ember.feature.generator.entity.FinanceFacts;
 import dev.chojo.ember.feature.generator.entity.GenerationContext;
 import dev.chojo.ember.feature.generator.entity.LetterContent;
 import dev.chojo.ember.feature.generator.entity.MemberView;
@@ -146,6 +147,7 @@ public class DocumentGeneratorService {
      * @param missing   the placeholders without a value, in the words of the template's owner
      * @param answers   what the template's questions were answered with, by the key of the question, as an
      *                  answer is sent; empty where it asks nothing
+     * @param invoice   the positions of an invoice a letter prints as a table, null for every other document
      */
     public record Prepared(
             Source source,
@@ -155,7 +157,33 @@ public class DocumentGeneratorService {
             IssuerUse issuer,
             SignerCaptions signers,
             List<MissingValue> missing,
-            Map<String, String> answers) {}
+            Map<String, String> answers,
+            FinanceFacts.@Nullable Invoice invoice) {
+
+        /**
+         * What a document other than an invoice is drawn from.
+         *
+         * @param source    the template
+         * @param stationId the station the document is drawn and filed at
+         * @param view      which blocks of a letter the member sees
+         * @param resolved  the values and what is missing
+         * @param issuer    the issuer as the document names them
+         * @param signers   the names printed under the signature fields
+         * @param missing   the placeholders without a value
+         * @param answers   what the template's questions were answered with
+         */
+        public Prepared(
+                Source source,
+                int stationId,
+                MemberView view,
+                ResolvedValues resolved,
+                IssuerUse issuer,
+                SignerCaptions signers,
+                List<MissingValue> missing,
+                Map<String, String> answers) {
+            this(source, stationId, view, resolved, issuer, signers, missing, answers, null);
+        }
+    }
 
     /**
      * The issuer as one member's document names them.
@@ -468,7 +496,15 @@ public class DocumentGeneratorService {
         var labels = new LinkedHashMap<String, String>();
         prepared.missing().forEach(missing -> labels.put(missing.key(), missing.label()));
         var drawn = drawing.draw(new Sheet(
-                prepared.stationId(), prepared.view(), title, values, labels, false, prepared.signers(), today));
+                prepared.stationId(),
+                prepared.view(),
+                title,
+                values,
+                labels,
+                false,
+                prepared.signers(),
+                today,
+                prepared.invoice()));
         return new Rendered(drawn.pdf(), title, fileName(source, values), prepared.resolved(), drawn.unprintable());
     }
 
@@ -554,7 +590,13 @@ public class DocumentGeneratorService {
                 new IssuerUse(context.issuer(), false, false, null),
                 SignerCaptions.roles(source.language()),
                 missing,
-                answers);
+                answers,
+                invoiceOf(context));
+    }
+
+    private static FinanceFacts.@Nullable Invoice invoiceOf(GenerationContext context) {
+        var facts = context.finance();
+        return facts == null ? null : facts.invoice();
     }
 
     /**
@@ -617,7 +659,8 @@ public class DocumentGeneratorService {
                         labels,
                         true,
                         SignerCaptions.roles(source.language()),
-                        () -> today(stationId)));
+                        () -> today(stationId),
+                        null));
     }
 
     /**
@@ -783,6 +826,7 @@ public class DocumentGeneratorService {
      * @param showLabels whether a placeholder without a value shows its label
      * @param signers    the names printed under the signature fields
      * @param today      the day the document is dated, read only where it prints one
+     * @param invoice    the positions of an invoice, or null for any other document and for a look at a template
      */
     private record Sheet(
             @Nullable Integer stationId,
@@ -792,7 +836,8 @@ public class DocumentGeneratorService {
             Map<String, String> labels,
             boolean showLabels,
             SignerCaptions signers,
-            Supplier<LocalDate> today) {}
+            Supplier<LocalDate> today,
+            FinanceFacts.@Nullable Invoice invoice) {}
 
     /** What a template is drawn with, read once for as many documents as are drawn from it. */
     private sealed interface Drawing permits LetterDrawing, PdfDrawing {
@@ -823,7 +868,8 @@ public class DocumentGeneratorService {
                     sheet.labels(),
                     sheet.showLabels(),
                     sheet.signers(),
-                    sheet.today().get());
+                    sheet.today().get(),
+                    sheet.invoice());
             return new PdfStamper.Stamped(letters.render(job, setting), List.of());
         }
     }

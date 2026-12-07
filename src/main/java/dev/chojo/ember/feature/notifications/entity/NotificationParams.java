@@ -649,11 +649,39 @@ public sealed interface NotificationParams {
     record ReimbursementRejected(String description, String reason) implements NotificationParams {}
 
     /**
-     * A member owes dues under a plan.
+     * A member owes dues under a plan, with where to pay them. A notice from before the payment details were
+     * carried has the plan's name only.
      *
      * @param planName what the plan is called
+     * @param amount   what the member owes in euro cents, or null on an older notice
+     * @param payee    who the money goes to, or null where none is known
+     * @param iban     the IBAN to transfer to, or null for an account without one
+     * @param purpose  what the transfer carries, the reference first, or null on an older notice
      */
-    record DuesOwed(String planName) implements NotificationParams {}
+    record DuesOwed(
+            String planName,
+            @Nullable Long amount,
+            @Nullable String payee,
+            @Nullable String iban,
+            @Nullable String purpose)
+            implements NotificationParams {
+
+        /**
+         * The plan's name only, as a notice without payment details reads.
+         *
+         * @param planName what the plan is called
+         */
+        public DuesOwed(String planName) {
+            this(planName, null, null, null, null);
+        }
+
+        /** The sentence with a transfer to an IBAN, or with the payee and purpose where there is no IBAN. */
+        @Override
+        public @Nullable String variant() {
+            if (amount == null || payee == null || purpose == null) return null;
+            return iban != null ? "TRANSFER" : "PAYEE";
+        }
+    }
 
     /**
      * A member's dues are paid in full.

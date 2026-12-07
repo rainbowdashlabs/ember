@@ -391,7 +391,7 @@ public class FinanceDuesRoutes implements Routes {
      * @param year         the year the dues are for
      * @param amountCents  what a member owes, in euro cents
      * @param dueOn        the day the dues are due
-     * @param rates        lower amounts for the members of some groups
+     * @param rates        other amounts for the members of some groups or tags
      * @param payers       who owes the dues; naming nobody means every current member
      * @param membersRaise whether a member may set their own open dues higher, no when left out
      * @param fundId       the fund of the account the dues are paid into, its first fund when left out
@@ -428,7 +428,7 @@ public class FinanceDuesRoutes implements Routes {
      * @param year         the year the fee is for
      * @param amountCents  what a participant owes, in euro cents
      * @param dueOn        the day the fee is due
-     * @param rates        lower amounts for the members of some groups
+     * @param rates        other amounts for the members of some groups or tags
      * @param membersRaise whether a participant may set their own fee higher, no when left out
      * @param fundId       the fund of the account the fee is paid into, its first fund when left out
      * @param partnerAccountId the account of a partner station the fee is collected on instead, as this station
@@ -461,7 +461,7 @@ public class FinanceDuesRoutes implements Routes {
      * @param year         the year the dues are for
      * @param amountCents  what a member owes, in euro cents
      * @param dueOn        the day the dues are due
-     * @param rates        lower amounts for the members of some groups
+     * @param rates        other amounts for the members of some groups or tags
      * @param membersRaise whether a member may set their own open dues higher, no when left out
      */
     public record FinanceDuesPlanChange(

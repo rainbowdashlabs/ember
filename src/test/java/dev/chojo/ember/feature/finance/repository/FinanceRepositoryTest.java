@@ -9,6 +9,7 @@ import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
+import dev.chojo.ember.feature.finance.entity.ExemptionKind;
 import dev.chojo.ember.feature.finance.entity.FinanceFund;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
 import dev.chojo.ember.feature.members.entity.StationMember;
@@ -27,6 +28,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Holders and accounts as they are stored, and who reads which account. */
@@ -67,11 +69,16 @@ class FinanceRepositoryTest extends RepositoryTestBase {
                         null,
                         "12/345",
                         "Finanzamt Musterstadt",
+                        ExemptionKind.EXEMPTION_NOTICE,
                         LocalDate.of(2025, 3, 1),
+                        2021,
+                        2023,
                         "Feuerwehr",
                         "Kassenwart",
                         null));
         assertEquals("", created.address());
+        assertEquals(2021, created.exemptionPeriodFrom());
+        assertEquals(2023, created.exemptionPeriodTo());
         assertTrue(created.mayIssueDonationReceipts());
 
         var changed = holders.update(
@@ -84,6 +91,9 @@ class FinanceRepositoryTest extends RepositoryTestBase {
                                 null,
                                 null,
                                 null,
+                                null,
+                                null,
+                                null,
                                 "Kein Ausweis der Umsatzsteuer"))
                 .orElseThrow();
         assertEquals("Förderverein e.V.", changed.name());
@@ -91,12 +101,79 @@ class FinanceRepositoryTest extends RepositoryTestBase {
         assertEquals("Kein Ausweis der Umsatzsteuer", changed.vatNote());
         assertTrue(holders.findById(created.id()).isPresent());
         assertTrue(holders.findByStation(station.id()).stream().anyMatch(holder -> holder.id() == created.id()));
-        assertTrue(holders.update(Integer.MAX_VALUE, new HolderDraft("x", null, null, null, null, null, null, null))
+        assertTrue(holders.update(
+                        Integer.MAX_VALUE,
+                        new HolderDraft("x", null, null, null, null, null, null, null, null, null, null))
                 .isEmpty());
 
         assertFalse(holders.delete(created.id(), Integer.MAX_VALUE), "a holder is not removed through another station");
         assertTrue(holders.delete(created.id(), station.id()));
         assertTrue(holders.findById(created.id()).isEmpty());
+    }
+
+    /** The schema keeps an assessment period whole: both years or none, and the last not before the first. */
+    @Test
+    void anAssessmentPeriodIsWhole() {
+        assertThrows(
+                RuntimeException.class,
+                () -> holders.create(
+                        station.id(),
+                        new HolderDraft("Halb", null, null, null, null, null, 2022, null, null, null, null)));
+        assertThrows(
+                RuntimeException.class,
+                () -> holders.create(
+                        station.id(),
+                        new HolderDraft("Rückwärts", null, null, null, null, null, 2024, 2022, null, null, null)));
+        var single = holders.create(
+                station.id(), new HolderDraft("Ein Jahr", null, null, null, null, null, 2024, 2024, null, null, null));
+        assertEquals(2024, single.exemptionPeriodFrom());
+        holders.delete(single.id(), station.id());
+    }
+
+    /**
+     * The schema keeps the kind of notice with its date: a date needs a kind, and a finding under § 60a AO carries no
+     * assessment period.
+     */
+    @Test
+    void aNoticeDateNeedsItsKind() {
+        var day = LocalDate.of(2025, 3, 1);
+        assertThrows(
+                RuntimeException.class,
+                () -> holders.create(
+                        station.id(),
+                        new HolderDraft("Ohne Art", null, null, null, null, day, null, null, null, null, null)));
+        assertThrows(
+                RuntimeException.class,
+                () -> holders.create(
+                        station.id(),
+                        new HolderDraft(
+                                "Feststellung mit Zeitraum",
+                                null,
+                                null,
+                                null,
+                                ExemptionKind.SEPARATE_FINDING_60A,
+                                day,
+                                2022,
+                                2024,
+                                null,
+                                null,
+                                null)));
+        var finding = holders.create(
+                station.id(),
+                new HolderDraft(
+                        "Feststellung",
+                        null,
+                        null,
+                        null,
+                        ExemptionKind.SEPARATE_FINDING_60A,
+                        day,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null));
+        assertEquals(ExemptionKind.SEPARATE_FINDING_60A, finding.exemptionKind());
+        holders.delete(finding.id(), station.id());
     }
 
     /**
@@ -105,9 +182,11 @@ class FinanceRepositoryTest extends RepositoryTestBase {
      */
     @Test
     void theOnlyFundFollowsItsAccount() {
-        var association =
-                holders.create(station.id(), new HolderDraft("Förderverein", null, null, null, null, null, null, null));
-        var youth = holders.create(station.id(), new HolderDraft("Jugend", null, null, null, null, null, null, null));
+        var association = holders.create(
+                station.id(),
+                new HolderDraft("Förderverein", null, null, null, null, null, null, null, null, null, null));
+        var youth = holders.create(
+                station.id(), new HolderDraft("Jugend", null, null, null, null, null, null, null, null, null, null));
         var account = accounts.create(
                 station.id(),
                 new AccountDraft(association.id(), "Handkasse", AccountKind.CASH, null, null, null, false));
@@ -141,7 +220,8 @@ class FinanceRepositoryTest extends RepositoryTestBase {
     @Test
     void anAccountIsStoredArchivedAndRemoved() {
         var holder = holders.create(
-                station.id(), new HolderDraft("Jugendfeuerwehr", null, null, null, null, null, null, null));
+                station.id(),
+                new HolderDraft("Jugendfeuerwehr", null, null, null, null, null, null, null, null, null, null));
         var account = accounts.create(
                 station.id(),
                 new AccountDraft(
@@ -178,7 +258,8 @@ class FinanceRepositoryTest extends RepositoryTestBase {
     /** An account is read by those named among its bookkeepers or viewers, and by nobody when it names nobody. */
     @Test
     void anAccountIsReadByItsAudiencesOnly() {
-        var holder = holders.create(station.id(), new HolderDraft("Station", null, null, null, null, null, null, null));
+        var holder = holders.create(
+                station.id(), new HolderDraft("Station", null, null, null, null, null, null, null, null, null, null));
         var kept = accounts.create(
                 station.id(), new AccountDraft(holder.id(), "Kept", AccountKind.CASH, null, null, null, false));
         var viewed = accounts.create(

@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
-import type {BookingLine, FinanceAccount, FinanceFund} from '@/api/generated/schema'
+import type {BookingLine, FinanceAccount, FinanceFund, ReadableFund} from '@/api/generated/schema'
 import {createTransfer, listFunds, updateTransfer} from '@/api/finance'
 import FormDialog from '@/components/feedback/FormDialog.vue'
 import DateInput from '@/components/input/datetime/DateInput.vue'
@@ -30,7 +30,7 @@ const props = defineProps<{
   account: FinanceAccount
   /** A booking of the transfer to change, or nothing for a new one. */
   line: BookingLine | null
-  /** The other accounts the reader keeps the books of. */
+  /** The other accounts the reader keeps the books of, as a whole or of one of their funds. */
   targets: readonly FinanceAccount[]
   today: string
   onSaved: () => Promise<void> | void
@@ -38,6 +38,11 @@ const props = defineProps<{
   funds?: readonly FinanceFund[]
   /** The fund the money leaves unless another is chosen. */
   fundId?: number | null
+  /**
+   * The funds of other accounts whose books the reader keeps without keeping the whole account, which they may move
+   * money into; on such an account only these are offered.
+   */
+  keptFunds?: readonly ReadableFund[]
 }>()
 
 const {t} = useI18n()
@@ -64,10 +69,18 @@ watch(() => draft.value.otherAccountId, async other => {
   targetFunds.value = []
   draft.value.toFundId = null
   if (other === null || props.line) return
-  const loaded = other === props.account.id ? [...ownFunds.value] : await listFunds(other).catch(() => [])
+  const kept = keptOn(other)
+  const loaded = other === props.account.id
+    ? [...ownFunds.value]
+    : kept.length > 0 ? kept : await listFunds(other).catch(() => [])
   targetFunds.value = loaded.filter(fund => !fund.archived)
   draft.value.toFundId = targetFunds.value.find(fund => fund.id !== draft.value.fromFundId)?.id ?? null
 })
+
+/** The funds of another account whose books the reader keeps without keeping the whole account. */
+function keptOn(accountId: number): FinanceFund[] {
+  return (props.keptFunds ?? []).filter(entry => entry.account.id === accountId).map(entry => entry.fund)
+}
 
 const otherAccountId = computed({
   get: () => draft.value.otherAccountId,

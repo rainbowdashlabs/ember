@@ -20,14 +20,13 @@ const SUMMARY: AccountSummary = {
 const api = await vi.hoisted(async () => (await import('@/test/finance')).financeApiMock({
     getReadableAccount: vi.fn(),
     listCounterparties: vi.fn(async () => []),
-    listFunds: vi.fn(async (): Promise<FinanceFund[]> => []),
+    listFunds: vi.fn(async (_accountId: number): Promise<FinanceFund[]> => []),
     moveBookingsToFund: vi.fn(async () => 1),
     createTransfer: vi.fn(async () => []),
     updateTransfer: vi.fn(async () => []),
     closeYear: vi.fn(),
     reopenYear: vi.fn(),
-    listReceiptHolders: vi.fn(async (): Promise<{id: number, name: string}[]> => []),
-    listFinanceTemplates: vi.fn(async () => []),
+    listReceiptHolders: vi.fn(async (): Promise<{id: number, name: string, expired: boolean}[]> => []),
     issueDonationReceipt: vi.fn(async () => ({})),
 }))
 
@@ -84,7 +83,7 @@ beforeEach(() => {
     route.query = {}
     api.listFunds.mockResolvedValue([ONLY_FUND])
     api.listMyFunds.mockResolvedValue([])
-    api.getFinanceSettings.mockResolvedValue({yearStartMonth: 4, currentYear: 2026, currentStart: '2026-04-01', currentEnd: '2027-04-01', budgetVisibility: BudgetVisibility.ACCOUNT_READERS})
+    api.getFinanceSettings.mockResolvedValue({yearStartMonth: 4, currentYear: 2026, currentStart: '2026-04-01', currentEnd: '2027-04-01', budgetVisibility: BudgetVisibility.ACCOUNT_READERS, addressFieldIds: []})
     api.listCategories.mockResolvedValue([DUES, GEAR])
     ledger.bookings.mockResolvedValue(LINES)
     api.listReceiptHolders.mockResolvedValue([])
@@ -234,6 +233,52 @@ describe('the account page', () => {
         expect(api.createTransfer).toHaveBeenCalledWith(expect.objectContaining({fromAccountId: 1, toAccountId: 2, amountCents: 30000}))
     })
 
+    it('moves money into a fund the reader keeps on an account they do not keep as a whole', async () => {
+        const youth = createFinanceAccount({id: 3, name: 'Jugend'})
+        const camp = createFinanceFund({id: 41, accountId: 3, name: 'Zeltlager'})
+        api.listReadableAccounts.mockResolvedValue([{account: ACCOUNT, access: AccountAccess.BOOKKEEPER, fundId: null}])
+        api.listMyFunds.mockResolvedValue([{account: youth, fund: camp, access: AccountAccess.BOOKKEEPER}])
+        api.listFunds.mockImplementation(async (accountId: number) => {
+            if (accountId === 3) throw new Error('not the whole account')
+            return [ONLY_FUND]
+        })
+        const wrapper = await page(AccountAccess.BOOKKEEPER)
+        await wrapper.get('[data-testid="finance-transfer-create"]').trigger('click')
+
+        const offered = wrapper.get('[data-testid="finance-transfer-target"]').findAll('option').map(option => option.text())
+        expect(offered).toEqual(['Konto wählen', 'Jugend'])
+        await wrapper.get('[data-testid="finance-transfer-target"]').setValue('3')
+        await flushPromises()
+        await wrapper.get('[data-testid="finance-transfer-amount"]').setValue('50')
+        await wrapper.get('[data-testid="finance-transfer-submit"]').trigger('click')
+        await flushPromises()
+
+        expect(api.createTransfer).toHaveBeenCalledWith(expect.objectContaining({toAccountId: 3, toFundId: 41, amountCents: 5000}))
+    })
+
+    it('offers only the kept fund of an account the reader reads as a whole', async () => {
+        const youth = createFinanceAccount({id: 3, name: 'Jugend'})
+        const camp = createFinanceFund({id: 41, accountId: 3, name: 'Zeltlager'})
+        const other = createFinanceFund({id: 40, accountId: 3, name: 'Jugend'})
+        api.listReadableAccounts.mockResolvedValue([
+            {account: ACCOUNT, access: AccountAccess.BOOKKEEPER, fundId: null},
+            {account: youth, access: AccountAccess.VIEWER, fundId: null},
+        ])
+        api.listMyFunds.mockResolvedValue([{account: youth, fund: camp, access: AccountAccess.BOOKKEEPER}])
+        api.listFunds.mockImplementation(async (accountId: number) => accountId === 3 ? [other, camp] : [ONLY_FUND])
+        const wrapper = await page(AccountAccess.BOOKKEEPER)
+        await wrapper.get('[data-testid="finance-transfer-create"]').trigger('click')
+        await wrapper.get('[data-testid="finance-transfer-target"]').setValue('3')
+        await flushPromises()
+
+        expect(wrapper.find('[data-testid="finance-transfer-to-fund"]').exists()).toBe(false)
+        await wrapper.get('[data-testid="finance-transfer-amount"]').setValue('20')
+        await wrapper.get('[data-testid="finance-transfer-submit"]').trigger('click')
+        await flushPromises()
+
+        expect(api.createTransfer).toHaveBeenCalledWith(expect.objectContaining({toAccountId: 3, toFundId: 41}))
+    })
+
     it('opens the opening balance with the stored amount in any year', async () => {
         const wrapper = await page(AccountAccess.BOOKKEEPER, {...SUMMARY, openingOn: '2024-05-01', openingBalanceCents: 12345})
         await wrapper.get('[data-testid="finance-opening-open"]').trigger('click')
@@ -272,7 +317,7 @@ describe('the account page', () => {
     it('shows the receipt number of a confirmed donation in place of changing, deleting or confirming it again', async () => {
         const GIFTS = createFinanceCategory({id: 5, name: 'Spenden', direction: CategoryDirection.INCOME, donation: true})
         api.listCategories.mockResolvedValue([DUES, GEAR, GIFTS])
-        api.listReceiptHolders.mockResolvedValue([{id: ACCOUNT.holderId, name: 'Förderverein'}])
+        api.listReceiptHolders.mockResolvedValue([{id: ACCOUNT.holderId, name: 'Förderverein', expired: false}])
         ledger.bookings.mockResolvedValue([...LINES, createBookingLine({id: 13, number: 3, amountCents: 5000, categoryId: 5}, {confirmedBy: 'SP-2026-0007'})])
         const wrapper = await page(AccountAccess.BOOKKEEPER)
 
@@ -282,7 +327,7 @@ describe('the account page', () => {
         expect(wrapper.find('[data-testid="finance-booking-receipt-13"]').exists()).toBe(false)
     })
 
-    it('offers a donation receipt only where the account\'s holder issues receipts', async () => {
+    it('offers a donation receipt only where the account\'s holder issues receipts and its notice is young enough', async () => {
         const GIFTS = createFinanceCategory({id: 5, name: 'Spenden', direction: CategoryDirection.INCOME, donation: true})
         api.listCategories.mockResolvedValue([DUES, GEAR, GIFTS])
         ledger.bookings.mockResolvedValue([...LINES, createBookingLine({id: 14, number: 3, amountCents: 5000, categoryId: 5})])
@@ -292,9 +337,15 @@ describe('the account page', () => {
         without.unmount()
         view = null
 
-        api.listReceiptHolders.mockResolvedValue([{id: ACCOUNT.holderId, name: 'Förderverein'}])
+        api.listReceiptHolders.mockResolvedValue([{id: ACCOUNT.holderId, name: 'Förderverein', expired: false}])
         const allowed = await page(AccountAccess.BOOKKEEPER)
         expect(allowed.find('[data-testid="finance-booking-receipt-14"]').exists()).toBe(true)
+        allowed.unmount()
+        view = null
+
+        api.listReceiptHolders.mockResolvedValue([{id: ACCOUNT.holderId, name: 'Förderverein', expired: true}])
+        const expired = await page(AccountAccess.BOOKKEEPER)
+        expect(expired.find('[data-testid="finance-booking-receipt-14"]').exists()).toBe(false)
     })
 
     it('leaves a reader without an actions column while no booking paid an invoice', async () => {

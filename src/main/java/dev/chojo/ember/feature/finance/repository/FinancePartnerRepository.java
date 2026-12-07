@@ -101,7 +101,8 @@ public class FinancePartnerRepository {
 
     /**
      * Forgets the accounts of a partner it no longer lists as shared, with the people named for them. An account dues
-     * plans are collected on stays, so the plans keep their target and find it again should it be shared anew.
+     * plans or standing fees are collected on stays, so they keep their target and find it again should it be shared
+     * anew.
      *
      * @param partnerId the partner row
      * @param kept      the accounts it still lists
@@ -110,7 +111,8 @@ public class FinancePartnerRepository {
         query("""
                 DELETE FROM finance_partner_account a
                 WHERE partner_id = :partner_id AND NOT (remote_uid = ANY(:kept::UUID[]))
-                  AND NOT EXISTS (SELECT 1 FROM finance_dues_plan p WHERE p.partner_account_id = a.id);""")
+                  AND NOT EXISTS (SELECT 1 FROM finance_dues_plan p WHERE p.partner_account_id = a.id)
+                  AND NOT EXISTS (SELECT 1 FROM finance_dues_fee d WHERE d.partner_account_id = a.id);""")
                 .single(call().bind("partner_id", partnerId)
                         .bind("kept", kept.stream().map(UUID::toString).toList(), PostgreSqlTypes.TEXT))
                 .delete();

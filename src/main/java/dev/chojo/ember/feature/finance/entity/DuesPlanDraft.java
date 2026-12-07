@@ -18,7 +18,7 @@ import java.util.List;
  * @param year         the year the dues are for
  * @param amountCents  what a member owes, in euro cents
  * @param dueOn        the day the dues are due
- * @param rates        lower amounts for the members of some groups
+ * @param rates        other amounts for the members of some groups or tags
  * @param membersRaise whether a member may set their own open dues higher than the plan asks of them
  * @param fundId       the fund of the account the dues are paid into, or null for its first fund
  */
@@ -40,7 +40,7 @@ public record DuesPlanDraft(
      * @param year         the year the dues are for
      * @param amountCents  what a member owes, in euro cents
      * @param dueOn        the day the dues are due
-     * @param rates        lower amounts for the members of some groups
+     * @param rates        other amounts for the members of some groups or tags
      * @param membersRaise whether a member may set their own open dues higher than the plan asks of them
      */
     public DuesPlanDraft(
@@ -62,7 +62,7 @@ public record DuesPlanDraft(
      * @param year        the year the dues are for
      * @param amountCents what a member owes, in euro cents
      * @param dueOn       the day the dues are due
-     * @param rates       lower amounts for the members of some groups
+     * @param rates       other amounts for the members of some groups or tags
      */
     public DuesPlanDraft(
             @Nullable Integer categoryId,

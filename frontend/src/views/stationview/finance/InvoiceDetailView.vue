@@ -48,6 +48,7 @@ import {accountNameIn, bookableAccounts, booksOn, wholeBookkeeping, type Finance
 import {financialYearOf} from '@/components/finance/financialYear'
 import InvoiceReadingPanel from './invoicedetailview/InvoiceReadingPanel.vue'
 import InvoiceProcurements from './invoicedetailview/InvoiceProcurements.vue'
+import InvoicePositionsPanel from './invoicedetailview/InvoicePositionsPanel.vue'
 import CounterpartyDialog from './addressbookview/CounterpartyDialog.vue'
 import {offersAddressBookEntry, readingEntry} from '@/components/finance/invoiceReading'
 
@@ -119,6 +120,8 @@ const codePath = computed(() => view.value && source.value.partner === null && v
   ? invoicePaymentCodePath(view.value.invoice.id)
   : null)
 const payOpen = ref(false)
+/** Whether the invoice may carry positions: an outgoing one of the station's own, which it issued. */
+const listsPositions = computed(() => source.value.partner === null && view.value?.invoice.direction === InvoiceDirection.OUTGOING)
 const listsProcurements = computed(() => source.value.partner === null && isModuleEnabled(StationModule.INVENTORY_PROCUREMENT)
   && (hasPermission(StationPermission.INVENTORY_READ) || hasPermission(StationPermission.INVENTORY_PROCUREMENT)))
 const startMonth = ref(1)
@@ -248,6 +251,7 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
               <InvoiceBudgetLine v-if="source.partner === null" :account-id="view.invoice.accountId" :fund-id="view.invoice.fundId" :category-id="view.invoice.categoryId"
                                  :day="budgetDay" :start-month="startMonth"/>
             </template>
+            <InvoicePositionsPanel v-if="listsPositions" :invoice-id="view.invoice.id"/>
             <InvoiceProcurements v-if="listsProcurements" :invoice-id="view.invoice.id"/>
           </div>
         </div>

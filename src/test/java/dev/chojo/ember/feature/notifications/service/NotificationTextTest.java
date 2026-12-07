@@ -622,4 +622,32 @@ class NotificationTextTest {
         assertTrue(text.resolveMessage("de", cancelled).startsWith("Terminreihe abgesagt"));
         assertTrue(text.resolveMessage("en", cancelled).startsWith("Event group cancelled"));
     }
+
+    /**
+     * Owed dues read with the amount in the reader's money format and where to pay them; without an IBAN the payee
+     * and the purpose remain, and an older notice reads by the plan's name only.
+     */
+    @Test
+    void owedDuesReadWithWhereToPay() {
+        var transfer = notificationWith(
+                NotificationType.FINANCE_DUES_OWED,
+                new NotificationParams.DuesOwed(
+                        "Beitrag 2027", 6000L, "Förderverein", "DE89370400440532013000", "B7K3F9Q Beitrag 2027"),
+                8);
+        var cash = notificationWith(
+                NotificationType.FINANCE_DUES_OWED,
+                new NotificationParams.DuesOwed("Zeltlager", 4000L, "Kasse", null, "B4MX2PH Zeltlager"),
+                9);
+        var older = notificationWith(
+                NotificationType.FINANCE_DUES_OWED, new NotificationParams.DuesOwed("Beitrag 2026"), 10);
+
+        String german = text.resolveMessage("de", transfer);
+        assertTrue(german.contains("60,00"), german);
+        assertTrue(german.contains("IBAN DE89370400440532013000"), german);
+        assertTrue(german.contains("B7K3F9Q Beitrag 2027"), german);
+        assertTrue(text.resolveMessage("en", transfer).contains("60.00"));
+        assertFalse(text.resolveMessage("de", cash).contains("IBAN"));
+        assertTrue(text.resolveMessage("de", cash).contains("an Kasse"));
+        assertEquals("Du hast einen Beitrag zu zahlen: Beitrag 2026", text.resolveMessage("de", older));
+    }
 }

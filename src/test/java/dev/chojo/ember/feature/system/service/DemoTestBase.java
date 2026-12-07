@@ -19,6 +19,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceExpectedRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
@@ -36,13 +37,17 @@ import dev.chojo.ember.feature.finance.service.FinanceBudgetService;
 import dev.chojo.ember.feature.finance.service.FinanceCategoryService;
 import dev.chojo.ember.feature.finance.service.FinanceCollectedService;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService;
+import dev.chojo.ember.feature.finance.service.FinanceDuesFeeService;
+import dev.chojo.ember.feature.finance.service.FinanceDuesPeriodService;
 import dev.chojo.ember.feature.finance.service.FinanceDuesService;
 import dev.chojo.ember.feature.finance.service.FinanceExpectedService;
 import dev.chojo.ember.feature.finance.service.FinanceFederationServer;
 import dev.chojo.ember.feature.finance.service.FinanceFundService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoicePaymentService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceService;
+import dev.chojo.ember.feature.finance.service.FinanceOwnDonationService;
 import dev.chojo.ember.feature.finance.service.FinancePartnerService;
+import dev.chojo.ember.feature.finance.service.FinanceReceiptTemplates;
 import dev.chojo.ember.feature.finance.service.FinanceReimbursementService;
 import dev.chojo.ember.feature.finance.service.FinanceSetupService;
 import dev.chojo.ember.feature.finance.service.FinanceShareService;
@@ -61,6 +66,7 @@ import dev.chojo.ember.feature.generator.service.GeneratorTestBase;
 import dev.chojo.ember.feature.mail.service.EmailService;
 import dev.chojo.ember.feature.mail.service.MailTemplateRenderer;
 import dev.chojo.ember.feature.members.repository.MemberGroupSetRepository;
+import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
 import dev.chojo.ember.feature.members.repository.StationFieldSetRepository;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -108,13 +114,15 @@ abstract class DemoTestBase extends RepositoryTestBase {
      * @param access        who reads and keeps which account
      * @param statements    the bank statements
      * @param shares        what a station shares with its partners
+     * @param ownDonations  what members donated and the receipts they draw themselves
      */
     protected record FinanceDemo(
             DemoFinanceSeeder seeder,
             DemoFinancePartnerSeeder partnerSeeder,
             FinanceAccessService access,
             FinanceStatementService statements,
-            FinanceShareService shares) {}
+            FinanceShareService shares,
+            FinanceOwnDonationService ownDonations) {}
 
     /**
      * The finance demo on a federation of its own, for a test that seeds no partner.
@@ -199,6 +207,7 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 new GuardianPolicy(stationMemberRepo),
                 bus,
                 new FinancePartnerRepository(),
+                new FinanceDuesFeeRepository(),
                 collected);
         var payments = new FinanceInvoicePaymentService(
                 invoiceRepo,
@@ -247,9 +256,16 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 mail,
                 mock(MailTemplateRenderer.class),
                 stationRepo);
-        var setup = new FinanceSetupService(holders, accounts, bookings, restrictionService);
+        var setup = new FinanceSetupService(
+                holders, accounts, bookings, restrictionService, new FinanceReceiptTemplates(wiring.templates()));
         var categories = new FinanceCategoryService(
-                categoryRepo, new FinanceBudgetRepository(), bookings, invoiceRepo, duesRepo, stationRepo);
+                categoryRepo,
+                new FinanceBudgetRepository(),
+                bookings,
+                invoiceRepo,
+                duesRepo,
+                stationRepo,
+                new ProfileFieldRepository());
         var budgets = new FinanceBudgetService(
                 new FinanceBudgetRepository(),
                 categoryRepo,
@@ -357,6 +373,15 @@ abstract class DemoTestBase extends RepositoryTestBase {
                         handlers,
                         bus),
                 duesService,
+                new FinanceDuesFeeService(
+                        new FinanceDuesFeeRepository(), duesRepo, duesService, restrictionService, stationRepo),
+                new FinanceDuesPeriodService(
+                        new FinanceDuesFeeRepository(),
+                        duesRepo,
+                        duesService,
+                        restrictionService,
+                        stationMemberRepo,
+                        stationRepo),
                 documents,
                 statements,
                 wiring.templates(),
@@ -377,6 +402,14 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 collected,
                 demoSessions,
                 demoClock);
-        return new FinanceDemo(seeder, partnerSeeder, access, statements, shares);
+        var ownDonations = new FinanceOwnDonationService(
+                new FinanceDocumentRepository(),
+                holders,
+                categoryRepo,
+                new ProfileFieldRepository(),
+                new GuardianPolicy(stationMemberRepo),
+                payees,
+                documents);
+        return new FinanceDemo(seeder, partnerSeeder, access, statements, shares, ownDonations);
     }
 }

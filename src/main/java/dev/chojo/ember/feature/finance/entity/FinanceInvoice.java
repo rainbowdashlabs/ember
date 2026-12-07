@@ -22,7 +22,8 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param categoryId       what the money is for, null while it is in the inbox without one
  * @param counterpartyName the name of whoever it is from or to as it was when entered
  * @param amountCents      the gross amount, null while it is in the inbox without one
- * @param vatRatePermille  the VAT rate in tenths of a percent for reference, or null
+ * @param vatRatePermille  the VAT rate in tenths of a percent for reference, or null; an issued invoice sets it only
+ *                         where all its taxed positions share one rate, and it is never read to work the tax out again
  * @param vatCents         the VAT contained in the gross amount for reference, or null
  * @param bookingId        the booking that paid it, null until it is paid
  * @param paidOn           the day it was paid, set exactly while it is paid

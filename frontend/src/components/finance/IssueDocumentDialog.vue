@@ -14,12 +14,11 @@ import TextAreaInput from '@/components/input/text/TextAreaInput.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import {useDialogForm} from '@/composables/useDialogForm'
-import FinanceTemplateSelect from './FinanceTemplateSelect.vue'
 import ReceiptDonorSelect from './ReceiptDonorSelect.vue'
+import FinanceTemplateHint from './FinanceTemplateHint.vue'
 
 /** What a document issued for a known record is issued with. */
 export interface IssueOptions {
-  templateId: number
   issuedOn: string
   dueDate: string | null
   address: string | null
@@ -30,9 +29,10 @@ export interface IssueOptions {
 
 /**
  * Issues a document for a record that already names its recipient and amount: a donation receipt for a
- * booking, an invoice for dues. The template, the day of issue and, for an invoice, the due date are chosen; the
- * postal address and the e-mail address fill in or replace what is known of the recipient. A receipt for a
- * member's donation can name one of their guardians as donor instead.
+ * booking, an invoice for dues, drawn from the station's template of its kind, which is shown, or shown missing,
+ * up front. The day of issue and, for an invoice,
+ * the due date are chosen; the postal address and the e-mail address fill in or replace what is known of the
+ * recipient. A receipt for a member's donation can name one of their guardians as donor instead.
  */
 const open = defineModel<boolean>({required: true})
 
@@ -51,13 +51,13 @@ const props = defineProps<{
 }>()
 
 const {t} = useI18n()
-const templateId = ref<number | null>(null)
 const issuedOn = ref('')
 const dueDate = ref('')
 const address = ref('')
 const email = ref('')
 const guardianId = ref<number | null>(null)
-const ready = computed(() => templateId.value !== null && issuedOn.value !== '')
+const templateMissing = ref(false)
+const ready = computed(() => issuedOn.value !== '' && !templateMissing.value)
 
 const {running, failure, run} = useDialogForm(open, () => {
   issuedOn.value = props.today
@@ -66,9 +66,7 @@ const {running, failure, run} = useDialogForm(open, () => {
   email.value = ''
   guardianId.value = null
 }, async () => {
-  if (templateId.value === null) return false
   await props.issue({
-    templateId: templateId.value,
     issuedOn: issuedOn.value,
     dueDate: dueDate.value || null,
     address: address.value.trim() || null,
@@ -82,7 +80,7 @@ const {running, failure, run} = useDialogForm(open, () => {
   <FormDialog v-model="open" :title="title" :submit-label="t('finance.documents.issue')" :submit-icon="['fas', 'receipt']" :failure="failure"
               :running="running" :disabled="!ready" submit-testid="finance-document-issue" @submit="run">
     <MutedText tag="p">{{ summary }}</MutedText>
-    <FinanceTemplateSelect v-model="templateId" :kind="kind"/>
+    <FinanceTemplateHint :kind="kind" @missing="missing => templateMissing = missing"/>
     <ReceiptDonorSelect v-if="donorMember" v-model="guardianId" :member-id="donorMember.id" :member-name="donorMember.name"/>
     <div class="grid gap-4 sm:grid-cols-2">
       <LabelledField :label="t('finance.documents.issuedOn')">

@@ -14,8 +14,8 @@ import dev.chojo.ember.feature.documents.repository.DocumentRepository;
 import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
+import dev.chojo.ember.feature.finance.entity.ExemptionKind;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
-import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceDocument;
@@ -24,9 +24,11 @@ import dev.chojo.ember.feature.finance.entity.FinanceDocumentMail;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentRecipient;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
+import dev.chojo.ember.feature.finance.entity.FinanceInvoiceTotals;
 import dev.chojo.ember.feature.finance.entity.Iban;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
+import dev.chojo.ember.feature.finance.entity.InvoicePositionDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.ReceiptKind;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
@@ -38,8 +40,11 @@ import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplate;
+import dev.chojo.ember.feature.generator.entity.ExemptionStatement;
 import dev.chojo.ember.feature.generator.entity.FinanceFacts;
 import dev.chojo.ember.feature.generator.entity.GenerationContext;
+import dev.chojo.ember.feature.generator.entity.MissingValue;
+import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.service.DocumentGeneratorService;
 import dev.chojo.ember.feature.generator.service.DocumentTemplateService;
 import dev.chojo.ember.feature.mail.entity.MailAttachment;
@@ -60,12 +65,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -162,21 +170,6 @@ public class FinanceDocumentService {
     }
 
     /**
-     * The station's templates in use that draw a kind of document, for the caller to pick one.
-     *
-     * @param session the caller, who keeps the books of at least one account
-     * @param kind    the kind of document
-     * @return the templates by name
-     */
-    public List<FinanceTemplateChoice> templates(StationSession session, FinanceDocumentKind kind) {
-        access.requireKeepsBooks(session);
-        return templates.list(new Owner.Station(session.stationId()), false).stream()
-                .filter(template -> template.financeKind() == kind.template())
-                .map(template -> new FinanceTemplateChoice(template.id(), template.name(), kind))
-                .toList();
-    }
-
-    /**
      * The guardians of a member, whom a donation receipt for the member's donations can name as donor: a guardian
      * usually pays the dues of a child.
      *
@@ -213,22 +206,50 @@ public class FinanceDocumentService {
 
     /**
      * The holders a collective receipt can be issued for: those that may issue donation receipts and have an
-     * account the caller keeps the books of.
+     * account the caller keeps the books of. A holder whose notice is older than its kind allows today is marked, so
+     * it is shown but not offered.
      *
      * @param session the caller
      * @return the holders by name
      */
     public List<FinanceReceiptHolder> receiptHolders(StationSession session) {
+        var today = today(session);
+        var holderIds = bookkeptHolders(session);
+        return holders.findByStation(session.stationId()).stream()
+                .filter(holder -> holderIds.contains(holder.id()))
+                .filter(FinanceHolder::mayIssueDonationReceipts)
+                .map(holder -> new FinanceReceiptHolder(holder.id(), holder.name(), !holder.exemptionCurrentOn(today)))
+                .sorted(Comparator.comparing(FinanceReceiptHolder::name))
+                .toList();
+    }
+
+    /**
+     * The holders an invoice can be issued for: those of the accounts and funds the caller keeps the books of, each
+     * with whether it is liable to VAT, which decides whether its positions may carry VAT, and whether its VAT note is
+     * entered, which a holder not liable needs to issue invoices.
+     *
+     * @param session the caller
+     * @return the holders by name
+     */
+    public List<FinanceInvoiceHolder> invoiceHolders(StationSession session) {
+        var holderIds = bookkeptHolders(session);
+        return holders.findByStation(session.stationId()).stream()
+                .filter(holder -> holderIds.contains(holder.id()))
+                .map(holder -> new FinanceInvoiceHolder(
+                        holder.id(),
+                        holder.name(),
+                        holder.vatLiable(),
+                        !Texts.strip(holder.vatNote()).isEmpty()))
+                .sorted(Comparator.comparing(FinanceInvoiceHolder::name))
+                .toList();
+    }
+
+    private Set<Integer> bookkeptHolders(StationSession session) {
         var holderIds = new HashSet<Integer>();
         access.readable(session).stream()
                 .filter(readable -> readable.access().books())
                 .forEach(readable -> holderIds.addAll(access.holdersOf(readable.account())));
-        return holders.findByStation(session.stationId()).stream()
-                .filter(holder -> holderIds.contains(holder.id()))
-                .filter(FinanceHolder::mayIssueDonationReceipts)
-                .map(holder -> new FinanceReceiptHolder(holder.id(), holder.name()))
-                .sorted(Comparator.comparing(FinanceReceiptHolder::name))
-                .toList();
+        return holderIds;
     }
 
     /**
@@ -345,8 +366,8 @@ public class FinanceDocumentService {
         var account = access.requireBookkeeper(session, request.accountId());
         if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
         int categoryId = incomeCategory(session.stationId(), request.categoryId());
-        long amount = FinanceAmounts.requirePositive(request.amountCents());
-        var template = requireTemplate(session, request.templateId(), FinanceDocumentKind.INVOICE);
+        var positions = FinanceInvoicePositions.checked(request.positions());
+        var template = requireTemplate(session, FinanceDocumentKind.INVOICE);
         var recipient = recipientOf(session.stationId(), request.recipient());
         var issuedOn = issuedOn(session, request.issuedOn());
         Integer fundId = access.fundOf(account.id(), request.fundId());
@@ -357,7 +378,7 @@ public class FinanceDocumentService {
                 fundId,
                 categoryId,
                 recipient,
-                amount,
+                positions,
                 checkedText(request.purpose(), PURPOSE_LIMIT),
                 issuedOn,
                 request.dueDate()));
@@ -381,7 +402,7 @@ public class FinanceDocumentService {
         requireBillable(entry);
         var plan = dues.findPlan(session.stationId(), entry.planId())
                 .orElseThrow(FinanceRefusal.DUES_PLAN_NOT_HERE::raise);
-        var template = requireTemplate(session, request.templateId(), FinanceDocumentKind.INVOICE);
+        var template = requireTemplate(session, FinanceDocumentKind.INVOICE);
         Integer memberId = entry.memberId();
         var recipient = recipientOf(
                 session.stationId(),
@@ -409,7 +430,7 @@ public class FinanceDocumentService {
                     planFund != null ? planFund : access.fundOf(account.id(), null),
                     planCategory,
                     recipient,
-                    current.leftCents(),
+                    FinanceInvoicePositions.single(current.planName(), current.leftCents()),
                     FinanceDuesService.purposeOf(current),
                     issuedOn,
                     dueDate);
@@ -438,9 +459,10 @@ public class FinanceDocumentService {
             StationSession session, FinanceBooking booking, FinanceReceiptIssue request) {
         var account = access.requireBookkeeper(session, booking.accountId());
         requireDonation(booking);
-        var holder = receiptHolder(access.holderOf(account, booking.fundId()));
+        var issuedOn = issuedOn(session, request.issuedOn());
+        var holder = receiptHolder(access.holderOf(account, booking.fundId()), issuedOn);
         if (documents.confirms(booking.id())) throw FinanceRefusal.DONATION_ALREADY_CONFIRMED.raise();
-        var template = requireTemplate(session, request.templateId(), FinanceDocumentKind.DONATION_RECEIPT);
+        var template = requireTemplate(session, FinanceDocumentKind.DONATION_RECEIPT);
         var recipient = recipientOf(
                 session.stationId(),
                 request.guardianId() == null
@@ -458,7 +480,6 @@ public class FinanceDocumentService {
                                 null,
                                 request.address(),
                                 request.email()));
-        var issuedOn = issuedOn(session, request.issuedOn());
         int id = Transactions.call(() -> {
             bookings.lockAccount(booking.accountId());
             var current = bookings.findById(booking.id()).orElseThrow(FinanceRefusal.BOOKING_NOT_HERE::raise);
@@ -493,12 +514,13 @@ public class FinanceDocumentService {
         var holder = holders.findById(request.holderId())
                 .filter(found -> found.stationId() == session.stationId())
                 .orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise);
-        receiptHolder(holder.id());
+        var issuedOn = issuedOn(session, request.issuedOn());
+        receiptHolder(holder.id(), issuedOn);
         FinanceBookingService.requireYearInRange(request.year());
         if ((request.memberId() == null) == (request.counterpartyId() == null)) {
             throw FinanceRefusal.FINANCE_RECIPIENT_MISSING.raise();
         }
-        var template = requireTemplate(session, request.templateId(), FinanceDocumentKind.COLLECTIVE_RECEIPT);
+        var template = requireTemplate(session, FinanceDocumentKind.COLLECTIVE_RECEIPT);
         Integer guardian = request.guardianId();
         var recipient = recipientOf(
                 session.stationId(),
@@ -510,18 +532,119 @@ public class FinanceDocumentService {
                         null,
                         request.address(),
                         request.email()));
-        var issuedOn = issuedOn(session, request.issuedOn());
         var kept = bookkeptAccountIds(session);
+        return fileCollective(
+                session,
+                template,
+                holder,
+                recipient,
+                request.year(),
+                issuedOn,
+                () -> documents.unconfirmedDonations(
+                        holder.id(), request.memberId(), request.counterpartyId(), request.year()),
+                donations -> donations.stream().map(FinanceBooking::accountId).allMatch(kept::contains));
+    }
+
+    /**
+     * Issues the collective donation receipt a member draws for themselves: every donation of the caller and of every
+     * child in their care who has not left, to the holder in a calendar year, that no receipt confirms yet, on one
+     * receipt with the caller as donor, issued today on the station's collective receipt template. The attachment
+     * shows a child's name on the lines given for them. Nobody needs to keep the books of the accounts the donations
+     * are on; the receipt is filed and numbered like any other.
+     *
+     * @param session the caller, who is the donor
+     * @param request the holder, the template, the year and the address printed
+     * @return the document
+     */
+    public FinanceDocument issueOwnCollectiveReceipt(StationSession session, OwnCollectiveReceipt request) {
+        int me = session.member().id();
+        var givers = new ArrayList<Integer>();
+        givers.add(me);
+        members.findManaged(me).forEach(ward -> givers.add(ward.id()));
+        var issuedOn = issuedOn(session, null);
+        var holder = requireReceiptHolder(session, request.holderId(), issuedOn);
+        FinanceBookingService.requireYearInRange(request.year());
+        var template = requireTemplate(session, FinanceDocumentKind.COLLECTIVE_RECEIPT);
+        var recipient =
+                recipientOf(session.stationId(), new FinanceDocumentRecipient(me, null, null, request.address(), null));
+        return fileCollective(
+                session,
+                template,
+                holder,
+                recipient,
+                request.year(),
+                issuedOn,
+                () -> documents.unconfirmedDonationsOf(holder.id(), givers, request.year()),
+                donations -> true);
+    }
+
+    /**
+     * The station's collective receipt template in use, which every holder's collective receipts are drawn from,
+     * a member's own included.
+     *
+     * @param stationId the station
+     * @return the template, empty where the station uses none
+     */
+    public Optional<DocumentTemplate> collectiveTemplate(int stationId) {
+        return templates.financeTemplate(new Owner.Station(stationId), TemplateFinanceKind.COLLECTIVE_RECEIPT);
+    }
+
+    /**
+     * The values a receipt template uses that the holder or the station leave empty, which would refuse the
+     * receipt as incomplete, checked the same way issuing checks them, with every value of the donor and the
+     * donations given.
+     *
+     * @param session  the caller
+     * @param holder   the holder issuing the receipt
+     * @param template its receipt template
+     * @return the labels of the missing values, empty when nothing is missing
+     */
+    public List<String> missingForReceipt(StationSession session, FinanceHolder holder, DocumentTemplate template) {
+        var today = issuedOn(session, null);
+        var facts = new FinanceFacts(
+                FinanceDocumentKind.COLLECTIVE_RECEIPT.reference(today.getYear(), 1),
+                today,
+                null,
+                1,
+                "",
+                "-",
+                "-",
+                today.getYear(),
+                List.of(new FinanceFacts.Donation(today, 1, false)),
+                issuerOf(holder),
+                null,
+                null,
+                null);
+        var context = GenerationContext.forFinance(session.member().id(), template.issuer(), facts);
+        return generator.prepareFinance(template, session.stationId(), context).missing().stream()
+                .map(MissingValue::label)
+                .toList();
+    }
+
+    /**
+     * Files a collective receipt for the donations no receipt confirms yet, read under the lock on the holder's
+     * accounts. No donations, or donations the caller may not confirm, are refused alike, so nobody learns from it
+     * who donated.
+     */
+    private FinanceDocument fileCollective(
+            StationSession session,
+            DocumentTemplate template,
+            FinanceHolder holder,
+            Recipient recipient,
+            int year,
+            LocalDate issuedOn,
+            Supplier<List<FinanceBooking>> unconfirmed,
+            Predicate<List<FinanceBooking>> confirmable) {
         int id = Transactions.call(() -> {
             accounts.findByStation(session.stationId()).stream()
                     .filter(account -> access.holdersOf(account).contains(holder.id()))
                     .map(FinanceAccount::id)
                     .sorted()
                     .forEach(bookings::lockAccount);
-            var donations = documents.unconfirmedDonations(
-                    holder.id(), request.memberId(), request.counterpartyId(), request.year());
-            boolean allKept = donations.stream().map(FinanceBooking::accountId).allMatch(kept::contains);
-            if (donations.isEmpty() || !allKept) throw FinanceRefusal.NO_DONATIONS_TO_CONFIRM.raise();
+            var donations = unconfirmed.get();
+            if (donations.isEmpty() || !confirmable.test(donations)) {
+                throw FinanceRefusal.NO_DONATIONS_TO_CONFIRM.raise();
+            }
             return fileReceipt(
                     session,
                     template,
@@ -531,7 +654,7 @@ public class FinanceDocumentService {
                     donations,
                     "",
                     issuedOn,
-                    request.year());
+                    year);
         });
         return reread(session, id);
     }
@@ -579,12 +702,15 @@ public class FinanceDocumentService {
             @Nullable Integer fundId,
             int categoryId,
             Recipient recipient,
-            long amount,
+            FinanceInvoicePositions.Checked positions,
             String purpose,
             LocalDate issuedOn,
             @Nullable LocalDate dueDate) {
+        var totals = positions.totals();
+        long amount = totals.grossCents();
         var holder =
                 holders.findById(access.holderOf(account, fundId)).orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise);
+        requireVatFits(holder, positions);
         var kind = FinanceDocumentKind.INVOICE;
         int year = issuedOn.getYear();
         int number = documents.nextNumber(holder.id(), kind.series(), year);
@@ -602,7 +728,8 @@ public class FinanceDocumentService {
                 List.of(),
                 issuerOf(holder),
                 iban == null ? null : new Iban(iban).grouped(),
-                account.bankName());
+                account.bankName(),
+                invoiceFacts(totals));
         var stored = draw(session, template, facts);
         int me = session.member().id();
         var invoice =
@@ -618,8 +745,8 @@ public class FinanceDocumentService {
                 issuedOn,
                 dueDate,
                 amount,
-                null,
-                null,
+                totals.vatCents() > 0 ? totals.singleRatePermille() : null,
+                totals.vatCents() > 0 ? totals.vatCents() : null,
                 purpose,
                 fundId);
         invoices.update(invoice.id(), InvoiceStatus.INBOX, draft, recipient.name())
@@ -639,8 +766,42 @@ public class FinanceDocumentService {
                 issuedOn,
                 purpose,
                 template));
+        documents.addPositions(id, positions.positions());
         log.info("Issued invoice {} as finance document {}", reference, id);
         return id;
+    }
+
+    /**
+     * Refuses VAT on an invoice of a holder not liable to it, since stating VAT the holder does not owe makes it owed
+     * (§ 14c UStG), and refuses such an invoice while the holder's VAT note, which it prints instead, is not entered.
+     */
+    private static void requireVatFits(FinanceHolder holder, FinanceInvoicePositions.Checked positions) {
+        if (holder.vatLiable()) return;
+        if (positions.positions().stream().anyMatch(position -> position.vatRate() > 0)) {
+            throw FinanceRefusal.INVOICE_VAT_NOT_LIABLE.raise();
+        }
+        String note = holder.vatNote();
+        if (note == null || note.isBlank()) throw FinanceRefusal.INVOICE_VAT_NOTE_MISSING.raise();
+    }
+
+    /** The positions of an invoice and what they add up to, as a template prints them. */
+    private static FinanceFacts.Invoice invoiceFacts(FinanceInvoiceTotals totals) {
+        return new FinanceFacts.Invoice(
+                totals.lines().stream()
+                        .map(line -> new FinanceFacts.Position(
+                                line.position().text(),
+                                line.position().quantity(),
+                                line.position().unit(),
+                                line.position().unitPriceCents(),
+                                line.position().vatRate(),
+                                line.netCents()))
+                        .toList(),
+                totals.vat().stream()
+                        .map(share -> new FinanceFacts.Vat(share.rate(), share.netCents(), share.vatCents()))
+                        .toList(),
+                totals.netCents(),
+                totals.vatCents(),
+                totals.grossCents());
     }
 
     private int fileReceipt(
@@ -674,9 +835,11 @@ public class FinanceDocumentService {
                         .map(booking -> new FinanceFacts.Donation(
                                 booking.bookedOn(),
                                 booking.amountCents(),
-                                membershipFeeCategories.contains(booking.categoryId())))
+                                membershipFeeCategories.contains(booking.categoryId()),
+                                givenFor(session.stationId(), booking, recipient)))
                         .toList(),
                 issuerOf(holder),
+                null,
                 null,
                 null);
         var stored = draw(session, template, facts);
@@ -699,6 +862,16 @@ public class FinanceDocumentService {
         }
         log.info("Issued donation receipt {} as finance document {}", reference, id);
         return id;
+    }
+
+    /**
+     * The name of the member a donation was given for, where that member is not the receipt's donor, such as a child
+     * whose guardian is the donor; null otherwise.
+     */
+    private @Nullable String givenFor(int stationId, FinanceBooking booking, Recipient recipient) {
+        Integer memberId = booking.memberId();
+        if (memberId == null || memberId.equals(recipient.memberId())) return null;
+        return payees.nameOf(stationId, null, memberId, null);
     }
 
     /** Draws a document from its template, refusing one with values missing, and files its PDF. */
@@ -752,10 +925,18 @@ public class FinanceDocumentService {
                 session.member().id());
     }
 
-    private DocumentTemplate requireTemplate(StationSession session, int templateId, FinanceDocumentKind kind) {
-        var template = templates.requireInUse(session.stationId(), templateId);
-        if (template.financeKind() != kind.template()) throw FinanceRefusal.FINANCE_TEMPLATE_WRONG_KIND.raise();
-        return template;
+    /**
+     * The station's template in use for a kind of document, which every document of that kind is drawn from;
+     * refused with the kind's own refusal where the station has none set up.
+     */
+    private DocumentTemplate requireTemplate(StationSession session, FinanceDocumentKind kind) {
+        return templates
+                .financeTemplate(new Owner.Station(session.stationId()), kind.template())
+                .orElseThrow(() -> switch (kind) {
+                    case INVOICE -> FinanceRefusal.INVOICE_TEMPLATE_MISSING.raise();
+                    case DONATION_RECEIPT -> FinanceRefusal.DONATION_RECEIPT_TEMPLATE_MISSING.raise();
+                    case COLLECTIVE_RECEIPT -> FinanceRefusal.COLLECTIVE_RECEIPT_TEMPLATE_MISSING.raise();
+                });
     }
 
     private int incomeCategory(int stationId, @Nullable Integer categoryId) {
@@ -780,9 +961,41 @@ public class FinanceDocumentService {
         if (!donation) throw FinanceRefusal.BOOKING_NOT_A_DONATION.raise();
     }
 
-    private FinanceHolder receiptHolder(int holderId) {
+    /**
+     * A holder of the caller's station that issues donation receipts on a day: one with an exemption notice that is at
+     * most five years old then.
+     *
+     * @param session  the caller
+     * @param holderId the holder
+     * @param issuedOn the day the receipt is issued
+     * @return the holder
+     */
+    public FinanceHolder requireReceiptHolder(StationSession session, int holderId, LocalDate issuedOn) {
+        var holder = holders.findById(holderId)
+                .filter(found -> found.stationId() == session.stationId())
+                .orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise);
+        return receiptHolder(holder.id(), issuedOn);
+    }
+
+    /**
+     * The day a receipt drawn now is issued on: today in the station's time zone.
+     *
+     * @param session the caller
+     * @return the day
+     */
+    public LocalDate today(StationSession session) {
+        return issuedOn(session, null);
+    }
+
+    /**
+     * Refuses a holder that issues no donation receipts on a day: one without an exemption notice, or with one more
+     * than five years old on that day. Every receipt path, a bookkeeper's single and collective ones and a member's
+     * own, goes through here.
+     */
+    private FinanceHolder receiptHolder(int holderId, LocalDate issuedOn) {
         var holder = holders.findById(holderId).orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise);
         if (!holder.mayIssueDonationReceipts()) throw FinanceRefusal.DONATION_RECEIPTS_NOT_ALLOWED.raise();
+        if (!holder.exemptionCurrentOn(issuedOn)) throw FinanceRefusal.EXEMPTION_NOTICE_EXPIRED.raise();
         return holder;
     }
 
@@ -870,10 +1083,23 @@ public class FinanceDocumentService {
                 holder.address(),
                 holder.taxNumber(),
                 holder.taxOffice(),
+                statementOf(holder.exemptionKind()),
                 holder.exemptionNoticeDate(),
+                holder.exemptionPeriodFrom(),
+                holder.exemptionPeriodTo(),
                 holder.exemptPurposes(),
                 holder.signatory(),
                 holder.vatNote());
+    }
+
+    /** The official sentence a kind of notice is stated with on a donation receipt. */
+    private static @Nullable ExemptionStatement statementOf(@Nullable ExemptionKind kind) {
+        if (kind == null) return null;
+        return switch (kind) {
+            case EXEMPTION_NOTICE -> ExemptionStatement.EXEMPTION_NOTICE;
+            case TAX_ASSESSMENT_ANNEX -> ExemptionStatement.TAX_ASSESSMENT_ANNEX;
+            case SEPARATE_FINDING_60A -> ExemptionStatement.SEPARATE_FINDING;
+        };
     }
 
     private static String checkedText(@Nullable String typed, int limit) {
@@ -901,10 +1127,22 @@ public class FinanceDocumentService {
     /**
      * A holder that issues donation receipts.
      *
-     * @param id   the holder
-     * @param name its name
+     * @param id      the holder
+     * @param name    its name
+     * @param expired whether its notice is older than its kind allows today, so it issues no receipt until a newer
+     *                notice is entered
      */
-    public record FinanceReceiptHolder(int id, String name) {}
+    public record FinanceReceiptHolder(int id, String name, boolean expired) {}
+
+    /**
+     * A holder an invoice can be issued for.
+     *
+     * @param id        the holder
+     * @param name      its name
+     * @param vatLiable whether it is liable to VAT, so its positions may carry 7 or 19 %
+     * @param vatNote   whether its VAT note is entered, which a holder not liable prints on every invoice
+     */
+    public record FinanceInvoiceHolder(int id, String name, boolean vatLiable, boolean vatNote) {}
 
     /**
      * A guardian a donation receipt for a member can name as donor instead of the member.
@@ -915,34 +1153,24 @@ public class FinanceDocumentService {
     public record FinanceReceiptDonor(int memberId, String name) {}
 
     /**
-     * A template a finance document can be drawn from.
-     *
-     * @param id   the template
-     * @param name what it is called
-     * @param kind the kind of document it draws
-     */
-    public record FinanceTemplateChoice(int id, String name, FinanceDocumentKind kind) {}
-
-    /**
      * An invoice as it is to be issued.
      *
-     * @param templateId  the invoice template
      * @param accountId   the account it is paid into, one the caller keeps the books of
      * @param categoryId  the category of income it is booked on once paid
      * @param recipient   whom it goes to
-     * @param amountCents what is owed, in euro cents
-     * @param purpose     what it is for
+     * @param positions   what it charges, one position at least, in the order printed; their gross total is what is
+     *                    owed
+     * @param purpose     the reference a payer quotes on the transfer and the invoice prints as its purpose, or null
      * @param issuedOn    the day it is issued, today when left out
      * @param dueDate     the day it is due, or null
      * @param fundId     the fund of the account the invoice belongs to and whose holder issues it; the first
      *                   fund when left out
      */
     public record FinanceInvoiceIssue(
-            int templateId,
             int accountId,
             @Nullable Integer categoryId,
             @Nullable FinanceDocumentRecipient recipient,
-            long amountCents,
+            @Nullable List<InvoicePositionDraft> positions,
             @Nullable String purpose,
             @Nullable LocalDate issuedOn,
             @Nullable LocalDate dueDate,
@@ -951,7 +1179,6 @@ public class FinanceDocumentService {
     /**
      * How an invoice for dues is issued.
      *
-     * @param templateId the invoice template
      * @param issuedOn   the day it is issued, today when left out
      * @param dueDate    the day it is due, the plan's due date or the day of issue, whichever is later, when left
      *                   out
@@ -959,7 +1186,6 @@ public class FinanceDocumentService {
      * @param email      where it is mailed, the member's own address when left out
      */
     public record FinanceDuesInvoiceIssue(
-            int templateId,
             @Nullable LocalDate issuedOn,
             @Nullable LocalDate dueDate,
             @Nullable String address,
@@ -968,30 +1194,26 @@ public class FinanceDocumentService {
     /**
      * How a donation receipt is issued.
      *
-     * @param templateId the receipt template
      * @param issuedOn   the day it is issued, today when left out
      * @param address    the donor's postal address to print, the address book's when left out
      * @param email      where it is mailed, the donor's known address when left out
      * @param guardianId a guardian of the member the booking is recorded for, shown as donor instead, or null
      */
     public record FinanceReceiptIssue(
-            int templateId,
             @Nullable LocalDate issuedOn,
             @Nullable String address,
             @Nullable String email,
             @Nullable Integer guardianId) {
 
         /** A receipt showing the donor the booking is recorded for. */
-        public FinanceReceiptIssue(
-                int templateId, @Nullable LocalDate issuedOn, @Nullable String address, @Nullable String email) {
-            this(templateId, issuedOn, address, email, null);
+        public FinanceReceiptIssue(@Nullable LocalDate issuedOn, @Nullable String address, @Nullable String email) {
+            this(issuedOn, address, email, null);
         }
     }
 
     /**
      * A collective donation receipt as it is to be issued.
      *
-     * @param templateId     the collective receipt template
      * @param holderId       the holder the donations went to
      * @param memberId       the donor as a member, or null
      * @param counterpartyId the donor as an address book entry, or null; exactly one of the two is given
@@ -1002,7 +1224,6 @@ public class FinanceDocumentService {
      * @param guardianId     a guardian of the member, to be named as donor instead, or null
      */
     public record FinanceCollectiveReceiptIssue(
-            int templateId,
             int holderId,
             @Nullable Integer memberId,
             @Nullable Integer counterpartyId,
@@ -1014,7 +1235,6 @@ public class FinanceDocumentService {
 
         /** A collective receipt naming the donor themselves. */
         public FinanceCollectiveReceiptIssue(
-                int templateId,
                 int holderId,
                 @Nullable Integer memberId,
                 @Nullable Integer counterpartyId,
@@ -1022,7 +1242,16 @@ public class FinanceDocumentService {
                 @Nullable LocalDate issuedOn,
                 @Nullable String address,
                 @Nullable String email) {
-            this(templateId, holderId, memberId, counterpartyId, year, issuedOn, address, email, null);
+            this(holderId, memberId, counterpartyId, year, issuedOn, address, email, null);
         }
     }
+
+    /**
+     * A collective donation receipt a member draws for their own donations and those of the children in their care.
+     *
+     * @param holderId   the holder the donations went to
+     * @param year       the calendar year of the donations
+     * @param address    the postal address printed, read from the caller's profile
+     */
+    public record OwnCollectiveReceipt(int holderId, int year, String address) {}
 }

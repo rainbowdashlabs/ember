@@ -53,6 +53,32 @@ describe('DuesPlanDialog', () => {
         expect(api.updateDuesPlan).toHaveBeenCalledWith(plan.id, expect.objectContaining({membersRaise: true}))
     })
 
+    it('corrects a period with its year fixed, and neither its name nor its account offered', async () => {
+        const period = createFinanceDuesPlan({accountId: 1, categoryId: 1, feeId: 3, year: 2026, name: 'Mitgliedsbeitrag 2026'})
+        view = await mountFinancePage(DuesPlanDialog, {
+            props: {
+                modelValue: true,
+                plan: period,
+                accounts: [createFinanceAccount({id: 1})],
+                categories: [createFinanceCategory({id: 1})],
+                choices: {groups: [], tags: [], members: []},
+                today: '2026-01-15',
+                onSaved: () => {},
+            },
+        })
+
+        expect(view.find('[data-testid="finance-dues-plan-name"]').exists()).toBe(false)
+        expect(view.find('[data-testid="finance-dues-plan-account"]').exists()).toBe(false)
+        expect(view.get('[data-testid="finance-dues-plan-year"]').attributes('disabled')).toBeDefined()
+        await view.get('[data-testid="finance-dues-plan-amount"]').setValue('70')
+        await view.get('[data-testid="finance-dues-plan-save"]').trigger('click')
+        await flushPromises()
+
+        expect(api.updateDuesPlan).toHaveBeenCalledWith(period.id, expect.objectContaining({
+            name: 'Mitgliedsbeitrag 2026', year: 2026, amountCents: 7000, categoryId: 1,
+        }))
+    })
+
     it('collects on a partner\'s account with a category of the partner, which it reads once the account is chosen', async () => {
         federation.getFederatedSettings.mockResolvedValue({
             yearStartMonth: 1, year: 2026, start: '2026-01-01', end: '2026-12-31',

@@ -18,6 +18,7 @@ export const CHOOSER_CATEGORIES = [
         {type: 'SPACER', icon: 'arrows-up-down', key: 'chooseSpacer'},
         {type: 'SIGNATURE', icon: 'signature', key: 'chooseSignature'},
         {type: 'FILL_IN', icon: 'pen-to-square', key: 'chooseFillIn'},
+        {type: 'FINANCE_POSITIONS', icon: 'list-ol', key: 'chooseFinancePositions'},
         {type: 'ACCORDION', icon: 'chevron-down', key: 'chooseAccordion'},
         {type: 'TABS', icon: 'table-columns', key: 'chooseTabs'},
         {type: 'HERO_BANNER', icon: 'rocket', key: 'chooseHero'},
@@ -63,7 +64,7 @@ export const CHOOSER_CATEGORIES = [
 export type ChooserCategory = {key: string, items: readonly (typeof CHOOSER_CATEGORIES)[number]['items'][number][]}
 
 /** The kinds only a printed letter holds, offered only where an editor names them. */
-const LETTER_ONLY: readonly string[] = ['SIGNATURE', 'FILL_IN']
+const LETTER_ONLY: readonly string[] = ['SIGNATURE', 'FILL_IN', 'FINANCE_POSITIONS']
 
 /**
  * The chooser's categories, narrowed to the kinds an editor allows; a category left empty is left out.

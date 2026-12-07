@@ -15,8 +15,9 @@ import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import RecordTable from '@/components/table/RecordTable.vue'
 import AppLink from '@/components/navigation/AppLink.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
-import type {FinanceCategory, FinanceDuesEntry, FinanceDuesPlan, FinanceReachedPartnerAccount, ReadableAccount, ReadableFund} from '@/api/generated/schema'
-import {getFinanceSettings, listCategories, listDuesPlans, listMissingDues} from '@/api/finance'
+import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
+import type {FinanceCategory, FinanceDuesEntry, FinanceDuesFee, FinanceDuesPlan, FinanceReachedPartnerAccount, ReadableAccount, ReadableFund} from '@/api/generated/schema'
+import {getFinanceSettings, listCategories, listDuesFees, listDuesPlans, listMissingDues} from '@/api/finance'
 import {listGroups} from '@/api/memberGroups'
 import {listChoosableTags} from '@/api/userTags'
 import {listCompletions} from '@/api/stationMembers'
@@ -26,7 +27,8 @@ import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useDataTable} from '@/composables/useDataTable'
 import {useSession} from '@/composables/useSession'
 import {stationToday} from '@/util/format'
-import {duesEntryColumns, duesPlanColumns} from './duesview/duesColumns'
+import {duesEntryColumns, duesFeeColumns, duesPlanColumns} from './duesview/duesColumns'
+import DuesFeeDialog from './duesview/DuesFeeDialog.vue'
 import DuesEntryTable from './duesview/DuesEntryTable.vue'
 import DuesPlanDialog from './duesview/DuesPlanDialog.vue'
 import DuesPaymentsDialog from './duesview/DuesPaymentsDialog.vue'
@@ -36,9 +38,10 @@ import {usePermissions} from '@/composables/usePermissions'
 import {StationModule, StationPermission} from '@/api/generated/schema'
 
 /**
- * Membership dues for the people who read the accounts they are paid into: the plans with how far each is
- * paid, and the open dues of every plan, who is still missing. Whoever keeps the books of an account sets up
- * a plan for it and books payments right from the open dues. Anybody who reads no account is shown that the
+ * Membership dues for the people who read the accounts they are paid into: the standing fees with where their
+ * current period stands, the one-off plans with how far each is paid, and the open dues of every plan and period,
+ * who is still missing. A period of a standing fee is reached through its fee, not listed as a plan of its own.
+ * Whoever keeps the books of an account sets up a fee or a plan for it and books payments right from the open dues. Anybody who reads no account is shown that the
  * page is not theirs.
  */
 const {t} = useI18n()
@@ -46,6 +49,9 @@ const router = useRouter()
 const {stationTimezone} = useSession()
 const today = computed(() => stationToday(stationTimezone.value))
 const plans = ref<FinanceDuesPlan[]>([])
+const fees = ref<FinanceDuesFee[]>([])
+const oneOffPlans = computed(() => plans.value.filter(plan => plan.feeId === null))
+const feeOpen = ref(false)
 const missing = ref<FinanceDuesEntry[]>([])
 const accounts = ref<ReadableAccount[]>([])
 const categories = ref<FinanceCategory[]>([])
@@ -66,9 +72,10 @@ function keepsBooksOf(entry: FinanceDuesEntry): boolean {
 }
 
 const {loading, failure, reload} = useAsyncLoader(async () => {
-  const [loadedReach, loadedPlans, loadedMissing, settings] = await Promise.all([
-    loadReach(), listDuesPlans(), listMissingDues(), getFinanceSettings().catch(() => null),
+  const [loadedReach, loadedPlans, loadedFees, loadedMissing, settings] = await Promise.all([
+    loadReach(), listDuesPlans(), listDuesFees(), listMissingDues(), getFinanceSettings().catch(() => null),
   ])
+  fees.value = loadedFees
   accounts.value = [...loadedReach.accounts]
   myFunds.value = [...loadedReach.funds]
   partners.value = [...(loadedReach.partners ?? [])]
@@ -91,10 +98,18 @@ function accountName(plan: FinanceDuesPlan): string {
 
 const planTable = useDataTable<FinanceDuesPlan>({
   id: 'finance-dues-plans',
-  rows: plans,
+  rows: oneOffPlans,
   columns: computed(() => duesPlanColumns(t, accountName)),
   rowKey: plan => plan.id,
   sort: {key: 'year', direction: 'desc'},
+})
+
+const feeTable = useDataTable<FinanceDuesFee>({
+  id: 'finance-dues-fees',
+  rows: fees,
+  columns: computed(() => duesFeeColumns(t)),
+  rowKey: fee => fee.id,
+  sort: {key: 'name', direction: 'asc'},
 })
 
 const missingTable = useDataTable<FinanceDuesEntry>({
@@ -108,6 +123,10 @@ const missingTable = useDataTable<FinanceDuesEntry>({
 async function created(plan: FinanceDuesPlan) {
   await router.push(`/station/finance/dues/${plan.id}`)
 }
+
+async function feeCreated(fee: FinanceDuesFee) {
+  await router.push({name: 'finance-dues-fee', params: {id: fee.id}})
+}
 </script>
 
 <template>
@@ -115,6 +134,26 @@ async function created(plan: FinanceDuesPlan) {
     <AsyncSection :loading="loading" :failure="failure">
       <EmptyState v-if="accounts.length === 0 && myFunds.length === 0 && partners.length === 0" :message="t('finance.dues.notYours')" data-testid="finance-dues-closed"/>
       <div v-else class="space-y-4">
+        <NeutralContainer class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <SubHeader>{{ t('finance.dues.fee.title') }}</SubHeader>
+            <PrimaryButton v-if="bookkeeping.length > 0 || bookablePartnerAccounts.length > 0" :icon="['fas', 'plus']" data-testid="finance-dues-fee-create"
+                           @click="feeOpen = true">
+              {{ t('finance.dues.fee.create') }}
+            </PrimaryButton>
+          </div>
+          <RecordTable :table="feeTable" plain test-id="finance-dues-fees" row-test-id="finance-dues-fee-row">
+            <template #cell-name="{row}">
+              <span class="inline-flex flex-wrap items-center gap-2">
+                <AppLink :href="`/station/finance/dues/fees/${row.id}`" class="font-medium">{{ row.name }}</AppLink>
+                <SecondaryBadge v-if="!row.active">{{ t('finance.dues.fee.archived') }}</SecondaryBadge>
+              </span>
+            </template>
+            <template #empty>
+              <EmptyState :message="t('finance.dues.fee.empty')"/>
+            </template>
+          </RecordTable>
+        </NeutralContainer>
         <NeutralContainer class="space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <SubHeader>{{ t('finance.dues.plansTitle') }}</SubHeader>
@@ -138,6 +177,8 @@ async function created(plan: FinanceDuesPlan) {
         </NeutralContainer>
       </div>
     </AsyncSection>
+    <DuesFeeDialog v-model="feeOpen" :fee="null" :accounts="bookkeeping" :partners="bookablePartnerAccounts" :categories="categories"
+                   :choices="choices" :today="today" :on-saved="feeCreated"/>
     <DuesPlanDialog v-model="planOpen" :plan="null" :accounts="bookkeeping" :partners="bookablePartnerAccounts" :categories="categories" :choices="choices"
                     :today="today" :on-saved="created"/>
     <PayDuesDialog v-model="payOpen" :entry="target" :today="today" :on-paid="reload"/>

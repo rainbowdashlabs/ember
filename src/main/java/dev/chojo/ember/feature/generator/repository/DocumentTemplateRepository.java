@@ -45,10 +45,10 @@ public class DocumentTemplateRepository {
      *
      * @param owner    the station or the association that keeps it
      * @param draft    what it contains
-     * @param authorId the account that creates it
+     * @param authorId the account that creates it, or null for a template the product sets up itself
      * @return the template as written
      */
-    public DocumentTemplate create(Owner owner, DocumentTemplateDraft draft, int authorId) {
+    public DocumentTemplate create(Owner owner, DocumentTemplateDraft draft, @Nullable Integer authorId) {
         return SqlSupport.insertReturning(
                 """
                         INSERT INTO document_template(station_id, cluster_id, kind, name, title_pattern,

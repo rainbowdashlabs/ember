@@ -7,12 +7,13 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
 import {AccountAccess, CategoryDirection, type ReadableAccount} from '@/api/generated/schema'
-import {createFinanceAccount, createFinanceCategory, createFinanceDuesEntry, createFinanceDuesPlan, createFinanceFund} from '@/test/mocks/factories'
+import {createFinanceAccount, createFinanceCategory, createFinanceDuesEntry, createFinanceDuesFee, createFinanceDuesPlan, createFinanceFund} from '@/test/mocks/factories'
 import DuesView from './DuesView.vue'
 
 const api = await vi.hoisted(async () => (await import('@/test/finance')).financeApiMock({
     listFunds: vi.fn(async (accountId: number) => [createFinanceFund({accountId, name: 'Erster Topf'})]),
     listDuesPlans: vi.fn(),
+    listDuesFees: vi.fn(),
     listMissingDues: vi.fn(),
     getFinanceSettings: vi.fn(async () => ({yearStartMonth: 1, budgetVisibility: 'ACCOUNT_READERS'})),
     createDuesPlan: vi.fn(),
@@ -52,6 +53,7 @@ beforeEach(() => {
     vi.clearAllMocks()
     api.listCategories.mockResolvedValue([createFinanceCategory({id: 1, name: 'Beiträge', direction: CategoryDirection.INCOME})])
     api.listDuesPlans.mockResolvedValue([createFinanceDuesPlan({id: 5, name: 'Beitrag 2026'})])
+    api.listDuesFees.mockResolvedValue([])
     api.listMissingDues.mockResolvedValue([
         createFinanceDuesEntry({id: 11, planId: 5, accountId: 1, memberName: 'Paul Becker'}),
         createFinanceDuesEntry({id: 12, planId: 6, accountId: 2, memberName: 'Anna Schmidt'}),
@@ -89,6 +91,29 @@ describe('DuesView', () => {
 
         expect(ledger.payDues).toHaveBeenCalledWith(11, {paidOn: '2026-04-02', amountCents: 2000, purpose: 'Beitrag 2026'})
         expect(api.listMissingDues).toHaveBeenCalledTimes(2)
+    })
+
+    it('lists the standing fees above the plans with their current year, and no period as a plan of its own', async () => {
+        api.listDuesFees.mockResolvedValue([
+            createFinanceDuesFee({id: 3, name: 'Mitgliedsbeitrag'}),
+            createFinanceDuesFee({id: 4, name: 'Förderbeitrag', active: false, periods: []}),
+        ])
+        api.listDuesPlans.mockResolvedValue([
+            createFinanceDuesPlan({id: 5, name: 'Zeltlager 2026'}),
+            createFinanceDuesPlan({id: 1, name: 'Mitgliedsbeitrag 2026', feeId: 3}),
+        ])
+        const wrapper = await page([{account: GIRO, access: AccountAccess.BOOKKEEPER, fundId: null}])
+
+        const fees = wrapper.get('[data-testid="finance-dues-fees"]')
+        expect(fees.text()).toContain('Mitgliedsbeitrag')
+        expect(fees.text()).toContain('2026')
+        expect(fees.text()).toContain('Archiviert')
+        expect(fees.find('a[href="/station/finance/dues/fees/3"]').exists()).toBe(true)
+        const plans = wrapper.get('[data-testid="finance-dues-plans"]').text()
+        expect(plans).toContain('Zeltlager 2026')
+        expect(plans).not.toContain('Mitgliedsbeitrag 2026')
+        expect(wrapper.html().indexOf('finance-dues-fees')).toBeLessThan(wrapper.html().indexOf('finance-dues-plans'))
+        expect(wrapper.find('[data-testid="finance-dues-fee-create"]').exists()).toBe(true)
     })
 
     it('keeps paying a button of its own and puts what else a row allows in its menu', async () => {

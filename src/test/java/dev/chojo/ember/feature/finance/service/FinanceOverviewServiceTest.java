@@ -40,6 +40,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
@@ -152,7 +153,8 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
                 bookingRepo,
                 invoiceRepo,
                 new FinanceDuesRepository(),
-                stationRepo);
+                stationRepo,
+                new ProfileFieldRepository());
         duesService = new FinanceDuesService(
                 new FinanceDuesRepository(),
                 invoiceRepo,
@@ -179,7 +181,12 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
                 categoryRepo,
                 new ModuleAvailability(stationRepo, clusterRepo),
                 stationRepo);
-        setup = new FinanceSetupService(new FinanceHolderRepository(), accounts, bookingRepo, restrictionService);
+        setup = new FinanceSetupService(
+                new FinanceHolderRepository(),
+                accounts,
+                bookingRepo,
+                restrictionService,
+                mock(FinanceReceiptTemplates.class));
 
         station = stationRepo.create("Finance Overview Station");
         keeperAccount = accountRepo.create("overview-keeper@test.com", "Karl", "Keeper");
@@ -188,8 +195,8 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
         keeper = stationMemberRepo.create(station.id(), keeperAccount.id());
         viewer = stationMemberRepo.create(station.id(), viewerAccount.id());
         manager = stationMemberRepo.create(station.id(), managerAccount.id());
-        var holder =
-                setup.createHolder(station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null));
+        var holder = setup.createHolder(
+                station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
         kept = setup.createAccount(station.id(), draft(holder.id(), "Kasse"), only(keeper), nobody())
                 .account();
         seen = setup.createAccount(station.id(), draft(holder.id(), "Giro"), only(keeper), only(viewer))
@@ -390,8 +397,8 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
                     stationMemberRepo.create(camp.id(), managerAccount.id()),
                     StationPermission.expand(Set.of(StationPermission.FINANCE_MANAGER))
                             .toArray(StationPermission[]::new));
-            var holder =
-                    setup.createHolder(camp.id(), new HolderDraft("Verein", null, null, null, null, null, null, null));
+            var holder = setup.createHolder(
+                    camp.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
             var account = setup.createAccount(camp.id(), draft(holder.id(), "Lager"), only(keeperHere), nobody())
                     .account();
             var youth = categories.create(camp.id(), new CategoryDraft(null, "Jugend", CategoryDirection.EXPENSE));
@@ -514,7 +521,8 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
         try {
             categories.saveSettings(september.id(), 9, BudgetVisibility.ACCOUNT_READERS);
             var holder = setup.createHolder(
-                    september.id(), new HolderDraft("Verein", null, null, null, null, null, null, null));
+                    september.id(),
+                    new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
             var keeperHere = stationMemberRepo.create(september.id(), keeperAccount.id());
             var account = setup.createAccount(september.id(), draft(holder.id(), "Kasse"), only(keeperHere), nobody())
                     .account();

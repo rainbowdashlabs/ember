@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.ExemptionKind;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
@@ -79,7 +80,20 @@ class FinanceGdprDeletionTest extends RepositoryTestBase {
         int memberId = member.id();
 
         var holder = new FinanceHolderRepository()
-                .create(stationId, new HolderDraft("Förderverein", "Wachstraße 1", null, null, DAY, null, null, null));
+                .create(
+                        stationId,
+                        new HolderDraft(
+                                "Förderverein",
+                                "Wachstraße 1",
+                                null,
+                                null,
+                                ExemptionKind.EXEMPTION_NOTICE,
+                                DAY,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null));
         var giro = new FinanceAccountRepository()
                 .create(
                         stationId,

@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
-import {computed, ref} from 'vue'
+import {computed, onMounted, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRoute, useRouter} from 'vue-router'
 import ViewContent from '@/components/layout/ViewContent.vue'
@@ -12,7 +12,8 @@ import Spinner from '@/components/feedback/Spinner.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import TabBar from '@/components/navigation/TabBar.vue'
 import Alert from '@/components/feedback/Alert.vue'
-import {DocumentTemplateKind, StationModule, StationPermission, TemplateFinanceKind} from '@/api/generated/schema'
+import {DocumentTemplateKind, StationModule, StationPermission, TemplateFinanceKind, type FinanceTemplateInUse} from '@/api/generated/schema'
+import {financeTemplatesInUse} from '@/api/documentTemplates'
 import {usePermissions} from '@/composables/usePermissions'
 import {showToast} from '@/util/toast'
 import {useTemplateEditor} from './templateeditview/useTemplateEditor'
@@ -25,7 +26,6 @@ import SelfServicePanel from './templateeditview/SelfServicePanel.vue'
 import SigningPanel from './templateeditview/SigningPanel.vue'
 import PreviewPanel from './templateeditview/PreviewPanel.vue'
 import EditorActions from './templateeditview/EditorActions.vue'
-import FinanceKindPanel from './templateeditview/FinanceKindPanel.vue'
 import type {TemplateScreens} from './templateScreens'
 import {useTemplateDuplication} from './useTemplateDuplication'
 
@@ -43,7 +43,9 @@ import {useTemplateDuplication} from './useTemplateDuplication'
  * saved template can be duplicated, which opens the editor on the copy.
  *
  * <p>A template for invoices or donation receipts belongs to whoever sets up the finances. Everybody else sees it
- * read-only, with a hint why, and can neither save, archive nor copy it.
+ * read-only, with a hint why, and can neither save, archive nor copy it. A station keeps one template in use per
+ * finance kind, so the kinds other templates hold are read for the choice. A finance document is about no member and
+ * is never signed, so a finance template shows neither the audience and self service tab nor the signing settings.
  */
 const props = defineProps<{
   screens: TemplateScreens
@@ -68,14 +70,29 @@ const managesFinances = computed(() => isModuleEnabled(StationModule.FINANCE) &&
 const locked = computed(() => (saved.value?.financeKind ?? TemplateFinanceKind.NONE) !== TemplateFinanceKind.NONE && !managesFinances.value)
 
 const isPdf = computed(() => draft.value.kind === DocumentTemplateKind.PDF)
+const forMembers = computed(() => draft.value.financeKind === TemplateFinanceKind.NONE)
 const tab = ref('general')
+
+const financeTemplates = ref<FinanceTemplateInUse[]>([])
+const takenKinds = computed(() => financeTemplates.value.filter(entry => entry.templateId !== saved.value?.id))
+
+onMounted(async () => {
+  if (!props.screens.hasMembers || !managesFinances.value) return
+  financeTemplates.value = await financeTemplatesInUse().catch(() => [])
+})
+
+watch(forMembers, members => {
+  if (!members && tab.value === 'selfService') tab.value = 'general'
+})
 const tabs = computed(() => [
   {key: 'general', label: t('common.general')},
   ...(isPdf.value
     ? [{key: 'pdf', label: t('documentTemplates.tabPdf')}]
     : [{key: 'letter', label: t('documentTemplates.tabLetter')}]),
   {key: 'questions', label: t('documentTemplates.tabQuestions')},
-  {key: 'selfService', label: t(props.screens.hasMembers ? 'documentTemplates.tabAudience' : 'documentTemplates.tabSelfService')},
+  ...(forMembers.value
+    ? [{key: 'selfService', label: t(props.screens.hasMembers ? 'documentTemplates.tabAudience' : 'documentTemplates.tabSelfService')}]
+    : []),
   {key: 'preview', label: t('common.preview')},
 ])
 
@@ -127,10 +144,10 @@ async function upload(file: File) {
       <TabBar v-model="tab" :tabs="tabs" linked/>
       <fieldset :disabled="locked" class="min-w-0 space-y-6">
         <template v-if="tab === 'general'">
-          <GeneralPanel v-model="draft" :document-tags="editor.documentTags.value" :placeholders="editor.placeholders.value"/>
-          <FinanceKindPanel v-if="screens.hasMembers" v-model="draft"/>
+          <GeneralPanel v-model="draft" :document-tags="editor.documentTags.value" :placeholders="editor.placeholders.value"
+                        :offers-finance-kind="screens.hasMembers" :taken-kinds="takenKinds" :edit-route="screens.editRoute"/>
           <IssuerPanel v-model="draft" :members="editor.members.value" :chooses-issuer="screens.hasMembers"/>
-          <SigningPanel v-model="draft"/>
+          <SigningPanel v-if="forMembers" v-model="draft"/>
         </template>
         <LetterPanel v-if="tab === 'letter'" v-model="draft" :catalogue="editor.letterCatalogue.value"
                      :default-family="editor.defaultFamily.value" :source="screens.source"/>
@@ -139,7 +156,7 @@ async function upload(file: File) {
                   :default-family="editor.defaultFamily.value" @upload="upload"/>
         <QuestionsPanel v-if="tab === 'questions'" v-model="draft" :placeholders="editor.dataPlaceholders.value"/>
         <SelfServicePanel
-            v-if="tab === 'selfService'"
+            v-if="tab === 'selfService' && forMembers"
             v-model="draft"
             :groups="editor.groups.value"
             :tags="editor.tags.value"

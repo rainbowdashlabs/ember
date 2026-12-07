@@ -8,11 +8,23 @@ CREATE TABLE ember_schema.finance_holder
     address               TEXT        NOT NULL DEFAULT '',
     tax_number            TEXT,
     tax_office            TEXT,
+    exemption_kind        TEXT CHECK (exemption_kind IN ('EXEMPTION_NOTICE', 'TAX_ASSESSMENT_ANNEX', 'SEPARATE_FINDING_60A')),
     exemption_notice_date DATE,
+    exemption_period_from INTEGER,
+    exemption_period_to   INTEGER,
     exempt_purposes       TEXT,
     signatory             TEXT,
     vat_note              TEXT,
-    created_at            TIMESTAMPTZ NOT NULL DEFAULT now()
+    vat_liable            BOOLEAN     NOT NULL DEFAULT FALSE,
+    created_at            TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT finance_holder_exemption_period CHECK (
+        (exemption_period_from IS NULL) = (exemption_period_to IS NULL)
+            AND exemption_period_from BETWEEN 1900 AND 2999
+            AND exemption_period_to BETWEEN 1900 AND 2999
+            AND exemption_period_from <= exemption_period_to),
+    CONSTRAINT finance_holder_exemption_kind CHECK (exemption_notice_date IS NULL OR exemption_kind IS NOT NULL),
+    CONSTRAINT finance_holder_exemption_finding_period CHECK (
+        exemption_kind IS DISTINCT FROM 'SEPARATE_FINDING_60A' OR exemption_period_from IS NULL)
 );
 
 CREATE INDEX idx_finance_holder_station ON ember_schema.finance_holder (station_id);
@@ -25,10 +37,14 @@ COMMENT ON COLUMN ember_schema.finance_holder.name IS 'The holder''s legal name 
 COMMENT ON COLUMN ember_schema.finance_holder.address IS 'The holder''s postal address, several lines, empty when not entered.';
 COMMENT ON COLUMN ember_schema.finance_holder.tax_number IS 'The holder''s tax number, or NULL when it has none on record.';
 COMMENT ON COLUMN ember_schema.finance_holder.tax_office IS 'The tax office that issued the holder''s exemption notice, or NULL.';
-COMMENT ON COLUMN ember_schema.finance_holder.exemption_notice_date IS 'The date of the holder''s latest tax exemption notice, or NULL. Donation receipts are only offered for a holder that has one.';
+COMMENT ON COLUMN ember_schema.finance_holder.exemption_kind IS 'What the holder''s notice is: EXEMPTION_NOTICE (Freistellungsbescheid), TAX_ASSESSMENT_ANNEX (Anlage zum Körperschaftsteuerbescheid) or SEPARATE_FINDING_60A (Feststellungsbescheid nach § 60a AO for a newly founded body); set whenever a notice date is. Donation receipts print the sentence of the official form for the kind.';
+COMMENT ON COLUMN ember_schema.finance_holder.exemption_notice_date IS 'The date of the holder''s latest tax exemption notice, or NULL. Donation receipts are only issued for a holder that has one, and only while it is at most five years old on the day of issue, three years for a finding under § 60a AO.';
+COMMENT ON COLUMN ember_schema.finance_holder.exemption_period_from IS 'The first year of the assessment period the exemption notice covers, or NULL with the last year and always for a finding under § 60a AO, which covers none. Donation receipts print the period.';
+COMMENT ON COLUMN ember_schema.finance_holder.exemption_period_to IS 'The last year of the assessment period the exemption notice covers, not before the first, or NULL with the first year.';
 COMMENT ON COLUMN ember_schema.finance_holder.exempt_purposes IS 'The purposes the holder is recognised for, as printed on donation receipts, or NULL.';
 COMMENT ON COLUMN ember_schema.finance_holder.signatory IS 'The person who signs the holder''s receipts and invoices, or NULL.';
 COMMENT ON COLUMN ember_schema.finance_holder.vat_note IS 'The note an invoice of a holder not subject to VAT prints instead of a VAT rate, or NULL when the holder charges VAT.';
+COMMENT ON COLUMN ember_schema.finance_holder.vat_liable IS 'Whether the holder is liable to VAT. A holder not liable, a small business under § 19 UStG or one exempt, charges every invoice position at 0 % and prints its VAT note instead; one that is liable charges 0, 7 or 19 % per position.';
 COMMENT ON COLUMN ember_schema.finance_holder.created_at IS 'When the holder was added.';
 
 CREATE TABLE ember_schema.finance_account
@@ -133,6 +149,20 @@ COMMENT ON COLUMN ember_schema.finance_settings.year_start_month IS
     'The month the financial year starts in, 1 for January. A financial year is named after the calendar year it starts in.';
 COMMENT ON COLUMN ember_schema.finance_settings.budget_visibility IS
     'Who sees the station''s budgets: ACCOUNT_READERS for the people who read an account (each account''s budgets to its readers), MEMBERS for every member holding FINANCE_BUDGET_READ, PUBLIC also for anybody on the station''s public pages. Open budgets show amounts and use, never bookings or names.';
+
+CREATE TABLE ember_schema.finance_address_field
+(
+    station_id INTEGER NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    field_id   INTEGER NOT NULL REFERENCES ember_schema.profile_field (id) ON DELETE CASCADE,
+    position   INTEGER NOT NULL,
+    PRIMARY KEY (station_id, field_id)
+);
+
+COMMENT ON TABLE ember_schema.finance_address_field IS
+    'The profile fields a member''s postal address is read from for the donation receipts members draw themselves, in the order they are printed, one line each.';
+COMMENT ON COLUMN ember_schema.finance_address_field.station_id IS 'References the station whose setting it is.';
+COMMENT ON COLUMN ember_schema.finance_address_field.field_id IS 'References the profile field read for one line of the address.';
+COMMENT ON COLUMN ember_schema.finance_address_field.position IS 'Where the line stands in the address, the smallest first.';
 
 CREATE TABLE ember_schema.finance_category
 (
@@ -604,6 +634,7 @@ CREATE TABLE ember_schema.finance_dues_plan
     amount_cents      BIGINT      NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
     due_on            DATE        NOT NULL,
     members_raise     BOOLEAN     NOT NULL DEFAULT FALSE,
+    overdue_sent_at   TIMESTAMPTZ,
     source_event_id   INTEGER REFERENCES ember_schema.station_event (id) ON DELETE SET NULL,
     source_event_date DATE,
     created_by        INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
@@ -623,9 +654,10 @@ COMMENT ON COLUMN ember_schema.finance_dues_plan.account_id IS 'References the a
 COMMENT ON COLUMN ember_schema.finance_dues_plan.category_id IS 'References the category of income the payments are booked on. A category with a plan cannot be removed.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.name IS 'What the plan is called, such as the membership fee of a year; it is also the default purpose of a payment.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.year IS 'The year the dues are for.';
-COMMENT ON COLUMN ember_schema.finance_dues_plan.amount_cents IS 'What a member owes in euro cents, unless a rate of one of their groups is lower.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.amount_cents IS 'What a member owes in euro cents where none of the rates matches their groups or tags.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.due_on IS 'The day the dues are due.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.members_raise IS 'Whether a member may set the amount of their own open dues higher, never below what the plan asks of them.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.overdue_sent_at IS 'When the members still owing were reminded once after the due date, for a period of a standing fee; NULL while they were not, and for a plan of its own, which sends no such reminder.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.source_event_id IS 'References the appointment whose accepted sign-ups the plan follows as a payment request, or NULL for a plan of its own payers. NULL again once the appointment is removed; the entries stay.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.source_event_date IS 'The date of that appointment whose sign-ups the plan follows, NULL where it follows none.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.created_by IS 'References the member who set the plan up, NULL when unknown.';
@@ -635,18 +667,23 @@ COMMENT ON COLUMN ember_schema.finance_dues_plan.updated_at IS 'When the plan wa
 CREATE TABLE ember_schema.finance_dues_rate
 (
     plan_id      INTEGER NOT NULL REFERENCES ember_schema.finance_dues_plan (id) ON DELETE CASCADE,
-    group_id     INTEGER NOT NULL REFERENCES ember_schema.member_group (id) ON DELETE CASCADE,
+    group_id     INTEGER REFERENCES ember_schema.member_group (id) ON DELETE CASCADE,
+    tag_id       INTEGER REFERENCES ember_schema.user_tag (id) ON DELETE CASCADE,
     amount_cents BIGINT  NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
-    PRIMARY KEY (plan_id, group_id)
+    CHECK (num_nonnulls(group_id, tag_id) = 1),
+    UNIQUE (plan_id, group_id),
+    UNIQUE (plan_id, tag_id)
 );
 
-CREATE INDEX idx_finance_dues_rate_group ON ember_schema.finance_dues_rate (group_id);
+CREATE INDEX idx_finance_dues_rate_group ON ember_schema.finance_dues_rate (group_id) WHERE group_id IS NOT NULL;
+CREATE INDEX idx_finance_dues_rate_tag ON ember_schema.finance_dues_rate (tag_id) WHERE tag_id IS NOT NULL;
 
 COMMENT ON TABLE ember_schema.finance_dues_rate IS
-    'A lower amount a dues plan sets for the members of a group, such as the youth members. A member of several such groups owes the lowest.';
+    'A different amount a dues plan sets for the members of a group or the carriers of a tag, such as the youth members. A member matching several rates owes the lowest of them, one matching none the plan''s amount.';
 COMMENT ON COLUMN ember_schema.finance_dues_rate.plan_id IS 'References the plan the rate belongs to.';
-COMMENT ON COLUMN ember_schema.finance_dues_rate.group_id IS 'References the group whose members owe the rate.';
-COMMENT ON COLUMN ember_schema.finance_dues_rate.amount_cents IS 'What the members of the group owe in euro cents.';
+COMMENT ON COLUMN ember_schema.finance_dues_rate.group_id IS 'References the group whose members owe the rate. Exactly one of group_id and tag_id is set.';
+COMMENT ON COLUMN ember_schema.finance_dues_rate.tag_id IS 'References the tag whose carriers owe the rate. Exactly one of group_id and tag_id is set.';
+COMMENT ON COLUMN ember_schema.finance_dues_rate.amount_cents IS 'What the members of the group or the carriers of the tag owe in euro cents.';
 
 CREATE TABLE ember_schema.finance_dues_entry
 (
@@ -661,6 +698,7 @@ CREATE TABLE ember_schema.finance_dues_entry
     waive_reason  TEXT        NOT NULL DEFAULT '',
     unregistered  BOOLEAN     NOT NULL DEFAULT FALSE,
     amount_set    BOOLEAN     NOT NULL DEFAULT FALSE,
+    left_on       DATE,
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE (plan_id, member_id),
@@ -684,6 +722,7 @@ COMMENT ON COLUMN ember_schema.finance_dues_entry.minimum_cents IS 'The least th
 COMMENT ON COLUMN ember_schema.finance_dues_entry.waived IS 'Whether the dues were let go, whatever was paid on them so far.';
 COMMENT ON COLUMN ember_schema.finance_dues_entry.waive_reason IS 'Why the dues were let go, shown to the bookkeepers and the member; empty otherwise.';
 COMMENT ON COLUMN ember_schema.finance_dues_entry.amount_set IS 'Whether the amount was set by hand for this member, which a change of the plan''s amounts leaves as it is.';
+COMMENT ON COLUMN ember_schema.finance_dues_entry.left_on IS 'The day the member left the payers of the standing fee whose period the entry is in, NULL while they belong to them. Dues without payments are let go then; dues with payments stay for the bookkeepers. Cleared when the member comes back.';
 COMMENT ON COLUMN ember_schema.finance_dues_entry.created_at IS 'When the entry was made.';
 COMMENT ON COLUMN ember_schema.finance_dues_entry.updated_at IS 'When the entry was last changed.';
 
@@ -853,8 +892,12 @@ EXECUTE FUNCTION ember_schema.finance_statement_line_reopen();
 ALTER TABLE ember_schema.document_template
     ADD COLUMN finance_kind TEXT CHECK (finance_kind IN ('INVOICE', 'DONATION_RECEIPT', 'COLLECTIVE_RECEIPT'));
 
+CREATE UNIQUE INDEX idx_document_template_finance_kind
+    ON ember_schema.document_template (station_id, finance_kind)
+    WHERE finance_kind IS NOT NULL AND archived_at IS NULL;
+
 COMMENT ON COLUMN ember_schema.document_template.finance_kind IS
-    'Which outgoing finance document the template draws: INVOICE, DONATION_RECEIPT or COLLECTIVE_RECEIPT; NULL for a template of member documents. A finance template is never offered for members, self service or appointments.';
+    'Which outgoing finance document the template draws: INVOICE, DONATION_RECEIPT or COLLECTIVE_RECEIPT; NULL for a template of member documents. A station has at most one template in use per kind, which every document of that kind is drawn from. A finance template is never offered for members, self service or appointments and carries no signatures.';
 
 CREATE TABLE ember_schema.finance_document_counter
 (
@@ -935,6 +978,28 @@ COMMENT ON TABLE ember_schema.finance_document_booking IS
     'The donation bookings a receipt confirms. A booking a receipt confirms is neither changed nor removed.';
 COMMENT ON COLUMN ember_schema.finance_document_booking.document_id IS 'References the receipt.';
 COMMENT ON COLUMN ember_schema.finance_document_booking.booking_id IS 'References a donation it confirms, which no other receipt confirms. A confirmed booking is neither changed nor removed; only a station leaving takes both together.';
+
+CREATE TABLE ember_schema.finance_document_position
+(
+    document_id      INTEGER        NOT NULL REFERENCES ember_schema.finance_document (id) ON DELETE CASCADE,
+    position         INTEGER        NOT NULL CHECK (position >= 1),
+    text             TEXT           NOT NULL CHECK (length(text) BETWEEN 1 AND 200),
+    quantity         NUMERIC(12, 3) NOT NULL CHECK (quantity > 0 AND quantity <= 1000000),
+    unit             TEXT CHECK (length(unit) BETWEEN 1 AND 30),
+    unit_price_cents BIGINT         NOT NULL CHECK (unit_price_cents BETWEEN 0 AND 99999999999),
+    vat_rate         SMALLINT       NOT NULL CHECK (vat_rate IN (0, 7, 19)),
+    PRIMARY KEY (document_id, position)
+);
+
+COMMENT ON TABLE ember_schema.finance_document_position IS
+    'The positions an issued invoice charges, fixed with it. Each position is net; the invoice''s gross amount is the sum of the net amounts of its positions, each rounded to the cent, plus the VAT per rate, rounded half up on the net sum of that rate. That gross is the amount of the document and of its outgoing invoice, which is what is owed, paid and booked.';
+COMMENT ON COLUMN ember_schema.finance_document_position.document_id IS 'References the issued invoice the position belongs to; a receipt has none.';
+COMMENT ON COLUMN ember_schema.finance_document_position.position IS 'Its place on the invoice, counted from 1.';
+COMMENT ON COLUMN ember_schema.finance_document_position.text IS 'What is charged, as printed.';
+COMMENT ON COLUMN ember_schema.finance_document_position.quantity IS 'How many units are charged, above zero and with at most three decimals, such as 2.5 days.';
+COMMENT ON COLUMN ember_schema.finance_document_position.unit IS 'What one unit is, such as Stück, Tag or Pauschal, or NULL for none.';
+COMMENT ON COLUMN ember_schema.finance_document_position.unit_price_cents IS 'The net price of one unit in euro cents, zero for a position charged at nothing.';
+COMMENT ON COLUMN ember_schema.finance_document_position.vat_rate IS 'The VAT rate on the position in percent: 0, 7 or 19.';
 
 CREATE TABLE ember_schema.finance_document_mail
 (
@@ -1246,6 +1311,125 @@ COMMENT ON COLUMN ember_schema.finance_dues_plan.partner_account_id IS
     'References the account or fund of a partner station the dues are collected on, instead of an own account. NULL for a plan paid into an own account, and for a plan whose partnership ended, which then takes no payments.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.partner_category_id IS 'The category at the partner station its payments are booked on, for a plan collected on a partner''s account; NULL otherwise.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.partner_sync_pending IS 'Whether the open dues of a plan collected on a partner''s account still have to reach the partner station, which expects their payments by reference.';
+
+-- A standing fee, such as the membership fee, is set up once and opens one period a year, each period a dues plan of its own.
+
+CREATE TABLE ember_schema.finance_dues_fee
+(
+    id                     SERIAL PRIMARY KEY,
+    station_id             INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    account_id             INTEGER REFERENCES ember_schema.finance_account (id),
+    fund_id                INTEGER REFERENCES ember_schema.finance_fund (id) ON DELETE RESTRICT,
+    category_id            INTEGER REFERENCES ember_schema.finance_category (id),
+    partner_account_id     INTEGER REFERENCES ember_schema.finance_partner_account (id) ON DELETE SET NULL,
+    partner_category_id    INTEGER,
+    name                   TEXT        NOT NULL,
+    amount_cents           BIGINT      NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
+    request_month          SMALLINT    NOT NULL CHECK (request_month BETWEEN 1 AND 12),
+    request_day            SMALLINT    NOT NULL,
+    due_month              SMALLINT    NOT NULL CHECK (due_month BETWEEN 1 AND 12),
+    due_day                SMALLINT    NOT NULL,
+    first_year             INTEGER     NOT NULL CHECK (first_year BETWEEN 1900 AND 2200),
+    payer_restriction_mode TEXT        NOT NULL DEFAULT 'AND' CHECK (payer_restriction_mode IN ('AND', 'OR')),
+    join_rule              TEXT        NOT NULL DEFAULT 'DUE_DATE_CUTS_OFF'
+        CHECK (join_rule IN ('DUE_DATE_CUTS_OFF', 'JOINING_YEAR')),
+    members_raise          BOOLEAN     NOT NULL DEFAULT FALSE,
+    active                 BOOLEAN     NOT NULL DEFAULT TRUE,
+    created_by             INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    created_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT finance_dues_fee_request_day CHECK (request_day BETWEEN 1 AND CASE
+        WHEN request_month = 2 THEN 28 WHEN request_month IN (4, 6, 9, 11) THEN 30 ELSE 31 END),
+    CONSTRAINT finance_dues_fee_due_day CHECK (due_day BETWEEN 1 AND CASE
+        WHEN due_month = 2 THEN 28 WHEN due_month IN (4, 6, 9, 11) THEN 30 ELSE 31 END),
+    CONSTRAINT finance_dues_fee_due_after_request CHECK ((due_month, due_day) >= (request_month, request_day)),
+    CONSTRAINT finance_dues_fee_fund_of_account CHECK ((account_id IS NULL) = (fund_id IS NULL)),
+    CONSTRAINT finance_dues_fee_target CHECK (
+        (account_id IS NOT NULL AND category_id IS NOT NULL AND partner_account_id IS NULL)
+        OR (account_id IS NULL AND category_id IS NULL))
+);
+
+CREATE INDEX idx_finance_dues_fee_station ON ember_schema.finance_dues_fee (station_id);
+CREATE INDEX idx_finance_dues_fee_account ON ember_schema.finance_dues_fee (account_id) WHERE account_id IS NOT NULL;
+CREATE INDEX idx_finance_dues_fee_fund ON ember_schema.finance_dues_fee (fund_id) WHERE fund_id IS NOT NULL;
+CREATE INDEX idx_finance_dues_fee_category ON ember_schema.finance_dues_fee (category_id) WHERE category_id IS NOT NULL;
+CREATE INDEX idx_finance_dues_fee_partner_account ON ember_schema.finance_dues_fee (partner_account_id) WHERE partner_account_id IS NOT NULL;
+
+COMMENT ON TABLE ember_schema.finance_dues_fee IS
+    'A fee the members owe every year, such as the membership fee. Each year on its request date it opens that year''s period, a dues plan with one entry per member who pays then; amount, rates and due date are copied into the period, so a change of the fee reaches the next period only.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee.station_id IS 'References the station that collects the fee.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee.account_id IS 'References the own account the fee is paid into, NULL where it is collected on a partner''s account. An account with a fee is archived rather than removed; the key is checked at the end of the statement, so a station leaving takes both together.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee.fund_id IS 'References the fund of that account the payments are booked on. NULL exactly for a fee collected on a partner''s account.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee.category_id IS 'References the category of income the payments are booked on, NULL for a fee collected on a partner''s account. A category with a fee cannot be removed.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee.partner_account_id IS 'References the account or fund of a partner station the fee is collected on, instead of an own account. NULL for a fee paid into an own account, and for one whose partnership ended, which then opens no period.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee.partner_category_id IS 'The category at the partner station the payments are booked on, for a fee collected on a partner''s account; NULL otherwise.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee.name IS 'What the fee is called, such as the membership fee; its periods carry it with the year.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee.amount_cents IS 'The full amount a member owes in euro cents where none of the rates matches their groups or tags.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee.request_month IS 'The month of the day each year the period opens and the members are asked to pay.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee.request_day IS 'The day of the month the period opens. Only days every year has are taken, so the 29th of February is refused.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee.due_month IS 'The month of the day each year the fee is due, never before the request date.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee.due_day IS 'The day of the month the fee is due. Only days every year has are taken, so the 29th of February is refused.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee.first_year IS 'The first year the fee opens a period for; no period opens for an earlier year. It changes only while the fee has opened no period.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee.payer_restriction_mode IS 'How the payer restrictions combine: AND or OR.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee.join_rule IS 'Whether a member joining after the due date pays from the next year (DUE_DATE_CUTS_OFF) or already in the year of joining (JOINING_YEAR).';
+COMMENT ON COLUMN ember_schema.finance_dues_fee.members_raise IS 'Whether a member may set the amount of their own open dues higher, never below what the period asks of them.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee.active IS 'Whether the fee still opens periods. An archived fee opens none; the periods it opened stay.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee.created_by IS 'References the member who set the fee up, NULL when unknown.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee.created_at IS 'When the fee was set up.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee.updated_at IS 'When the fee was last changed.';
+
+CREATE TABLE ember_schema.finance_dues_fee_payer_restriction
+(
+    id        SERIAL PRIMARY KEY,
+    fee_id    INT NOT NULL REFERENCES ember_schema.finance_dues_fee (id) ON DELETE CASCADE,
+    user_type TEXT,
+    group_id  INT REFERENCES ember_schema.member_group (id) ON DELETE CASCADE,
+    tag_id    INT REFERENCES ember_schema.user_tag (id) ON DELETE CASCADE,
+    member_id INT REFERENCES ember_schema.station_member (id) ON DELETE CASCADE,
+    CHECK (num_nonnulls(user_type, group_id, tag_id, member_id) = 1)
+);
+
+CREATE INDEX idx_finance_dues_fee_payer_restriction_fee ON ember_schema.finance_dues_fee_payer_restriction (fee_id);
+
+COMMENT ON TABLE ember_schema.finance_dues_fee_payer_restriction IS
+    'Who pays a standing fee. Empty means every member of the station.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee_payer_restriction.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee_payer_restriction.fee_id IS 'The fee the payers owe.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee_payer_restriction.user_type IS
+    'Required user type. Exactly one of user_type/group_id/tag_id/member_id must be set.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee_payer_restriction.group_id IS 'Required group membership.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee_payer_restriction.tag_id IS 'Required tag.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee_payer_restriction.member_id IS
+    'Specific member (always OR-connected, bypasses AND/OR mode).';
+
+CREATE TABLE ember_schema.finance_dues_fee_rate
+(
+    fee_id       INTEGER NOT NULL REFERENCES ember_schema.finance_dues_fee (id) ON DELETE CASCADE,
+    group_id     INTEGER REFERENCES ember_schema.member_group (id) ON DELETE CASCADE,
+    tag_id       INTEGER REFERENCES ember_schema.user_tag (id) ON DELETE CASCADE,
+    amount_cents BIGINT  NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
+    CHECK (num_nonnulls(group_id, tag_id) = 1),
+    UNIQUE (fee_id, group_id),
+    UNIQUE (fee_id, tag_id)
+);
+
+CREATE INDEX idx_finance_dues_fee_rate_group ON ember_schema.finance_dues_fee_rate (group_id) WHERE group_id IS NOT NULL;
+CREATE INDEX idx_finance_dues_fee_rate_tag ON ember_schema.finance_dues_fee_rate (tag_id) WHERE tag_id IS NOT NULL;
+
+COMMENT ON TABLE ember_schema.finance_dues_fee_rate IS
+    'A different amount a standing fee sets for the members of a group or the carriers of a tag, copied into each period it opens. A member matching several rates owes the lowest of them, one matching none the fee''s full amount.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee_rate.fee_id IS 'References the fee the rate belongs to.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee_rate.group_id IS 'References the group whose members owe the rate. Exactly one of group_id and tag_id is set.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee_rate.tag_id IS 'References the tag whose carriers owe the rate. Exactly one of group_id and tag_id is set.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee_rate.amount_cents IS 'What the members of the group or the carriers of the tag owe in euro cents.';
+
+ALTER TABLE ember_schema.finance_dues_plan
+    ADD COLUMN fee_id INTEGER REFERENCES ember_schema.finance_dues_fee (id),
+    ADD CONSTRAINT finance_dues_plan_one_period_a_year UNIQUE (fee_id, year);
+
+COMMENT ON COLUMN ember_schema.finance_dues_plan.fee_id IS
+    'References the standing fee the plan is the period of, for its year; NULL for a plan of its own. A fee opens at most one period a year. A fee with periods is archived rather than removed; the key is checked at the end of the statement, so a station leaving takes both together.';
 
 CREATE TABLE ember_schema.finance_dues_reported_payment
 (

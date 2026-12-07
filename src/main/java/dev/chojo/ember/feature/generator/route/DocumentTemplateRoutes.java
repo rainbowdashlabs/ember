@@ -21,6 +21,7 @@ import dev.chojo.ember.feature.generator.service.DocumentTemplateCopyService.Doc
 import dev.chojo.ember.feature.generator.service.DocumentTemplateRequest;
 import dev.chojo.ember.feature.generator.service.DocumentTemplateService;
 import dev.chojo.ember.feature.generator.service.DocumentTemplateService.DocumentTemplateResponse;
+import dev.chojo.ember.feature.generator.service.DocumentTemplateService.FinanceTemplateInUse;
 import dev.chojo.ember.feature.generator.service.DocumentTemplateService.PlaceholderCatalogueResponse;
 import dev.chojo.ember.feature.generator.service.LetterImportService;
 import dev.chojo.ember.feature.generator.service.LetterImportService.Importer;
@@ -102,6 +103,10 @@ public class DocumentTemplateRoutes implements Routes {
                 this::formPreview,
                 StationPermission.DOCUMENT_TEMPLATE_EDIT);
         routes.get(prefix + "/document-templates", this::list, StationPermission.DOCUMENT_TEMPLATE_EDIT);
+        routes.get(
+                prefix + "/document-template-finance-kinds",
+                this::financeKinds,
+                StationPermission.DOCUMENT_TEMPLATE_EDIT);
         routes.post(prefix + "/document-templates", this::create, StationPermission.DOCUMENT_TEMPLATE_EDIT);
         routes.get(prefix + "/document-templates/{id}", this::detail, StationPermission.DOCUMENT_TEMPLATE_EDIT);
         routes.put(prefix + "/document-templates/{id}", this::update, StationPermission.DOCUMENT_TEMPLATE_EDIT);
@@ -283,6 +288,18 @@ public class DocumentTemplateRoutes implements Routes {
         boolean archived = ctx.queryParamAsClass("archived", Boolean.class).getOrDefault(false);
         ctx.json(TemplateQueries.of(ctx)
                 .pageOf(templates.list(StationSession.from(ctx).owner(), archived)));
+    }
+
+    @OpenApi(
+            path = "/api/v1/document-template-finance-kinds",
+            methods = HttpMethod.GET,
+            summary = "The station's template in use for each finance kind that has one",
+            description = "A station uses at most one template per finance kind; these kinds are taken.",
+            tags = {"Documents"},
+            responses =
+                    @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceTemplateInUse[].class)))
+    private void financeKinds(Context ctx) {
+        ctx.json(templates.financeTemplates(StationSession.from(ctx).owner()));
     }
 
     @OpenApi(

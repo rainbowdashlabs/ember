@@ -31,6 +31,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -47,6 +48,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 /** Booking on accounts, transfers between them, balances and the closed-year lock. */
 class FinanceBookingServiceTest extends RepositoryTestBase {
@@ -91,14 +93,19 @@ class FinanceBookingServiceTest extends RepositoryTestBase {
         guards = new FinanceBookingGuards(
                 access, new FinanceBookingRepository(), new FinanceAccountRepository(), new FinanceFundRepository());
         setup = new FinanceSetupService(
-                new FinanceHolderRepository(), financeAccounts, bookingRepo, restrictionService);
+                new FinanceHolderRepository(),
+                financeAccounts,
+                bookingRepo,
+                restrictionService,
+                mock(FinanceReceiptTemplates.class));
         categories = new FinanceCategoryService(
                 categoryRepo,
                 new FinanceBudgetRepository(),
                 bookingRepo,
                 new FinanceInvoiceRepository(),
                 new FinanceDuesRepository(),
-                stationRepo);
+                stationRepo,
+                new ProfileFieldRepository());
         station = stationRepo.create("Finance Booking Station");
         otherStation = stationRepo.create("Finance Booking Other");
         keeperAccount = accountRepo.create("booking-keeper@test.com", "Kurt", "Keeper");
@@ -108,7 +115,8 @@ class FinanceBookingServiceTest extends RepositoryTestBase {
         viewer = stationMemberRepo.create(station.id(), viewerAccount.id());
         outsider = stationMemberRepo.create(station.id(), outsiderAccount.id());
         foreigner = stationMemberRepo.create(otherStation.id(), outsiderAccount.id());
-        holder = setup.createHolder(station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null));
+        holder = setup.createHolder(
+                station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
         dues = categories.create(station.id(), new CategoryDraft(null, "Beiträge", CategoryDirection.INCOME));
         gear = categories.create(station.id(), new CategoryDraft(null, "Ausrüstung", CategoryDirection.EXPENSE));
     }

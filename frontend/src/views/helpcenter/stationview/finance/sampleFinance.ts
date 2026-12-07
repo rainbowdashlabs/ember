@@ -6,10 +6,13 @@
 import {
     AccountAccess,
     AccountKind,
+    ExemptionKind,
     CategoryDirection,
     ReceiptKind,
+    DuesJoinRule,
     DuesStatus,
     FinanceDocumentKind,
+    FinanceReceiptBlocker,
     InvoiceDirection,
     InvoiceStatus,
     ReadingSource,
@@ -29,13 +32,17 @@ import {
     type FinanceCategory,
     type FinanceDocument,
     type FinanceDuesEntry,
+    type FinanceDuesFee,
     type FinanceDuesPlan,
     type FinanceHolder,
     type FinanceInvoice,
+    type FinanceInvoicePosition,
     type FinanceYearState,
     type FinanceOverview,
     type InvoiceReading,
+    type FinanceOwnDonations,
     type FinanceOwnDues,
+    type FinanceOwnReceipt,
     type FinanceReimbursement,
     type FinanceStatementLineView,
     type InvoiceView,
@@ -58,13 +65,14 @@ function audience(parts: Partial<RestrictionAudience> = {}): RestrictionAudience
 export const SAMPLE_HOLDERS: readonly FinanceHolder[] = [
     {
         id: 1, stationId: STATION, name: 'Förderverein der Feuerwehr Musterstadt e.V.', address: 'Wachstraße 12\n12345 Musterstadt',
-        taxNumber: '12/345/67890', taxOffice: 'Finanzamt Musterstadt', exemptionNoticeDate: '2025-03-14',
-        exemptPurposes: 'Förderung des Feuerschutzes', signatory: 'Sabine Hoffmann', vatNote: null,
+        taxNumber: '12/345/67890', taxOffice: 'Finanzamt Musterstadt', exemptionKind: ExemptionKind.EXEMPTION_NOTICE, exemptionNoticeDate: '2025-03-14',
+        exemptionPeriodFrom: 2021, exemptionPeriodTo: 2023,
+        exemptPurposes: 'Förderung des Feuerschutzes', signatory: 'Sabine Hoffmann', vatNote: null, vatLiable: true,
         createdAt: CREATED,
     },
     {
         id: 2, stationId: STATION, name: 'Jugendfeuerwehr Musterstadt', address: 'Wachstraße 12\n12345 Musterstadt',
-        taxNumber: null, taxOffice: null, exemptionNoticeDate: null, exemptPurposes: null, signatory: null, vatNote: null,
+        taxNumber: null, taxOffice: null, exemptionKind: null, exemptionNoticeDate: null, exemptionPeriodFrom: null, exemptionPeriodTo: null, exemptPurposes: null, signatory: null, vatNote: 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.', vatLiable: false,
         createdAt: CREATED,
     },
 ]
@@ -331,14 +339,36 @@ export const SAMPLE_REIMBURSEMENTS: readonly FinanceReimbursement[] = [
     reimbursement(4, ReimbursementStatus.REJECTED, 'Getränke Übung 12. Juni', 4590, {invoiceId: null, rejectReason: 'Schon einmal eingereicht'}),
 ]
 
-/** The membership fee of the year, paid into the current account, with a lower rate for the members of one group. */
+/** The summer camp, a fee asked once, paid into the current account, with a different amount for the members of one group. */
 export const SAMPLE_DUES_PLANS: readonly FinanceDuesPlan[] = [
     {
-        id: 1, stationId: STATION, accountId: 1, fundId: 1, categoryId: 1, name: 'Mitgliedsbeitrag 2026', year: 2026, amountCents: 6000, dueOn: '2026-03-31', membersRaise: true, sourceEventId: null, sourceEventDate: null,
-        rates: [{groupId: 1, amountCents: 2400}], entryCount: 5, openCount: 2, paidCount: 3, missingCents: 10000, paidCents: 10400,
-        createdAt: CREATED, updatedAt: CREATED, partnerAccountId: null, partnerCategoryId: null,
+        id: 3, stationId: STATION, accountId: 1, fundId: 1, categoryId: 1, name: 'Zeltlager 2026', year: 2026, amountCents: 8000, dueOn: '2026-06-30', membersRaise: false, sourceEventId: null, sourceEventDate: null,
+        rates: [{groupId: 1, tagId: null, amountCents: 6000}], entryCount: 4, openCount: 1, paidCount: 3, missingCents: 8000, paidCents: 22000,
+        createdAt: CREATED, updatedAt: CREATED, partnerAccountId: null, partnerCategoryId: null, feeId: null, overdueSentAt: null,
     },
 ]
+
+/** The membership fee, asked every year in the middle of January and due at the end of March, with its last two years. */
+export const SAMPLE_DUES_FEES: readonly FinanceDuesFee[] = [
+    {
+        id: 1, stationId: STATION, accountId: 1, fundId: 1, categoryId: 1, partnerAccountId: null, partnerCategoryId: null, name: 'Mitgliedsbeitrag', amountCents: 6000,
+        requestMonth: 1, requestDay: 15, dueMonth: 3, dueDay: 31, firstYear: 2025, joinRule: DuesJoinRule.DUE_DATE_CUTS_OFF, membersRaise: true, active: true,
+        rates: [{groupId: 1, tagId: null, amountCents: 2400}, {groupId: null, tagId: 1, amountCents: 3000}],
+        payers: {userTypes: [], groupIds: [], tagIds: [], memberIds: [], mode: RestrictionMode.AND},
+        periods: [
+            {planId: 1, year: 2026, dueOn: '2026-03-31', entryCount: 5, openCount: 2, paidCount: 3, missingCents: 10000, paidCents: 10400},
+            {planId: 2, year: 2025, dueOn: '2025-03-31', entryCount: 5, openCount: 0, paidCount: 5, missingCents: 0, paidCents: 26400},
+        ],
+        createdAt: CREATED, updatedAt: CREATED,
+    },
+]
+
+/** This year's period of the membership fee, as its page shows it, reminded the day after it fell due. */
+export const SAMPLE_DUES_PERIOD: FinanceDuesPlan = {
+    id: 1, stationId: STATION, accountId: 1, fundId: 1, categoryId: 1, name: 'Mitgliedsbeitrag 2026', year: 2026, amountCents: 6000, dueOn: '2026-03-31', membersRaise: true,
+    sourceEventId: null, sourceEventDate: null, rates: [{groupId: 1, tagId: null, amountCents: 2400}], entryCount: 5, openCount: 2, paidCount: 3, missingCents: 10000,
+    paidCents: 10400, createdAt: CREATED, updatedAt: CREATED, partnerAccountId: null, partnerCategoryId: null, feeId: 1, overdueSentAt: '2026-04-01T06:00:00Z',
+}
 
 /** References as the dues of the samples carry them, each with a fitting check character. */
 const SAMPLE_REFERENCES = ['B7K3F9Q', 'B4MX2PH', 'B8HR5TY', 'B2WD6NH', 'B9QA3K5', 'B5TC7JV', 'B3NE8VM']
@@ -346,7 +376,7 @@ const SAMPLE_REFERENCES = ['B7K3F9Q', 'B4MX2PH', 'B8HR5TY', 'B2WD6NH', 'B9QA3K5'
 function dues(id: number, memberName: string, status: DuesStatus, amountCents: number, paidCents: number, parts: Partial<FinanceDuesEntry> = {}): FinanceDuesEntry {
     return {
         id, planId: 1, stationId: STATION, memberId: id, memberName, amountCents, minimumCents: amountCents, reference: SAMPLE_REFERENCES[id % SAMPLE_REFERENCES.length] ?? 'B7K3F9Q', paidCents, status, waiveReason: '', unregistered: false, amountSet: false,
-        planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1, fundId: 1, sourceEventId: null, sourceEventDate: null, documentId: null, createdAt: CREATED, updatedAt: CREATED, partnerAccountId: null, ...parts,
+        planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1, fundId: 1, sourceEventId: null, sourceEventDate: null, documentId: null, createdAt: CREATED, updatedAt: CREATED, partnerAccountId: null, leftOn: null, ...parts,
     }
 }
 
@@ -359,6 +389,9 @@ export const SAMPLE_DUES_ENTRIES: readonly FinanceDuesEntry[] = [
     dues(5, 'Erika Braun', DuesStatus.WAIVED, 6000, 0, {waiveReason: 'Ehrenmitglied'}),
 ]
 
+/** This year's dues of the membership fee, the member who paid half no longer among its payers since May. */
+export const SAMPLE_PERIOD_ENTRIES: readonly FinanceDuesEntry[] = SAMPLE_DUES_ENTRIES.map(entry => entry.id === 2 ? {...entry, leftOn: '2026-05-02'} : entry)
+
 /** A member's dues as they read them: this year's still partly open, last year's paid. */
 export const SAMPLE_OWN_DUES: readonly FinanceOwnDues[] = [
     {entry: dues(2, 'Paul Becker', DuesStatus.OPEN, 6000, 2000), payee: 'Förderverein der Feuerwehr Musterstadt e.V.', iban: 'DE89370400440532013000', bic: null,
@@ -367,6 +400,33 @@ export const SAMPLE_OWN_DUES: readonly FinanceOwnDues[] = [
         payee: 'Förderverein der Feuerwehr Musterstadt e.V.', iban: 'DE89370400440532013000', bic: null, purpose: 'B3NE8VM Mitgliedsbeitrag 2025 Paul Becker',
         minimumCents: 6000, mayRaise: false, ward: false},
 ]
+
+function ownReceipt(id: number, reference: string, amountCents: number, donationYear: number, issuedOn: string): FinanceOwnReceipt {
+    return {id, reference, amountCents, donationYear, issuedOn, holderId: 1, kind: FinanceDocumentKind.COLLECTIVE_RECEIPT}
+}
+
+/**
+ * A member's donations as they read them: this year their own and their daughter's, partly confirmed, and last
+ * year's own, confirmed in full.
+ */
+export const SAMPLE_OWN_DONATIONS: FinanceOwnDonations = {
+    addressFields: ['Straße', 'Ort'],
+    missingAddressFields: [],
+    years: [
+        {holderId: 1, holderName: 'Förderverein der Feuerwehr Musterstadt e.V.', year: 2026, totalCents: 17500, unconfirmedCents: 7500,
+            shares: [
+                {memberId: 1, name: 'Paul Becker', ward: false, totalCents: 15000, unconfirmedCents: 5000},
+                {memberId: 2, name: 'Mia Becker', ward: true, totalCents: 2500, unconfirmedCents: 2500},
+            ],
+            receipts: [ownReceipt(1, 'SP-2026-0004', 10000, 2026, '2026-05-12')], canIssue: true, blocker: null},
+        {holderId: 1, holderName: 'Förderverein der Feuerwehr Musterstadt e.V.', year: 2025, totalCents: 12000, unconfirmedCents: 0,
+            shares: [{memberId: 1, name: 'Paul Becker', ward: false, totalCents: 12000, unconfirmedCents: 0}],
+            receipts: [ownReceipt(2, 'SP-2025-0011', 12000, 2025, '2026-01-20')], canIssue: false, blocker: FinanceReceiptBlocker.NOTHING_TO_CONFIRM},
+    ],
+}
+
+/** The text fields of the sample profile, which the address on a receipt is read from. */
+export const SAMPLE_ADDRESS_FIELDS = [{id: 1, name: 'Straße'}, {id: 2, name: 'Ort'}, {id: 3, name: 'Telefon'}]
 
 /** Last year of the sample account, over and ready to be closed. */
 export const SAMPLE_YEAR_STATE: FinanceYearState = {
@@ -424,4 +484,10 @@ export const SAMPLE_DOCUMENTS: readonly FinanceDocument[] = [
     }),
     financeDocument(2, FinanceDocumentKind.DONATION_RECEIPT, 'SP-2026-0007', 'Bäckerei Korn', 25000),
     financeDocument(3, FinanceDocumentKind.COLLECTIVE_RECEIPT, 'SP-2026-0001', 'Paul Becker', 12000, {issuedOn: '2026-01-20'}),
+]
+
+/** The positions of an invoice for renting the hall to a club, one taxed at 19 % and one at 7 %. */
+export const SAMPLE_INVOICE_POSITIONS: readonly FinanceInvoicePosition[] = [
+    {text: 'Saalmiete Gerätehaus', quantity: 2.5, unit: 'Tag', unitPriceCents: 4000, vatRate: 19},
+    {text: 'Getränke', quantity: 12, unit: 'Kiste', unitPriceCents: 1450, vatRate: 7},
 ]

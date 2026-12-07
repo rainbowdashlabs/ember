@@ -4,7 +4,9 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {
+    CellContentType,
     DocumentTemplateKind,
+    PdfFieldKind,
     TemplateFinanceKind,
     type DocumentLanguage,
     type DocumentTemplateRequest,
@@ -57,6 +59,31 @@ export type TemplateDraft = Omit<DocumentTemplateResponse, SavedOnly | EditorSha
  */
 export function signingOf(draft: TemplateDraft): TemplateSigning {
     return draft.signing ?? {retentionMonths: draft.legal ? LEGAL_RETENTION_MONTHS : null, copyAttached: false}
+}
+
+const SIGNING_CELLS: readonly CellContentType[] = [CellContentType.SIGNATURE, CellContentType.FILL_IN]
+const SIGNING_FIELDS: readonly PdfFieldKind[] = [PdfFieldKind.SIGNATURE, PdfFieldKind.FILL_IN]
+
+/**
+ * Whether the template asks for signatures: a signature line or a line signers fill in on a letter, a signature
+ * field or a field signers fill in on a PDF. A finance template carries none, and saving one that does is refused.
+ *
+ * @param draft the template in the editor
+ */
+export function templateSigns(draft: TemplateDraft): boolean {
+    if (draft.kind === DocumentTemplateKind.PDF) return draft.fields.some(field => SIGNING_FIELDS.includes(field.kind))
+    return rowsSign([...draft.header, ...draft.body, ...draft.footer])
+}
+
+/** Whether a cell of the rows, or of rows nested in one of their cells, asks for a signature or a filled-in line. */
+function rowsSign(rows: readonly RowEditData[]): boolean {
+    return rows.some(row => row.cells.some(cell => SIGNING_CELLS.includes(cell.contentType)
+        || (cell.contentType === CellContentType.NESTED_ROWS && rowsSign(nestedRowsOf(cell.config)))))
+}
+
+/** The rows a nested-rows cell holds, or none where its configuration carries no list. */
+function nestedRowsOf(config: Record<string, unknown>): readonly RowEditData[] {
+    return Array.isArray(config.rows) ? config.rows as RowEditData[] : []
 }
 
 /** The page a new template starts with: A4 with the letterhead and footer near the paper's edges, 10 point text. */

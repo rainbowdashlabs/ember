@@ -6,12 +6,14 @@
 package dev.chojo.ember.feature.finance.route;
 
 import dev.chojo.ember.api.RouteHarness;
+import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.TestUploads;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceStatement;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementView;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
@@ -27,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
 import static dev.chojo.ember.api.RouteHarness.body;
@@ -36,6 +39,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.ArgumentMatchers.nullable;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -47,8 +52,9 @@ class FinanceStatementRoutesTest {
     private final FinanceStatementService statements = mock(FinanceStatementService.class);
     private final FinanceStatementGuards guards = mock(FinanceStatementGuards.class);
     private final FinanceBookingGuards accounts = mock(FinanceBookingGuards.class);
-    private final RouteHarness harness = RouteHarness.serving(
-            new FinanceStatementRoutes(statements, guards, accounts, mock(FinanceAccessService.class)));
+    private final FinanceAccessService access = mock(FinanceAccessService.class);
+    private final RouteHarness harness =
+            RouteHarness.serving(new FinanceStatementRoutes(statements, guards, accounts, access));
 
     /** An upload passes the file and the chosen layout on and answers created. */
     @Test
@@ -69,9 +75,15 @@ class FinanceStatementRoutesTest {
     /** A statement of the path that is not the caller's is not there, and decisions reach the service. */
     @Test
     void decisionsReachTheService() {
+        var actor = new FinanceActor(STATION, 1, false, List.of(), List.of(), Set.of(), false, false);
+        when(access.actorOf(any())).thenReturn(actor);
         var statement = statement();
-        when(guards.requireStatement(any(), eq(5))).thenReturn(statement);
-        when(guards.requireStatement(any(), eq(6))).thenThrow(FinanceRefusal.STATEMENT_NOT_HERE.raise());
+        when(guards.requireStatement(any(StationSession.class), eq(5))).thenReturn(statement);
+        when(guards.requireStatement(nullable(FinanceActor.class), eq(5))).thenReturn(statement);
+        when(guards.requireStatement(any(StationSession.class), eq(6)))
+                .thenThrow(FinanceRefusal.STATEMENT_NOT_HERE.raise());
+        when(guards.requireStatement(nullable(FinanceActor.class), eq(6)))
+                .thenThrow(FinanceRefusal.STATEMENT_NOT_HERE.raise());
         when(statements.confirm(any(), eq(statement), any()))
                 .thenReturn(new FinanceStatementView(statement, List.of()));
         var session = harness.as(TestSessions.member(STATION));
@@ -84,9 +96,10 @@ class FinanceStatementRoutesTest {
         var discarded = harness.request(client -> client.delete(PREFIX + "/finance/statements/5", null, session));
 
         assertEquals(200, confirmed.code());
+        verify(guards).requireStatement(same(actor), eq(5));
         verify(statements)
                 .confirm(
-                        any(),
+                        same(actor),
                         eq(statement),
                         argThat(decisions ->
                                 decisions.size() == 1 && decisions.getFirst().action() == StatementAction.IGNORE));

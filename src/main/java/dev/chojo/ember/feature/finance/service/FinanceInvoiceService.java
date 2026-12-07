@@ -19,6 +19,7 @@ import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
+import dev.chojo.ember.feature.finance.entity.FinanceInvoicePosition;
 import dev.chojo.ember.feature.finance.entity.FinanceReach;
 import dev.chojo.ember.feature.finance.entity.InvoiceArrival;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
@@ -177,6 +178,16 @@ public class FinanceInvoiceService {
         return invoices.findOpenOn(stationId, accountId).stream()
                 .filter(invoice -> !ofDues.contains(invoice.id()))
                 .toList();
+    }
+
+    /**
+     * The positions an invoice the caller reads charges, where it was issued here; none for an invoice that came in.
+     *
+     * @param view the invoice, already read by the caller
+     * @return the positions in the invoice's order
+     */
+    public List<FinanceInvoicePosition> positions(InvoiceView view) {
+        return invoices.positionsOf(view.invoice().id());
     }
 
     /**

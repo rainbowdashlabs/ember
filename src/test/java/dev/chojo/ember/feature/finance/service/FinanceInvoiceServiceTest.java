@@ -49,6 +49,7 @@ import dev.chojo.ember.feature.inventory.repository.ProcurementRepository;
 import dev.chojo.ember.feature.inventory.service.ProcurementInvoiceService;
 import dev.chojo.ember.feature.inventory.service.ProcurementPrices;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.restriction.RestrictionType;
@@ -75,6 +76,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 /** Invoices: the inbox, checking, cancelling, removing, who reads which, and staying out of the documents. */
 class FinanceInvoiceServiceTest extends RepositoryTestBase {
@@ -165,14 +167,20 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 access, new FinanceBookingRepository(), new FinanceAccountRepository(), new FinanceFundRepository());
         bookingRepo = bookings;
         FinanceInvoiceServiceTest.bookingService = bookingService;
-        setup = new FinanceSetupService(new FinanceHolderRepository(), accounts, bookings, restrictionService);
+        setup = new FinanceSetupService(
+                new FinanceHolderRepository(),
+                accounts,
+                bookings,
+                restrictionService,
+                mock(FinanceReceiptTemplates.class));
         categories = new FinanceCategoryService(
                 categoryRepo,
                 new FinanceBudgetRepository(),
                 bookings,
                 invoiceRepo,
                 new FinanceDuesRepository(),
-                stationRepo);
+                stationRepo,
+                new ProfileFieldRepository());
         station = stationRepo.create("Finance Invoice Station");
         keeperAccount = accountRepo.create("invoice-keeper@test.com", "Ines", "Keeper");
         viewerAccount = accountRepo.create("invoice-viewer@test.com", "Ivo", "Viewer");
@@ -182,8 +190,8 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         viewer = stationMemberRepo.create(station.id(), viewerAccount.id());
         manager = stationMemberRepo.create(station.id(), managerAccount.id());
         member = stationMemberRepo.create(station.id(), memberAccount.id());
-        var holder =
-                setup.createHolder(station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null));
+        var holder = setup.createHolder(
+                station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
         account = setup.createAccount(
                         station.id(),
                         new AccountDraft(holder.id(), "Giro", AccountKind.CASH, null, null, null, false),
@@ -603,7 +611,8 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     @Test
     void wrongPlacesAreRefused() {
         var keeperSession = stationSession(keeper);
-        var holder = setup.createHolder(station.id(), new HolderDraft("Alt", null, null, null, null, null, null, null));
+        var holder = setup.createHolder(
+                station.id(), new HolderDraft("Alt", null, null, null, null, null, null, null, null, null, null));
         var archived = setup.createAccount(
                         station.id(),
                         new AccountDraft(holder.id(), "Alt", AccountKind.CASH, null, null, null, false),

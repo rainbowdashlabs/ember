@@ -192,16 +192,22 @@ public class FinanceCategoryRepository {
      * @return its settings, the defaults when it never changed them
      */
     public FinanceSettings settings(int stationId) {
+        var addressFieldIds = addressFieldIds(stationId);
         return query("SELECT year_start_month, budget_visibility FROM finance_settings WHERE station_id = :station_id;")
                 .single(call().bind("station_id", stationId))
                 .map(row -> new FinanceSettings(
-                        row.getInt("year_start_month"), row.getEnum("budget_visibility", BudgetVisibility.class)))
+                        row.getInt("year_start_month"),
+                        row.getEnum("budget_visibility", BudgetVisibility.class),
+                        addressFieldIds))
                 .first()
-                .orElse(FinanceSettings.DEFAULTS);
+                .orElse(new FinanceSettings(
+                        FinanceSettings.DEFAULTS.yearStartMonth(),
+                        FinanceSettings.DEFAULTS.budgetVisibility(),
+                        addressFieldIds));
     }
 
     /**
-     * Stores the finance settings of a station.
+     * Stores the finance settings of a station, the profile fields for addresses included.
      *
      * @param stationId the station
      * @param settings  its checked settings
@@ -217,6 +223,30 @@ public class FinanceCategoryRepository {
                         .bind("year_start_month", settings.yearStartMonth())
                         .bind("budget_visibility", settings.budgetVisibility()))
                 .insert();
+        query("DELETE FROM finance_address_field WHERE station_id = :station_id;")
+                .single(call().bind("station_id", stationId))
+                .delete();
+        var fieldIds = settings.addressFieldIds();
+        for (int position = 0; position < fieldIds.size(); position++) {
+            query("""
+                    INSERT INTO finance_address_field(station_id, field_id, position)
+                    VALUES (:station_id, :field_id, :position);""")
+                    .single(call().bind("station_id", stationId)
+                            .bind("field_id", fieldIds.get(position))
+                            .bind("position", position))
+                    .insert();
+        }
+    }
+
+    private List<Integer> addressFieldIds(int stationId) {
+        return query("""
+                SELECT field_id
+                FROM finance_address_field
+                WHERE station_id = :station_id
+                ORDER BY position, field_id;""")
+                .single(call().bind("station_id", stationId))
+                .map(row -> row.getInt("field_id"))
+                .all();
     }
 
     private static ReceiptKind receiptKindOf(CategoryDraft draft) {

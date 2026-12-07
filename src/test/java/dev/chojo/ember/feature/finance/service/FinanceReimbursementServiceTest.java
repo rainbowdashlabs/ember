@@ -40,6 +40,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -60,6 +61,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 /**
  * Reimbursements: filed with a receipt kept as an incoming invoice, changed and withdrawn by the member, approved,
@@ -165,14 +167,20 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                 handlers,
                 eventBus);
         reimbursementGuards = new FinanceReimbursementGuards(reimbursements, new FinanceReimbursementRepository());
-        setup = new FinanceSetupService(new FinanceHolderRepository(), accounts, bookings, restrictionService);
+        setup = new FinanceSetupService(
+                new FinanceHolderRepository(),
+                accounts,
+                bookings,
+                restrictionService,
+                mock(FinanceReceiptTemplates.class));
         categories = new FinanceCategoryService(
                 categoryRepo,
                 new FinanceBudgetRepository(),
                 bookings,
                 invoiceRepo,
                 new FinanceDuesRepository(),
-                stationRepo);
+                stationRepo,
+                new ProfileFieldRepository());
         station = stationRepo.create("Finance Reimbursement Station");
         elsewhere = stationRepo.create("Finance Reimbursement Elsewhere");
         keeper = person(station, "keeper", "Rita");
@@ -181,15 +189,15 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
         other = person(station, "other", "Rosa");
         viewer = person(station, "viewer", "Vera");
         stranger = person(elsewhere, "stranger", "Sina");
-        var holder =
-                setup.createHolder(station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null));
+        var holder = setup.createHolder(
+                station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
         account = account(station.id(), holder.id(), "Kasse", false, audience(keeper, second), audience(viewer));
         shared = account(
                 station.id(), holder.id(), "Offen", true, audience(keeper, second), RestrictionAudience.empty());
         loose = account(
                 station.id(), holder.id(), "Lose", true, RestrictionAudience.empty(), RestrictionAudience.empty());
         var foreignHolder = setup.createHolder(
-                elsewhere.id(), new HolderDraft("Anderer", null, null, null, null, null, null, null));
+                elsewhere.id(), new HolderDraft("Anderer", null, null, null, null, null, null, null, null, null, null));
         foreign = account(
                 elsewhere.id(),
                 foreignHolder.id(),

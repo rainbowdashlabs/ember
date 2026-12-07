@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.content.entity.CellConfig;
 import dev.chojo.ember.feature.content.entity.ContentCell;
 import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
 import dev.chojo.ember.feature.generator.entity.FillInField;
+import dev.chojo.ember.feature.generator.entity.FinanceFacts;
 import dev.chojo.ember.feature.generator.entity.LetterContent;
 import dev.chojo.ember.feature.generator.entity.MemberView;
 import dev.chojo.ember.feature.generator.entity.PlaceholderTokens;
@@ -127,6 +128,8 @@ public class LetterRenderer {
      * @param showLabels whether a placeholder without a value shows its label rather than a line to fill in
      * @param signers    the names printed under the signature fields
      * @param date       the day the document is dated
+     * @param invoice    the positions of an invoice, which the positions block prints as a table; null for any other
+     *                   document and for a look at a template, where the block prints its columns over sample rows
      */
     public record LetterJob(
             Owner owner,
@@ -139,7 +142,39 @@ public class LetterRenderer {
             Map<String, String> labels,
             boolean showLabels,
             SignerCaptions signers,
-            LocalDate date) {}
+            LocalDate date,
+            FinanceFacts.@Nullable Invoice invoice) {
+
+        /**
+         * What a letter without positions is rendered from.
+         *
+         * @param owner      the station or the association that keeps the letter
+         * @param stationId  the station the letter is drawn at, or null
+         * @param title      the title the PDF carries
+         * @param letter     the letter
+         * @param view       what of the letter the member it is for sees
+         * @param language   the language the letter is set in
+         * @param values     the value of every placeholder that has one
+         * @param labels     the words for every placeholder
+         * @param showLabels whether a placeholder without a value shows its label
+         * @param signers    the names printed under the signature fields
+         * @param date       the day the document is dated
+         */
+        public LetterJob(
+                Owner owner,
+                @Nullable Integer stationId,
+                String title,
+                LetterContent letter,
+                MemberView view,
+                DocumentLanguage language,
+                Map<String, String> values,
+                Map<String, String> labels,
+                boolean showLabels,
+                SignerCaptions signers,
+                LocalDate date) {
+            this(owner, stationId, title, letter, view, language, values, labels, showLabels, signers, date, null);
+        }
+    }
 
     /**
      * One text as Typst, with the pictures it shows.
@@ -234,6 +269,11 @@ public class LetterRenderer {
                                 fields.getFirst().required(),
                                 "fields",
                                 fields.stream().map(FillInField::name).toList());
+                    }
+
+                    @Override
+                    public Map<String, Object> positions(ContentCell cell) {
+                        return PositionTable.of(job.invoice(), job.language());
                     }
 
                     private String textFile(int index, ContentCell cell) {

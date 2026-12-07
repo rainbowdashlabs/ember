@@ -10,6 +10,7 @@ import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
+import dev.chojo.ember.feature.finance.entity.ExemptionKind;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
@@ -26,12 +27,14 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 /** Setting up holders and accounts, and what each member may then do on an account. */
 class FinanceSetupServiceTest extends RepositoryTestBase {
@@ -52,7 +55,11 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
     @BeforeAll
     static void setup() {
         setup = new FinanceSetupService(
-                new FinanceHolderRepository(), financeAccounts, new FinanceBookingRepository(), restrictionService);
+                new FinanceHolderRepository(),
+                financeAccounts,
+                new FinanceBookingRepository(),
+                restrictionService,
+                mock(FinanceReceiptTemplates.class));
         access = new FinanceAccessService(
                 financeAccounts, new FinanceFundRepository(), restrictionService, new FinanceBudgetRepository());
         station = stationRepo.create("Finance Setup Station");
@@ -64,7 +71,8 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
         viewer = stationMemberRepo.create(station.id(), viewerAccount.id());
         stranger = stationMemberRepo.create(otherStation.id(), strangerAccount.id());
         holder = setup.createHolder(
-                station.id(), new HolderDraft("  Förderverein  ", " ", null, null, null, null, null, null));
+                station.id(),
+                new HolderDraft("  Förderverein  ", " ", null, null, null, null, null, null, null, null, null));
     }
 
     @AfterAll
@@ -86,21 +94,129 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
         assertEquals(holder, setup.findHolder(holder.id()).orElseThrow());
     }
 
+    /**
+     * Whether a holder is liable to VAT: a new one is not unless the draft says so, a change that sets it is stored,
+     * and a change that leaves it out keeps what is stored.
+     */
+    @Test
+    void aChangeLeavingOutTheVatLiabilityKeepsIt() {
+        var created = setup.createHolder(
+                station.id(),
+                new HolderDraft("Kegelkasse", null, null, null, null, null, null, null, null, null, null));
+        try {
+            assertFalse(created.vatLiable());
+            var liable = setup.updateHolder(
+                    created.id(),
+                    new HolderDraft("Kegelkasse", null, null, null, null, null, null, null, null, null, null, true));
+            assertTrue(liable.vatLiable());
+            var kept = setup.updateHolder(
+                    created.id(),
+                    new HolderDraft("Kegelkasse", null, null, null, null, null, null, null, null, null, null));
+            assertTrue(kept.vatLiable());
+            assertFalse(setup.updateHolder(
+                            created.id(),
+                            new HolderDraft(
+                                    "Kegelkasse", null, null, null, null, null, null, null, null, null, null, false))
+                    .vatLiable());
+        } finally {
+            setup.deleteHolder(created.id());
+        }
+    }
+
     /** A holder needs a name. */
     @Test
     void aHolderWithoutANameIsRefused() {
         assertRefused(
                 FinanceRefusal.HOLDER_NAME_MISSING,
-                () -> setup.createHolder(station.id(), new HolderDraft(" ", null, null, null, null, null, null, null)));
+                () -> setup.createHolder(
+                        station.id(),
+                        new HolderDraft(" ", null, null, null, null, null, null, null, null, null, null)));
+    }
+
+    /**
+     * An assessment period is saved with both years, a single year as the same first and last year; one year alone
+     * or a last year before the first is refused before anything is stored.
+     */
+    @Test
+    void anAssessmentPeriodNeedsBothYearsInOrder() {
+        assertRefused(
+                FinanceRefusal.EXEMPTION_PERIOD_INVALID,
+                () -> setup.createHolder(
+                        station.id(),
+                        new HolderDraft("Nur von", null, null, null, null, null, 2022, null, null, null, null)));
+        assertRefused(
+                FinanceRefusal.EXEMPTION_PERIOD_INVALID,
+                () -> setup.createHolder(
+                        station.id(),
+                        new HolderDraft("Nur bis", null, null, null, null, null, null, 2024, null, null, null)));
+        assertRefused(
+                FinanceRefusal.EXEMPTION_PERIOD_INVALID,
+                () -> setup.updateHolder(
+                        holder.id(),
+                        new HolderDraft("Förderverein", null, null, null, null, null, 2024, 2022, null, null, null)));
+
+        var period = setup.createHolder(
+                station.id(), new HolderDraft("Zeitraum", null, null, null, null, null, 2022, 2024, null, null, null));
+        assertEquals(2022, period.exemptionPeriodFrom());
+        assertEquals(2024, period.exemptionPeriodTo());
+        setup.deleteHolder(period.id());
+    }
+
+    /**
+     * A notice date needs the kind of notice, a finding under § 60a AO takes no assessment period, and a kind without
+     * a date is not kept.
+     */
+    @Test
+    void aNoticeDateNeedsItsKind() {
+        var day = LocalDate.of(2025, 3, 1);
+        assertRefused(
+                FinanceRefusal.EXEMPTION_KIND_MISSING,
+                () -> setup.createHolder(
+                        station.id(),
+                        new HolderDraft("Ohne Art", null, null, null, null, day, null, null, null, null, null)));
+        assertRefused(
+                FinanceRefusal.EXEMPTION_PERIOD_NOT_FOR_FINDING,
+                () -> setup.createHolder(
+                        station.id(),
+                        new HolderDraft(
+                                "Feststellung mit Zeitraum",
+                                null,
+                                null,
+                                null,
+                                ExemptionKind.SEPARATE_FINDING_60A,
+                                day,
+                                2022,
+                                2024,
+                                null,
+                                null,
+                                null)));
+
+        var withoutDate = setup.createHolder(
+                station.id(),
+                new HolderDraft(
+                        "Art ohne Datum",
+                        null,
+                        null,
+                        null,
+                        ExemptionKind.TAX_ASSESSMENT_ANNEX,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null));
+        assertNull(withoutDate.exemptionKind());
+        setup.deleteHolder(withoutDate.id());
     }
 
     /** A holder is changed, and one with accounts is not removed. */
     @Test
     void aHolderWithAccountsStays() {
-        var other =
-                setup.createHolder(station.id(), new HolderDraft("Jugend", null, null, null, null, null, null, null));
+        var other = setup.createHolder(
+                station.id(), new HolderDraft("Jugend", null, null, null, null, null, null, null, null, null, null));
         var renamed = setup.updateHolder(
-                other.id(), new HolderDraft("Jugendfeuerwehr", null, null, null, null, null, null, null));
+                other.id(),
+                new HolderDraft("Jugendfeuerwehr", null, null, null, null, null, null, null, null, null, null));
         assertEquals("Jugendfeuerwehr", renamed.name());
         var account = setup.createAccount(station.id(), cash(other.id(), "Jugendkasse"), nobody(), nobody());
 
@@ -111,7 +227,8 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
         assertTrue(setup.findHolder(other.id()).isEmpty());
         assertRefused(
                 FinanceRefusal.HOLDER_NOT_HERE,
-                () -> setup.updateHolder(other.id(), new HolderDraft("x", null, null, null, null, null, null, null)));
+                () -> setup.updateHolder(
+                        other.id(), new HolderDraft("x", null, null, null, null, null, null, null, null, null, null)));
     }
 
     /** A bank account keeps its IBAN compact; a cash box drops the bank values it was sent. */
@@ -148,7 +265,8 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
     @Test
     void wrongAccountValuesAreRefused() {
         var foreign = setup.createHolder(
-                otherStation.id(), new HolderDraft("Fremd", null, null, null, null, null, null, null));
+                otherStation.id(),
+                new HolderDraft("Fremd", null, null, null, null, null, null, null, null, null, null));
 
         assertRefused(
                 FinanceRefusal.IBAN_NOT_VALID,
@@ -303,7 +421,8 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.HOLDER_NAME_MISSING,
                 () -> setup.createHolder(
-                        station.id(), new HolderDraft(null, null, null, null, null, null, null, null)));
+                        station.id(),
+                        new HolderDraft(null, null, null, null, null, null, null, null, null, null, null)));
     }
 
     /** An archived account keeps its audiences and can be taken back into use. */

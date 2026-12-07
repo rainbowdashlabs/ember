@@ -13,7 +13,7 @@ import {sessionWriter} from '@/util/sessionState'
 import BudgetsView from './BudgetsView.vue'
 
 const SETTINGS: FinanceSettingsResponse = {
-    yearStartMonth: 1, currentYear: 2026, currentStart: '2026-01-01', currentEnd: '2027-01-01', budgetVisibility: BudgetVisibility.ACCOUNT_READERS,
+    yearStartMonth: 1, currentYear: 2026, currentStart: '2026-01-01', currentEnd: '2027-01-01', budgetVisibility: BudgetVisibility.ACCOUNT_READERS, addressFieldIds: [],
 }
 
 const api = await vi.hoisted(async () => (await import('@/test/finance')).financeApiMock({

@@ -90,7 +90,9 @@ class FinancePlanningRepositoryTest extends RepositoryTestBase {
     void budgetsNestAndGoWithTheirParent() {
         var category = categories.create(station.id(), new CategoryDraft(null, "Repairs", CategoryDirection.EXPENSE));
         var holder = new FinanceHolderRepository()
-                .create(station.id(), new HolderDraft("Station", null, null, null, null, null, null, null));
+                .create(
+                        station.id(),
+                        new HolderDraft("Station", null, null, null, null, null, null, null, null, null, null));
         var account = new FinanceAccountRepository()
                 .create(station.id(), new AccountDraft(holder.id(), "Cash", AccountKind.CASH, null, null, null, false));
         var frame =

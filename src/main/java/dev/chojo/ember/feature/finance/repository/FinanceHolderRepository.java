@@ -23,8 +23,9 @@ import static dev.chojo.ember.util.sql.SqlSupport.insertReturning;
 @Singleton
 public class FinanceHolderRepository {
     private static final String COLUMNS = """
-            id, station_id, name, address, tax_number, tax_office, exemption_notice_date, exempt_purposes,
-            signatory, vat_note, created_at""";
+            id, station_id, name, address, tax_number, tax_office, exemption_kind, exemption_notice_date,
+            exemption_period_from, exemption_period_to, exempt_purposes,
+            signatory, vat_note, vat_liable, created_at""";
 
     /**
      * The holders of a station, by name.
@@ -43,6 +44,19 @@ public class FinanceHolderRepository {
                 .single(call().bind("station_id", stationId))
                 .map(FinanceHolder.map())
                 .all();
+    }
+
+    /**
+     * Takes the lock on a station's starter template for the running transaction, so two holders saved at once do not
+     * both create one.
+     *
+     * @param stationId the station
+     */
+    public void lockStarter(int stationId) {
+        query("SELECT pg_advisory_xact_lock(hashtext('finance_starter_template'), :station_id);")
+                .single(call().bind("station_id", stationId))
+                .map(row -> 1)
+                .first();
     }
 
     /**
@@ -67,11 +81,13 @@ public class FinanceHolderRepository {
                 """
                 INSERT
                 INTO
-                    finance_holder(station_id, name, address, tax_number, tax_office, exemption_notice_date,
-                                   exempt_purposes, signatory, vat_note)
+                    finance_holder(station_id, name, address, tax_number, tax_office, exemption_kind,
+                                   exemption_notice_date, exemption_period_from, exemption_period_to,
+                                   exempt_purposes, signatory, vat_note, vat_liable)
                 VALUES
-                    (:station_id, :name, :address, :tax_number, :tax_office, :exemption_notice_date,
-                     :exempt_purposes, :signatory, :vat_note)
+                    (:station_id, :name, :address, :tax_number, :tax_office, :exemption_kind,
+                     :exemption_notice_date, :exemption_period_from, :exemption_period_to,
+                     :exempt_purposes, :signatory, :vat_note, :vat_liable)
                 RETURNING %s;""", bindDraft(call().bind("station_id", stationId), draft), FinanceHolder.map(), COLUMNS);
     }
 
@@ -89,10 +105,14 @@ public class FinanceHolderRepository {
                     address = :address,
                     tax_number = :tax_number,
                     tax_office = :tax_office,
+                    exemption_kind = :exemption_kind,
                     exemption_notice_date = :exemption_notice_date,
+                    exemption_period_from = :exemption_period_from,
+                    exemption_period_to = :exemption_period_to,
                     exempt_purposes = :exempt_purposes,
                     signatory = :signatory,
-                    vat_note = :vat_note
+                    vat_note = :vat_note,
+                    vat_liable = :vat_liable
                 WHERE id = :id
                 RETURNING %s;""", COLUMNS)
                 .single(bindDraft(call().bind("id", id), draft))
@@ -127,9 +147,13 @@ public class FinanceHolderRepository {
                 .bind("address", Objects.requireNonNullElse(draft.address(), ""))
                 .bind("tax_number", draft.taxNumber())
                 .bind("tax_office", draft.taxOffice())
+                .bind("exemption_kind", draft.exemptionKind())
                 .bind("exemption_notice_date", draft.exemptionNoticeDate())
+                .bind("exemption_period_from", draft.exemptionPeriodFrom())
+                .bind("exemption_period_to", draft.exemptionPeriodTo())
                 .bind("exempt_purposes", draft.exemptPurposes())
                 .bind("signatory", draft.signatory())
-                .bind("vat_note", draft.vatNote());
+                .bind("vat_note", draft.vatNote())
+                .bind("vat_liable", Boolean.TRUE.equals(draft.vatLiable()));
     }
 }

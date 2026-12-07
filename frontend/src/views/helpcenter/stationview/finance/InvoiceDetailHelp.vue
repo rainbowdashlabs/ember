@@ -55,6 +55,7 @@ const accountName = SAMPLE_SETUPS[0]?.account.name ?? ''
       </div>
       <p>{{ t('helpCenter.financeInvoice.formText') }}</p>
       <p>{{ t('helpCenter.financeInvoice.vatText') }}</p>
+      <p>{{ t('helpCenter.financeInvoice.positionsText') }}</p>
       <p>{{ t('helpCenter.financeInvoice.budgetText') }}</p>
       <div v-if="draft" inert>
         <InvoiceForm :model-value="draft" :accounts="accounts" :categories="SAMPLE_CATEGORIES" :members="[]" :counterparties="SAMPLE_COUNTERPARTIES"

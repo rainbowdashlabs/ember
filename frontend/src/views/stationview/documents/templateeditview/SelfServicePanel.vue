@@ -11,7 +11,7 @@ import NumberInput from '@/components/input/number/NumberInput.vue'
 import RestrictionPicker from '@/components/input/RestrictionPicker.vue'
 import ToggleSetting from '@/components/input/toggle/ToggleSetting.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
-import {TemplateFinanceKind, type MemberGroup, type MemberWithName, type UserTag} from '@/api/generated/schema'
+import type {MemberGroup, MemberWithName, UserTag} from '@/api/generated/schema'
 import type {TemplateDraft} from './templateDraft'
 
 /**
@@ -46,7 +46,7 @@ const {t} = useI18n()
     </NeutralContainer>
     <NeutralContainer class="space-y-4">
       <SubHeader>{{ t('documentTemplates.selfServiceTitle') }}</SubHeader>
-      <ToggleSetting v-model="draft.selfService" :disabled="draft.financeKind !== TemplateFinanceKind.NONE"
+      <ToggleSetting v-model="draft.selfService"
                      :label="t(choosesAudience ? 'documentTemplates.selfService' : 'documentTemplates.selfServiceOffered')"
                      :hint="t(choosesAudience ? 'documentTemplates.selfServiceHint' : 'documentTemplates.selfServiceOfferedHint')"
                      data-testid="template-self-service"/>

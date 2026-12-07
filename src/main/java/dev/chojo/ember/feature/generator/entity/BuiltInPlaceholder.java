@@ -76,6 +76,11 @@ public enum BuiltInPlaceholder {
     FINANCE_AMOUNT("finance.amount", PlaceholderCategory.FINANCE, "Betrag", "Amount"),
     FINANCE_AMOUNT_IN_WORDS(
             "finance.amountInWords", PlaceholderCategory.FINANCE, "Betrag in Worten", "Amount in words"),
+    FINANCE_NET_AMOUNT("finance.netAmount", PlaceholderCategory.FINANCE, "Nettobetrag", "Net amount"),
+    FINANCE_VAT_AMOUNTS(
+            "finance.vatAmounts", PlaceholderCategory.FINANCE, "Umsatzsteuer je Steuersatz", "VAT per rate"),
+    FINANCE_GROSS_AMOUNT("finance.grossAmount", PlaceholderCategory.FINANCE, "Bruttobetrag", "Gross amount"),
+    FINANCE_POSITIONS("finance.positions", PlaceholderCategory.FINANCE, "Positionen", "Positions"),
     FINANCE_PURPOSE("finance.purpose", PlaceholderCategory.FINANCE, "Zweck", "Purpose"),
     FINANCE_RECIPIENT_NAME("finance.recipientName", PlaceholderCategory.FINANCE, "Empfänger", "Recipient"),
     FINANCE_RECIPIENT_ADDRESS(
@@ -97,6 +102,16 @@ public enum BuiltInPlaceholder {
             PlaceholderCategory.FINANCE,
             "Datum des Freistellungsbescheids",
             "Date of the exemption notice"),
+    FINANCE_EXEMPTION_PERIOD(
+            "finance.exemptionPeriod",
+            PlaceholderCategory.FINANCE,
+            "Veranlagungszeitraum des Freistellungsbescheids",
+            "Assessment period of the exemption notice"),
+    FINANCE_EXEMPTION_STATEMENT(
+            "finance.exemptionStatement",
+            PlaceholderCategory.FINANCE,
+            "Satz zur Steuerbegünstigung",
+            "Statement of the tax privilege"),
     FINANCE_EXEMPT_PURPOSES(
             "finance.exemptPurposes", PlaceholderCategory.FINANCE, "Begünstigte Zwecke", "Exempt purposes"),
     FINANCE_SIGNATORY("finance.signatory", PlaceholderCategory.FINANCE, "Unterzeichnende Person", "Signatory"),
@@ -135,6 +150,14 @@ public enum BuiltInPlaceholder {
      */
     public boolean needsNoPerson() {
         return needsNoMember() || category == PlaceholderCategory.APPOINTMENT;
+    }
+
+    /**
+     * @return whether an empty value is a value of its own rather than a missing one: the VAT of an invoice that
+     *         charges none prints nothing
+     */
+    public boolean mayBeEmpty() {
+        return this == FINANCE_VAT_AMOUNTS;
     }
 
     /** @return whether only a finance template may use it, since only a finance document has its value */

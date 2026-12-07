@@ -17,6 +17,7 @@ import IssueDocumentDialog, {type IssueOptions} from '@/components/finance/Issue
 import {formatCents} from '@/components/finance/money'
 import {bookableAccounts, booksOn, wholeBookkeeping, type FinanceReachView} from '@/components/finance/reach'
 import {
+    AccountAccess,
     StationModule,
     StationPermission,
     FinanceDocumentKind,
@@ -97,6 +98,7 @@ const routeFundId = computed(() => {
 })
 const funds = ref<FinanceFund[]>([])
 const myFunds = ref<ReadableFund[]>([])
+const keptElsewhere = ref<ReadableFund[]>([])
 const fundOnly = ref(false)
 const selectedFund = ref<number | null>(null)
 const fundTab = computed({
@@ -145,6 +147,8 @@ const {loading, failure} = useAsyncLoader(async () => {
     from.partner ? Promise.resolve([]) : listMyFunds().catch(() => []),
   ])
   myFunds.value = mine.filter(entry => entry.account.id === routeAccountId.value)
+  keptElsewhere.value = mine.filter(entry => entry.account.id !== routeAccountId.value
+      && entry.access === AccountAccess.BOOKKEEPER && !entry.fund.archived)
   fundOnly.value = !wholeFunds.whole || (from.partner !== null && account.fundId != null)
   funds.value = wholeFunds.whole ? wholeFunds.list : myFunds.value.map(entry => entry.fund)
   selectedFund.value = account.fundId ?? null
@@ -158,10 +162,10 @@ const {loading, failure} = useAsyncLoader(async () => {
       from.transfers && whole ? listReadableAccounts().catch(() => []) : Promise.resolve([]),
       from.partner || !whole ? Promise.resolve([]) : listReceiptHolders().catch(() => []),
     ])
-    receiptsAllowed.value = receiptHolders.some(holder => holder.id === account.account.holderId)
+    receiptsAllowed.value = receiptHolders.some(holder => holder.id === account.account.holderId && !holder.expired)
     members.value = loadedMembers
     counterparties.value = loadedEntries
-    targets.value = wholeBookkeeping({accounts: readables, funds: []})
+    targets.value = whole ? bookableAccounts({accounts: readables, funds: keptElsewhere.value}) : []
   }
   await loadYear()
 })
@@ -235,7 +239,7 @@ function askReceipt(line: BookingLine) {
 async function issueReceipt(options: IssueOptions) {
   if (!receiptFor.value) return
   await issueDonationReceipt(receiptFor.value.booking.id, {
-    templateId: options.templateId, issuedOn: options.issuedOn, address: options.address, email: options.email,
+    issuedOn: options.issuedOn, address: options.address, email: options.email,
     guardianId: options.guardianId,
   })
 }
@@ -292,7 +296,8 @@ const table = useDataTable<BookingLine>({
       <MoveToFundDialog v-if="keepsWhole && severalFunds" v-model="moveOpen" :account-id="readable.account.id" :line="moving" :funds="funds"
                         :on-moved="yearLoad.reload"/>
       <TransferDialog v-if="source.transfers && keepsWhole" v-model="transferOpen" :account="readable.account" :line="editing" :targets="targets" :today="today"
-                      :on-saved="yearLoad.reload" :funds="funds" :fund-id="selectedFund"/>
+                      :on-saved="yearLoad.reload" :funds="funds" :fund-id="selectedFund"
+                      :kept-funds="keptElsewhere"/>
       <StatementUploadDialog v-model="statementOpen" :account-id="readable.account.id" :source="source"/>
       <IssueDocumentDialog v-if="receiptsAllowed" v-model="receiptOpen" :kind="FinanceDocumentKind.DONATION_RECEIPT" :title="t('finance.documents.issueReceipt')"
                            :summary="receiptSummary" :donor-member="receiptDonor" :today="today" :issue="issueReceipt" :on-issued="yearLoad.reload"/>

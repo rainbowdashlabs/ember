@@ -11,6 +11,7 @@ import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
+import dev.chojo.ember.feature.finance.entity.FinanceInvoicePosition;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
@@ -71,6 +72,11 @@ public class FinanceInvoiceRoutes implements Routes {
         routes.post(prefix + "/finance/invoices", this::upload, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(prefix + "/finance/invoices/{id}", this::get, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(prefix + "/finance/invoices/{id}/file", this::file, StationPermission.LOGIN, StationModule.FINANCE);
+        routes.get(
+                prefix + "/finance/invoices/{id}/positions",
+                this::positions,
+                StationPermission.LOGIN,
+                StationModule.FINANCE);
         routes.get(
                 prefix + "/finance/invoices/{id}/payment-code",
                 this::paymentCode,
@@ -141,6 +147,18 @@ public class FinanceInvoiceRoutes implements Routes {
     }
 
     @OpenApi(
+            path = "/api/v1/finance/invoices/{id}/positions",
+            methods = HttpMethod.GET,
+            summary = "The positions an invoice the caller reads charges, empty for an invoice that came in",
+            tags = {"Finance"},
+            pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
+            responses =
+                    @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceInvoicePosition[].class)))
+    private void positions(Context ctx) {
+        ctx.json(invoices.positions(guards.requireInvoice(StationSession.from(ctx), pathInt(ctx, "id"))));
+    }
+
+    @OpenApi(
             path = "/api/v1/finance/invoices/{id}/file",
             methods = HttpMethod.GET,
             summary = "The file of an invoice the caller reads",
@@ -190,8 +208,9 @@ public class FinanceInvoiceRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = InvoiceView.class)))
     private void update(Context ctx) {
         var session = StationSession.from(ctx);
-        var view = guards.requireInvoice(session, pathInt(ctx, "id"));
-        ctx.json(invoices.update(access.actorOf(session), view, ctx.bodyAsClass(InvoiceDraft.class)));
+        var actor = access.actorOf(session);
+        var view = guards.requireInvoice(actor, pathInt(ctx, "id"));
+        ctx.json(invoices.update(actor, view, ctx.bodyAsClass(InvoiceDraft.class)));
     }
 
     @OpenApi(
@@ -203,8 +222,9 @@ public class FinanceInvoiceRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = InvoiceView.class)))
     private void approve(Context ctx) {
         var session = StationSession.from(ctx);
-        var view = guards.requireInvoice(session, pathInt(ctx, "id"));
-        ctx.json(invoices.approve(access.actorOf(session), view));
+        var actor = access.actorOf(session);
+        var view = guards.requireInvoice(actor, pathInt(ctx, "id"));
+        ctx.json(invoices.approve(actor, view));
     }
 
     @OpenApi(
@@ -217,11 +237,10 @@ public class FinanceInvoiceRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = InvoiceView.class)))
     private void cancel(Context ctx) {
         var session = StationSession.from(ctx);
-        var view = guards.requireInvoice(session, pathInt(ctx, "id"));
+        var actor = access.actorOf(session);
+        var view = guards.requireInvoice(actor, pathInt(ctx, "id"));
         ctx.json(invoices.setCancelled(
-                access.actorOf(session),
-                view,
-                ctx.bodyAsClass(InvoiceCancelRequest.class).cancelled()));
+                actor, view, ctx.bodyAsClass(InvoiceCancelRequest.class).cancelled()));
     }
 
     @OpenApi(
@@ -233,8 +252,9 @@ public class FinanceInvoiceRoutes implements Routes {
             responses = @OpenApiResponse(status = "204"))
     private void delete(Context ctx) {
         var session = StationSession.from(ctx);
-        var view = guards.requireInvoice(session, pathInt(ctx, "id"));
-        invoices.delete(access.actorOf(session), view);
+        var actor = access.actorOf(session);
+        var view = guards.requireInvoice(actor, pathInt(ctx, "id"));
+        invoices.delete(actor, view);
         ctx.status(HttpStatus.NO_CONTENT);
     }
 

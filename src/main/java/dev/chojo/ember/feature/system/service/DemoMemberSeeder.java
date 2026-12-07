@@ -56,6 +56,19 @@ public class DemoMemberSeeder implements DemoPerStationSeeder {
     private static final String NO_JUGENDFLAMME = "Keine";
     private static final String[] JUGENDFLAMME_LEVELS = {"Jugendflamme 1", "Jugendflamme 2", "Jugendflamme 3"};
 
+    /** Where the families of the demo live, the Bergers first, matching the address on their receipts. */
+    private static final List<String> FAMILY_STREETS = List.of(
+            "Lindenweg 4",
+            "Gartenstraße 9",
+            "Birkenallee 12",
+            "Am Mühlbach 3",
+            "Schulstraße 21",
+            "Kirchplatz 5",
+            "Wiesenweg 17",
+            "Hauptstraße 40",
+            "Eichendorffstraße 8",
+            "Rosenstraße 2");
+
     /** The girls among the children of the demo families; every other child is a boy. */
     private static final Set<String> GIRLS = Set.of(
             "Lena",
@@ -611,6 +624,7 @@ public class DemoMemberSeeder implements DemoPerStationSeeder {
         }
 
         seedJuleicaRunningOut(stationId, fieldJuleica, fieldJuleicaAblauf);
+        var addressFields = seedAddresses(stationId, betreuerMembers, elternMembers);
 
         log.info(
                 "Demo: Created {} members (betreuer={}, eltern={}, anfaenger={}, fortgeschritten={})",
@@ -633,7 +647,8 @@ public class DemoMemberSeeder implements DemoPerStationSeeder {
                 groupAnfaenger,
                 groupFortgeschritten,
                 tagWettkampf,
-                tagErsthelfer);
+                tagErsthelfer,
+                addressFields);
     }
 
     private StationMember createUser(
@@ -710,6 +725,34 @@ public class DemoMemberSeeder implements DemoPerStationSeeder {
         ruleRepository.apply(tag, ruleRepository.matching(stationId, rule, LocalDate.now(), List.of()));
     }
 
+    /**
+     * Asks the adults for their postal address in two lines, street and place, which the donation receipts members
+     * draw themselves print. Every team member and every guardian answers.
+     *
+     * @return the two fields, street first
+     */
+    private List<ProfileField> seedAddresses(int stationId, List<StationMember> team, List<StationMember> guardians) {
+        var street = askOf(stationId, "Straße", FieldType.TEXT, "{}", ProfileFieldScope.GUARDIAN, 3);
+        var place = askOf(stationId, "Ort", FieldType.TEXT, "{}", ProfileFieldScope.GUARDIAN, 4);
+        for (var scope : List.of(ProfileFieldScope.TEAM, ProfileFieldScope.MANAGER)) {
+            profileFieldRepository.assignToRole(street.id(), scope, 5, null, null, null);
+            profileFieldRepository.assignToRole(place.id(), scope, 6, null, null, null);
+        }
+        for (int index = 0; index < team.size(); index++) {
+            answerAddress(team.get(index).id(), street, place, "Am Gerätehaus " + (index + 1));
+        }
+        for (int family = 0; family < guardians.size(); family++) {
+            answerAddress(
+                    guardians.get(family).id(), street, place, FAMILY_STREETS.get(family % FAMILY_STREETS.size()));
+        }
+        return List.of(street, place);
+    }
+
+    private void answerAddress(int memberId, ProfileField street, ProfileField place, String home) {
+        profileFieldRepository.setValue(memberId, street.id(), text(home));
+        profileFieldRepository.setValue(memberId, place.id(), text("12345 Musterstadt"));
+    }
+
     private StringNode text(String value) {
         return StringNode.valueOf(value);
     }
@@ -741,7 +784,8 @@ public class DemoMemberSeeder implements DemoPerStationSeeder {
             MemberGroup groupAnfaenger,
             MemberGroup groupFortgeschritten,
             UserTag tagWettkampf,
-            UserTag tagErsthelfer) {}
+            UserTag tagErsthelfer,
+            List<ProfileField> addressFields) {}
 
     /**
      * Writes a question down and puts it to one kind of member, which is the ordinary case.

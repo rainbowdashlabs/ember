@@ -23,12 +23,12 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Optional;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
 import static dev.chojo.ember.api.RouteHarness.refusalOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -47,19 +47,14 @@ class FinanceDocumentRoutesTest {
     private final RouteHarness harness =
             RouteHarness.serving(new FinanceDocumentRoutes(documents, guards, bookings, mock(FinanceDuesGuards.class)));
 
-    /** The templates of a kind are listed at their own address, and an unknown kind is refused. */
+    /** Templates are no longer picked: the old list of a kind's templates is gone, and issuing sends no template. */
     @Test
-    void templatesAreListedByKind() {
-        when(documents.templates(any(), eq(FinanceDocumentKind.INVOICE))).thenReturn(List.of());
+    void templatesAreNotPicked() {
         var session = harness.as(TestSessions.member(STATION));
 
-        var listed =
-                harness.request(client -> client.get(PREFIX + "/finance/documents/templates?kind=INVOICE", session));
-        var unknown =
-                harness.request(client -> client.get(PREFIX + "/finance/documents/templates?kind=LETTER", session));
+        var gone = harness.request(client -> client.get(PREFIX + "/finance/documents/templates?kind=INVOICE", session));
 
-        assertEquals(200, listed.code());
-        assertEquals(FinanceRefusal.FINANCE_TEMPLATE_WRONG_KIND, refusalOf(unknown));
+        assertNotEquals(200, gone.code());
         verify(guards, never()).requireDocument(any(), any(Integer.class));
     }
 
@@ -89,8 +84,8 @@ class FinanceDocumentRoutesTest {
         when(guards.requireDocument(any(), eq(9))).thenThrow(FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE.raise());
         var session = harness.as(TestSessions.member(STATION));
 
-        var issued = harness.request(client ->
-                client.post(PREFIX + "/finance/bookings/7/receipt", RouteHarness.body("{\"templateId\":3}"), session));
+        var issued = harness.request(
+                client -> client.post(PREFIX + "/finance/bookings/7/receipt", RouteHarness.body("{}"), session));
         var outOfReach = harness.request(
                 client -> client.post(PREFIX + "/finance/documents/9/send", RouteHarness.body("{}"), session));
 

@@ -29,6 +29,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.restriction.RestrictionType;
@@ -46,6 +47,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 /** Categories, the financial year and budgets, and who reads which budget. */
 class FinancePlanningServiceTest extends RepositoryTestBase {
@@ -71,7 +73,8 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
                 new FinanceBookingRepository(),
                 new FinanceInvoiceRepository(),
                 new FinanceDuesRepository(),
-                stationRepo);
+                stationRepo,
+                new ProfileFieldRepository());
         var access = new FinanceAccessService(
                 financeAccounts, new FinanceFundRepository(), restrictionService, new FinanceBudgetRepository());
         budgets = new FinanceBudgetService(
@@ -83,7 +86,11 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
                 restrictionService,
                 stationRepo);
         setup = new FinanceSetupService(
-                new FinanceHolderRepository(), financeAccounts, new FinanceBookingRepository(), restrictionService);
+                new FinanceHolderRepository(),
+                financeAccounts,
+                new FinanceBookingRepository(),
+                restrictionService,
+                mock(FinanceReceiptTemplates.class));
         station = stationRepo.create("Finance Planning Service Station");
         otherStation = stationRepo.create("Finance Planning Other Station");
         readerAccount = accountRepo.create("planning-reader@test.com", "Rita", "Reader");
@@ -180,8 +187,8 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
     @Test
     void budgetsAreReadAsFarAsAccountsAre() {
         var category = categories.create(station.id(), new CategoryDraft(null, "Budgeted", CategoryDirection.EXPENSE));
-        var holder =
-                setup.createHolder(station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null));
+        var holder = setup.createHolder(
+                station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
         var readable = setup.createAccount(station.id(), cash(holder.id(), "Readable"), nobody(), only(reader));
         var hidden = setup.createAccount(station.id(), cash(holder.id(), "Hidden"), nobody(), nobody());
 
@@ -237,8 +244,8 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
     @Test
     void theBudgetSomeMoneyCountsAgainstIsNamedToItsReaders() {
         var category = categories.create(station.id(), new CategoryDraft(null, "Matched", CategoryDirection.EXPENSE));
-        var holder =
-                setup.createHolder(station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null));
+        var holder = setup.createHolder(
+                station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
         var readable = setup.createAccount(station.id(), cash(holder.id(), "Match Readable"), nobody(), only(reader));
         var hidden = setup.createAccount(station.id(), cash(holder.id(), "Match Hidden"), nobody(), nobody());
         var frame = budgets.create(financeActor(manager()), yearly(category.id(), null, null, 1000));
@@ -282,7 +289,8 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
         var category =
                 categories.create(station.id(), new CategoryDraft(null, "Fondstreffer", CategoryDirection.EXPENSE));
         var holder = setup.createHolder(
-                station.id(), new HolderDraft("Match holder", null, null, null, null, null, null, null));
+                station.id(),
+                new HolderDraft("Match holder", null, null, null, null, null, null, null, null, null, null));
         var account = setup.createAccount(station.id(), cash(holder.id(), "Match fund account"), nobody(), nobody())
                 .account();
         var other = setup.createAccount(station.id(), cash(holder.id(), "Match fund other"), nobody(), nobody())
@@ -353,11 +361,13 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
                 categories.create(station.id(), new CategoryDraft(parent.id(), "Child cat", CategoryDirection.EXPENSE));
         var other = categories.create(station.id(), new CategoryDraft(null, "Other cat", CategoryDirection.EXPENSE));
         var holder = setup.createHolder(
-                station.id(), new HolderDraft("Frame holder", null, null, null, null, null, null, null));
+                station.id(),
+                new HolderDraft("Frame holder", null, null, null, null, null, null, null, null, null, null));
         var account = setup.createAccount(station.id(), cash(holder.id(), "Frame account"), nobody(), nobody());
         var otherAccount = setup.createAccount(station.id(), cash(holder.id(), "Other account"), nobody(), nobody());
         var foreignHolder = setup.createHolder(
-                otherStation.id(), new HolderDraft("Fremd", null, null, null, null, null, null, null));
+                otherStation.id(),
+                new HolderDraft("Fremd", null, null, null, null, null, null, null, null, null, null));
         var foreignAccount =
                 setup.createAccount(otherStation.id(), cash(foreignHolder.id(), "Fremd"), nobody(), nobody());
         var frame = budgets.create(
@@ -609,7 +619,8 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
         var category =
                 categories.create(station.id(), new CategoryDraft(null, "Owner accounts", CategoryDirection.EXPENSE));
         var holder = setup.createHolder(
-                station.id(), new HolderDraft("Owner holder", null, null, null, null, null, null, null));
+                station.id(),
+                new HolderDraft("Owner holder", null, null, null, null, null, null, null, null, null, null));
         var closed = setup.createAccount(station.id(), cash(holder.id(), "Closed to owner"), nobody(), nobody());
         var readable = setup.createAccount(station.id(), cash(holder.id(), "Read by owner"), nobody(), only(outsider));
         var owner = stationSession(outsider);
@@ -710,7 +721,8 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
     void aBudgetIsKeptForAFundOfItsAccount() {
         var category = categories.create(station.id(), new CategoryDraft(null, "Fonds", CategoryDirection.EXPENSE));
         var holder = setup.createHolder(
-                station.id(), new HolderDraft("Fund holder", null, null, null, null, null, null, null));
+                station.id(),
+                new HolderDraft("Fund holder", null, null, null, null, null, null, null, null, null, null));
         var account = setup.createAccount(station.id(), cash(holder.id(), "Fund account"), nobody(), nobody())
                 .account();
         var other = setup.createAccount(station.id(), cash(holder.id(), "Fund other"), nobody(), nobody())
@@ -760,7 +772,8 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
         var category =
                 categories.create(station.id(), new CategoryDraft(null, "Fondsblick", CategoryDirection.EXPENSE));
         var holder = setup.createHolder(
-                station.id(), new HolderDraft("Fund reader holder", null, null, null, null, null, null, null));
+                station.id(),
+                new HolderDraft("Fund reader holder", null, null, null, null, null, null, null, null, null, null));
         var account = setup.createAccount(station.id(), cash(holder.id(), "Fund reader account"), nobody(), nobody())
                 .account();
         var funds = new FinanceFundRepository();

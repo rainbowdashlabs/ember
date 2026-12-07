@@ -62,7 +62,9 @@ class FinanceFundRepositoryTest extends RepositoryTestBase {
         station = stationRepo.create("Finance Fund Station");
         keeperAccount = accountRepo.create("finance-fund-keeper@test.com", "Fred", "Fund");
         keeper = stationMemberRepo.create(station.id(), keeperAccount.id());
-        holderId = holders.create(station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null))
+        holderId = holders.create(
+                        station.id(),
+                        new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null))
                 .id();
         account = accounts.create(
                 station.id(), new AccountDraft(holderId, "Girokonto", AccountKind.CASH, null, null, null, false));

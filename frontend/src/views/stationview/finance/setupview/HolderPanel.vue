@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {ref} from 'vue'
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
@@ -14,6 +14,8 @@ import type {AccountSetup, FinanceHolder} from '@/api/generated/schema'
 import {removeHolder} from '@/api/finance'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
 import HolderCard from './HolderCard.vue'
+import {useSession} from '@/composables/useSession'
+import {stationToday} from '@/util/format'
 import HolderDialog from './HolderDialog.vue'
 
 /**
@@ -27,6 +29,8 @@ const props = defineProps<{
 }>()
 
 const {t} = useI18n()
+const {stationTimezone} = useSession()
+const today = computed(() => stationToday(stationTimezone.value))
 const dialogOpen = ref(false)
 const editing = ref<FinanceHolder | null>(null)
 
@@ -52,7 +56,7 @@ const {show: removeOpen, target: removing, requestDelete, confirm: confirmRemove
     </PrimaryButton>
     <FailureAlert :failure="failure"/>
     <EmptyState v-if="holders.length === 0" :message="t('finance.setup.holders.empty')"/>
-    <HolderCard v-for="holder in holders" :key="holder.id" :holder="holder" :accounts="accountsOf(holder)"
+    <HolderCard v-for="holder in holders" :key="holder.id" :holder="holder" :accounts="accountsOf(holder)" :today="today"
                 @edit="openDialog(holder)" @remove="requestDelete(holder)"/>
     <HolderDialog v-model="dialogOpen" :holder="editing" :on-saved="onChanged"/>
     <ConfirmDeleteModal v-model="removeOpen" :message="t('finance.setup.holders.removeConfirm', {name: removing?.name ?? ''})"

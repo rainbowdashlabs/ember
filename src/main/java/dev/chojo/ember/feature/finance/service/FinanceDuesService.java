@@ -9,6 +9,7 @@ import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.event.DomainEventBus;
+import dev.chojo.ember.event.events.DuesOverdue;
 import dev.chojo.ember.event.events.DuesOwed;
 import dev.chojo.ember.event.events.DuesPaid;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
@@ -20,6 +21,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
+import dev.chojo.ember.feature.finance.entity.FinanceDuesFee;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPayment;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesRate;
@@ -32,6 +34,7 @@ import dev.chojo.ember.feature.finance.entity.PaymentOrder;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
@@ -52,6 +55,8 @@ import org.slf4j.LoggerFactory;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -59,6 +64,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * Membership dues: a plan sets what the members owe for a year, and one entry per member keeps what each owes
@@ -70,18 +76,25 @@ import java.util.Optional;
  * its booking. A booking that paid dues is changed and removed through the dues only. A member reads their own
  * dues with what they need to pay them.
  *
+ * <p>A member who leaves the payers of a standing fee's period before its due date with nothing paid is freed of the
+ * year, so their dues are let go and an open invoice for them is cancelled, as waiving by hand does. Dues following
+ * an appointment keep an invoice instead, since a sign-up withdrawn is not a release from a fee already billed.
+ *
  * <p>Dues may carry an invoice issued for them. Paying the dues in full, or setting their amount to what was paid,
  * settles that invoice with the booking that completed them, and undoing a payment opens it again.
  *
  * <p>Creating a plan makes an entry for every current member its payers take in, or for every current member
- * when it names nobody. A member in a group with a lower rate owes the lowest rate of their groups. Members are
+ * when no payers are given. A member matching rates of groups or tags owes the lowest of them, as
+ * {@link FinanceDuesRate#lowestFor} decides. Members are
  * notified of what they owe and of dues paid in full. Every write that locks entries takes the lock on the bookings
  * of the plan's account first, as paying dues does, so writers never wait on each other in a circle.
  */
 @Singleton
 public class FinanceDuesService {
     private static final Logger log = LoggerFactory.getLogger(FinanceDuesService.class);
-    private static final int NAME_LIMIT = 100;
+    /** The longest name of dues. */
+    static final int NAME_LIMIT = 100;
+
     private static final int REASON_LIMIT = 500;
 
     private final FinanceDuesRepository dues;
@@ -97,6 +110,7 @@ public class FinanceDuesService {
     private final PaymentCodeService codes;
     private final GuardianPolicy guardians;
     private final FinancePartnerRepository partnerAccounts;
+    private final FinanceDuesFeeRepository standingFees;
     private final @Nullable FinanceCollectedService collected;
 
     private static final Comparator<FinanceOwnDues> OPEN_FIRST_THEN_NEWEST = Comparator.<FinanceOwnDues>comparingInt(
@@ -122,6 +136,7 @@ public class FinanceDuesService {
             GuardianPolicy guardians,
             DomainEventBus eventBus,
             FinancePartnerRepository partnerAccounts,
+            FinanceDuesFeeRepository standingFees,
             @Nullable FinanceCollectedService collected) {
         this.dues = dues;
         this.invoices = invoices;
@@ -137,6 +152,7 @@ public class FinanceDuesService {
         this.guardians = guardians;
         this.eventBus = eventBus;
         this.partnerAccounts = partnerAccounts;
+        this.standingFees = standingFees;
         this.collected = collected;
     }
 
@@ -186,6 +202,7 @@ public class FinanceDuesService {
                 guardians,
                 eventBus,
                 new FinancePartnerRepository(),
+                new FinanceDuesFeeRepository(),
                 null);
     }
 
@@ -334,32 +351,21 @@ public class FinanceDuesService {
         var checked = checked(session.stationId(), draft, true, false);
         collected().requireCategory(partnerAccountId, checked.categoryId());
         requirePeople(session.stationId(), checked.rates(), RestrictionAudience.empty());
-        var added = new ArrayList<Integer>();
-        int planId = Transactions.call(() -> {
-            int id = dues.createPlan(
-                    session.stationId(),
-                    null,
-                    null,
-                    checked.name(),
-                    checked.year(),
-                    checked.amountCents(),
-                    checked.dueOn(),
-                    session.member().id());
-            dues.setPartnerTarget(id, partnerAccountId, checked.categoryId());
-            dues.setRates(id, checked.rates());
-            dues.setMembersRaise(id, draft.membersRaise());
-            if (source != null) dues.setSource(id, source.eventId(), source.date());
-            added.addAll(addEntries(requireStored(session.stationId(), id), memberIds));
-            return id;
-        });
-        var plan = requireStored(session.stationId(), planId);
+        var stored = Transactions.call(() -> store(
+                session.stationId(),
+                PlanTarget.partner(partnerAccountId),
+                checked,
+                new PlanOrigin(
+                        draft.membersRaise(), source, null, session.member().id()),
+                memberIds));
+        var plan = stored.plan();
         collectedChanged(plan);
-        announceOwed(session.stationId(), planId, checked.name(), added);
+        announceOwed(plan, stored.added());
         log.info(
                 "Set up dues plan {} collected on partner account {} for {} member(s)",
-                planId,
+                plan.id(),
                 partnerAccountId,
-                added.size());
+                stored.added().size());
         return plan;
     }
 
@@ -369,38 +375,207 @@ public class FinanceDuesService {
             DuesPlanDraft draft,
             List<Integer> memberIds,
             @Nullable EventSource source) {
-        var account = access.requireBookkeeperOfFund(session, accountId, draft.fundId())
-                .account();
-        if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
+        int fundId = requireOwnTarget(session, accountId, draft.fundId());
         var checked = checked(session.stationId(), draft, true, true);
-        Integer fundId = access.fundOf(accountId, draft.fundId());
         requirePeople(session.stationId(), checked.rates(), RestrictionAudience.empty());
-        var added = new ArrayList<Integer>();
-        int planId = Transactions.call(() -> {
-            int id = dues.createPlan(
-                    session.stationId(),
-                    accountId,
-                    checked.categoryId(),
-                    checked.name(),
-                    checked.year(),
-                    checked.amountCents(),
-                    checked.dueOn(),
-                    session.member().id());
-            dues.setRates(id, checked.rates());
-            dues.setFund(id, fundId);
-            dues.setMembersRaise(id, draft.membersRaise());
-            if (source != null) dues.setSource(id, source.eventId(), source.date());
-            added.addAll(addEntries(requireStored(session.stationId(), id), memberIds));
-            return id;
-        });
-        announceOwed(session.stationId(), planId, checked.name(), added);
-        log.info("Set up dues plan {} on finance account {} for {} member(s)", planId, accountId, added.size());
-        return requireStored(session.stationId(), planId);
+        var stored = Transactions.call(() -> store(
+                session.stationId(),
+                PlanTarget.own(accountId, fundId),
+                checked,
+                new PlanOrigin(
+                        draft.membersRaise(), source, null, session.member().id()),
+                memberIds));
+        announceOwed(stored.plan(), stored.added());
+        log.info(
+                "Set up dues plan {} on finance account {} for {} member(s)",
+                stored.plan().id(),
+                accountId,
+                stored.added().size());
+        return stored.plan();
     }
 
     /**
-     * Changes a plan. Where its amount or its rates change, dues without payments that were neither let go nor
-     * set by hand take the new amount of their member; any other change leaves every amount as it is.
+     * Opens one year's period of a standing fee: a plan on the fee's target with its name and the year, its amount,
+     * rates and members raising, due on its due day of that year, with an entry for each payer. The plan is the fee's
+     * period in the same transaction, which holds the fee and reads it again, so a period already open for the year is
+     * left as it is, none opens twice, and the plan follows the fee as it is then. A fee archived or removed meanwhile,
+     * or whose partner category changed, opens nothing this time. Nothing opens on an own account or fund that is
+     * archived, nor for a fee whose partner account is gone; on a partner's account the partner checks its category
+     * first, and refuses while it does not answer, so the period is left for a later run.
+     *
+     * @param fee       the fee, active
+     * @param year      the year whose period opens
+     * @param memberIds the payers
+     * @return the period, empty where it was open already or the target takes no dues
+     */
+    Optional<FinanceDuesPlan> openPeriod(FinanceDuesFee fee, int year, List<Integer> memberIds) {
+        return openPeriod(fee, year, memberIds, true);
+    }
+
+    /**
+     * Opens one year's period of a standing fee as {@link #openPeriod(FinanceDuesFee, int, List)} does, telling the
+     * payers what they owe only where asked to.
+     *
+     * @param fee       the fee, active
+     * @param year      the year whose period opens
+     * @param memberIds the payers
+     * @param announce  whether the payers are told what they owe
+     * @return the period, empty where it was open already or the target takes no dues
+     */
+    Optional<FinanceDuesPlan> openPeriod(FinanceDuesFee fee, int year, List<Integer> memberIds, boolean announce) {
+        if (periodTarget(fee).isEmpty()) return Optional.empty();
+        Integer partnerAccountId = fee.partnerAccountId();
+        Integer partnerCategoryId = fee.partnerCategoryId();
+        if (partnerAccountId != null && partnerCategoryId != null) {
+            collected().requireCategory(partnerAccountId, partnerCategoryId);
+        }
+        var stored = Transactions.call(() -> {
+            dues.lockFee(fee.id());
+            var current = standingFees
+                    .findFee(fee.stationId(), fee.id())
+                    .filter(FinanceDuesFee::active)
+                    .filter(found -> Objects.equals(found.partnerCategoryId(), partnerCategoryId))
+                    .orElse(null);
+            if (current == null || dues.hasPeriod(fee.id(), year)) return null;
+            var target = periodTarget(current).orElse(null);
+            if (target == null) return null;
+            return store(
+                    current.stationId(),
+                    target,
+                    periodOf(current, year),
+                    new PlanOrigin(current.membersRaise(), null, current.id(), null),
+                    memberIds);
+        });
+        if (stored == null) return Optional.empty();
+        collectedChanged(stored.plan());
+        if (announce) announceOwed(stored.plan(), stored.added());
+        log.info(
+                "Opened period {} of standing fee {} as dues plan {} for {} member(s)",
+                year,
+                fee.id(),
+                stored.plan().id(),
+                stored.added().size());
+        return Optional.of(stored.plan());
+    }
+
+    /** A year's period of a fee as a plan: its name with the year, amount, rates and due day of that year. */
+    private static CheckedPlan periodOf(FinanceDuesFee fee, int year) {
+        Integer categoryId = fee.collectedByPartner() ? fee.partnerCategoryId() : fee.categoryId();
+        return new CheckedPlan(
+                Objects.requireNonNull(categoryId),
+                fee.name() + " " + year,
+                year,
+                fee.amountCents(),
+                LocalDate.of(year, fee.dueMonth(), fee.dueDay()),
+                fee.rates());
+    }
+
+    /** Where a fee's period goes, empty for a target that takes no dues now: archived, or a partner's that is gone. */
+    private Optional<PlanTarget> periodTarget(FinanceDuesFee fee) {
+        Integer accountId = fee.accountId();
+        if (accountId == null) {
+            Integer partnerAccountId = fee.partnerAccountId();
+            if (partnerAccountId != null) return Optional.of(PlanTarget.partner(partnerAccountId));
+            log.info("Standing fee {} opens no period: its partner account is gone", fee.id());
+            return Optional.empty();
+        }
+        int fundId = Objects.requireNonNull(fee.fundId());
+        boolean archived =
+                accounts.findById(accountId).map(FinanceAccount::archived).orElse(true) || access.fundArchived(fundId);
+        if (!archived) return Optional.of(PlanTarget.own(accountId, fundId));
+        log.info("Standing fee {} opens no period: its account or fund is archived", fee.id());
+        return Optional.empty();
+    }
+
+    /**
+     * Where a plan's dues go: an own account and fund, or a partner's account.
+     *
+     * @param accountId        the own account, or null
+     * @param fundId           the fund of the own account, or null
+     * @param partnerAccountId the partner's account as this station knows it, or null
+     */
+    private record PlanTarget(
+            @Nullable Integer accountId,
+            @Nullable Integer fundId,
+            @Nullable Integer partnerAccountId) {
+        static PlanTarget own(int accountId, int fundId) {
+            return new PlanTarget(accountId, fundId, null);
+        }
+
+        static PlanTarget partner(int partnerAccountId) {
+            return new PlanTarget(null, null, partnerAccountId);
+        }
+    }
+
+    /**
+     * How a plan came about, beside what it asks.
+     *
+     * @param membersRaise whether members may raise their own dues
+     * @param source       the appointment date it follows, or null
+     * @param feeId        the standing fee it is the period of, or null
+     * @param createdBy    the member who set it up, or null for a period the fee opened
+     */
+    private record PlanOrigin(
+            boolean membersRaise,
+            @Nullable EventSource source,
+            @Nullable Integer feeId,
+            @Nullable Integer createdBy) {}
+
+    /**
+     * A plan just stored with the members it took in.
+     *
+     * @param plan  the plan
+     * @param added the members who owe dues under it
+     */
+    private record StoredPlan(FinanceDuesPlan plan, List<Integer> added) {}
+
+    /** Records a checked plan on its target with its rates and origin, and an entry for each of the members. */
+    private StoredPlan store(
+            int stationId, PlanTarget target, CheckedPlan checked, PlanOrigin origin, List<Integer> memberIds) {
+        Integer partnerAccountId = target.partnerAccountId();
+        int id = dues.createPlan(
+                stationId,
+                target.accountId(),
+                partnerAccountId == null ? checked.categoryId() : null,
+                checked.name(),
+                checked.year(),
+                checked.amountCents(),
+                checked.dueOn(),
+                origin.createdBy());
+        if (partnerAccountId != null) {
+            dues.setPartnerTarget(id, partnerAccountId, checked.categoryId());
+        } else {
+            dues.setFund(id, target.fundId());
+        }
+        dues.setRates(id, checked.rates());
+        dues.setMembersRaise(id, origin.membersRaise());
+        var source = origin.source();
+        if (source != null) dues.setSource(id, source.eventId(), source.date());
+        Integer feeId = origin.feeId();
+        if (feeId != null && !dues.setFee(id, feeId)) throw FinanceRefusal.DUES_FEE_NOT_HERE.raise();
+        var added = addEntries(requireStored(stationId, id), memberIds);
+        return new StoredPlan(requireStored(stationId, id), added);
+    }
+
+    /**
+     * Refuses an own account dues cannot be newly paid into: one whose books, or those of the fund named, the caller
+     * does not keep, or one that is archived.
+     *
+     * @param session   the caller
+     * @param accountId the account
+     * @param fundId    the fund named, or null for the account's first
+     * @return the fund the dues are paid into
+     */
+    int requireOwnTarget(StationSession session, int accountId, @Nullable Integer fundId) {
+        var account = access.requireBookkeeperOfFund(session, accountId, fundId).account();
+        if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
+        return access.fundOf(accountId, fundId);
+    }
+
+    /**
+     * Changes a plan; a period of a standing fee keeps its year. Where its amount or its rates change, dues without
+     * payments that were neither let go nor set by hand take the new amount of their member; any other change leaves
+     * every amount as it is.
      *
      * @param session the caller, who keeps the books of the plan's account
      * @param plan    the plan, already checked by {@link FinanceDuesGuards}
@@ -413,6 +588,7 @@ public class FinanceDuesService {
         Integer storedCategory = partner ? plan.partnerCategoryId() : plan.categoryId();
         boolean newCategory = !Objects.equals(draft.categoryId(), storedCategory);
         var checked = checked(session.stationId(), draft, newCategory, !partner);
+        if (plan.feeId() != null && checked.year() != plan.year()) throw FinanceRefusal.DUES_PERIOD_YEAR_FIXED.raise();
         Integer partnerAccountId = plan.partnerAccountId();
         if (partner && newCategory) {
             if (partnerAccountId == null) throw FinanceRefusal.DUES_TARGET_GONE.raise();
@@ -443,13 +619,15 @@ public class FinanceDuesService {
     }
 
     /**
-     * Removes a plan with its entries, as long as nothing was paid under it.
+     * Removes a plan with its entries, as long as nothing was paid under it. A period of a standing fee stays, or the
+     * fee would open it again.
      *
      * @param session the caller, who keeps the books of the plan's account
      * @param plan    the plan, already checked by {@link FinanceDuesGuards}
      */
     public void delete(StationSession session, FinanceDuesPlan plan) {
         requireKeeps(session, plan);
+        if (plan.feeId() != null) throw FinanceRefusal.DUES_PERIOD_STAYS.raise();
         if (plan.partnerAccountId() != null) {
             if (dues.planHasPayments(plan.id())) throw FinanceRefusal.DUES_HAVE_PAYMENTS.raise();
             collected().withdraw(plan);
@@ -556,12 +734,13 @@ public class FinanceDuesService {
     public List<FinanceDuesEntry> addMembers(
             StationSession session, FinanceDuesPlan plan, @Nullable RestrictionAudience members) {
         requireKeeps(session, plan);
+        if (plan.feeId() != null) throw FinanceRefusal.DUES_PERIOD_PAYERS_FROM_FEE.raise();
         var audience = Objects.requireNonNullElse(members, RestrictionAudience.empty());
         requirePeople(session.stationId(), List.of(), audience);
         var memberIds = restrictions.membersIn(session.stationId(), audience);
         var added = Transactions.call(() -> addEntries(plan, memberIds));
         collectedChanged(plan);
-        announceOwed(session.stationId(), plan.id(), plan.name(), added);
+        announceOwed(plan, added);
         return forReader(session, dues.findEntries(plan.id()));
     }
 
@@ -598,7 +777,7 @@ public class FinanceDuesService {
             return List.<Integer>of();
         });
         collectedChanged(plan);
-        announceOwed(plan.stationId(), plan.id(), plan.name(), added);
+        announceOwed(plan, added);
     }
 
     /** Whether dues may be let go for a member who left: open, nothing paid, no invoice issued for them. */
@@ -738,6 +917,9 @@ public class FinanceDuesService {
      */
     public void removeEntry(StationSession session, FinanceDuesEntry entry) {
         requireKeeps(session, entry);
+        if (requireStored(session.stationId(), entry.planId()).feeId() != null) {
+            throw FinanceRefusal.DUES_PERIOD_PAYERS_FROM_FEE.raise();
+        }
         Transactions.run(() -> {
             lockTarget(entry.accountId());
             dues.lockEntry(entry.id());
@@ -1039,7 +1221,7 @@ public class FinanceDuesService {
         var added = new ArrayList<Integer>();
         for (int memberId : fresh) {
             String name = Objects.requireNonNullElse(names.get(memberId), "");
-            long amount = plan.amountFor(groupsOf(members.get(memberId)));
+            long amount = amountFor(plan, members.get(memberId));
             dues.createEntry(plan.id(), memberId, name, amount).ifPresent(id -> added.add(memberId));
         }
         return added;
@@ -1055,7 +1237,7 @@ public class FinanceDuesService {
                 .filter(Objects::nonNull)
                 .toList());
         for (var entry : unpaid) {
-            long amount = plan.amountFor(groupsOf(members.get(entry.memberId())));
+            long amount = amountFor(plan, members.get(entry.memberId()));
             if (amount != entry.minimumCents()) dues.reprice(entry.id(), amount);
         }
     }
@@ -1090,13 +1272,139 @@ public class FinanceDuesService {
         return new HashSet<>(first).equals(new HashSet<>(second));
     }
 
-    private static List<Integer> groupsOf(@Nullable RestrictionMember member) {
-        return member == null ? List.of() : member.groupIds();
+    /** What a member owes under a plan by the groups and tags they have now; nothing matches a member not found. */
+    private static long amountFor(FinanceDuesPlan plan, @Nullable RestrictionMember member) {
+        if (member == null) return plan.amountFor(List.of(), List.of());
+        return plan.amountFor(member.groupIds(), member.tagIds());
     }
 
-    private void announceOwed(int stationId, int planId, String planName, List<Integer> memberIds) {
+    /**
+     * Tells the members who now owe dues under a plan what they owe and where to pay it: the payee, the IBAN and the
+     * purpose with the reference, as their own dues show them.
+     */
+    private void announceOwed(FinanceDuesPlan plan, List<Integer> memberIds) {
         if (memberIds.isEmpty()) return;
-        eventBus.publish(new DuesOwed(stationId, planId, planName, List.copyOf(memberIds)));
+        var wanted = new HashSet<>(memberIds);
+        var owed = owedOf(plan, entry -> wanted.contains(entry.memberId()));
+        if (owed.isEmpty()) return;
+        eventBus.publish(new DuesOwed(plan.stationId(), plan.id(), plan.name(), owed));
+    }
+
+    /**
+     * What the members of some entries of a plan owe and where to pay it: what is left of their dues, the payee, the
+     * IBAN and the purpose with the reference, as their own dues show them. Entries of members gone are left out.
+     */
+    private List<DuesOwed.Owed> owedOf(FinanceDuesPlan plan, Predicate<FinanceDuesEntry> which) {
+        var payees = new Payees(plan.stationId());
+        var owed = new ArrayList<DuesOwed.Owed>();
+        for (var entry : dues.findEntries(plan.id())) {
+            Integer memberId = entry.memberId();
+            if (memberId == null || !which.test(entry)) continue;
+            var own = payees.of(entry);
+            owed.add(new DuesOwed.Owed(
+                    memberId,
+                    entry.leftCents(),
+                    own.payee().isBlank() ? null : own.payee(),
+                    own.iban(),
+                    own.purpose()));
+        }
+        return List.copyOf(owed);
+    }
+
+    /**
+     * Brings the entries of a period in line with who pays the fee now: the members who came into its payers get
+     * an entry and are told what they owe; the members who come back lose their mark as left, and dues let go
+     * because they left are owed again where nothing was paid; the members who left are marked as left on a day,
+     * with their dues let go for a reason where nothing was paid on them and kept for the bookkeepers where
+     * something was. Dues let go by hand stay as they are. Amounts are not repriced.
+     *
+     * @param period   the period
+     * @param joined   the members who came into its payers and owe
+     * @param returned the members marked as left who belong to its payers again
+     * @param left     the members who left its payers in a way that frees them from it
+     * @param today    the day it is at the station, recorded as the day they left
+     * @param reason   why dues of a member who left are let go, in the station's language
+     */
+    void reconcilePeriod(
+            FinanceDuesPlan period,
+            Collection<Integer> joined,
+            Collection<Integer> returned,
+            Collection<Integer> left,
+            LocalDate today,
+            String reason) {
+        if (joined.isEmpty() && returned.isEmpty() && left.isEmpty()) return;
+        var owedAgain = new ArrayList<Integer>();
+        var added = Transactions.call(() -> {
+            lockTarget(period.accountId());
+            dues.lockEntriesOf(period.id());
+            for (int memberId : returned) {
+                dues.findEntryOf(period.id(), memberId)
+                        .filter(this::comeBack)
+                        .ifPresent(entry -> owedAgain.add(memberId));
+            }
+            for (int memberId : left) {
+                dues.findEntryOf(period.id(), memberId).ifPresent(entry -> leave(entry, today, reason));
+            }
+            return addEntries(requireStored(period.stationId(), period.id()), List.copyOf(joined));
+        });
+        collectedChanged(period);
+        var announced = new ArrayList<>(added);
+        announced.addAll(owedAgain);
+        announceOwed(period, announced);
+        log.info(
+                "Period {} took in {} member(s), welcomed back {} and let {} go",
+                period.id(),
+                added.size(),
+                returned.size(),
+                left.size());
+    }
+
+    /**
+     * Clears the mark of a member who came back, owing again dues let go because they left with nothing paid.
+     *
+     * @return whether the dues are owed again, which the member is told
+     */
+    private boolean comeBack(FinanceDuesEntry entry) {
+        dues.setLeftOn(entry.id(), null);
+        if (entry.status() != DuesStatus.WAIVED || entry.paidCents() != 0) return false;
+        dues.setWaived(entry.id(), false, "");
+        return true;
+    }
+
+    /**
+     * Marks a member as left where something is left to pay: open dues without payments are let go for the reason,
+     * dues paid in part stay owing; dues paid in full or let go before stay unmarked.
+     */
+    private void leave(FinanceDuesEntry entry, LocalDate today, String reason) {
+        if (entry.status() != DuesStatus.OPEN) return;
+        if (entry.paidCents() > 0) {
+            dues.setLeftOn(entry.id(), today);
+            return;
+        }
+        dues.setWaived(entry.id(), true, reason);
+        cancelInvoice(entry);
+        dues.setLeftOn(entry.id(), today);
+    }
+
+    /**
+     * Reminds the members still owing under a period once, after its due date, with what is left and where to pay
+     * it. The reminder is recorded first, in the same transaction, so it goes out once; a plan of its own gets none.
+     *
+     * @param period the period
+     * @return whether this call sent the reminder; false where it went out before
+     */
+    boolean remindOverdue(FinanceDuesPlan period) {
+        if (period.feeId() == null) return false;
+        return Transactions.call(() -> {
+            boolean claimed = dues.claimOverdueReminder(period.id());
+            if (!claimed) return false;
+            var owed = owedOf(period, entry -> entry.status() == DuesStatus.OPEN);
+            if (!owed.isEmpty()) {
+                eventBus.publish(new DuesOverdue(period.stationId(), period.id(), period.name(), owed));
+            }
+            log.info("Reminded {} member(s) still owing under period {}", owed.size(), period.id());
+            return true;
+        });
     }
 
     private FinanceDuesPlan requireStored(int stationId, int planId) {
@@ -1111,14 +1419,32 @@ public class FinanceDuesService {
         return dues.findEntry(stationId, entry.id()).orElseThrow(FinanceRefusal.DUES_ENTRY_NOT_HERE::raise);
     }
 
-    private void requirePeople(int stationId, List<FinanceDuesRate> rates, RestrictionAudience members) {
-        privateTags.requireChoosable(members.tagIds());
-        var groups = rates.stream().map(FinanceDuesRate::groupId).toList();
+    /**
+     * Refuses rates and payers naming a group, tag or member of another station, or a private tag, which would show
+     * who carries it.
+     *
+     * @param stationId the station
+     * @param rates     the rates, each naming one group or tag
+     * @param members   the payers
+     */
+    void requirePeople(int stationId, List<FinanceDuesRate> rates, RestrictionAudience members) {
+        var selection = members.toSelection();
+        var groups = rates.stream()
+                .map(FinanceDuesRate::groupId)
+                .filter(Objects::nonNull)
+                .toList();
+        var tags = concat(
+                rates.stream()
+                        .map(FinanceDuesRate::tagId)
+                        .filter(Objects::nonNull)
+                        .toList(),
+                selection.tagIds());
+        privateTags.requireChoosable(tags);
         var named = new RestrictionAudience(
-                members.userTypes(),
-                concat(groups, members.groupIds()),
-                members.tagIds(),
-                members.memberIds(),
+                selection.userTypes(),
+                concat(groups, selection.groupIds()),
+                tags,
+                selection.memberIds(),
                 RestrictionMode.OR);
         if (!restrictions.ofStation(stationId, named)) throw FinanceRefusal.DUES_PEOPLE_ELSEWHERE.raise();
     }
@@ -1134,36 +1460,78 @@ public class FinanceDuesService {
      * partner's account the category is the partner's, which the partner checks.
      */
     private CheckedPlan checked(int stationId, DuesPlanDraft draft, boolean newCategory, boolean ownCategory) {
-        String name = Texts.strip(draft.name());
-        if (name.isEmpty()) throw FinanceRefusal.DUES_NAME_MISSING.raise();
-        if (name.length() > NAME_LIMIT) throw FinanceRefusal.FINANCE_TEXT_TOO_LONG.raise();
+        String name = checkedName(draft.name());
         FinanceBookingService.requireYearInRange(draft.year());
         LocalDate dueOn = draft.dueOn();
         if (dueOn == null) throw FinanceRefusal.DUES_DUE_DATE_MISSING.raise();
         FinanceBookingService.requireYearInRange(dueOn.getYear());
         long amount = FinanceAmounts.requirePositive(draft.amountCents());
-        Integer categoryId = draft.categoryId();
+        int categoryId = checkedCategory(stationId, draft.categoryId(), newCategory, ownCategory);
+        var rates = checkedRates(Objects.requireNonNullElse(draft.rates(), List.of()));
+        return new CheckedPlan(categoryId, name, draft.year(), amount, dueOn, rates);
+    }
+
+    /**
+     * The name of dues as entered, trimmed, refusing one missing or too long.
+     *
+     * @param entered the name entered
+     * @return the name
+     */
+    static String checkedName(@Nullable String entered) {
+        return checkedName(entered, NAME_LIMIT);
+    }
+
+    /**
+     * The name of dues as entered, trimmed, refusing one missing or longer than a limit.
+     *
+     * @param entered the name entered
+     * @param limit   the most characters it may have
+     * @return the name
+     */
+    static String checkedName(@Nullable String entered, int limit) {
+        String name = Texts.strip(entered);
+        if (name.isEmpty()) throw FinanceRefusal.DUES_NAME_MISSING.raise();
+        if (name.length() > limit) throw FinanceRefusal.FINANCE_TEXT_TOO_LONG.raise();
+        return name;
+    }
+
+    /**
+     * The category dues book their payments on. An own category must be an income category of the station, offered
+     * still where it is newly chosen; for dues collected on a partner's account the category is the partner's,
+     * which the partner checks.
+     *
+     * @param stationId   the station
+     * @param categoryId  the category entered
+     * @param newCategory whether it is newly chosen, which an archived category is refused for
+     * @param ownCategory whether it is a category of the station rather than of a partner
+     * @return the category's id
+     */
+    int checkedCategory(int stationId, @Nullable Integer categoryId, boolean newCategory, boolean ownCategory) {
         if (categoryId == null) throw FinanceRefusal.BOOKING_CATEGORY_MISSING.raise();
-        if (!ownCategory) {
-            var rates = checkedRates(Objects.requireNonNullElse(draft.rates(), List.of()));
-            return new CheckedPlan(categoryId, name, draft.year(), amount, dueOn, rates);
-        }
+        if (!ownCategory) return categoryId;
         var category = categories
                 .findById(categoryId)
                 .filter(found -> found.stationId() == stationId)
                 .orElseThrow(FinanceRefusal.CATEGORY_NOT_HERE::raise);
         if (category.direction() == CategoryDirection.EXPENSE) throw FinanceRefusal.BOOKING_CATEGORY_DIRECTION.raise();
         if (newCategory && category.archived()) throw FinanceRefusal.BOOKING_CATEGORY_ARCHIVED.raise();
-        var rates = checkedRates(Objects.requireNonNullElse(draft.rates(), List.of()));
-        return new CheckedPlan(category.id(), name, draft.year(), amount, dueOn, rates);
+        return category.id();
     }
 
-    private static List<FinanceDuesRate> checkedRates(List<FinanceDuesRate> rates) {
-        var seen = new HashSet<Integer>();
+    /**
+     * The rates entered, each naming one group or one tag with an amount; a group or tag named twice keeps its first
+     * rate.
+     *
+     * @param rates the rates entered
+     * @return the rates
+     */
+    static List<FinanceDuesRate> checkedRates(List<FinanceDuesRate> rates) {
+        var seen = new HashSet<List<@Nullable Integer>>();
         var checked = new ArrayList<FinanceDuesRate>();
         for (var rate : rates) {
+            if (!rate.forOneGroupOrTag()) throw FinanceRefusal.DUES_RATE_ONE_GROUP_OR_TAG.raise();
             FinanceAmounts.requirePositive(rate.amountCents());
-            if (seen.add(rate.groupId())) checked.add(rate);
+            if (seen.add(Arrays.asList(rate.groupId(), rate.tagId()))) checked.add(rate);
         }
         return checked;
     }
@@ -1180,7 +1548,7 @@ public class FinanceDuesService {
      * @param manager whether the member sets up the station's finances, who alone reaches plans whose partner
      *                account is gone, to let their dues go or remove them
      */
-    private record DuesReach(FinanceReach own, Map<Integer, AccountAccess> partner, boolean manager) {
+    record DuesReach(FinanceReach own, Map<Integer, AccountAccess> partner, boolean manager) {
 
         boolean reads(FinanceDuesPlan plan) {
             return reads(plan.accountId(), plan.fundId(), plan.partnerAccountId());
@@ -1198,15 +1566,28 @@ public class FinanceDuesService {
             return partner.getOrDefault(partnerAccountId, AccountAccess.NONE).books();
         }
 
-        private boolean reads(
-                @Nullable Integer accountId, @Nullable Integer fundId, @Nullable Integer partnerAccountId) {
+        /**
+         * Whether a record of dues paid into an own account or fund, or collected on a partner's account, is read.
+         *
+         * @param accountId        the own account, or null
+         * @param fundId           the own fund, or null
+         * @param partnerAccountId the partner's account as this station knows it, or null
+         * @return true where it is; one without either is read by those setting up the finances only
+         */
+        boolean reads(@Nullable Integer accountId, @Nullable Integer fundId, @Nullable Integer partnerAccountId) {
             if (accountId != null) return own.reads(accountId, fundId);
             if (partnerAccountId == null) return manager;
             return partner.containsKey(partnerAccountId);
         }
     }
 
-    private DuesReach reachOf(StationSession session) {
+    /**
+     * What a member reaches of the station's dues.
+     *
+     * @param session the member
+     * @return the reach
+     */
+    DuesReach reachOf(StationSession session) {
         var partner = new HashMap<Integer, AccountAccess>();
         partnerAccounts
                 .reachedBy(session.stationId(), session.member().id())
@@ -1227,7 +1608,16 @@ public class FinanceDuesService {
         requireKeeps(session, entry.accountId(), entry.fundId(), entry.partnerAccountId());
     }
 
-    private void requireKeeps(
+    /**
+     * Refuses a caller who keeps the books of neither the own account or fund named nor of the partner's account as
+     * this station grants it to its people. Where neither is given, only those setting up the finances pass.
+     *
+     * @param session          the caller
+     * @param accountId        the own account, or null
+     * @param fundId           the own fund, or null
+     * @param partnerAccountId the partner's account as this station knows it, or null
+     */
+    void requireKeeps(
             StationSession session,
             @Nullable Integer accountId,
             @Nullable Integer fundId,
@@ -1266,7 +1656,12 @@ public class FinanceDuesService {
         Transactions.afterCommit(() -> service.changed(plan));
     }
 
-    private FinanceCollectedService collected() {
+    /**
+     * The service collecting dues on partners' accounts.
+     *
+     * @return the service; without one, dues on a partner's account are refused as out of reach
+     */
+    FinanceCollectedService collected() {
         if (collected == null) throw FinanceRefusal.DUES_TARGET_GONE.raise();
         return collected;
     }

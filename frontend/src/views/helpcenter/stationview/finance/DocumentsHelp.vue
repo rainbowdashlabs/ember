@@ -13,7 +13,8 @@ import type {FinanceDocument} from '@/api/generated/schema'
 import {useDataTable} from '@/composables/useDataTable'
 import {documentColumns} from '@/views/stationview/finance/documentsview/documentColumns'
 import DocumentTable from '@/views/stationview/finance/documentsview/DocumentTable.vue'
-import {SAMPLE_DOCUMENTS} from './sampleFinance'
+import InvoicePositionsTable from '@/components/finance/InvoicePositionsTable.vue'
+import {SAMPLE_DOCUMENTS, SAMPLE_INVOICE_POSITIONS} from './sampleFinance'
 
 /**
  * Invoices and donation receipts: the templates they are drawn from, their numbers, writing an invoice,
@@ -48,6 +49,12 @@ const table = useDataTable<FinanceDocument>({
     <HelpSection :title="t('helpCenter.financeDocuments.invoicesTitle')">
       <p>{{ t('helpCenter.financeFunds.recordText') }}</p>
       <p>{{ t('helpCenter.financeDocuments.invoicesText') }}</p>
+      <p>{{ t('helpCenter.financeDocuments.positionsText') }}</p>
+      <div inert>
+        <InvoicePositionsTable :positions="SAMPLE_INVOICE_POSITIONS"/>
+      </div>
+      <p>{{ t('helpCenter.financeDocuments.vatText') }}</p>
+      <p>{{ t('helpCenter.financeDocuments.totalText') }}</p>
       <p>{{ t('helpCenter.financeDocuments.duesText') }}</p>
     </HelpSection>
 

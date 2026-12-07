@@ -22,9 +22,11 @@ import type {
     FinanceCollectiveReceiptIssue,
     CounterpartyDraft,
     FinanceDocument,
-    FinanceDocumentKind,
     FinanceDocumentMail,
     FinanceDuesEntry,
+    FinanceDuesFee,
+    FinanceDuesFeeChange,
+    FinanceDuesFeeRequest,
     FinanceExpectedPayment,
     FinanceDuesInvoiceIssue,
     FinanceDuesPlan,
@@ -37,9 +39,14 @@ import type {
     ReadableFund,
     FinanceFund,
     FinanceHolder,
+    FinanceInvoiceHolder,
     FinanceInvoiceIssue,
+    FinanceInvoicePosition,
     FinanceOverview,
+    FinanceOwnDonations,
     FinanceOwnDues,
+    FinanceOwnReceipt,
+    FinanceOwnReceiptRequest,
     FinanceReceiptDonor,
     FinanceReceiptHolder,
     FinanceReceiptIssue,
@@ -50,7 +57,6 @@ import type {
     FinanceSettingsRequest,
     FinanceSettingsResponse,
     FinanceYearState,
-    FinanceTemplateChoice,
     HolderDraft,
     MemberBankDetails,
     MemberBankRequest,
@@ -443,6 +449,47 @@ export async function deleteDuesPlan(id: number): Promise<void> {
     await client.delete(`/finance/dues/plans/${id}`)
 }
 
+/** The standing fees paid into the accounts the reader reads, each with the periods it opened, the latest first. */
+export async function listDuesFees(): Promise<FinanceDuesFee[]> {
+    const res = await client.get<FinanceDuesFee[]>('/finance/dues/fees')
+    return res.data
+}
+
+/** One standing fee the reader reads, with its periods. */
+export async function getDuesFee(id: number): Promise<FinanceDuesFee> {
+    const res = await client.get<FinanceDuesFee>(`/finance/dues/fees/${id}`)
+    return res.data
+}
+
+/** Sets up a standing fee that opens one period a year. */
+export async function createDuesFee(request: FinanceDuesFeeRequest): Promise<FinanceDuesFee> {
+    const res = await client.post<FinanceDuesFee>('/finance/dues/fees', request)
+    return res.data
+}
+
+/** Changes a standing fee; the change reaches the next period it opens. */
+export async function updateDuesFee(id: number, change: FinanceDuesFeeChange): Promise<FinanceDuesFee> {
+    const res = await client.put<FinanceDuesFee>(`/finance/dues/fees/${id}`, change)
+    return res.data
+}
+
+/** Archives a standing fee, so it opens no more periods. */
+export async function archiveDuesFee(id: number): Promise<FinanceDuesFee> {
+    const res = await client.post<FinanceDuesFee>(`/finance/dues/fees/${id}/archive`)
+    return res.data
+}
+
+/** Takes an archived standing fee back into use. */
+export async function reactivateDuesFee(id: number): Promise<FinanceDuesFee> {
+    const res = await client.delete<FinanceDuesFee>(`/finance/dues/fees/${id}/archive`)
+    return res.data
+}
+
+/** Removes a standing fee that never opened a period. */
+export async function deleteDuesFee(id: number): Promise<void> {
+    await client.delete(`/finance/dues/fees/${id}`)
+}
+
 /** The dues each member owes under a plan. */
 export async function listDuesEntries(planId: number): Promise<FinanceDuesEntry[]> {
     const res = await client.get<FinanceDuesEntry[]>(`/finance/dues/plans/${planId}/entries`)
@@ -540,12 +587,6 @@ export async function listFinanceDocuments(): Promise<FinanceDocument[]> {
     return res.data
 }
 
-/** The station's templates in use that draw a kind of finance document. */
-export async function listFinanceTemplates(kind: FinanceDocumentKind): Promise<FinanceTemplateChoice[]> {
-    const res = await client.get<FinanceTemplateChoice[]>('/finance/documents/templates', {params: {kind}})
-    return res.data
-}
-
 /** Issues an invoice, which stays open on its account until a booking settles it. */
 export async function issueFinanceInvoice(request: FinanceInvoiceIssue): Promise<FinanceDocument> {
     const res = await client.post<FinanceDocument>('/finance/documents/invoices', request)
@@ -597,5 +638,35 @@ export async function listReceiptGuardians(memberId: number): Promise<FinanceRec
 /** The holders that issue donation receipts and have an account the reader keeps the books of. */
 export async function listReceiptHolders(): Promise<FinanceReceiptHolder[]> {
     const res = await client.get<FinanceReceiptHolder[]>('/finance/documents/holders')
+    return res.data
+}
+
+/** What the reader and the children they look after donated, per holder and year, with the receipts issued. */
+export async function getOwnDonations(): Promise<FinanceOwnDonations> {
+    const res = await client.get<FinanceOwnDonations>('/finance/donations/mine')
+    return res.data
+}
+
+/** Issues the collective receipt for the unconfirmed donations of one holder and year, the reader named as donor. */
+export async function issueOwnReceipt(request: FinanceOwnReceiptRequest): Promise<FinanceOwnReceipt> {
+    const res = await client.post<FinanceOwnReceipt>('/finance/donations/mine/receipts', request)
+    return res.data
+}
+
+/** The PDF of a donation receipt addressed to the reader or a child they look after. */
+export async function getOwnReceiptFile(id: number): Promise<Blob> {
+    const res = await withReadableRefusal(client.get<Blob>(`/finance/donations/mine/receipts/${id}/file`, {responseType: 'blob'}))
+    return res.data
+}
+
+/** The holders of the accounts and funds the reader keeps the books of, and whether each is liable to VAT. */
+export async function listInvoiceHolders(): Promise<FinanceInvoiceHolder[]> {
+    const res = await client.get<FinanceInvoiceHolder[]>('/finance/documents/invoice-holders')
+    return res.data
+}
+
+/** The positions an invoice the reader reads charges, empty for an invoice that came in. */
+export async function listInvoicePositions(invoiceId: number): Promise<FinanceInvoicePosition[]> {
+    const res = await client.get<FinanceInvoicePosition[]>(`/finance/invoices/${invoiceId}/positions`)
     return res.data
 }

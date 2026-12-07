@@ -6,7 +6,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
-import {AccountAccess, CategoryDirection, InvoiceStatus, InvoiceDirection, ReadingSource, type Counterparty, type InvoiceView, type ReadableAccount} from '@/api/generated/schema'
+import {AccountAccess, CategoryDirection, InvoiceStatus, InvoiceDirection, ReadingSource, type Counterparty, type FinanceInvoicePosition, type InvoiceView, type ReadableAccount} from '@/api/generated/schema'
 import {createCounterparty, createFinanceAccount, createFinanceCategory, createInvoiceView, createFinanceFund} from '@/test/mocks/factories'
 import InvoiceDetailView from './InvoiceDetailView.vue'
 import CounterpartyDialog from './addressbookview/CounterpartyDialog.vue'
@@ -20,6 +20,7 @@ const api = await vi.hoisted(async () => (await import('@/test/finance')).financ
     invoicePaymentCodePath: (id: number) => `/finance/invoices/${id}/payment-code`,
     matchBudget: vi.fn(async () => ({budget: {budgetId: 4, name: null, categoryName: 'Ausrüstung', year: 2026}})),
     getPaymentCode: vi.fn(async () => new Blob()),
+    listInvoicePositions: vi.fn(async (): Promise<FinanceInvoicePosition[]> => []),
 }))
 
 const ledger = vi.hoisted(() => ({
@@ -129,6 +130,26 @@ describe('the invoice page', () => {
         const drawn = wrapper.get('[data-testid="finance-einvoice-document"]')
         expect(drawn.text()).toContain('An Gemeinde Musterstadt')
         expect(drawn.text()).not.toContain('Rechnung null')
+    })
+
+    it('lists the positions of an invoice the station issued, with what they add up to', async () => {
+        api.listInvoicePositions.mockResolvedValue([
+            {text: 'Saalmiete', quantity: 2.5, unit: 'Tag', unitPriceCents: 4000, vatRate: 19},
+            {text: 'Getränke', quantity: 1, unit: null, unitPriceCents: 1070, vatRate: 7},
+        ])
+        const wrapper = await page(createInvoiceView({id: 7, direction: InvoiceDirection.OUTGOING}), AccountAccess.VIEWER)
+
+        expect(api.listInvoicePositions).toHaveBeenCalledWith(7)
+        const panel = wrapper.get('[data-testid="finance-invoice-positions"]')
+        expect(panel.get('[data-testid="invoice-position-0"]').text()).toContain('Saalmiete')
+        expect(panel.get('[data-testid="invoice-position-0"]').text()).toContain('2,5')
+        expect(panel.get('[data-testid="invoice-totals-gross"]').text()).toContain('130,45')
+    })
+
+    it('lists no positions for an invoice that came in', async () => {
+        await page(createInvoiceView({id: 7, direction: InvoiceDirection.INCOMING}), AccountAccess.VIEWER)
+
+        expect(api.listInvoicePositions).not.toHaveBeenCalled()
     })
 
     it('offers a bookkeeper to take an unknown IBAN into the address book, and makes the new entry the payee', async () => {

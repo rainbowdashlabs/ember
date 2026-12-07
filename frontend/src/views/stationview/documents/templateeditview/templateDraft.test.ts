@@ -15,7 +15,8 @@ import {
     type DocumentTemplateResponse,
 } from '@/api/generated/schema'
 import {NO_LIMITS} from '@/components/documents/questionLimits'
-import {DEFAULT_PAGE, LEGAL_RETENTION_MONTHS, draftOf, emptyDraft, requestOf, signingOf} from './templateDraft'
+import type {RowEditData} from '@/components/content/blockeditor/EditorRow.vue'
+import {DEFAULT_PAGE, LEGAL_RETENTION_MONTHS, draftOf, emptyDraft, requestOf, signingOf, templateSigns} from './templateDraft'
 
 const trialOnly = {userTypes: [StationUserType.TRIAL], groupIds: [], tagIds: [], memberIds: [], mode: 'AND' as const}
 
@@ -119,5 +120,23 @@ describe('template drafts', () => {
         expect(request.fileNamePattern).toBeNull()
         expect(request.issuerId).toBeNull()
         expect(request.issuerFunction).toBeNull()
+    })
+
+    it('finds a signature line also in rows nested in a cell, as saving does', () => {
+        const row = (contentType: CellContentType, config: Record<string, unknown> = {}): RowEditData => ({
+            id: 0,
+            sortOrder: 0,
+            cells: [{id: 0, sortOrder: 0, widthPercent: 100, contentType, content: '', config}],
+        })
+        const plain = {...emptyDraft(), body: [row(CellContentType.MARKDOWN)]}
+        const nested = {
+            ...emptyDraft(),
+            body: [row(CellContentType.NESTED_ROWS, {rows: [row(CellContentType.MARKDOWN), row(CellContentType.SIGNATURE)]})],
+        }
+        const fillIn = {...emptyDraft(), footer: [row(CellContentType.FILL_IN)]}
+
+        expect(templateSigns(plain)).toBe(false)
+        expect(templateSigns(nested)).toBe(true)
+        expect(templateSigns(fillIn)).toBe(true)
     })
 })

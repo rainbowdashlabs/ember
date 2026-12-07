@@ -42,6 +42,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceYearRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
@@ -145,7 +146,12 @@ class FinanceYearServiceTest extends RepositoryTestBase {
                 new PaymentCodeService(),
                 new GuardianPolicy(stationMemberRepo),
                 eventBus);
-        setup = new FinanceSetupService(new FinanceHolderRepository(), accounts, bookingRepo, restrictionService);
+        setup = new FinanceSetupService(
+                new FinanceHolderRepository(),
+                accounts,
+                bookingRepo,
+                restrictionService,
+                mock(FinanceReceiptTemplates.class));
         invoices = new FinanceInvoiceService(
                 invoiceRepo,
                 categoryRepo,
@@ -202,7 +208,13 @@ class FinanceYearServiceTest extends RepositoryTestBase {
                 newStationLogoService(),
                 new Api());
         var categories = new FinanceCategoryService(
-                categoryRepo, new FinanceBudgetRepository(), bookingRepo, invoiceRepo, duesRepo, stationRepo);
+                categoryRepo,
+                new FinanceBudgetRepository(),
+                bookingRepo,
+                invoiceRepo,
+                duesRepo,
+                stationRepo,
+                new ProfileFieldRepository());
         station = stationRepo.create("Finance Year Station");
         keeperAccount = accountRepo.create("year-keeper@test.com", "Kai", "Kasse");
         viewerAccount = accountRepo.create("year-viewer@test.com", "Vera", "Prüferin");
@@ -210,7 +222,8 @@ class FinanceYearServiceTest extends RepositoryTestBase {
         viewer = stationMemberRepo.create(station.id(), viewerAccount.id());
         filerAccount = accountRepo.create("year-filer@test.com", "Finn", "Feuer");
         filer = stationMemberRepo.create(station.id(), filerAccount.id());
-        holder = setup.createHolder(station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null));
+        holder = setup.createHolder(
+                station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
         dues = categories.create(station.id(), new CategoryDraft(null, "Beiträge", CategoryDirection.INCOME));
         gear = categories.create(station.id(), new CategoryDraft(null, "Ausrüstung", CategoryDirection.EXPENSE));
         lastYear = StationFormat.today(station).getYear() - 1;

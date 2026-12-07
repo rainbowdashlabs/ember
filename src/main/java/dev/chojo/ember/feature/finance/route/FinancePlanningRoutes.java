@@ -36,6 +36,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.List;
 import java.util.Objects;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
@@ -122,7 +123,7 @@ public class FinancePlanningRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/finance/settings",
             methods = HttpMethod.PUT,
-            summary = "Set the month the financial year starts in",
+            summary = "Set the month the financial year starts in, who sees the budgets and where addresses are read",
             tags = {"Finance"},
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = FinanceSettingsRequest.class)),
             responses =
@@ -131,7 +132,9 @@ public class FinancePlanningRoutes implements Routes {
         var request = ctx.bodyAsClass(FinanceSettingsRequest.class);
         int stationId = StationSession.from(ctx).stationId();
         ctx.json(settingsOf(
-                stationId, categories.saveSettings(stationId, request.yearStartMonth(), request.budgetVisibility())));
+                stationId,
+                categories.saveSettings(
+                        stationId, request.yearStartMonth(), request.budgetVisibility(), request.addressFieldIds())));
     }
 
     @OpenApi(
@@ -311,7 +314,12 @@ public class FinancePlanningRoutes implements Routes {
     private FinanceSettingsResponse settingsOf(int stationId, FinanceSettings settings) {
         var year = categories.currentYear(stationId, settings);
         return new FinanceSettingsResponse(
-                settings.yearStartMonth(), settings.budgetVisibility(), year.year(), year.start(), year.end());
+                settings.yearStartMonth(),
+                settings.budgetVisibility(),
+                year.year(),
+                year.start(),
+                year.end(),
+                settings.addressFieldIds());
     }
 
     private FinanceCategory requireCategory(Context ctx) {
@@ -326,20 +334,26 @@ public class FinancePlanningRoutes implements Routes {
      * @param currentYear    the financial year today falls in, named after the calendar year it starts in
      * @param currentStart   the first day of that year
      * @param currentEnd     the first day after it
+     * @param addressFieldIds the profile fields a member's postal address is read from, one line each in this order
      */
     public record FinanceSettingsResponse(
             int yearStartMonth,
             BudgetVisibility budgetVisibility,
             int currentYear,
             LocalDate currentStart,
-            LocalDate currentEnd) {}
+            LocalDate currentEnd,
+            List<Integer> addressFieldIds) {}
 
     /**
      * How a station keeps its finances, as entered.
      *
      * @param yearStartMonth   the month the financial year starts in, 1 for January
      * @param budgetVisibility who sees the budgets, unchanged when left out
+     * @param addressFieldIds  the profile fields a member's postal address is read from for the donation receipts
+     *                         members draw themselves, one line each in this order; unchanged when left out
      */
     public record FinanceSettingsRequest(
-            int yearStartMonth, @Nullable BudgetVisibility budgetVisibility) {}
+            int yearStartMonth,
+            @Nullable BudgetVisibility budgetVisibility,
+            @Nullable List<Integer> addressFieldIds) {}
 }

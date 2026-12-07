@@ -3,6 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
+import {NotificationType} from '@/api/generated/schema'
 import {expiryReminderKey} from './expiry'
 
 /**
@@ -27,6 +28,12 @@ export function notificationMessageKey(type: string, localeKey: string, params: 
     if (type === 'NAME_CHANGE_DENIED' && params.reason) return 'notification.nameChangeDeniedWithReason'
     if (type === 'DOCUMENT_SIGNED' && params.memberName) return 'notification.documentSignedForMember'
     if (type === 'PARTNER_SIGNATURE_WITHDRAWN' && params.memberName) return 'notification.partnerSignatureWithdrawnNamed'
+    if (type === NotificationType.FINANCE_DUES_OWED && params.amount && params.payee && params.purpose) {
+        return params.iban ? 'notification.financeDuesOwedTransfer' : 'notification.financeDuesOwedPayee'
+    }
+    if (type === NotificationType.FINANCE_DUES_OVERDUE && params.amount && params.payee && params.purpose) {
+        return params.iban ? 'notification.financeDuesOverdueTransfer' : 'notification.financeDuesOverduePayee'
+    }
     return localeKey
 }
 

@@ -24,7 +24,7 @@ import BankFields from '@/views/stationview/finance/setupview/BankFields.vue'
 import HolderCard from '@/views/stationview/finance/setupview/HolderCard.vue'
 import {setupTabs} from '@/views/stationview/finance/setupview/setupTabs'
 import PlanningHelp from './setuphelp/PlanningHelp.vue'
-import {SAMPLE_GROUPS, SAMPLE_HOLDERS, SAMPLE_SETUPS, SAMPLE_TAGS} from './sampleFinance'
+import {SAMPLE_GROUPS, SAMPLE_HOLDERS, SAMPLE_SETUPS, SAMPLE_TAGS, SAMPLE_TODAY} from './sampleFinance'
 
 /**
  * The finance setup: the holders the money belongs to, the accounts with their kind and bank details,
@@ -64,10 +64,15 @@ const table = useDataTable<AccountSetup>({
     <HelpSection :title="t('helpCenter.financeSetup.holdersTitle')">
       <p>{{ t('helpCenter.financeSetup.holdersText') }}</p>
       <p>{{ t('helpCenter.financeSetup.taxText') }}</p>
+      <p>{{ t('helpCenter.financeSetup.exemptionKindText') }}</p>
+      <p>{{ t('helpCenter.financeSetup.exemptionText') }}</p>
+      <p>{{ t('helpCenter.financeSetup.exemptionAgeText') }}</p>
+      <p>{{ t('helpCenter.financeSetup.vatText') }}</p>
       <div inert class="space-y-2">
-        <HolderCard v-for="holder in SAMPLE_HOLDERS" :key="holder.id" :holder="holder" :accounts="holder.id === 1 ? 3 : 1"/>
+        <HolderCard v-for="holder in SAMPLE_HOLDERS" :key="holder.id" :holder="holder" :accounts="holder.id === 1 ? 3 : 1" :today="SAMPLE_TODAY"/>
       </div>
       <p>{{ t('helpCenter.financeSetup.removeHolderText') }}</p>
+      <p>{{ t('helpCenter.financeSetup.receiptTemplateText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.financeSetup.accountsTitle')">

@@ -19,6 +19,8 @@ import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
+import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.util.Texts;
@@ -49,6 +51,7 @@ public class FinanceCategoryService {
     private final FinanceInvoiceRepository invoices;
     private final FinanceDuesRepository dues;
     private final StationRepository stations;
+    private final ProfileFieldRepository profileFields;
 
     @Inject
     public FinanceCategoryService(
@@ -57,13 +60,15 @@ public class FinanceCategoryService {
             FinanceBookingRepository bookings,
             FinanceInvoiceRepository invoices,
             FinanceDuesRepository dues,
-            StationRepository stations) {
+            StationRepository stations,
+            ProfileFieldRepository profileFields) {
         this.categories = categories;
         this.budgets = budgets;
         this.bookings = bookings;
         this.invoices = invoices;
         this.dues = dues;
         this.stations = stations;
+        this.profileFields = profileFields;
     }
 
     /**
@@ -98,15 +103,50 @@ public class FinanceCategoryService {
      */
     public FinanceSettings saveSettings(
             int stationId, int yearStartMonth, @Nullable BudgetVisibility budgetVisibility) {
+        return saveSettings(stationId, yearStartMonth, budgetVisibility, null);
+    }
+
+    /**
+     * Sets the month a station's financial year starts in, who sees its budgets and which profile fields a
+     * member's postal address is read from. The month stays once anything is booked, because bookings are
+     * numbered by their financial year.
+     *
+     * @param stationId        the station
+     * @param yearStartMonth   the month, 1 for January
+     * @param budgetVisibility who sees the budgets, unchanged when null
+     * @param addressFieldIds  the station's profile fields holding the address, one line each in this order,
+     *                         unchanged when null
+     * @return the stored settings
+     */
+    public FinanceSettings saveSettings(
+            int stationId,
+            int yearStartMonth,
+            @Nullable BudgetVisibility budgetVisibility,
+            @Nullable List<Integer> addressFieldIds) {
         if (yearStartMonth < 1 || yearStartMonth > 12) throw FinanceRefusal.YEAR_START_MONTH_INVALID.raise();
-        if (yearStartMonth != settings(stationId).yearStartMonth() && bookings.stationHasBookings(stationId)) {
+        var current = settings(stationId);
+        if (yearStartMonth != current.yearStartMonth() && bookings.stationHasBookings(stationId)) {
             throw FinanceRefusal.YEAR_START_LOCKED.raise();
         }
-        var visibility =
-                Objects.requireNonNullElse(budgetVisibility, settings(stationId).budgetVisibility());
-        var settings = new FinanceSettings(yearStartMonth, visibility);
-        categories.saveSettings(stationId, settings);
+        var visibility = Objects.requireNonNullElse(budgetVisibility, current.budgetVisibility());
+        var fields = addressFieldIds == null ? current.addressFieldIds() : addressFields(stationId, addressFieldIds);
+        var settings = new FinanceSettings(yearStartMonth, visibility, fields);
+        Transactions.run(() -> categories.saveSettings(stationId, settings));
         return settings;
+    }
+
+    /** Refuses a profile field for addresses that is not one of the station's text fields. */
+    private List<Integer> addressFields(int stationId, List<Integer> fieldIds) {
+        var distinct = fieldIds.stream().distinct().toList();
+        for (int fieldId : distinct) {
+            boolean ofStation = profileFields
+                    .findById(fieldId)
+                    .filter(field -> field.stationId() == stationId)
+                    .filter(field -> field.fieldType() == FieldType.TEXT)
+                    .isPresent();
+            if (!ofStation) throw FinanceRefusal.ADDRESS_FIELD_NOT_HERE.raise();
+        }
+        return distinct;
     }
 
     /**

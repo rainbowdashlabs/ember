@@ -454,9 +454,6 @@ public enum FinanceRefusal implements Refusal {
     /** An issued invoice or receipt that is not at this station, or that the reader may not see. */
     FINANCE_DOCUMENT_NOT_HERE(144, HttpStatus.NOT_FOUND, "That document is not here"),
 
-    /** A template that does not draw the kind of document asked for, or no finance document at all. */
-    FINANCE_TEMPLATE_WRONG_KIND(145, HttpStatus.BAD_REQUEST, "That template does not draw this kind of document"),
-
     /** A finance document whose template uses values the document does not have. */
     FINANCE_DOCUMENT_INCOMPLETE(146, HttpStatus.BAD_REQUEST, "Values the template uses are missing"),
 
@@ -629,7 +626,148 @@ public enum FinanceRefusal implements Refusal {
 
     /** An invoice for dues collected on a partner's account, whose holder belongs to the partner. */
     DUES_INVOICE_PARTNER(
-            204, HttpStatus.CONFLICT, "Dues collected on a partner's account take no invoice from this station");
+            204, HttpStatus.CONFLICT, "Dues collected on a partner's account take no invoice from this station"),
+
+    /** A fund's opening share larger than what the first fund of its account holds at the start. */
+    FUND_SHARE_BEYOND_FIRST(
+            205, HttpStatus.CONFLICT, "The first fund does not hold that much at the start of the books"),
+
+    /** A profile field for addresses that is not one of the station's own text fields. */
+    ADDRESS_FIELD_NOT_HERE(
+            206, HttpStatus.BAD_REQUEST, "Addresses are read only from the station's own text profile fields"),
+
+    /** A donation receipt a member draws themselves while no profile field is set for addresses. */
+    ADDRESS_FIELDS_NOT_SET(
+            208, HttpStatus.CONFLICT, "No profile field is set for the donor's address in the finance settings"),
+
+    /** A donation receipt a member draws themselves while every profile field for the address is empty. */
+    DONOR_ADDRESS_MISSING(
+            209, HttpStatus.CONFLICT, "The profile holds no address yet; these fields need an answer first"),
+
+    /** A rate of dues for no group and no tag, or for both at once. */
+    DUES_RATE_ONE_GROUP_OR_TAG(211, HttpStatus.BAD_REQUEST, "A rate is for exactly one group or one tag"),
+
+    /** A standing fee that is not at this station, or not on an account the reader reads. */
+    DUES_FEE_NOT_HERE(212, HttpStatus.NOT_FOUND, "That fee is not here"),
+
+    /** A request or due date of a standing fee on a day that not every year has, or on none at all. */
+    DUES_FEE_DATE_INVALID(
+            213, HttpStatus.BAD_REQUEST, "A fee's dates need a day every year has, so the 29th of February is out"),
+
+    /** A standing fee due before the day each year it asks for its payments. */
+    DUES_FEE_DUE_BEFORE_REQUEST(214, HttpStatus.BAD_REQUEST, "A fee falls due on or after the day it is requested"),
+
+    /** A change of a standing fee that is archived. */
+    DUES_FEE_ARCHIVED(215, HttpStatus.CONFLICT, "This fee is archived; take it back into use to change it"),
+
+    /** A standing fee removed after it opened a period, which keeps it; archiving it stops it instead. */
+    DUES_FEE_HAS_PERIODS(
+            216, HttpStatus.CONFLICT, "This fee has opened a period, so it stays; archive it to stop it instead"),
+
+    /** A change of the year of a standing fee's period, which would let the fee open that year again. */
+    DUES_PERIOD_YEAR_FIXED(217, HttpStatus.CONFLICT, "A period of a standing fee keeps its year"),
+
+    /** A period of a standing fee removed, which would let the fee open it again. */
+    DUES_PERIOD_STAYS(
+            218, HttpStatus.CONFLICT, "A period of a standing fee stays; let single dues go instead of removing it"),
+
+    /** A standing fee starting in a year gone, or later than the next year. */
+    DUES_FEE_FIRST_YEAR_OUT_OF_RANGE(219, HttpStatus.BAD_REQUEST, "A fee starts in this year or the next"),
+
+    /** A change of the first year of a standing fee that opened a period already. */
+    DUES_FEE_FIRST_YEAR_FIXED(220, HttpStatus.CONFLICT, "A fee that opened a period keeps its first year"),
+
+    /** Members added to or removed from a period of a standing fee by hand, whose payers decide who owes. */
+    DUES_PERIOD_PAYERS_FROM_FEE(
+            221,
+            HttpStatus.CONFLICT,
+            "Who owes under a period follows the fee's payers; change them there, or let a member's dues go"),
+
+    /** An assessment period of an exemption notice with one year only, or a last year before the first. */
+    EXEMPTION_PERIOD_INVALID(
+            222,
+            HttpStatus.BAD_REQUEST,
+            "An assessment period needs a first and a last year, the last not before the first"),
+
+    /**
+     * A donation receipt of a holder whose notice is older than its kind allows on the day of issue: five years, three
+     * for a finding under § 60a AO.
+     */
+    EXEMPTION_NOTICE_EXPIRED(
+            223,
+            HttpStatus.CONFLICT,
+            "The holder's notice is older than allowed (five years, three for a finding under § 60a AO); "
+                    + "receipts need a newer one"),
+
+    /** A holder with a notice date but no kind of notice. */
+    EXEMPTION_KIND_MISSING(224, HttpStatus.BAD_REQUEST, "A notice date needs the kind of notice it belongs to"),
+
+    /** An assessment period on a finding under § 60a AO, which covers none. */
+    EXEMPTION_PERIOD_NOT_FOR_FINDING(
+            225, HttpStatus.BAD_REQUEST, "A finding under § 60a AO covers no assessment period"),
+
+    /** A template in use given a finance kind another template of the station in use already draws. */
+    FINANCE_TEMPLATE_KIND_TAKEN(
+            226,
+            HttpStatus.CONFLICT,
+            "Another template in use already draws this kind of document; archive that one first"),
+
+    /** An invoice issued while the station has no invoice template in use. */
+    INVOICE_TEMPLATE_MISSING(227, HttpStatus.CONFLICT, "No template for invoices is set up"),
+
+    /** A donation receipt issued while the station has no donation receipt template in use. */
+    DONATION_RECEIPT_TEMPLATE_MISSING(228, HttpStatus.CONFLICT, "No template for donation receipts is set up"),
+
+    /** A collective donation receipt issued while the station has no collective receipt template in use. */
+    COLLECTIVE_RECEIPT_TEMPLATE_MISSING(
+            229, HttpStatus.CONFLICT, "No template for collective donation receipts is set up"),
+
+    /** A finance template with signature lines or fields, while finance documents are issued and never signed. */
+    FINANCE_TEMPLATE_SIGNING(
+            230, HttpStatus.BAD_REQUEST, "A template for invoices or donation receipts carries no signature lines"),
+
+    /** An invoice issued without a position. */
+    INVOICE_POSITIONS_MISSING(231, HttpStatus.BAD_REQUEST, "An invoice needs at least one position"),
+
+    /** An invoice issued with more positions than one invoice holds. */
+    INVOICE_POSITIONS_TOO_MANY(232, HttpStatus.BAD_REQUEST, "An invoice holds at most 100 positions"),
+
+    /** A position without a text, or with a text longer than a position holds. */
+    INVOICE_POSITION_TEXT(233, HttpStatus.BAD_REQUEST, "Every position needs a text of at most 200 characters"),
+
+    /** A quantity at or below zero, above the limit, or with more than three decimals. */
+    INVOICE_POSITION_QUANTITY(
+            234,
+            HttpStatus.BAD_REQUEST,
+            "A quantity is above zero, at most one million, and has at most three decimals"),
+
+    /** A unit longer than a position holds. */
+    INVOICE_POSITION_UNIT(235, HttpStatus.BAD_REQUEST, "A unit is at most 30 characters long"),
+
+    /** A unit price below zero or above the largest amount. */
+    INVOICE_POSITION_PRICE(236, HttpStatus.BAD_REQUEST, "A unit price is zero or more and within the largest amount"),
+
+    /** A VAT rate other than 0, 7 or 19 percent. */
+    INVOICE_POSITION_VAT_RATE(237, HttpStatus.BAD_REQUEST, "A VAT rate is 0, 7 or 19 percent"),
+
+    /** Positions that add up to nothing, so the invoice would ask for no money. */
+    INVOICE_TOTAL_NOT_POSITIVE(238, HttpStatus.BAD_REQUEST, "The positions of an invoice add up to more than zero"),
+
+    /** A position charging VAT on an invoice of a holder not liable to VAT, which would make the VAT owed. */
+    INVOICE_VAT_NOT_LIABLE(
+            239,
+            HttpStatus.BAD_REQUEST,
+            "This holder is not liable to VAT, so every position of its invoices is charged at 0 percent"),
+
+    /** An invoice of a holder not liable to VAT whose VAT note is not entered, which the invoice has to print. */
+    INVOICE_VAT_NOTE_MISSING(
+            240,
+            HttpStatus.CONFLICT,
+            "A holder not liable to VAT prints its VAT note on every invoice; enter it on the holder first"),
+
+    /** The positions block outside the body of an invoice template, the one document that has positions. */
+    FINANCE_POSITIONS_OUTSIDE_INVOICE(
+            241, HttpStatus.BAD_REQUEST, "The positions block belongs in the body of an invoice template");
 
     private final Definition definition;
 
