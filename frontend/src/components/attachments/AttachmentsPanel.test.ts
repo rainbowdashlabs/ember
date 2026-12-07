@@ -6,23 +6,23 @@
 /** @vitest-environment happy-dom */
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {mount} from '@vue/test-utils'
-import EventAttachmentsPanel from './EventAttachmentsPanel.vue'
-import {eventAttachmentReader} from './attachmentReaders'
+import AttachmentsPanel from './AttachmentsPanel.vue'
+import type {AttachmentReader} from './attachment'
 import FilePreviewModal from '@/components/documents/FilePreviewModal.vue'
 import type {EventAttachment} from '@/api/generated/schema'
 
 const listEventAttachments = vi.fn()
 const downloadAuthed = vi.fn()
 
-vi.mock('@/api', () => ({
-    events: {
-        listEventAttachments: (...args: unknown[]) => listEventAttachments(...args),
-        eventAttachmentUrl: (eventId: number, attachmentId: number) =>
-            `/events/${eventId}/attachments/${attachmentId}/file`,
-        eventAttachmentPictureUrl: (eventId: number, attachmentId: number, width?: number) =>
-            `/events/${eventId}/attachments/${attachmentId}/picture${width ? `?w=${width}` : ''}`,
-    },
-}))
+/** The files of one appointment, read through the mock above, its event group's among them. */
+function eventAttachmentReader(eventId: number): AttachmentReader<EventAttachment> {
+    return {
+        list: () => listEventAttachments(eventId),
+        fileUrl: attachmentId => `/events/${eventId}/attachments/${attachmentId}/file`,
+        pictureUrl: (attachmentId, width) => `/events/${eventId}/attachments/${attachmentId}/picture?w=${width}`,
+        sourceOf: attachment => attachment.fromEventGroup ? 'Aus der Terminreihe' : null,
+    }
+}
 
 vi.mock('@/api/client', () => ({
     default: {get: () => Promise.reject(new Error('no picture in a test'))},
@@ -57,9 +57,9 @@ function attachment(overrides: Partial<EventAttachment> = {}): EventAttachment {
  * would be a second opinion about an answered question, so the only thing it decides is how a file
  * is named and whether it is marked as kept back from the room.
  */
-describe('EventAttachmentsPanel', () => {
+describe('AttachmentsPanel', () => {
     function panel() {
-        return mount(EventAttachmentsPanel, {props: {reader: eventAttachmentReader(12)}})
+        return mount(AttachmentsPanel, {props: {reader: eventAttachmentReader(12)}})
     }
 
     async function settled(view: ReturnType<typeof panel>) {
@@ -78,15 +78,25 @@ describe('EventAttachmentsPanel', () => {
         listEventAttachments.mockResolvedValue([attachment({id: 3, fromEventGroup: true}), attachment({id: 4})])
         const view = await settled(panel())
 
-        const rows = view.findAll('[data-testid="event-attachment-row"]')
-        expect(rows[0]!.find('[data-testid="event-attachment-group-badge"]').exists()).toBe(true)
-        expect(rows[1]!.find('[data-testid="event-attachment-group-badge"]').exists()).toBe(false)
+        const rows = view.findAll('[data-testid="attachment-row"]')
+        expect(rows[0]!.get('[data-testid="attachment-source-badge"]').text()).toBe('Aus der Terminreihe')
+        expect(rows[1]!.find('[data-testid="attachment-source-badge"]').exists()).toBe(false)
+    })
+
+    it('marks nothing where the reader names no source', async () => {
+        listEventAttachments.mockResolvedValue([attachment({id: 3, fromEventGroup: true})])
+        const reader = {...eventAttachmentReader(12), sourceOf: undefined}
+        const view = mount(AttachmentsPanel, {props: {reader}})
+        await settled(view)
+
+        expect(view.find('[data-testid="attachment-row"]').exists()).toBe(true)
+        expect(view.find('[data-testid="attachment-source-badge"]').exists()).toBe(false)
     })
 
     it('says nothing where an event hands nothing over', async () => {
         const view = await settled(panel())
 
-        expect(view.find('[data-testid="event-attachment-list"]').exists()).toBe(false)
+        expect(view.find('[data-testid="attachment-list"]').exists()).toBe(false)
     })
 
     it('lists what the reader was handed, and marks what is kept back from the room', async () => {
@@ -96,11 +106,11 @@ describe('EventAttachmentsPanel', () => {
         ])
 
         const view = await settled(panel())
-        const rows = view.findAll('[data-testid="event-attachment-row"]')
+        const rows = view.findAll('[data-testid="attachment-row"]')
 
         expect(rows).toHaveLength(2)
-        expect(rows[0]!.find('[data-testid="event-attachment-internal-badge"]').exists()).toBe(false)
-        expect(rows[1]!.find('[data-testid="event-attachment-internal-badge"]').exists()).toBe(true)
+        expect(rows[0]!.find('[data-testid="attachment-internal-badge"]').exists()).toBe(false)
+        expect(rows[1]!.find('[data-testid="attachment-internal-badge"]').exists()).toBe(true)
     })
 
     /** A label is what the file is called where somebody wrote one; the file name where nobody did. */
@@ -111,7 +121,7 @@ describe('EventAttachmentsPanel', () => {
         ])
 
         const view = await settled(panel())
-        const rows = view.findAll('[data-testid="event-attachment-row"]')
+        const rows = view.findAll('[data-testid="attachment-row"]')
 
         expect(rows[0]!.text()).toContain('laufzettel.pdf')
         expect(rows[1]!.text()).toContain('Einsatzplan')
@@ -128,7 +138,7 @@ describe('EventAttachmentsPanel', () => {
         const view = await settled(panel())
         expect(view.findComponent(FilePreviewModal).exists()).toBe(false)
 
-        await view.find('[data-testid="event-attachment-open"]').trigger('click')
+        await view.find('[data-testid="attachment-open"]').trigger('click')
 
         const preview = view.findComponent(FilePreviewModal)
         expect(preview.exists()).toBe(true)
@@ -144,7 +154,7 @@ describe('EventAttachmentsPanel', () => {
         listEventAttachments.mockResolvedValue([attachment({id: 5, label: 'Einsatzplan'})])
 
         const view = await settled(panel())
-        await view.find('[data-testid="event-attachment-download"]').trigger('click')
+        await view.find('[data-testid="attachment-download"]').trigger('click')
 
         expect(downloadAuthed).toHaveBeenCalledWith('/events/12/attachments/5/file', 'laufzettel.pdf')
     })
@@ -158,13 +168,31 @@ describe('EventAttachmentsPanel', () => {
 
         const view = await settled(panel())
 
-        expect(view.find('[data-testid="event-attachment-list"]').exists()).toBe(false)
-        expect(view.find('[data-testid="event-attachment-failure"]').exists()).toBe(true)
+        expect(view.find('[data-testid="attachment-list"]').exists()).toBe(false)
+        expect(view.find('[data-testid="attachment-failure"]').exists()).toBe(true)
     })
 
     it('says nothing at all where the event hands nothing over', async () => {
         const view = await settled(panel())
 
-        expect(view.find('[data-testid="event-attachment-failure"]').exists()).toBe(false)
+        expect(view.find('[data-testid="attachment-failure"]').exists()).toBe(false)
+    })
+
+    it('shows an empty text, where one is given, only once an empty list was read', async () => {
+        const withText = mount(AttachmentsPanel, {props: {reader: eventAttachmentReader(12), emptyText: 'Keine Dateien'}})
+        expect(withText.find('[data-testid="attachment-none"]').exists()).toBe(false)
+        await settled(withText)
+        expect(withText.get('[data-testid="attachment-none"]').text()).toContain('Keine Dateien')
+
+        const without = await settled(panel())
+        expect(without.find('[data-testid="attachment-none"]').exists()).toBe(false)
+    })
+
+    it('shows the failure and no empty text where the list could not be read', async () => {
+        listEventAttachments.mockRejectedValue(new Error('weg'))
+        const view = await settled(mount(AttachmentsPanel, {props: {reader: eventAttachmentReader(12), emptyText: 'Keine Dateien'}}))
+
+        expect(view.find('[data-testid="attachment-failure"]').exists()).toBe(true)
+        expect(view.find('[data-testid="attachment-none"]').exists()).toBe(false)
     })
 })

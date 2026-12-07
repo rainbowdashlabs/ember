@@ -1,5 +1,21 @@
 # Änderungsprotokoll
 
+## v26.28.0
+
+Inventare, ihre Arten und ihre Stücke tragen Dokumente aus der Mediathek, etwa die Anleitung einer Pumpe oder den Prüfbericht einer Leiter. Dokumente von Arten und Stücken lassen sich Leihpartnern zeigen.
+
+### Neue Funktionen
+
+- **Dokumente an Inventaren, Arten und Stücken.** Dateien aus der Mediathek hängen an einem Inventar, einer Art oder einem einzelnen Stück, jeweils mit Anzeigenamen, Reihenfolge und einem Schalter „Intern“. Die Seite eines Stücks listet erst seine eigenen Dokumente, dann die seiner Art und seines Inventars. Die Arten eines Inventars zeigen, wie viele Dokumente sie haben. Interne Dokumente sehen nur alle, die das Inventar bearbeiten. Ein Mitglied sieht die nicht internen Dokumente eines ihm ausgegebenen Stücks unter Mein Inventar. Dokumente einer Art oder eines Stücks mit „Im Verleih zeigen“ erscheinen für Leihpartner auf der Seite des Leihangebots.
+
+### Verbesserungen
+
+- **Vorschau beim Bearbeiten von Dateien.** Wo Dateien an einem Termin, einer Vorlage oder einem Inventar hängen, öffnet ein Klick auf eine Datei ihre Vorschau, und jede Datei zeigt ein Vorschaubild.
+
+### Änderungen
+
+- **Arten klappen in der Liste auf.** Auf der Bearbeitungsseite eines Inventars öffnet ein Klick auf eine Art sie direkt in der Liste, mit Name, Symbol, Foto, Feldern und Dokumenten, statt in einem Fenster. Löschen liegt im Aktionsmenü neben der Art.
+
 ## v26.27.5
 
 Zu einer Bilder-Zuordnungsfrage lassen sich mehrere Bilder auf einmal hinzufügen.

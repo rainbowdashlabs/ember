@@ -11,14 +11,18 @@ import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FederationRefusal;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteLendingDocument;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductDays;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.KindOffers;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductDetail;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductList;
 import dev.chojo.ember.feature.federation.service.LendingDays;
+import dev.chojo.ember.feature.federation.service.LendingDocumentService;
 import dev.chojo.ember.feature.federation.service.LendingPictureService;
 import dev.chojo.ember.feature.federation.service.LendingService;
+import dev.chojo.ember.feature.media.entity.MediaContent;
+import dev.chojo.ember.feature.media.route.MediaResponses;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
 import io.javalin.openapi.HttpMethod;
@@ -30,8 +34,11 @@ import io.javalin.router.JavalinDefaultRoutingApi;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.LocalDate;
+import java.util.Base64;
 import java.util.UUID;
 
 /**
@@ -42,6 +49,7 @@ import java.util.UUID;
  */
 @Singleton
 public class FederatedLendingRoutes implements Routes {
+    private static final Logger log = LoggerFactory.getLogger(FederatedLendingRoutes.class);
 
     private final LendingService service;
 
@@ -49,12 +57,18 @@ public class FederatedLendingRoutes implements Routes {
 
     private final LendingCatalogService catalog;
 
+    private final LendingDocumentService documents;
+
     @Inject
     public FederatedLendingRoutes(
-            LendingService service, LendingPictureService pictures, LendingCatalogService catalog) {
+            LendingService service,
+            LendingPictureService pictures,
+            LendingCatalogService catalog,
+            LendingDocumentService documents) {
         this.service = service;
         this.pictures = pictures;
         this.catalog = catalog;
+        this.documents = documents;
     }
 
     @Override
@@ -84,6 +98,71 @@ public class FederatedLendingRoutes implements Routes {
                 this::picture,
                 StationPermission.INVENTORY_LENDING_REQUEST,
                 StationModule.INVENTORY_LENDING);
+        routes.get(
+                prefix + "/federated/lending/products/{stationUid}/{inventoryId}/documents",
+                this::documents,
+                StationPermission.INVENTORY_LENDING_REQUEST,
+                StationModule.INVENTORY_LENDING);
+        routes.get(
+                prefix + "/federated/lending/products/{stationUid}/{inventoryId}/documents/{documentId}/file",
+                this::documentFile,
+                StationPermission.INVENTORY_LENDING_REQUEST,
+                StationModule.INVENTORY_LENDING);
+    }
+
+    @OpenApi(
+            path = "/api/v1/federated/lending/products/{stationUid}/{inventoryId}/documents",
+            methods = HttpMethod.GET,
+            summary = "The documents a lending partner shows with the kinds and single pieces of a product",
+            pathParams = {
+                @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
+                @OpenApiParam(name = "inventoryId", type = Integer.class, required = true)
+            },
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = RemoteLendingDocument[].class)),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void documents(Context ctx) {
+        var session = StationSession.from(ctx);
+        ctx.json(documents.partnerDocuments(
+                session.stationId(),
+                RouteSupport.pathUuid(ctx, "stationUid"),
+                RouteSupport.pathInt(ctx, "inventoryId")));
+    }
+
+    /**
+     * One of those documents, fetched from the lending partner and handed to the browser as an ordinary file.
+     */
+    @OpenApi(
+            path = "/api/v1/federated/lending/products/{stationUid}/{inventoryId}/documents/{documentId}/file",
+            methods = HttpMethod.GET,
+            summary = "Download a document a lending partner shows with a product",
+            pathParams = {
+                @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
+                @OpenApiParam(name = "inventoryId", type = Integer.class, required = true),
+                @OpenApiParam(name = "documentId", type = Integer.class, required = true)
+            },
+            responses = {
+                @OpenApiResponse(status = "200"),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void documentFile(Context ctx) {
+        var session = StationSession.from(ctx);
+        var content = documents.partnerDocument(
+                session.stationId(),
+                RouteSupport.pathUuid(ctx, "stationUid"),
+                RouteSupport.pathInt(ctx, "inventoryId"),
+                RouteSupport.pathInt(ctx, "documentId"));
+        String encoded = content == null ? null : content.base64();
+        if (encoded == null) throw FederationRefusal.LENDING_DOCUMENT_UNREADABLE.raise();
+        byte[] data;
+        try {
+            data = Base64.getDecoder().decode(encoded);
+        } catch (IllegalArgumentException e) {
+            log.warn("A lending partner answered with a document this instance cannot read", e);
+            throw FederationRefusal.LENDING_DOCUMENT_UNREADABLE.raise();
+        }
+        MediaResponses.send(ctx, new MediaContent(data, content.mimeType()), content.fileName());
     }
 
     @OpenApi(

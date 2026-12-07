@@ -10,6 +10,7 @@ import dev.chojo.ember.api.FederationSession;
 import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
+import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.event.DomainEvent;
 import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.event.DomainEventHandler;
@@ -37,9 +38,11 @@ import dev.chojo.ember.feature.inventory.entity.ItemCustody;
 import dev.chojo.ember.feature.inventory.repository.InventoryArtRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
+import dev.chojo.ember.feature.inventory.service.InventoryAttachmentService;
 import dev.chojo.ember.feature.inventory.service.InventoryFieldDefinitionService;
 import dev.chojo.ember.feature.inventory.service.InventoryPictureService;
 import dev.chojo.ember.feature.media.service.ImageVariants;
+import dev.chojo.ember.feature.media.service.MediaLibraryService;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.feature.station.service.ModuleAvailability;
@@ -281,7 +284,14 @@ class LendingAcrossAStationMoveTest extends RepositoryTestBase {
                                 mock(FederationTransport.class),
                                 mock(FederationFanout.class),
                                 new InventorySetRepository(),
-                                mock(InventoryFieldDefinitionService.class))),
+                                mock(InventoryFieldDefinitionService.class)),
+                        new LendingDocumentService(
+                                mock(LendingCatalogService.class),
+                                lending,
+                                mock(InventoryAttachmentService.class),
+                                mock(MediaLibraryService.class),
+                                mock(FederationTransport.class),
+                                new Api())),
                 mock(ModuleAvailability.class))));
         var asMoved = harness.asPartner(new FederationSession(partnershipWithMoved(), moved.uid()))
                 .andThen(request -> request.header(

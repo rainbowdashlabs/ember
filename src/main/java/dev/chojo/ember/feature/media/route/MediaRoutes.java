@@ -115,18 +115,19 @@ public class MediaRoutes implements Routes {
      * only barrier. This is the session-checked twin, and the renderer picks between the two by
      * where the content will be read.
      *
-     * <p>A file that reaches a reader only through an event keeping it back from the room is
-     * answered as absent here too. Otherwise the event would leave it out of its list while the
-     * library handed it to anybody signed in who knew the hash of its bytes.
+     * <p>A file that reaches a reader only through owners keeping it back from the room is
+     * answered as absent here too, unless the reader holds the internal permission of one of them.
+     * Otherwise an owner would leave it out of its list while the library handed it to anybody
+     * signed in who knew the hash of its bytes.
      */
     @OpenApi(path = "/api/v1/media/file/{hash}", methods = HttpMethod.GET, responses = @OpenApiResponse(status = "200"))
     private void serveFile(Context ctx) {
         var session = StationSession.from(ctx);
         String hash = ctx.pathParam("hash");
-        if (!session.hasPermission(StationPermission.EVENT_INTERNAL) && media.keptBack(session.stationId(), hash)) {
+        if (media.keptBackFrom(session.stationId(), hash, session.user().permissions())) {
             throw MediaLibraryRefusal.FILE_NOT_HERE.raise();
         }
-        Integer width = parseOptionalWidth(ctx.queryParam("w"));
+        Integer width = MediaResponses.parseOptionalWidth(ctx.queryParam("w"));
         var fileData = media.readVariant(session.stationId(), hash, width, ctx.header("Accept"))
                 .orElseThrow(MediaLibraryRefusal.FILE_NOT_HERE::raise);
         String stored = fileData.contentType();
@@ -154,10 +155,11 @@ public class MediaRoutes implements Routes {
     private void servePicture(Context ctx) {
         var session = StationSession.from(ctx);
         String hash = ctx.pathParam("hash");
-        if (!session.hasPermission(StationPermission.EVENT_INTERNAL) && media.keptBack(session.stationId(), hash)) {
+        if (media.keptBackFrom(session.stationId(), hash, session.user().permissions())) {
             throw MediaLibraryRefusal.PICTURE_NOT_HERE.raise();
         }
-        var picture = media.readPicture(session.stationId(), hash, parseOptionalWidth(ctx.queryParam("w")))
+        var picture = media.readPicture(
+                        session.stationId(), hash, MediaResponses.parseOptionalWidth(ctx.queryParam("w")))
                 .orElseThrow(MediaLibraryRefusal.PICTURE_NOT_HERE::raise);
         String stored = picture.contentType();
         ctx.contentType(SafeInlineMime.safeContentType(stored));
@@ -172,28 +174,18 @@ public class MediaRoutes implements Routes {
         ctx.result(picture.data());
     }
 
-    private static @Nullable Integer parseOptionalWidth(@Nullable String raw) {
-        if (raw == null || raw.isBlank()) return null;
-        try {
-            int value = Integer.parseInt(raw);
-            return value > 0 ? value : null;
-        } catch (NumberFormatException e) {
-            return null;
-        }
-    }
-
     @OpenApi(
             path = "/api/v1/media/files",
             methods = HttpMethod.GET,
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FileListing[].class)))
     private void listFiles(Context ctx) {
         var session = StationSession.from(ctx);
-        boolean keptBackToo = session.hasPermission(StationPermission.EVENT_INTERNAL);
+        var reader = session.user().permissions();
         if (browsesWholeLibrary(session)) {
-            ctx.json(media.listLibrary(session.stationId(), keptBackToo));
+            ctx.json(media.listLibrary(session.stationId(), reader));
             return;
         }
-        ctx.json(media.listOwnUploads(session.stationId(), session.member().id(), keptBackToo));
+        ctx.json(media.listOwnUploads(session.stationId(), session.member().id(), reader));
     }
 
     /**

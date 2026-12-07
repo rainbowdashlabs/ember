@@ -14,10 +14,9 @@ import dev.chojo.ember.feature.events.entity.AppointmentOwner;
 import dev.chojo.ember.feature.events.entity.EventAttachment;
 import dev.chojo.ember.feature.events.service.EventAttachmentService;
 import dev.chojo.ember.feature.events.service.EventCrudService;
+import dev.chojo.ember.feature.media.route.MediaResponses;
 import dev.chojo.ember.feature.media.service.MediaLibraryService;
 import dev.chojo.ember.feature.station.entity.StationModule;
-import dev.chojo.ember.util.SafeContentDisposition;
-import dev.chojo.ember.util.SafeInlineMime;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.openapi.HttpMethod;
@@ -36,6 +35,7 @@ import java.util.Objects;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
 import static dev.chojo.ember.feature.events.service.EventOwnership.requireOwnedEvent;
+import static dev.chojo.ember.feature.media.route.MediaResponses.parseOptionalWidth;
 
 /**
  * The files an event hands over.
@@ -140,27 +140,7 @@ public class EventAttachmentRoutes implements Routes {
 
         var file = media.read(session.stationId(), attachment.contentHash())
                 .orElseThrow(EventRefusal.EVENT_FILE_CONTENT_NOT_HERE::raise);
-        String stored = file.contentType();
-        ctx.contentType(SafeInlineMime.safeContentType(stored));
-        ctx.header(
-                "Content-Disposition",
-                SafeContentDisposition.build(
-                        SafeInlineMime.isInlineSafe(stored)
-                                ? SafeContentDisposition.Disposition.INLINE
-                                : SafeContentDisposition.Disposition.ATTACHMENT,
-                        attachment.fileName()));
-        ctx.result(file.data());
-    }
-
-    /** A width that is not a usable number is no width at all, rather than a refusal to answer. */
-    private static @Nullable Integer parseOptionalWidth(@Nullable String raw) {
-        if (raw == null || raw.isBlank()) return null;
-        try {
-            int value = Integer.parseInt(raw);
-            return value > 0 ? value : null;
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        MediaResponses.send(ctx, file, attachment.fileName());
     }
 
     /**
@@ -200,16 +180,7 @@ public class EventAttachmentRoutes implements Routes {
                         attachment.mimeType(),
                         parseOptionalWidth(ctx.queryParam("w")))
                 .orElseThrow(EventRefusal.EVENT_FILE_PICTURE_NOT_HERE::raise);
-        String stored = picture.contentType();
-        ctx.contentType(SafeInlineMime.safeContentType(stored));
-        ctx.header(
-                "Content-Disposition",
-                SafeContentDisposition.build(
-                        SafeInlineMime.isInlineSafe(stored)
-                                ? SafeContentDisposition.Disposition.INLINE
-                                : SafeContentDisposition.Disposition.ATTACHMENT,
-                        attachment.fileName()));
-        ctx.result(picture.data());
+        MediaResponses.send(ctx, picture, attachment.fileName());
     }
 
     @OpenApi(

@@ -27,7 +27,7 @@ const {t} = useI18n()
 
 <template>
   <NeutralContainer class="space-y-2" data-testid="template-files-note">
-    <SubHeader>{{ t('events.attachments.title') }}</SubHeader>
+    <SubHeader>{{ t('attachments.title') }}</SubHeader>
     <p class="text-xs text-(--text-muted)">{{ hint ?? t('events.attachments.fromTemplate') }}</p>
     <ul class="list-disc pl-5 text-sm">
       <li v-for="file in files" :key="file.id">{{ file.label || file.fileName }}</li>

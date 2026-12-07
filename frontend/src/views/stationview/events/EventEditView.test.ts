@@ -9,7 +9,7 @@ import {flushPromises, mount} from '@vue/test-utils'
 import {computed, ref} from 'vue'
 import EventEditView from './EventEditView.vue'
 import EventEditBody from './eventeditview/EventEditBody.vue'
-import AttachmentsCard from './eventeditview/AttachmentsCard.vue'
+import AttachmentsCard from '@/components/attachments/AttachmentsCard.vue'
 import {
     type StationFile,
     EventType,

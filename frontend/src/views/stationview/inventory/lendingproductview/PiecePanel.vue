@@ -8,7 +8,10 @@ import {computed} from 'vue'
 import Modal from '@/components/feedback/Modal.vue'
 import PieceThumb from '@/components/inventory/PieceThumb.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
-import type {RemotePiece} from '@/api/generated/schema'
+import {LendingDocumentOwner, type RemotePiece} from '@/api/generated/schema'
+import {useI18n} from 'vue-i18n'
+import RemoteAttachmentsCard from '@/components/attachments/RemoteAttachmentsCard.vue'
+import {productDocumentReader} from './productDocuments'
 import {offerLook} from '@/util/offerLook'
 import AvailabilityCalendar from './AvailabilityCalendar.vue'
 import ProductDescription from './ProductDescription.vue'
@@ -28,6 +31,8 @@ const emit = defineEmits<{
   pick: [from: string, to: string]
 }>()
 
+const {t} = useI18n()
+
 const look = computed(() => offerLook({
   stationId: props.stationUid,
   pictureKey: props.piece.pictureKey,
@@ -36,6 +41,13 @@ const look = computed(() => offerLook({
   homogeneous: false,
 }, 512))
 const rows = computed(() => [{key: 'piece', label: props.piece.name}])
+
+/** The documents the partner shows with this piece. */
+const documents = computed(() => productDocumentReader(
+    props.stationUid,
+    props.inventoryId,
+    document => document.owner === LendingDocumentOwner.PIECE && document.ownerId === props.piece.itemId,
+))
 </script>
 
 <template>
@@ -47,6 +59,8 @@ const rows = computed(() => [{key: 'piece', label: props.piece.name}])
       <SectionHeader>{{ piece.name }}</SectionHeader>
       <ProductDescription :text="piece.description"/>
       <SharedValues :fields="piece.fields"/>
+      <RemoteAttachmentsCard :reader="documents" :title="t('inventory.documents.title')"
+                             data-testid="lending-piece-documents"/>
       <AvailabilityCalendar
           :date-from="dateFrom"
           :date-to="dateTo"

@@ -320,6 +320,7 @@ const {
           v-if="!loading"
           :grouped="grouped"
           :items="items"
+          :own-gear="viewingMemberId === null"
           @request-exchange="openExchange"
           @report-lost="openLost"
       />

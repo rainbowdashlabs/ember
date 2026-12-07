@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.media.service;
 
+import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.GeneralRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.conf.file.elements.Storage;
@@ -40,6 +41,10 @@ import javax.imageio.ImageIO;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MediaLibraryServiceTest extends RepositoryTestBase {
+    /** A reader who opens every file kept back. */
+    private static final Set<StationPermission> EVERYTHING =
+            Set.of(StationPermission.EVENT_INTERNAL, StationPermission.INVENTORY_EDIT);
+
     private static MediaLibraryService media;
     private static StorageService storageService;
     private static MediaStorageService mediaStorage;
@@ -101,14 +106,14 @@ class MediaLibraryServiceTest extends RepositoryTestBase {
     @Test
     void anImageWithTooManyPixelsIsRefusedBeforeAnythingIsStored() {
         byte[] bomb = OversizedPictures.pngClaiming(30_000, 30_000);
-        int before = media.listLibrary(station.id(), true).size();
+        int before = media.listLibrary(station.id(), EVERYTHING).size();
 
         var refusal = assertThrows(
                 RefusalResponse.class,
                 () -> media.upload(station.id(), pageId, member.id(), "bomb.png", "image/png", bomb));
 
         assertEquals(GeneralRefusal.PICTURE_TOO_MANY_PIXELS, refusal.refusal());
-        assertEquals(before, media.listLibrary(station.id(), true).size());
+        assertEquals(before, media.listLibrary(station.id(), EVERYTHING).size());
     }
 
     @Test
@@ -118,10 +123,10 @@ class MediaLibraryServiceTest extends RepositoryTestBase {
         try {
             assertEquals(first.id(), second.id(), "identical bytes are stored once");
             assertTrue(
-                    media.listOwnUploads(station.id(), otherMember.id(), true).stream()
+                    media.listOwnUploads(station.id(), otherMember.id(), EVERYTHING).stream()
                             .anyMatch(l -> l.file().id() == first.id()),
                     "the second uploader must see the thing they just uploaded");
-            assertTrue(media.listOwnUploads(station.id(), member.id(), true).stream()
+            assertTrue(media.listOwnUploads(station.id(), member.id(), EVERYTHING).stream()
                     .anyMatch(l -> l.file().id() == first.id()));
         } finally {
             media.deleteFile(first.id());
@@ -133,11 +138,11 @@ class MediaLibraryServiceTest extends RepositoryTestBase {
         var mine = media.upload(station.id(), null, member.id(), "mine.png", "image/png", bytes("mine"));
         var theirs = media.upload(station.id(), null, otherMember.id(), "theirs.png", "image/png", bytes("theirs"));
         try {
-            var own = media.listOwnUploads(station.id(), member.id(), true);
+            var own = media.listOwnUploads(station.id(), member.id(), EVERYTHING);
             assertTrue(own.stream().anyMatch(l -> l.file().id() == mine.id()));
             assertFalse(own.stream().anyMatch(l -> l.file().id() == theirs.id()));
 
-            var whole = media.listLibrary(station.id(), true);
+            var whole = media.listLibrary(station.id(), EVERYTHING);
             assertTrue(whole.stream().anyMatch(l -> l.file().id() == mine.id()));
             assertTrue(whole.stream().anyMatch(l -> l.file().id() == theirs.id()));
             assertEquals(

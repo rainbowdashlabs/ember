@@ -19,6 +19,7 @@ import dev.chojo.ember.feature.knowledgebase.entity.KbFileType;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -198,13 +199,13 @@ class MediaReferenceRegistryTest extends RepositoryTestBase {
         int bothWays = attachTo(event, alsoOpen.id(), true);
         int openly = attachTo(event, alsoOpen.id(), false);
         try {
-            assertTrue(registry.keptBack(station.id(), kept.contentHash()));
-            assertTrue(registry.keptBackFiles(station.id()).contains(kept.id()));
+            assertTrue(keptBack(station.id(), kept.contentHash()));
+            assertTrue(registry.keptBackFiles(station.id()).containsKey(kept.id()));
 
             assertFalse(
-                    registry.keptBack(station.id(), alsoOpen.contentHash()),
+                    keptBack(station.id(), alsoOpen.contentHash()),
                     "the same file handed out openly by the same event is not kept back");
-            assertFalse(registry.keptBackFiles(station.id()).contains(alsoOpen.id()));
+            assertFalse(registry.keptBackFiles(station.id()).containsKey(alsoOpen.id()));
         } finally {
             detach(internal);
             detach(bothWays);
@@ -232,7 +233,7 @@ class MediaReferenceRegistryTest extends RepositoryTestBase {
             assertTrue(referenced.contains(String.valueOf(file.id())));
             assertEquals(1, registry.handedOutBy(file.id()));
             assertFalse(
-                    registry.keptBack(station.id(), file.contentHash()),
+                    keptBack(station.id(), file.contentHash()),
                     "an open template file is not kept back, and not published either");
         } finally {
             attachments.detach(AppointmentOwner.TEMPLATE, attachment.id());
@@ -256,8 +257,8 @@ class MediaReferenceRegistryTest extends RepositoryTestBase {
         var kept = attachments.attach(AppointmentOwner.TEMPLATE, keeping.id(), file.id(), null, true);
         var open = attachments.attach(AppointmentOwner.TEMPLATE, opening.id(), file.id(), null, false);
         try {
-            assertTrue(registry.keptBack(station.id(), file.contentHash()));
-            assertTrue(registry.keptBackFiles(station.id()).contains(file.id()));
+            assertTrue(keptBack(station.id(), file.contentHash()));
+            assertTrue(registry.keptBackFiles(station.id()).containsKey(file.id()));
         } finally {
             attachments.detach(AppointmentOwner.TEMPLATE, kept.id());
             attachments.detach(AppointmentOwner.TEMPLATE, open.id());
@@ -271,9 +272,9 @@ class MediaReferenceRegistryTest extends RepositoryTestBase {
     void aFileNoEventKeepsBackIsNotKeptBack() {
         var file = mediaFileRepo.create(null, station.id(), "5".repeat(64), "frei.pdf", "application/pdf", 8);
         try {
-            assertFalse(registry.keptBack(station.id(), file.contentHash()));
-            assertFalse(registry.keptBack(station.id(), null));
-            assertFalse(registry.keptBack(null, file.contentHash()));
+            assertFalse(keptBack(station.id(), file.contentHash()));
+            assertFalse(keptBack(station.id(), null));
+            assertFalse(keptBack(null, file.contentHash()));
         } finally {
             mediaFileRepo.delete(file.id());
         }
@@ -347,5 +348,10 @@ class MediaReferenceRegistryTest extends RepositoryTestBase {
                 out.contains(KB_HASH),
                 "a nested row carries its cells inside the config, so the walk has to recurse into it");
         assertEquals(1, out.size(), "only the cells that name an image contribute");
+    }
+
+    /** Whether the file is kept back from somebody holding no internal permission. */
+    private boolean keptBack(@Nullable Integer stationId, @Nullable String contentHash) {
+        return !registry.keptBackFrom(stationId, contentHash).isEmpty();
     }
 }
