@@ -27,8 +27,13 @@ const props = defineProps<{
   config: Record<string, unknown>
   answerParsed: Record<string, unknown>
   connectLeftItems: string[]
+  connectLeftOrder: number[]
   connectRightItems: string[]
   mcDisplayOrder: number[]
+  /** The plain address of the question's picture, where it is not loaded with a session. */
+  directImageSrc?: string | null
+  /** The plain address of a further picture by its key, where those are not loaded with a session. */
+  pictureSrcOf?: ((pictureKey: string) => string) | null
 }>()
 
 const emit = defineEmits<{
@@ -84,6 +89,9 @@ const { t } = useI18n()
     :config="props.config"
     :answer-parsed="props.answerParsed"
     :connect-left-items="props.connectLeftItems"
+    :connect-left-order="props.connectLeftOrder"
+    :direct-image-src="props.directImageSrc ?? null"
+    :picture-src-of="props.pictureSrcOf ?? null"
     :connect-right-items="props.connectRightItems"
     :mc-display-order="props.mcDisplayOrder"
     @set-m-c-answer="(i, m) => emit('setMCAnswer', i, m)"

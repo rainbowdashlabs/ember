@@ -20,6 +20,8 @@ const props = defineProps<{
   members: MemberLike[]
   /** Every attempt's result over theory and practice, where they were read. */
   results?: AttemptResult[]
+  /** Whether the reader may free an attempt from the device it was taken on by link. */
+  canRelease?: boolean
 }>()
 
 const {t} = useI18n()
@@ -56,6 +58,7 @@ const gradedAttempts = computed(() =>
       :graded="false"
       :is-mobile="isMobile"
       :result-of="resultOf"
+      :can-release="canRelease"
     />
 
     <AttemptListGroup
@@ -67,6 +70,7 @@ const gradedAttempts = computed(() =>
       :graded="true"
       :is-mobile="isMobile"
       :result-of="resultOf"
+      :can-release="canRelease"
     />
   </div>
 </template>

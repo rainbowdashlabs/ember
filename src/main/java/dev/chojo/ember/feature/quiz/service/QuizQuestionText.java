@@ -47,7 +47,7 @@ final class QuizQuestionText {
                 List.of("Richtige Antwort: " + (trueFalse.correctAnswer() ? "wahr" : "falsch"));
             case QuestionConfig.FreeAnswer free -> prefixed("Musterantwort: ", free.answers());
             case QuestionConfig.Enumeration enumeration -> prefixed("Zu nennen: ", enumeration.answers());
-            case QuestionConfig.Connect connect -> pairs(connect.pairs());
+            case QuestionConfig.Connect connect -> pairs(connect);
             case QuestionConfig.Ordering ordering -> order(ordering.items());
             case QuestionConfig.FillInTheBlank fill -> gaps(fill.text(), fill.distractors());
             case QuestionConfig.ImageText image -> imageAnswer(image.answer());
@@ -64,11 +64,13 @@ final class QuizQuestionText {
                 .toList();
     }
 
-    private static List<String> pairs(@Nullable List<QuestionConfig.Connect.Pair> pairs) {
-        if (pairs == null) return List.of();
-        return pairs.stream()
-                .map(pair -> "- " + pair.left() + " gehört zu " + pair.right())
-                .toList();
+    private static List<String> pairs(QuestionConfig.Connect connect) {
+        var lines = new ArrayList<String>();
+        var pairs = connect.pairs();
+        if (pairs != null) pairs.forEach(pair -> lines.add("- " + pair.left() + " gehört zu " + pair.right()));
+        var side = connect.sideOrDefault() == QuestionConfig.Connect.Side.LEFT ? "links" : "rechts";
+        connect.distractors().forEach(term -> lines.add("- passt zu nichts (" + side + "): " + term));
+        return lines;
     }
 
     private static List<String> order(@Nullable List<String> items) {

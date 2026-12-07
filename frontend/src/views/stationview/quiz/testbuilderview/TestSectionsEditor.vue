@@ -15,7 +15,7 @@ import type { QuizCatalog, QuizCategory } from '@/api/generated/schema'
 interface SourceDraft {
   key: string
   catalogId: number | null
-  categoryId: number | null
+  categoryIds: number[]
   questionCount: number
 }
 
@@ -30,6 +30,7 @@ const props = defineProps<{
   sections: SectionDraft[]
   catalogs: QuizCatalog[]
   getCategoriesForCatalog: (catalogId: number | null) => QuizCategory[]
+  availableQuestions?: (catalogId: number | null, categoryIds: number[]) => number | null
   onCatalogChange: (source: SourceDraft, value: string | undefined) => void
 }>()
 
@@ -68,6 +69,7 @@ const { t } = useI18n()
             :index="sIdx"
             :catalogs="props.catalogs"
             :get-categories-for-catalog="props.getCategoriesForCatalog"
+            :available-questions="props.availableQuestions"
             :on-catalog-change="props.onCatalogChange"
             @update:section="changed => emit('updateSection', sIdx, changed)"
             @remove="emit('removeSection', sIdx)"

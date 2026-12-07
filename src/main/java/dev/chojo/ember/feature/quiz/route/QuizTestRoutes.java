@@ -259,6 +259,8 @@ public class QuizTestRoutes implements Routes {
                 req.timeLimit(),
                 Boolean.TRUE.equals(req.shuffle()),
                 Boolean.TRUE.equals(req.forced()),
+                req.startAt(),
+                req.endAt(),
                 session.member().id());
         ctx.status(HttpStatus.CREATED).json(test);
     }
@@ -400,6 +402,10 @@ public class QuizTestRoutes implements Routes {
         ctx.json(buildSectionDetails(testId));
     }
 
+    /**
+     * Replaces the sections of a test. Every catalog and category a source names must belong to the station, so
+     * a source can neither draw from nor count the questions of another station.
+     */
     @OpenApi(
             path = "/api/v1/quiz/tests/{id}/sections",
             methods = HttpMethod.PUT,
@@ -414,9 +420,15 @@ public class QuizTestRoutes implements Routes {
                         Objects.requireNonNullElse(s.title(), ""),
                         Objects.requireNonNullElse(s.description(), ""),
                         Objects.requireNonNullElse(s.sources(), List.<QuizSourceRequest>of()).stream()
-                                .map(src -> new SourceEntry(src.catalogId(), src.categoryId(), src.questionCount()))
+                                .map(src -> new SourceEntry(src.catalogId(), src.categoryIds(), src.questionCount()))
                                 .toList()))
                 .toList();
+        for (var entry : entries) {
+            for (var source : entry.sources()) {
+                guards.requireOwnedCatalog(ctx, source.catalogId());
+                source.categoryIds().forEach(categoryId -> guards.requireOwnedCategory(ctx, categoryId));
+            }
+        }
         testService.replaceSections(testId, entries);
         ctx.json(testService.findSections(testId));
     }
@@ -572,7 +584,7 @@ public class QuizTestRoutes implements Routes {
             @Nullable String description,
             @Nullable List<QuizSourceRequest> sources) {}
 
-    public record QuizSourceRequest(int catalogId, @Nullable Integer categoryId, int questionCount) {}
+    public record QuizSourceRequest(int catalogId, @Nullable List<Integer> categoryIds, int questionCount) {}
 
     public record QuizAccessRequest(
             Integer memberId, @Nullable Instant closesAt) {}

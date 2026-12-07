@@ -5,6 +5,7 @@
  */
 <script setup lang="ts">
 import { gapAnswersOf } from '@/components/quiz/gapText'
+import { distractorsOf } from '@/components/quiz/connectEntries'
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import MutedText from '@/components/typography/MutedText.vue'
@@ -26,6 +27,7 @@ const freeAnswers = computed(() => (cfg.value.answers as string[]) ?? [])
 const fillAnswers = computed(() => (cfg.value.answers as string[] | undefined) ?? gapAnswersOf(cfg.value.text as string | undefined))
 const fillDistractors = computed(() => (cfg.value.distractors as string[]) ?? [])
 const connectPairs = computed(() => (cfg.value.pairs as { left: string; right: string }[]) ?? [])
+const connectDistractors = computed(() => distractorsOf(cfg.value))
 const orderingItems = computed(() => (cfg.value.items as string[]) ?? [])
 </script>
 
@@ -58,6 +60,9 @@ const orderingItems = computed(() => (cfg.value.items as string[]) ?? [])
     <div class="mt-1 space-y-0.5">
       <MutedText v-for="(pair, pi) in connectPairs" :key="pi" tag="p">
         {{ pair.left }} &rarr; {{ pair.right }}
+      </MutedText>
+      <MutedText v-if="connectDistractors.length > 0" tag="p">
+        {{ t('quiz.questions.config.connectDistractors') }}: {{ connectDistractors.join(', ') }}
       </MutedText>
     </div>
   </template>

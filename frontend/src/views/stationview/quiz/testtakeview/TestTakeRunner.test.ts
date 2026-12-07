@@ -1,0 +1,78 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+/** @vitest-environment happy-dom */
+import {flushPromises, mount} from '@vue/test-utils'
+import {describe, expect, it, vi} from 'vitest'
+import TestTakeRunner from './TestTakeRunner.vue'
+import TestActivePhase from './TestActivePhase.vue'
+import TestSubmitModal from './TestSubmitModal.vue'
+import type {TakeSheet, TakeSource} from './takeSource'
+import type {QuizQuestionRead} from '@/api/generated/schema'
+
+vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key})}))
+
+const question = {
+    id: 21, quizQuestionType: 'TRUE_FALSE', title: 'Wahr?', description: '', imageUrl: 'uploaded', points: 1, config: {},
+} as unknown as QuizQuestionRead
+
+function sheet(submittedAt: string | null): TakeSheet {
+    return {
+        detail: {
+            attempt: {id: 9, startedAt: '2026-12-07T10:00:00Z', submittedAt, onPaper: false},
+            questions: [{id: 1, attemptId: 9, questionId: 21, sectionId: null, position: 0}],
+            answers: [],
+            orders: [],
+        } as unknown as TakeSheet['detail'],
+        title: 'Wissenstest',
+        timeLimit: null,
+        questions: new Map([[21, question]]),
+        practicalNote: null,
+    }
+}
+
+function source(loaded: TakeSheet): TakeSource {
+    return {
+        load: vi.fn().mockResolvedValue(loaded),
+        saveAnswer: vi.fn().mockResolvedValue(undefined),
+        submit: vi.fn().mockResolvedValue(undefined),
+        countBackground: vi.fn().mockResolvedValue(undefined),
+        imageSrcOf: (id, size) => `/plain/${id}/${size}`,
+    }
+}
+
+/** The runner writes a sheet from whatever source it is given and hands it in there. */
+describe('TestTakeRunner', () => {
+    it('shows the sheet with plain picture addresses and hands it in through the source', async () => {
+        const given = source(sheet(null))
+        const view = mount(TestTakeRunner, {
+            props: {source: given},
+            slots: {finished: '<p data-testid="done">done</p>'},
+            global: {stubs: {TestActivePhase: true, TestSubmitModal: true}},
+        })
+        await flushPromises()
+
+        expect(view.emitted('loaded')?.[0]?.[0]).toMatchObject({title: 'Wissenstest'})
+        expect(view.findComponent(TestActivePhase).props('directImageSrc')).toBe('/plain/21/300')
+
+        view.findComponent(TestSubmitModal).vm.$emit('confirm')
+        await flushPromises()
+
+        expect(given.submit).toHaveBeenCalledWith(9)
+        expect(view.find('[data-testid="done"]').exists()).toBe(true)
+    })
+
+    it('shows the finished part for a sheet handed in before', async () => {
+        const view = mount(TestTakeRunner, {
+            props: {source: source(sheet('2026-12-07T10:30:00Z'))},
+            slots: {finished: '<p data-testid="done">done</p>'},
+            global: {stubs: {TestActivePhase: true, TestSubmitModal: true}},
+        })
+        await flushPromises()
+
+        expect(view.find('[data-testid="done"]').exists()).toBe(true)
+        expect(view.findComponent(TestActivePhase).exists()).toBe(false)
+    })
+})

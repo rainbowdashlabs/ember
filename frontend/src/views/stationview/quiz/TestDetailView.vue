@@ -15,7 +15,7 @@ import Modal from '@/components/feedback/Modal.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
-import {StationPermission} from '@/api/generated/schema'
+import {RestrictionMode, StationPermission} from '@/api/generated/schema'
 import type {
     AttemptResult, FrozenQuestionDetail, MemberGroup, MemberWithName, QuizCatalog, QuizQuestion, QuizTestAttempt, QuizTestDetail,
     UserTag,
@@ -63,6 +63,7 @@ const allTags = ref<UserTag[]>([])
 const selectedUserTypes = ref<string[]>([])
 const selectedGroupIds = ref<number[]>([])
 const selectedTagIds = ref<number[]>([])
+const restrictionMode = ref<RestrictionMode>(RestrictionMode.AND)
 /** The members the test is put to by name, which this screen does not edit and sends back as read. */
 const keptMemberIds = ref<number[]>([])
 const restrictionsDirty = ref(false)
@@ -144,6 +145,7 @@ const {loading, failure, reload} = useAsyncLoader(async () => {
     selectedUserTypes.value = restrictions.userTypes ?? []
     selectedGroupIds.value = restrictions.groupIds ?? []
     selectedTagIds.value = restrictions.tagIds ?? []
+    restrictionMode.value = restrictions.mode ?? RestrictionMode.AND
     keptMemberIds.value = restrictions.memberIds
     restrictionsDirty.value = false
   }
@@ -244,6 +246,11 @@ function onTagIdsUpdate(ids: number[]) {
   restrictionsDirty.value = true
 }
 
+function onModeUpdate(mode: RestrictionMode) {
+  restrictionMode.value = mode
+  restrictionsDirty.value = true
+}
+
 async function saveRestrictions() {
   failure.value = null
   try {
@@ -252,6 +259,7 @@ async function saveRestrictions() {
       groupIds: selectedGroupIds.value,
       tagIds: selectedTagIds.value,
       memberIds: keptMemberIds.value,
+      mode: restrictionMode.value,
     })
     restrictionsDirty.value = false
   } catch (e) { failure.value = describeFailure(e, t) }
@@ -284,7 +292,8 @@ watch(loaded, (isLoaded) => { if (isLoaded) reload() })
           :can-configure="canConfigure()" :can-read-results="canReadResults()"
           :catalog-name="catalogName" :question-type-name="questionTypeName"
           :save-times="saveTimes" :selected-user-types="selectedUserTypes"
-          :selected-group-ids="selectedGroupIds" :selected-tag-ids="selectedTagIds"
+          :selected-group-ids="selectedGroupIds" :selected-tag-ids="selectedTagIds" :restriction-mode="restrictionMode"
+          @update:restriction-mode="onModeUpdate"
           @update:selected-user-types="onUserTypesUpdate"
           @update:selected-group-ids="onGroupIdsUpdate" @update:selected-tag-ids="onTagIdsUpdate"
           @activate="activateTest" @close="closeTest" @mark-times-dirty="markTimesDirty"

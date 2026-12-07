@@ -35,7 +35,6 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
-import java.util.HashMap;
 import java.util.List;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
@@ -213,20 +212,14 @@ public class QuizAttemptRoutes implements Routes {
      */
     private QuizAttemptDetail detailFor(
             QuizTestAttempt attempt, boolean withQuestions, @Nullable MemberIdentity memberIdentity) {
-        var attemptQuestions = attemptService.findAttemptQuestions(attempt.id());
-        var questions = questionService.findQuestionsByIds(attemptQuestions.stream()
-                .map(QuizTestAttemptQuestion::questionId)
-                .distinct()
-                .toList());
-        var byId = new HashMap<Integer, QuizQuestion>();
-        questions.forEach(question -> byId.put(question.id(), question));
+        var view = attemptService.view(attempt);
         return new QuizAttemptDetail(
                 attempt,
-                attemptQuestions,
+                view.places(),
                 attemptService.findAnswers(attempt.id()),
-                withQuestions ? questions : null,
+                withQuestions ? view.questions() : null,
                 memberIdentity,
-                QuizAttemptOrder.of(attemptService.seedOf(attempt.id()), attemptQuestions, byId));
+                view.orders());
     }
 
     @OpenApi(

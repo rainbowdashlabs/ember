@@ -5,7 +5,9 @@
  */
 <script setup lang="ts">
 import {computed} from 'vue'
+import {useI18n} from 'vue-i18n'
 import type {QuizQuestion, QuizTestAnswer} from '@/api/generated/schema'
+import {distractorSideOf, distractorsOf} from '@/components/quiz/connectEntries'
 
 const props = defineProps<{
   question: QuizQuestion
@@ -30,6 +32,14 @@ const givenPairs = computed<Record<string, string>>(() => {
 function givenFor(index: number): string {
   return givenPairs.value[String(index)] ?? ''
 }
+
+const {t} = useI18n()
+
+const config = computed(() => (props.question.config ?? {}) as Record<string, unknown>)
+const distractors = computed(() => distractorsOf(config.value))
+/** Left distractors follow the pairs among the left entries, so their answers sit at the places after them. */
+const leftDistractors = computed(() => distractorSideOf(config.value) === 'LEFT' ? distractors.value : [])
+const rightDistractors = computed(() => distractorSideOf(config.value) === 'RIGHT' ? distractors.value : [])
 </script>
 
 <template>
@@ -56,5 +66,21 @@ function givenFor(index: number): string {
         <span class="text-success text-xs">{{ pair.right }}</span>
       </template>
     </div>
+    <div
+      v-for="(entry, di) in leftDistractors"
+      :key="`d${di}`"
+      class="flex items-center gap-2 px-3 py-1.5 rounded text-xs border"
+      :class="givenFor(pairs.length + di) ? 'border-error/30 bg-error/10' : 'border-success/30 bg-success/10'"
+      data-testid="connect-left-distractor-review"
+    >
+      <span class="font-medium">{{ entry }}</span>
+      <font-awesome-icon :icon="['fas', 'arrow-right']" class="text-(--text-muted)" />
+      <span :class="givenFor(pairs.length + di) ? 'text-error' : 'text-success'">
+        {{ givenFor(pairs.length + di) || t('quiz.questions.config.connectDistractors') }}
+      </span>
+    </div>
+    <p v-if="rightDistractors.length > 0" class="text-xs text-(--text-muted)">
+      {{ t('quiz.questions.config.connectDistractors') }}: {{ rightDistractors.join(', ') }}
+    </p>
   </div>
 </template>

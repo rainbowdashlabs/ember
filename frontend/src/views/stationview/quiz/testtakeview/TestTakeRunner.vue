@@ -1,0 +1,204 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+<script setup lang="ts">
+import { ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Spinner from '@/components/feedback/Spinner.vue'
+import FailureAlert from '@/components/feedback/FailureAlert.vue'
+import TestActivePhase from './TestActivePhase.vue'
+import TestSubmitModal from './TestSubmitModal.vue'
+import { useQuizAnswers } from './useQuizAnswers'
+import { useQuizTimer } from './useQuizTimer'
+import { useQuizQuestionOptions } from './useQuizQuestionOptions'
+import { useBackgroundCount } from './useBackgroundCount'
+import type { TakeSheet, TakeSource } from './takeSource'
+import type { QuizQuestionRead } from '@/api/generated/schema'
+import { useAsyncLoader } from '@/composables/useAsyncLoader'
+import { describeFailure } from '@/util/failure'
+
+/**
+ * Writes one test sheet: question by question with the timer running, answers saved as they are given, and
+ * handed in at the end or when the time runs out. Where the sheet comes from and where its answers go is the
+ * source's business, so the reader's own session and a device that picked a name on a test link write the same
+ * way. Every switch of the page to the background while the sheet is being written is counted.
+ */
+const props = defineProps<{
+  source: TakeSource
+}>()
+
+const emit = defineEmits<{
+  loaded: [sheet: TakeSheet]
+}>()
+
+defineSlots<{
+  finished(props: { sheet: TakeSheet | null }): unknown
+}>()
+
+const { t } = useI18n()
+
+const sheet = ref<TakeSheet | null>(null)
+const questionData = ref<Map<number, QuizQuestionRead>>(new Map())
+
+const currentIndex = ref(0)
+const submitted = ref(false)
+const submitModalOpen = ref(false)
+
+const attempt = computed(() => sheet.value?.detail.attempt ?? null)
+const sortedQuestions = computed(() =>
+  [...(sheet.value?.detail.questions ?? [])].sort((a, b) => a.position - b.position)
+)
+const currentQuestion = computed(() => sortedQuestions.value[currentIndex.value] ?? null)
+const totalQuestions = computed(() => sortedQuestions.value.length)
+const isFirstQuestion = computed(() => currentIndex.value === 0)
+const isLastQuestion = computed(() => currentIndex.value === totalQuestions.value - 1)
+
+const currentQuestionDetail = computed(() => {
+  if (!currentQuestion.value) return null
+  return questionData.value.get(currentQuestion.value.questionId) ?? null
+})
+
+const attemptId = computed(() => attempt.value?.id ?? null)
+const currentQuestionId = computed(() => currentQuestion.value?.questionId ?? null)
+const timeLimit = computed(() => sheet.value?.timeLimit ?? null)
+const attemptStartedAt = computed(() => attempt.value?.startedAt ?? null)
+
+const attemptOrders = computed(() => sheet.value?.detail.orders ?? [])
+const { currentConfig, mcDisplayOrder, connectLeftItems, connectLeftOrder, connectRightItems } =
+  useQuizQuestionOptions(currentQuestion, currentQuestionDetail, attemptOrders)
+
+const {
+  answers,
+  saveFailure,
+  currentAnswerParsed,
+  hydrate: hydrateAnswers,
+  autoSaveCurrentAnswer,
+  saveAll: saveAllAnswers,
+  setMCAnswer,
+  setFillBlankGap,
+  setFreeAnswer,
+  setConnectPair,
+  setImageTextAnswer,
+  setImageLabelAnswer,
+  setImageMatchAnswer,
+  setTrueFalse,
+  reorderItems,
+} = useQuizAnswers(attemptId, currentQuestionId, props.source.saveAnswer)
+
+const { timerDisplay, timerExpired, startTimer, stopTimer } = useQuizTimer(timeLimit, attemptStartedAt, doSubmit)
+
+const writing = computed(() => sheet.value !== null && !submitted.value)
+useBackgroundCount(attemptId, writing, id => props.source.countBackground(id))
+
+/** The picture width a question is shown at: large where labels are placed on it, small above the question. */
+const HEADER_PICTURE_SIZE = 300
+const LABEL_PICTURE_SIZE = 1024
+
+const currentImageSrc = computed(() => {
+  const question = currentQuestionDetail.value
+  if (!question?.imageUrl || !props.source.imageSrcOf) return null
+  const size = question.quizQuestionType === 'IMAGE_LABEL' ? LABEL_PICTURE_SIZE : HEADER_PICTURE_SIZE
+  return props.source.imageSrcOf(question.id, size)
+})
+
+function navigateToQuestion(index: number) {
+  if (index >= 0 && index < totalQuestions.value) {
+    autoSaveCurrentAnswer()
+    currentIndex.value = index
+  }
+}
+
+function goNext() {
+  if (!isLastQuestion.value) navigateToQuestion(currentIndex.value + 1)
+}
+
+function goPrev() {
+  if (!isFirstQuestion.value) navigateToQuestion(currentIndex.value - 1)
+}
+
+function confirmSubmit() {
+  submitModalOpen.value = true
+}
+
+/**
+ * Hands the sheet in, but only on top of answers that reached the server.
+ *
+ * <p>Writing the answers and handing in are two separate acts and the one may not stand in for the
+ * other. A sheet used to be handed in whatever the writes had done, because every one of them was
+ * caught and dropped, so an attempt could be recorded as sat and answered with nothing.
+ */
+async function doSubmit() {
+  submitModalOpen.value = false
+  if (!attempt.value || submitted.value) return
+  failure.value = null
+
+  await saveAllAnswers()
+  if (saveFailure.value) return
+
+  try {
+    await props.source.submit(attempt.value.id)
+  } catch (e) {
+    failure.value = describeFailure(e, t)
+    return
+  }
+  stopTimer()
+  submitted.value = true
+}
+
+const { loading, failure } = useAsyncLoader(async () => {
+  const loaded = await props.source.load()
+  sheet.value = loaded
+  questionData.value = loaded.questions
+  submitted.value = Boolean(loaded.detail.attempt.submittedAt)
+  hydrateAnswers(loaded.detail, loaded.questions)
+  emit('loaded', loaded)
+  if (!submitted.value) startTimer()
+})
+</script>
+
+<template>
+  <div class="space-y-6">
+    <Spinner v-if="loading" size="lg" />
+    <FailureAlert :failure="failure ?? saveFailure"/>
+
+    <slot v-if="!loading && submitted" name="finished" :sheet="sheet"/>
+
+    <TestActivePhase
+      v-if="!loading && !submitted && currentQuestionDetail"
+      :sorted-questions="sortedQuestions"
+      :current-index="currentIndex"
+      :total-questions="totalQuestions"
+      :answers="answers"
+      :timer-display="timerDisplay"
+      :timer-expired="timerExpired"
+      :is-first-question="isFirstQuestion"
+      :is-last-question="isLastQuestion"
+      :question-detail="currentQuestionDetail"
+      :config="currentConfig"
+      :answer-parsed="currentAnswerParsed"
+      :connect-left-items="connectLeftItems"
+      :connect-left-order="connectLeftOrder"
+      :connect-right-items="connectRightItems"
+      :mc-display-order="mcDisplayOrder"
+      :direct-image-src="currentImageSrc"
+      :picture-src-of="source.pictureSrcOf ?? null"
+      @navigate="navigateToQuestion"
+      @prev="goPrev"
+      @next="goNext"
+      @submit="confirmSubmit"
+      @set-m-c-answer="setMCAnswer"
+      @set-fill-blank-gap="setFillBlankGap"
+      @set-free-answer="setFreeAnswer"
+      @set-connect-pair="setConnectPair"
+      @set-image-text-answer="setImageTextAnswer"
+      @set-image-label-answer="setImageLabelAnswer"
+      @set-image-match-answer="setImageMatchAnswer"
+      @set-true-false="setTrueFalse"
+      @reorder-items="reorderItems"
+    />
+
+    <TestSubmitModal v-model="submitModalOpen" @confirm="doSubmit" />
+  </div>
+</template>

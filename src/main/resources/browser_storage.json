@@ -323,6 +323,15 @@
       }
     },
     {
+      "key": "quizLink.attempts",
+      "necessity": "REQUIRED",
+      "retention": "UNTIL_CLEARED",
+      "purpose": {
+        "de": "Welcher Testversuch auf diesem Gerät über einen Testlink läuft, damit der Test nach einem Neuladen weitergeht, ohne erneut nach dem Namen zu fragen.",
+        "en": "Which test attempt runs on this device by a test link, so the test goes on after a reload without asking for the name again."
+      }
+    },
+    {
       "key": "quizCatalog.showAnswers",
       "necessity": "COMFORT",
       "retention": "UNTIL_CLEARED",

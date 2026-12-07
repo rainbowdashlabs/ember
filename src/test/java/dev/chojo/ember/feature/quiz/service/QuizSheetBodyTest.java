@@ -185,8 +185,8 @@ class QuizSheetBodyTest {
 
         assertEquals(
                 List.of("c", "a", "d", "b"),
-                connect.pairs().stream()
-                        .map(QuizSheetBody.SheetConnect.SheetPair::right)
+                connect.right().stream()
+                        .map(QuizSheetBody.SheetConnect.SheetEntry::text)
                         .toList());
         assertEquals(List.of("w", "z", "x", "y"), gaps.words());
         assertEquals(
@@ -209,6 +209,60 @@ class QuizSheetBodyTest {
                 List.of("Ablenker", "Strahlrohr", "Kupplung"),
                 labelling.terms().stream()
                         .map(QuizSheetBody.SheetLabelling.SheetLabelTerm::text)
+                        .toList());
+    }
+
+    private static QuestionConfig.Connect connectWith(QuestionConfig.Connect.Side side) {
+        return new QuestionConfig.Connect(
+                List.of(
+                        new QuestionConfig.Connect.Pair("LF", "Löschfahrzeug"),
+                        new QuestionConfig.Connect.Pair("DLK", "Drehleiter"),
+                        new QuestionConfig.Connect.Pair("RW", "Rüstwagen")),
+                List.of("ELW", "MTW"),
+                side,
+                1);
+    }
+
+    /** Right distractors print among the right entries, which outnumber the left ones. */
+    @Test
+    void rightDistractorsPrintAmongTheRightEntries() {
+        var sheet = (QuizSheetBody.SheetConnect) QuizSheetBody.of(
+                connectWith(QuestionConfig.Connect.Side.RIGHT), false, QuizSheetBody.PictureFiles.NONE, new Random(7));
+
+        assertEquals(
+                List.of("LF", "DLK", "RW"),
+                sheet.left().stream()
+                        .map(QuizSheetBody.SheetConnect.SheetEntry::text)
+                        .toList());
+        assertEquals(5, sheet.right().size());
+        assertTrue(sheet.right().stream().anyMatch(entry -> entry.text().equals("ELW") && entry.index() == 3));
+    }
+
+    /** Left distractors are mixed into the left side so their place gives nothing away; the solution lists them. */
+    @Test
+    void leftDistractorsAreMixedIntoTheLeftSide() {
+        var config = connectWith(QuestionConfig.Connect.Side.LEFT);
+        boolean mixed = false;
+        for (int seed = 0; seed < 20 && !mixed; seed++) {
+            var sheet = (QuizSheetBody.SheetConnect)
+                    QuizSheetBody.of(config, false, QuizSheetBody.PictureFiles.NONE, new Random(seed));
+            assertEquals(5, sheet.left().size());
+            assertEquals(3, sheet.right().size());
+            mixed = !sheet.left().stream()
+                    .map(QuizSheetBody.SheetConnect.SheetEntry::index)
+                    .toList()
+                    .equals(List.of(0, 1, 2, 3, 4));
+        }
+        var solution = (QuizSheetBody.SheetConnect)
+                QuizSheetBody.of(config, true, QuizSheetBody.PictureFiles.NONE, new Random(1));
+
+        assertTrue(mixed);
+        assertEquals(List.of("ELW", "MTW"), solution.distractors());
+        assertEquals("Drehleiter", solution.pairs().get(1).right());
+        assertEquals(
+                List.of(0, 1, 2, 3, 4),
+                solution.left().stream()
+                        .map(QuizSheetBody.SheetConnect.SheetEntry::index)
                         .toList());
     }
 }

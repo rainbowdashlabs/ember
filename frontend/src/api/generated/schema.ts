@@ -8251,6 +8251,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/connect-distractors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suggest entries for a matching question that pair with nothing */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ConnectDistractorRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AiGenerateResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/convert": {
         parameters: {
             query?: never;
@@ -59569,6 +59618,455 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/quiz-attempt/{attemptToken}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The attempt this device takes by link, with its questions without solutions */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attemptToken: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizLinkAttempt"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/quiz-attempt/{attemptToken}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save an answer of the attempt this device takes by link */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attemptToken: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["QuizAnswerRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizSuccessResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/quiz-attempt/{attemptToken}/background": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Count that the page of the attempt this device takes went to the background */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attemptToken: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizSuccessResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/quiz-attempt/{attemptToken}/pictures/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A further picture of a question of the attempt this device takes by link */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attemptToken: string;
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/*": string;
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/quiz-attempt/{attemptToken}/questions/{id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The picture of a question of the attempt this device takes by link */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attemptToken: string;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/*": string;
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/quiz-attempt/{attemptToken}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hand in the attempt this device takes by link */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attemptToken: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizTestAttempt"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/quiz-link/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A running test opened by its link, with the names it is meant for */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizLinkView"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/quiz-link/{token}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pick a name on a test link and take the test on this device */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["QuizLinkClaimRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizLinkClaim"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/quiz/{stationUid}/catalogs": {
         parameters: {
             query?: never;
@@ -61906,6 +62404,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/attempts/{id}/background": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizSuccessResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/attempts/{id}/grade": {
         parameters: {
             query?: never;
@@ -63765,6 +64298,145 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/tests/{id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizTestLink"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizTestLink"];
+                    };
+                };
+            };
+        };
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/tests/{id}/link/attempts/{memberId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/tests/{id}/link/qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/png": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -76359,8 +77031,20 @@ export interface components {
             items?: components["schemas"]["CheckItemResult"][];
         };
         Connect: {
+            distractors: string[];
+            distractorSide: components["schemas"]["Side"] | null;
             pairs: components["schemas"]["Pair"][] | null;
             pointsPerCorrect: number;
+        };
+        ConnectDistractorRequest: {
+            /** Format: int32 */
+            count?: number | null;
+            distractors?: string[] | null;
+            distractorSide?: components["schemas"]["Side"] | null;
+            model?: string | null;
+            pairs?: components["schemas"]["Pair"][] | null;
+            provider?: components["schemas"]["AiVendor"] | null;
+            title?: string | null;
         };
         ConnectView: {
             leftItems: string[];
@@ -80716,6 +81400,12 @@ export interface components {
             linkUrl?: string;
             name?: string;
         };
+        LinkName: {
+            /** Format: int32 */
+            memberId: number;
+            name: string;
+            taken: boolean;
+        };
         /** @enum {string} */
         LinkOrigin: "IMPORT" | "INVITE" | "NAME_INVITE" | "ASSOCIATION_INVITE";
         LinkPrompt: {
@@ -83918,6 +84608,7 @@ export interface components {
         QuestionOrder: {
             indices: number[];
             items: string[];
+            left: number[];
             /** Format: int32 */
             questionId: number;
             terms: string[];
@@ -83975,6 +84666,9 @@ export interface components {
         };
         QuizCatalogDetail: {
             categories: components["schemas"]["QuizCategory"][];
+            categoryQuestionCounts: {
+                [key: string]: number;
+            };
             createdAt: components["schemas"]["Instant"];
             description: string;
             /** Format: int32 */
@@ -84015,6 +84709,32 @@ export interface components {
         };
         QuizGradeRequest: {
             points?: number;
+        };
+        QuizLinkAttempt: {
+            answers: components["schemas"]["QuizTestAnswer"][];
+            attempt: components["schemas"]["QuizTestAttempt"];
+            description: string;
+            orders: components["schemas"]["QuestionOrder"][];
+            practicalNote: components["schemas"]["PracticalNote"] | null;
+            questionDetails: components["schemas"]["QuizQuestionView"][];
+            questions: components["schemas"]["QuizTestAttemptQuestion"][];
+            /** Format: int32 */
+            timeLimit: number | null;
+            title: string;
+        };
+        QuizLinkClaim: {
+            attemptToken: string;
+        };
+        QuizLinkClaimRequest: {
+            /** Format: int32 */
+            memberId?: number | null;
+        };
+        QuizLinkView: {
+            description: string;
+            names: components["schemas"]["LinkName"][];
+            /** Format: int32 */
+            timeLimit: number | null;
+            title: string;
         };
         QuizQuestion: {
             autoPoints: boolean;
@@ -84114,8 +84834,7 @@ export interface components {
         QuizSourceRequest: {
             /** Format: int32 */
             catalogId?: number;
-            /** Format: int32 */
-            categoryId?: number | null;
+            categoryIds?: number[] | null;
             /** Format: int32 */
             questionCount?: number;
         };
@@ -84164,11 +84883,14 @@ export interface components {
             sectionId: number | null;
         };
         QuizTestAttempt: {
+            /** Format: int32 */
+            backgroundCount: number;
             gradedAt: components["schemas"]["Instant"] | null;
             /** Format: int32 */
             gradedBy: number | null;
             /** Format: int32 */
             id: number;
+            linkBound: boolean;
             maxPoints: number;
             /** Format: int32 */
             memberId: number;
@@ -84197,6 +84919,9 @@ export interface components {
             attemptCount: number;
             sections: components["schemas"]["QuizSectionDetail"][];
             test: components["schemas"]["QuizTest"];
+        };
+        QuizTestLink: {
+            url: string | null;
         };
         QuizTestRequest: {
             description?: string | null;
@@ -84235,8 +84960,7 @@ export interface components {
         QuizTestSectionSource: {
             /** Format: int32 */
             catalogId: number;
-            /** Format: int32 */
-            categoryId: number | null;
+            categoryIds: number[];
             /** Format: int32 */
             id: number;
             /** Format: int32 */
@@ -86073,12 +86797,20 @@ export interface components {
             options: components["schemas"]["SheetOption"][];
         };
         SheetConnect: {
+            distractors: string[];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             kind: "connect";
+            left: components["schemas"]["SheetEntry"][];
             pairs: components["schemas"]["SheetPair"][];
+            right: components["schemas"]["SheetEntry"][];
+        };
+        SheetEntry: {
+            /** Format: int32 */
+            index: number;
+            text: string;
         };
         SheetEnumeration: {
             answers: string[];
@@ -86194,8 +86926,6 @@ export interface components {
         SheetPair: {
             left: string;
             right: string;
-            /** Format: int32 */
-            rightIndex: number;
         };
         SheetPicture: {
             file: string | null;
@@ -86211,6 +86941,8 @@ export interface components {
              */
             kind: "trueFalse";
         };
+        /** @enum {string} */
+        Side: "LEFT" | "RIGHT";
         SidebarCounts: {
             /** Format: int32 */
             federationRequests: number;
@@ -88771,6 +89503,7 @@ export type CommentResponse = components['schemas']['CommentResponse'];
 export type CompleteCheckRequest = components['schemas']['CompleteCheckRequest'];
 export type CompleteContainerCheckRequest = components['schemas']['CompleteContainerCheckRequest'];
 export type Connect = components['schemas']['Connect'];
+export type ConnectDistractorRequest = components['schemas']['ConnectDistractorRequest'];
 export type ConnectView = components['schemas']['ConnectView'];
 export type ConsentChangesResponse = components['schemas']['ConsentChangesResponse'];
 export type ConsentStatusResponse = components['schemas']['ConsentStatusResponse'];
@@ -89364,6 +90097,7 @@ export type Likert = components['schemas']['Likert'];
 export type LikertAnswer = components['schemas']['LikertAnswer'];
 export type LineCheck = components['schemas']['LineCheck'];
 export type LinkFileRequest = components['schemas']['LinkFileRequest'];
+export type LinkName = components['schemas']['LinkName'];
 export type LinkOrigin = components['schemas']['LinkOrigin'];
 export type LinkPrompt = components['schemas']['LinkPrompt'];
 export type LinkRequest = components['schemas']['LinkRequest'];
@@ -89828,6 +90562,10 @@ export type QuizCatalogRequest = components['schemas']['QuizCatalogRequest'];
 export type QuizCategory = components['schemas']['QuizCategory'];
 export type QuizCategoryRequest = components['schemas']['QuizCategoryRequest'];
 export type QuizGradeRequest = components['schemas']['QuizGradeRequest'];
+export type QuizLinkAttempt = components['schemas']['QuizLinkAttempt'];
+export type QuizLinkClaim = components['schemas']['QuizLinkClaim'];
+export type QuizLinkClaimRequest = components['schemas']['QuizLinkClaimRequest'];
+export type QuizLinkView = components['schemas']['QuizLinkView'];
 export type QuizQuestion = components['schemas']['QuizQuestion'];
 export type QuizQuestionConfigView = components['schemas']['QuizQuestionConfigView'];
 export type QuizQuestionPicture = components['schemas']['QuizQuestionPicture'];
@@ -89849,6 +90587,7 @@ export type QuizTestAnswer = components['schemas']['QuizTestAnswer'];
 export type QuizTestAttempt = components['schemas']['QuizTestAttempt'];
 export type QuizTestAttemptQuestion = components['schemas']['QuizTestAttemptQuestion'];
 export type QuizTestDetail = components['schemas']['QuizTestDetail'];
+export type QuizTestLink = components['schemas']['QuizTestLink'];
 export type QuizTestRequest = components['schemas']['QuizTestRequest'];
 export type QuizTestRestrictions = components['schemas']['QuizTestRestrictions'];
 export type QuizTestRestrictionsRequest = components['schemas']['QuizTestRestrictionsRequest'];
@@ -90113,6 +90852,7 @@ export type ShareSetting = components['schemas']['ShareSetting'];
 export type SheetArea = components['schemas']['SheetArea'];
 export type SheetChoice = components['schemas']['SheetChoice'];
 export type SheetConnect = components['schemas']['SheetConnect'];
+export type SheetEntry = components['schemas']['SheetEntry'];
 export type SheetEnumeration = components['schemas']['SheetEnumeration'];
 export type SheetFreeAnswer = components['schemas']['SheetFreeAnswer'];
 export type SheetGapPart = components['schemas']['SheetGapPart'];
@@ -90129,6 +90869,7 @@ export type SheetOrdering = components['schemas']['SheetOrdering'];
 export type SheetPair = components['schemas']['SheetPair'];
 export type SheetPicture = components['schemas']['SheetPicture'];
 export type SheetTrueFalse = components['schemas']['SheetTrueFalse'];
+export type Side = components['schemas']['Side'];
 export type SidebarCounts = components['schemas']['SidebarCounts'];
 export type SidebarMode = components['schemas']['SidebarMode'];
 export type SidebarPreference = components['schemas']['SidebarPreference'];
@@ -91899,6 +92640,11 @@ export const ShareLevel = {
 export const ShareScope = {
     ALL_PARTNERS: "ALL_PARTNERS",
     SPECIFIC: "SPECIFIC",
+} as const;
+
+export const Side = {
+    LEFT: "LEFT",
+    RIGHT: "RIGHT",
 } as const;
 
 export const SidebarMode = {

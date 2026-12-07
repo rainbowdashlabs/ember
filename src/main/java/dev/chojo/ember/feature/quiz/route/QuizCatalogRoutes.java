@@ -268,6 +268,7 @@ public class QuizCatalogRoutes implements Routes {
         for (var q : questions) {
             typeCounts.merge(q.quizQuestionType().name(), 1, Integer::sum);
         }
+        var categoryCounts = categoryCounts(questions);
         ctx.json(new QuizCatalogDetail(
                 catalog.id(),
                 catalog.stationId(),
@@ -277,9 +278,22 @@ public class QuizCatalogRoutes implements Routes {
                 catalog.metadata(),
                 questions.size(),
                 typeCounts,
+                categoryCounts,
                 categories,
                 catalog.createdAt(),
                 catalog.updatedAt()));
+    }
+
+    /**
+     * How many of the questions fall in each category, by category id; questions without a category are not
+     * counted.
+     */
+    static Map<String, Integer> categoryCounts(List<QuizQuestion> questions) {
+        var counts = new LinkedHashMap<String, Integer>();
+        for (var question : questions) {
+            if (question.categoryId() != null) counts.merge(String.valueOf(question.categoryId()), 1, Integer::sum);
+        }
+        return counts;
     }
 
     @OpenApi(
@@ -592,6 +606,7 @@ public class QuizCatalogRoutes implements Routes {
             CatalogMetadata metadata,
             int questionCount,
             Map<String, Integer> questionTypeCounts,
+            Map<String, Integer> categoryQuestionCounts,
             List<QuizCategory> categories,
             Instant createdAt,
             Instant updatedAt) {}

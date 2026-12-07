@@ -1,5 +1,31 @@
 # Änderungsprotokoll
 
+## v26.27.3
+
+Quiztests lassen sich ohne Login per Link und QR-Code auf dem eigenen Handy schreiben. Zuordnungsfragen können Einträge haben, die zu nichts passen.
+
+### Neue Funktionen
+
+- **Quiztests per Link und QR-Code.** Das Menü eines Tests öffnet eine Seite mit seinem Link und einem großen QR-Code, darüber wählen die Personen, für die der Test gedacht ist, ihren Namen und schreiben den Test ohne Login auf dem eigenen Handy. Ein Handy lässt sich für ein anderes freigeben, die bisherigen Antworten bleiben erhalten.
+- **Verlassen der Testseite wird gezählt.** Jeder Test, der auf dem Bildschirm geschrieben wird, zählt, wie oft seine Seite durch eine andere App oder einen anderen Tab im Hintergrund war. Die Liste der Versuche und die Auswertung zeigen die Zahl ab einmal.
+
+### Verbesserungen
+
+- **Fragenquellen von Quiztests.** Eine Quelle eines Testabschnitts kann aus mehreren Kategorien ihres Katalogs zugleich ziehen, gleichmäßig verteilt. Die Kategorieauswahl bietet nur Kategorien an, zu denen der gewählte Katalog Fragen enthält. Die Anzahl der Fragen ist auf die Fragen begrenzt, die Katalog und Kategorien enthalten. Eine Quelle, die mehr verlangt, wird beim Speichern abgelehnt.
+- **Einträge, die bei Zuordnungen zu nichts passen.** Eine Zuordnungsfrage kann links oder rechts zusätzliche Einträge haben, die zu nichts passen, sodass diese Seite länger ist als die andere. Wer einen davon verbindet, bekommt dafür keinen Punkt. Der Editor zeigt sie unter „Passt zu nichts“ mit einem Schalter für die Seite, und die KI kann sie vorschlagen. Von der KI geschriebene oder umgewandelte Fragen können solche Einträge mitbringen, und die Spalte für falsche Antworten eines Imports fügt sie rechts hinzu. Gedruckte Bögen zeigen sie auf ihrer Seite.
+
+### Änderungen
+
+- **Standardpunkte je richtiger Antwort.** Neue Aufzählungs-, Zuordnungs- und Reihenfolgefragen beginnen mit einem halben Punkt je richtiger Antwort, auch wenn eine KI sie erstellt oder sie importiert werden. Multiple Choice, Lückentext, Freitext, Wahr oder falsch und Bildfragen bleiben bei einem Punkt, importierte Multiple-Choice-Fragen bekommen jetzt einen Punkt statt eines halben. Bestehende Fragen behalten ihre Punkte.
+
+### Fehlerbehebungen
+
+- **Boardzugriff mit „und“ oder „oder“.** Die Zugriffseinstellungen eines Boards zeigten einen Schalter zwischen „und“ und „oder“ ohne Wirkung, denn ein Board lässt alle zu, die zu einem der gewählten Typen, Gruppen oder Tags passen. Der Schalter ist entfernt.
+- **Zuordnungen von Papierbögen.** Beim Eintragen eines Papierbogens konnten Zuordnungsfragen trotz richtiger Paare null Punkte bekommen. Die eingetragenen Paare werden jetzt bewertet.
+- **Beginn und Ende neuer Quiztests.** Beim Anlegen eines Quiztests eingetragene Start- und Endzeiten wurden nicht gespeichert, der Test zeigte danach keinen Zeitraum. Beide bleiben jetzt von Anfang an erhalten.
+- **Testbeschränkungen mit „oder“ verknüpfen.** Beim Anlegen oder Bearbeiten eines Quiztests ließ sich die Zugangsbeschränkung nicht auf „oder“ umstellen, sie blieb mit „und“ verknüpft. Die Auswahl wird jetzt gespeichert und wieder angezeigt.
+- **Reihenfolge der Quizfragen.** Nach dem Speichern konnte eine Frage an eine andere Stelle der Fragenliste springen, und Fragen an derselben Stelle wechselten ihre Reihenfolge. Die Liste ist jetzt nach Kategorie und dann nach der Reihenfolge des Anlegens sortiert.
+
 ## v26.27.2
 
 Quizfragen, die eine KI geschrieben hat, sind gekennzeichnet, und die Kennzeichnung zeigt, ob jemand sie geprüft hat. Eine KI kann eine Quizfrage in einen anderen Fragetyp umwandeln. Die Fragenliste eines Fragenkatalogs zeigt zu jeder Frage die Antworten, die falschen eingeschlossen. Aufzählungsfragen zeigen im Editor ihren Fragetyp und ihre Punkte.

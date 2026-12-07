@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {below} from './fixtures/address'
-import type {Page} from '@playwright/test'
+import type {Browser, Page} from '@playwright/test'
 import {apiHeaders, test, expect} from './fixtures/auth'
 import {pickFirstMember} from './fixtures/memberMenu'
 import {stationDayAhead} from './fixtures/stationDay'
@@ -154,6 +154,7 @@ test.describe('Quiz', () => {
         await page.getByRole('button', {name: 'Quelle hinzufügen'}).click()
         await page.locator('select:has(option:text-is("Katalog wählen"))').first()
             .selectOption({label: catalogue})
+        await expect(page.getByText(/höchstens \d+/).first()).toBeVisible()
 
         await page.getByRole('button', {name: 'Speichern'}).click()
 
@@ -270,7 +271,7 @@ async function activeTestOfOne(page: Page): Promise<PaperTest> {
     const title = unique('Papiertest')
     const test = await api<{id: number}>(page, 'post', '/quiz/tests', {title})
     await api(page, 'put', `/quiz/tests/${test.id}/sections`, [
-        {title: unique('Teil'), sources: [{catalogId: catalog.id, categoryId: category.id, questionCount: 1}]},
+        {title: unique('Teil'), sources: [{catalogId: catalog.id, categoryIds: [category.id], questionCount: 1}]},
     ])
     await api(page, 'post', `/quiz/tests/${test.id}/activate`)
     return {id: test.id, title, rightAnswer}
@@ -373,7 +374,7 @@ function catalogueIdOf(page: Page): number {
 async function activeTestOver(page: Page, catalogueId: number): Promise<number> {
     const test = await api<{id: number}>(page, 'post', '/quiz/tests', {title: unique('Lückentest')})
     await api(page, 'put', `/quiz/tests/${test.id}/sections`, [
-        {title: unique('Teil'), sources: [{catalogId: catalogueId, categoryId: null, questionCount: 1}]},
+        {title: unique('Teil'), sources: [{catalogId: catalogueId, categoryIds: [], questionCount: 1}]},
     ])
     await api(page, 'post', `/quiz/tests/${test.id}/activate`)
     return test.id
@@ -450,6 +451,34 @@ test.describe('Quiz question list', () => {
     })
 
     /**
+     * A matching question can carry entries on one side that pair with nothing. The list shows them marked with
+     * their side, and the editor keeps them with the side they stand on.
+     */
+    test('a matching question shows the entries that pair with nothing', async ({managerPage: page}) => {
+        const right = unique('Zuordnung rechts')
+        const left = unique('Zuordnung links')
+        await openCatalogue(page, await createCatalogue(page))
+        const pairs = [{left: 'LF', right: 'Löschfahrzeug'}, {left: 'DLK', right: 'Drehleiter'}]
+        await api(page, 'post', `/quiz/catalogs/${catalogueIdOf(page)}/questions`, {
+            quizQuestionType: 'CONNECT', title: right, config: {pairs, distractors: ['Rüstwagen'], distractorSide: 'RIGHT'},
+        })
+        await api(page, 'post', `/quiz/catalogs/${catalogueIdOf(page)}/questions`, {
+            quizQuestionType: 'CONNECT', title: left, config: {pairs, distractors: ['RW'], distractorSide: 'LEFT'},
+        })
+        await page.reload()
+
+        const listedRight = page.getByTestId('quiz-question-card').filter({hasText: right}).getByTestId('connect-distractor-list')
+        await expect(listedRight).toContainText('Rüstwagen')
+        await expect(listedRight).toContainText('Rechts')
+        const listedLeft = page.getByTestId('quiz-question-card').filter({hasText: left}).getByTestId('connect-distractor-list')
+        await expect(listedLeft).toContainText('RW')
+        await expect(listedLeft).toContainText('Links')
+
+        await page.getByText(left).first().click()
+        await expect(page.getByTestId('connect-distractors').locator('input').first()).toHaveValue('RW')
+    })
+
+    /**
      * A question an AI wrote carries a mark until somebody has checked it; the filter shows the unchecked
      * ones, and marking them as checked in a batch turns the mark green.
      */
@@ -486,3 +515,65 @@ test.describe('Quiz question list', () => {
         await expect(page.getByText(written).first()).toBeVisible()
     })
 })
+
+/**
+ * A test taken by link on a phone without a login. The person running it creates the link on the test page;
+ * on the phone the name is picked, confirmed, and the sheet is written and handed in. The attempt then shows in
+ * the test's list like one written in the app.
+ */
+test.describe('Quiz by link', () => {
+    async function phoneOpening(browser: Browser, url: string): Promise<Page> {
+        const phone = await browser.newContext()
+        const page = await phone.newPage()
+        await page.goto(new URL(url).pathname)
+        return page
+    }
+
+    test('a name is picked on the link and the test is written and handed in on the phone', async ({managerPage: page, browser}) => {
+        const catalog = await api<{id: number}>(page, 'post', '/quiz/catalogs', {name: unique('Linkkatalog')})
+        await api(page, 'post', `/quiz/catalogs/${catalog.id}/questions`, {
+            title: unique('Linkfrage'),
+            quizQuestionType: 'TRUE_FALSE',
+            points: 1,
+            config: {correctAnswer: true},
+        })
+        const title = unique('Linktest')
+        const created = await api<{id: number}>(page, 'post', '/quiz/tests', {title})
+        await api(page, 'put', `/quiz/tests/${created.id}/sections`, [
+            {title: unique('Teil'), sources: [{catalogId: catalog.id, categoryIds: [], questionCount: 1}]},
+        ])
+        await api(page, 'post', `/quiz/tests/${created.id}/activate`)
+        const members = await api<{id: number}[] | {members: {id: number}[]}>(page, 'get', '/station-members')
+        const member = (Array.isArray(members) ? members : members.members)[0]!
+        await api(page, 'put', `/quiz/tests/${created.id}/restrictions`, {
+            userTypes: [], groupIds: [], tagIds: [], memberIds: [member.id], mode: 'OR',
+        })
+
+        await page.goto(`/station/quiz/tests/${created.id}`)
+        await page.getByTestId('test-link-create').click()
+        const url = await page.getByTestId('test-link-url').textContent()
+        await page.getByTestId('test-link-show').click()
+        await expect(page.getByTestId('test-link-page-qr')).toBeVisible()
+        await expect(page.getByTestId('test-link-page-url')).toHaveText(url!.trim())
+
+        const phone = await phoneOpening(browser, url!.trim())
+        try {
+            await expect(phone.getByText(title).first()).toBeVisible()
+            await expect(phone.getByTestId('quiz-link-name')).toHaveCount(1)
+            await phone.getByTestId('quiz-link-name').click()
+            await phone.getByTestId('quiz-link-confirm-yes').click()
+
+            await expect(phone.getByTestId('quiz-link-background-hint')).toBeVisible()
+            await phone.getByRole('button', {name: 'Test abgeben'}).first().click()
+            await phone.getByRole('button', {name: 'Test abgeben'}).last().click()
+            await expect(phone.getByTestId('quiz-link-done')).toBeVisible()
+        } finally {
+            await phone.context().close()
+        }
+
+        await page.goto(`/station/quiz/tests/${created.id}#results`)
+        await expect(page.getByTestId('attempt-row')).toHaveCount(1)
+        await expect(page.getByTestId('attempt-row')).toContainText('Abgegeben')
+    })
+})
+

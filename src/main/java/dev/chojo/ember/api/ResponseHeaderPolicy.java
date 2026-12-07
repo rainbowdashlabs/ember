@@ -99,7 +99,8 @@ public class ResponseHeaderPolicy {
      * configuration is revalidated every time because it names the running version, which is the one
      * thing a deployment changes, and held for an hour it made every deployment look as though it had
      * not happened, while its tag still makes asking again a {@code 304} on all the days nothing
-     * changed; a waiting-list entry behind its own link is nobody's to keep, so it is stored nowhere;
+     * changed; a waiting-list entry behind its own link is nobody's to keep, so it is stored nowhere, and neither
+     * is a shared item, a shared form or a quiz test taken by link, which change while they are open;
      * everything else under {@code /public/} is publicly cacheable; a picture of sample text in a font is
      * kept privately for a week, a font file for the template editor for a year where the address names
      * the version of the files and for five minutes where it does not, both per station and association
@@ -134,7 +135,10 @@ public class ResponseHeaderPolicy {
             return;
         }
 
-        if (path.startsWith(API_PREFIX + "/public/shared/") || path.startsWith(API_PREFIX + "/public/shared-form/")) {
+        if (path.startsWith(API_PREFIX + "/public/shared/")
+                || path.startsWith(API_PREFIX + "/public/shared-form/")
+                || path.startsWith(API_PREFIX + "/public/quiz-link/")
+                || path.startsWith(API_PREFIX + "/public/quiz-attempt/")) {
             ctx.header("Cache-Control", "private, no-store");
             ctx.header("Referrer-Policy", "no-referrer");
             ctx.header("X-Robots-Tag", "noindex");

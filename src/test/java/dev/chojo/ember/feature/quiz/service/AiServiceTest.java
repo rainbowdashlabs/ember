@@ -14,6 +14,7 @@ import com.openai.models.chat.completions.ChatCompletion;
 import com.openai.models.chat.completions.ChatCompletionCreateParams;
 import com.openai.models.models.Model;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
+import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.repository.AiProviderRepository;
 import dev.chojo.ember.feature.quiz.service.AiService.ModelInfo;
@@ -170,6 +171,26 @@ class AiServiceTest {
         verify(client.chat().completions()).create(sent.capture());
         assertEquals(vendor.defaultModel(), sent.getValue().model().asString());
         assertOnlyWhatEveryOpenAiCompatibleVendorTakes(sent.getValue());
+        verify(client).close();
+    }
+
+    /** Suggested distractors leave out entries the side already has and stop at the number asked for. */
+    @Test
+    void connectDistractorsSkipWhatTheSideAlreadyHas() {
+        OpenAIClient client = answering("Drehleiter\nRüstwagen\n\nELW\nMTW");
+        when(credentials.keyFor(1, AiVendor.DEEPSEEK)).thenReturn(Optional.of("v-key"));
+        when(clients.openAi(AiVendor.DEEPSEEK, "v-key")).thenReturn(client);
+        var connect = new QuestionConfig.Connect(
+                List.of(
+                        new QuestionConfig.Connect.Pair("LF", "Löschfahrzeug"),
+                        new QuestionConfig.Connect.Pair("DLK", "Drehleiter")),
+                List.of("Rüstwagen"),
+                QuestionConfig.Connect.Side.RIGHT,
+                1);
+
+        var suggested = service.connectDistractors(1, 1, AiVendor.DEEPSEEK, null, "Ordne zu", connect, 2);
+
+        assertEquals(List.of("ELW", "MTW"), suggested);
         verify(client).close();
     }
 

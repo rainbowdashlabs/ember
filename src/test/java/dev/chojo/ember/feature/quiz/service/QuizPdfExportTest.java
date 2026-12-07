@@ -32,6 +32,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -231,7 +232,7 @@ class QuizPdfExportTest {
 
         var test = testRepo.create(station.id(), "Showcase PDF Test", "", 20, false, false, 0);
         var section = testRepo.createSection(test.id(), "Alle Fragetypen", "", 0);
-        testRepo.createSource(section.id(), catalog.id(), category.id(), 8);
+        testRepo.createSource(section.id(), catalog.id(), List.of(category.id()), 8);
 
         testService.activateTest(test.id());
 

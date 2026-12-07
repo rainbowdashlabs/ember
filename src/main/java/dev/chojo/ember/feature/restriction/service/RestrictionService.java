@@ -269,6 +269,19 @@ public class RestrictionService {
     }
 
     /**
+     * The current members of a station an entity's restrictions take in, with no manager bypass, in one read.
+     *
+     * @param type      the restricted entity type
+     * @param entityId  the entity
+     * @param stationId the station whose members are asked about
+     * @return the ids of the members taken in
+     */
+    public Set<Integer> matchingMembers(RestrictionType type, int entityId, int stationId) {
+        return restrictionRepository.findMatchingMembers(
+                type, entityId, restrictionRepository.findMode(type, entityId), stationId);
+    }
+
+    /**
      * Members of a station as restrictions see them, former ones included: every member, or only those of
      * the given members who belong to the station.
      *

@@ -1,5 +1,31 @@
 # Changelog
 
+## v26.27.3
+
+Quiz tests can be taken by link and QR code on one's own phone, without a login. Matching questions can carry entries that match nothing.
+
+### New Features
+
+- **Quiz tests by link and QR code.** A test's menu opens a page with its link and a large QR code, and the people the test is meant for pick their name on it and take the test on their own phone without a login. A phone can be freed for another one, and the answers given so far stay.
+- **Leaving the test page is counted.** Every test written on screen counts how often its page went to the background, by another app or tab. The list of attempts and the evaluation show the count from one on.
+
+### Improvements
+
+- **Question sources of quiz tests.** A source of a test section can draw from several categories of its catalog at once, spread evenly over them. The category list only offers categories that hold questions in the chosen catalog. The number of questions is capped at what the catalog and categories hold, and saving refuses a source that asks for more.
+- **Entries that match nothing in matching questions.** A matching question can carry extra entries on the left or the right that pair with nothing, so that side is longer than the other. Joining one of them earns no point. The editor offers them under "Matches nothing" together with a side switch, and the AI can suggest them. Questions written or converted by AI may come with such entries, and the wrong-answer column of an import adds them on the right. Printed sheets show them on their side.
+
+### Changes
+
+- **Default points per correct answer.** New enumeration, matching and ordering questions start at half a point per correct answer, also when created by AI or imported. Multiple choice, fill-in-the-blank, free text, true or false and picture questions stay at one point, and imported multiple choice questions now get one point instead of half a point. Existing questions keep their points.
+
+### Fixes
+
+- **Board access with "and" or "or".** The access settings of a board showed a switch between "and" and "or" that had no effect, since a board always lets in members who match any of the picked types, groups or tags. The switch is gone.
+- **Matching questions entered from paper.** When a paper sheet was entered, its matching questions could score no points even with every pair right. The pairs entered are now graded.
+- **Start and end of new quiz tests.** A start and end time entered while creating a quiz test were not saved, so the test showed no time window afterwards. Both are now kept from the start.
+- **Combining test restrictions with "or".** When a quiz test was created or edited, switching its restrictions to "or" had no effect, and they stayed combined with "and". The choice is now saved and shown again.
+- **Order of quiz questions.** After a question was saved, it could jump to another place in the catalog list, and questions sharing a place showed in changing order. The list is now sorted by category and then by the order the questions were created in.
+
 ## v26.27.2
 
 Quiz questions written by an AI are marked, and the mark shows whether somebody has checked them. An AI can turn a quiz question into another question type. The question list of a quiz catalog shows the answers of every question, wrong ones included. Enumeration questions show their question type and points when opened in the editor.

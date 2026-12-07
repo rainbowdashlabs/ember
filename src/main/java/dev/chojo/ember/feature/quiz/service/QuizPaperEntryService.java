@@ -299,18 +299,7 @@ public class QuizPaperEntryService {
             }
             case QuizSheetBody.SheetGaps _ ->
                 new QuizAnswerValue.FillInTheBlank(Objects.requireNonNullElse(written.gaps(), Map.of()), null);
-            case QuizSheetBody.SheetConnect connect -> {
-                var pairs = new HashMap<String, String>();
-                Objects.requireNonNullElse(written.connections(), Map.<String, Integer>of())
-                        .forEach((left, position) -> {
-                            if (position != null
-                                    && position >= 0
-                                    && position < connect.pairs().size()) {
-                                pairs.put(left, connect.pairs().get(position).right());
-                            }
-                        });
-                yield new QuizAnswerValue.Connect(pairs);
-            }
+            case QuizSheetBody.SheetConnect connect -> new QuizAnswerValue.Connect(connections(connect, written));
             case QuizSheetBody.SheetOrdering ordering -> new QuizAnswerValue.Ordering(orderOf(ordering, written));
             case QuizSheetBody.SheetLabelling labelling -> labelAnswer(labelling, written);
             case QuizSheetBody.SheetMatching matching -> {
@@ -332,6 +321,41 @@ public class QuizPaperEntryService {
                 new QuizAnswerValue.ImageText(Objects.requireNonNullElse(written.text(), ""));
             case QuizSheetBody.SheetNone _ -> null;
         };
+    }
+
+    /**
+     * The pairs written on a matching question, keyed by the left entry's place among the left entries as grading
+     * reads them. An entry page loaded before the keys were places still sends the left entry's text, which is
+     * mapped to its place; a written number becomes the right entry printed at that position.
+     */
+    private static Map<String, String> connections(QuizSheetBody.SheetConnect connect, Written written) {
+        var placeOfText = new HashMap<String, Integer>();
+        connect.left().forEach(entry -> placeOfText.putIfAbsent(entry.text(), entry.index()));
+        var pairs = new HashMap<String, String>();
+        Objects.requireNonNullElse(written.connections(), Map.<String, Integer>of())
+                .forEach((left, position) -> {
+                    var place = leftPlace(left, connect, placeOfText);
+                    if (place != null
+                            && position != null
+                            && position >= 0
+                            && position < connect.right().size()) {
+                        pairs.put(
+                                String.valueOf(place),
+                                connect.right().get(position).text());
+                    }
+                });
+        return pairs;
+    }
+
+    private static @Nullable Integer leftPlace(
+            String key, QuizSheetBody.SheetConnect connect, Map<String, Integer> placeOfText) {
+        try {
+            int place = Integer.parseInt(key);
+            if (place >= 0 && place < connect.left().size()) return place;
+        } catch (NumberFormatException e) {
+            log.trace("Paper connection keyed by the left text {}", key);
+        }
+        return placeOfText.get(key);
     }
 
     private static QuizAnswerValue labelAnswer(QuizSheetBody.SheetLabelling labelling, Written written) {

@@ -5,7 +5,8 @@
  */
 /** @vitest-environment happy-dom */
 import {describe, expect, it} from 'vitest'
-import {emptyRestriction, namesSomebody, normalizedRestriction, sameRestriction} from './restriction'
+import {ref} from 'vue'
+import {emptyRestriction, namesSomebody, normalizedRestriction, sameRestriction, toRestrictionSelection} from './restriction'
 
 /** Selections are compared by whom they name and how they combine, never by the order of their parts. */
 describe('restriction', () => {
@@ -27,5 +28,26 @@ describe('restriction', () => {
         expect(sameRestriction(a, b)).toBe(true)
         expect(sameRestriction(a, {...b, mode: 'OR'})).toBe(false)
         expect(sameRestriction(a, {...b, memberIds: []})).toBe(false)
+    })
+})
+
+/** A picked AND/OR reaches the caller that keeps it, and a caller without a mode always reads AND. */
+describe('toRestrictionSelection', () => {
+    it('keeps the picked mode when the caller holds one', () => {
+        const mode = ref<'AND' | 'OR'>('AND')
+        const selection = toRestrictionSelection(ref([]), ref([1]), ref([2]), undefined, mode)
+
+        selection.value = {...selection.value, mode: 'OR'}
+
+        expect(mode.value).toBe('OR')
+        expect(selection.value.mode).toBe('OR')
+    })
+
+    it('reads AND without a mode', () => {
+        const selection = toRestrictionSelection(ref([]), ref([1]), ref([]))
+
+        selection.value = {...selection.value, mode: 'OR'}
+
+        expect(selection.value.mode).toBe('AND')
     })
 })

@@ -262,7 +262,7 @@ class QuizImportServiceTest {
         assertEquals("A", config.options().getFirst().text());
         assertTrue(config.options().getFirst().correct());
         assertFalse(config.options().get(1).correct());
-        assertEquals(0.5, config.pointsPerCorrect());
+        assertEquals(1, config.pointsPerCorrect());
     }
 
     /**
@@ -335,6 +335,22 @@ class QuizImportServiceTest {
 
         assertEquals(List.of("Paris", "Berlin"), config.answers());
         assertEquals(3, config.lines());
+    }
+
+    /** The wrong-answer column adds right entries that pair with nothing. */
+    @Test
+    void takesTheWrongColumnAsRightDistractorsOfAPairing() {
+        String csv = """
+                Frage,Antwort,Falsch,Typ
+                Ordne zu,LF=Löschfahrzeug;DLK=Drehleiter,Rüstwagen,connect
+                """;
+
+        var config = assertInstanceOf(
+                QuestionConfig.Connect.class,
+                configOf(service.draft(csv, mappings("Typ", null)).questions().getFirst()));
+
+        assertEquals(List.of("Rüstwagen"), config.distractors());
+        assertEquals(QuestionConfig.Connect.Side.RIGHT, config.distractorSide());
     }
 
     @Test

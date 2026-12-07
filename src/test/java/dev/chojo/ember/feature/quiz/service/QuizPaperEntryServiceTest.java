@@ -90,7 +90,7 @@ class QuizPaperEntryServiceTest extends RepositoryTestBase {
         quizCatalogRepo.createQuestion(catalog.id(), category.id(), type, "Frage", "", null, points, false, config, 0);
         var test = quizTestRepo.create(station.id(), "Papiertest", "", 20, false, false, 0);
         var section = quizTestRepo.createSection(test.id(), "Teil", "", 0);
-        quizTestRepo.createSource(section.id(), catalog.id(), category.id(), 1);
+        quizTestRepo.createSource(section.id(), catalog.id(), List.of(category.id()), 1);
         testService.activateTest(test.id());
         return quizTestRepo.findById(test.id()).orElseThrow();
     }
@@ -312,13 +312,88 @@ class QuizPaperEntryServiceTest extends RepositoryTestBase {
         var printed = (QuizSheetBody.SheetConnect)
                 entries.entry(sheet).questions().getFirst().printed();
         int ladder = 0;
-        while (!printed.pairs().get(ladder).right().equals("Drehleiter")) ladder++;
+        while (!printed.right().get(ladder).text().equals("Drehleiter")) ladder++;
         var written =
                 new PaperEntry.Written(null, null, null, Map.of("DLK", ladder), null, null, null, null, null, null);
 
         var answer = (QuizAnswerValue.Connect) QuizPaperEntryService.answerOf(sheet, question, written);
 
-        assertEquals(Map.of("DLK", "Drehleiter"), answer.pairs());
+        assertEquals(Map.of("1", "Drehleiter"), answer.pairs());
+    }
+
+    private static int printedPlace(QuizSheetBody.SheetConnect printed, String right) {
+        int place = 0;
+        while (!printed.right().get(place).text().equals(right)) place++;
+        return place;
+    }
+
+    /** Pairs entered by the place of their left entry are graded, and one joined to a right distractor earns nothing. */
+    @Test
+    void enteredPairsAreGradedAndARightDistractorEarnsNothing() {
+        var station = stationRepo.create("Papier connect distractor");
+        var person = member(station, "papier-connect-right@test.com");
+        var test = testWith(
+                station,
+                QuizQuestionType.CONNECT,
+                "{\"pairs\":[{\"left\":\"LF\",\"right\":\"Loeschfahrzeug\"},"
+                        + "{\"left\":\"DLK\",\"right\":\"Drehleiter\"}],"
+                        + "\"distractors\":[\"Ruestwagen\"],\"distractorSide\":\"RIGHT\",\"pointsPerCorrect\":1}",
+                2);
+        var sheet = sheetOf(test, person.id(), 53);
+        var printed = (QuizSheetBody.SheetConnect)
+                entries.entry(sheet).questions().getFirst().printed();
+        var written = new PaperEntry.Written(
+                null,
+                null,
+                null,
+                Map.of("0", printedPlace(printed, "Loeschfahrzeug"), "1", printedPlace(printed, "Ruestwagen")),
+                null,
+                null,
+                null,
+                null,
+                null,
+                null);
+
+        int attemptId = entries.enter(sheet, new PaperEntry.Request(null, Map.of(1, written)));
+
+        assertEquals(3, printed.right().size());
+        assertEquals(1.0, quizTestRepo.findAnswers(attemptId).getFirst().points());
+    }
+
+    /** A left distractor left without a line costs nothing; one given a line is kept and earns nothing. */
+    @Test
+    void aLeftDistractorIsKeptAndEarnsNothing() {
+        var station = stationRepo.create("Papier connect left");
+        var person = member(station, "papier-connect-left@test.com");
+        var test = testWith(
+                station,
+                QuizQuestionType.CONNECT,
+                "{\"pairs\":[{\"left\":\"LF\",\"right\":\"Loeschfahrzeug\"},"
+                        + "{\"left\":\"DLK\",\"right\":\"Drehleiter\"}],"
+                        + "\"distractors\":[\"RW\"],\"distractorSide\":\"LEFT\",\"pointsPerCorrect\":1}",
+                2);
+        var sheet = sheetOf(test, person.id(), 59);
+        var printed = (QuizSheetBody.SheetConnect)
+                entries.entry(sheet).questions().getFirst().printed();
+        var written = new PaperEntry.Written(
+                null,
+                null,
+                null,
+                Map.of(
+                        "0", printedPlace(printed, "Loeschfahrzeug"),
+                        "1", printedPlace(printed, "Drehleiter"),
+                        "2", printedPlace(printed, "Drehleiter")),
+                null,
+                null,
+                null,
+                null,
+                null,
+                null);
+
+        int attemptId = entries.enter(sheet, new PaperEntry.Request(null, Map.of(1, written)));
+
+        assertEquals(3, printed.left().size());
+        assertEquals(2.0, quizTestRepo.findAnswers(attemptId).getFirst().points());
     }
 
     /** Words in gaps and a marked true or false are kept as written; nothing marked stays unanswered. */

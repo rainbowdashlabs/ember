@@ -7,7 +7,12 @@ package dev.chojo.ember.feature.quiz.entity;
 
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.function.Function;
 
 /**
  * Typed question config records for Jackson deserialization.
@@ -18,6 +23,10 @@ import java.util.List;
  * comes back as null rather than empty.
  */
 public sealed interface QuestionConfig {
+    /**
+     * Points per correct item of the types that ask for many small parts: enumerations, connections and orderings.
+     */
+    double PARTIAL_POINTS_PER_CORRECT = 0.5;
 
     default double pointsPerCorrect() {
         return 1;
@@ -44,13 +53,46 @@ public sealed interface QuestionConfig {
                     : (int) options.stream().filter(ChoiceOption::correct).count();
         }
 
+        /** The same question with other options; the stored points per correct option stay as they were. */
+        public MultipleChoice withOptions(List<ChoiceOption> options) {
+            return new MultipleChoice(options, pointsPerCorrect);
+        }
+
         public record ChoiceOption(String text, boolean correct) {}
     }
 
-    record Connect(@Nullable List<Pair> pairs, double pointsPerCorrect) implements QuestionConfig {
+    /**
+     * Terms to pair up. Distractors are further entries on one side that pair with nothing, so that side is longer
+     * than the other. Left entries are the pairs' left terms followed by left distractors, right entries the pairs'
+     * right terms followed by right distractors; an answer names a left entry by its index there.
+     *
+     * <p>Distractors that are blank or repeat an entry of their side are dropped, so every entry of a side is
+     * distinct.
+     *
+     * @param pairs            the pairs to find
+     * @param distractors      entries that pair with nothing, never null once read
+     * @param distractorSide   the side the distractors stand on, right when not set; kept as chosen even while
+     *                         there are no distractors yet
+     * @param pointsPerCorrect points per correct pair
+     */
+    record Connect(
+            @Nullable List<Pair> pairs,
+            List<String> distractors,
+            @Nullable Side distractorSide,
+            double pointsPerCorrect)
+            implements QuestionConfig {
+
+        public Connect {
+            distractors = distinctDistractors(pairs, distractors, distractorSide);
+        }
+
+        public Connect(@Nullable List<Pair> pairs, double pointsPerCorrect) {
+            this(pairs, List.of(), null, pointsPerCorrect);
+        }
+
         @Override
         public double pointsPerCorrect() {
-            return pointsPerCorrect > 0 ? pointsPerCorrect : 1;
+            return pointsPerCorrect > 0 ? pointsPerCorrect : PARTIAL_POINTS_PER_CORRECT;
         }
 
         @Override
@@ -58,13 +100,67 @@ public sealed interface QuestionConfig {
             return pairs == null ? 0 : pairs.size();
         }
 
+        /** The same question with other distractors; the stored points per correct pair stay as they were. */
+        public Connect withDistractors(List<String> distractors) {
+            return new Connect(pairs, distractors, distractorSide, pointsPerCorrect);
+        }
+
+        /** The side the distractors stand on. */
+        public Side sideOrDefault() {
+            return distractorSide == null ? Side.RIGHT : distractorSide;
+        }
+
+        /** The left entries: the pairs' left terms, then the left distractors. */
+        public List<String> leftEntries() {
+            return entries(Side.LEFT, Pair::left);
+        }
+
+        /** The right entries: the pairs' right terms, then the right distractors. */
+        public List<String> rightEntries() {
+            return entries(Side.RIGHT, Pair::right);
+        }
+
+        private List<String> entries(Side side, Function<Pair, String> term) {
+            var entries = new ArrayList<String>();
+            if (pairs != null) pairs.forEach(pair -> entries.add(term.apply(pair)));
+            if (sideOrDefault() == side) entries.addAll(distractors);
+            return List.copyOf(entries);
+        }
+
+        private static List<String> distinctDistractors(
+                @Nullable List<Pair> pairs, @Nullable List<String> distractors, @Nullable Side side) {
+            if (distractors == null) return List.of();
+            var taken = new HashSet<String>();
+            if (pairs != null) {
+                pairs.stream()
+                        .map(pair -> side == Side.LEFT ? pair.left() : pair.right())
+                        .filter(Objects::nonNull)
+                        .forEach(term -> taken.add(comparable(term)));
+            }
+            return distractors.stream()
+                    .filter(Objects::nonNull)
+                    .map(String::strip)
+                    .filter(term -> !term.isEmpty() && taken.add(comparable(term)))
+                    .toList();
+        }
+
+        private static String comparable(String term) {
+            return term.strip().toLowerCase(Locale.ROOT);
+        }
+
         public record Pair(String left, String right) {}
+
+        /** A side of a matching question. */
+        public enum Side {
+            LEFT,
+            RIGHT
+        }
     }
 
     record Ordering(@Nullable List<String> items, double pointsPerCorrect) implements QuestionConfig {
         @Override
         public double pointsPerCorrect() {
-            return pointsPerCorrect > 0 ? pointsPerCorrect : 1;
+            return pointsPerCorrect > 0 ? pointsPerCorrect : PARTIAL_POINTS_PER_CORRECT;
         }
 
         @Override
@@ -96,7 +192,7 @@ public sealed interface QuestionConfig {
             implements QuestionConfig {
         @Override
         public double pointsPerCorrect() {
-            return pointsPerCorrect > 0 ? pointsPerCorrect : 1;
+            return pointsPerCorrect > 0 ? pointsPerCorrect : PARTIAL_POINTS_PER_CORRECT;
         }
 
         @Override

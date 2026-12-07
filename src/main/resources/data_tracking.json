@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:a28f2343975a6ec9ddac03995d68cf0720eb1a8e3fcb4b471487f53a6ea12168",
-  "generatedAt": "2026-12-06T14:00:06Z",
+  "schemaHash": "sha256:2c9e2cf674b45c1170838afe00f4165e015cc98c557f2aafcfbc2add52ebfffb",
+  "generatedAt": "2026-12-07T00:06:02Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -29035,7 +29035,7 @@
     "quiz_test": {
       "feature": "quiz",
       "scope": "STATION",
-      "tableHash": "sha256:8cc1af74c256f730217e1c32d0b3429e8a6fae32721360ea0303ce8bae3df2dd",
+      "tableHash": "sha256:b4ed79073faa7d2c6b0f21289bd746d5ff15b56324b62e0153ec32def625b38b",
       "columns": [
         {
           "name": "id",
@@ -29148,6 +29148,13 @@
           "nullable": true,
           "verified": true,
           "description": "Percent of the theory and practical points together a person needs to pass; null when the test sets none."
+        },
+        {
+          "name": "link_token",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The random token of the link the test is taken by without a login. NULL while the test has no such link; a new token ends the old link."
         }
       ],
       "foreignKeys": [
@@ -29277,7 +29284,7 @@
     "quiz_test_attempt": {
       "feature": "quiz",
       "scope": "STATION",
-      "tableHash": "sha256:dbbba3239a3c6afaece6fe702be64c8704da153e0dcf61bb85428435f60c4ca9",
+      "tableHash": "sha256:699fe74500c6da491bb98ce78f8056da1b81f661e8a4fa20ece633fe1a31c872",
       "columns": [
         {
           "name": "id",
@@ -29362,6 +29369,20 @@
           "nullable": false,
           "verified": true,
           "description": "What the options, items, steps, terms and pictures of the attempt's questions are shuffled with; an attempt entered from a paper sheet takes the sheet's seed, so it is shown as it was printed."
+        },
+        {
+          "name": "link_token_hash",
+          "type": "bpchar",
+          "nullable": true,
+          "verified": true,
+          "description": "SHA-256 hex of the token the phone holds that took the attempt by link. NULL for an attempt not bound to a phone; cleared to let another phone take it over."
+        },
+        {
+          "name": "background_count",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "How often the page of the running attempt went to the background."
         }
       ],
       "foreignKeys": [
@@ -29778,7 +29799,7 @@
     "quiz_test_section_source": {
       "feature": "quiz",
       "scope": "STATION",
-      "tableHash": "sha256:3ab2926ccda48e367cbd875f22372ce8f7d9bc4f1d8b0ac0c2551b79e7c4c9fa",
+      "tableHash": "sha256:cc891b79e170affcc6cc6c4971f676bc84134cdf95d82c725c456978f983740f",
       "columns": [
         {
           "name": "id",
@@ -29802,13 +29823,6 @@
           "description": "References the quiz catalog to pull questions from."
         },
         {
-          "name": "category_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "References the quiz category to filter by. NULL for all categories."
-        },
-        {
           "name": "question_count",
           "type": "int4",
           "nullable": false,
@@ -29822,12 +29836,6 @@
           "refTable": "quiz_catalog",
           "refColumn": "id",
           "onDelete": "CASCADE"
-        },
-        {
-          "column": "category_id",
-          "refTable": "quiz_category",
-          "refColumn": "id",
-          "onDelete": "SET NULL"
         },
         {
           "column": "section_id",
@@ -29849,6 +29857,54 @@
         "reason": "Quiz structure data — pending detailed review"
       },
       "description": "Question sources for a test section (pull N questions from a catalog/category)."
+    },
+    "quiz_test_section_source_category": {
+      "feature": "quiz",
+      "scope": "STATION",
+      "tableHash": "sha256:f227515cf4cd1594d221ff376eceec93acf75665a26d67fa4f33378e350f5e14",
+      "columns": [
+        {
+          "name": "source_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the question source."
+        },
+        {
+          "name": "category_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References a category the source draws from."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "category_id",
+          "refTable": "quiz_category",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "source_id",
+          "refTable": "quiz_test_section_source",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "rationale": "Belongs in station transfer together with the question sources; handler in StationExportService/StationImportService not yet implemented"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Quiz structure data, pending detailed review"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Quiz structure data, pending detailed review"
+      },
+      "description": "The categories a question source of a test section draws from. A source without any draws from its whole catalog."
     },
     "registration_code": {
       "feature": "members",

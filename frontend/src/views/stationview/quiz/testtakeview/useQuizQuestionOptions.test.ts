@@ -25,7 +25,7 @@ function optionsFor(detail: QuizQuestionRead, orders: QuestionOrder[]) {
 }
 
 function order(overrides: Partial<QuestionOrder>): QuestionOrder {
-    return {questionId: 7, indices: [], terms: [], items: [], words: [], ...overrides}
+    return {questionId: 7, indices: [], terms: [], items: [], words: [], left: [], ...overrides}
 }
 
 /** The test screen shows every question in the order the server gave the attempt, not one of its own. */

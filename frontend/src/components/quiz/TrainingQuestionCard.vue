@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import {distractorsOf} from '@/components/quiz/connectEntries'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SuccessContainer from '@/components/container/SuccessContainer.vue'
@@ -27,6 +28,7 @@ const props = defineProps<{
   userFillGaps: Record<string, string>
   mcDisplayOrder?: number[]
   connectRightOrder?: number[]
+  connectLeftOrder?: number[]
   /** See {@code QuestionInputCard.directImageSrc}. */
   directImageSrc?: string | null
   /** See {@code QuestionInputCard.pictureSrcOf}. */
@@ -67,6 +69,8 @@ const correctTf = computed<boolean | undefined>(() => config.value.correctAnswer
 
 const correctOrderItems = computed<string[]>(() => (config.value.items as string[]) ?? [])
 
+const connectDistractors = computed(() => distractorsOf(config.value))
+
 const correctPairs = computed<{ left: string; right: string }[]>(() => {
   return (config.value.pairs as { left: string; right: string }[]) ?? []
 })
@@ -87,6 +91,7 @@ const correctPairs = computed<{ left: string; right: string }[]>(() => {
     :connect-pairs="userConnectPairs"
     :mc-display-order="mcDisplayOrder"
     :connect-right-order="connectRightOrder"
+    :connect-left-order="connectLeftOrder"
     :direct-image-src="directImageSrc"
     :picture-src-of="pictureSrcOf"
     :solution-shown="showAnswer"
@@ -154,6 +159,9 @@ const correctPairs = computed<{ left: string; right: string }[]>(() => {
         <font-awesome-icon :icon="['fas', 'arrow-right']" class="text-xs" />
         <span>{{ pair.right }}</span>
       </div>
+      <p v-if="connectDistractors.length > 0" class="text-xs text-(--text-muted)">
+        {{ t('quiz.questions.config.connectDistractors') }}: {{ connectDistractors.join(', ') }}
+      </p>
     </div>
 
     <div v-if="showAnswer && question.quizQuestionType === QuizQuestionType.ENUMERATION && (config.answers as string[] | undefined)?.length" class="space-y-1">

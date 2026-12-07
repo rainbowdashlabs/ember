@@ -4,20 +4,28 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import { useId } from 'vue'
+import { computed, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SelectInput from '@/components/input/select/SelectInput.vue'
+import MultiSelectDropdown from '@/components/input/select/MultiSelectDropdown.vue'
 import NumberInput from '@/components/input/number/NumberInput.vue'
+import FieldHint from '@/components/typography/FieldHint.vue'
 import DeleteButton from '@/components/button/DeleteButton.vue'
 import type { QuizCatalog, QuizCategory } from '@/api/generated/schema'
 
+/**
+ * One question source of a test section: a catalog, the categories of it to draw from (none for the whole
+ * catalog) and how many questions to draw. The count cannot go above the questions the source holds, when that
+ * number is known.
+ */
 const catalogId = defineModel<number | null>('catalogId', {required: true})
-const categoryId = defineModel<number | null>('categoryId', {required: true})
+const categoryIds = defineModel<number[]>('categoryIds', {required: true})
 const questionCount = defineModel<number>('questionCount', {required: true})
 
 const props = defineProps<{
   catalogs: QuizCatalog[]
   categories: QuizCategory[]
+  available?: number | null
 }>()
 
 defineEmits<{
@@ -27,16 +35,28 @@ defineEmits<{
 const { t } = useI18n()
 const questionCountId = useId()
 
+const categoryOptions = computed(() =>
+  props.categories.map(category => ({value: String(category.id), label: category.name})))
+
+const selectedCategories = computed({
+  get: () => categoryIds.value.map(String),
+  set: (values: string[]) => { categoryIds.value = values.map(Number) },
+})
+
+const limited = computed(() => typeof props.available === 'number' && props.available > 0)
+const empty = computed(() => props.available === 0)
+
+watch(() => props.available, available => {
+  if (typeof available === 'number' && available > 0 && questionCount.value > available) questionCount.value = available
+}, {immediate: true})
+
 function onCatalogChange(value: string | number | null | undefined) {
   catalogId.value = value ? Number(value) : null
 }
 
-function onCategoryChange(value: string | number | null | undefined) {
-  categoryId.value = value ? Number(value) : null
-}
-
 function onQuestionCountChange(value: number | undefined) {
-  questionCount.value = value ?? 0
+  const count = Math.max(0, value ?? 0)
+  questionCount.value = limited.value ? Math.min(count, props.available as number) : count
 }
 </script>
 
@@ -53,21 +73,21 @@ function onQuestionCountChange(value: number | undefined) {
       </option>
     </SelectInput>
 
-    <SelectInput
+    <MultiSelectDropdown
         v-if="props.categories.length > 0"
-        :model-value="String(categoryId ?? '')"
+        v-model="selectedCategories"
+        :options="categoryOptions"
+        :placeholder="t('quiz.sections.allCategories')"
         class="flex-1"
-        @update:model-value="onCategoryChange"
-    >
-      <option value="">{{ t('quiz.sections.allCategories') }}</option>
-      <option v-for="cat in props.categories" :key="cat.id" :value="String(cat.id)">
-        {{ cat.name }}
-      </option>
-    </SelectInput>
+        data-testid="source-categories"
+    />
 
     <div class="flex items-center gap-2">
       <label :for="questionCountId" class="text-xs text-(--text-muted) whitespace-nowrap">{{ t('quiz.sections.questionCount') }}</label>
-      <NumberInput :id="questionCountId" :model-value="questionCount" class="w-20" @update:model-value="onQuestionCountChange" />
+      <NumberInput :id="questionCountId" :model-value="questionCount" :max="limited ? props.available ?? undefined : undefined" :min="0"
+                   class="w-20" data-testid="source-question-count" @update:model-value="onQuestionCountChange" />
+      <FieldHint v-if="limited" class="whitespace-nowrap">{{ t('quiz.sections.maxQuestions', {count: props.available}) }}</FieldHint>
+      <FieldHint v-else-if="empty" class="whitespace-nowrap">{{ t('quiz.sections.noQuestions') }}</FieldHint>
     </div>
 
     <DeleteButton @click="$emit('remove')" />
