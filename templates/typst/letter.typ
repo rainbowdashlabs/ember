@@ -165,14 +165,15 @@
   title: data.title,
   date: datetime(year: data.date.year, month: data.date.month, day: data.date.day),
 )
-#let edge-gap = 8mm
+#let header-gap = data.page.headerGapMm * 1mm
+#let footer-gap = data.page.footerGapMm * 1mm
 #let left = data.page.marginLeftMm * 1mm
 #let right = data.page.marginRightMm * 1mm
 #let header = letterhead(data.header, 8.5pt, data.fonts.header)
 #let footer = letterhead(data.footer, 7.5pt, data.fonts.footer)
 
-#let reach(edge, width) = if edge == none { 0pt } else {
-  measure(block(width: width, edge)).height + edge-gap
+#let reach(edge, width, gap) = if edge == none { 0pt } else {
+  measure(block(width: width, edge)).height + gap
 }
 
 #set page(paper: "a4", margin: (left: left, right: right))
@@ -184,15 +185,15 @@
   let width = page.width - left - right
   set page(
     margin: (
-      top: data.page.marginTopMm * 1mm + reach(header, width),
-      bottom: data.page.marginBottomMm * 1mm + reach(footer, width),
+      top: data.page.marginTopMm * 1mm + reach(header, width, header-gap),
+      bottom: data.page.marginBottomMm * 1mm + reach(footer, width, footer-gap),
       left: left,
       right: right,
     ),
     header: header,
-    header-ascent: edge-gap,
+    header-ascent: header-gap,
     footer: footer,
-    footer-descent: edge-gap,
+    footer-descent: footer-gap,
   )
   rows(data.body, 9cm, 1em)
 }

@@ -2363,8 +2363,9 @@ volumes:
                 + 'mit den Rändern der Seite, auch im dunklen Modus.',
             pageText: 'Unter Seite stellst du die Ränder und die Schriftgröße ein. Der Rand oben ist der Abstand '
                 + 'vom Papierrand bis zur Kopfzeile, der Rand unten der Abstand von der Fußzeile bis zum Papierrand. '
-                + 'Der Text rückt so weit nach innen, wie Kopf- und Fußzeile hoch sind, mit einem festen Abstand '
-                + 'von 8 mm dazwischen. So bleibt auch eine hohe Kopf- oder Fußzeile ganz auf dem Blatt. Dort '
+                + 'Der Text rückt so weit nach innen, wie Kopf- und Fußzeile hoch sind, dazu kommen die Abstände '
+                + '„Abstand Kopfzeile zum Text“ und „Abstand Text zur Fußzeile“, je 8 mm, wenn nichts anderes '
+                + 'eingestellt ist. So bleibt auch eine hohe Kopf- oder Fußzeile ganz auf dem Blatt. Dort '
                 + 'wählst du auch die Schriften für Text, '
                 + 'Kopf- und Fußzeile. Die Auswahl zeigt jede Schrift mit ihrer Herkunft und einer Zeile Beispieltext. '
                 + 'Text, Kopf- und Fußzeile erscheinen im Editor in der gewählten Schrift.',

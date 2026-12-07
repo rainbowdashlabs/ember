@@ -70,6 +70,8 @@ export const DEFAULT_PAGE: LetterPage = {
     bodyFont: null,
     headerFont: null,
     footerFont: null,
+    headerGapMm: 8,
+    footerGapMm: 8,
 }
 
 /** A new template of a kind: nothing written yet, a wait of 30 days, every member as the audience. */

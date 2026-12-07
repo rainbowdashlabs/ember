@@ -109,7 +109,7 @@ const footerFont = pageFont('footerFont')
       <LetterEdgeBar v-model:edge-id="draft.headerEdgeId" v-model:rows="draft.header" v-model:font="headerFont"
                      v-model:editing="headerEditing" :title="t('documentTemplates.header')" :part="LetterEdgePart.HEADER"
                      :edges="headers" :source="edgeSource" :edges-route="edgesRoute" :station="station" @created="emit('edgeCreated', $event)"/>
-      <LetterSheet :page="draft.page" whole>
+      <LetterSheet :page="draft.page" whole :header-printed="draft.header.length > 0" :footer-printed="draft.footer.length > 0">
         <template #header>
           <LetterEdgeEditor v-model="draft.header" v-model:editing="headerEditing" :title="t('documentTemplates.header')"
                             :station-uid="stationUid" :catalogue="catalogue" :family="draft.page.headerFont ?? null"

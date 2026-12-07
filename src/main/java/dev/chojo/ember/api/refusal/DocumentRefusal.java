@@ -108,11 +108,12 @@ public enum DocumentRefusal implements Refusal {
     DOCUMENT_TEMPLATE_PICTURE_NOT_HERE(
             29, HttpStatus.BAD_REQUEST, "A picture of the letter is not an image in the media library"),
 
-    /** Page margins or a text size outside what a letter may have. */
+    /** Page margins, the space to the header or footer, or a text size outside what a letter may have. */
     DOCUMENT_TEMPLATE_PAGE_OUT_OF_BOUNDS(
             30,
             HttpStatus.BAD_REQUEST,
-            "Margins lie between 5 and 80 millimetres and the text size between 8 and 16 points"),
+            "Margins lie between 5 and 80 millimetres, the space to the header and footer between 0 and 40"
+                    + " millimetres and the text size between 8 and 16 points"),
 
     /** A self service wait below zero days. */
     DOCUMENT_TEMPLATE_COOLDOWN_NEGATIVE(

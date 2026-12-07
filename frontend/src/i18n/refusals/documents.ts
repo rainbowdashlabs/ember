@@ -41,7 +41,7 @@ export default {
     'D-027': 'Ein rechtliches Dokument verwendet nur amtliche Namen, nicht den Rufnamen',
     'D-028': 'Eine Zeile eines Briefs hat im Text höchstens drei Spalten, in Kopf- und Fußzeile höchstens vier',
     'D-029': 'Ein Bild des Briefs ist kein Bild aus der Mediathek',
-    'D-030': 'Ränder liegen zwischen 5 und 80 Millimetern, die Schriftgröße zwischen 8 und 16 Punkt',
+    'D-030': 'Ränder liegen zwischen 5 und 80 Millimetern, die Abstände zu Kopf- und Fußzeile zwischen 0 und 40 Millimetern, die Schriftgröße zwischen 8 und 16 Punkt',
     'D-032': 'Die Wartezeit zwischen zwei Dokumenten kann nicht negativ sein',
     'D-033': 'Ein Text der Vorlage ist zu lang',
     'D-034': 'Das Dokument konnte nicht erstellt werden',

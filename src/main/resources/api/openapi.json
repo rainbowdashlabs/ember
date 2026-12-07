@@ -77319,9 +77319,17 @@
           },
           "footerFont" : {
             "type" : [ "string", "null" ]
+          },
+          "headerGapMm" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "footerGapMm" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "marginTopMm", "marginBottomMm", "marginLeftMm", "marginRightMm", "fontSizePt", "bodyFont", "headerFont", "footerFont" ]
+        "required" : [ "marginTopMm", "marginBottomMm", "marginLeftMm", "marginRightMm", "fontSizePt", "bodyFont", "headerFont", "footerFont", "headerGapMm", "footerGapMm" ]
       },
       "LetterPart" : {
         "type" : "string",

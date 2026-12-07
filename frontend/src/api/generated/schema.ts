@@ -80992,7 +80992,11 @@ export interface components {
             /** Format: int32 */
             fontSizePt: number;
             footerFont: string | null;
+            /** Format: int32 */
+            footerGapMm: number;
             headerFont: string | null;
+            /** Format: int32 */
+            headerGapMm: number;
             /** Format: int32 */
             marginBottomMm: number;
             /** Format: int32 */

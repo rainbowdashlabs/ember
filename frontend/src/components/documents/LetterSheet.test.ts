@@ -60,6 +60,34 @@ describe('LetterSheet', () => {
         expect((wrapper.element as HTMLElement).style.aspectRatio).toBe('')
     })
 
+    it('keeps the page\'s gaps between the text and its header and footer, as a share of the width inside', () => {
+        const wrapper = mount(LetterSheet, {
+            props: {page: {...page, marginLeftMm: 20, marginRightMm: 20, headerGapMm: 17, footerGapMm: 0}},
+            slots: {header: '<p>Kopf</p>', default: '<p>Text</p>', footer: '<p>Fuß</p>'},
+        })
+        const style = (wrapper.get('[data-testid="letter-sheet-body"]').element as HTMLElement).style
+
+        expect(style.paddingTop).toBe('10%')
+        expect(style.paddingBottom).toBe('0%')
+    })
+
+    it('leaves no gap beside a header that prints nothing, as the printed letter has none', () => {
+        const wrapper = mount(LetterSheet, {
+            props: {page: {...page, headerGapMm: 17}, headerPrinted: false},
+            slots: {header: '<p></p>', default: '<p>Text</p>'},
+        })
+        const style = (wrapper.get('[data-testid="letter-sheet-body"]').element as HTMLElement).style
+
+        expect(style.paddingTop).toBe('')
+    })
+
+    it('leaves no gap where the sheet holds no header or footer', () => {
+        const wrapper = mount(LetterSheet, {props: {page: {...page, headerGapMm: 17}}, slots: {default: '<p>Text</p>'}})
+        const style = (wrapper.get('[data-testid="letter-sheet-body"]').element as HTMLElement).style
+
+        expect(style.paddingTop).toBe('')
+    })
+
     it('stays white with dark, readable text in the dark theme', () => {
         const rule = sheetRule()
 

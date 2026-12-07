@@ -17,8 +17,9 @@ import type {LinkedFonts} from './letterFonts'
 import {DEFAULT_PAGE} from './templateDraft'
 
 /**
- * The margins of the A4 page in millimetres, the size of the body text in points, and the fonts. A text
- * size changed away from the one a new template starts with can be set back to it in one press.
+ * The margins of the A4 page and the space between the text and its header and footer in millimetres,
+ * the size of the body text in points, and the fonts. A text size changed away from the one a new
+ * template starts with can be set back to it in one press.
  */
 const page = defineModel<LetterPage>({required: true})
 
@@ -31,10 +32,12 @@ withDefaults(defineProps<{
 
 const {t} = useI18n()
 
-type Measure = 'marginTopMm' | 'marginBottomMm' | 'marginLeftMm' | 'marginRightMm' | 'fontSizePt'
+type Measure = 'marginTopMm' | 'headerGapMm' | 'footerGapMm' | 'marginBottomMm' | 'marginLeftMm' | 'marginRightMm' | 'fontSizePt'
 
 const fields: readonly {key: Measure, label: string}[] = [
   {key: 'marginTopMm', label: 'documentTemplates.marginTop'},
+  {key: 'headerGapMm', label: 'documentTemplates.headerGap'},
+  {key: 'footerGapMm', label: 'documentTemplates.footerGap'},
   {key: 'marginBottomMm', label: 'documentTemplates.marginBottom'},
   {key: 'marginLeftMm', label: 'documentTemplates.marginLeft'},
   {key: 'marginRightMm', label: 'documentTemplates.marginRight'},
@@ -50,7 +53,7 @@ function set(key: Measure, value: number | undefined) {
   <NeutralContainer class="space-y-4">
     <SubHeader>{{ t('documentTemplates.pageTitle') }}</SubHeader>
     <MutedText size="sm" tag="p">{{ t('documentTemplates.pageHint') }}</MutedText>
-    <div class="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+    <div class="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
       <LabelledField v-for="field in fields" :key="field.key" :label="t(field.label)">
         <NumberInput :model-value="page[field.key]" @update:model-value="value => set(field.key, value)"/>
         <LinkButton v-if="field.key === 'fontSizePt' && page.fontSizePt !== DEFAULT_PAGE.fontSizePt"
