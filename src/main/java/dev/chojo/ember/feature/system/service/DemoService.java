@@ -159,7 +159,7 @@ public class DemoService implements TaskSource {
                             }
                         }
                     },
-                    runnable -> Thread.ofVirtual().name("demo-seed").start(runnable));
+                    taskScheduler.executor());
             return background;
         }
     }
