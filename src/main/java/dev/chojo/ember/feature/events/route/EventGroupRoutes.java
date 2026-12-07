@@ -251,9 +251,15 @@ public class EventGroupRoutes implements Routes {
             methods = HttpMethod.GET,
             summary = "List the event groups meant for the reader",
             tags = {"Events"},
+            queryParams =
+                    @OpenApiParam(
+                            name = "managed",
+                            type = Boolean.class,
+                            description = "Only the event groups the caller runs: all for whoever edits every event,"
+                                    + " those of the managed categories for a category manager"),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = EventGroupSummary[].class)))
     private void list(Context ctx) {
-        ctx.json(view.list(StationSession.from(ctx)));
+        ctx.json(view.list(StationSession.from(ctx), Boolean.parseBoolean(ctx.queryParam("managed"))));
     }
 
     @OpenApi(

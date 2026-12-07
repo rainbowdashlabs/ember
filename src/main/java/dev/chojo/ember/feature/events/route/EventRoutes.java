@@ -77,6 +77,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Predicate;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
 import static dev.chojo.ember.feature.events.service.EventOwnership.requireOwnedEvent;
@@ -441,14 +442,32 @@ public class EventRoutes implements Routes {
                 @OpenApiParam(name = "limit", type = Integer.class, description = "Max number of events (default 10)"),
                 @OpenApiParam(name = "offset", type = Integer.class, description = "Pagination offset (default 0)"),
                 @OpenApiParam(name = "from", description = "Earliest ordering date to list, ISO yyyy-MM-dd"),
-                @OpenApiParam(name = "to", description = "Latest ordering date to list, ISO yyyy-MM-dd")
+                @OpenApiParam(name = "to", description = "Latest ordering date to list, ISO yyyy-MM-dd"),
+                @OpenApiParam(
+                        name = "managed",
+                        type = Boolean.class,
+                        description = "Only the events the caller runs: every event for whoever edits every event,"
+                                + " the events of the managed categories for a category manager")
             },
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = DatedEvent[].class)))
     private void listPaged(Context ctx) {
         StationSession session = StationSession.from(ctx);
         var query = new EventOccurrenceService.EventPageQuery(
                 parseState(ctx.queryParam("state")), parseKind(ctx.queryParam("kind")), parseOccurrenceQuery(ctx));
-        ctx.json(occurrenceService.findEventsPage(session.stationId(), resolveVisibleMemberIds(session), query));
+        ctx.json(occurrenceService.findEventsPage(
+                session.stationId(), resolveVisibleMemberIds(session), query, runBy(ctx, session)));
+    }
+
+    /**
+     * Which appointments a list keeps: all of them, or where the list asks for those the caller runs
+     * ({@code managed=true}, as the page that manages appointments does), only those of the categories the
+     * caller manages unless they edit every appointment.
+     */
+    private Predicate<StationEvent> runBy(Context ctx, StationSession session) {
+        if (!Boolean.parseBoolean(ctx.queryParam("managed"))) return event -> true;
+        var reach = authority.reachOf(session);
+        if (reach.editsEvery()) return event -> true;
+        return event -> reach.mayManage(authority.effectiveCategory(event));
     }
 
     /** The filters, the window of days and the page that the three event listings all read alike. */

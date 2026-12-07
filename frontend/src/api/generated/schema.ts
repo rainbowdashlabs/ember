@@ -28373,7 +28373,9 @@ export interface paths {
         /** List the event groups meant for the reader */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    managed?: boolean;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -30657,6 +30659,7 @@ export interface paths {
                     from?: string;
                     kind?: string;
                     limit?: number;
+                    managed?: boolean;
                     offset?: number;
                     requiresRegistration?: boolean;
                     search?: string;

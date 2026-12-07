@@ -38,11 +38,15 @@ import io.javalin.testtools.Response;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
 import static dev.chojo.ember.api.RouteHarness.body;
@@ -54,6 +58,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -78,6 +83,7 @@ class CategoryManagerEventRoutesTest {
     private EventEditScopeService scopeService;
     private EventCancellationService cancellations;
     private NoteService notes;
+    private EventOccurrenceService occurrences;
     private RouteHarness harness;
     private RouteHarness editorHarness;
 
@@ -116,6 +122,7 @@ class CategoryManagerEventRoutesTest {
         cancellations = mock(EventCancellationService.class);
         notes = mock(NoteService.class);
         when(notes.findNote(any(), anyInt(), anyInt())).thenReturn(Optional.empty());
+        occurrences = mock(EventOccurrenceService.class);
         harness = serving(EventAuthorityStub.managing(YOUTH));
         editorHarness = serving(EventAuthorityStub.none());
     }
@@ -125,7 +132,7 @@ class CategoryManagerEventRoutesTest {
         var visibility = new EventVisibility(crudService, restrictions, mock(GuardianPolicy.class));
         var routes = new EventRoutes(
                 crudService,
-                mock(EventOccurrenceService.class),
+                occurrences,
                 restrictions,
                 mock(EventReminderService.class),
                 mock(BatchEventService.class),
@@ -162,6 +169,50 @@ class CategoryManagerEventRoutesTest {
     private Response update(int eventId, @Nullable Integer categoryId) {
         return asManager((client, as) ->
                 client.put(PREFIX + "/events/" + eventId, body(YOUTH_EVENT_BODY.formatted(categoryId)), as));
+    }
+
+    /**
+     * The page that manages appointments lists only those of the manager's categories; any other list keeps
+     * every appointment the reader may see, and whoever edits every appointment runs them all.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void theListToManageHoldsOnlyTheAppointmentsOfTheManagersCategories() {
+        var youth = event(YOUTH_EVENT, YOUTH);
+        var drill = event(DRILL_EVENT, DRILLS);
+        var plain = event(PLAIN_EVENT, null);
+        var kept = ArgumentCaptor.forClass(Predicate.class);
+
+        assertEquals(
+                200,
+                asManager((client, as) -> client.get(PREFIX + "/events/paged?managed=true", as))
+                        .code());
+        assertEquals(
+                200,
+                asManager((client, as) -> client.get(PREFIX + "/events/paged", as))
+                        .code());
+        assertEquals(
+                200,
+                editorHarness
+                        .request(client -> client.get(
+                                PREFIX + "/events/paged?managed=true",
+                                editorHarness.as(TestSessions.member(
+                                        STATION_ID, StationPermission.USER, StationPermission.EVENT_EDIT))))
+                        .code());
+
+        verify(occurrences, times(3)).findEventsPage(eq(STATION_ID), any(), any(), kept.capture());
+        var managed = (Predicate<StationEvent>) kept.getAllValues().get(0);
+        var everything = (Predicate<StationEvent>) kept.getAllValues().get(1);
+        var editor = (Predicate<StationEvent>) kept.getAllValues().get(2);
+        assertEquals(
+                List.of(true, false, false),
+                Stream.of(youth, drill, plain).map(managed::test).toList());
+        assertEquals(
+                List.of(true, true, true),
+                Stream.of(youth, drill, plain).map(everything::test).toList());
+        assertEquals(
+                List.of(true, true, true),
+                Stream.of(youth, drill, plain).map(editor::test).toList());
     }
 
     @Test

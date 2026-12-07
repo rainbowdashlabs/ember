@@ -19696,7 +19696,14 @@
               }
             }
           }
-        }
+        },
+        "parameters" : [ {
+          "name" : "managed",
+          "in" : "query",
+          "schema" : {
+            "type" : "boolean"
+          }
+        } ]
       }
     },
     "/api/v1/events/groups/awaiting" : {
@@ -21816,6 +21823,12 @@
           "in" : "query",
           "schema" : {
             "type" : "string"
+          }
+        }, {
+          "name" : "managed",
+          "in" : "query",
+          "schema" : {
+            "type" : "boolean"
           }
         } ]
       }

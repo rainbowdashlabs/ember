@@ -170,6 +170,8 @@ export type EventKindName = (typeof EventKinds)[keyof typeof EventKinds]
 export interface EventPageParams extends OccurrenceParams {
     state?: EventStateName
     kind?: EventKindName
+    /** Only the appointments the reader runs: all for whoever edits every one, a category manager's otherwise. */
+    managed?: boolean
 }
 
 /**

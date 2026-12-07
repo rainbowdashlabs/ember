@@ -413,6 +413,41 @@ class EventGroupRoutesTest {
                         .size());
     }
 
+    /**
+     * The page that manages event groups lists only those the reader runs. A member the group is meant for
+     * still sees it in the ordinary list, but not among the ones to manage unless they manage its category.
+     */
+    @Test
+    void theListToManageHoldsOnlyTheEventGroupsTheReaderRuns() {
+        var managed = PREFIX + "/events/groups?managed=true";
+        assertEquals(
+                1,
+                json(harness.call(STATION_ID, "GET", PREFIX + "/events/groups", null, StationPermission.USER))
+                        .size());
+        assertEquals(
+                0,
+                json(harness.call(STATION_ID, "GET", managed, null, StationPermission.USER))
+                        .size());
+
+        asManagerOf(OTHER_CATEGORY);
+        assertEquals(
+                0,
+                json(harness.call(STATION_ID, "GET", managed, null, StationPermission.USER))
+                        .size());
+
+        asManagerOf(GROUP_CATEGORY);
+        assertEquals(
+                1,
+                json(harness.call(STATION_ID, "GET", managed, null, StationPermission.USER))
+                        .size());
+        assertEquals(
+                json(harness.call(STATION_ID, "GET", PREFIX + "/events/groups", null, StationPermission.EVENT_EDIT))
+                        .size(),
+                json(harness.call(STATION_ID, "GET", managed, null, StationPermission.EVENT_EDIT))
+                        .size(),
+                "whoever edits every event runs every event group they see");
+    }
+
     @Test
     void aMemberListsAndOpensTheEventGroupsMeantForThem() {
         var listed = harness.call(STATION_ID, "GET", PREFIX + "/events/groups", null, StationPermission.USER);

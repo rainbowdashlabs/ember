@@ -41,9 +41,12 @@ import type {
 
 const EVENT_GROUPS = '/events/groups'
 
-/** The event groups meant for the reader, or every event group for whoever runs events. */
-export async function listEventGroups(): Promise<EventGroupSummary[]> {
-    return (await client.get<EventGroupSummary[]>(EVENT_GROUPS)).data
+/**
+ * The event groups meant for the reader, or every event group for whoever runs events. With {@code managed} only
+ * those the reader runs: every one for whoever edits every event, a category manager's otherwise.
+ */
+export async function listEventGroups(params?: {managed?: boolean}): Promise<EventGroupSummary[]> {
+    return (await client.get<EventGroupSummary[]>(EVENT_GROUPS, {params})).data
 }
 
 /** An event group with its sets, parts and the sign-ups of the reader's household. */

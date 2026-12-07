@@ -27,7 +27,7 @@ const {t} = useI18n()
 const empty = computed(() => groups.value.filter(group => group.partCount === 0))
 
 onMounted(async () => {
-  groups.value = await eventGroups.listEventGroups().catch(() => [])
+  groups.value = await eventGroups.listEventGroups({managed: true}).catch(() => [])
 })
 </script>
 
