@@ -17,11 +17,11 @@ const api = vi.hoisted(() => ({
 
 vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key})}))
 vi.mock('@/api', () => ({quiz: api}))
-vi.mock('@/components/display/AuthImage.vue', () => ({default: {props: ['src'], template: '<img :src="src" data-testid="test-link-qr"/>'}}))
+vi.mock('vue-router', () => ({useRouter: () => ({push: vi.fn()})}))
 
 /** The link is created at once, while renewing or switching it off asks first. */
 describe('TestLinkCard', () => {
-    it('creates a link and shows it with its QR code', async () => {
+    it('creates a link and offers its page with the QR code', async () => {
         api.getTestLink.mockResolvedValue({url: null})
         api.renewTestLink.mockResolvedValue({url: 'https://ember.test/q/abc'})
         const view = mount(TestLinkCard, {props: {testId: 4, open: true}})
@@ -31,7 +31,7 @@ describe('TestLinkCard', () => {
         await flushPromises()
 
         expect(view.find('[data-testid="test-link-url"]').text()).toBe('https://ember.test/q/abc')
-        expect(view.find('[data-testid="test-link-qr"]').attributes('src')).toBe('/qr/4/1')
+        expect(view.find('[data-testid="test-link-show"]').exists()).toBe(true)
     })
 
     it('asks before switching the link off', async () => {
@@ -49,7 +49,7 @@ describe('TestLinkCard', () => {
         expect(view.find('[data-testid="test-link-create"]').exists()).toBe(true)
     })
 
-    it('asks before renewing, then shows the new address and reloads the QR code', async () => {
+    it('asks before renewing, then shows the new address', async () => {
         api.getTestLink.mockResolvedValue({url: 'https://ember.test/q/old'})
         api.renewTestLink.mockResolvedValue({url: 'https://ember.test/q/new'})
         const view = mount(TestLinkCard, {props: {testId: 4, open: false}})
@@ -62,6 +62,5 @@ describe('TestLinkCard', () => {
         await flushPromises()
 
         expect(view.find('[data-testid="test-link-url"]').text()).toBe('https://ember.test/q/new')
-        expect(view.find('[data-testid="test-link-qr"]').attributes('src')).toBe('/qr/4/1')
     })
 })

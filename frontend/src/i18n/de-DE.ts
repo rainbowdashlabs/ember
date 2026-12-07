@@ -1476,6 +1476,10 @@ export default {
             title: 'Test bearbeiten',
             subtitle: 'Test-Konfiguration anpassen',
         },
+        'quiz-test-link': {
+            title: 'Link und QR-Code',
+            subtitle: 'Zum Scannen für alle, die den Test per Link schreiben',
+        },
         'quiz-test-take': {
             title: 'Test schreiben',
             titleNamed: '{name} schreiben',
@@ -11638,6 +11642,9 @@ export default {
             renewConfirm: 'Über den bisherigen Link kann dann niemand mehr seinen Namen wählen. Wer schon schreibt, schreibt weiter.',
             removeConfirm: 'Über den Link kann dann niemand mehr seinen Namen wählen. Wer schon schreibt, schreibt weiter.',
             create: 'Link erstellen',
+            open: 'Link und QR-Code zeigen',
+            scanHint: 'Scanne den Code oder öffne den Link, dann wähle deinen Namen.',
+            noLink: 'Dieser Test hat noch keinen Link.',
             onDevice: 'Auf einem Gerät',
             release: 'Gerät freigeben',
             releaseConfirm: 'Wirklich freigeben?',

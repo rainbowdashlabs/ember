@@ -6,7 +6,7 @@ Quiztests lassen sich ohne Login per Link und QR-Code auf dem eigenen Handy schr
 
 ### Neue Funktionen
 
-- **Quiztests per Link und QR-Code.** Die Seite des Tests zeigt einen Link mit QR-Code, darüber wählen die Personen, für die der Test gedacht ist, ihren Namen und schreiben den Test ohne Login auf dem eigenen Handy. Ein Handy lässt sich für ein anderes freigeben, die bisherigen Antworten bleiben erhalten.
+- **Quiztests per Link und QR-Code.** Das Menü eines Tests öffnet eine Seite mit seinem Link und einem großen QR-Code, darüber wählen die Personen, für die der Test gedacht ist, ihren Namen und schreiben den Test ohne Login auf dem eigenen Handy. Ein Handy lässt sich für ein anderes freigeben, die bisherigen Antworten bleiben erhalten.
 - **Verlassen der Testseite wird gezählt.** Jeder Test, der auf dem Bildschirm geschrieben wird, zählt, wie oft seine Seite durch eine andere App oder einen anderen Tab im Hintergrund war. Die Liste der Versuche und die Auswertung zeigen die Zahl ab einmal.
 
 ### Verbesserungen

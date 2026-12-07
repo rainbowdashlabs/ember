@@ -15,13 +15,13 @@ import ErrorButton from '@/components/button/ErrorButton.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import Alert from '@/components/feedback/Alert.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
-import AuthImage from '@/components/display/AuthImage.vue'
+import {useRouter} from 'vue-router'
 import {quiz} from '@/api'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 
 /**
- * The link a test is taken by without a login, for the people running it: shown with a QR code large enough to
- * scan from a projector, copied, renewed or switched off. Renewing and switching off ask first, since the old
+ * The link a test is taken by without a login, for the people running it: copied, opened as a page of its own with
+ * a QR code large enough to scan from a projector, renewed or switched off. Renewing and switching off ask first, since the old
  * link then takes no new names; attempts already running go on either way.
  */
 const props = defineProps<{
@@ -31,9 +31,9 @@ const props = defineProps<{
 }>()
 
 const {t} = useI18n()
+const router = useRouter()
 
 const url = ref<string | null>(null)
-const version = ref(0)
 const asking = ref<'renew' | 'remove' | null>(null)
 const copied = ref(false)
 
@@ -44,7 +44,6 @@ const {running: loading, failure: loadFailure, run: load} = useAsyncAction(async
 const {running, failure, run: change} = useAsyncAction(async (kind: 'renew' | 'remove') => {
   if (kind === 'renew') {
     url.value = (await quiz.renewTestLink(props.testId)).url ?? null
-    version.value++
   } else {
     await quiz.removeTestLink(props.testId)
     url.value = null
@@ -80,11 +79,13 @@ onMounted(load)
 
     <template v-if="!loading && url">
       <div class="flex flex-col sm:flex-row gap-4 items-start">
-        <AuthImage :src="quiz.testLinkQrUrl(testId, version)" :alt="t('quiz.testLink.qrAlt')"
-                   class="w-48 h-48 sm:w-64 sm:h-64 bg-white rounded" data-testid="test-link-qr"/>
         <div class="space-y-2 min-w-0 flex-1">
           <a :href="url" target="_blank" rel="noopener" class="break-all text-sm underline" data-testid="test-link-url">{{ url }}</a>
           <ButtonRow>
+            <PrimaryButton :icon="['fas', 'qrcode']" data-testid="test-link-show"
+                           @click="router.push({ name: 'quiz-test-link', params: { id: testId } })">
+              {{ t('quiz.testLink.open') }}
+            </PrimaryButton>
             <SecondaryButton :icon="['fas', copied ? 'check' : 'copy']" data-testid="test-link-copy" @click="copy">
               {{ copied ? t('quiz.testLink.copied') : t('quiz.testLink.copy') }}
             </SecondaryButton>

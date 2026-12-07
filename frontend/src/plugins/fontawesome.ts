@@ -35,7 +35,7 @@ import {
     faDiagramProject, faFileCsv, faReply, faShieldHalved, faAt, faPaste, faClone, faHourglassHalf, faArrowUp,
     faSatelliteDish, faMapLocationDot, faUserClock, faFloppyDisk, faBoxArchive, faCakeCandles,
     faFilePowerpoint, faDisplay, faKey, faArrowsUpDown, faLightbulb, faBroom, faTowerBroadcast,
-    faEllipsisVertical, faWarehouse, faBox, faSuitcase, faCube, faFingerprint, faPrint,
+    faEllipsisVertical, faWarehouse, faBox, faSuitcase, faCube, faFingerprint, faPrint, faQrcode,
     faHelmetSafety, faVest, faVestPatches, faMitten, faShoePrints, faSocks, faMask, faHeadSideMask,
     faGlasses, faChair, faTrailer, faFireBurner, faMugHot, faUtensils, faCashRegister, faBolt, faGift, faTree,
     faSnowflake, faRadio, faWalkieTalkie, faHeadphones, faStapler, faToolbox, faScrewdriverWrench, faWrench, faHammer,
@@ -91,7 +91,7 @@ library.add(
     faGlasses, faChair, faTrailer, faFireBurner, faMugHot, faUtensils, faCashRegister, faBolt, faGift, faTree,
     faSnowflake, faRadio, faWalkieTalkie, faHeadphones, faStapler, faToolbox, faScrewdriverWrench, faWrench, faHammer,
     faFireExtinguisher, faWaterLadder, faBatteryFull, faTrowel, faKitMedical, faSuitcaseMedical,
-    faTruckMedical, faDice, faDiceD20, faTent, faRuler, faBagShopping, faBriefcase, faPrint,
+    faTruckMedical, faDice, faDiceD20, faTent, faRuler, faBagShopping, faBriefcase, faPrint, faQrcode,
 )
 
 /**

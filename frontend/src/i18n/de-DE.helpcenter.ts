@@ -5371,6 +5371,15 @@ volumes:
             sampleStep2: 'Eigene Sicherheit prüfen',
             sampleStep3: 'Erste Hilfe leisten',
         },
+        quizTestLink: {
+            title: 'Link und QR-Code',
+            subtitle: 'Den Testlink groß zeigen',
+            whatTitle: 'Was zeigt diese Seite?',
+            whatText: 'Die Seite zeigt nur den Link eines Tests und seinen QR-Code, groß genug für einen Beamer. Vom Test selbst steht dort nichts außer seinem Namen, so kann sie offen bleiben, während der Test läuft.',
+            openStep: 'Du öffnest sie auf der Seite des Tests über das Aktionsmenü mit „Link und QR-Code zeigen“ oder über den Knopf in „Test per Link“.',
+            showStep: 'Wer den Test per Link schreibt, scannt den Code oder tippt den Link ab und wählt dann seinen Namen.',
+            manageStep: 'Neuen Link erstellen, abschalten und Geräte freigeben geht auf der Seite des Tests.',
+        },
         quizTestTake: {
             title: 'Test schreiben',
             subtitle: 'Fragen beantworten und Test abgeben.',

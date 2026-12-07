@@ -85,6 +85,9 @@ function edit() {
           <DropdownMenuItem :icon="['fas', 'file-lines']" @click="quiz.downloadSolutionPdf(test.id)">
             {{ t('quiz.tests.exportSolutions') }}
           </DropdownMenuItem>
+          <DropdownMenuItem :icon="['fas', 'qrcode']" data-testid="test-link-open" @click="router.push({ name: 'quiz-test-link', params: { id: test.id } })">
+            {{ t('quiz.testLink.open') }}
+          </DropdownMenuItem>
           <DropdownMenuItem v-if="test.status === QuizTestStatus.ACTIVE" :icon="['fas', 'print']" @click="showPrint = true">
             {{ t('quiz.paper.printMenu') }}
           </DropdownMenuItem>

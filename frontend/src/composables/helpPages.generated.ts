@@ -311,6 +311,7 @@ export const HELP_PAGES: HelpPage[] = [
     {route: 'help-quiz-test-detail', path: '/helpcenter/station/quiz/tests/0', i18nPrefix: 'helpCenter.quiz'},
     {route: 'help-quiz-test-edit', path: '/helpcenter/station/quiz/tests/0/edit', i18nPrefix: 'helpCenter.quizTestEdit'},
     {route: 'help-quiz-test-evaluate', path: '/helpcenter/station/quiz/tests/0/evaluate/0', i18nPrefix: 'helpCenter.quizTestEvaluate'},
+    {route: 'help-quiz-test-link', path: '/helpcenter/station/quiz/tests/0/link', i18nPrefix: 'helpCenter.quizTestLink'},
     {route: 'help-quiz-test-take', path: '/helpcenter/station/quiz/tests/0/take', i18nPrefix: 'helpCenter.quizTestTake'},
     {route: 'help-quiz-test-create', path: '/helpcenter/station/quiz/tests/create', i18nPrefix: 'helpCenter.quizTestCreate'},
     {route: 'help-quiz-training', path: '/helpcenter/station/quiz/training', i18nPrefix: 'helpCenter.quiz'},

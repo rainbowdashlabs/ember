@@ -6,7 +6,7 @@ Quiz tests can be taken by link and QR code on one's own phone, without a login.
 
 ### New Features
 
-- **Quiz tests by link and QR code.** The test page shows a link with a QR code, and the people the test is meant for pick their name on it and take the test on their own phone without a login. A phone can be freed for another one, and the answers given so far stay.
+- **Quiz tests by link and QR code.** A test's menu opens a page with its link and a large QR code, and the people the test is meant for pick their name on it and take the test on their own phone without a login. A phone can be freed for another one, and the answers given so far stay.
 - **Leaving the test page is counted.** Every test written on screen counts how often its page went to the background, by another app or tab. The list of attempts and the evaluation show the count from one on.
 
 ### Improvements
