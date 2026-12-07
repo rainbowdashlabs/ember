@@ -20,6 +20,7 @@ Quiztests lassen sich ohne Login per Link und QR-Code auf dem eigenen Handy schr
 
 ### Fehlerbehebungen
 
+- **Boardzugriff mit „und“ oder „oder“.** Die Zugriffseinstellungen eines Boards zeigten einen Schalter zwischen „und“ und „oder“ ohne Wirkung, denn ein Board lässt alle zu, die zu einem der gewählten Typen, Gruppen oder Tags passen. Der Schalter ist entfernt.
 - **Zuordnungen von Papierbögen.** Beim Eintragen eines Papierbogens konnten Zuordnungsfragen trotz richtiger Paare null Punkte bekommen. Die eingetragenen Paare werden jetzt bewertet.
 - **Beginn und Ende neuer Quiztests.** Beim Anlegen eines Quiztests eingetragene Start- und Endzeiten wurden nicht gespeichert, der Test zeigte danach keinen Zeitraum. Beide bleiben jetzt von Anfang an erhalten.
 - **Testbeschränkungen mit „oder“ verknüpfen.** Beim Anlegen oder Bearbeiten eines Quiztests ließ sich die Zugangsbeschränkung nicht auf „oder“ umstellen, sie blieb mit „und“ verknüpft. Die Auswahl wird jetzt gespeichert und wieder angezeigt.

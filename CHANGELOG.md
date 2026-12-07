@@ -20,6 +20,7 @@ Quiz tests can be taken by link and QR code on one's own phone, without a login.
 
 ### Fixes
 
+- **Board access with "and" or "or".** The access settings of a board showed a switch between "and" and "or" that had no effect, since a board always lets in members who match any of the picked types, groups or tags. The switch is gone.
 - **Matching questions entered from paper.** When a paper sheet was entered, its matching questions could score no points even with every pair right. The pairs entered are now graded.
 - **Start and end of new quiz tests.** A start and end time entered while creating a quiz test were not saved, so the test showed no time window afterwards. Both are now kept from the start.
 - **Combining test restrictions with "or".** When a quiz test was created or edited, switching its restrictions to "or" had no effect, and they stayed combined with "and". The choice is now saved and shown again.

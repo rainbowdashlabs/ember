@@ -22,7 +22,11 @@ const selectedUserTypes = defineModel<string[]>('selectedUserTypes', { required:
 const selectedGroupIds = defineModel<number[]>('selectedGroupIds', { required: true })
 const selectedTagIds = defineModel<number[]>('selectedTagIds', { required: true })
 
-const restriction = toRestrictionSelection(selectedUserTypes, selectedGroupIds, selectedTagIds)
+/**
+ * A board lets in everybody who matches any of the picked user types, groups or tags, so its restrictions always
+ * read "or" and offer no switch for it.
+ */
+const restriction = toRestrictionSelection(selectedUserTypes, selectedGroupIds, selectedTagIds, undefined, {value: 'OR'})
 </script>
 
 <template>
@@ -33,6 +37,7 @@ const restriction = toRestrictionSelection(selectedUserTypes, selectedGroupIds, 
             v-model="restriction"
             :groups="groups"
             :tags="tags"
+            :show-mode="false"
         />
     </NeutralContainer>
 </template>
