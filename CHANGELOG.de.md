@@ -2,7 +2,12 @@
 
 ## v26.27.3
 
-Zuordnungsfragen können Einträge haben, die zu nichts passen. Aufzählungen, Zuordnungen und Reihenfolgen beginnen mit einem halben Punkt je richtiger Antwort.
+Quiztests lassen sich ohne Login per Link und QR-Code auf dem eigenen Handy schreiben. Zuordnungsfragen können Einträge haben, die zu nichts passen.
+
+### Neue Funktionen
+
+- **Quiztests per Link und QR-Code.** Die Seite des Tests zeigt einen Link mit QR-Code, darüber wählen die Personen, für die der Test gedacht ist, ihren Namen und schreiben den Test ohne Login auf dem eigenen Handy. Ein Handy lässt sich für ein anderes freigeben, die bisherigen Antworten bleiben erhalten.
+- **Verlassen der Testseite wird gezählt.** Jeder Test, der auf dem Bildschirm geschrieben wird, zählt, wie oft seine Seite durch eine andere App oder einen anderen Tab im Hintergrund war. Die Liste der Versuche und die Auswertung zeigen die Zahl ab einmal.
 
 ### Verbesserungen
 

@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {below} from './fixtures/address'
-import type {Page} from '@playwright/test'
+import type {Browser, Page} from '@playwright/test'
 import {apiHeaders, test, expect} from './fixtures/auth'
 import {pickFirstMember} from './fixtures/memberMenu'
 import {stationDayAhead} from './fixtures/stationDay'
@@ -515,3 +515,63 @@ test.describe('Quiz question list', () => {
         await expect(page.getByText(written).first()).toBeVisible()
     })
 })
+
+/**
+ * A test taken by link on a phone without a login. The person running it creates the link on the test page;
+ * on the phone the name is picked, confirmed, and the sheet is written and handed in. The attempt then shows in
+ * the test's list like one written in the app.
+ */
+test.describe('Quiz by link', () => {
+    async function phoneOpening(browser: Browser, url: string): Promise<Page> {
+        const phone = await browser.newContext()
+        const page = await phone.newPage()
+        await page.goto(new URL(url).pathname)
+        return page
+    }
+
+    test('a name is picked on the link and the test is written and handed in on the phone', async ({managerPage: page, browser}) => {
+        const catalog = await api<{id: number}>(page, 'post', '/quiz/catalogs', {name: unique('Linkkatalog')})
+        await api(page, 'post', `/quiz/catalogs/${catalog.id}/questions`, {
+            title: unique('Linkfrage'),
+            quizQuestionType: 'TRUE_FALSE',
+            points: 1,
+            config: {correctAnswer: true},
+        })
+        const title = unique('Linktest')
+        const created = await api<{id: number}>(page, 'post', '/quiz/tests', {title})
+        await api(page, 'put', `/quiz/tests/${created.id}/sections`, [
+            {title: unique('Teil'), sources: [{catalogId: catalog.id, categoryIds: [], questionCount: 1}]},
+        ])
+        await api(page, 'post', `/quiz/tests/${created.id}/activate`)
+        const members = await api<{id: number}[] | {members: {id: number}[]}>(page, 'get', '/station-members')
+        const member = (Array.isArray(members) ? members : members.members)[0]!
+        await api(page, 'put', `/quiz/tests/${created.id}/restrictions`, {
+            userTypes: [], groupIds: [], tagIds: [], memberIds: [member.id], mode: 'OR',
+        })
+
+        await page.goto(`/station/quiz/tests/${created.id}`)
+        await page.getByTestId('test-link-create').click()
+        const url = await page.getByTestId('test-link-url').textContent()
+        await expect(page.getByTestId('test-link-qr')).toBeVisible()
+
+        const phone = await phoneOpening(browser, url!.trim())
+        try {
+            await expect(phone.getByText(title).first()).toBeVisible()
+            await expect(phone.getByTestId('quiz-link-name')).toHaveCount(1)
+            await phone.getByTestId('quiz-link-name').click()
+            await phone.getByTestId('quiz-link-confirm-yes').click()
+
+            await expect(phone.getByTestId('quiz-link-background-hint')).toBeVisible()
+            await phone.getByRole('button', {name: 'Test abgeben'}).first().click()
+            await phone.getByRole('button', {name: 'Test abgeben'}).last().click()
+            await expect(phone.getByTestId('quiz-link-done')).toBeVisible()
+        } finally {
+            await phone.context().close()
+        }
+
+        await page.goto(`/station/quiz/tests/${created.id}#results`)
+        await expect(page.getByTestId('attempt-row')).toHaveCount(1)
+        await expect(page.getByTestId('attempt-row')).toContainText('Abgegeben')
+    })
+})
+

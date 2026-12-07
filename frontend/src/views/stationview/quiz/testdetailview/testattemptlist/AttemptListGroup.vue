@@ -83,7 +83,7 @@ function attemptPage(attemptId: number) {
         :key="attempt.id"
         :to="attemptPage(attempt.id)"
       >
-        <NeutralContainer class="cursor-pointer">
+        <NeutralContainer class="cursor-pointer" data-testid="attempt-row">
           <div class="space-y-2">
             <div class="flex items-center justify-between">
               <span class="font-medium text-sm">{{ memberName(attempt.memberId) }}</span>
@@ -121,7 +121,7 @@ function attemptPage(attemptId: number) {
         :key="attempt.id"
         :to="attemptPage(attempt.id)"
       >
-        <NeutralContainer class="cursor-pointer">
+        <NeutralContainer class="cursor-pointer" data-testid="attempt-row">
           <div class="flex items-center justify-between gap-4">
             <div class="flex items-center gap-2 flex-1">
               <span class="font-medium text-sm">{{ memberName(attempt.memberId) }}</span>
