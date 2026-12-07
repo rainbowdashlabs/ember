@@ -8,6 +8,8 @@ import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import HelpArticle from '@/components/helpcenter/HelpArticle.vue'
 import HelpSection from '@/components/helpcenter/HelpSection.vue'
+import RemoteAttachmentsCard from '@/components/attachments/RemoteAttachmentsCard.vue'
+import {sampleLendingReader} from './documentsSample'
 import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
@@ -53,6 +55,8 @@ const sample = computed<ProductDetail>(() => ({
     }],
   },
 }))
+
+const lendingDocuments = computed(() => sampleLendingReader(t, sample.value.product.kinds[0]?.name ?? ''))
 </script>
 
 <template>
@@ -103,6 +107,11 @@ const sample = computed<ProductDetail>(() => ({
           </template>
         </PieceList>
       </NeutralContainer>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.inventoryLendingProduct.documentsTitle')">
+      <p>{{ t('helpCenter.inventoryLendingProduct.documentsText') }}</p>
+      <RemoteAttachmentsCard :reader="lendingDocuments" :title="t('inventory.documents.title')"/>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.inventoryLendingProduct.calendarTitle')">

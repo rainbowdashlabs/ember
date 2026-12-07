@@ -29,7 +29,7 @@ import EventFieldList from '@/views/stationview/events/eventshared/EventFieldLis
 import TemplateSignUpSection from '@/views/stationview/events/templateeditview/TemplateSignUpSection.vue'
 import FederationCard from '@/views/stationview/events/eventeditview/FederationCard.vue'
 import FieldDefaultsCard from '@/views/stationview/events/eventeditview/FieldDefaultsCard.vue'
-import AttachmentsCard from '@/views/stationview/events/eventeditview/AttachmentsCard.vue'
+import AttachmentsCard from '@/components/attachments/AttachmentsCard.vue'
 
 const {t} = useI18n()
 
@@ -109,7 +109,8 @@ const noop = () => undefined
         <FederationCard :shared="true" :scope="ShareScope.ALL_PARTNERS" :partner-ids="[]" :partners="[]"
                         can-federate :hint="t('eventTemplates.federationHint')"/>
         <FieldDefaultsCard :fields="SHEET_FIELDS" :defaults="FIELD_DEFAULTS"/>
-        <AttachmentsCard :attachments="FILES" station-uid="demo" :hint="t('eventTemplates.attachmentsHint')"/>
+        <AttachmentsCard :attachments="FILES" station-uid="demo" :hint="t('eventTemplates.attachmentsHint')"
+                         :internal-hint="t('events.attachments.internalHint')"/>
         <SaveButton :action="noop"/>
       </div>
     </HelpSection>

@@ -10,8 +10,8 @@ import FormSection from '@/components/container/FormSection.vue'
 import FederationCard from '../eventeditview/FederationCard.vue'
 import {documentsSummary, sharingSummary} from '../eventshared/sectionSummaries'
 import FieldDefaultsCard from '../eventeditview/FieldDefaultsCard.vue'
-import AttachmentsCard from '../eventeditview/AttachmentsCard.vue'
-import type {useEventAttachments} from '../eventeditview/useEventAttachments'
+import AttachmentsCard from '@/components/attachments/AttachmentsCard.vue'
+import type {useAttachments} from '@/components/attachments/useAttachments'
 import type {useEventFederationShare} from '../eventeditview/useEventFederationShare'
 import type {useEventFieldDefaults} from '../eventeditview/useEventFieldDefaults'
 import type {AttendanceTemplateField} from '@/api/generated/schema'
@@ -32,7 +32,7 @@ defineProps<{
   /** The fields of the template's sheet that none of its own questions already answers. */
   prefillableFields: AttendanceTemplateField[]
   canFederate: boolean
-  attachments: ReturnType<typeof useEventAttachments>
+  attachments: ReturnType<typeof useAttachments>
   stationUid: string
   /** How many documents to bring the template asks for, which the view edits in the slot beside the files. */
   documentCount: number
@@ -82,6 +82,7 @@ const {t} = useI18n()
           :station-uid="stationUid"
           :failure="attachments.failure.value"
           :hint="t('eventTemplates.attachmentsHint')"
+          :internal-hint="t('events.attachments.internalHint')"
           compact
           @add="attachments.add"
           @save="attachments.save"

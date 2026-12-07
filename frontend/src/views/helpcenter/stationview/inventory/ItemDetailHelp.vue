@@ -25,8 +25,12 @@ import TRow from '@/components/table/TRow.vue'
 import MetadataSection from './itemdetailhelp/MetadataSection.vue'
 import DefectPanel from '@/views/stationview/inventory/itemdetailview/DefectPanel.vue'
 import {ItemCustody, ItemOwner, type InventoryItem} from '@/api/generated/schema'
+import AttachmentsPanel from '@/components/attachments/AttachmentsPanel.vue'
+import {samplePieceDocuments, sampleReader} from './documentsSample'
 
 const {t} = useI18n()
+
+const pieceDocuments = computed(() => sampleReader(samplePieceDocuments(t), t))
 
 /** A damaged jacket as the piece page shows it, with its note and who reported the damage. */
 const damagedSample = computed<InventoryItem>(() => ({
@@ -77,6 +81,12 @@ const damagedSample = computed<InventoryItem>(() => ({
       <p>{{ t('helpCenter.itemDetail.defectText') }}</p>
       <p>{{ t('helpCenter.itemDetail.defectRepairText') }}</p>
       <DefectPanel :item="damagedSample" :members="[{id: 9, name: 'Jonas Weber'}]" may-give-up :on-movement="false" preview/>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.itemDetail.documentsTitle')">
+      <p>{{ t('helpCenter.itemDetail.documentsText') }}</p>
+      <p>{{ t('helpCenter.itemDetail.documentsEditText') }}</p>
+      <AttachmentsPanel :reader="pieceDocuments" :title="t('inventory.documents.title')"/>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.itemDetail.assignModalTitle')">

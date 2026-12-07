@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:2c9e2cf674b45c1170838afe00f4165e015cc98c557f2aafcfbc2add52ebfffb",
-  "generatedAt": "2026-12-07T00:06:02Z",
+  "schemaHash": "sha256:330abe222ad21590059b420dfb2463768108afc525b9e71554e3003773a7c701",
+  "generatedAt": "2026-12-07T04:50:06Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -17838,6 +17838,120 @@
         "reason": "Inventory structure/config, not per-member"
       },
       "description": "A kind of thing inside one inventory, sitting between the inventory and the individual piece. Only inventories that hold a drawer of different things carry these: an inventory of one thing in many copies is structured by its sizes instead, and creating an Art in one is refused."
+    },
+    "inventory_attachment": {
+      "tableHash": "sha256:410243371fde00a46691139f66fc4933adb590f516a01ee380e7c4f6390af4af",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "inventory_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The inventory the document belongs to as a whole, or NULL."
+        },
+        {
+          "name": "art_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The kind the document belongs to, shown on every piece of the kind, or NULL."
+        },
+        {
+          "name": "item_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The single piece the document belongs to, following it wherever it goes, or NULL."
+        },
+        {
+          "name": "file_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The file of the media library. A file a document hands out cannot be deleted from the library."
+        },
+        {
+          "name": "label",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The name the document is shown by, or NULL for the file name."
+        },
+        {
+          "name": "internal",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether only those who edit the inventory see the document. A file handed out only internally is kept back at the library too."
+        },
+        {
+          "name": "shared_in_lending",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether partner stations see the document of a kind or a piece they can borrow. Never set on an internal document."
+        },
+        {
+          "name": "sort_order",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The order the owner put its documents in."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the document was hung on its owner."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "art_id",
+          "refTable": "inventory_art",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "file_id",
+          "refTable": "station_file",
+          "refColumn": "id",
+          "onDelete": "RESTRICT"
+        },
+        {
+          "column": "inventory_id",
+          "refTable": "inventory",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "item_id",
+          "refTable": "inventory_item",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "rationale": "Documents of the station's inventories, kinds and pieces go with them, pointing at the same files of the station's media library, which travel too."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Documents about equipment written by the station, not per-member data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Documents about equipment written by the station, not per-member data"
+      },
+      "description": "A file of the media library hung on an inventory, a kind of it or a single piece, with the label, the order and the visibility the owner gives it. Exactly one owner is set. The file lives in the library of the station that keeps the inventory."
     },
     "inventory_check": {
       "feature": "inventory",

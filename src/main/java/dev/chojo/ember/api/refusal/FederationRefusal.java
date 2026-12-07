@@ -419,7 +419,20 @@ public enum FederationRefusal implements Refusal {
     LENDING_BLOCK_SCOPE_MIXED(
             99,
             HttpStatus.BAD_REQUEST,
-            "Hold back a kind or chosen pieces of one inventory, not both, so nothing was saved");
+            "Hold back a kind or chosen pieces of one inventory, not both, so nothing was saved"),
+
+    /**
+     * A document of a partner's gear asked for that is not among what the partner shows in lending, or a partner
+     * that does not lend to the asking station. One answer for both, as for photos.
+     */
+    LENDING_DOCUMENT_NOT_OFFERED(
+            100, HttpStatus.NOT_FOUND, "That document is not part of what is offered to your station"),
+
+    /** A document of offered gear too large to be handed to a partner station. */
+    LENDING_DOCUMENT_TOO_LARGE(101, HttpStatus.BAD_REQUEST, "This document is too large to hand to a partner station"),
+
+    /** A document a lending partner handed over whose bytes this instance cannot read. */
+    LENDING_DOCUMENT_UNREADABLE(102, HttpStatus.BAD_GATEWAY, "The partner station sent a document that cannot be read");
 
     private static final Map<String, FederationRefusal> BY_CODE =
             Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(FederationRefusal::code, Function.identity()));

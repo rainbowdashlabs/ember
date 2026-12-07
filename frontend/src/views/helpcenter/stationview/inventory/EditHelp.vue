@@ -8,6 +8,8 @@ import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import HelpArticle from '@/components/helpcenter/HelpArticle.vue'
 import HelpSection from '@/components/helpcenter/HelpSection.vue'
+import AttachmentsCard from '@/components/attachments/AttachmentsCard.vue'
+import {sampleKindDocuments} from './documentsSample'
 import SetList from '@/components/inventory/SetList.vue'
 import type {InventorySet} from '@/api/generated/schema'
 import HelpTip from '@/components/helpcenter/HelpTip.vue'
@@ -23,6 +25,7 @@ import ScanButton from '@/components/scanner/ScanButton.vue'
 import ItemsTableDummy from '@/views/helpcenter/stationview/inventory/edithelp/ItemsTableDummy.vue'
 
 const {t} = useI18n()
+const kindDocuments = computed(() => sampleKindDocuments(t))
 
 const sampleSets = computed<InventorySet[]>(() => [{
   id: 1, inventoryId: 1, name: t('helpCenter.inventoryEdit.sampleSet'), description: '', pictureKey: null, position: 0,
@@ -123,6 +126,14 @@ const samplePieces = computed(() => [{id: 1, name: t('helpCenter.inventoryEdit.s
       <NeutralContainer>
         <SetList :inventory-id="1" :sets="sampleSets" :kinds="sampleKinds" :pieces="samplePieces" :editable="false"/>
       </NeutralContainer>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.inventoryEdit.documentsTitle')">
+      <p>{{ t('helpCenter.inventoryEdit.documentsText') }}</p>
+      <p>{{ t('helpCenter.inventoryEdit.documentsLendingText') }}</p>
+      <AttachmentsCard :attachments="kindDocuments" station-uid="demo" :title="t('inventory.documents.title')"
+                       :hint="t('inventory.documents.kindHint')" :internal-hint="t('inventory.documents.internalHint')"
+                       :lending-hint="t('inventory.documents.lendingHint')"/>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.inventoryEdit.itemsTitle')">

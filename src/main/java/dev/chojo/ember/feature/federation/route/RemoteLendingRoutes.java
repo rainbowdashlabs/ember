@@ -12,6 +12,8 @@ import dev.chojo.ember.feature.federation.contract.FederationSurface;
 import dev.chojo.ember.feature.federation.entity.LendingMessage;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.transport.FederationEndpoints;
+import dev.chojo.ember.feature.inventory.entity.InventoryAttachment;
+import dev.chojo.ember.feature.inventory.entity.InventoryAttachmentLevel;
 import io.javalin.router.JavalinDefaultRoutingApi;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -59,6 +61,17 @@ public class RemoteLendingRoutes implements Routes {
             .keepingInStep();
     public static final FederationEndpoint GET_PICTURE = FederationEndpoint.get(
             FederationSurface.INVENTORY_LEND, "/remote/lending/pictures/{pictureKey}", RemoteLendingPicture.class);
+    /** The documents of a product's kinds and single pieces the lending station shows its partners. */
+    public static final FederationEndpoint GET_PRODUCT_DOCUMENTS = FederationEndpoint.getList(
+            FederationSurface.INVENTORY_LEND,
+            "/remote/lending/products/{inventoryId}/documents",
+            RemoteLendingDocument.class);
+    /** One such document with its bytes, within the size this instance accepts as an upload. */
+    public static final FederationEndpoint GET_PRODUCT_DOCUMENT_CONTENT = FederationEndpoint.get(
+            FederationSurface.INVENTORY_LEND,
+            "/remote/lending/products/{inventoryId}/documents/{documentId}/content",
+            RemoteLendingDocumentContent.class);
+
     public static final FederationEndpoint GET_MESSAGES = FederationEndpoint.getList(
             FederationSurface.INVENTORY_LEND, "/remote/lending/requests/{requestUid}/messages", LendingMessage.class);
     public static final FederationEndpoint MESSAGE_NOTICE = FederationEndpoint.post(
@@ -74,6 +87,8 @@ public class RemoteLendingRoutes implements Routes {
             PRODUCT_BATCH,
             GET_PRODUCT_DAYS,
             GET_PICTURE,
+            GET_PRODUCT_DOCUMENTS,
+            GET_PRODUCT_DOCUMENT_CONTENT,
             CREATE_REQUEST,
             CHANGE_STATUS,
             GET_MESSAGES,
@@ -93,6 +108,8 @@ public class RemoteLendingRoutes implements Routes {
                 .serve(PRODUCT_BATCH)
                 .serve(GET_PRODUCT_DAYS)
                 .serve(GET_PICTURE)
+                .serve(GET_PRODUCT_DOCUMENTS)
+                .serve(GET_PRODUCT_DOCUMENT_CONTENT)
                 .serveCreated(CREATE_REQUEST)
                 .serve(CHANGE_STATUS)
                 .serve(GET_MESSAGES)
@@ -215,6 +232,21 @@ public class RemoteLendingRoutes implements Routes {
             return Stream.concat(pieces.stream(), kinds.stream().flatMap(kind -> kind.listedPieces().stream()))
                     .filter(piece -> piece.itemId() == itemId)
                     .findFirst();
+        }
+
+        /** The kinds this product lists, leaving out the row of pieces without a kind. */
+        public List<Integer> kindIds() {
+            return kinds.stream()
+                    .map(RemoteKind::artId)
+                    .filter(Objects::nonNull)
+                    .toList();
+        }
+
+        /** The pieces this product lists one by one: on their own or under their kind. */
+        public List<Integer> pieceIds() {
+            return Stream.concat(pieces.stream(), kinds.stream().flatMap(kind -> kind.listedPieces().stream()))
+                    .map(RemotePiece::itemId)
+                    .toList();
         }
 
         /** The set of this product with that id, where it offers it. */
@@ -406,6 +438,58 @@ public class RemoteLendingRoutes implements Routes {
      * @param base64   the picture, Base64 encoded
      */
     public record RemoteLendingPicture(String mimeType, String base64) {}
+
+    /**
+     * A document a lending station shows with a kind or a single piece it offers.
+     *
+     * @param id       the document
+     * @param owner    whether it belongs to a kind or to a piece
+     * @param ownerId  the kind or the piece
+     * @param name     the name it is shown by
+     * @param fileName the name of its file
+     * @param mimeType the type of its file
+     * @param fileSize the size of its file in bytes
+     */
+    public record RemoteLendingDocument(
+            int id,
+            LendingDocumentOwner owner,
+            int ownerId,
+            String name,
+            String fileName,
+            String mimeType,
+            long fileSize) {
+
+        public static RemoteLendingDocument of(InventoryAttachment document) {
+            return new RemoteLendingDocument(
+                    document.id(),
+                    document.level() == InventoryAttachmentLevel.PIECE
+                            ? LendingDocumentOwner.PIECE
+                            : LendingDocumentOwner.KIND,
+                    document.ownerId(),
+                    document.displayName(),
+                    document.fileName(),
+                    document.mimeType(),
+                    document.fileSize());
+        }
+    }
+
+    /** What a document shown in lending belongs to, as the contract between two instances names it. */
+    public enum LendingDocumentOwner {
+        /** A kind of the product. */
+        KIND,
+        /** A single piece of the product. */
+        PIECE
+    }
+
+    /**
+     * One such document with its bytes, encoded because the contract between two instances speaks JSON.
+     *
+     * @param documentId the document
+     * @param fileName   the name of its file
+     * @param mimeType   the type of its file
+     * @param base64     the file, Base64 encoded
+     */
+    public record RemoteLendingDocumentContent(int documentId, String fileName, String mimeType, String base64) {}
 
     /**
      * A request for gear, as the borrowing station sends it to the lending one.

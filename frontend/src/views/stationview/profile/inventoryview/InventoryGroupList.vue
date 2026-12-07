@@ -4,7 +4,14 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
+import AttachmentsPanel from '@/components/attachments/AttachmentsPanel.vue'
+import {documentMarks, documentReader} from '@/components/inventory/inventoryDocuments'
+import LinkButton from '@/components/button/LinkButton.vue'
+import Modal from '@/components/feedback/Modal.vue'
+import {myPieceDocumentsAt} from '@/api/inventoryDocuments'
+import {ItemCustody} from '@/api/generated/schema'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
@@ -28,9 +35,11 @@ interface InventoryGroup {
   incoming?: MovementResponse[]
 }
 
-defineProps<{
+const props = defineProps<{
   grouped: InventoryGroup[]
   items: MyInventoryItem[]
+  /** Whether the reader's own gear is shown, whose pieces handed to them show their open documents. */
+  ownGear?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -47,6 +56,21 @@ function gapOf(group: InventoryGroup): number {
   const filling = (group.incoming ?? []).filter(movement => fillsAGap(movement, held)).length
   return Math.max(0, group.requiredQuantity - group.heldQuantity - filling)
 }
+
+/** The piece whose documents the dialog shows, or null while it is shut. */
+const documentsOf = ref<MyInventoryItem | null>(null)
+
+/**
+ * Whether a piece shows its documents: one of the reader's own pieces in hand, never a piece on its way or one of
+ * somebody they look after, whose documents the server keeps to the member holding it.
+ */
+function showsDocuments(item: MyInventoryItem): boolean {
+  return props.ownGear === true && item.custody === ItemCustody.WITH_MEMBER
+}
+
+const documents = computed(() => documentsOf.value
+  ? documentReader(myPieceDocumentsAt(documentsOf.value.id), documentMarks(t))
+  : null)
 </script>
 
 <template>
@@ -69,15 +93,19 @@ function gapOf(group: InventoryGroup): number {
       </MutedText>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-        <InventoryItemCard
-            v-for="item in group.items"
-            :key="item.id"
-            :item="item"
-            :show-exchange-button="isModuleEnabled(StationModule.INVENTORY_MOVEMENTS)"
-            :show-lost-button="true"
-            @request-exchange="(i: MyInventoryItem) => emit('requestExchange', i)"
-            @report-lost="(i: MyInventoryItem) => emit('reportLost', i)"
-        />
+        <div v-for="item in group.items" :key="item.id" class="space-y-2">
+          <InventoryItemCard
+              :item="item"
+              :show-exchange-button="isModuleEnabled(StationModule.INVENTORY_MOVEMENTS)"
+              :show-lost-button="true"
+              @request-exchange="(i: MyInventoryItem) => emit('requestExchange', i)"
+              @report-lost="(i: MyInventoryItem) => emit('reportLost', i)"
+          />
+          <LinkButton v-if="showsDocuments(item)" :icon="['fas', 'file-lines']" class="text-sm"
+                      :data-testid="`my-piece-documents-${item.id}`" @click="documentsOf = item">
+            {{ t('inventory.documents.title') }}
+          </LinkButton>
+        </div>
         <IncomingGearCard
             v-for="movement in group.incoming ?? []"
             :key="`incoming-${movement.id}`"
@@ -86,4 +114,10 @@ function gapOf(group: InventoryGroup): number {
       </div>
     </div>
   </div>
+
+  <Modal :model-value="documentsOf !== null" size="lg" @update:model-value="open => { if (!open) documentsOf = null }">
+    <AttachmentsPanel v-if="documents" :reader="documents"
+                      :title="t('inventory.documents.dialogTitle', {name: documentsOf?.name ?? ''})"
+                      :empty-text="t('inventory.documents.none')" data-testid="my-piece-documents-dialog"/>
+  </Modal>
 </template>

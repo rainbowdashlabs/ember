@@ -10,8 +10,8 @@ import FormSection from '@/components/container/FormSection.vue'
 import DocumentRequirementsEditor from '../eventshared/DocumentRequirementsEditor.vue'
 import {documentsSummary} from '../eventshared/sectionSummaries'
 import type {useDocumentRequirements} from '../eventshared/useDocumentRequirements'
-import AttachmentsCard from '../eventeditview/AttachmentsCard.vue'
-import {useEventAttachments} from '../eventeditview/useEventAttachments'
+import AttachmentsCard from '@/components/attachments/AttachmentsCard.vue'
+import {useAttachments} from '@/components/attachments/useAttachments'
 import {eventGroupAttachmentPort} from '../eventeditview/eventOwnerPorts'
 import type {RequiredTemplate} from '@/api/generated/schema'
 import {useSession} from '@/composables/useSession'
@@ -33,7 +33,7 @@ const props = defineProps<{
 const {t} = useI18n()
 const {sessionInfo} = useSession()
 const stationUid = computed(() => sessionInfo.value?.stationId ?? '')
-const attachments = useEventAttachments(
+const attachments = useAttachments(
     () => (props.eventGroupId == null ? null : eventGroupAttachmentPort(props.eventGroupId)), t)
 
 watch(() => props.eventGroupId, id => {
@@ -76,6 +76,7 @@ defineExpose({attachPendingTo})
         :station-uid="stationUid"
         :failure="attachments.failure.value"
         :hint="t('eventGroups.attachmentsHint')"
+        :internal-hint="t('events.attachments.internalHint')"
         :compact="props.compact"
         :pending="props.eventGroupId == null"
         @add="attachments.add"

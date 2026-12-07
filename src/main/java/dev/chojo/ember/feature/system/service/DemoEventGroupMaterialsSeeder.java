@@ -19,6 +19,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * Hands the Jugendflamme a document to bring and a file, which every one of its dates then shows before
@@ -73,7 +74,7 @@ public class DemoEventGroupMaterialsSeeder implements DemoPerStationSeeder {
                     requirements.setForEventGroup(owner, eventGroupId, List.of(template.id()));
                     log.info("Demo: The Jugendflamme at station {} asks for {}", stationId, template.name());
                 });
-        media.listLibrary(stationId, false).stream().findFirst().ifPresent(listing -> {
+        media.listLibrary(stationId, Set.of()).stream().findFirst().ifPresent(listing -> {
             attachments.attach(
                     AppointmentOwner.EVENT_GROUP,
                     eventGroupId,

@@ -22,6 +22,7 @@
   "inventory": [
     "equipment-needs",
     "inventory",
+    "inventory-documents",
     "inventory-kinds",
     "item-custody",
     "item-movements",

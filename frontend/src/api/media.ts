@@ -149,6 +149,14 @@ export function mediaPictureUrl(contentHash: string, width?: number): string {
     return width ? `${base}?w=${width}` : base
 }
 
+/**
+ * The bytes of a file of the station's library, by the hash of its bytes, through the session's own address. Kept
+ * behind the same door as {@link mediaPictureUrl}: a file an entry keeps internal is refused to whoever may not see it.
+ */
+export function mediaSessionFileUrl(contentHash: string): string {
+    return `/media/file/${contentHash}`
+}
+
 /** Public URL for a media file, addressed by the hash of its bytes. */
 export function mediaFileUrl(stationUid: string, contentHash: string): string {
     return `/api/v1/public/media/${stationUid}/${contentHash}`

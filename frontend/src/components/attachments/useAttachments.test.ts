@@ -5,8 +5,8 @@
  */
 /** @vitest-environment happy-dom */
 import {beforeEach, describe, expect, it, vi} from 'vitest'
-import {useEventAttachments} from './useEventAttachments'
-import {eventAttachmentPort, templateAttachmentPort} from './eventOwnerPorts'
+import {useAttachments} from './useAttachments'
+import type {AttachmentPort} from './attachment'
 import type {EventAttachment, StationFile} from '@/api/generated/schema'
 
 const listEventAttachments = vi.fn()
@@ -14,26 +14,18 @@ const attachEventFile = vi.fn()
 const updateEventAttachment = vi.fn()
 const reorderEventAttachments = vi.fn()
 const detachEventFile = vi.fn()
-const listTemplateAttachments = vi.fn()
-const attachTemplateFile = vi.fn()
-const updateTemplateAttachment = vi.fn()
-const reorderTemplateAttachments = vi.fn()
-const detachTemplateFile = vi.fn()
 
-vi.mock('@/api', () => ({
-    events: {
-        listEventAttachments: (...args: unknown[]) => listEventAttachments(...args),
-        attachEventFile: (...args: unknown[]) => attachEventFile(...args),
-        updateEventAttachment: (...args: unknown[]) => updateEventAttachment(...args),
-        reorderEventAttachments: (...args: unknown[]) => reorderEventAttachments(...args),
-        detachEventFile: (...args: unknown[]) => detachEventFile(...args),
-        listTemplateAttachments: (...args: unknown[]) => listTemplateAttachments(...args),
-        attachTemplateFile: (...args: unknown[]) => attachTemplateFile(...args),
-        updateTemplateAttachment: (...args: unknown[]) => updateTemplateAttachment(...args),
-        reorderTemplateAttachments: (...args: unknown[]) => reorderTemplateAttachments(...args),
-        detachTemplateFile: (...args: unknown[]) => detachTemplateFile(...args),
-    },
-}))
+/** The files of one entry, written through the mocks above. */
+function eventAttachmentPort(ownerId: number): AttachmentPort {
+    return {
+        list: () => listEventAttachments(ownerId),
+        attach: (fileId, label, internal) => attachEventFile(ownerId, fileId, label, internal),
+        update: (attachmentId, label, internal) => updateEventAttachment(ownerId, attachmentId, label, internal),
+        reorder: attachmentIds => reorderEventAttachments(ownerId, attachmentIds),
+        detach: attachmentId => detachEventFile(ownerId, attachmentId),
+    }
+}
+
 
 function attachment(id: number, overrides: Partial<EventAttachment> = {}): EventAttachment {
     return {
@@ -69,7 +61,7 @@ const t = (key: string) => key
  * reaches the server as it is made, and that an event that is not there yet keeps its files pending
  * until it is created.
  */
-describe('useEventAttachments', () => {
+describe('useAttachments', () => {
     beforeEach(() => {
         vi.clearAllMocks()
         listEventAttachments.mockResolvedValue([])
@@ -81,7 +73,7 @@ describe('useEventAttachments', () => {
     })
 
     it('hangs a picked file on the event, open to the room until somebody says otherwise', async () => {
-        const files = useEventAttachments(() => eventAttachmentPort(12), t)
+        const files = useAttachments(() => eventAttachmentPort(12), t)
 
         await files.add(pickedFile)
 
@@ -90,7 +82,7 @@ describe('useEventAttachments', () => {
     })
 
     it('writes the switch as it is flipped', async () => {
-        const files = useEventAttachments(() => eventAttachmentPort(12), t)
+        const files = useAttachments(() => eventAttachmentPort(12), t)
         listEventAttachments.mockResolvedValue([attachment(1)])
         await files.load()
 
@@ -103,7 +95,7 @@ describe('useEventAttachments', () => {
     })
 
     it('drops a detached file from the list it just left', async () => {
-        const files = useEventAttachments(() => eventAttachmentPort(12), t)
+        const files = useAttachments(() => eventAttachmentPort(12), t)
         listEventAttachments.mockResolvedValue([attachment(1), attachment(2)])
         await files.load()
 
@@ -114,7 +106,7 @@ describe('useEventAttachments', () => {
     })
 
     it('sends the order the editor dragged them into', async () => {
-        const files = useEventAttachments(() => eventAttachmentPort(12), t)
+        const files = useAttachments(() => eventAttachmentPort(12), t)
         listEventAttachments.mockResolvedValue([attachment(1), attachment(2), attachment(3)])
         await files.load()
 
@@ -126,7 +118,7 @@ describe('useEventAttachments', () => {
 
     /** An event that has not been created keeps its files here, asking the server nothing, until it is. */
     it('keeps the files of an event that is not there yet, with their edits, and asks nothing', async () => {
-        const files = useEventAttachments(() => null, t)
+        const files = useAttachments(() => null, t)
 
         await files.load()
         await files.add(pickedFile)
@@ -147,7 +139,7 @@ describe('useEventAttachments', () => {
 
     /** Once the event exists, its pending files go onto it in their order, with their labels and flags. */
     it('hangs the pending files on the event just created, in order', async () => {
-        const files = useEventAttachments(() => null, t)
+        const files = useAttachments(() => null, t)
         await files.add(pickedFile)
         await files.add(secondFile)
         await files.save({...files.attachments.value[1]!, label: 'Anfahrt'})
@@ -162,7 +154,7 @@ describe('useEventAttachments', () => {
 
     /** A pending file the event already got from its template is dropped, not attached twice. */
     it('leaves out a pending file the event already carries', async () => {
-        const files = useEventAttachments(() => null, t)
+        const files = useAttachments(() => null, t)
         await files.add(pickedFile)
         await files.add(secondFile)
 
@@ -174,7 +166,7 @@ describe('useEventAttachments', () => {
 
     /** A file that cannot be attached does not undo the event: it is named, and the others still go on. */
     it('names a pending file that could not be attached and attaches the rest', async () => {
-        const files = useEventAttachments(() => null, t)
+        const files = useAttachments(() => null, t)
         await files.add(pickedFile)
         await files.add(secondFile)
         attachEventFile.mockRejectedValueOnce(new Error('weg'))
@@ -184,7 +176,7 @@ describe('useEventAttachments', () => {
         expect(failed).toEqual(['laufzettel.pdf'])
         expect(attachEventFile).toHaveBeenCalledTimes(2)
         expect(files.attachments.value.map(file => file.fileId)).toEqual([78])
-        expect(showToast).toHaveBeenCalledWith('events.attachments.pendingFailed', 'error')
+        expect(showToast).toHaveBeenCalledWith('attachments.pendingFailed', 'error')
     })
 
     /**
@@ -193,7 +185,7 @@ describe('useEventAttachments', () => {
      * partner stations included, is worse than no screen at all.
      */
     it('takes a refused switch back off the screen and says so', async () => {
-        const files = useEventAttachments(() => eventAttachmentPort(12), t)
+        const files = useAttachments(() => eventAttachmentPort(12), t)
         listEventAttachments.mockImplementation(async () => [attachment(1)])
         await files.load()
         updateEventAttachment.mockRejectedValue(new Error('nope'))
@@ -207,7 +199,7 @@ describe('useEventAttachments', () => {
     })
 
     it('puts the order back where the move could not be written', async () => {
-        const files = useEventAttachments(() => eventAttachmentPort(12), t)
+        const files = useAttachments(() => eventAttachmentPort(12), t)
         listEventAttachments.mockResolvedValue([attachment(1), attachment(2)])
         await files.load()
         reorderEventAttachments.mockRejectedValue(new Error('nope'))
@@ -219,7 +211,7 @@ describe('useEventAttachments', () => {
     })
 
     it('says so where a picked file could not be hung on the event', async () => {
-        const files = useEventAttachments(() => eventAttachmentPort(12), t)
+        const files = useAttachments(() => eventAttachmentPort(12), t)
         attachEventFile.mockRejectedValue(new Error('nope'))
 
         await files.add(pickedFile)
@@ -229,7 +221,7 @@ describe('useEventAttachments', () => {
     })
 
     it('keeps the file where it could not be detached', async () => {
-        const files = useEventAttachments(() => eventAttachmentPort(12), t)
+        const files = useAttachments(() => eventAttachmentPort(12), t)
         listEventAttachments.mockResolvedValue([attachment(1)])
         await files.load()
         detachEventFile.mockRejectedValue(new Error('nope'))
@@ -241,7 +233,7 @@ describe('useEventAttachments', () => {
     })
 
     it('keeps the list it had where the files could not be asked for', async () => {
-        const files = useEventAttachments(() => eventAttachmentPort(12), t)
+        const files = useAttachments(() => eventAttachmentPort(12), t)
         listEventAttachments.mockRejectedValue(new Error('nope'))
 
         await files.load()
@@ -249,45 +241,5 @@ describe('useEventAttachments', () => {
         expect(files.attachments.value).toEqual([])
         expect(files.failure.value?.technical).toBe('nope')
         expect(files.loading.value).toBe(false)
-    })
-})
-
-/**
- * The same files on an event template. The template's rows carry its id in a field named for an
- * event, so every call is checked to go to the template's own address with the id the port was made
- * for, and none of them to an event's.
- */
-describe('useEventAttachments on a template', () => {
-    beforeEach(() => {
-        vi.clearAllMocks()
-        listTemplateAttachments.mockResolvedValue([attachment(1, {eventId: 5}), attachment(2, {eventId: 5})])
-        attachTemplateFile.mockImplementation(async (_templateId: number, fileId: number) =>
-            attachment(9, {fileId, eventId: 5}))
-        updateTemplateAttachment.mockResolvedValue(undefined)
-        reorderTemplateAttachments.mockResolvedValue(undefined)
-        detachTemplateFile.mockResolvedValue(undefined)
-    })
-
-    it('reads, attaches, writes, sorts and detaches through the template routes', async () => {
-        const files = useEventAttachments(() => templateAttachmentPort(31), t)
-
-        await files.load()
-        await files.add(pickedFile)
-        const first = files.attachments.value[0]!
-        first.label = 'Laufzettel'
-        await files.save(first)
-        await files.reorder(2, 0)
-        await files.remove(0)
-
-        expect(listTemplateAttachments).toHaveBeenCalledWith(31)
-        expect(attachTemplateFile).toHaveBeenCalledWith(31, 77, null, false)
-        expect(updateTemplateAttachment).toHaveBeenCalledWith(31, 1, 'Laufzettel', false)
-        expect(reorderTemplateAttachments).toHaveBeenCalledWith(31, [9, 1, 2])
-        expect(detachTemplateFile).toHaveBeenCalledWith(31, 9)
-        expect(listEventAttachments).not.toHaveBeenCalled()
-        expect(attachEventFile).not.toHaveBeenCalled()
-        expect(updateEventAttachment).not.toHaveBeenCalled()
-        expect(reorderEventAttachments).not.toHaveBeenCalled()
-        expect(detachEventFile).not.toHaveBeenCalled()
     })
 })

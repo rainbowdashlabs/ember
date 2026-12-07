@@ -17,13 +17,14 @@ function jacket(id: number): MyInventoryItem {
     return {id, name: 'Jacke', inventoryId: 1, inventoryName: 'Jacken', custody: 'WITH_MEMBER', lostAt: null, movement: null} as MyInventoryItem
 }
 
-function list(group: {heldQuantity: number, items: MyInventoryItem[], incoming?: MovementResponse[]}) {
+function list(group: {heldQuantity: number, items: MyInventoryItem[], incoming?: MovementResponse[]}, ownGear = false) {
     return mount(InventoryGroupList, {
         props: {
             grouped: [{inventoryId: 1, inventoryName: 'Jacken', requiredQuantity: 2, ...group}],
             items: group.items,
+            ownGear,
         },
-        global: {stubs: {'router-link': RouterLink, InventoryItemCard: true}},
+        global: {stubs: {'router-link': RouterLink, InventoryItemCard: true, AttachmentsPanel: true, Modal: {template: '<div><slot/></div>'}}},
     })
 }
 
@@ -49,5 +50,23 @@ describe('InventoryGroupList', () => {
 
         expect(wrapper.find('[data-testid="incoming-gear"]').exists()).toBe(true)
         expect(wrapper.find('[data-testid="group-gap"]').exists(), 'the gear on its way fills it').toBe(false)
+    })
+
+    it('shows the documents of the reader\'s own pieces in hand, and of no piece away or looked after', () => {
+        const away = {...jacket(2), custody: 'IN_TRANSIT'} as MyInventoryItem
+        const own = list({heldQuantity: 2, items: [jacket(1), away]}, true)
+
+        expect(own.find('[data-testid="my-piece-documents-1"]').exists()).toBe(true)
+        expect(own.find('[data-testid="my-piece-documents-2"]').exists()).toBe(false)
+        expect(list({heldQuantity: 2, items: [jacket(1)]}).find('[data-testid="my-piece-documents-1"]').exists()).toBe(false)
+    })
+
+    it('reads a piece\'s documents only once they are asked for', async () => {
+        const own = list({heldQuantity: 1, items: [jacket(1)]}, true)
+        expect(own.find('[data-testid="my-piece-documents-dialog"]').exists()).toBe(false)
+
+        await own.get('[data-testid="my-piece-documents-1"]').trigger('click')
+
+        expect(own.find('[data-testid="my-piece-documents-dialog"]').exists()).toBe(true)
     })
 })

@@ -11,7 +11,7 @@ import SubHeader from '@/components/typography/SubHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import {appointmentDocuments} from '@/api'
 import type {RequiredTemplate} from '@/api/generated/schema'
-import EventAttachmentsPanel from '../eventdetailview/EventAttachmentsPanel.vue'
+import AttachmentsPanel from '@/components/attachments/AttachmentsPanel.vue'
 import {eventGroupAttachmentReader} from '../eventdetailview/attachmentReaders'
 
 /**
@@ -39,5 +39,5 @@ watch(() => props.eventGroupId, async id => {
     </ul>
     <MutedText tag="p" size="sm">{{ t('eventGroups.documentsToBringHint') }}</MutedText>
   </NeutralContainer>
-  <EventAttachmentsPanel :reader="reader"/>
+  <AttachmentsPanel :reader="reader"/>
 </template>
