@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
-import {InvoiceDirection, type Counterparty, type FinanceAccount, type FinanceCategory, type MemberCompletion} from '@/api/generated/schema'
+import {InvoiceDirection, TemplateFinanceKind, type Counterparty, type FinanceAccount, type FinanceCategory, type MemberCompletion} from '@/api/generated/schema'
 import {issueFinanceInvoice} from '@/api/finance'
 import FormDialog from '@/components/feedback/FormDialog.vue'
 import DateInput from '@/components/input/datetime/DateInput.vue'
@@ -18,10 +18,11 @@ import RecipientFields from '@/components/finance/RecipientFields.vue'
 import {emptyRecipient, recipientChosen, recipientRequest, type RecipientDraft} from '@/components/finance/financeDocuments'
 import {invoiceCategories} from '@/components/finance/invoices'
 import MoneyInput from '@/components/finance/MoneyInput.vue'
+import FinanceTemplateHint from '@/components/finance/FinanceTemplateHint.vue'
 import {useDialogForm} from '@/composables/useDialogForm'
 
 /**
- * Writes an invoice from the station's invoice template: to whom, over what amount and what for, paid into which account
+ * Writes an invoice from the station's invoice template, which is shown, or shown missing, up front: to whom, over what amount and what for, paid into which account
  * and booked on which category of income once paid, issued and due on which day. It takes the next number of
  * the account holder's invoices and stays open on the account until a booking settles it.
  */
@@ -46,11 +47,12 @@ const cents = ref<number | null>(null)
 const purpose = ref('')
 const issuedOn = ref('')
 const dueDate = ref('')
+const templateMissing = ref(false)
 
 const accountChoices = computed(() => props.accounts.filter(account => !account.archived))
 const categoryChoices = computed(() => invoiceCategories(props.categories, InvoiceDirection.OUTGOING, null))
 const ready = computed(() => accountId.value !== null && categoryId.value !== null
-  && recipientChosen(recipient.value) && cents.value !== null && cents.value > 0 && issuedOn.value !== '')
+  && recipientChosen(recipient.value) && cents.value !== null && cents.value > 0 && issuedOn.value !== '' && !templateMissing.value)
 
 function idOf(value: string | number | null | undefined): number | null {
   return value === null || value === undefined || value === '' ? null : Number(value)
@@ -87,6 +89,7 @@ const {running, failure, run: issue} = useDialogForm(open, () => {
   <FormDialog v-model="open" size="lg" :title="t('finance.documents.issueInvoice')" :submit-label="t('finance.documents.issue')"
               :submit-icon="['fas', 'file-invoice-dollar']" :failure="failure" :running="running" :disabled="!ready"
               submit-testid="finance-document-issue" @submit="issue">
+    <FinanceTemplateHint :kind="TemplateFinanceKind.INVOICE" @missing="missing => templateMissing = missing"/>
     <RecipientFields v-model="recipient" :members="members" :counterparties="counterparties"/>
     <div class="grid gap-4 sm:grid-cols-2">
       <LabelledField :label="t('finance.invoices.account')">

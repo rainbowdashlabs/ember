@@ -2165,8 +2165,9 @@ volumes:
                 + 'und wählt, für wen. Das geht nur, wenn der Verband die Vorlage dafür anbietet.',
             listTitle: 'Die Liste der Vorlagen',
             listText: 'Jede Vorlage steht als Kachel mit einem Bild ihrer ersten Seite da, die Platzhalter mit ihrem '
-                + 'Namen statt mit Daten. Abzeichen nennen die Art und jede Einstellung, die an ist: rechtlich, für '
-                + 'Termine, Selbst erstellen, vom Verband, archiviert. Die Liste beginnt mit den Vorlagen, aus denen '
+                + 'Namen statt mit Daten. Abzeichen zeigen die Art und jede Einstellung, die an ist: rechtlich, für '
+                + 'Termine, Selbst erstellen, vom Verband, archiviert. Eine Vorlage für Finanzdokumente trägt ein '
+                + 'gelbes Abzeichen mit ihrer Art: Rechnung, Zuwendungsbestätigung oder Sammelbestätigung. Die Liste beginnt mit den Vorlagen, aus denen '
                 + 'an dieser Wache zuletzt ein Dokument erstellt wurde. Oben suchst du nach dem Namen, filterst nach '
                 + 'Brief oder PDF und sortierst nach Name oder Datum, immer über alle Vorlagen und nicht nur über die '
                 + 'gerade gezeigte Seite.',
@@ -2197,8 +2198,9 @@ volumes:
                 + 'Ort und Treffpunkt. Der Ort ist, wo der Termin stattfindet, etwa für eine Fotoerlaubnis. Der Treffpunkt '
                 + 'ist der Ort, den auch das Kalenderabo zeigt, und ohne eigenen Treffpunkt wieder der Ort. '
                 + 'Eine solche Vorlage ist immer ein rechtliches Dokument.',
-            financeText: 'Wer die Finanzen einrichtet, macht eine Vorlage unter „Finanzen“ zur Vorlage für Rechnungen, '
-                + 'Zuwendungsbestätigungen oder Sammelbestätigungen. Sie erstellt dann Dokumente ohne Mitglied, bietet die '
+            financeText: 'Wer die Finanzen einrichtet, legt unter „Art der Vorlage“ fest, ob eine Vorlage Rechnungen, '
+                + 'Zuwendungsbestätigungen oder Sammelbestätigungen erstellt. Je Art ist eine Vorlage in Gebrauch, '
+                + 'und aus ihr entstehen alle Dokumente dieser Art. Sie erstellt Dokumente ohne Mitglied, bietet die '
                 + 'Werte unter „Finanzen“ an und wird nicht zum Selbstausstellen, für Termine oder als Schritt eines '
                 + 'Ablaufs angeboten. Ändern, archivieren und kopieren kann eine solche Vorlage nur, wer die Finanzen '
                 + 'einrichtet; alle anderen sehen sie nur an, mit einem Hinweis darauf.',
@@ -2293,6 +2295,18 @@ volumes:
                 + 'vor dem Mitglied verborgen sind.',
             legalText: 'Ein rechtliches Dokument nennt Mitglieder nur mit ihrem amtlichen Namen. Den Rufnamen bietet '
                 + 'der Editor dann nicht an, und Ember erstellt kein rechtliches Dokument, das ihn enthält.',
+            financeTitle: 'Vorlagen für Rechnungen und Zuwendungsbestätigungen',
+            financeKindText: 'Die erste Wahl unter Allgemein ist die Art der Vorlage: Dokument für Mitglieder, Rechnung, '
+                + 'Zuwendungsbestätigung oder Sammelbestätigung. Die drei Finanzarten wählt nur, wer die Finanzen '
+                + 'einrichtet; alle anderen sehen die Wahl nur bei einer Vorlage, die schon eine Finanzart hat.',
+            financeOneText: 'Je Finanzart ist in der Organisation genau eine Vorlage in Gebrauch, und aus ihr entstehen alle '
+                + 'Dokumente dieser Art. Eine Art, die schon eine andere Vorlage hat, ist ausgegraut. Darunter steht, '
+                + 'welche Vorlage sie hat, mit einem Link dorthin. Willst du sie ersetzen, archiviere die alte Vorlage zuerst.',
+            financeHiddenText: 'Ein Finanzdokument gehört zu keinem Mitglied und wird nie unterschrieben. Für eine '
+                + 'Finanzart blendet der Editor deshalb aus, was nur für Dokumente von Mitgliedern gilt: Tags, für '
+                + 'Termine, rechtlich, Aufbewahren, Verbergen, den Reiter für Zielgruppe und Selbst-Erstellen und die '
+                + 'Einstellungen zum Unterschreiben. Unterschriftszeilen, Unterschriftsfelder und Zeilen zum Ausfüllen '
+                + 'sind in einer solchen Vorlage nicht erlaubt; ein Hinweis zeigt sie an, bevor du speicherst.',
             issuerTitle: 'Ausstellende Person',
             issuerText: 'Unter Allgemein wählst du, wer die Dokumente der Vorlage ausstellt: ein aktuelles Mitglied '
                 + 'der Wache und seine Funktion, etwa „Jugendfeuerwehrwartin". Die Platzhalter „Ausstellende Person: '
@@ -3098,13 +3112,15 @@ volumes:
                 + 'Datei mit der Anschrift des Empfängers.',
             templatesTitle: 'Vorlagen und Nummern',
             templatesText: 'Jedes Dokument entsteht aus einer Dokumentvorlage. Wer die Finanzen einrichtet, legt im Editor '
-                + 'der Vorlage unter „Finanzen“ fest, dass sie Rechnungen, Zuwendungsbestätigungen oder '
-                + 'Sammelbestätigungen erstellt. Dann bietet die Vorlage die Werte unter „Finanzen“ an, etwa Nummer, '
+                + 'unter „Art der Vorlage“ fest, dass sie Rechnungen, Zuwendungsbestätigungen oder Sammelbestätigungen '
+                + 'erstellt. Je Art ist genau eine Vorlage in Gebrauch, und jedes Dokument dieser Art entsteht aus ihr, '
+                + 'ohne dass jemand eine wählt. Der Dialog zum Ausstellen zeigt, welche es ist, und weist gleich darauf '
+                + 'hin, wenn für die Art noch keine eingerichtet ist. Dann bietet die Vorlage die Werte unter „Finanzen“ an, etwa Nummer, '
                 + 'Betrag, Betrag in Worten, Empfänger und die Angaben zum Freistellungsbescheid.',
             numbersText: 'Rechnungen bekommen je Kontoinhaber und Jahr eine laufende Nummer wie RE-2026-0012, '
                 + 'Zuwendungsbestätigungen eine eigene wie SP-2026-0007. Eine vergebene Nummer wird nie wieder vergeben.',
             invoicesTitle: 'Rechnungen',
-            invoicesText: 'Mit „Rechnung schreiben“ wählst du Vorlage, Empfänger, Betrag, Zweck, das Konto, auf das gezahlt '
+            invoicesText: 'Mit „Rechnung schreiben“ wählst du Empfänger, Betrag, Zweck, das Konto, auf das gezahlt '
                 + 'wird, und die Kategorie. Die Rechnung steht danach offen bei den Rechnungen des Kontos, bis eine '
                 + 'Zahlung sie begleicht.',
             duesText: 'Für einen offenen Beitrag stellst du die Rechnung auf der Seite des Beitragsplans aus. Sie gilt als '
