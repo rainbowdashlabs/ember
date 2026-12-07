@@ -3,7 +3,6 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-
 /** One kind of thing a page can create, and the ways to start it. */
 export interface CreateOption {
     /** Names the option in test ids. */
