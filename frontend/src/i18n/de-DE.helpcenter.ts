@@ -6550,9 +6550,11 @@ volumes:
             templateText: 'Eine Terminvorlage füllt die Schritte vor, auch Fragen, Felder, Dokumente, Dateien und das '
                 + 'Teilen mit Partnern. Danach lässt sich jede Angabe noch ändern.',
             stepsTitle: 'Die Schritte',
-            stepsText: 'Was und wann, wo, wer den Termin sieht und sich anmelden darf, die Anmeldung mit Plätzen, '
-                + 'Anmeldeschluss und Mindestzahl, die Anwesenheit und, wo ihr Partnerwachen habt und du teilen darfst, '
-                + 'das Teilen. Bis auf den ersten sind alle Schritte freiwillig.',
+            stepsText: 'Was und wann, die Anwesenheit, wo, wer den Termin sieht und sich anmelden darf, die Anmeldung '
+                + 'mit Plätzen, Anmeldeschluss und Mindestzahl und, wo ihr Partnerwachen habt und du teilen darfst, das '
+                + 'Teilen. Bis auf den ersten sind alle Schritte freiwillig. Die Anwesenheitsvorlage kommt vor dem Ort, '
+                + 'damit du ihre Felder für Ort und Treffpunkt übernehmen kannst; was du dort einträgst, steht beim '
+                + 'Erfassen der Anwesenheit schon auf dem Bogen.',
             createTitle: 'Anlegen',
             createText: 'Die Übersicht zeigt alle Angaben, jede mit einem Weg zurück zu ihrem Schritt. Klappt nach dem '
                 + 'Anlegen ein Teil nicht, steht der Termin trotzdem, und der Assistent führt zum Editor, damit du den '

@@ -53,7 +53,8 @@ export interface EventWizardOffers {
 
 /**
  * The steps of the appointment wizard, in order. Starting from a template is asked only where there are
- * templates, sharing only where there are partners and the reader may share. What and when needs what the
+ * templates, sharing only where there are partners and the reader may share. The attendance sheet is chosen before
+ * the places, so the sheet's place fields can be taken over there, tied to the sheet. What and when needs what the
  * editor cannot save without, and an end that is not before the start; everything after it may be left as
  * it is.
  *
@@ -75,10 +76,10 @@ export function eventWizardSteps(
   return [
     step(s.TEMPLATE, {applies: () => offers.templates, valid: a => a.started}),
     step(s.WHAT, {valid: a => eventFormComplete(a.form) && !endsBeforeStart(a.form.startTime, a.form.endTime)}),
+    step(s.ATTENDANCE, {optional: true}),
     step(s.WHERE, {optional: true}),
     step(s.WHO, {optional: true}),
     step(s.REGISTRATION, {optional: true}),
-    step(s.ATTENDANCE, {optional: true}),
     step(s.PARTNERS, {applies: () => offers.partners, optional: true}),
     step(s.SUMMARY),
   ]

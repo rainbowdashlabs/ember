@@ -275,7 +275,7 @@ async function cancel() {
           <WhatStep :editor="editor"/>
         </template>
         <template #where>
-          <EventPlaceFields v-model="state.fields"/>
+          <EventPlaceFields v-model="state.fields" :attendance-fields="data.props.value.attendanceFields"/>
         </template>
         <template #who>
           <AudienceRestrictions

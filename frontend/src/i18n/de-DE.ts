@@ -14796,6 +14796,7 @@ export default {
         noTemplateHint: 'Alle Angaben werden neu eingetragen.',
         changeStartHint: 'Wer hier später anders wählt, beginnt neu: Was schon eingetragen ist, wird dabei verworfen.',
         noPlaces: 'Noch kein Ort angegeben. Ort und Treffpunkt sind freiwillig.',
+        fromSheet: 'Feld der Anwesenheitsvorlage: was hier steht, wird beim Erfassen der Anwesenheit dort eingetragen.',
         createdPartly: 'Der Termin wurde angelegt, aber nicht alles dazu konnte gespeichert werden. Ergänze das '
             + 'Fehlende im Termin, statt ihn noch einmal anzulegen.',
         summary: {
@@ -14837,7 +14838,8 @@ export default {
                 label: 'Anwesenheit',
                 title: 'Wie wird die Anwesenheit erfasst?',
                 explanation: 'Die Anwesenheitsvorlage legt fest, mit welchem Bogen die Anwesenheit erfasst wird. '
-                    + 'Weitere Felder stehen beim Termin.',
+                    + 'Ihre Felder für Ort und Treffpunkt lassen sich im nächsten Schritt übernehmen, weitere Felder '
+                    + 'stehen beim Termin.',
             },
             partners: {
                 label: 'Partner',

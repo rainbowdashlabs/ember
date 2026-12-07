@@ -24,7 +24,7 @@ import type {
   MemberGroup,
   UserTag,
 } from '@/api/generated/schema'
-import {blankQuestion, emptySettings, withFieldReplaced, withQuickField, type QuickField} from './eventQuestions'
+import {blankQuestion, emptySettings, withAttendanceField, withFieldReplaced, withQuickField, type QuickField} from './eventQuestions'
 import type {MemberLike} from '@/components/input/select/memberOption'
 
 const fields = defineModel<EventFieldEntry[]>('fields', {required: true})
@@ -73,19 +73,7 @@ const takenAttendanceIds = computed(() =>
  * at the appointment is what fills the field in when the attendance is taken.
  */
 function takeAttendanceField(field: AttendanceTemplateField) {
-  fields.value = [...fields.value, {
-    name: field.name,
-    fieldType: field.fieldType,
-    config: {
-      ...emptySettings(),
-      options: field.config.options ?? undefined,
-      groupId: field.config.groupId ?? undefined,
-      width: field.config.width ?? undefined,
-    },
-    value: '',
-    overview: false,
-    attendanceFieldId: field.id,
-  }]
+  fields.value = withAttendanceField(fields.value, field)
 }
 
 function takeAllAttendanceFields() {

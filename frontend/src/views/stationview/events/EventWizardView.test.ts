@@ -118,7 +118,7 @@ describe('EventWizardView', () => {
         expect(title(wrapper)).toBe('Was findet wann statt?')
         expect(wrapper.get('[data-testid="wizard-next"]').attributes('disabled')).toBeDefined()
         expect(wrapper.findAll('[role="button"]').map(step => step.attributes('aria-label')))
-            .toEqual(['Was und wann', 'Wo', 'Wer', 'Anmeldung', 'Anwesenheit', 'Übersicht'])
+            .toEqual(['Was und wann', 'Anwesenheit', 'Wo', 'Wer', 'Anmeldung', 'Übersicht'])
     })
 
     it('starts from a template the way the editor applies one', async () => {

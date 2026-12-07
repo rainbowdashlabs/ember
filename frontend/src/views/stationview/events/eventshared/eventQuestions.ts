@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {memberConstraintOf, namesMembers} from '@/api/fieldTypes'
-import {FieldType, type AppointmentField, type EventFieldEntry, type EventQuestionSettings} from '@/api/generated/schema'
+import {FieldType, type AppointmentField, type AttendanceTemplateField, type EventFieldEntry, type EventQuestionSettings} from '@/api/generated/schema'
 import type {QuestionSetting, QuestionSettingsModel} from '@/components/input/questionsettings/questionSettings'
 import {usableOptions} from '@/util/choiceOptions'
 
@@ -187,6 +187,33 @@ export function withQuickField(fields: EventFieldEntry[], quick: QuickField): Ev
         overview: quick.overview,
         isPublic: quick.isPublic,
         config: {...emptySettings(), calendarLocation},
+    }]
+}
+
+/**
+ * The fields with one field of the attendance sheet taken over at the end, tied to the sheet: name, type and
+ * settings come across as they are, and the answer given at the appointment fills the sheet's field in when the
+ * attendance is taken. A place the quick fields would make the calendar's location, such as a meeting point, is
+ * made it here too where no other field is.
+ */
+export function withAttendanceField(fields: EventFieldEntry[], field: AttendanceTemplateField): EventFieldEntry[] {
+    const quick = QUICK_FIELDS.find(candidate => candidate.name.toLowerCase() === field.name.trim().toLowerCase())
+    const calendarLocation = field.fieldType === FieldType.LOCATION && Boolean(quick?.calendarLocation)
+        && !fields.some(entry => entry.fieldType === FieldType.LOCATION && entry.config?.calendarLocation)
+    return [...fields, {
+        name: field.name,
+        fieldType: field.fieldType,
+        config: {
+            ...emptySettings(),
+            options: field.config.options ?? undefined,
+            groupId: field.config.groupId ?? undefined,
+            width: field.config.width ?? undefined,
+            calendarLocation,
+        },
+        value: '',
+        overview: quick?.overview ?? false,
+        isPublic: quick?.isPublic,
+        attendanceFieldId: field.id,
     }]
 }
 

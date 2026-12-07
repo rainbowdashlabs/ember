@@ -38,6 +38,9 @@ test.describe('Creating an appointment with the wizard', () => {
         await fillMoment(times.nth(1), `${day}T21:00`)
         await next()
 
+        await expect(title).toHaveText('Wie wird die Anwesenheit erfasst?')
+        await next()
+
         await expect(title).toHaveText('Wo findet der Termin statt?')
         await page.getByTestId('event-place-fields').getByRole('button', {name: /Treffpunkt/}).click()
         const places = page.getByTestId('event-place-fields')

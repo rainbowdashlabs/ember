@@ -21,8 +21,8 @@ function validAt(id: string, answers: EventWizardAnswers): boolean {
 /** Which steps the appointment wizard asks, and what it needs before it goes on. */
 describe('eventWizard', () => {
     it('asks for a template only where there are templates, and sharing only where there are partners', () => {
-        expect(stepIds()).toEqual(['template', 'what', 'where', 'who', 'registration', 'attendance', 'partners', 'summary'])
-        expect(stepIds({templates: false, partners: false})).toEqual(['what', 'where', 'who', 'registration', 'attendance', 'summary'])
+        expect(stepIds()).toEqual(['template', 'what', 'attendance', 'where', 'who', 'registration', 'partners', 'summary'])
+        expect(stepIds({templates: false, partners: false})).toEqual(['what', 'attendance', 'where', 'who', 'registration', 'summary'])
     })
 
     it('goes on from the template step once the reader chose how to start', () => {
