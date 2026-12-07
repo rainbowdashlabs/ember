@@ -27,7 +27,7 @@ COPY . .
 
 RUN gradle clean installDist --no-daemon -x test -x javadocJar -x sourcesJar
 
-FROM mirror.gcr.io/library/eclipse-temurin:25-alpine AS runtime
+FROM mirror.gcr.io/library/eclipse-temurin:27-alpine AS runtime
 
 ARG GITHUB_ACTIONS=false
 ARG GITHUB_REF_TYPE=null
