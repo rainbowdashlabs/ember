@@ -23,6 +23,7 @@ Each guide lists every place a change touches, with one real example from the co
 | [Notifications](guides/notifications.md) | Event, handler, audience, texts, settings |
 | [Permissions](guides/permissions.md) | Station and association permissions: hierarchy, seed row, gating, labels |
 | [Modules](guides/modules.md) | Station modules and their parts: switches, gating, what turns off with it |
+| [Attachments](guides/attachments.md) | Files from the media library hung on an entry: table, registry, rights, federation, shared frontend parts |
 
 ## Ground rules
 

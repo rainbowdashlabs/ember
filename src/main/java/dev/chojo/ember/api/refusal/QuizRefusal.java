@@ -403,7 +403,31 @@ public enum QuizRefusal implements Refusal {
 
     /** A question given another type with answers that do not fit that type. */
     QUIZ_QUESTION_TYPE_DOES_NOT_FIT(
-            110, HttpStatus.BAD_REQUEST, "The answers do not fit the new question type, nothing was changed");
+            110, HttpStatus.BAD_REQUEST, "The answers do not fit the new question type, nothing was changed"),
+
+    /** A question source of a test asks for more questions than its catalog and categories hold. */
+    QUIZ_SOURCE_ASKS_FOR_TOO_MANY(
+            111,
+            HttpStatus.BAD_REQUEST,
+            "A source asks for more questions than its catalog and categories hold, nothing was saved"),
+
+    /** A test link that does not exist or was renewed or switched off since. */
+    QUIZ_LINK_NOT_HERE(112, HttpStatus.NOT_FOUND, "This test link is not valid (any more)"),
+
+    /** A test link opened while its test is not running. */
+    QUIZ_LINK_TEST_NOT_OPEN(113, HttpStatus.CONFLICT, "This test is not open right now"),
+
+    /** A name picked on a test link that is not among the people the test is meant for. */
+    QUIZ_LINK_NAME_NOT_HERE(114, HttpStatus.NOT_FOUND, "This name cannot take the test"),
+
+    /** A name picked on a test link whose attempt runs on another phone already. */
+    QUIZ_LINK_NAME_TAKEN(115, HttpStatus.CONFLICT, "This name is taking the test on another device already"),
+
+    /** A name picked on a test link whose attempt was handed in already. */
+    QUIZ_LINK_ALREADY_HANDED_IN(116, HttpStatus.CONFLICT, "This name has handed in the test already"),
+
+    /** A phone's attempt token that belongs to no running attempt of the test. */
+    QUIZ_LINK_ATTEMPT_NOT_HERE(117, HttpStatus.NOT_FOUND, "This device holds no attempt at this test");
 
     private final Definition definition;
 

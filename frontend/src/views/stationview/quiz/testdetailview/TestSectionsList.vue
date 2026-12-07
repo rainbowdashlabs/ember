@@ -31,7 +31,7 @@ const { t } = useI18n()
         <div class="flex flex-wrap gap-2">
           <InfoBadge v-for="source in section.sources" :key="source.id">
             {{ catalogName(source.catalogId) }}
-            <template v-if="source.categoryId"> / {{ source.categoryId }}</template>
+            <template v-if="source.categoryIds.length > 0"> / {{ t('quiz.sections.categoryCount', {count: source.categoryIds.length}) }}</template>
             ({{ source.questionCount }})
           </InfoBadge>
         </div>

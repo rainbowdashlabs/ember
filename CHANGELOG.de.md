@@ -2,21 +2,50 @@
 
 ## v26.28.0
 
-Kopf- und Fußzeilen von Briefen werden einmal angelegt, in benannten Varianten, und jede Briefvorlage, die eine davon druckt, übernimmt eine Änderung ab ihrem nächsten Dokument. Briefe entstehen auf einem weißen Blatt Papier, auch im dunklen Modus.
+Inventare, ihre Arten und ihre Stücke tragen Dokumente aus der Mediathek, etwa die Anleitung einer Pumpe oder den Prüfbericht einer Leiter. Kopf- und Fußzeilen von Briefen werden einmal angelegt, in benannten Varianten, und jede Briefvorlage, die eine davon druckt, übernimmt eine Änderung ab ihrem nächsten Dokument. Briefe entstehen auf einem weißen Blatt Papier, auch im dunklen Modus.
 
 ### Neue Funktionen
 
+- **Dokumente an Inventaren, Arten und Stücken.** Dateien aus der Mediathek hängen an einem Inventar, einer Art oder einem einzelnen Stück, jeweils mit Anzeigenamen, Reihenfolge und einem Schalter „Intern“. Die Seite eines Stücks listet erst seine eigenen Dokumente, dann die seiner Art und seines Inventars. Die Arten eines Inventars zeigen, wie viele Dokumente sie haben. Interne Dokumente sehen nur alle, die das Inventar bearbeiten. Ein Mitglied sieht die nicht internen Dokumente eines ihm ausgegebenen Stücks unter Mein Inventar. Dokumente einer Art oder eines Stücks mit „Im Verleih zeigen“ erscheinen für Leihpartner auf der Seite des Leihangebots.
 - **Gemeinsame Kopf- und Fußzeilen für Briefe.** Die neue Seite Dokumente → Vorlagen → Kopf- und Fußzeilen hält benannte Varianten von beiden, für eine Wache und für einen Verband. Eine Briefvorlage druckt eine dieser Varianten statt einer eigenen Kopf- oder Fußzeile, ausgewählt in einem Dialog, der jede Variante so zeigt, wie sie gedruckt wird, und die Vorlagen der Wachen eines Verbands dürfen auch seine drucken. Eine geänderte Variante erscheint ab dem nächsten Dokument in jeder Vorlage, die sie druckt; eine Rückfrage vor dem Speichern zeigt, wie viele Vorlagen das sind. Je Teil kann eine Variante der Standard für neue Vorlagen sein.
 
 ### Verbesserungen
 
+- **Vorschau beim Bearbeiten von Dateien.** Wo Dateien an einem Termin, einer Vorlage oder einem Inventar hängen, öffnet ein Klick auf eine Datei ihre Vorschau, und jede Datei zeigt ein Vorschaubild.
 - **Briefe auf Papier.** Der Vorlageneditor zeigt Kopfzeile, Text und Fußzeile auf einem weißen Blatt mit den Rändern der Seite, im hellen wie im dunklen Modus.
 - **Seiteneinstellungen für Briefe.** Der Abstand zwischen Text und Kopf- und Fußzeile lässt sich je Vorlage einstellen, und eine gemeinsame Kopf- oder Fußzeile kann eigene Abstände zum Papierrand und zum Text mitbringen. Die neue Seite „Seite und Schriften“ legt Ränder, Abstände, Schriftgröße und Schriften fest, mit denen neue Briefvorlagen beginnen, für eine Wache und für einen Verband. Bestehende Vorlagen behalten ihre eigenen.
 - **Platzhalter in Erklärungen zum Unterschreiben.** Die Erklärung, die eine Person an einer Unterschriftszeile oder einem Unterschriftsfeld im PDF bestätigt, nimmt Platzhalter auf, etwa den Namen des Mitglieds oder den Termin. Sie werden beim Erstellen des Dokuments ausgefüllt, und unterschrieben wird genau dieser Wortlaut.
 
 ### Änderungen
 
+- **Arten klappen in der Liste auf.** Auf der Bearbeitungsseite eines Inventars öffnet ein Klick auf eine Art sie direkt in der Liste, mit Name, Symbol, Foto, Feldern und Dokumenten, statt in einem Fenster. Löschen liegt im Aktionsmenü neben der Art.
 - **Aufgeräumtes Dokumente-Menü.** Im Menü Dokumente stehen Ablage und erstellte Dokumente zusammen unter Ablage, Vorlagen, Kopf- und Fußzeilen und Schriftarten unter Vorlagen. Der Eintrag Selbst erstellen erscheint nur, wenn eine Vorlage für die eigene Person oder ein betreutes Mitglied freigegeben ist.
+
+## v26.27.3
+
+Quiztests lassen sich ohne Login per Link und QR-Code auf dem eigenen Handy schreiben. Zuordnungsfragen können Einträge haben, die zu nichts passen.
+
+### Neue Funktionen
+
+- **Quiztests per Link und QR-Code.** Das Menü eines Tests öffnet eine Seite mit seinem Link und einem großen QR-Code, darüber wählen die Personen, für die der Test gedacht ist, ihren Namen und schreiben den Test ohne Login auf dem eigenen Handy. Ein Handy lässt sich für ein anderes freigeben, die bisherigen Antworten bleiben erhalten.
+- **Verlassen der Testseite wird gezählt.** Jeder Test, der auf dem Bildschirm geschrieben wird, zählt, wie oft seine Seite durch eine andere App oder einen anderen Tab im Hintergrund war. Die Liste der Versuche und die Auswertung zeigen die Zahl ab einmal.
+
+### Verbesserungen
+
+- **Fragenquellen von Quiztests.** Eine Quelle eines Testabschnitts kann aus mehreren Kategorien ihres Katalogs zugleich ziehen, gleichmäßig verteilt. Die Kategorieauswahl bietet nur Kategorien an, zu denen der gewählte Katalog Fragen enthält. Die Anzahl der Fragen ist auf die Fragen begrenzt, die Katalog und Kategorien enthalten. Eine Quelle, die mehr verlangt, wird beim Speichern abgelehnt.
+- **Einträge, die bei Zuordnungen zu nichts passen.** Eine Zuordnungsfrage kann links oder rechts zusätzliche Einträge haben, die zu nichts passen, sodass diese Seite länger ist als die andere. Wer einen davon verbindet, bekommt dafür keinen Punkt. Der Editor zeigt sie unter „Passt zu nichts“ mit einem Schalter für die Seite, und die KI kann sie vorschlagen. Von der KI geschriebene oder umgewandelte Fragen können solche Einträge mitbringen, und die Spalte für falsche Antworten eines Imports fügt sie rechts hinzu. Gedruckte Bögen zeigen sie auf ihrer Seite.
+
+### Änderungen
+
+- **Standardpunkte je richtiger Antwort.** Neue Aufzählungs-, Zuordnungs- und Reihenfolgefragen beginnen mit einem halben Punkt je richtiger Antwort, auch wenn eine KI sie erstellt oder sie importiert werden. Multiple Choice, Lückentext, Freitext, Wahr oder falsch und Bildfragen bleiben bei einem Punkt, importierte Multiple-Choice-Fragen bekommen jetzt einen Punkt statt eines halben. Bestehende Fragen behalten ihre Punkte.
+
+### Fehlerbehebungen
+
+- **Boardzugriff mit „und“ oder „oder“.** Die Zugriffseinstellungen eines Boards zeigten einen Schalter zwischen „und“ und „oder“ ohne Wirkung, denn ein Board lässt alle zu, die zu einem der gewählten Typen, Gruppen oder Tags passen. Der Schalter ist entfernt.
+- **Zuordnungen von Papierbögen.** Beim Eintragen eines Papierbogens konnten Zuordnungsfragen trotz richtiger Paare null Punkte bekommen. Die eingetragenen Paare werden jetzt bewertet.
+- **Beginn und Ende neuer Quiztests.** Beim Anlegen eines Quiztests eingetragene Start- und Endzeiten wurden nicht gespeichert, der Test zeigte danach keinen Zeitraum. Beide bleiben jetzt von Anfang an erhalten.
+- **Testbeschränkungen mit „oder“ verknüpfen.** Beim Anlegen oder Bearbeiten eines Quiztests ließ sich die Zugangsbeschränkung nicht auf „oder“ umstellen, sie blieb mit „und“ verknüpft. Die Auswahl wird jetzt gespeichert und wieder angezeigt.
+- **Reihenfolge der Quizfragen.** Nach dem Speichern konnte eine Frage an eine andere Stelle der Fragenliste springen, und Fragen an derselben Stelle wechselten ihre Reihenfolge. Die Liste ist jetzt nach Kategorie und dann nach der Reihenfolge des Anlegens sortiert.
 
 ## v26.27.2
 

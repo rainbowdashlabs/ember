@@ -87,6 +87,18 @@ function questionTypeName(question: QuizQuestion): string {
       <p class="mt-2">{{ t('helpCenter.quiz.practicalChangeText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.quiz.linkTitle')">
+      <p>{{ t('helpCenter.quiz.linkText') }}</p>
+      <BulletList class="mt-2">
+        <li>{{ t('helpCenter.quiz.linkStepShow') }}</li>
+        <li>{{ t('helpCenter.quiz.linkStepPick') }}</li>
+        <li>{{ t('helpCenter.quiz.linkStepWrite') }}</li>
+      </BulletList>
+      <p class="mt-2">{{ t('helpCenter.quiz.linkDeviceText') }}</p>
+      <p class="mt-2">{{ t('helpCenter.quiz.linkRenewText') }}</p>
+      <p class="mt-2">{{ t('helpCenter.quiz.backgroundText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.quiz.accessTitle')">
       <p>{{ t('helpCenter.quiz.accessText') }}</p>
     </HelpSection>

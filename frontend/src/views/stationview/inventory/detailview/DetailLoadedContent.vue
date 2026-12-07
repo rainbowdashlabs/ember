@@ -4,7 +4,12 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AttachmentsPanel from '@/components/attachments/AttachmentsPanel.vue'
+import { documentReader } from '@/components/inventory/inventoryDocuments'
+import { inventoryDocumentsAt } from '@/api/inventoryDocuments'
+import { provideKindDocumentCounts } from '@/composables/useKindDocumentCounts'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import InventoryItemList from '../itemtable/InventoryItemList.vue'
 import type {
@@ -54,7 +59,7 @@ type Permissions = {
   canTakeStock: boolean
 }
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   detail: InventoryDetail
   items: InventoryItem[]
   /** The kinds this drawer has been sorted into. Empty is the ordinary case and the flat list stays. */
@@ -88,6 +93,9 @@ defineEmits<InventoryItemActionEmits & {
 
 const { t } = useI18n()
 
+const inventoryDocuments = computed(() => documentReader(inventoryDocumentsAt(props.detail.id)))
+provideKindDocumentCounts(() => props.detail.id)
+
 </script>
 
 <template>
@@ -115,6 +123,8 @@ const { t } = useI18n()
     :lendable="isLendableInventory(detail.inventoryType)"
     target="inventory"
   />
+
+  <AttachmentsPanel :reader="inventoryDocuments" :title="t('inventory.documents.title')"/>
 
   <LentOutTable :lent-out-items="lentOutItems" :lent-out-count="counts.lentOut" />
 

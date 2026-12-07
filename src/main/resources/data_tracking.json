@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:75bf0297ed2ad2a1be3a11ce9e87c3ddc075a4453492a5f7d2561d5a28e02c90",
-  "generatedAt": "2026-12-07T12:31:43Z",
+  "schemaHash": "sha256:b55eb66e0a8db4086f9c4c63bacde534e459de941077a88a760b7cd67279cf04",
+  "generatedAt": "2026-12-07T13:03:37Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -17872,6 +17872,120 @@
       },
       "description": "A kind of thing inside one inventory, sitting between the inventory and the individual piece. Only inventories that hold a drawer of different things carry these: an inventory of one thing in many copies is structured by its sizes instead, and creating an Art in one is refused."
     },
+    "inventory_attachment": {
+      "tableHash": "sha256:410243371fde00a46691139f66fc4933adb590f516a01ee380e7c4f6390af4af",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "inventory_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The inventory the document belongs to as a whole, or NULL."
+        },
+        {
+          "name": "art_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The kind the document belongs to, shown on every piece of the kind, or NULL."
+        },
+        {
+          "name": "item_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The single piece the document belongs to, following it wherever it goes, or NULL."
+        },
+        {
+          "name": "file_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The file of the media library. A file a document hands out cannot be deleted from the library."
+        },
+        {
+          "name": "label",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The name the document is shown by, or NULL for the file name."
+        },
+        {
+          "name": "internal",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether only those who edit the inventory see the document. A file handed out only internally is kept back at the library too."
+        },
+        {
+          "name": "shared_in_lending",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether partner stations see the document of a kind or a piece they can borrow. Never set on an internal document."
+        },
+        {
+          "name": "sort_order",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The order the owner put its documents in."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the document was hung on its owner."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "art_id",
+          "refTable": "inventory_art",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "file_id",
+          "refTable": "station_file",
+          "refColumn": "id",
+          "onDelete": "RESTRICT"
+        },
+        {
+          "column": "inventory_id",
+          "refTable": "inventory",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "item_id",
+          "refTable": "inventory_item",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "rationale": "Documents of the station's inventories, kinds and pieces go with them, pointing at the same files of the station's media library, which travel too."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Documents about equipment written by the station, not per-member data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Documents about equipment written by the station, not per-member data"
+      },
+      "description": "A file of the media library hung on an inventory, a kind of it or a single piece, with the label, the order and the visibility the owner gives it. Exactly one owner is set. The file lives in the library of the station that keeps the inventory."
+    },
     "inventory_check": {
       "feature": "inventory",
       "scope": "STATION",
@@ -29251,7 +29365,7 @@
     "quiz_test": {
       "feature": "quiz",
       "scope": "STATION",
-      "tableHash": "sha256:8cc1af74c256f730217e1c32d0b3429e8a6fae32721360ea0303ce8bae3df2dd",
+      "tableHash": "sha256:b4ed79073faa7d2c6b0f21289bd746d5ff15b56324b62e0153ec32def625b38b",
       "columns": [
         {
           "name": "id",
@@ -29364,6 +29478,13 @@
           "nullable": true,
           "verified": true,
           "description": "Percent of the theory and practical points together a person needs to pass; null when the test sets none."
+        },
+        {
+          "name": "link_token",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The random token of the link the test is taken by without a login. NULL while the test has no such link; a new token ends the old link."
         }
       ],
       "foreignKeys": [
@@ -29493,7 +29614,7 @@
     "quiz_test_attempt": {
       "feature": "quiz",
       "scope": "STATION",
-      "tableHash": "sha256:dbbba3239a3c6afaece6fe702be64c8704da153e0dcf61bb85428435f60c4ca9",
+      "tableHash": "sha256:699fe74500c6da491bb98ce78f8056da1b81f661e8a4fa20ece633fe1a31c872",
       "columns": [
         {
           "name": "id",
@@ -29578,6 +29699,20 @@
           "nullable": false,
           "verified": true,
           "description": "What the options, items, steps, terms and pictures of the attempt's questions are shuffled with; an attempt entered from a paper sheet takes the sheet's seed, so it is shown as it was printed."
+        },
+        {
+          "name": "link_token_hash",
+          "type": "bpchar",
+          "nullable": true,
+          "verified": true,
+          "description": "SHA-256 hex of the token the phone holds that took the attempt by link. NULL for an attempt not bound to a phone; cleared to let another phone take it over."
+        },
+        {
+          "name": "background_count",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "How often the page of the running attempt went to the background."
         }
       ],
       "foreignKeys": [
@@ -29994,7 +30129,7 @@
     "quiz_test_section_source": {
       "feature": "quiz",
       "scope": "STATION",
-      "tableHash": "sha256:3ab2926ccda48e367cbd875f22372ce8f7d9bc4f1d8b0ac0c2551b79e7c4c9fa",
+      "tableHash": "sha256:cc891b79e170affcc6cc6c4971f676bc84134cdf95d82c725c456978f983740f",
       "columns": [
         {
           "name": "id",
@@ -30018,13 +30153,6 @@
           "description": "References the quiz catalog to pull questions from."
         },
         {
-          "name": "category_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "References the quiz category to filter by. NULL for all categories."
-        },
-        {
           "name": "question_count",
           "type": "int4",
           "nullable": false,
@@ -30038,12 +30166,6 @@
           "refTable": "quiz_catalog",
           "refColumn": "id",
           "onDelete": "CASCADE"
-        },
-        {
-          "column": "category_id",
-          "refTable": "quiz_category",
-          "refColumn": "id",
-          "onDelete": "SET NULL"
         },
         {
           "column": "section_id",
@@ -30065,6 +30187,54 @@
         "reason": "Quiz structure data — pending detailed review"
       },
       "description": "Question sources for a test section (pull N questions from a catalog/category)."
+    },
+    "quiz_test_section_source_category": {
+      "feature": "quiz",
+      "scope": "STATION",
+      "tableHash": "sha256:f227515cf4cd1594d221ff376eceec93acf75665a26d67fa4f33378e350f5e14",
+      "columns": [
+        {
+          "name": "source_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the question source."
+        },
+        {
+          "name": "category_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References a category the source draws from."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "category_id",
+          "refTable": "quiz_category",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "source_id",
+          "refTable": "quiz_test_section_source",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "rationale": "Belongs in station transfer together with the question sources; handler in StationExportService/StationImportService not yet implemented"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Quiz structure data, pending detailed review"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Quiz structure data, pending detailed review"
+      },
+      "description": "The categories a question source of a test section draws from. A source without any draws from its whole catalog."
     },
     "registration_code": {
       "feature": "members",

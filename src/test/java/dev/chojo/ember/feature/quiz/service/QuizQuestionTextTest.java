@@ -79,7 +79,11 @@ class QuizQuestionTextTest {
                 QuizQuestionType.CONNECT,
                 "Ordne zu",
                 "",
-                new QuestionConfig.Connect(List.of(new QuestionConfig.Connect.Pair("TMO", "über das Netz")), 1)));
+                new QuestionConfig.Connect(
+                        List.of(new QuestionConfig.Connect.Pair("TMO", "über das Netz")),
+                        List.of("über Funkmeldeempfänger"),
+                        QuestionConfig.Connect.Side.RIGHT,
+                        1)));
         var ordering = QuizQuestionText.describe(question(
                 QuizQuestionType.ORDERING,
                 "Reihenfolge",
@@ -93,6 +97,7 @@ class QuizQuestionTextTest {
                         "Die [Würde] des Menschen ist unantastbar.", List.of("Würde"), List.of("Freiheit"), true, 1)));
 
         assertTrue(connect.contains("- TMO gehört zu über das Netz"));
+        assertTrue(connect.contains("- passt zu nichts (rechts): über Funkmeldeempfänger"));
         assertTrue(ordering.contains("Richtige Reihenfolge:\n1. Links\n2. Rechts\n3. Mitte"));
         assertTrue(gap.contains("Die [Würde] des Menschen ist unantastbar."));
         assertTrue(gap.contains("Falsches Wort: Freiheit"));

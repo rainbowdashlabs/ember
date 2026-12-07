@@ -84,7 +84,7 @@ class DemoEventGroupMaterialsSeederTest {
         when(file.id()).thenReturn(40);
         when(file.fileName()).thenReturn("plan.png");
         var library = List.of(new FileListing(file, false, Set.of(), null));
-        when(media.listLibrary(STATION, false)).thenReturn(library);
+        when(media.listLibrary(STATION, Set.of())).thenReturn(library);
 
         seeder.seedStation(null, station);
 
@@ -96,7 +96,7 @@ class DemoEventGroupMaterialsSeederTest {
     void aStationWithoutTemplatesOrFilesGetsNothing() {
         var offered = List.of(template(1, false));
         when(templates.list(any(), anyBoolean())).thenReturn(offered);
-        when(media.listLibrary(STATION, false)).thenReturn(List.of());
+        when(media.listLibrary(STATION, Set.of())).thenReturn(List.of());
 
         seeder.seedStation(null, station);
 

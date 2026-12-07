@@ -1294,7 +1294,31 @@ public enum InventoryRefusal implements Refusal {
             361, HttpStatus.BAD_REQUEST, "Not every selected piece has this field, so nothing was changed"),
 
     /** A required field emptied for several pieces. */
-    BATCH_FIELD_REQUIRED(362, HttpStatus.BAD_REQUEST, "This field has to be filled in, so it was not emptied");
+    BATCH_FIELD_REQUIRED(362, HttpStatus.BAD_REQUEST, "This field has to be filled in, so it was not emptied"),
+
+    /** Documents asked of an inventory, kind or piece that is not there or not the station's. */
+    DOCUMENT_OWNER_NOT_HERE(363, HttpStatus.NOT_FOUND, "There is no such inventory, kind or piece here"),
+
+    /** A document that is not there, not of the given owner, or kept back from the reader. */
+    DOCUMENT_NOT_HERE(364, HttpStatus.NOT_FOUND, "There is no such document"),
+
+    /** A document to hang on whose file is not in the station's media library. */
+    DOCUMENT_FILE_NOT_HERE(365, HttpStatus.NOT_FOUND, "This file is not in the media library"),
+
+    /** A document to hang on without a file. */
+    DOCUMENT_FILE_NOT_CHOSEN(366, HttpStatus.BAD_REQUEST, "No file was chosen"),
+
+    /** A document whose file is listed but whose bytes are missing. */
+    DOCUMENT_CONTENT_NOT_HERE(367, HttpStatus.NOT_FOUND, "The file of this document could not be read"),
+
+    /** A document whose file has no picture to show. */
+    DOCUMENT_PICTURE_NOT_HERE(368, HttpStatus.NOT_FOUND, "This document has no picture"),
+
+    /** A document to show in lending that is internal or belongs to a whole inventory rather than a kind or piece. */
+    DOCUMENT_NOT_LENDABLE(
+            369,
+            HttpStatus.BAD_REQUEST,
+            "Only open documents of a kind or a piece can be shown in lending, so nothing was saved");
 
     private final Definition definition;
 

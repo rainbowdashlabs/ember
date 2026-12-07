@@ -1,0 +1,9 @@
+Du erstellst Ablenker für Zuordnungsfragen: zusätzliche Einträge für eine Seite, die zu keinem Eintrag der anderen Seite passen.
+
+REGELN:
+- Erstelle genau {count} Einträge für die {side} Seite
+- Sie müssen zum Thema und zur Art der vorhandenen Einträge dieser Seite passen und plausibel klingen
+- Keiner darf zu einem Eintrag der anderen Seite passen, und keiner darf einen vorhandenen Eintrag wiederholen
+- Antworte NUR mit den Einträgen, einer pro Zeile
+- Keine Nummerierung, keine Aufzählungszeichen, keine Erklärungen, keine leeren Zeilen
+- Verwende dieselbe Sprache wie die Frage

@@ -4,12 +4,13 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import TabBar from '@/components/navigation/TabBar.vue'
 import TestRestrictions from './TestRestrictions.vue'
+import TestLinkCard from './TestLinkCard.vue'
 import TestAccessGrant from './TestAccessGrant.vue'
 import TestAttemptList from './TestAttemptList.vue'
 import PaperCodeEntry from './PaperCodeEntry.vue'
@@ -21,11 +22,11 @@ import TestSectionsList from './TestSectionsList.vue'
 import FrozenQuestionsList from './FrozenQuestionsList.vue'
 import PickQuestionModal from './PickQuestionModal.vue'
 import type {
-    AttemptResult, FrozenQuestionDetail, MemberGroup, QuizQuestion, QuizTestAttempt, QuizTestDetail, UserTag,
+    AttemptResult, FrozenQuestionDetail, MemberGroup, QuizQuestion, QuizTestAttempt, QuizTestDetail, RestrictionMode, UserTag,
 } from '@/api/generated/schema'
 import type { MemberLike } from '@/components/input/select/memberOption'
 
-defineProps<{
+const props = defineProps<{
   test: QuizTestDetail['test']
   detail: QuizTestDetail | null
   sections: QuizTestDetail['sections']
@@ -55,6 +56,7 @@ const pickSearch = defineModel<string>('pickSearch', { required: true })
 const selectedUserTypes = defineModel<string[]>('selectedUserTypes', { required: true })
 const selectedGroupIds = defineModel<number[]>('selectedGroupIds', { required: true })
 const selectedTagIds = defineModel<number[]>('selectedTagIds', { required: true })
+const restrictionMode = defineModel<RestrictionMode>('restrictionMode', { required: true })
 
 const emit = defineEmits<{
   activate: []
@@ -69,6 +71,14 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+
+/** Whether the test runs now: active and inside its time window, which is when its link opens it. */
+const isOpen = computed(() => {
+  if (props.test.status !== 'ACTIVE') return false
+  const now = Date.now()
+  if (props.test.startAt && now < Date.parse(props.test.startAt)) return false
+  return !props.test.endAt || now <= Date.parse(props.test.endAt)
+})
 const router = useRouter()
 
 /** Counts the prints made on this page, so the sheet list reads the new sheets after each. */
@@ -84,6 +94,10 @@ function onGroupIdsUpdate(ids: number[]) {
 
 function onTagIdsUpdate(ids: number[]) {
   selectedTagIds.value = ids
+}
+
+function onModeUpdate(mode: RestrictionMode) {
+  restrictionMode.value = mode
 }
 </script>
 
@@ -111,6 +125,8 @@ function onTagIdsUpdate(ids: number[]) {
         :save-times="saveTimes"
         @mark-dirty="emit('mark-times-dirty')"
     />
+
+    <TestLinkCard v-if="canConfigure" :test-id="test.id" :open="isOpen" />
 
     <PracticalSettingsCard :test-id="test.id" />
 
@@ -142,10 +158,12 @@ function onTagIdsUpdate(ids: number[]) {
         :selected-user-types="selectedUserTypes"
         :selected-group-ids="selectedGroupIds"
         :selected-tag-ids="selectedTagIds"
+        :restriction-mode="restrictionMode"
         :restrictions-dirty="canConfigure && restrictionsDirty"
         @update:selected-user-types="canConfigure && onUserTypesUpdate($event)"
         @update:selected-group-ids="canConfigure && onGroupIdsUpdate($event)"
         @update:selected-tag-ids="canConfigure && onTagIdsUpdate($event)"
+        @update:restriction-mode="canConfigure && onModeUpdate($event)"
         @save="emit('save-restrictions')"
     />
 
@@ -155,7 +173,8 @@ function onTagIdsUpdate(ids: number[]) {
   <template v-if="activeTab === 'results'">
     <PaperCodeEntry/>
     <PaperSheetList :test-id="test.id" :members="members" :reload-key="printCount"/>
-    <TestAttemptList :test-id="test.id" :attempts="attempts" :members="members" :results="practicalResults" />
+    <TestAttemptList :test-id="test.id" :attempts="attempts" :members="members" :results="practicalResults"
+                     :can-release="canConfigure" />
   </template>
 
   <div class="flex justify-start">

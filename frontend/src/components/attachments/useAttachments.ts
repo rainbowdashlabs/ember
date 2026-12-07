@@ -4,16 +4,17 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {ref} from 'vue'
-import type {EventAttachment, StationFile} from '@/api/generated/schema'
+import type {StationFile} from '@/api/generated/schema'
 import {moveWithin} from '@/util/reorder'
 import {describeFailure, type Failure, type Translate} from '@/util/failure'
 import {showToast} from '@/util/toast'
-import type {AttachmentPort} from './eventOwnerPorts'
+import type {Attachment, AttachmentPort} from './attachment'
 
 /**
- * The files an event or an event template hands over, while somebody is editing it.
+ * The files an entry hands over, such as an appointment, an appointment template or an inventory, while
+ * somebody is editing it.
  *
- * <p>Every change is written as it is made rather than gathered into the save: an event being
+ * <p>Every change is written as it is made rather than gathered into the save: an entry being
  * edited already exists, and a file that only lands when the form is saved is a file somebody
  * believes they attached. Picking one happens in the media library, so nothing is uploaded here.
  *
@@ -26,10 +27,10 @@ import type {AttachmentPort} from './eventOwnerPorts'
  * file refused because it is too large and a file refused because the session had run out read the
  * same. The translator is handed in rather than looked up so this stays callable from a test.
  *
- * <p>Whose files they are comes in as a port, fixed to one owner. A template's rows carry the
- * template's id where an event's carry the event's, so nothing here reads an owner off a row.
+ * <p>Whose files they are comes in as a port, fixed to one owner, so nothing here reads an owner off a
+ * row.
  *
- * <p>While the owner does not exist yet, a new appointment or event group, the files are kept here
+ * <p>While the owner does not exist yet, such as a new appointment or event group, the files are kept here
  * as pending: they can be added, labelled, marked internal, put in order and removed like any other,
  * and {@link attachPendingTo} hangs them on the owner in their order once it has been created. A
  * pending file carries a negative id, which no stored attachment has.
@@ -37,16 +38,16 @@ import type {AttachmentPort} from './eventOwnerPorts'
  * @param port the files of the owner being edited, or null while it is being created
  * @param t    the translator, for describing whatever the server refuses with
  */
-export function useEventAttachments(port: () => AttachmentPort | null, t: Translate) {
-    const attachments = ref<EventAttachment[]>([])
+export function useAttachments(port: () => AttachmentPort | null, t: Translate) {
+    const attachments = ref<Attachment[]>([])
     let nextPendingId = -1
 
     /** A file of the library as it stands in the list until its owner exists. */
-    function pendingOf(file: StationFile): EventAttachment {
+    function pendingOf(file: StationFile): Attachment {
         return {
-            id: nextPendingId--, eventId: 0, fileId: file.id, label: null, internal: false,
+            id: nextPendingId--, fileId: file.id, label: null, internal: false,
             sortOrder: attachments.value.length, createdAt: new Date().toISOString(), fileName: file.fileName,
-            mimeType: file.mimeType, fileSize: file.fileSize, contentHash: file.contentHash, fromEventGroup: false,
+            mimeType: file.mimeType, fileSize: file.fileSize, contentHash: file.contentHash,
         }
     }
     const loading = ref(false)
@@ -81,14 +82,14 @@ export function useEventAttachments(port: () => AttachmentPort | null, t: Transl
         }
     }
 
-    async function save(attachment: EventAttachment) {
+    async function save(attachment: Attachment) {
         const owner = port()
         if (owner === null) {
             attachments.value = attachments.value.map(entry => entry.id === attachment.id ? {...attachment} : entry)
             return
         }
         try {
-            await owner.update(attachment.id, attachment.label, attachment.internal)
+            await owner.update(attachment.id, attachment.label, attachment.internal, attachment.sharedInLending)
             failure.value = null
         } catch (e) {
             const refused = describeFailure(e, t)
@@ -145,7 +146,7 @@ export function useEventAttachments(port: () => AttachmentPort | null, t: Transl
      */
     async function attachPendingTo(target: AttachmentPort, carried: ReadonlySet<number> = new Set()): Promise<string[]> {
         const failed: string[] = []
-        const attached: EventAttachment[] = []
+        const attached: Attachment[] = []
         for (const file of attachments.value.filter(entry => entry.id < 0 && !carried.has(entry.fileId))) {
             try {
                 attached.push(await target.attach(file.fileId, file.label, file.internal))
@@ -154,7 +155,7 @@ export function useEventAttachments(port: () => AttachmentPort | null, t: Transl
             }
         }
         attachments.value = [...attachments.value.filter(entry => entry.id >= 0), ...attached]
-        if (failed.length > 0) showToast(t('events.attachments.pendingFailed', {files: failed.join(', ')}), 'error')
+        if (failed.length > 0) showToast(t('attachments.pendingFailed', {files: failed.join(', ')}), 'error')
         return failed
     }
 
@@ -166,7 +167,7 @@ export function useEventAttachments(port: () => AttachmentPort | null, t: Transl
      *
      * @param files the files to hand over
      */
-    async function attachMissing(files: readonly EventAttachment[]) {
+    async function attachMissing(files: readonly Attachment[]) {
         const owner = port()
         if (owner === null) return
         const carried = new Set(attachments.value.map(attachment => attachment.fileId))

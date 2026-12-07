@@ -8,6 +8,8 @@ import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
+import DocumentCountSign from '@/components/inventory/DocumentCountSign.vue'
+import {useKindDocumentCounts} from '@/composables/useKindDocumentCounts'
 import RecordCardControls from '@/components/table/RecordCardControls.vue'
 import TableFilterDialog from '@/components/table/TableFilterDialog.vue'
 import {useBreakpoint} from '@/composables/useBreakpoint'
@@ -65,7 +67,11 @@ interface Block {
   /** The kind's own photo, drawn in place of the picture where it has one. */
   pictureSrc: string | null
   items: InventoryItem[]
+  /** How many documents the kind has, as the reader sees them. */
+  documents: number
 }
+
+const documentCounts = useKindDocumentCounts()
 
 /** One block per kind that actually holds something, in the order the inventory shows its kinds. */
 const blocks = computed<Block[]>(() => {
@@ -83,6 +89,7 @@ const blocks = computed<Block[]>(() => {
     glyph: pieceGlyph(art, inventory),
     pictureSrc: art.pictureKey ? artPictureUrl(art.inventoryId, art.id, art.pictureKey, 64) : null,
     items: byArt.get(art.id) ?? [],
+    documents: documentCounts.value[art.id] ?? 0,
   }))
   const loose = {
     key: 'loose',
@@ -90,6 +97,7 @@ const blocks = computed<Block[]>(() => {
     glyph: pieceGlyph(null, inventory),
     pictureSrc: null,
     items: byArt.get(null) ?? [],
+    documents: 0,
   }
   return [...kinds, loose].filter(block => block.items.length > 0)
 })
@@ -103,6 +111,7 @@ const blocks = computed<Block[]>(() => {
         <PieceThumb :glyph="block.glyph" :picture-src="block.pictureSrc"/>
         <SubHeader>{{ block.title }}</SubHeader>
         <MutedText size="sm">{{ t('inventory.art.groupCount', {count: block.items.length}) }}</MutedText>
+        <DocumentCountSign :count="block.documents" :data-testid="`art-documents-sign-${block.key}`"/>
       </div>
       <InventoryItemTable
           :container-path-by-id="containerPathById"

@@ -14,7 +14,9 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import * as lending from '@/api/lending'
-import type {ProductDetail, RemotePiece} from '@/api/generated/schema'
+import {LendingDocumentOwner, type ProductDetail, type RemotePiece} from '@/api/generated/schema'
+import RemoteAttachmentsCard from '@/components/attachments/RemoteAttachmentsCard.vue'
+import {productDocumentReader} from './lendingproductview/productDocuments'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useInventoryRoutes} from '@/composables/useInventoryRoutes'
 import {useCatalogQuery} from './lendingcatalogview/useCatalogQuery'
@@ -55,6 +57,14 @@ const {loading, failure, reload} = useAsyncLoader(async (isCurrent) => {
   if (isCurrent()) detail.value = answer
 })
 watch([dateFrom, dateTo, stationUid, inventoryId], () => reload())
+
+/** The documents the partner shows with the product's kinds, each marked with its kind's name. */
+const kindDocuments = computed(() => productDocumentReader(
+    stationUid.value,
+    inventoryId.value,
+    document => document.owner === LendingDocumentOwner.KIND,
+    document => detail.value?.product.kinds.find(kind => kind.artId === document.ownerId)?.name ?? null,
+))
 
 const opened = ref<RemotePiece | null>(null)
 const panelOpen = computed({
@@ -122,6 +132,8 @@ const initialRow = computed(() => {
             </template>
           </PieceList>
         </section>
+        <RemoteAttachmentsCard :reader="kindDocuments" :title="t('inventory.documents.title')"
+                               data-testid="lending-product-documents"/>
         <AvailabilityCalendar :date-from="dateFrom" :date-to="dateTo" :station-uid="detail.stationId"
                               :inventory-id="detail.product.inventoryId" :rows="calendarRows" :initial-row="initialRow" @pick="setDays"/>
       </div>

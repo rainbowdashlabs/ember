@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -126,5 +127,25 @@ class QuizAttemptOrderTest {
         var listed = QuizAttemptOrder.orderOf(
                 42, 6, question(5, QuizQuestionType.FILL_IN_THE_BLANK, listWithoutDistractors));
         assertEquals(2, listed.words().size(), "a list asked for is printed and ordered without distractors too");
+    }
+
+    /** An attempt shows the left entries in a mixed order when the distractors stand on the left. */
+    @Test
+    void leftDistractorsGiveALeftOrder() {
+        var connect = new QuestionConfig.Connect(
+                List.of(new QuestionConfig.Connect.Pair("1", "a"), new QuestionConfig.Connect.Pair("2", "b")),
+                List.of("3"),
+                QuestionConfig.Connect.Side.LEFT,
+                1);
+        var plain = new QuestionConfig.Connect(
+                List.of(new QuestionConfig.Connect.Pair("1", "a"), new QuestionConfig.Connect.Pair("2", "b")), 1);
+
+        var order = QuizAttemptOrder.orderOf(42, 1, question(1, QuizQuestionType.CONNECT, connect));
+        var plainOrder = QuizAttemptOrder.orderOf(42, 1, question(2, QuizQuestionType.CONNECT, plain));
+
+        assertEquals(3, order.left().size());
+        assertEquals(Set.of(0, 1, 2), Set.copyOf(order.left()));
+        assertEquals(2, order.indices().size());
+        assertEquals(List.of(0, 1), plainOrder.left());
     }
 }

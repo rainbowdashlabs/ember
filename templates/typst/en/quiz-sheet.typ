@@ -75,13 +75,16 @@
 
 #let body-connect(b) = if solved {
   list(..b.pairs.map(pair => [#pair.left → #pair.right]))
+  if b.distractors.len() > 0 [*Matches nothing:* #b.distractors.join(", ")]
 } else {
+  let rows = calc.max(b.left.len(), b.right.len())
+  let entry(side, row) = if row < side.len() [#side.at(row).text] else []
   grid(
     columns: (auto, 4cm, auto),
     row-gutter: 14pt,
     column-gutter: 6pt,
     [*Left*], [], [*Right*],
-    ..b.pairs.map(pair => ([#pair.left], [], [#pair.right])).flatten(),
+    ..range(rows).map(row => (entry(b.left, row), [], entry(b.right, row))).flatten(),
   )
 }
 

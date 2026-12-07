@@ -17,7 +17,7 @@ import type { QuizCatalog, QuizCategory } from '@/api/generated/schema'
 interface SourceDraft {
   key: string
   catalogId: number | null
-  categoryId: number | null
+  categoryIds: number[]
   questionCount: number
 }
 
@@ -32,6 +32,7 @@ const props = defineProps<{
   index: number
   catalogs: QuizCatalog[]
   getCategoriesForCatalog: (catalogId: number | null) => QuizCategory[]
+  availableQuestions?: (catalogId: number | null, categoryIds: number[]) => number | null
   onCatalogChange: (source: SourceDraft, value: string | undefined) => void
 }>()
 
@@ -65,11 +66,12 @@ const { t } = useI18n()
         <TestSectionSourceRow
             v-for="(source, srcIdx) in section.sources"
             :key="source.key"
-            v-model:category-id="source.categoryId"
+            v-model:category-ids="source.categoryIds"
             v-model:question-count="source.questionCount"
             :catalog-id="source.catalogId"
             :catalogs="props.catalogs"
             :categories="props.getCategoriesForCatalog(source.catalogId)"
+            :available="props.availableQuestions?.(source.catalogId, source.categoryIds) ?? null"
             @update:catalog-id="v => props.onCatalogChange(source, v !== null ? String(v) : undefined)"
             @remove="emit('removeSource', srcIdx)"
         />

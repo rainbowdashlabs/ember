@@ -42,6 +42,7 @@ import org.slf4j.LoggerFactory;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
 
@@ -251,7 +252,7 @@ public class AdminNewsRoutes implements Routes {
             tags = {"Admin"},
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FileListing[].class)))
     private void listInstanceFiles(Context ctx) {
-        ctx.json(media.listLibrary(null, true));
+        ctx.json(media.listLibrary(null, Set.of()));
     }
 
     /**

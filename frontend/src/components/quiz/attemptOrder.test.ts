@@ -8,7 +8,7 @@ import {describe, expect, it} from 'vitest'
 import {QuizQuestionType} from '@/api/generated/schema'
 import {byIds, inAttemptOrder, indexOrder, orderOf} from './attemptOrder'
 
-const ORDER = {questionId: 7, indices: [2, 0, 1], terms: ['t2', 't1'], items: ['i2', 'i1'], words: ['Rohr', 'Wasser', 'Schaum']}
+const ORDER = {questionId: 7, indices: [2, 0, 1], terms: ['t2', 't1'], items: ['i2', 'i1'], words: ['Rohr', 'Wasser', 'Schaum'], left: []}
 
 /** The browser follows the order the server gives an attempt, and falls back to the configured order. */
 describe('attemptOrder', () => {

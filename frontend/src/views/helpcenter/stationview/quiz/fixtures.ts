@@ -105,7 +105,7 @@ export const sampleSections: QuizSectionDetail[] = [{
     position: 0,
     title: 'Grundwissen',
     description: 'Fragen zu den Grundlagen',
-    sources: [{id: 1, sectionId: 1, catalogId: 1, categoryId: null, questionCount: 5}],
+    sources: [{id: 1, sectionId: 1, catalogId: 1, categoryIds: [], questionCount: 5}],
 }]
 
 /** One section as the test builder holds it while it is being written. */
@@ -113,7 +113,7 @@ export const sampleSectionDrafts = [{
     key: 'section-1',
     title: 'Grundwissen Brandschutz',
     description: 'Fragen zu den Grundlagen',
-    sources: [{key: 'source-1', catalogId: 1, categoryId: null, questionCount: 10}],
+    sources: [{key: 'source-1', catalogId: 1, categoryIds: [], questionCount: 10}],
 }]
 
 const freeAnswerQuestion = question(3, 'Womit löscht man einen Holzbrand?', 'FREE_ANSWER', 2,
@@ -134,12 +134,12 @@ export const sampleAttempts: QuizTestAttempt[] = [
     {
         id: 1, testId: 1, memberId: 2, status: 'SUBMITTED',
         startedAt: '2026-03-05T18:00:00Z', submittedAt: '2026-03-05T18:24:00Z',
-        gradedAt: null, gradedBy: null, totalPoints: 0, maxPoints: 10, onPaper: false,
+        gradedAt: null, gradedBy: null, totalPoints: 0, maxPoints: 10, onPaper: false, backgroundCount: 0, linkBound: false,
     },
     {
         id: 2, testId: 1, memberId: 1, status: 'GRADED',
         startedAt: '2026-03-05T18:02:00Z', submittedAt: '2026-03-05T18:21:00Z',
-        gradedAt: '2026-03-06T09:00:00Z', gradedBy: 1, totalPoints: 8, maxPoints: 10, onPaper: true,
+        gradedAt: '2026-03-06T09:00:00Z', gradedBy: 1, totalPoints: 8, maxPoints: 10, onPaper: true, backgroundCount: 0, linkBound: false,
     },
 ]
 

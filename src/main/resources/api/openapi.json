@@ -5866,6 +5866,43 @@
         }
       }
     },
+    "/api/v1/ai/connect-distractors" : {
+      "post" : {
+        "summary" : "Suggest entries for a matching question that pair with nothing",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AiGenerateResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConnectDistractorRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ai/convert" : {
       "post" : {
         "summary" : "Rewrite one question as another question type, without saving it",
@@ -27533,6 +27570,98 @@
         } ]
       }
     },
+    "/api/v1/federated/lending/products/{stationUid}/{inventoryId}/documents" : {
+      "get" : {
+        "summary" : "The documents a lending partner shows with the kinds and single pieces of a product",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/RemoteLendingDocument"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "stationUid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/federated/lending/products/{stationUid}/{inventoryId}/documents/{documentId}/file" : {
+      "get" : {
+        "summary" : "Download a document a lending partner shows with a product",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "stationUid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "documentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/federated/my-registrations" : {
       "get" : {
         "summary" : "List the reader's household's registrations at partner stations",
@@ -32160,6 +32289,304 @@
         } ]
       }
     },
+    "/api/v1/inventories/{inventoryId}/arts/{artId}/attachments" : {
+      "post" : {
+        "summary" : "Hang a file of the media library on a kind",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InventoryAttachment"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "artId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DocumentRequest"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "summary" : "List the documents of a kind, as far as the caller may have them",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/InventoryAttachment"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "artId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/inventories/{inventoryId}/arts/{artId}/attachments/order" : {
+      "put" : {
+        "summary" : "Write the order of the documents of a kind",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "artId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DocumentOrderRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventories/{inventoryId}/arts/{artId}/attachments/{attachmentId}" : {
+      "put" : {
+        "summary" : "Write the label of a document of a kind and whether it is internal",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "artId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "attachmentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DocumentRequest"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Take a document off a kind, leaving the file in the library",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "artId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "attachmentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/inventories/{inventoryId}/arts/{artId}/attachments/{attachmentId}/file" : {
+      "get" : {
+        "summary" : "Download a document a kind shows",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "artId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "attachmentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/inventories/{inventoryId}/arts/{artId}/attachments/{attachmentId}/picture" : {
+      "get" : {
+        "summary" : "The picture of a document a kind shows",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "artId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "attachmentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/inventories/{inventoryId}/arts/{artId}/description" : {
       "put" : {
         "summary" : "Set what partner stations read about a kind of thing",
@@ -32358,6 +32785,268 @@
           }
         }, {
           "name" : "artId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/inventories/{inventoryId}/attachment-counts" : {
+      "get" : {
+        "summary" : "How many documents each kind of an inventory has, as far as the caller sees them",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/inventories/{inventoryId}/attachments" : {
+      "post" : {
+        "summary" : "Hang a file of the media library on an inventory",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InventoryAttachment"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DocumentRequest"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "summary" : "List the documents of an inventory, as far as the caller may have them",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/InventoryAttachment"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/inventories/{inventoryId}/attachments/order" : {
+      "put" : {
+        "summary" : "Write the order of the documents of an inventory",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DocumentOrderRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventories/{inventoryId}/attachments/{attachmentId}" : {
+      "put" : {
+        "summary" : "Write the label of a document of an inventory and whether it is internal",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "attachmentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DocumentRequest"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Take a document off an inventory, leaving the file in the library",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "attachmentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/inventories/{inventoryId}/attachments/{attachmentId}/file" : {
+      "get" : {
+        "summary" : "Download a document an inventory shows",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "attachmentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/inventories/{inventoryId}/attachments/{attachmentId}/picture" : {
+      "get" : {
+        "summary" : "The picture of a document an inventory shows",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "attachmentId",
           "in" : "path",
           "required" : true,
           "schema" : {
@@ -35206,6 +35895,248 @@
         },
         "parameters" : [ {
           "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/inventory-items/{itemId}/attachments" : {
+      "post" : {
+        "summary" : "Hang a file of the media library on a piece",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InventoryAttachment"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "itemId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DocumentRequest"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "summary" : "List the documents a piece shows, its kind's and its inventory's included, as far as allowed",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/InventoryAttachment"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "itemId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/inventory-items/{itemId}/attachments/order" : {
+      "put" : {
+        "summary" : "Write the order of the documents of a piece",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "itemId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DocumentOrderRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory-items/{itemId}/attachments/{attachmentId}" : {
+      "put" : {
+        "summary" : "Write the label of a document of a piece and whether it is internal",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "itemId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "attachmentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DocumentRequest"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Take a document off a piece, leaving the file in the library",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "itemId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "attachmentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/inventory-items/{itemId}/attachments/{attachmentId}/file" : {
+      "get" : {
+        "summary" : "Download a document a piece shows",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "itemId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "attachmentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/inventory-items/{itemId}/attachments/{attachmentId}/picture" : {
+      "get" : {
+        "summary" : "The picture of a document a piece shows",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "itemId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "attachmentId",
           "in" : "path",
           "required" : true,
           "schema" : {
@@ -42610,6 +43541,112 @@
         }
       }
     },
+    "/api/v1/my-inventory-items/{itemId}/attachments" : {
+      "get" : {
+        "summary" : "List the open documents of a piece handed to the signed-in member",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/InventoryAttachment"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "itemId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/my-inventory-items/{itemId}/attachments/{attachmentId}/file" : {
+      "get" : {
+        "summary" : "Download an open document of a piece handed to the signed-in member",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "itemId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "attachmentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/my-inventory-items/{itemId}/attachments/{attachmentId}/picture" : {
+      "get" : {
+        "summary" : "The picture of an open document of a piece handed to the signed-in member",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "itemId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "attachmentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/my-inventory-requirements" : {
       "get" : {
         "summary" : "List inventory requirements for the current member",
@@ -47750,6 +48787,397 @@
         } ]
       }
     },
+    "/api/v1/public/quiz-attempt/{attemptToken}" : {
+      "get" : {
+        "summary" : "The attempt this device takes by link, with its questions without solutions",
+        "tags" : [ "Public Quiz" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuizLinkAttempt"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "attemptToken",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/public/quiz-attempt/{attemptToken}/answer" : {
+      "post" : {
+        "summary" : "Save an answer of the attempt this device takes by link",
+        "tags" : [ "Public Quiz" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuizSuccessResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too Many Requests",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "attemptToken",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuizAnswerRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/quiz-attempt/{attemptToken}/background" : {
+      "post" : {
+        "summary" : "Count that the page of the attempt this device takes went to the background",
+        "tags" : [ "Public Quiz" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuizSuccessResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "attemptToken",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/public/quiz-attempt/{attemptToken}/pictures/{key}" : {
+      "get" : {
+        "summary" : "A further picture of a question of the attempt this device takes by link",
+        "tags" : [ "Public Quiz" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "image/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "attemptToken",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "key",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/public/quiz-attempt/{attemptToken}/questions/{id}/image" : {
+      "get" : {
+        "summary" : "The picture of a question of the attempt this device takes by link",
+        "tags" : [ "Public Quiz" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "image/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "attemptToken",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/public/quiz-attempt/{attemptToken}/submit" : {
+      "post" : {
+        "summary" : "Hand in the attempt this device takes by link",
+        "tags" : [ "Public Quiz" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuizTestAttempt"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "attemptToken",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/public/quiz-link/{token}" : {
+      "get" : {
+        "summary" : "A running test opened by its link, with the names it is meant for",
+        "tags" : [ "Public Quiz" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuizLinkView"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/public/quiz-link/{token}/claim" : {
+      "post" : {
+        "summary" : "Pick a name on a test link and take the test on this device",
+        "tags" : [ "Public Quiz" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuizLinkClaim"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too Many Requests",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuizLinkClaimRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/public/quiz/{stationUid}/catalogs" : {
       "get" : {
         "responses" : {
@@ -49405,6 +50833,22 @@
         }
       }
     },
+    "/api/v1/quiz/attempts/{id}/background" : {
+      "post" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuizSuccessResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quiz/attempts/{id}/grade" : {
       "post" : {
         "responses" : {
@@ -50439,6 +51883,68 @@
                   "items" : {
                     "$ref" : "#/components/schemas/FrozenQuestionDetail"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz/tests/{id}/link" : {
+      "post" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuizTestLink"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuizTestLink"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/quiz/tests/{id}/link/attempts/{memberId}" : {
+      "delete" : {
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/quiz/tests/{id}/link/qr" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "image/png" : {
+                "schema" : {
+                  "type" : "string"
                 }
               }
             }
@@ -64701,11 +66207,65 @@
               "$ref" : "#/components/schemas/Pair"
             }
           },
+          "distractors" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "distractorSide" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Side"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "pointsPerCorrect" : {
             "type" : "number"
           }
         },
-        "required" : [ "pairs", "pointsPerCorrect" ]
+        "required" : [ "pairs", "distractors", "distractorSide", "pointsPerCorrect" ]
+      },
+      "ConnectDistractorRequest" : {
+        "type" : "object",
+        "properties" : {
+          "provider" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AiVendor"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "pairs" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/Pair"
+            }
+          },
+          "distractors" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "distractorSide" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Side"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "count" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }
       },
       "ConnectView" : {
         "type" : "object",
@@ -67663,6 +69223,18 @@
         "type" : "string",
         "enum" : [ "DE", "EN" ]
       },
+      "DocumentOrderRequest" : {
+        "type" : "object",
+        "properties" : {
+          "attachmentIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        }
+      },
       "DocumentPage" : {
         "type" : "object",
         "properties" : {
@@ -67696,6 +69268,24 @@
           }
         },
         "required" : [ "name", "value", "usages" ]
+      },
+      "DocumentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "fileId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "label" : {
+            "type" : [ "string", "null" ]
+          },
+          "internal" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "sharedInLending" : {
+            "type" : [ "boolean", "null" ]
+          }
+        }
       },
       "DocumentResponse" : {
         "type" : "object",
@@ -74796,6 +76386,60 @@
         },
         "required" : [ "id", "inventoryId", "name", "note", "position", "mergeKey", "icon", "color", "pictureKey", "description" ]
       },
+      "InventoryAttachment" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "level" : {
+            "$ref" : "#/components/schemas/InventoryAttachmentLevel"
+          },
+          "ownerId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fileId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "label" : {
+            "type" : [ "string", "null" ]
+          },
+          "internal" : {
+            "type" : "boolean"
+          },
+          "sharedInLending" : {
+            "type" : "boolean"
+          },
+          "sortOrder" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "createdAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "fileName" : {
+            "type" : "string"
+          },
+          "mimeType" : {
+            "type" : "string"
+          },
+          "fileSize" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "contentHash" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "level", "ownerId", "fileId", "label", "internal", "sharedInLending", "sortOrder", "createdAt", "fileName", "mimeType", "fileSize", "contentHash" ]
+      },
+      "InventoryAttachmentLevel" : {
+        "type" : "string",
+        "enum" : [ "INVENTORY", "KIND", "PIECE" ]
+      },
       "InventoryBlock" : {
         "type" : "object",
         "properties" : {
@@ -77062,6 +78706,10 @@
         },
         "required" : [ "rows", "bars", "blocks" ]
       },
+      "LendingDocumentOwner" : {
+        "type" : "string",
+        "enum" : [ "KIND", "PIECE" ]
+      },
       "LendingItemRequest" : {
         "type" : "object",
         "properties" : {
@@ -77571,6 +79219,22 @@
             "type" : "string"
           }
         }
+      },
+      "LinkName" : {
+        "type" : "object",
+        "properties" : {
+          "memberId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "taken" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "memberId", "name", "taken" ]
       },
       "LinkOrigin" : {
         "type" : "string",
@@ -87012,9 +88676,16 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "left" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
           }
         },
-        "required" : [ "questionId", "indices", "terms", "items", "words" ]
+        "required" : [ "questionId", "indices", "terms", "items", "words", "left" ]
       },
       "QueueOrder" : {
         "type" : "string",
@@ -87223,6 +88894,13 @@
               "format" : "int32"
             }
           },
+          "categoryQuestionCounts" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
           "categories" : {
             "type" : "array",
             "items" : {
@@ -87236,7 +88914,7 @@
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "stationId", "name", "description", "trainingEnabled", "metadata", "questionCount", "questionTypeCounts", "categories", "createdAt", "updatedAt" ]
+        "required" : [ "id", "stationId", "name", "description", "trainingEnabled", "metadata", "questionCount", "questionTypeCounts", "categoryQuestionCounts", "categories", "createdAt", "updatedAt" ]
       },
       "QuizCatalogRequest" : {
         "type" : "object",
@@ -87305,6 +88983,96 @@
             "type" : "number"
           }
         }
+      },
+      "QuizLinkAttempt" : {
+        "type" : "object",
+        "properties" : {
+          "title" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "timeLimit" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "attempt" : {
+            "$ref" : "#/components/schemas/QuizTestAttempt"
+          },
+          "questions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuizTestAttemptQuestion"
+            }
+          },
+          "answers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuizTestAnswer"
+            }
+          },
+          "questionDetails" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuizQuestionView"
+            }
+          },
+          "orders" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuestionOrder"
+            }
+          },
+          "practicalNote" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PracticalNote"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "title", "description", "timeLimit", "attempt", "questions", "answers", "questionDetails", "orders", "practicalNote" ]
+      },
+      "QuizLinkClaim" : {
+        "type" : "object",
+        "properties" : {
+          "attemptToken" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "attemptToken" ]
+      },
+      "QuizLinkClaimRequest" : {
+        "type" : "object",
+        "properties" : {
+          "memberId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }
+      },
+      "QuizLinkView" : {
+        "type" : "object",
+        "properties" : {
+          "title" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "timeLimit" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "names" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LinkName"
+            }
+          }
+        },
+        "required" : [ "title", "description", "timeLimit", "names" ]
       },
       "QuizQuestion" : {
         "type" : "object",
@@ -87623,9 +89391,12 @@
             "type" : "integer",
             "format" : "int32"
           },
-          "categoryId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
+          "categoryIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
           },
           "questionCount" : {
             "type" : "integer",
@@ -87805,9 +89576,16 @@
           },
           "onPaper" : {
             "type" : "boolean"
+          },
+          "backgroundCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "linkBound" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "id", "testId", "memberId", "status", "startedAt", "submittedAt", "gradedAt", "gradedBy", "totalPoints", "maxPoints", "onPaper" ]
+        "required" : [ "id", "testId", "memberId", "status", "startedAt", "submittedAt", "gradedAt", "gradedBy", "totalPoints", "maxPoints", "onPaper", "backgroundCount", "linkBound" ]
       },
       "QuizTestAttemptQuestion" : {
         "type" : "object",
@@ -87853,6 +89631,15 @@
           }
         },
         "required" : [ "test", "sections", "attemptCount" ]
+      },
+      "QuizTestLink" : {
+        "type" : "object",
+        "properties" : {
+          "url" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "url" ]
       },
       "QuizTestRequest" : {
         "type" : "object",
@@ -88003,16 +89790,19 @@
             "type" : "integer",
             "format" : "int32"
           },
-          "categoryId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
+          "categoryIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
           },
           "questionCount" : {
             "type" : "integer",
             "format" : "int32"
           }
         },
-        "required" : [ "id", "sectionId", "catalogId", "categoryId", "questionCount" ]
+        "required" : [ "id", "sectionId", "catalogId", "categoryIds", "questionCount" ]
       },
       "QuizTestSummary" : {
         "type" : "object",
@@ -89208,6 +90998,36 @@
           }
         },
         "required" : [ "artId", "name", "description", "pictureKey", "icon", "color", "free", "fields", "pieces" ]
+      },
+      "RemoteLendingDocument" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "owner" : {
+            "$ref" : "#/components/schemas/LendingDocumentOwner"
+          },
+          "ownerId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "fileName" : {
+            "type" : "string"
+          },
+          "mimeType" : {
+            "type" : "string"
+          },
+          "fileSize" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "id", "owner", "ownerId", "name", "fileName", "mimeType", "fileSize" ]
       },
       "RemoteMemberRegistration" : {
         "type" : "object",
@@ -93542,9 +95362,40 @@
             "items" : {
               "$ref" : "#/components/schemas/SheetPair"
             }
+          },
+          "left" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SheetEntry"
+            }
+          },
+          "right" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SheetEntry"
+            }
+          },
+          "distractors" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         },
-        "required" : [ "kind", "pairs" ]
+        "required" : [ "kind", "pairs", "left", "right", "distractors" ]
+      },
+      "SheetEntry" : {
+        "type" : "object",
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "index" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "text", "index" ]
       },
       "SheetEnumeration" : {
         "type" : "object",
@@ -93818,13 +95669,9 @@
           },
           "right" : {
             "type" : "string"
-          },
-          "rightIndex" : {
-            "type" : "integer",
-            "format" : "int32"
           }
         },
-        "required" : [ "left", "right", "rightIndex" ]
+        "required" : [ "left", "right" ]
       },
       "SheetPicture" : {
         "type" : "object",
@@ -93856,6 +95703,10 @@
           }
         },
         "required" : [ "kind", "correct" ]
+      },
+      "Side" : {
+        "type" : "string",
+        "enum" : [ "LEFT", "RIGHT" ]
       },
       "SidebarCounts" : {
         "type" : "object",

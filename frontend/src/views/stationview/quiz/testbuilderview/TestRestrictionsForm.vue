@@ -9,7 +9,7 @@ import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import RestrictionsField from '@/components/input/RestrictionsField.vue'
 import { toRestrictionSelection } from '@/components/input/restriction'
-import type { MemberGroup, UserTag } from '@/api/generated/schema'
+import type { MemberGroup, RestrictionMode, UserTag } from '@/api/generated/schema'
 
 const props = defineProps<{
   groups: MemberGroup[]
@@ -19,8 +19,9 @@ const props = defineProps<{
 const selectedUserTypes = defineModel<string[]>('selectedUserTypes', { required: true })
 const selectedGroupIds = defineModel<number[]>('selectedGroupIds', { required: true })
 const selectedTagIds = defineModel<number[]>('selectedTagIds', { required: true })
+const restrictionMode = defineModel<RestrictionMode>('restrictionMode', { required: true })
 
-const restriction = toRestrictionSelection(selectedUserTypes, selectedGroupIds, selectedTagIds)
+const restriction = toRestrictionSelection(selectedUserTypes, selectedGroupIds, selectedTagIds, undefined, restrictionMode)
 
 const { t } = useI18n()
 </script>

@@ -9,12 +9,14 @@ import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FederationRefusal;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteLendingDocumentContent;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduct;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductDays;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.KindOffers;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductDetail;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductList;
+import dev.chojo.ember.feature.federation.service.LendingDocumentService;
 import dev.chojo.ember.feature.federation.service.LendingPictureService;
 import dev.chojo.ember.feature.federation.service.LendingService;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,11 +46,14 @@ class FederatedLendingRoutesTest {
     private static final UUID PARTNER = UUID.fromString("00000000-0000-0000-0000-00000000000a");
 
     private LendingCatalogService catalog;
+    private LendingDocumentService documents;
     private RouteHarness harness;
 
     @BeforeEach
     void setUp() {
         catalog = mock(LendingCatalogService.class);
+        documents = mock(LendingDocumentService.class);
+        when(documents.partnerDocuments(anyInt(), any(), anyInt())).thenReturn(List.of());
         when(catalog.findProducts(anyInt(), any(), any(), any())).thenReturn(new ProductList(List.of(), null));
         when(catalog.findProduct(anyInt(), any(), anyInt(), any(), any()))
                 .thenReturn(new ProductDetail(
@@ -59,8 +64,8 @@ class FederatedLendingRoutesTest {
         when(catalog.findProductDays(anyInt(), any(), anyInt(), any(), any()))
                 .thenReturn(new RemoteProductDays(List.of()));
         when(catalog.findKindOffers(anyInt(), any(), any())).thenReturn(new KindOffers(List.of(), List.of(), null));
-        harness = RouteHarness.serving(
-                new FederatedLendingRoutes(mock(LendingService.class), mock(LendingPictureService.class), catalog));
+        harness = RouteHarness.serving(new FederatedLendingRoutes(
+                mock(LendingService.class), mock(LendingPictureService.class), catalog, documents));
     }
 
     private int get(String path, StationPermission... permissions) {
@@ -76,6 +81,8 @@ class FederatedLendingRoutesTest {
         assertEquals(403, get("/federated/lending/products/%s/7".formatted(PARTNER)));
         assertEquals(403, get("/federated/lending/products/%s/7/days?month=2030-06".formatted(PARTNER)));
         assertEquals(403, get("/federated/lending/kinds"));
+        assertEquals(403, get("/federated/lending/products/%s/7/documents".formatted(PARTNER)));
+        assertEquals(403, get("/federated/lending/products/%s/7/documents/5/file".formatted(PARTNER)));
         assertEquals(200, get("/federated/lending/products", StationPermission.INVENTORY_LENDING_REQUEST));
         assertEquals(200, get("/federated/lending/kinds", StationPermission.INVENTORY_LENDING_REQUEST));
     }
@@ -123,5 +130,39 @@ class FederatedLendingRoutesTest {
                 harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_LENDING_REQUEST))));
         assertEquals(FederationRefusal.LENDING_PRODUCT_NOT_OFFERED, refusalOf(piece));
         verify(catalog, never()).findProductDays(anyInt(), any(), anyInt(), any(), any());
+    }
+
+    /** The documents of a product are asked of the partner named in the address and handed on as a file. */
+    @Test
+    void theDocumentsOfAProductAreAskedOfThePartner() {
+        when(documents.partnerDocument(anyInt(), any(), anyInt(), anyInt()))
+                .thenReturn(new RemoteLendingDocumentContent(5, "anleitung.pdf", "application/pdf", "SGFuZGJ1Y2g="));
+
+        assertEquals(
+                200,
+                get(
+                        "/federated/lending/products/%s/7/documents".formatted(PARTNER),
+                        StationPermission.INVENTORY_LENDING_REQUEST));
+        var file = harness.request(client -> client.get(
+                PREFIX + "/federated/lending/products/%s/7/documents/5/file".formatted(PARTNER),
+                harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_LENDING_REQUEST))));
+
+        assertEquals(200, file.code());
+        assertEquals("Handbuch", file.body().string());
+        verify(documents).partnerDocuments(STATION, PARTNER, 7);
+        verify(documents).partnerDocument(STATION, PARTNER, 7, 5);
+    }
+
+    /** A document the partner hands over in a form that cannot be read is refused rather than passed on. */
+    @Test
+    void anUnreadableDocumentIsRefused() {
+        when(documents.partnerDocument(anyInt(), any(), anyInt(), anyInt()))
+                .thenReturn(new RemoteLendingDocumentContent(5, "anleitung.pdf", "application/pdf", "%%%"));
+
+        var file = harness.request(client -> client.get(
+                PREFIX + "/federated/lending/products/%s/7/documents/5/file".formatted(PARTNER),
+                harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_LENDING_REQUEST))));
+
+        assertEquals(FederationRefusal.LENDING_DOCUMENT_UNREADABLE, refusalOf(file));
     }
 }

@@ -8251,6 +8251,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/connect-distractors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suggest entries for a matching question that pair with nothing */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ConnectDistractorRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AiGenerateResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/convert": {
         parameters: {
             query?: never;
@@ -34620,6 +34669,101 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/federated/lending/products/{stationUid}/{inventoryId}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The documents a lending partner shows with the kinds and single pieces of a product */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    inventoryId: number;
+                    stationUid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RemoteLendingDocument"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federated/lending/products/{stationUid}/{inventoryId}/documents/{documentId}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a document a lending partner shows with a product */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    documentId: number;
+                    inventoryId: number;
+                    stationUid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/federated/my-registrations": {
         parameters: {
             query?: never;
@@ -38681,6 +38825,280 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventories/{inventoryId}/arts/{artId}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the documents of a kind, as far as the caller may have them */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    artId: number;
+                    inventoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InventoryAttachment"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Hang a file of the media library on a kind */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    artId: number;
+                    inventoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DocumentRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InventoryAttachment"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventories/{inventoryId}/arts/{artId}/attachments/{attachmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Write the label of a document of a kind and whether it is internal */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    artId: number;
+                    attachmentId: number;
+                    inventoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DocumentRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        /** Take a document off a kind, leaving the file in the library */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    artId: number;
+                    attachmentId: number;
+                    inventoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventories/{inventoryId}/arts/{artId}/attachments/{attachmentId}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a document a kind shows */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    artId: number;
+                    attachmentId: number;
+                    inventoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventories/{inventoryId}/arts/{artId}/attachments/{attachmentId}/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The picture of a document a kind shows */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    artId: number;
+                    attachmentId: number;
+                    inventoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventories/{inventoryId}/arts/{artId}/attachments/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Write the order of the documents of a kind */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    artId: number;
+                    inventoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DocumentOrderRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventories/{inventoryId}/arts/{artId}/description": {
         parameters: {
             query?: never;
@@ -38860,6 +39278,309 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventories/{inventoryId}/attachment-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many documents each kind of an inventory has, as far as the caller sees them */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    inventoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventories/{inventoryId}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the documents of an inventory, as far as the caller may have them */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    inventoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InventoryAttachment"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Hang a file of the media library on an inventory */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    inventoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DocumentRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InventoryAttachment"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventories/{inventoryId}/attachments/{attachmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Write the label of a document of an inventory and whether it is internal */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attachmentId: number;
+                    inventoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DocumentRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        /** Take a document off an inventory, leaving the file in the library */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attachmentId: number;
+                    inventoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventories/{inventoryId}/attachments/{attachmentId}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a document an inventory shows */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attachmentId: number;
+                    inventoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventories/{inventoryId}/attachments/{attachmentId}/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The picture of a document an inventory shows */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attachmentId: number;
+                    inventoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventories/{inventoryId}/attachments/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Write the order of the documents of an inventory */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    inventoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DocumentOrderRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -42089,6 +42810,273 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["ErrorResponseWrapper"];
                     };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory-items/{itemId}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the documents a piece shows, its kind's and its inventory's included, as far as allowed */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    itemId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InventoryAttachment"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Hang a file of the media library on a piece */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    itemId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DocumentRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InventoryAttachment"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory-items/{itemId}/attachments/{attachmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Write the label of a document of a piece and whether it is internal */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attachmentId: number;
+                    itemId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DocumentRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        /** Take a document off a piece, leaving the file in the library */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attachmentId: number;
+                    itemId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory-items/{itemId}/attachments/{attachmentId}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a document a piece shows */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attachmentId: number;
+                    itemId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory-items/{itemId}/attachments/{attachmentId}/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The picture of a document a piece shows */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attachmentId: number;
+                    itemId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory-items/{itemId}/attachments/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Write the order of the documents of a piece */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    itemId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DocumentOrderRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
             };
         };
@@ -52347,6 +53335,136 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/my-inventory-items/{itemId}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the open documents of a piece handed to the signed-in member */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    itemId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InventoryAttachment"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-inventory-items/{itemId}/attachments/{attachmentId}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download an open document of a piece handed to the signed-in member */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attachmentId: number;
+                    itemId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-inventory-items/{itemId}/attachments/{attachmentId}/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The picture of an open document of a piece handed to the signed-in member */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attachmentId: number;
+                    itemId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/my-inventory-requirements": {
         parameters: {
             query?: never;
@@ -60005,6 +61123,455 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/quiz-attempt/{attemptToken}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The attempt this device takes by link, with its questions without solutions */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attemptToken: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizLinkAttempt"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/quiz-attempt/{attemptToken}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save an answer of the attempt this device takes by link */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attemptToken: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["QuizAnswerRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizSuccessResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/quiz-attempt/{attemptToken}/background": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Count that the page of the attempt this device takes went to the background */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attemptToken: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizSuccessResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/quiz-attempt/{attemptToken}/pictures/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A further picture of a question of the attempt this device takes by link */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attemptToken: string;
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/*": string;
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/quiz-attempt/{attemptToken}/questions/{id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The picture of a question of the attempt this device takes by link */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attemptToken: string;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/*": string;
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/quiz-attempt/{attemptToken}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hand in the attempt this device takes by link */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attemptToken: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizTestAttempt"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/quiz-link/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A running test opened by its link, with the names it is meant for */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizLinkView"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/quiz-link/{token}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pick a name on a test link and take the test on this device */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["QuizLinkClaimRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizLinkClaim"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/quiz/{stationUid}/catalogs": {
         parameters: {
             query?: never;
@@ -62342,6 +63909,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/attempts/{id}/background": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizSuccessResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/attempts/{id}/grade": {
         parameters: {
             query?: never;
@@ -64201,6 +65803,145 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/tests/{id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizTestLink"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizTestLink"];
+                    };
+                };
+            };
+        };
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/tests/{id}/link/attempts/{memberId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/tests/{id}/link/qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/png": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -76795,8 +78536,20 @@ export interface components {
             items?: components["schemas"]["CheckItemResult"][];
         };
         Connect: {
+            distractors: string[];
+            distractorSide: components["schemas"]["Side"] | null;
             pairs: components["schemas"]["Pair"][] | null;
             pointsPerCorrect: number;
+        };
+        ConnectDistractorRequest: {
+            /** Format: int32 */
+            count?: number | null;
+            distractors?: string[] | null;
+            distractorSide?: components["schemas"]["Side"] | null;
+            model?: string | null;
+            pairs?: components["schemas"]["Pair"][] | null;
+            provider?: components["schemas"]["AiVendor"] | null;
+            title?: string | null;
         };
         ConnectView: {
             leftItems: string[];
@@ -77790,6 +79543,9 @@ export interface components {
         };
         /** @enum {string} */
         DocumentLanguage: "DE" | "EN";
+        DocumentOrderRequest: {
+            attachmentIds?: number[] | null;
+        };
         DocumentPage: {
             documents: components["schemas"]["MemberDocumentResponse"][];
             /** Format: int32 */
@@ -77799,6 +79555,13 @@ export interface components {
             name: string;
             usages: components["schemas"]["Usage"][];
             value: string;
+        };
+        DocumentRequest: {
+            /** Format: int32 */
+            fileId?: number | null;
+            internal?: boolean | null;
+            label?: string | null;
+            sharedInLending?: boolean | null;
         };
         DocumentResponse: {
             html: string;
@@ -80165,6 +81928,28 @@ export interface components {
             /** Format: int32 */
             position: number;
         };
+        InventoryAttachment: {
+            contentHash: string;
+            createdAt: components["schemas"]["Instant"];
+            /** Format: int32 */
+            fileId: number;
+            fileName: string;
+            /** Format: int64 */
+            fileSize: number;
+            /** Format: int32 */
+            id: number;
+            internal: boolean;
+            label: string | null;
+            level: components["schemas"]["InventoryAttachmentLevel"];
+            mimeType: string;
+            /** Format: int32 */
+            ownerId: number;
+            sharedInLending: boolean;
+            /** Format: int32 */
+            sortOrder: number;
+        };
+        /** @enum {string} */
+        InventoryAttachmentLevel: "INVENTORY" | "KIND" | "PIECE";
         InventoryBlock: {
             /** Format: int32 */
             artId: number | null;
@@ -81002,6 +82787,8 @@ export interface components {
             blocks: components["schemas"]["CalendarBlock"][];
             rows: components["schemas"]["CalendarRow"][];
         };
+        /** @enum {string} */
+        LendingDocumentOwner: "KIND" | "PIECE";
         LendingItemRequest: {
             /** Format: int32 */
             artId?: number | null;
@@ -81199,6 +82986,12 @@ export interface components {
             folderId?: number | null;
             linkUrl?: string;
             name?: string;
+        };
+        LinkName: {
+            /** Format: int32 */
+            memberId: number;
+            name: string;
+            taken: boolean;
         };
         /** @enum {string} */
         LinkOrigin: "IMPORT" | "INVITE" | "NAME_INVITE" | "ASSOCIATION_INVITE";
@@ -84402,6 +86195,7 @@ export interface components {
         QuestionOrder: {
             indices: number[];
             items: string[];
+            left: number[];
             /** Format: int32 */
             questionId: number;
             terms: string[];
@@ -84459,6 +86253,9 @@ export interface components {
         };
         QuizCatalogDetail: {
             categories: components["schemas"]["QuizCategory"][];
+            categoryQuestionCounts: {
+                [key: string]: number;
+            };
             createdAt: components["schemas"]["Instant"];
             description: string;
             /** Format: int32 */
@@ -84499,6 +86296,32 @@ export interface components {
         };
         QuizGradeRequest: {
             points?: number;
+        };
+        QuizLinkAttempt: {
+            answers: components["schemas"]["QuizTestAnswer"][];
+            attempt: components["schemas"]["QuizTestAttempt"];
+            description: string;
+            orders: components["schemas"]["QuestionOrder"][];
+            practicalNote: components["schemas"]["PracticalNote"] | null;
+            questionDetails: components["schemas"]["QuizQuestionView"][];
+            questions: components["schemas"]["QuizTestAttemptQuestion"][];
+            /** Format: int32 */
+            timeLimit: number | null;
+            title: string;
+        };
+        QuizLinkClaim: {
+            attemptToken: string;
+        };
+        QuizLinkClaimRequest: {
+            /** Format: int32 */
+            memberId?: number | null;
+        };
+        QuizLinkView: {
+            description: string;
+            names: components["schemas"]["LinkName"][];
+            /** Format: int32 */
+            timeLimit: number | null;
+            title: string;
         };
         QuizQuestion: {
             autoPoints: boolean;
@@ -84598,8 +86421,7 @@ export interface components {
         QuizSourceRequest: {
             /** Format: int32 */
             catalogId?: number;
-            /** Format: int32 */
-            categoryId?: number | null;
+            categoryIds?: number[] | null;
             /** Format: int32 */
             questionCount?: number;
         };
@@ -84648,11 +86470,14 @@ export interface components {
             sectionId: number | null;
         };
         QuizTestAttempt: {
+            /** Format: int32 */
+            backgroundCount: number;
             gradedAt: components["schemas"]["Instant"] | null;
             /** Format: int32 */
             gradedBy: number | null;
             /** Format: int32 */
             id: number;
+            linkBound: boolean;
             maxPoints: number;
             /** Format: int32 */
             memberId: number;
@@ -84681,6 +86506,9 @@ export interface components {
             attemptCount: number;
             sections: components["schemas"]["QuizSectionDetail"][];
             test: components["schemas"]["QuizTest"];
+        };
+        QuizTestLink: {
+            url: string | null;
         };
         QuizTestRequest: {
             description?: string | null;
@@ -84719,8 +86547,7 @@ export interface components {
         QuizTestSectionSource: {
             /** Format: int32 */
             catalogId: number;
-            /** Format: int32 */
-            categoryId: number | null;
+            categoryIds: number[];
             /** Format: int32 */
             id: number;
             /** Format: int32 */
@@ -85158,6 +86985,18 @@ export interface components {
             name: string;
             pictureKey: string | null;
             pieces: components["schemas"]["RemotePiece"][] | null;
+        };
+        RemoteLendingDocument: {
+            fileName: string;
+            /** Format: int64 */
+            fileSize: number;
+            /** Format: int32 */
+            id: number;
+            mimeType: string;
+            name: string;
+            owner: components["schemas"]["LendingDocumentOwner"];
+            /** Format: int32 */
+            ownerId: number;
         };
         RemoteMemberRegistration: {
             eventDate: string;
@@ -86557,12 +88396,20 @@ export interface components {
             options: components["schemas"]["SheetOption"][];
         };
         SheetConnect: {
+            distractors: string[];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             kind: "connect";
+            left: components["schemas"]["SheetEntry"][];
             pairs: components["schemas"]["SheetPair"][];
+            right: components["schemas"]["SheetEntry"][];
+        };
+        SheetEntry: {
+            /** Format: int32 */
+            index: number;
+            text: string;
         };
         SheetEnumeration: {
             answers: string[];
@@ -86678,8 +88525,6 @@ export interface components {
         SheetPair: {
             left: string;
             right: string;
-            /** Format: int32 */
-            rightIndex: number;
         };
         SheetPicture: {
             file: string | null;
@@ -86695,6 +88540,8 @@ export interface components {
              */
             kind: "trueFalse";
         };
+        /** @enum {string} */
+        Side: "LEFT" | "RIGHT";
         SidebarCounts: {
             /** Format: int32 */
             federationRequests: number;
@@ -89257,6 +91104,7 @@ export type CommentResponse = components['schemas']['CommentResponse'];
 export type CompleteCheckRequest = components['schemas']['CompleteCheckRequest'];
 export type CompleteContainerCheckRequest = components['schemas']['CompleteContainerCheckRequest'];
 export type Connect = components['schemas']['Connect'];
+export type ConnectDistractorRequest = components['schemas']['ConnectDistractorRequest'];
 export type ConnectView = components['schemas']['ConnectView'];
 export type ConsentChangesResponse = components['schemas']['ConsentChangesResponse'];
 export type ConsentStatusResponse = components['schemas']['ConsentStatusResponse'];
@@ -89407,8 +91255,10 @@ export type DocumentAgreement = components['schemas']['DocumentAgreement'];
 export type DocumentFontsResponse = components['schemas']['DocumentFontsResponse'];
 export type DocumentFontView = components['schemas']['DocumentFontView'];
 export type DocumentLanguage = components['schemas']['DocumentLanguage'];
+export type DocumentOrderRequest = components['schemas']['DocumentOrderRequest'];
 export type DocumentPage = components['schemas']['DocumentPage'];
 export type DocumentPlaceholder = components['schemas']['DocumentPlaceholder'];
+export type DocumentRequest = components['schemas']['DocumentRequest'];
 export type DocumentResponse = components['schemas']['DocumentResponse'];
 export type DocumentTemplateCopy = components['schemas']['DocumentTemplateCopy'];
 export type DocumentTemplateCopyRequest = components['schemas']['DocumentTemplateCopyRequest'];
@@ -89732,6 +91582,8 @@ export type IntakeRequest = components['schemas']['IntakeRequest'];
 export type IntervalType = components['schemas']['IntervalType'];
 export type Inventory = components['schemas']['Inventory'];
 export type InventoryArt = components['schemas']['InventoryArt'];
+export type InventoryAttachment = components['schemas']['InventoryAttachment'];
+export type InventoryAttachmentLevel = components['schemas']['InventoryAttachmentLevel'];
 export type InventoryBlock = components['schemas']['InventoryBlock'];
 export type InventoryCheck = components['schemas']['InventoryCheck'];
 export type InventoryCheckScope = components['schemas']['InventoryCheckScope'];
@@ -89834,6 +91686,7 @@ export type LegalImportRequest = components['schemas']['LegalImportRequest'];
 export type LegalImportResponse = components['schemas']['LegalImportResponse'];
 export type LegalVersionsResponse = components['schemas']['LegalVersionsResponse'];
 export type LendingCalendar = components['schemas']['LendingCalendar'];
+export type LendingDocumentOwner = components['schemas']['LendingDocumentOwner'];
 export type LendingItemRequest = components['schemas']['LendingItemRequest'];
 export type LendingMessage = components['schemas']['LendingMessage'];
 export type LendingRequest = components['schemas']['LendingRequest'];
@@ -89854,6 +91707,7 @@ export type Likert = components['schemas']['Likert'];
 export type LikertAnswer = components['schemas']['LikertAnswer'];
 export type LineCheck = components['schemas']['LineCheck'];
 export type LinkFileRequest = components['schemas']['LinkFileRequest'];
+export type LinkName = components['schemas']['LinkName'];
 export type LinkOrigin = components['schemas']['LinkOrigin'];
 export type LinkPrompt = components['schemas']['LinkPrompt'];
 export type LinkRequest = components['schemas']['LinkRequest'];
@@ -90318,6 +92172,10 @@ export type QuizCatalogRequest = components['schemas']['QuizCatalogRequest'];
 export type QuizCategory = components['schemas']['QuizCategory'];
 export type QuizCategoryRequest = components['schemas']['QuizCategoryRequest'];
 export type QuizGradeRequest = components['schemas']['QuizGradeRequest'];
+export type QuizLinkAttempt = components['schemas']['QuizLinkAttempt'];
+export type QuizLinkClaim = components['schemas']['QuizLinkClaim'];
+export type QuizLinkClaimRequest = components['schemas']['QuizLinkClaimRequest'];
+export type QuizLinkView = components['schemas']['QuizLinkView'];
 export type QuizQuestion = components['schemas']['QuizQuestion'];
 export type QuizQuestionConfigView = components['schemas']['QuizQuestionConfigView'];
 export type QuizQuestionPicture = components['schemas']['QuizQuestionPicture'];
@@ -90339,6 +92197,7 @@ export type QuizTestAnswer = components['schemas']['QuizTestAnswer'];
 export type QuizTestAttempt = components['schemas']['QuizTestAttempt'];
 export type QuizTestAttemptQuestion = components['schemas']['QuizTestAttemptQuestion'];
 export type QuizTestDetail = components['schemas']['QuizTestDetail'];
+export type QuizTestLink = components['schemas']['QuizTestLink'];
 export type QuizTestRequest = components['schemas']['QuizTestRequest'];
 export type QuizTestRestrictions = components['schemas']['QuizTestRestrictions'];
 export type QuizTestRestrictionsRequest = components['schemas']['QuizTestRestrictionsRequest'];
@@ -90403,6 +92262,7 @@ export type RemoteDayCount = components['schemas']['RemoteDayCount'];
 export type RemoteFieldValue = components['schemas']['RemoteFieldValue'];
 export type RemoteKbFile = components['schemas']['RemoteKbFile'];
 export type RemoteKind = components['schemas']['RemoteKind'];
+export type RemoteLendingDocument = components['schemas']['RemoteLendingDocument'];
 export type RemoteMemberRegistration = components['schemas']['RemoteMemberRegistration'];
 export type RemotePairRequestResponse = components['schemas']['RemotePairRequestResponse'];
 export type RemotePiece = components['schemas']['RemotePiece'];
@@ -90603,6 +92463,7 @@ export type ShareSetting = components['schemas']['ShareSetting'];
 export type SheetArea = components['schemas']['SheetArea'];
 export type SheetChoice = components['schemas']['SheetChoice'];
 export type SheetConnect = components['schemas']['SheetConnect'];
+export type SheetEntry = components['schemas']['SheetEntry'];
 export type SheetEnumeration = components['schemas']['SheetEnumeration'];
 export type SheetFreeAnswer = components['schemas']['SheetFreeAnswer'];
 export type SheetGapPart = components['schemas']['SheetGapPart'];
@@ -90619,6 +92480,7 @@ export type SheetOrdering = components['schemas']['SheetOrdering'];
 export type SheetPair = components['schemas']['SheetPair'];
 export type SheetPicture = components['schemas']['SheetPicture'];
 export type SheetTrueFalse = components['schemas']['SheetTrueFalse'];
+export type Side = components['schemas']['Side'];
 export type SidebarCounts = components['schemas']['SidebarCounts'];
 export type SidebarMode = components['schemas']['SidebarMode'];
 export type SidebarPreference = components['schemas']['SidebarPreference'];
@@ -91521,6 +93383,12 @@ export const IntervalType = {
     YEARLY: "YEARLY",
 } as const;
 
+export const InventoryAttachmentLevel = {
+    INVENTORY: "INVENTORY",
+    KIND: "KIND",
+    PIECE: "PIECE",
+} as const;
+
 export const InventoryCheckScope = {
     CONTAINER: "CONTAINER",
     MEMBER: "MEMBER",
@@ -91608,6 +93476,11 @@ export const LegalDocumentType = {
     imprint: "imprint",
     privacy: "privacy",
     tos: "tos",
+} as const;
+
+export const LendingDocumentOwner = {
+    KIND: "KIND",
+    PIECE: "PIECE",
 } as const;
 
 export const LendingStatus = {
@@ -92394,6 +94267,11 @@ export const ShareLevel = {
 export const ShareScope = {
     ALL_PARTNERS: "ALL_PARTNERS",
     SPECIFIC: "SPECIFIC",
+} as const;
+
+export const Side = {
+    LEFT: "LEFT",
+    RIGHT: "RIGHT",
 } as const;
 
 export const SidebarMode = {

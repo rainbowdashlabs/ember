@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
+import {hasLeftDistractors, leftEntriesOf, rightEntriesOf} from '@/components/quiz/connectEntries'
 import {computed, onMounted, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import EmptyHint from '@/components/typography/EmptyHint.vue'
@@ -53,6 +54,7 @@ const userConnectPairs = ref<Record<string, string>>({})
 const userFillGaps = ref<Record<string, string>>({})
 const mcDisplayOrder = ref<number[]>([])
 const connectRightOrder = ref<number[]>([])
+const connectLeftOrder = ref<number[]>([])
 
 function shuffle<T>(array: T[]): T[] {
     const result = [...array]
@@ -73,6 +75,7 @@ function resetUserInput() {
     userFillGaps.value = {}
     mcDisplayOrder.value = []
     connectRightOrder.value = []
+    connectLeftOrder.value = []
 }
 
 function initQuestionState(q: QuizQuestion) {
@@ -83,7 +86,8 @@ function initQuestionState(q: QuizQuestion) {
         userOrderItems.value = shuffle((q.config.items ?? []).map((_, i) => i))
     } else if (isQuizQuestionOf(q, QuizQuestionType.CONNECT)) {
         userConnectPairs.value = {}
-        connectRightOrder.value = shuffle((q.config.pairs ?? []).map((_, i) => i))
+        connectRightOrder.value = shuffle(rightEntriesOf(q.config).map((_, i) => i))
+        connectLeftOrder.value = hasLeftDistractors(q.config) ? shuffle(leftEntriesOf(q.config).map((_, i) => i)) : []
     }
 }
 
@@ -193,6 +197,7 @@ function setFillGap(gapIndex: number, value: string) {
                 :user-fill-gaps="userFillGaps"
                 :mc-display-order="mcDisplayOrder"
                 :connect-right-order="connectRightOrder"
+                :connect-left-order="connectLeftOrder"
                 :direct-image-src="questionImageSrc"
                 :picture-src-of="pictureSrcOf"
                 @toggle-mc-option="toggleMcOption"

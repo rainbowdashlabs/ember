@@ -2,21 +2,50 @@
 
 ## v26.28.0
 
-Headers and footers of letters are kept once, in named variants, and every letter template that prints one takes a change from its next document on. Letters are written on a white sheet of paper, in the dark theme too.
+Inventories, their kinds and their pieces carry documents from the media library, such as the manual of a pump or the test certificate of a ladder. Headers and footers of letters are kept once, in named variants, and every letter template that prints one takes a change from its next document on. Letters are written on a white sheet of paper, in the dark theme too.
 
 ### New Features
 
+- **Documents on inventories, kinds and pieces.** Files from the media library hang on an inventory, a kind or a single piece, each with a label, an order and an "Internal" switch. A piece's page lists its own documents, then those of its kind and its inventory, and the kinds of an inventory show how many documents they have. Internal documents are seen only by those who edit the inventory. A member sees the documents of a piece handed to them under My inventory, except internal ones. Documents of a kind or a piece switched to "Show in lending" appear for lending partners on the lending product page.
 - **Shared headers and footers for letters.** A new page Documents → Templates → Headers and footers keeps named variants of both, for a station and for an association. A letter template prints one of these variants in place of its own header or footer, picked in a dialog that shows each variant as it prints, and the templates of an association's stations may print the association's. A changed variant reaches every template that prints it from its next document on, and a confirmation before saving shows how many templates that is. One variant per part can be the standard that new templates start with.
 
 ### Improvements
 
+- **Preview while editing files.** Where files are attached to an appointment, a template or an inventory, a click on a file opens its preview, and every file shows a thumbnail.
 - **Letters on paper.** The template editor shows the header, the text and the footer on one white sheet with the page's margins, in the light and the dark theme alike.
 - **Page settings for letters.** The space between the text and the header and footer can be set per template, and a shared header or footer can bring its own space to the paper's edge and to the text. A new page, Page and fonts, sets the margins, spacing, text size and fonts new letter templates start with, for a station and for an association. Templates already written keep their own.
 - **Placeholders in what signers confirm.** The statement a signer confirms at a signature line or a PDF signature field takes placeholders, such as the member's name or the appointment. They are filled in when the document is generated, and its signers confirm exactly these words.
 
 ### Changes
 
+- **Kinds open in place.** On the edit page of an inventory, a click on a kind opens it in the list with its name, icon, photo, fields and documents, instead of a window. Deleting a kind sits in the actions menu next to it.
 - **A tidier documents menu.** In the documents menu, the store and the generated documents sit together under Store, and templates, headers and footers and fonts under Templates. The entry for creating documents oneself shows only where a template is offered for the reader or a member in their care.
+
+## v26.27.3
+
+Quiz tests can be taken by link and QR code on one's own phone, without a login. Matching questions can carry entries that match nothing.
+
+### New Features
+
+- **Quiz tests by link and QR code.** A test's menu opens a page with its link and a large QR code, and the people the test is meant for pick their name on it and take the test on their own phone without a login. A phone can be freed for another one, and the answers given so far stay.
+- **Leaving the test page is counted.** Every test written on screen counts how often its page went to the background, by another app or tab. The list of attempts and the evaluation show the count from one on.
+
+### Improvements
+
+- **Question sources of quiz tests.** A source of a test section can draw from several categories of its catalog at once, spread evenly over them. The category list only offers categories that hold questions in the chosen catalog. The number of questions is capped at what the catalog and categories hold, and saving refuses a source that asks for more.
+- **Entries that match nothing in matching questions.** A matching question can carry extra entries on the left or the right that pair with nothing, so that side is longer than the other. Joining one of them earns no point. The editor offers them under "Matches nothing" together with a side switch, and the AI can suggest them. Questions written or converted by AI may come with such entries, and the wrong-answer column of an import adds them on the right. Printed sheets show them on their side.
+
+### Changes
+
+- **Default points per correct answer.** New enumeration, matching and ordering questions start at half a point per correct answer, also when created by AI or imported. Multiple choice, fill-in-the-blank, free text, true or false and picture questions stay at one point, and imported multiple choice questions now get one point instead of half a point. Existing questions keep their points.
+
+### Fixes
+
+- **Board access with "and" or "or".** The access settings of a board showed a switch between "and" and "or" that had no effect, since a board always lets in members who match any of the picked types, groups or tags. The switch is gone.
+- **Matching questions entered from paper.** When a paper sheet was entered, its matching questions could score no points even with every pair right. The pairs entered are now graded.
+- **Start and end of new quiz tests.** A start and end time entered while creating a quiz test were not saved, so the test showed no time window afterwards. Both are now kept from the start.
+- **Combining test restrictions with "or".** When a quiz test was created or edited, switching its restrictions to "or" had no effect, and they stayed combined with "and". The choice is now saved and shown again.
+- **Order of quiz questions.** After a question was saved, it could jump to another place in the catalog list, and questions sharing a place showed in changing order. The list is now sorted by category and then by the order the questions were created in.
 
 ## v26.27.2
 

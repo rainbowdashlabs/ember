@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
+import ItemDocumentsPanel from './ItemDocumentsPanel.vue'
 import {ref, watch} from 'vue'
 import ItemPresentationPanel from './ItemPresentationPanel.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
@@ -119,6 +120,8 @@ watch(() => props.itemId, async id => {
       @mark-found="emit('markFound')"
       @mark-replaced="emit('markReplaced')"
   />
+
+  <ItemDocumentsPanel :item-id="props.itemId" :editable="props.canEditItem && !props.ownedElsewhere"/>
 
   <ItemPresentationPanel
       v-if="props.canEditItem && !props.ownedElsewhere"

@@ -4,7 +4,10 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
+import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
+import AttachmentsPanel from '@/components/attachments/AttachmentsPanel.vue'
+import {sampleInventoryDocuments, sampleReader} from './documentsSample'
 import HelpArticle from '@/components/helpcenter/HelpArticle.vue'
 import HelpSection from '@/components/helpcenter/HelpSection.vue'
 import HelpTip from '@/components/helpcenter/HelpTip.vue'
@@ -23,6 +26,7 @@ import AllItemsTable from './detailhelp/AllItemsTable.vue'
 import FreeItemsGrid from './detailhelp/FreeItemsGrid.vue'
 
 const {t} = useI18n()
+const inventoryDocuments = computed(() => sampleReader(sampleInventoryDocuments(t)))
 </script>
 
 <template>
@@ -79,6 +83,11 @@ const {t} = useI18n()
           <Td><ErrorBadge>01.05.2026</ErrorBadge></Td>
         </TRow>
       </DataTable>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.inventoryDetail.documentsTitle')">
+      <p>{{ t('helpCenter.inventoryDetail.documentsText') }}</p>
+      <AttachmentsPanel :reader="inventoryDocuments" :title="t('inventory.documents.title')"/>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.inventoryDetail.freeTitle')">

@@ -2827,6 +2827,9 @@ volumes:
             tip: 'Diese Seite ist nur für Inventarverwalter sichtbar.',
         },
         inventoryMy: {
+            documentsTitle: 'Dokumente zur Ausrüstung',
+            documentsText: 'Ein Stück, das dir ausgegeben ist, trägt die Schaltfläche „Dokumente“. Sie öffnet die Unterlagen des Stücks, seiner Art und seines Inventars, etwa eine Anleitung oder Pflegehinweise. Interne Dokumente stehen hier nicht.',
+            documentsSampleName: 'Einsatzjacke',
             title: 'Mein Inventar',
             subtitle: 'Deine zugewiesene Ausrüstung einsehen.',
             whatIs: 'Was ist mein Inventar?',
@@ -3239,6 +3242,8 @@ volumes:
             tip: 'Erstelle Sperrzeiten rechtzeitig, damit Anfragen für diesen Zeitraum gar nicht erst gestellt werden.',
         },
         inventoryLendingProduct: {
+            documentsTitle: 'Dokumente',
+            documentsText: 'Hat die verleihende Organisation Dokumente zu einer Art freigegeben, stehen sie hier mit dem Namen der Art. Die Dokumente eines einzelnen Stücks stehen in seiner Ansicht.',
             title: 'Ausrüstung einer Partnerwache',
             subtitle: 'Ein Angebot im Detail, mit Arten, Einzelstücken und Kalender.',
             whatIs: 'Was zeigt diese Seite?',
@@ -4327,7 +4332,7 @@ volumes:
             typeMultipleChoiceText: 'Multiple Choice - eine oder mehrere richtige Antworten aus einer Liste. Die Antwortmöglichkeiten trägst du einzeln ein, eine pro Zeile; das Kästchen daneben markiert die richtige, und mit den Pfeilen änderst du die Reihenfolge.',
             typeFillBlankText: 'Lückentext - Du schreibst den ganzen Satz und setzt jedes Lückenwort in eckige Klammern, z. B. Ein C-Schlauch ist [15 Meter] lang.',
             typeFreeAnswerText: 'Freitext - eigene Antwort in einem Textfeld',
-            typeConnectText: 'Zuordnung - Paare aus linker und rechter Seite verbinden',
+            typeConnectText: 'Zuordnung - Paare aus linker und rechter Seite verbinden. Unter „Passt zu nichts“ kannst du einer Seite Einträge geben, die zu keinem Eintrag der anderen Seite passen. Diese Seite ist dann länger, und wer einen solchen Eintrag verbindet, bekommt dafür keinen Punkt. Die KI kann dir passende Einträge vorschlagen.',
             typeImageTextText: 'Bild & Text - ein Bild wird gezeigt, dazu eine Textantwort',
             typeTrueFalseText: 'Wahr/Falsch - eine Aussage bewerten',
             typeOrderingText: 'Reihenfolge - Elemente in die richtige Reihenfolge bringen',
@@ -4375,6 +4380,14 @@ volumes:
             practicalTitle: 'Praktischer Teil',
             practicalText: 'Im Reiter „Test" kannst du einen offenen Prüfungsdurchlauf als praktischen Teil wählen. Wer den Test abgibt, kommt automatisch auf diesen Durchlauf. Das gilt auch, wenn die Antworten von einem Papierbogen eingetragen werden.',
             practicalThresholdText: 'Optional legst du eine Bestehensgrenze in Prozent fest. Sie gilt für die Punkte aus Theorie und Praxis zusammen. Bleibt das Feld leer, gibt es keine Grenze.',
+            linkTitle: 'Test per Link und QR-Code',
+            linkText: 'Wer kein eigenes Login hat oder es gerade nicht zur Hand hat, schreibt den Test über einen Link auf dem eigenen Handy. Den Link erstellst du auf der Seite des Tests unter „Test per Link“.',
+            linkStepShow: 'Zeig den QR-Code, etwa über einen Beamer, oder schick den Link herum.',
+            linkStepPick: 'Auf der Seite stehen die Namen aller, für die der Test gedacht ist und die ihn noch nicht abgegeben haben, als Vorname mit dem ersten Buchstaben des Nachnamens. Jede Person tippt ihren Namen an und bestätigt, dass sie es wirklich ist.',
+            linkStepWrite: 'Danach läuft der Test auf diesem Handy wie in der App, mit derselben Zeit und denselben Fragen. Lädt die Seite neu, geht der Test weiter.',
+            linkDeviceText: 'Ein gewählter Name läuft auf genau einem Gerät. Ist das Handy leer oder geht es kaputt, gibst du das Gerät in der Liste der Versuche mit „Gerät freigeben“ frei. Danach wählt die Person ihren Namen auf einem anderen Gerät, ihre bisherigen Antworten bleiben erhalten.',
+            linkRenewText: 'Mit „Neuer Link“ oder „Link abschalten“ kann über den alten Link niemand mehr einen Namen wählen. Wer schon schreibt, schreibt weiter. Der Link öffnet den Test nur, solange er aktiv ist und sein Zeitraum läuft.',
+            backgroundText: 'Bei jedem Test, der auf dem Bildschirm geschrieben wird, zählt Ember, wie oft die Seite beim Schreiben im Hintergrund war, etwa durch einen Wechsel der App oder des Tabs. Ab einmal steht die Zahl in der Liste der Versuche und bei der Auswertung.',
             practicalChangeText: 'Wechselst du den Durchlauf, zählen schon übernommene Ergebnisse aus dem alten Durchlauf nicht mehr. Vor dem Speichern erscheint dann eine Rückfrage mit der Zahl der betroffenen Versuche.',
             accessTitle: 'Zugang',
             accessText: 'Du kannst einzelnen Mitgliedern einen Sonderzugang gewähren, z.B. wenn jemand den Test nachholen muss.',
@@ -5425,7 +5438,7 @@ volumes:
             step3: '3. Klicke unten auf „Bogen eintragen". Danach öffnet sich die Bewertung des neuen Versuchs. Hat der Test einen praktischen Teil, kommt die Person dabei auch auf den Prüfungsdurchlauf.',
             exampleTitle: 'So sieht das aus',
             kindsTitle: 'Was trage ich wo ein?',
-            kindsText: 'Bei Multiple Choice setzt du Haken bei den angekreuzten Antworten. Bei Reihenfolge, Zuordnung und Lücken mit Wortliste wählst du die Zahl oder den Eintrag, der auf dem Bogen steht. Freitext tippst du ab. Eine leere Frage zählt als nicht beantwortet.',
+            kindsText: 'Bei Multiple Choice setzt du Haken bei den angekreuzten Antworten. Bei Reihenfolge, Zuordnung und Lücken mit Wortliste wählst du die Zahl oder den Eintrag, der auf dem Bogen steht. Freitext tippst du ab. Eine leere Frage zählt als nicht beantwortet. Einträge einer Zuordnung, die zu nichts passen, bleiben leer, wenn auf dem Bogen nichts daneben steht.',
             picturesText: 'Bei Bildern mit Nummern wählst du die Nummer, die neben dem Begriff steht. Bei eingekreisten Stellen wählst du einen Begriff und klickst im Bild auf die eingekreiste Stelle. Bei „Bilder zuordnen" wählst du unter jedem Bild die Nummer des Begriffs.',
             enteredTitle: 'Schon eingetragen',
             enteredText: 'Ein Bogen lässt sich nur einmal eintragen. Öffnest du ihn danach wieder, kommst du von hier direkt zur Bewertung. Ein ungültig gemachter Bogen nimmt keine Antworten mehr an.',
@@ -5439,6 +5452,15 @@ volumes:
             sampleStep1: 'Notruf absetzen',
             sampleStep2: 'Eigene Sicherheit prüfen',
             sampleStep3: 'Erste Hilfe leisten',
+        },
+        quizTestLink: {
+            title: 'Link und QR-Code',
+            subtitle: 'Den Testlink groß zeigen',
+            whatTitle: 'Was zeigt diese Seite?',
+            whatText: 'Die Seite zeigt nur den Link eines Tests und seinen QR-Code, groß genug für einen Beamer. Vom Test selbst steht dort nichts außer seinem Namen, so kann sie offen bleiben, während der Test läuft.',
+            openStep: 'Du öffnest sie auf der Seite des Tests über das Aktionsmenü mit „Link und QR-Code zeigen“ oder über den Knopf in „Test per Link“.',
+            showStep: 'Wer den Test per Link schreibt, scannt den Code oder tippt den Link ab und wählt dann seinen Namen.',
+            manageStep: 'Neuen Link erstellen, abschalten und Geräte freigeben geht auf der Seite des Tests.',
         },
         quizTestTake: {
             title: 'Test schreiben',
@@ -5483,7 +5505,7 @@ volumes:
             restrictionsText: 'Du kannst festlegen, welche Mitglieder den Test sehen und schreiben dürfen. Nutze dafür die Einschränkungen nach Gruppen oder Typen.',
             restrictionsHint: 'Hier kannst du den Zugang auf bestimmte Gruppen oder Mitgliedstypen beschränken.',
             sectionsTitle: 'Abschnitte und Quellen',
-            sectionsText: 'Jeder Test besteht aus Abschnitten. Jeder Abschnitt zieht Fragen aus einem Katalog. Du wählst den Katalog, optional eine Kategorie und die Anzahl der Fragen.',
+            sectionsText: 'Jeder Test besteht aus Abschnitten. Jeder Abschnitt zieht Fragen aus einem Katalog. Du wählst den Katalog, optional eine oder mehrere Kategorien und die Anzahl der Fragen. Angeboten werden nur Kategorien, zu denen der Katalog Fragen enthält, und die Anzahl reicht höchstens bis zu den Fragen, die Katalog und Kategorien enthalten.',
             nextTitle: 'Speichern',
             nextText: 'Wenn du alles eingestellt hast, klicke auf Speichern. Du wirst dann zur Detailseite des Tests weitergeleitet.',
             tip: 'Tipp: Du kannst den Test jederzeit bearbeiten, bevor du ihn aktivierst.',
@@ -6497,6 +6519,8 @@ volumes:
                 + 'Griff daneben oder in der Vorschau. Die neue Reihenfolge gilt, sobald du die Felder speicherst.',
         },
         inventoryDetail: {
+            documentsTitle: 'Dokumente',
+            documentsText: 'Unter „Dokumente“ stehen die Unterlagen für das ganze Inventar. Arten mit eigenen Dokumenten tragen in der Liste der Arten ein Dateizeichen mit ihrer Anzahl. Interne Dokumente sehen nur alle, die das Inventar bearbeiten.',
             title: 'Inventar - Details',
             subtitle: 'Statistiken und Gegenstände eines einzelnen Inventars.',
             whatShown: 'Was zeigt diese Seite?',
@@ -6547,6 +6571,9 @@ volumes:
             tip: 'Klicke auf einen Gegenstand, um seinen Verlauf zu sehen.',
         },
         inventoryEdit: {
+            documentsTitle: 'Dokumente des Inventars und der Arten',
+            documentsText: 'Dokumente für das ganze Inventar, etwa Regeln für eine Kleiderkammer, kommen in den Abschnitt „Dokumente“. Dokumente einer Art, etwa die Anleitung einer Pumpe, stehen in der Art, sobald sie in der Liste der Arten aufgeklappt ist. Alle Dateien stammen aus der Mediathek, Änderungen gelten sofort.',
+            documentsLendingText: 'Bei Dokumenten einer Art oder eines Stücks lässt sich „Im Verleih zeigen“ einschalten. Leihpartner sehen sie dann auf der Seite des Angebots. Interne Dokumente lassen sich nicht im Verleih zeigen.',
             title: 'Inventar bearbeiten',
             subtitle: 'Gegenstände und Größen eines Inventars verwalten.',
             whatShown: 'Was kannst du hier tun?',
@@ -6562,7 +6589,7 @@ volumes:
             pictureTitle: 'Foto',
             pictureText: 'Ein Foto zeigt, wie das Inventar aussieht: auf der Bestandsseite, bei jedem Gegenstand und in '
                 + 'der Ausleihe, auch bei Partnerwachen. Ein neues Foto ersetzt das alte, „Foto entfernen“ nimmt es '
-                + 'weg. Eine Art bekommt im Fenster der Art ein eigenes Foto und ein eigenes Symbol; ihre Gegenstände '
+                + 'weg. Eine Art bekommt in der aufgeklappten Art ein eigenes Foto und ein eigenes Symbol; ihre Gegenstände '
                 + 'zeigen dann diese statt der des Inventars.',
             iconTitle: 'Symbol und Farbe',
             iconText: 'Das Symbol steht neben dem Inventar in allen Listen. Ein Klick in das Suchfeld zeigt alle '
@@ -6571,7 +6598,7 @@ volumes:
                 + 'Symbol auf dieselbe Weise.',
             fieldsTitle: 'Wo ein Feld angelegt wird',
             fieldsText: 'Ein Feld wird dort angelegt, wo das Ding lebt, zu dem es gehört. Felder des ganzen '
-                + 'Inventars stehen auf dieser Seite, Felder einer Art im Fenster der Art, Felder eines einzelnen '
+                + 'Inventars stehen auf dieser Seite, Felder einer Art in der aufgeklappten Art, Felder eines einzelnen '
                 + 'Gegenstands im Fenster des Gegenstands. Einen Geltungsbereich musst du deshalb nicht mehr wählen.',
             fieldsSharedText: 'Jedes Feld hat den Schalter „Im Verleih zeigen“. Ist er an, sehen Partnerwachen den Wert '
                 + 'des Felds im Verleih unter der Art oder dem Einzelstück. Er ist zunächst aus, so bleiben interne Angaben '
@@ -6764,7 +6791,18 @@ volumes:
             lossReportEndingsText: 'Ein Verlust hat keinen Rückweg: Es läuft nur die Hälfte mit dem Ersatz. Lehnt der Verband ab, bleibt das Teil vermisst, und die Begründung steht beim Vorgang.',
             tip: 'Die Bezeichnungen der Schritte kommen aus dem Ablauf, den deine Wache unter Inventar eingerichtet hat. Ein abgeschlossener Vorgang behält die Worte, unter denen er gelaufen ist, auch wenn der Ablauf später umbenannt wird.',
         },
+        inventoryDocuments: {
+            certificate: 'Prüfbericht 2026',
+            manual: 'Bedienungsanleitung',
+            rules: 'Regeln für den Geräteraum',
+            testInstructions: 'Prüfanweisung',
+            supplierList: 'Lieferantenliste',
+            careLabel: 'Pflegehinweise',
+        },
         itemDetail: {
+            documentsTitle: 'Dokumente',
+            documentsText: 'Unter „Dokumente“ stehen erst die Unterlagen des Stücks, danach die seiner Art und seines Inventars. Eine Marke zeigt, woher ein Dokument kommt. Interne Dokumente sehen nur alle, die das Inventar bearbeiten.',
+            documentsEditText: 'Wer das Inventar bearbeitet, hängt hier Dateien aus der Mediathek an das Stück, etwa einen Prüfbericht oder einen Kaufbeleg. Die Dokumente der Art und des Inventars stehen dann in einem eigenen Abschnitt darunter.',
             ownerTitle: 'Eigentümer ändern',
             ownerText: 'In einem gemischten Inventar legst du für jeden Gegenstand fest, ob er der Wache oder dem '
                 + 'Träger gehört. Ändern kannst du das beim Bearbeiten des Gegenstands, im Inventar wie auf seiner '

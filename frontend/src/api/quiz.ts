@@ -11,6 +11,7 @@ import {documentFrom, type DocumentFile} from '@/util/documentFile'
 import {prepareImageUpload} from '@/util/imageUpload'
 import {QuizQuestionType} from './generated/schema'
 import type {
+    QuizTestLink,
     CatalogListResponse,
     CatalogSharing,
     CatalogSharingRequest,
@@ -319,6 +320,38 @@ export async function setRestrictions(testId: number, data: QuizTestRestrictions
 export async function grantAccess(testId: number, memberId: number, closesAt?: string | null): Promise<void> {
     const request: QuizAccessRequest = {memberId, closesAt}
     await client.post(`/quiz/tests/${testId}/access`, request)
+}
+
+/** The link a test is taken by without a login; its address is null while the test has none. */
+export async function getTestLink(testId: number): Promise<QuizTestLink> {
+    const res = await client.get<QuizTestLink>(`/quiz/tests/${testId}/link`)
+    return res.data
+}
+
+/** Gives a test a new link; the old one takes no new names, attempts already running go on. */
+export async function renewTestLink(testId: number): Promise<QuizTestLink> {
+    const res = await client.post<QuizTestLink>(`/quiz/tests/${testId}/link`)
+    return res.data
+}
+
+/** Switches a test's link off. */
+export async function removeTestLink(testId: number): Promise<void> {
+    await client.delete(`/quiz/tests/${testId}/link`)
+}
+
+/** The QR code of a test's link; the version makes a renewed link load anew. */
+export function testLinkQrUrl(testId: number, version: number): string {
+    return `/quiz/tests/${testId}/link/qr?v=${version}`
+}
+
+/** Frees a person's attempt from the device it runs on, so they can pick their name on another one. */
+export async function releaseLinkAttempt(testId: number, memberId: number): Promise<void> {
+    await client.delete(`/quiz/tests/${testId}/link/attempts/${memberId}`)
+}
+
+/** Counts that the page of the reader's running attempt went to the background. */
+export async function countAttemptBackground(attemptId: number): Promise<void> {
+    await client.post(`/quiz/attempts/${attemptId}/background`)
 }
 
 export async function revokeAccess(testId: number, memberId: number): Promise<void> {

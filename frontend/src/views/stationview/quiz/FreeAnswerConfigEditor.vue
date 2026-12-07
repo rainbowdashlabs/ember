@@ -13,10 +13,16 @@ import SubHeader from '@/components/typography/SubHeader.vue'
 import FieldHint from '@/components/typography/FieldHint.vue'
 import PointsPerCorrectField from './PointsPerCorrectField.vue'
 import { useQuestionConfigList } from './useQuestionConfigList'
+import { QuizQuestionType } from '@/api/generated/schema'
+import {pointsPerCorrectOf} from './catalogdetailview/questionsection/questionDefaultConfig'
 
 const { t } = useI18n()
 
 const config = defineModel<Record<string, unknown>>('config', {required: true})
+
+const props = withDefaults(defineProps<{
+  questionType?: QuizQuestionType
+}>(), {questionType: QuizQuestionType.FREE_ANSWER})
 
 const answers = useQuestionConfigList(config, 'answers')
 
@@ -26,7 +32,7 @@ function updateConfig(patch: Record<string, unknown>) {
 </script>
 
 <template>
-  <PointsPerCorrectField :model-value="(config.pointsPerCorrect as number) || 1"
+  <PointsPerCorrectField :model-value="pointsPerCorrectOf(config, props.questionType)"
                          @update:model-value="v => updateConfig({ pointsPerCorrect: v })"/>
   <div class="flex items-center gap-2">
     <FieldHint>{{ t('quiz.questions.config.lines') }}</FieldHint>

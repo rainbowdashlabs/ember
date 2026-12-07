@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.quiz.repository;
 
+import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
 import dev.chojo.ember.feature.quiz.entity.QuizAnswerValue;
 import dev.chojo.ember.feature.quiz.entity.QuizTest;
 import dev.chojo.ember.feature.quiz.entity.QuizTestAnswer;
@@ -22,8 +23,11 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
@@ -44,11 +48,12 @@ public class QuizTestRepository {
             RestrictionSql.visibleFor(RestrictionType.QUIZ_TEST, "t.id", ":member_id", ":is_manager");
     private static final String QUIZ_TEST_SECTION_COLUMNS = "id, test_id, title, description, position";
     private static final String QUIZ_TEST_SECTION_SOURCE_COLUMNS =
-            "id, section_id, catalog_id, category_id, question_count";
+            "id, section_id, catalog_id, question_count, ARRAY(SELECT c.category_id FROM quiz_test_section_source_category c"
+                    + " WHERE c.source_id = quiz_test_section_source.id ORDER BY c.category_id) AS category_ids";
     private static final String QUIZ_TEST_ATTEMPT_COLUMNS =
             "id, test_id, member_id, status, started_at, submitted_at, graded_at, graded_by, total_points, max_points,"
                     + " EXISTS(SELECT 1 FROM quiz_paper_sheet sheet WHERE sheet.attempt_id = quiz_test_attempt.id)"
-                    + " AS on_paper";
+                    + " AS on_paper, background_count, link_token_hash IS NOT NULL AS link_bound";
     private static final String QUIZ_TEST_ATTEMPT_QUESTION_COLUMNS =
             "id, attempt_id, question_id, section_id, position";
     private static final String QUIZ_TEST_ANSWER_COLUMNS =
@@ -123,10 +128,26 @@ public class QuizTestRepository {
             boolean shuffle,
             boolean forced,
             int createdBy) {
+        return create(stationId, title, description, timeLimit, shuffle, forced, null, null, createdBy);
+    }
+
+    /**
+     * Creates a test open from {@code startAt} until {@code endAt}; either may be left out.
+     */
+    public QuizTest create(
+            int stationId,
+            String title,
+            String description,
+            @Nullable Integer timeLimit,
+            boolean shuffle,
+            boolean forced,
+            @Nullable Instant startAt,
+            @Nullable Instant endAt,
+            int createdBy) {
         return insertReturning(
                 """
-                INSERT INTO quiz_test(station_id, title, description, time_limit, shuffle, forced, created_by)
-                VALUES (:station_id, :title, :description, :time_limit, :shuffle, :forced, :created_by)
+                INSERT INTO quiz_test(station_id, title, description, time_limit, shuffle, forced, start_at, end_at, created_by)
+                VALUES (:station_id, :title, :description, :time_limit, :shuffle, :forced, :start_at, :end_at, :created_by)
                 RETURNING %s;""",
                 call().bind("station_id", stationId)
                         .bind("title", title)
@@ -134,6 +155,8 @@ public class QuizTestRepository {
                         .bind("time_limit", timeLimit)
                         .bind("shuffle", shuffle)
                         .bind("forced", forced)
+                        .bind("start_at", startAt, INSTANT_TIMESTAMP)
+                        .bind("end_at", endAt, INSTANT_TIMESTAMP)
                         .bind("created_by", createdBy),
                 QuizTest.map(),
                 TEST_COLUMNS_BARE);
@@ -236,19 +259,35 @@ public class QuizTestRepository {
                 .all();
     }
 
+    /**
+     * Creates a question source drawing from the given categories of its catalog, or from the whole catalog
+     * when none are given.
+     */
     public QuizTestSectionSource createSource(
-            int sectionId, int catalogId, @Nullable Integer categoryId, int questionCount) {
-        return insertReturning(
+            int sectionId, int catalogId, List<Integer> categoryIds, int questionCount) {
+        var source = insertReturning(
                 """
-                INSERT INTO quiz_test_section_source(section_id, catalog_id, category_id, question_count)
-                VALUES (:section_id, :catalog_id, :category_id, :question_count)
+                INSERT INTO quiz_test_section_source(section_id, catalog_id, question_count)
+                VALUES (:section_id, :catalog_id, :question_count)
                 RETURNING %s;""",
                 call().bind("section_id", sectionId)
                         .bind("catalog_id", catalogId)
-                        .bind("category_id", categoryId)
                         .bind("question_count", questionCount),
                 QuizTestSectionSource.map(),
                 QUIZ_TEST_SECTION_SOURCE_COLUMNS);
+        if (categoryIds.isEmpty()) return source;
+        query("""
+                INSERT INTO quiz_test_section_source_category(source_id, category_id)
+                SELECT :source_id, category_id FROM unnest(:category_ids) AS category_id;""")
+                .single(call().bind("source_id", source.id())
+                        .bind("category_ids", List.copyOf(new LinkedHashSet<>(categoryIds)), PostgreSqlTypes.INTEGER))
+                .insert();
+        return SqlSupport.findById(
+                        "quiz_test_section_source",
+                        QUIZ_TEST_SECTION_SOURCE_COLUMNS,
+                        source.id(),
+                        QuizTestSectionSource.map())
+                .orElse(source);
     }
 
     public boolean deleteSource(int id) {
@@ -281,6 +320,61 @@ public class QuizTestRepository {
 
     public boolean questionExists(int questionId) {
         return exists("SELECT 1 FROM quiz_question WHERE id = :id;", call().bind("id", questionId));
+    }
+
+    /** The token of the link a test is taken by without a login, empty while it has none. */
+    public Optional<String> findLinkToken(int testId) {
+        return query("SELECT link_token FROM quiz_test WHERE id = :id AND link_token IS NOT NULL;")
+                .single(call().bind("id", testId))
+                .map(row -> row.getString("link_token"))
+                .first();
+    }
+
+    /** Sets or, with null, removes the link token of a test. */
+    public boolean setLinkToken(int testId, @Nullable String token) {
+        return query("UPDATE quiz_test SET link_token = :token, updated_at = now() WHERE id = :id;")
+                .single(call().bind("id", testId).bind("token", token))
+                .update()
+                .changed();
+    }
+
+    /** The test a link token opens. */
+    public Optional<QuizTest> findByLinkToken(String token) {
+        return query("SELECT %s FROM quiz_test WHERE link_token = :token;", TEST_COLUMNS_BARE)
+                .single(call().bind("token", token))
+                .map(QuizTest.map())
+                .first();
+    }
+
+    /**
+     * Binds a running attempt to the phone holding the token of this hash, unless another phone holds it already.
+     *
+     * @return whether the attempt is now bound to this hash
+     */
+    public boolean bindAttempt(int attemptId, String tokenHash) {
+        return query("""
+                UPDATE quiz_test_attempt SET link_token_hash = :hash
+                WHERE id = :id AND link_token_hash IS NULL AND status = 'IN_PROGRESS';""")
+                .single(call().bind("id", attemptId).bind("hash", tokenHash))
+                .update()
+                .changed();
+    }
+
+    /** Frees a member's attempt at a test from the phone it was bound to. */
+    public boolean releaseAttempt(int testId, int memberId) {
+        return query("""
+                UPDATE quiz_test_attempt SET link_token_hash = NULL
+                WHERE test_id = :test_id AND member_id = :member_id AND link_token_hash IS NOT NULL;""")
+                .single(call().bind("test_id", testId).bind("member_id", memberId))
+                .update()
+                .changed();
+    }
+
+    /** Counts one more time the page of a running attempt went to the background; a handed in one stays. */
+    public boolean countBackground(int attemptId) {
+        return query("""
+                UPDATE quiz_test_attempt SET background_count = background_count + 1
+                WHERE id = :id AND status = 'IN_PROGRESS';""").single(call().bind("id", attemptId)).update().changed();
     }
 
     public Optional<QuizTestAttempt> findAttemptById(int id) {
@@ -442,6 +536,28 @@ public class QuizTestRepository {
                         .bind("member_id", memberId)
                         .bind("closes_at", closesAt, INSTANT_TIMESTAMP))
                 .insert();
+    }
+
+    /** The current members of a station granted a test directly whose grant is still open. */
+    public Set<Integer> findMembersWithAccess(int testId, int stationId) {
+        return query("""
+                        SELECT access.member_id FROM quiz_test_member_access access
+                        JOIN station_member sm ON sm.id = access.member_id
+                        WHERE access.test_id = :test_id AND sm.station_id = :station_id AND sm.former = FALSE
+                          AND (access.closes_at IS NULL OR access.closes_at > now());""")
+                .single(call().bind("test_id", testId).bind("station_id", stationId))
+                .map(row -> row.getInt("member_id"))
+                .all()
+                .stream()
+                .collect(Collectors.toSet());
+    }
+
+    /** The attempt a phone holds by the hash of its token, at whichever test it runs. */
+    public Optional<QuizTestAttempt> findAttemptByLinkHash(String tokenHash) {
+        return query("SELECT %s FROM quiz_test_attempt WHERE link_token_hash = :hash;", QUIZ_TEST_ATTEMPT_COLUMNS)
+                .single(call().bind("hash", tokenHash))
+                .map(QuizTestAttempt.map())
+                .first();
     }
 
     public boolean hasMemberAccess(int testId, int memberId) {

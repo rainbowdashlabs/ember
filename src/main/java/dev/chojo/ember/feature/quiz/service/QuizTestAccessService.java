@@ -21,6 +21,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.Set;
 
 /**
@@ -45,12 +46,33 @@ public class QuizTestAccessService {
      * time window and either granted to the member directly or admitted by its restrictions.
      */
     public boolean isTestAccessible(QuizTest test, int memberId, Set<StationPermission> memberPermissions) {
+        if (!isOpen(test)) return false;
+        if (testRepository.hasMemberAccess(test.id(), memberId)) return true;
+        return canMemberAccess(test.id(), memberId, memberPermissions);
+    }
+
+    /** Whether a test can be taken right now: active and inside its time window. */
+    public static boolean isOpen(QuizTest test) {
         if (test.status() != TestStatus.ACTIVE) return false;
         Instant now = Instant.now();
         if (test.startAt() != null && now.isBefore(test.startAt())) return false;
-        if (test.endAt() != null && now.isAfter(test.endAt())) return false;
-        if (testRepository.hasMemberAccess(test.id(), memberId)) return true;
-        return canMemberAccess(test.id(), memberId, memberPermissions);
+        return test.endAt() == null || !now.isAfter(test.endAt());
+    }
+
+    /**
+     * Whether a test is meant for a member: granted directly, or taken in by its restrictions without the bypass
+     * a manager has for looking at it.
+     */
+    public boolean isMeantFor(int testId, int memberId) {
+        return testRepository.hasMemberAccess(testId, memberId)
+                || restrictionService.includes(RestrictionType.QUIZ_TEST, testId, memberId);
+    }
+
+    /** The current members of the test's station it is meant for, as {@link #isMeantFor} decides, in one read. */
+    public Set<Integer> meantFor(QuizTest test) {
+        var members = new HashSet<>(testRepository.findMembersWithAccess(test.id(), test.stationId()));
+        members.addAll(restrictionService.matchingMembers(RestrictionType.QUIZ_TEST, test.id(), test.stationId()));
+        return members;
     }
 
     /**

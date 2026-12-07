@@ -15,6 +15,7 @@ import com.google.genai.types.Part;
 import com.openai.client.OpenAIClient;
 import com.openai.models.chat.completions.ChatCompletionCreateParams;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
+import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.entity.StationAiProvider;
 import dev.chojo.ember.feature.quiz.repository.AiProviderRepository;
@@ -33,6 +34,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Stream;
 
 /**
  * Generates quiz questions and wrong answers through the AI vendor a station configured.
@@ -228,6 +230,44 @@ public class AiService {
     }
 
     /**
+     * Generates entries for the distractor side of a matching question that pair with nothing. Entries the
+     * question already has on that side are dropped from the answer.
+     *
+     * @throws IllegalArgumentException when no API key is available
+     */
+    public List<String> connectDistractors(
+            int stationId,
+            int accountId,
+            AiVendor vendor,
+            @Nullable String model,
+            String title,
+            QuestionConfig.Connect connect,
+            int count) {
+        boolean left = connect.sideOrDefault() == QuestionConfig.Connect.Side.LEFT;
+        String systemPrompt = loadPromptFile("connect_distractors", "de")
+                .replace("{count}", String.valueOf(count))
+                .replace("{side}", left ? "linke" : "rechte");
+        var message = new StringBuilder(getPrompt(stationId))
+                .append("\n\nFrage: ")
+                .append(title)
+                .append("\nPaare:");
+        Objects.requireNonNullElse(connect.pairs(), List.<QuestionConfig.Connect.Pair>of())
+                .forEach(pair ->
+                        message.append("\n- ").append(pair.left()).append(" → ").append(pair.right()));
+        message.append("\nVorhandene Einträge der ")
+                .append(left ? "linken" : "rechten")
+                .append(" Seite: ")
+                .append(String.join("; ", left ? connect.leftEntries() : connect.rightEntries()));
+        var lines = suggestLines(stationId, accountId, vendor, model, systemPrompt, message.toString());
+        var extended = connect.withDistractors(
+                Stream.concat(connect.distractors().stream(), lines.stream()).toList());
+        return extended.distractors().stream()
+                .skip(connect.distractors().size())
+                .limit(count)
+                .toList();
+    }
+
+    /**
      * Generates wrong answers for a question.
      *
      * @throws IllegalArgumentException when no API key is available
@@ -240,19 +280,34 @@ public class AiService {
             String question,
             String correctAnswer,
             int count) {
+        String systemPrompt = loadPromptFile("wrong_answers", "de").replace("{count}", String.valueOf(count));
+        String fullUserMessage =
+                getPrompt(stationId) + "\n\nFrage: " + question + "\nRichtige Antwort: " + correctAnswer;
+        return suggestLines(stationId, accountId, vendor, model, systemPrompt, fullUserMessage).stream()
+                .limit(count)
+                .toList();
+    }
+
+    /**
+     * Asks the AI once and reads its answer as one suggestion per non-blank line.
+     *
+     * @throws IllegalArgumentException when no API key is available
+     */
+    private List<String> suggestLines(
+            int stationId,
+            int accountId,
+            AiVendor vendor,
+            @Nullable String model,
+            String systemPrompt,
+            String userMessage) {
         String apiKey = storedKey(stationId, accountId, vendor);
         if (apiKey == null || apiKey.isBlank()) throw new IllegalArgumentException("No API key available");
         String resolvedModel = resolveModel(stationId, vendor, model);
-        String systemPrompt = loadPromptFile("wrong_answers", "de").replace("{count}", String.valueOf(count));
-        String userPrompt = getPrompt(stationId);
-        String fullUserMessage = userPrompt + "\n\nFrage: " + question + "\nRichtige Antwort: " + correctAnswer;
-
         try {
-            String text = chat(vendor, apiKey, resolvedModel, systemPrompt, fullUserMessage);
-            return text.lines()
+            return chat(vendor, apiKey, resolvedModel, systemPrompt, userMessage)
+                    .lines()
                     .map(String::trim)
-                    .filter(l -> !l.isEmpty())
-                    .limit(count)
+                    .filter(line -> !line.isEmpty())
                     .toList();
         } catch (IllegalArgumentException e) {
             throw e;

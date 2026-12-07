@@ -37,9 +37,9 @@ public class QuizQuestionSelector {
     }
 
     /**
-     * Draws one question set for the given sections. A source naming a category draws from
-     * that category alone, a source naming only a catalog spreads the draw evenly over the
-     * catalog's categories.
+     * Draws one question set for the given sections. A source naming categories draws from those categories
+     * alone, a source naming none draws from the whole catalog; either way the draw is spread evenly over the
+     * categories it draws from.
      *
      * @param sections the sections to draw for
      * @return the drawn questions, each tagged with the section it was drawn for
@@ -48,15 +48,7 @@ public class QuizQuestionSelector {
         List<SelectedQuestion> selected = new ArrayList<>();
         for (var section : sections) {
             for (var source : testRepository.findSources(section.id())) {
-                List<QuizQuestion> picked;
-                Integer categoryId = source.categoryId();
-                if (categoryId != null) {
-                    picked = pickFromPool(
-                            catalogRepository.findQuestionsByCategory(source.catalogId(), categoryId),
-                            source.questionCount());
-                } else {
-                    picked = pickBalancedFromCatalog(source.catalogId(), source.questionCount());
-                }
+                var picked = pickBalanced(poolOf(source.catalogId(), source.categoryIds()), source.questionCount());
                 for (var question : picked) {
                     selected.add(new SelectedQuestion(question.id(), section.id()));
                 }
@@ -77,14 +69,7 @@ public class QuizQuestionSelector {
         List<QuizQuestion> candidates = new ArrayList<>();
         for (var section : testRepository.findSections(testId)) {
             for (var source : testRepository.findSources(section.id())) {
-                List<QuizQuestion> pool;
-                Integer categoryId = source.categoryId();
-                if (categoryId != null) {
-                    pool = catalogRepository.findQuestionsByCategory(source.catalogId(), categoryId);
-                } else {
-                    pool = catalogRepository.findQuestions(source.catalogId());
-                }
-                for (var question : pool) {
+                for (var question : poolOf(source.catalogId(), source.categoryIds())) {
                     if (!usedQuestionIds.contains(question.id())) {
                         candidates.add(question);
                     }
@@ -94,20 +79,22 @@ public class QuizQuestionSelector {
         return candidates;
     }
 
-    private List<QuizQuestion> pickFromPool(List<QuizQuestion> pool, int count) {
-        List<QuizQuestion> shuffled = new ArrayList<>(pool);
-        Collections.shuffle(shuffled);
-        if (count == 0) return shuffled;
-        return shuffled.subList(0, Math.min(count, shuffled.size()));
+    /**
+     * The questions a source draws from: those of the given categories of its catalog, or the whole catalog
+     * when no category is given.
+     */
+    public List<QuizQuestion> poolOf(int catalogId, List<Integer> categoryIds) {
+        return categoryIds.isEmpty()
+                ? catalogRepository.findQuestions(catalogId)
+                : catalogRepository.findQuestionsByCategories(catalogId, categoryIds);
     }
 
     /**
-     * Picks questions from a whole catalog while keeping the categories evenly represented:
-     * questions are grouped by category, shuffled inside each group and then taken
-     * round-robin across the groups.
+     * Picks questions while keeping the categories evenly represented: questions are grouped by category,
+     * shuffled inside each group and then taken round-robin across the groups.
      */
-    private List<QuizQuestion> pickBalancedFromCatalog(int catalogId, int count) {
-        var allQuestions = catalogRepository.findQuestions(catalogId);
+    private List<QuizQuestion> pickBalanced(List<QuizQuestion> pool, int count) {
+        var allQuestions = new ArrayList<>(pool);
         if (count == 0 || count >= allQuestions.size()) {
             Collections.shuffle(allQuestions);
             return allQuestions;
