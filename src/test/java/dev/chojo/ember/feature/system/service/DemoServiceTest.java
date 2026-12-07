@@ -170,6 +170,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
@@ -735,10 +736,29 @@ class DemoServiceTest extends RepositoryTestBase {
                 new TaskScheduler());
     }
 
+    /**
+     * On start up the primary station's accounts are there, its setup done, before the rest is seeded in the
+     * background; once that is through the data is complete and what follows the seed runs. This is the seed every
+     * later check here reads: the test database cannot be wiped, so it is seeded once.
+     */
     @Test
     @Order(1)
-    void seedDataWithoutErrors() {
-        demoService.resetAndSeed();
+    void theAccountsComeFirstAndTheRestFollowsInTheBackground() {
+        var finished = new AtomicInteger();
+
+        var rest = demoService.seedAccountsFirst(finished::incrementAndGet);
+
+        assertTrue(accountRepo.findByEmail("admin@ember.local").isPresent());
+        var primary = stationRepo.findAll().stream()
+                .filter(station -> "Jugendfeuerwehr Musterstadt".equals(station.name()))
+                .findFirst()
+                .orElseThrow();
+        assertNotNull(primary.setupCompletedAt());
+
+        rest.join();
+
+        assertEquals(1, finished.get());
+        assertTrue(stationRepo.findAll().size() > 1);
     }
 
     /**

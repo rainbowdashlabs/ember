@@ -33,6 +33,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import javax.sql.DataSource;
@@ -43,6 +45,12 @@ import static de.chojo.sadu.queries.api.query.Query.query;
  * Manages the demo environment: wipes and re-creates the schema, then runs every bound
  * {@link DemoSeeder} in ascending order band. Seeders inside one band run in parallel and the
  * run joins between bands, so a band only ever sees data produced by lower bands.
+ *
+ * <p>On start up only the bands that create the primary station's accounts run before the instance answers, together
+ * with marking its setup as done, so it is possible to log in while the rest is still being seeded in the
+ * background. Until that has finished the data is partial, and changing the roster meanwhile can make the rest of the
+ * seed fail; the log shows when it is done. A full reset stops a background run after its current band instead of
+ * waiting for it, so two runs never wipe and seed over each other.
  */
 @Singleton
 public class DemoService implements TaskSource {
@@ -62,6 +70,9 @@ public class DemoService implements TaskSource {
     private final TaskScheduler taskScheduler;
     private volatile Instant lastActivity = Instant.now();
     private volatile boolean needsReset = false;
+    private final Object seeding = new Object();
+    private volatile CompletableFuture<Void> background = CompletableFuture.completedFuture(null);
+    private volatile boolean abandoned = false;
 
     @Inject
     public DemoService(
@@ -100,13 +111,57 @@ public class DemoService implements TaskSource {
                 return;
             }
             log.info("Dev mode: schema changed, re-seeding database...");
-            if (!seedQuietly()) return;
-            fingerprint.record();
+            seedAccountsFirst(fingerprint::record);
             return;
         }
         if (!demoConfig.enabled()) return;
         log.info("Demo mode enabled. Idle reset after {} minutes of inactivity", demoConfig.idleResetMinutes());
-        seedQuietly();
+        seedAccountsFirst(() -> {});
+    }
+
+    /**
+     * Wipes the data and seeds the bands that create the primary station's accounts, then seeds the rest on a thread
+     * of its own, so the instance can start answering and people can log in meanwhile. Nothing falls over on the way:
+     * a failure is logged and the instance goes on starting.
+     *
+     * @param afterAll what to do once every band is seeded
+     */
+    CompletableFuture<Void> seedAccountsFirst(Runnable afterAll) {
+        synchronized (seeding) {
+            DemoRunContext run;
+            try {
+                log.info("Demo: Wiping and seeding the primary station's accounts...");
+                clearData();
+                run = newRun();
+                seedBands(
+                        run,
+                        seeder -> seeder.order() <= DemoSeeder.MEMBERS || seeder instanceof DemoSetupSeeder,
+                        () -> false);
+                log.info("Demo: The primary station's accounts are ready, logging in works while the rest is seeded");
+                logLogins();
+            } catch (Exception e) {
+                log.error("Demo: Failed to seed the accounts", e);
+                return background;
+            }
+            abandoned = false;
+            background = CompletableFuture.runAsync(
+                    () -> {
+                        synchronized (seeding) {
+                            try {
+                                if (seedBands(run, seeder -> seeder.order() > DemoSeeder.MEMBERS, () -> abandoned)) {
+                                    log.info("Demo: Seeding finished, the demo data is complete");
+                                    afterAll.run();
+                                } else {
+                                    log.info("Demo: Background seeding stopped for a reset");
+                                }
+                            } catch (Exception e) {
+                                log.error("Demo: Failed to seed the rest of the database", e);
+                            }
+                        }
+                    },
+                    runnable -> Thread.ofVirtual().name("demo-seed").start(runnable));
+            return background;
+        }
     }
 
     /**
@@ -125,15 +180,23 @@ public class DemoService implements TaskSource {
      * a database that is neither the old one nor a seeded one. The end-to-end suite asks for this
      * before every run and takes the answer as its guarantee that the data is fresh: swallowed here,
      * a failed wipe reads to it as a clean start and every story after it fails somewhere else.
-     * Callers that must not fall over, the ones on the start up path, catch it themselves.
+     * Callers that must not fall over, the idle timer, catch it themselves.
      */
     public void resetAndSeed() {
-        log.info("Demo: Wiping and re-seeding database...");
+        abandoned = true;
+        background.exceptionally(e -> null).join();
+        synchronized (seeding) {
+            log.info("Demo: Wiping and re-seeding database...");
+            clearData();
+            seedData();
+            log.info("Demo: Database seeded successfully");
+        }
+    }
+
+    private void clearData() {
         wipeDatabase();
         discardPooledPlans();
         invalidateCachesOfTheDiscardedData();
-        seedData();
-        log.info("Demo: Database seeded successfully");
     }
 
     /**
@@ -183,11 +246,10 @@ public class DemoService implements TaskSource {
     }
 
     /**
-     * Seeds where nothing is waiting for an answer: the start up path and the idle timer.
+     * Seeds where nothing is waiting for an answer: the idle timer.
      *
-     * <p>Neither may fall over. An instance that cannot seed still has to finish starting, and a
-     * failure on the timer that escaped would take the schedule with it and no reset would happen
-     * again until a restart.
+     * <p>It may not fall over: a failure on the timer that escaped would take the schedule with it and no reset
+     * would happen again until a restart.
      *
      * @return whether the data is now the seeded data
      */
@@ -221,15 +283,34 @@ public class DemoService implements TaskSource {
      * iteration order of the injected set.
      */
     private void seedData() {
-        var run = new DemoRunContext(passwordHasher.hash(DemoSeeder.PASSWORD));
-        var bands = new TreeMap<>(seeders.stream().collect(Collectors.groupingBy(DemoSeeder::order)));
+        seedBands(newRun(), seeder -> true, () -> false);
+        logLogins();
+    }
+
+    private DemoRunContext newRun() {
+        return new DemoRunContext(passwordHasher.hash(DemoSeeder.PASSWORD));
+    }
+
+    /**
+     * Runs the seeders the filter takes, band by band in ascending order, joining after each band.
+     *
+     * @param stop asked between two bands; a run in the background stops there when a reset is waiting for it
+     * @return whether every band ran, false where it was stopped
+     */
+    private boolean seedBands(DemoRunContext run, Predicate<DemoSeeder> takes, BooleanSupplier stop) {
+        var bands = new TreeMap<>(seeders.stream().filter(takes).collect(Collectors.groupingBy(DemoSeeder::order)));
         for (var band : bands.entrySet()) {
+            if (stop.getAsBoolean()) return false;
             List<CompletableFuture<Void>> tasks = band.getValue().stream()
                     .map(seeder -> CompletableFuture.runAsync(() -> seedLogged(seeder, run), taskScheduler.executor()))
                     .toList();
             CompletableFuture.allOf(tasks.toArray(CompletableFuture[]::new)).join();
         }
-        log.info("Demo: Created all user accounts (password: '{}')", DemoSeeder.PASSWORD);
+        return true;
+    }
+
+    private static void logLogins() {
+        log.info("Demo: Created the user accounts (password: '{}')", DemoSeeder.PASSWORD);
         log.info("Demo: Admin login: admin@ember.local / {}", DemoSeeder.PASSWORD);
     }
 
