@@ -25,6 +25,7 @@ import dev.chojo.ember.feature.events.service.EventSharingGuards;
 import dev.chojo.ember.feature.events.service.FederatedRegistrantService;
 import dev.chojo.ember.feature.events.service.PartnerPlacesService;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
+import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.openapi.HttpMethod;
@@ -90,27 +91,32 @@ public class EventSharingRoutes implements Routes {
                 prefix + "/events/{id}/federation-registrations",
                 this::listFederationRegistrations,
                 StationPermission.USER,
-                StationPermission.EVENT_REGISTRATION);
+                StationPermission.EVENT_REGISTRATION,
+                StationModule.EVENTS);
         routes.put(
                 prefix + "/events/federation-registrations/{id}/status",
                 this::updateFederationRegistrationStatus,
                 StationPermission.USER,
-                StationPermission.EVENT_REGISTRATION);
+                StationPermission.EVENT_REGISTRATION,
+                StationModule.EVENTS);
         routes.post(
                 prefix + "/events/federation-registrations/queue",
                 this::moveFederationRegistrationsToQueue,
                 StationPermission.USER,
-                StationPermission.EVENT_REGISTRATION);
+                StationPermission.EVENT_REGISTRATION,
+                StationModule.EVENTS);
         routes.put(
                 prefix + "/events/federation-registrations/{id}/queue-position",
                 this::moveFederationRegistrationInQueue,
                 StationPermission.USER,
-                StationPermission.EVENT_REGISTRATION);
+                StationPermission.EVENT_REGISTRATION,
+                StationModule.EVENTS);
         routes.get(
                 prefix + "/events/{id}/partner-places",
                 this::listPartnerPlaces,
                 StationPermission.USER,
-                StationPermission.EVENT_REGISTRATION);
+                StationPermission.EVENT_REGISTRATION,
+                StationModule.EVENTS);
         routes.put(
                 prefix + "/events/{id}/partner-places/{partnerId}",
                 this::setPartnerPlaces,
