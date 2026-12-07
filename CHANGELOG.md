@@ -1,5 +1,17 @@
 # Changelog
 
+## v26.28.0
+
+Headers and footers of letters are kept once, in named variants, and every letter template that prints one takes a change from its next document on. Letters are written on a white sheet of paper, in the dark theme too.
+
+### New Features
+
+- **Shared headers and footers for letters.** A new page Documents → Headers and footers keeps named variants of both, for a station and for an association. A letter template prints one of these variants in place of its own header or footer, and the templates of an association's stations may print the association's. A changed variant reaches every template that prints it from its next document on, and a confirmation before saving shows how many templates that is. One variant per part can be the standard that new templates start with.
+
+### Improvements
+
+- **Letters on paper.** The template editor shows the header, the text and the footer on one white sheet with the page's margins, in the light and the dark theme alike.
+
 ## v26.27.2
 
 Quiz questions written by an AI are marked, and the mark shows whether somebody has checked them. An AI can turn a quiz question into another question type. The question list of a quiz catalog shows the answers of every question, wrong ones included. Enumeration questions show their question type and points when opened in the editor.

@@ -53,6 +53,8 @@ const {t} = useI18n()
                          :description="t('helpCenter.documentsOverview.pageTemplates')"/>
         <HelpFeatureItem :icon="['fas', 'clock-rotate-left']" :title="t('sidebar.generatedDocuments')"
                          :description="t('helpCenter.documentsOverview.pageGenerated')"/>
+        <HelpFeatureItem :icon="['fas', 'heading']" :title="t('sidebar.letterEdges')"
+                         :description="t('helpCenter.documentsOverview.pageLetterEdges')"/>
         <HelpFeatureItem :icon="['fas', 'font']" :title="t('sidebar.documentFonts')"
                          :description="t('helpCenter.documentsOverview.pageFonts')"/>
       </div>

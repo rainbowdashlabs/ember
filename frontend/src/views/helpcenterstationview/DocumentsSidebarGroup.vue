@@ -43,6 +43,10 @@ const {t} = useI18n()
                  to="/helpcenter/station/documents/generated" @navigate="close">
       {{ t('sidebar.generatedDocuments') }}
     </SidebarLink>
+    <SidebarLink :icon="['fas', 'heading']" name="help-documents-letter-edges"
+                 to="/helpcenter/station/documents/letterheads" @navigate="close">
+      {{ t('sidebar.letterEdges') }}
+    </SidebarLink>
     <SidebarLink :icon="['fas', 'font']" name="help-documents-fonts"
                  to="/helpcenter/station/documents/fonts" @navigate="close">
       {{ t('sidebar.documentFonts') }}

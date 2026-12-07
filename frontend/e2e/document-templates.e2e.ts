@@ -32,7 +32,7 @@ async function addRow(area: Locator, columns: number) {
 async function writeText(area: Locator, parts: string[]) {
     await area.getByRole('button', {name: 'Text', exact: true}).first().click()
     await area.getByRole('button', {name: 'Text bearbeiten'}).last().click()
-    const dialog = area.page().getByRole('dialog')
+    const dialog = area.page().getByRole('dialog').filter({has: area.page().locator('.markdown-editor-content')})
     const text = dialog.locator('.markdown-editor-content .tiptap')
     for (const part of parts) {
         const key = /^\{(.+)}$/.exec(part)?.[1]
@@ -71,7 +71,7 @@ async function setUpCertificate(page: Page, name: string) {
     await header.getByRole('button', {name: 'Bild', exact: true}).first().click()
     await header.getByTestId('cell-image-logo').click()
     await writeText(header, ['Jugendfeuerwehr ', '{station.name}'])
-    await header.getByTestId('letter-edge-done').click()
+    await page.getByTestId('letter-edge-bar-header').getByTestId('letter-edge-done').click()
     await expect(header.locator('.placeholder-chip')).toHaveCount(1)
 
     const body = page.getByTestId('letter-body')
@@ -134,6 +134,47 @@ test.describe('Document templates', () => {
 
         await memberPage.goto('/station/documents')
         await expect(memberPage.getByText(name).first()).toBeVisible()
+    })
+
+    test('a header kept as a variant reaches the template once the variant is changed', async ({managerPage}) => {
+        const name = unique('Briefkopf')
+        await managerPage.goto('/station/documents/templates')
+        await managerPage.getByTestId('template-new').click()
+        await managerPage.waitForURL(/\/station\/documents\/templates\/new/)
+        await managerPage.getByTestId('template-name').fill(unique('Mit Briefkopf'))
+        await managerPage.getByRole('tab', {name: 'Brief'}).click()
+
+        const header = managerPage.getByTestId('letter-header')
+        const bar = managerPage.getByTestId('letter-edge-bar-header')
+        await header.getByTestId('letter-edge-open').click()
+        await addRow(header, 1)
+        await writeText(header, ['Kopf vorher'])
+        await bar.getByTestId('letter-edge-done').click()
+        await bar.getByTestId('letter-edge-keep').click()
+        const naming = managerPage.getByRole('dialog')
+        await naming.getByRole('textbox').fill(name)
+        await naming.getByRole('button', {name: 'Speichern'}).click()
+        await expect(bar.getByTestId('letter-edge-detach')).toBeVisible()
+        await managerPage.getByTestId('template-save').click()
+        await managerPage.waitForURL(/\/station\/documents\/templates\/\d+/)
+        const templateUrl = managerPage.url()
+
+        await managerPage.goto('/station/documents/letterheads')
+        const card = managerPage.locator('article').filter({hasText: name})
+        await expect(card.getByTestId('letter-edge-uses')).toHaveText(/^\s*1\s*$/)
+        await card.getByRole('button', {name: 'Aktionen'}).click()
+        await managerPage.getByRole('menu').getByText('Bearbeiten').click()
+        const edit = managerPage.getByTestId('letter-edge-dialog')
+        await addRow(edit, 1)
+        await writeText(edit, ['Kopf nachher'])
+        await edit.getByTestId('letter-edge-save').click()
+        await managerPage.getByTestId('letter-edge-save-confirm').click()
+        await expect(edit).toBeHidden()
+
+        await managerPage.goto(templateUrl)
+        await managerPage.getByRole('tab', {name: 'Brief'}).click()
+        await expect(managerPage.getByTestId('letter-header')).toContainText('Kopf nachher')
+        await expect(managerPage.getByText('Version 2')).toBeVisible()
     })
 
     test('a Word form becomes a template that asks for what the member data does not hold', async ({managerPage}) => {

@@ -1,5 +1,17 @@
 # Änderungsprotokoll
 
+## v26.28.0
+
+Kopf- und Fußzeilen von Briefen werden einmal angelegt, in benannten Varianten, und jede Briefvorlage, die eine davon druckt, übernimmt eine Änderung ab ihrem nächsten Dokument. Briefe entstehen auf einem weißen Blatt Papier, auch im dunklen Modus.
+
+### Neue Funktionen
+
+- **Gemeinsame Kopf- und Fußzeilen für Briefe.** Die neue Seite Dokumente → Kopf- und Fußzeilen hält benannte Varianten von beiden, für eine Wache und für einen Verband. Eine Briefvorlage druckt eine dieser Varianten statt einer eigenen Kopf- oder Fußzeile, und die Vorlagen der Wachen eines Verbands dürfen auch seine drucken. Eine geänderte Variante erscheint ab dem nächsten Dokument in jeder Vorlage, die sie druckt; eine Rückfrage vor dem Speichern zeigt, wie viele Vorlagen das sind. Je Teil kann eine Variante der Standard für neue Vorlagen sein.
+
+### Verbesserungen
+
+- **Briefe auf Papier.** Der Vorlageneditor zeigt Kopfzeile, Text und Fußzeile auf einem weißen Blatt mit den Rändern der Seite, im hellen wie im dunklen Modus.
+
 ## v26.27.2
 
 Quizfragen, die eine KI geschrieben hat, sind gekennzeichnet, und die Kennzeichnung zeigt, ob jemand sie geprüft hat. Eine KI kann eine Quizfrage in einen anderen Fragetyp umwandeln. Die Fragenliste eines Fragenkatalogs zeigt zu jeder Frage die Antworten, die falschen eingeschlossen. Aufzählungsfragen zeigen im Editor ihren Fragetyp und ihre Punkte.

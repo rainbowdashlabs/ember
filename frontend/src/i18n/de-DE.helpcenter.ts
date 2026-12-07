@@ -2215,6 +2215,50 @@ volumes:
                 + 'Die Vorlagen und Wartezeiten gelten je Person.',
             tip: 'Steht hier nichts, hat die Wache gerade keine Vorlage zum Selbst-Erstellen freigegeben.',
         },
+        letterEdges: {
+            title: 'Kopf- und Fußzeilen',
+            subtitle: 'Briefköpfe und Fußzeilen, die mehrere Briefvorlagen gemeinsam drucken',
+            whatIs: 'Wofür Kopf- und Fußzeilen da sind',
+            whatIsText: 'Hier legst du den Briefkopf und die Fußzeile eurer Briefe einmal an, auch in mehreren '
+                + 'Varianten, etwa für die Jugendfeuerwehr oder den Förderverein. Eine Briefvorlage druckt eine '
+                + 'dieser Varianten statt einer eigenen Kopf- oder Fußzeile. Ändert sich die Telefonnummer oder '
+                + 'das Logo, änderst du nur die Variante.',
+            cardText: 'Jede Variante steht so auf dem Papier, wie sie gedruckt wird. Der Stern markiert die '
+                + 'Standardvariante, das Vorlagen-Symbol mit der Zahl zeigt, wie viele Vorlagen in Verwendung sie '
+                + 'drucken. Über das Menü bearbeitest, kopierst und löschst du sie oder setzt sie als Standard.',
+            changeTitle: 'Eine Variante ändern',
+            changeText: 'Änderst du eine Variante, die Vorlagen drucken, erscheint vor dem Speichern eine Rückfrage '
+                + 'mit der Zahl der betroffenen Vorlagen. Ab dem nächsten Dokument drucken alle diese Vorlagen die neue '
+                + 'Fassung. Bereits erstellte Dokumente bleiben, wie sie sind.',
+            defaultText: 'Eine Variante je Kopf- und Fußzeile kann der Standard sein, gesetzt über „Als Standard '
+                + 'setzen“ im Menü oder den Schalter im Bearbeiten-Dialog. Neue Briefvorlagen beginnen mit ihr.',
+            useTitle: 'In einer Vorlage verwenden',
+            useText: 'Im Vorlageneditor wählst du über dem Briefkopf und unter der Fußzeile, was die Vorlage '
+                + 'druckt: „Eigene“, „Keine“ oder eine Variante. Eine gewählte Variante lässt sich dort nicht '
+                + 'bearbeiten. Mit „Lösen“ behält die Vorlage sie als eigene Kopf- oder Fußzeile, die du dann frei '
+                + 'änderst. Mit „Als Variante speichern“ wird eine eigene Kopf- oder Fußzeile zu einer neuen '
+                + 'Variante.',
+            reachText: 'Gehört ihr zu einem Verband, stehen euren Vorlagen auch seine Varianten offen. Sie tragen '
+                + 'den Zusatz „Verband“, und ändern kann sie nur der Verband. Zeigt eine Variante des Verbands Bilder '
+                + 'aus seinen Medien, lässt sie sich nicht lösen, denn eigene Kopf- und Fußzeilen zeigen nur Bilder '
+                + 'aus euren eigenen Medien.',
+            deleteTitle: 'Eine Variante löschen',
+            deleteText: 'Solange Vorlagen in Verwendung eine Variante drucken, lässt sie sich nicht löschen; '
+                + 'in der Meldung stehen diese Vorlagen. Stelle sie vorher auf eine andere Variante um oder löse '
+                + 'sie dort. Archivierte Vorlagen behalten eine gelöschte Variante als eigene Kopf- oder Fußzeile.',
+            tip: 'Lege zuerst eine Standardvariante an. Jede neue Briefvorlage hat dann sofort euren Briefkopf.',
+            sampleName: 'Standard',
+            sampleText: 'Freiwillige Feuerwehr Musterstadt · Hauptstraße 1 · 12345 Musterstadt',
+        },
+        clusterLetterEdges: {
+            title: 'Kopf- und Fußzeilen des Verbands',
+            subtitle: 'Briefköpfe und Fußzeilen, die der Verband für alle seine Wachen bereitstellt',
+            whatIsText: 'Hier legt der Verband Briefköpfe und Fußzeilen an, auch in mehreren Varianten. Seine '
+                + 'eigenen Vorlagen und die Vorlagen jeder seiner Wachen können sie drucken.',
+            reachText: 'Die Wachen sehen die Varianten des Verbands, ändern können sie sie nicht. Bilder kommen '
+                + 'aus den Medien des Verbands. Verlässt eine Wache den Verband, behalten ihre Vorlagen die '
+                + 'Varianten des Verbands als eigene Kopf- und Fußzeilen.',
+        },
         documentFonts: {
             title: 'Schriftarten',
             subtitle: 'Eigene Schriften für die Dokumentvorlagen der Wache',
@@ -2311,7 +2355,10 @@ volumes:
                 + 'Zeile steht zwischen ihren Spalten je eine senkrechte Linie. Soll nur zwischen zwei Spalten eine '
                 + 'Linie stehen, setze dort eine Trennlinie als eigene Spalte und schalte „Senkrechte Linie“ ein. '
                 + 'Sie ist so hoch wie die Zeile, ihre Spalte bleibt als Abstand um die Linie. Kopf- und Fußzeile zeigen sich, wie '
-                + 'sie gedruckt werden, und öffnen sich zum Bearbeiten per Klick.',
+                + 'sie gedruckt werden, und öffnen sich zum Bearbeiten per Klick. Über dem Briefkopf und unter der '
+                + 'Fußzeile wählst du, ob die Vorlage eine eigene Kopf- oder Fußzeile druckt, keine oder eine '
+                + 'gemeinsame Variante von der Seite Kopf- und Fußzeilen. Geschrieben wird auf einem weißen Blatt '
+                + 'mit den Rändern der Seite, auch im dunklen Modus.',
             pageText: 'Unter Seite stellst du die Ränder und die Schriftgröße ein. Der Rand oben ist der Abstand '
                 + 'vom Papierrand bis zur Kopfzeile, der Rand unten der Abstand von der Fußzeile bis zum Papierrand. '
                 + 'Der Text rückt so weit nach innen, wie Kopf- und Fußzeile hoch sind, mit einem festen Abstand '
@@ -2609,6 +2656,7 @@ volumes:
             pageStore: 'Die gesamte Ablage der Wache, mit Suche und Filtern.',
             pageTemplates: 'Briefe und PDF-Formulare, aus denen Dokumente für Mitglieder entstehen.',
             pageGenerated: 'Wer welches Dokument aus welcher Vorlage bekommen hat.',
+            pageLetterEdges: 'Briefköpfe und Fußzeilen, die mehrere Briefvorlagen gemeinsam drucken.',
             pageFonts: 'Eigene Schriften für die Vorlagen.',
             tip: 'Die Ablage, die Vorlagen und die Liste der erstellten Dokumente siehst du nur mit den passenden '
                 + 'Rechten. Deine eigenen Dokumente siehst du immer.',
