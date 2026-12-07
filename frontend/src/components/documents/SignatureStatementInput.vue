@@ -16,7 +16,9 @@ import {SignatureRole} from '@/api/generated/schema'
  * the field asks for the default statement of its signer in the template's language, which the input
  * shows as its placeholder: a guardian's names the member and declares custody of them.
  *
- * <p>Whether one guardian or each guardian signs is the signer picked beside it.
+ * <p>Whether one guardian or each guardian signs is the signer picked beside it. What the statement does sits
+ * behind a hint by the label, since the input stands in narrow editor panels; a statement that is too long is
+ * shown under it.
  */
 const statement = defineModel<string | null | undefined>({required: true})
 
@@ -47,9 +49,10 @@ const tooLong = computed(() => (statement.value ?? '').length > MAX_STATEMENT)
 </script>
 
 <template>
-  <LabelledField :label="t('documentTemplates.statement.label')" hint
-                 :help="tooLong ? t('documentTemplates.statement.tooLong', {max: MAX_STATEMENT}) : t('documentTemplates.statement.help')">
-    <TextAreaInput :model-value="statement ?? ''" :rows="3" :placeholder="defaultStatement"
+  <LabelledField :label="t('documentTemplates.statement.label')" hint help-as-hint
+                 :help="t('documentTemplates.statement.help')"
+                 :error="tooLong ? t('documentTemplates.statement.tooLong', {max: MAX_STATEMENT}) : undefined">
+    <TextAreaInput :model-value="statement ?? ''" :rows="3" :placeholder="defaultStatement" class="w-full"
                    data-testid="signature-statement" @update:model-value="value => statement = value"/>
   </LabelledField>
 </template>

@@ -7,6 +7,7 @@
 import {onMounted} from 'vue'
 import {useI18n} from 'vue-i18n'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
+import HintIcon from '@/components/typography/HintIcon.vue'
 import SignerSelect from '@/components/documents/SignerSelect.vue'
 import SignatureStatementInput from '@/components/documents/SignatureStatementInput.vue'
 import {SignatureRole} from '@/api/generated/schema'
@@ -32,10 +33,17 @@ onMounted(() => {
 </script>
 
 <template>
-    <SignerSelect :model-value="(config.signer as SignatureRole | undefined)" @update:model-value="patch({signer: $event})"/>
-    <FieldLabel hint class="mb-1">{{ t('documentTemplates.signatureText') }}</FieldLabel>
-    <CellMarkdownInline :content="content" @update:content="emit('update:content', $event)"/>
-    <SignatureStatementInput :model-value="(config.statement as string | undefined)"
-                             :role="(config.signer as SignatureRole | undefined)"
-                             @update:model-value="patch({statement: $event?.trim() ? $event : undefined})"/>
+    <div class="mt-3 min-w-0 space-y-3">
+        <SignerSelect :model-value="(config.signer as SignatureRole | undefined)" @update:model-value="patch({signer: $event})"/>
+        <div class="space-y-1">
+            <div class="flex items-center gap-1">
+                <FieldLabel hint>{{ t('documentTemplates.signatureText') }}</FieldLabel>
+                <HintIcon :text="t('documentTemplates.signatureTextHelp')"/>
+            </div>
+            <CellMarkdownInline :content="content" @update:content="emit('update:content', $event)"/>
+        </div>
+        <SignatureStatementInput :model-value="(config.statement as string | undefined)"
+                                 :role="(config.signer as SignatureRole | undefined)"
+                                 @update:model-value="patch({statement: $event?.trim() ? $event : undefined})"/>
+    </div>
 </template>
