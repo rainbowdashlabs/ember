@@ -1,5 +1,11 @@
 # Changelog
 
+## v26.27.4
+
+### Fixes
+
+- **Answers visible in fill-in-the-blank training.** Training and the quiz teaser on pages showed the text of a fill-in-the-blank question with its answers in square brackets. The gaps are now blank, as they are in a test.
+
 ## v26.27.3
 
 Quiz tests can be taken by link and QR code on one's own phone, without a login. Matching questions can carry entries that match nothing.

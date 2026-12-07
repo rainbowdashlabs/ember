@@ -9,10 +9,12 @@ import { useI18n } from 'vue-i18n'
 import TextInput from '@/components/input/text/TextInput.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import { wordListOf } from './fillWords'
+import { gapTextWithoutAnswers } from '@/components/quiz/gapText'
 
 /**
  * Answers a gap question: a text field per gap, or where the question offers a word list, a choice of
- * those words per gap. Either way a gap holds the word itself.
+ * those words per gap. Either way a gap holds the word itself. The text never shows the answers, also
+ * where training or the teaser pass the full configuration with the answers still in brackets.
  */
 const props = defineProps<{
   config: Record<string, unknown>
@@ -29,10 +31,11 @@ const { t } = useI18n()
 const fillAnswers = computed<string[]>(() => (props.config.answers as string[]) ?? [])
 const fillGapCount = computed(() => (props.config.gapCount as number) ?? fillAnswers.value.length)
 const words = computed(() => wordListOf(props.config))
+const shownText = computed(() => gapTextWithoutAnswers(props.config.text as string | undefined))
 </script>
 
 <template>
-  <p v-if="config.text" class="text-sm whitespace-pre-wrap">{{ config.text }}</p>
+  <p v-if="shownText" class="text-sm whitespace-pre-wrap" data-testid="fill-gap-text">{{ shownText }}</p>
   <div class="space-y-2">
     <div
       v-for="gapIdx in fillGapCount"
