@@ -124,7 +124,6 @@ class FinanceGdprExportTest extends RepositoryTestBase {
                                 null,
                                 null,
                                 null,
-                                null,
                                 null));
         var giro = new FinanceAccountRepository()
                 .create(

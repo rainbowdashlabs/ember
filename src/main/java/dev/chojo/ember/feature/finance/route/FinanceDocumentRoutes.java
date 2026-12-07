@@ -9,9 +9,7 @@ import dev.chojo.ember.api.FileResponse;
 import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
-import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.FinanceDocument;
-import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentMail;
 import dev.chojo.ember.feature.finance.service.FinanceBookingGuards;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentGuards;
@@ -22,7 +20,6 @@ import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceInv
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceReceiptDonor;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceReceiptHolder;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceReceiptIssue;
-import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceTemplateChoice;
 import dev.chojo.ember.feature.finance.service.FinanceDuesGuards;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
@@ -68,7 +65,6 @@ public class FinanceDocumentRoutes implements Routes {
     public void register(JavalinDefaultRoutingApi routes, String prefix) {
         String base = prefix + "/finance/documents";
         routes.get(base, this::list, StationPermission.LOGIN, StationModule.FINANCE);
-        routes.get(base + "/templates", this::templates, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(base + "/holders", this::holders, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(
                 base + "/donors/{memberId}/guardians", this::guardians, StationPermission.LOGIN, StationModule.FINANCE);
@@ -99,18 +95,6 @@ public class FinanceDocumentRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceDocument[].class)))
     private void list(Context ctx) {
         ctx.json(documents.documents(StationSession.from(ctx)));
-    }
-
-    @OpenApi(
-            path = "/api/v1/finance/documents/templates",
-            methods = HttpMethod.GET,
-            summary = "The station's templates in use that draw a kind of finance document",
-            tags = {"Finance"},
-            queryParams = @OpenApiParam(name = "kind", type = FinanceDocumentKind.class, required = true),
-            responses =
-                    @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceTemplateChoice[].class)))
-    private void templates(Context ctx) {
-        ctx.json(documents.templates(StationSession.from(ctx), kindOf(ctx.queryParam("kind"))));
     }
 
     @OpenApi(
@@ -237,15 +221,6 @@ public class FinanceDocumentRoutes implements Routes {
         var document = guards.requireDocument(session, pathInt(ctx, "id"));
         ctx.json(documents.send(
                 session, document, ctx.bodyAsClass(FinanceDocumentSend.class).email()));
-    }
-
-    private static FinanceDocumentKind kindOf(@Nullable String value) {
-        if (value == null) throw FinanceRefusal.FINANCE_TEMPLATE_WRONG_KIND.raise();
-        try {
-            return FinanceDocumentKind.valueOf(value.strip());
-        } catch (IllegalArgumentException e) {
-            throw FinanceRefusal.FINANCE_TEMPLATE_WRONG_KIND.raise();
-        }
     }
 
     /**

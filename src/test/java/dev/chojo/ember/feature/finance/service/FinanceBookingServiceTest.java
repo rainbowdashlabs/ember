@@ -116,8 +116,7 @@ class FinanceBookingServiceTest extends RepositoryTestBase {
         outsider = stationMemberRepo.create(station.id(), outsiderAccount.id());
         foreigner = stationMemberRepo.create(otherStation.id(), outsiderAccount.id());
         holder = setup.createHolder(
-                station.id(),
-                new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null, null));
+                station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
         dues = categories.create(station.id(), new CategoryDraft(null, "Beiträge", CategoryDirection.INCOME));
         gear = categories.create(station.id(), new CategoryDraft(null, "Ausrüstung", CategoryDirection.EXPENSE));
     }

@@ -19,7 +19,6 @@ import {useDialogForm} from '@/composables/useDialogForm'
 import {coversPeriod, holderDraft, holderRequest, yearOf, type HolderFormDraft} from './holderDraft'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import HintIcon from '@/components/typography/HintIcon.vue'
-import HolderReceiptTemplateField from './HolderReceiptTemplateField.vue'
 
 /**
  * Adds a holder, or changes one: its name and address, the tax details its donation receipts and invoices will
@@ -46,7 +45,7 @@ const kindMissing = computed(() => draft.value.exemptionNoticeDate.trim() !== ''
 const {running: saving, failure, run: submit} = useDialogForm(open, () => {
   draft.value = holderDraft(props.holder)
 }, async () => {
-  const request = holderRequest(draft.value, props.holder)
+  const request = holderRequest(draft.value)
   if (props.holder) await updateHolder(props.holder.id, request)
   else await createHolder(request)
 }, () => props.onSaved())
@@ -101,6 +100,5 @@ const {running: saving, failure, run: submit} = useDialogForm(open, () => {
     <LabelledField help-as-hint :label="t('finance.holder.vatNote')" :help="t('finance.setup.holders.vatNoteHelp')" hint>
       <TextAreaInput v-model="draft.vatNote" :rows="2"/>
     </LabelledField>
-    <HolderReceiptTemplateField v-model="draft.receiptTemplateId" :current="holder?.receiptTemplateId ?? null"/>
   </FormDialog>
 </template>

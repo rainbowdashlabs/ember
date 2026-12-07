@@ -21617,6 +21617,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/document-template-finance-kinds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The station's template in use for each finance kind that has one */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceTemplateInUse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/document-template-form-import": {
         parameters: {
             query?: never;
@@ -38028,44 +38064,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/finance/documents/templates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The station's templates in use that draw a kind of finance document */
-        get: {
-            parameters: {
-                query: {
-                    kind: components["schemas"]["FinanceDocumentKind"];
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FinanceTemplateChoice"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/finance/donations/mine": {
         parameters: {
             query?: never;
@@ -40789,42 +40787,6 @@ export interface paths {
                 };
             };
         };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/finance/setup/receipt-templates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List the station's collective receipt templates a holder can use for the receipts members draw */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FinanceTemplateChoice"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -84905,8 +84867,6 @@ export interface components {
             /** Format: int32 */
             memberId?: number | null;
             /** Format: int32 */
-            templateId?: number;
-            /** Format: int32 */
             year?: number;
         };
         FinanceCsvFormat: {
@@ -85144,8 +85104,6 @@ export interface components {
             dueDate?: components["schemas"]["LocalDate"] | null;
             email?: string | null;
             issuedOn?: components["schemas"]["LocalDate"] | null;
-            /** Format: int32 */
-            templateId?: number;
         };
         FinanceDuesPayment: {
             /** Format: int64 */
@@ -85357,8 +85315,6 @@ export interface components {
             /** Format: int32 */
             id: number;
             name: string;
-            /** Format: int32 */
-            receiptTemplateId: number | null;
             signatory: string | null;
             /** Format: uuid */
             stationId: string;
@@ -85418,8 +85374,6 @@ export interface components {
             issuedOn?: components["schemas"]["LocalDate"] | null;
             purpose?: string | null;
             recipient?: components["schemas"]["FinanceDocumentRecipient"] | null;
-            /** Format: int32 */
-            templateId?: number;
         };
         FinanceOverview: {
             accounts: components["schemas"]["FinanceOverviewAccount"][];
@@ -85597,8 +85551,6 @@ export interface components {
             /** Format: int32 */
             guardianId?: number | null;
             issuedOn?: components["schemas"]["LocalDate"] | null;
-            /** Format: int32 */
-            templateId?: number;
         };
         FinanceReimbursement: {
             /** Format: int32 */
@@ -85808,11 +85760,11 @@ export interface components {
             lines: components["schemas"]["FinanceStatementLineView"][];
             statement: components["schemas"]["FinanceStatement"];
         };
-        FinanceTemplateChoice: {
-            /** Format: int32 */
-            id: number;
-            kind: components["schemas"]["FinanceDocumentKind"];
+        FinanceTemplateInUse: {
+            kind: components["schemas"]["TemplateFinanceKind"];
             name: string;
+            /** Format: int32 */
+            templateId: number;
         };
         FinanceYearReopening: {
             closedAt: components["schemas"]["Instant"];
@@ -86574,8 +86526,6 @@ export interface components {
             exemptionPeriodTo?: number | null;
             exemptPurposes?: string | null;
             name?: string | null;
-            /** Format: int32 */
-            receiptTemplateId?: number | null;
             signatory?: string | null;
             taxNumber?: string | null;
             taxOffice?: string | null;
@@ -96494,7 +96444,7 @@ export type FinanceStatementLine = components['schemas']['FinanceStatementLine']
 export type FinanceStatementLineView = components['schemas']['FinanceStatementLineView'];
 export type FinanceStatementSuggestion = components['schemas']['FinanceStatementSuggestion'];
 export type FinanceStatementView = components['schemas']['FinanceStatementView'];
-export type FinanceTemplateChoice = components['schemas']['FinanceTemplateChoice'];
+export type FinanceTemplateInUse = components['schemas']['FinanceTemplateInUse'];
 export type FinanceYearReopening = components['schemas']['FinanceYearReopening'];
 export type FinanceYearState = components['schemas']['FinanceYearState'];
 export type FinancialYear = components['schemas']['FinancialYear'];

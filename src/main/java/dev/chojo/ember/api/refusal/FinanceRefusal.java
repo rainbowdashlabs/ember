@@ -454,9 +454,6 @@ public enum FinanceRefusal implements Refusal {
     /** An issued invoice or receipt that is not at this station, or that the reader may not see. */
     FINANCE_DOCUMENT_NOT_HERE(144, HttpStatus.NOT_FOUND, "That document is not here"),
 
-    /** A template that does not draw the kind of document asked for, or no finance document at all. */
-    FINANCE_TEMPLATE_WRONG_KIND(145, HttpStatus.BAD_REQUEST, "That template does not draw this kind of document"),
-
     /** A finance document whose template uses values the document does not have. */
     FINANCE_DOCUMENT_INCOMPLETE(146, HttpStatus.BAD_REQUEST, "Values the template uses are missing"),
 
@@ -639,10 +636,6 @@ public enum FinanceRefusal implements Refusal {
     ADDRESS_FIELD_NOT_HERE(
             206, HttpStatus.BAD_REQUEST, "Addresses are read only from the station's own text profile fields"),
 
-    /** A donation receipt a member draws themselves for a holder without a receipt template. */
-    RECEIPT_TEMPLATE_MISSING(
-            207, HttpStatus.CONFLICT, "This holder has no template for the donation receipts members draw themselves"),
-
     /** A donation receipt a member draws themselves while no profile field is set for addresses. */
     ADDRESS_FIELDS_NOT_SET(
             208, HttpStatus.CONFLICT, "No profile field is set for the donor's address in the finance settings"),
@@ -711,7 +704,27 @@ public enum FinanceRefusal implements Refusal {
 
     /** An assessment period on a finding under § 60a AO, which covers none. */
     EXEMPTION_PERIOD_NOT_FOR_FINDING(
-            225, HttpStatus.BAD_REQUEST, "A finding under § 60a AO covers no assessment period");
+            225, HttpStatus.BAD_REQUEST, "A finding under § 60a AO covers no assessment period"),
+
+    /** A template in use given a finance kind another template of the station in use already draws. */
+    FINANCE_TEMPLATE_KIND_TAKEN(
+            226,
+            HttpStatus.CONFLICT,
+            "Another template in use already draws this kind of document; archive that one first"),
+
+    /** An invoice issued while the station has no invoice template in use. */
+    INVOICE_TEMPLATE_MISSING(227, HttpStatus.CONFLICT, "No template for invoices is set up"),
+
+    /** A donation receipt issued while the station has no donation receipt template in use. */
+    DONATION_RECEIPT_TEMPLATE_MISSING(228, HttpStatus.CONFLICT, "No template for donation receipts is set up"),
+
+    /** A collective donation receipt issued while the station has no collective receipt template in use. */
+    COLLECTIVE_RECEIPT_TEMPLATE_MISSING(
+            229, HttpStatus.CONFLICT, "No template for collective donation receipts is set up"),
+
+    /** A finance template with signature lines or fields, while finance documents are issued and never signed. */
+    FINANCE_TEMPLATE_SIGNING(
+            230, HttpStatus.BAD_REQUEST, "A template for invoices or donation receipts carries no signature lines");
 
     private final Definition definition;
 

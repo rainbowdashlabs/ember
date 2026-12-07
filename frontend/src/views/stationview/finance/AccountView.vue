@@ -239,7 +239,7 @@ function askReceipt(line: BookingLine) {
 async function issueReceipt(options: IssueOptions) {
   if (!receiptFor.value) return
   await issueDonationReceipt(receiptFor.value.booking.id, {
-    templateId: options.templateId, issuedOn: options.issuedOn, address: options.address, email: options.email,
+    issuedOn: options.issuedOn, address: options.address, email: options.email,
     guardianId: options.guardianId,
   })
 }

@@ -76,6 +76,7 @@ import dev.chojo.ember.feature.finance.service.FinanceReceiptTemplates;
 import dev.chojo.ember.feature.finance.service.FinanceStatementService;
 import dev.chojo.ember.feature.finance.service.PayeeNames;
 import dev.chojo.ember.feature.generator.entity.FontStyle;
+import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.repository.DocumentFontRepository;
 import dev.chojo.ember.feature.generator.repository.DocumentTemplateRepository;
 import dev.chojo.ember.feature.generator.repository.PdfTemplateRepository;
@@ -878,11 +879,17 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
         assertEquals(ExemptionKind.EXEMPTION_NOTICE, holder.exemptionKind());
         assertEquals(FinanceTransferData.PERIOD_FROM, holder.exemptionPeriodFrom());
         assertEquals(FinanceTransferData.PERIOD_TO, holder.exemptionPeriodTo());
-        var receiptTemplate = templates
-                .find(Objects.requireNonNull(holder.receiptTemplateId()))
-                .orElseThrow();
-        assertEquals(new Owner.Station(destination), receiptTemplate.owner(), "the holder keeps its arrived template");
-        assertEquals(FinanceReceiptTemplates.STARTER_NAME, receiptTemplate.name());
+        var arrivedTemplates = templates.financeTemplates(new Owner.Station(destination));
+        assertEquals(
+                List.of(TemplateFinanceKind.DONATION_RECEIPT, TemplateFinanceKind.COLLECTIVE_RECEIPT),
+                arrivedTemplates.stream().map(template -> template.kind()).toList(),
+                "one template in use per kind arrives");
+        assertEquals(
+                FinanceReceiptTemplates.STARTER_NAME,
+                templates
+                        .financeTemplate(new Owner.Station(destination), TemplateFinanceKind.COLLECTIVE_RECEIPT)
+                        .orElseThrow()
+                        .name());
         var arrivedFields = profileFieldRepo.findByStation(destination);
         var addressFields = new FinanceCategoryRepository()
                 .settings(destination).addressFieldIds().stream()

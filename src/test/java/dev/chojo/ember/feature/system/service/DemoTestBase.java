@@ -257,11 +257,7 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 mock(MailTemplateRenderer.class),
                 stationRepo);
         var setup = new FinanceSetupService(
-                holders,
-                accounts,
-                bookings,
-                restrictionService,
-                new FinanceReceiptTemplates(wiring.templates(), holders));
+                holders, accounts, bookings, restrictionService, new FinanceReceiptTemplates(wiring.templates()));
         var categories = new FinanceCategoryService(
                 categoryRepo,
                 new FinanceBudgetRepository(),

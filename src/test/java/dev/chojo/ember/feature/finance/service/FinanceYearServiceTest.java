@@ -223,8 +223,7 @@ class FinanceYearServiceTest extends RepositoryTestBase {
         filerAccount = accountRepo.create("year-filer@test.com", "Finn", "Feuer");
         filer = stationMemberRepo.create(station.id(), filerAccount.id());
         holder = setup.createHolder(
-                station.id(),
-                new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null, null));
+                station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
         dues = categories.create(station.id(), new CategoryDraft(null, "Beiträge", CategoryDirection.INCOME));
         gear = categories.create(station.id(), new CategoryDraft(null, "Ausrüstung", CategoryDirection.EXPENSE));
         lastYear = StationFormat.today(station).getYear() - 1;

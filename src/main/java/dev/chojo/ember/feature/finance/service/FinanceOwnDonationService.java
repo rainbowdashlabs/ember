@@ -46,10 +46,10 @@ import java.util.stream.Collectors;
  * donation receipts. Whether the money is one was decided when its category was set up and when it was booked, so
  * drawing the receipt needs nobody's approval. A guardian is the donor on their children's receipts, so one
  * collective receipt per holder and year covers the caller's own donations and those of every child in their care,
- * drawn on the holder's receipt template, issued today and addressed to the caller with the address their profile
- * holds in the profile fields set for the address in the finance settings. Its attachment shows a child's name on
- * the lines given for them. A receipt in the running year covers what came in so far, and later donations get a
- * further one.
+ * drawn on the station's collective receipt template, issued today and addressed to the caller with the address
+ * their profile holds in the profile fields set for the address in the finance settings. Its attachment shows a
+ * child's name on the lines given for them. A receipt in the running year covers what came in so far, and later
+ * donations get a further one.
  *
  * <p>Nothing here takes a member from outside the session other than a child the caller looks after.
  */
@@ -161,7 +161,8 @@ public class FinanceOwnDonationService {
     public FinanceOwnReceipt issue(StationSession session, int holderId, int year) {
         int me = session.member().id();
         var holder = issuer.requireReceiptHolder(session, holderId, issuer.today(session));
-        var template = issuer.ownReceiptTemplate(holder).orElseThrow(FinanceRefusal.RECEIPT_TEMPLATE_MISSING::raise);
+        var template = issuer.collectiveTemplate(holder.stationId())
+                .orElseThrow(FinanceRefusal.COLLECTIVE_RECEIPT_TEMPLATE_MISSING::raise);
         var missing = issuer.missingForReceipt(session, holder, template);
         if (!missing.isEmpty()) {
             throw FinanceRefusal.FINANCE_DOCUMENT_INCOMPLETE.raise(RefusalDetail.text(String.join(", ", missing)));
@@ -172,8 +173,8 @@ public class FinanceOwnDonationService {
             throw FinanceRefusal.DONOR_ADDRESS_MISSING.raise(
                     RefusalDetail.text(String.join(", ", address.missingFields())));
         }
-        var document = issuer.issueOwnCollectiveReceipt(
-                session, new OwnCollectiveReceipt(template.id(), holder.id(), year, address.text()));
+        var document =
+                issuer.issueOwnCollectiveReceipt(session, new OwnCollectiveReceipt(holder.id(), year, address.text()));
         return new FinanceOwnReceipt(
                 document.id(),
                 document.holderId(),
@@ -188,7 +189,7 @@ public class FinanceOwnDonationService {
     private @Nullable FinanceReceiptBlocker holderBlocker(StationSession session, FinanceHolder holder) {
         if (!holder.mayIssueDonationReceipts()) return FinanceReceiptBlocker.RECEIPTS_NOT_ALLOWED;
         if (!holder.exemptionCurrentOn(issuer.today(session))) return FinanceReceiptBlocker.EXEMPTION_EXPIRED;
-        var template = issuer.ownReceiptTemplate(holder);
+        var template = issuer.collectiveTemplate(holder.stationId());
         if (template.isEmpty()) return FinanceReceiptBlocker.TEMPLATE_MISSING;
         var missing = issuer.missingForReceipt(session, holder, template.get());
         return missing.isEmpty() ? null : FinanceReceiptBlocker.VALUES_MISSING;

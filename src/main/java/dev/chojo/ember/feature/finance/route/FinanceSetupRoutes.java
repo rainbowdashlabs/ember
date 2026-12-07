@@ -14,7 +14,6 @@ import dev.chojo.ember.feature.finance.entity.AccountSetup;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
-import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceTemplateChoice;
 import dev.chojo.ember.feature.finance.service.FinanceSetupService;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.station.entity.StationModule;
@@ -72,11 +71,6 @@ public class FinanceSetupRoutes implements Routes {
                 StationPermission.FINANCE_MANAGER,
                 StationModule.FINANCE);
         routes.get(
-                prefix + "/finance/setup/receipt-templates",
-                this::listReceiptTemplates,
-                StationPermission.FINANCE_MANAGER,
-                StationModule.FINANCE);
-        routes.get(
                 prefix + "/finance/setup/accounts",
                 this::listAccounts,
                 StationPermission.FINANCE_MANAGER,
@@ -111,17 +105,6 @@ public class FinanceSetupRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceHolder[].class)))
     private void listHolders(Context ctx) {
         ctx.json(setup.holders(StationSession.from(ctx).stationId()));
-    }
-
-    @OpenApi(
-            path = "/api/v1/finance/setup/receipt-templates",
-            methods = HttpMethod.GET,
-            summary = "List the station's collective receipt templates a holder can use for the receipts members draw",
-            tags = {"Finance"},
-            responses =
-                    @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceTemplateChoice[].class)))
-    private void listReceiptTemplates(Context ctx) {
-        ctx.json(setup.receiptTemplates(StationSession.from(ctx).stationId()));
     }
 
     @OpenApi(

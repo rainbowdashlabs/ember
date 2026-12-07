@@ -15,7 +15,6 @@ CREATE TABLE ember_schema.finance_holder
     exempt_purposes       TEXT,
     signatory             TEXT,
     vat_note              TEXT,
-    receipt_template_id   INTEGER REFERENCES ember_schema.document_template (id) ON DELETE SET NULL,
     created_at            TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT finance_holder_exemption_period CHECK (
         (exemption_period_from IS NULL) = (exemption_period_to IS NULL)
@@ -44,7 +43,6 @@ COMMENT ON COLUMN ember_schema.finance_holder.exemption_period_to IS 'The last y
 COMMENT ON COLUMN ember_schema.finance_holder.exempt_purposes IS 'The purposes the holder is recognised for, as printed on donation receipts, or NULL.';
 COMMENT ON COLUMN ember_schema.finance_holder.signatory IS 'The person who signs the holder''s receipts and invoices, or NULL.';
 COMMENT ON COLUMN ember_schema.finance_holder.vat_note IS 'The note an invoice of a holder not subject to VAT prints instead of a VAT rate, or NULL when the holder charges VAT.';
-COMMENT ON COLUMN ember_schema.finance_holder.receipt_template_id IS 'References the collective receipt template members draw their own donation receipts of this holder from, or NULL when none is set. NULL again once the template is gone.';
 COMMENT ON COLUMN ember_schema.finance_holder.created_at IS 'When the holder was added.';
 
 CREATE TABLE ember_schema.finance_account
@@ -892,8 +890,12 @@ EXECUTE FUNCTION ember_schema.finance_statement_line_reopen();
 ALTER TABLE ember_schema.document_template
     ADD COLUMN finance_kind TEXT CHECK (finance_kind IN ('INVOICE', 'DONATION_RECEIPT', 'COLLECTIVE_RECEIPT'));
 
+CREATE UNIQUE INDEX idx_document_template_finance_kind
+    ON ember_schema.document_template (station_id, finance_kind)
+    WHERE finance_kind IS NOT NULL AND archived_at IS NULL;
+
 COMMENT ON COLUMN ember_schema.document_template.finance_kind IS
-    'Which outgoing finance document the template draws: INVOICE, DONATION_RECEIPT or COLLECTIVE_RECEIPT; NULL for a template of member documents. A finance template is never offered for members, self service or appointments.';
+    'Which outgoing finance document the template draws: INVOICE, DONATION_RECEIPT or COLLECTIVE_RECEIPT; NULL for a template of member documents. A station has at most one template in use per kind, which every document of that kind is drawn from. A finance template is never offered for members, self service or appointments and carries no signatures.';
 
 CREATE TABLE ember_schema.finance_document_counter
 (

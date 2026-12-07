@@ -196,9 +196,8 @@ record FinanceTransferData(
                         PERIOD_TO,
                         "Feuerschutz",
                         null,
-                        null,
                         null));
-        new FinanceReceiptTemplates(templates, holders).giveStarter(holder);
+        new FinanceReceiptTemplates(templates).ensureStarter(stationId);
         var giro = accounts.create(
                 stationId,
                 new AccountDraft(

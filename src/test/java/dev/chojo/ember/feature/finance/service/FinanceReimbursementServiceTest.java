@@ -190,16 +190,14 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
         viewer = person(station, "viewer", "Vera");
         stranger = person(elsewhere, "stranger", "Sina");
         var holder = setup.createHolder(
-                station.id(),
-                new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null, null));
+                station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
         account = account(station.id(), holder.id(), "Kasse", false, audience(keeper, second), audience(viewer));
         shared = account(
                 station.id(), holder.id(), "Offen", true, audience(keeper, second), RestrictionAudience.empty());
         loose = account(
                 station.id(), holder.id(), "Lose", true, RestrictionAudience.empty(), RestrictionAudience.empty());
         var foreignHolder = setup.createHolder(
-                elsewhere.id(),
-                new HolderDraft("Anderer", null, null, null, null, null, null, null, null, null, null, null));
+                elsewhere.id(), new HolderDraft("Anderer", null, null, null, null, null, null, null, null, null, null));
         foreign = account(
                 elsewhere.id(),
                 foreignHolder.id(),

@@ -6,7 +6,6 @@
 package dev.chojo.ember.feature.finance.service;
 
 import dev.chojo.ember.api.StationSession;
-import dev.chojo.ember.api.refusal.DocumentRefusal;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.api.refusal.RefusalDetail;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
@@ -35,6 +34,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.generator.entity.DocumentTemplate;
 import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.service.GeneratorTestBase;
 import dev.chojo.ember.feature.generator.service.TemplateRequestBuilder;
@@ -48,6 +48,7 @@ import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.station.entity.StationFormat;
+import dev.chojo.ember.owner.Owner;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -58,6 +59,7 @@ import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
@@ -67,7 +69,6 @@ import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.t
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
@@ -144,11 +145,7 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                 mock(MailTemplateRenderer.class),
                 stationRepo);
         setup = new FinanceSetupService(
-                holders,
-                accounts,
-                bookingRepo,
-                restrictionService,
-                new FinanceReceiptTemplates(wiring.templates(), holders));
+                holders, accounts, bookingRepo, restrictionService, new FinanceReceiptTemplates(wiring.templates()));
         categories = new FinanceCategoryService(
                 categoryRepo,
                 new FinanceBudgetRepository(),
@@ -211,49 +208,37 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
     }
 
     /**
-     * The first holder that may issue receipts gets the starter template, a further one points to the same
-     * template, and a holder without an exemption notice gets none until it has one.
+     * The first holder that may issue receipts gives the station the starter template, which every further holder
+     * uses; a station that already uses a collective receipt template of its own gets none.
      */
     @Test
-    void theStarterTemplateIsCreatedOnceAndReused() {
+    void theStarterTemplateIsCreatedOncePerStation() {
         int stationId = wiring.station().id();
-        var starter = association.receiptTemplateId();
-        assertNotNull(starter);
-        var template = wiring.templates().find(starter).orElseThrow();
-        assertEquals(FinanceReceiptTemplates.STARTER_NAME, template.name());
-        assertEquals(TemplateFinanceKind.COLLECTIVE_RECEIPT, template.financeKind());
+        var starter = collective(wiring, stationId).orElseThrow();
+        assertEquals(FinanceReceiptTemplates.STARTER_NAME, starter.name());
 
-        var second = setup.createHolder(stationId, exempt("Jugendfeuerwehr"));
+        setup.createHolder(stationId, exempt("Jugendfeuerwehr"));
         var plain = setup.createHolder(
-                stationId, new HolderDraft("Kasse", null, null, null, null, null, null, null, null, null, null, null));
-        var exemptLater = setup.updateHolder(plain.id(), exempt("Kasse"));
+                stationId, new HolderDraft("Kasse", null, null, null, null, null, null, null, null, null, null));
+        setup.updateHolder(plain.id(), exempt("Kasse"));
 
-        assertEquals(starter, second.receiptTemplateId());
-        assertNull(plain.receiptTemplateId());
-        assertEquals(starter, exemptLater.receiptTemplateId());
-        long starters = wiring.templates().inUse(wiring.owner()).stream()
-                .filter(found -> FinanceReceiptTemplates.STARTER_NAME.equals(found.name()))
-                .count();
-        assertEquals(1, starters);
-    }
+        var collective = wiring.templates().inUse(wiring.owner()).stream()
+                .filter(found -> found.financeKind() == TemplateFinanceKind.COLLECTIVE_RECEIPT)
+                .toList();
+        assertEquals(
+                List.of(starter.id()),
+                collective.stream().map(found -> found.id()).toList());
 
-    /** A receipt template is one of the station's own collective receipt templates. */
-    @Test
-    void theReceiptTemplateIsAnOwnCollectiveReceiptTemplate() {
-        int stationId = wiring.station().id();
-        int invoiceTemplate = template(wiring, "Rechnung", TemplateFinanceKind.INVOICE);
-        var elsewhere = wire(stationRepo.create("Own Donation Elsewhere"));
-        int foreign = template(elsewhere, "Fremd", TemplateFinanceKind.COLLECTIVE_RECEIPT);
-        int chosen = template(wiring, "Eigene Sammelbestätigung", TemplateFinanceKind.COLLECTIVE_RECEIPT);
+        var elsewhere = wire(stationRepo.create("Own Donation Own Template"));
         try {
-            assertRefused(
-                    FinanceRefusal.FINANCE_TEMPLATE_WRONG_KIND,
-                    () -> setup.createHolder(stationId, withTemplate("Falsch", invoiceTemplate)));
-            assertRefused(
-                    DocumentRefusal.DOCUMENT_TEMPLATE_NOT_HERE,
-                    () -> setup.createHolder(stationId, withTemplate("Fremd", foreign)));
-            var holder = setup.createHolder(stationId, withTemplate("Gewählt", chosen));
-            assertEquals(chosen, holder.receiptTemplateId());
+            int ownTemplate = template(elsewhere, "Eigene Sammelbestätigung", TemplateFinanceKind.COLLECTIVE_RECEIPT);
+            setup.createHolder(elsewhere.station().id(), exempt("Förderverein anderswo"));
+
+            assertEquals(
+                    ownTemplate,
+                    collective(elsewhere, elsewhere.station().id())
+                            .orElseThrow()
+                            .id());
         } finally {
             stationRepo.delete(elsewhere.station().id());
         }
@@ -532,26 +517,29 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
         assertRefused(FinanceRefusal.ADDRESS_FIELDS_NOT_SET, () -> own.issue(session(donor), association.id(), YEAR));
     }
 
-    /** A holder without a receipt template takes no receipt drawn by a member, and the listing shows why. */
+    /**
+     * With the station's collective receipt template archived, a member draws no receipt and the listing shows why;
+     * once a template is in use again, the receipt is drawn.
+     */
     @Test
-    void aReceiptNeedsTheHoldersTemplate() {
+    void aReceiptNeedsTheStationsTemplate() {
         int stationId = wiring.station().id();
-        var bare = holders.create(stationId, exempt("Ohne Vorlage"));
-        var account = setup.createAccount(
-                        stationId,
-                        new AccountDraft(bare.id(), "Kasse ohne Vorlage", AccountKind.CASH, null, null, null, false),
-                        only(keeper),
-                        RestrictionAudience.empty())
-                .account();
         var donor = member(stationId, "own-no-template@test.com", "Tom", "Template");
         answer(donor, street, "Bahnhofstraße 1");
-        bookOn(account, donor, 1500, donations);
+        book(donor, 1500, donations);
+        int starter = collective(wiring, stationId).orElseThrow().id();
+        wiring.templates().setArchived(wiring.owner(), starter, true, accountIdOf(keeper), true);
+        try {
+            var listed = yearOf(own.donations(session(donor)));
 
-        var listed = own.donations(session(donor)).years().getFirst();
-
-        assertEquals(bare.id(), listed.holderId());
-        assertEquals(FinanceReceiptBlocker.TEMPLATE_MISSING, listed.blocker());
-        assertRefused(FinanceRefusal.RECEIPT_TEMPLATE_MISSING, () -> own.issue(session(donor), bare.id(), YEAR));
+            assertEquals(FinanceReceiptBlocker.TEMPLATE_MISSING, listed.blocker());
+            assertRefused(
+                    FinanceRefusal.COLLECTIVE_RECEIPT_TEMPLATE_MISSING,
+                    () -> own.issue(session(donor), association.id(), YEAR));
+        } finally {
+            wiring.templates().setArchived(wiring.owner(), starter, false, accountIdOf(keeper), true);
+        }
+        assertEquals(1500, own.issue(session(donor), association.id(), YEAR).amountCents());
     }
 
     /** Money in a category that takes no donation receipts, such as a camp fee, never shows as a donation. */
@@ -563,42 +551,6 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
 
         assertEquals(List.of(), own.donations(session(donor)).years());
         assertRefused(FinanceRefusal.NO_DONATIONS_TO_CONFIRM, () -> own.issue(session(donor), association.id(), YEAR));
-    }
-
-    /** Saving a holder without a receipt template keeps the one it has instead of going back to the starter. */
-    @Test
-    void savingAHolderKeepsItsChosenTemplate() {
-        int stationId = wiring.station().id();
-        int chosen = template(wiring, "Behaltene Sammelbestätigung", TemplateFinanceKind.COLLECTIVE_RECEIPT);
-        var holder = setup.createHolder(stationId, withTemplate("Mit Vorlage", chosen));
-
-        var saved = setup.updateHolder(holder.id(), exempt("Mit Vorlage"));
-
-        assertEquals(chosen, saved.receiptTemplateId());
-    }
-
-    /**
-     * An archived receipt template is refused when it is set on a holder, and a holder whose template was archived
-     * later takes no receipt drawn by a member, which the listing shows up front.
-     */
-    @Test
-    void anArchivedTemplateTakesNoReceipt() {
-        int stationId = wiring.station().id();
-        int chosen = template(wiring, "Später archiviert", TemplateFinanceKind.COLLECTIVE_RECEIPT);
-        var holder = setup.createHolder(stationId, withTemplate("Archiviert", chosen));
-        var account = accountOf(holder, "Kasse Archiviert");
-        var donor = member(stationId, "own-archived@test.com", "Anna", "Archiv");
-        answer(donor, street, "Archivweg 1");
-        bookOn(account, donor, 1200, donations);
-        wiring.templates().setArchived(wiring.owner(), chosen, true, accountIdOf(keeper), true);
-
-        assertEquals(
-                FinanceReceiptBlocker.TEMPLATE_MISSING,
-                yearOf(own.donations(session(donor))).blocker());
-        assertRefused(FinanceRefusal.RECEIPT_TEMPLATE_MISSING, () -> own.issue(session(donor), holder.id(), YEAR));
-        assertRefused(
-                DocumentRefusal.DOCUMENT_TEMPLATE_ARCHIVED,
-                () -> setup.createHolder(stationId, withTemplate("Archiviert gewählt", chosen)));
     }
 
     /**
@@ -621,7 +573,6 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                         complete.exemptionPeriodFrom(),
                         complete.exemptionPeriodTo(),
                         complete.exemptPurposes(),
-                        null,
                         null,
                         null));
         var account = accountOf(holder, "Kasse ohne Unterschrift");
@@ -653,7 +604,7 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
         bookOn(account, donor, 600, donations);
         holders.update(
                 holder.id(),
-                new HolderDraft("Ehemals befreit", null, null, null, null, null, null, null, null, null, null, null));
+                new HolderDraft("Ehemals befreit", null, null, null, null, null, null, null, null, null, null));
 
         var year = yearOf(own.donations(session(donor)));
 
@@ -740,7 +691,6 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                         null,
                         full.exemptPurposes(),
                         full.signatory(),
-                        null,
                         null));
         var account = accountOf(holder, "Kasse ohne Zeitraum");
         var donor = member(stationId, "own-no-period@test.com", "Pia", "Period");
@@ -827,7 +777,6 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                 null,
                 draft.exemptPurposes(),
                 draft.signatory(),
-                null,
                 null);
     }
 
@@ -843,8 +792,7 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                 draft.exemptionPeriodTo(),
                 draft.exemptPurposes(),
                 draft.signatory(),
-                draft.vatNote(),
-                draft.receiptTemplateId());
+                draft.vatNote());
     }
 
     private static HolderDraft withNotice(HolderDraft draft, LocalDate notice) {
@@ -859,8 +807,11 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                 draft.exemptionPeriodTo(),
                 draft.exemptPurposes(),
                 draft.signatory(),
-                draft.vatNote(),
-                draft.receiptTemplateId());
+                draft.vatNote());
+    }
+
+    private static Optional<DocumentTemplate> collective(Wiring at, int stationId) {
+        return at.templates().financeTemplate(new Owner.Station(stationId), TemplateFinanceKind.COLLECTIVE_RECEIPT);
     }
 
     private static FinanceAccount accountOf(FinanceHolder holder, String name) {
@@ -893,25 +844,7 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                 2023,
                 "die Förderung des Feuerschutzes",
                 "Karla Keeper",
-                null,
                 null);
-    }
-
-    private static HolderDraft withTemplate(String name, int templateId) {
-        var exempt = exempt(name);
-        return new HolderDraft(
-                exempt.name(),
-                exempt.address(),
-                exempt.taxNumber(),
-                exempt.taxOffice(),
-                ExemptionKind.EXEMPTION_NOTICE,
-                exempt.exemptionNoticeDate(),
-                exempt.exemptionPeriodFrom(),
-                exempt.exemptionPeriodTo(),
-                exempt.exemptPurposes(),
-                exempt.signatory(),
-                null,
-                templateId);
     }
 
     private static int template(Wiring at, String name, TemplateFinanceKind kind) {

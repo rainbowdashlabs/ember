@@ -2723,10 +2723,11 @@ volumes:
                 + 'Dann stellt er keine Bestätigungen mehr aus, bis du das Datum eines neueren Bescheids einträgst.',
             removeHolderText: 'Mit dem Stift änderst du einen Kontoinhaber, mit dem Papierkorb entfernst du ihn. '
                 + 'Solange ihm noch Konten gehören, lässt er sich nicht entfernen.',
-            receiptTemplateText: 'Unter „Vorlage für Zuwendungsbestätigungen der Mitglieder“ wählst du die Sammelbestätigung, '
-                + 'aus der Mitglieder ihre Bestätigungen selbst erstellen. Trägst du das Datum des Freistellungsbescheids '
-                + 'ein und wählst keine Vorlage, legt Ember die Startvorlage „Sammelbestätigung über Geldzuwendungen“ an '
-                + 'und wählt sie aus. Du passt sie unter den Dokumentvorlagen an oder wählst später eine andere.',
+            receiptTemplateText: 'Rechnungen und Zuwendungsbestätigungen kommen aus der einen Vorlage ihrer Art, die in '
+                + 'Gebrauch ist. Trägst du bei einem Kontoinhaber das Datum des Bescheids ein und gibt es noch '
+                + 'keine Vorlage für Sammelbestätigungen, legt Ember die Startvorlage „Sammelbestätigung über '
+                + 'Geldzuwendungen“ an. Jeder Kontoinhaber füllt sie mit seinen eigenen Angaben. Du passt sie unter den '
+                + 'Dokumentvorlagen an.',
             accountsTitle: 'Konten',
             accountsText: 'Im Reiter Konten legst du mit „Konto anlegen“ ein Konto an. Wähle den Kontoinhaber, gib '
                 + 'dem Konto einen Namen und wähle seine Art.',

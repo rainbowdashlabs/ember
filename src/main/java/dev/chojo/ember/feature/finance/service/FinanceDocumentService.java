@@ -169,21 +169,6 @@ public class FinanceDocumentService {
     }
 
     /**
-     * The station's templates in use that draw a kind of document, for the caller to pick one.
-     *
-     * @param session the caller, who keeps the books of at least one account
-     * @param kind    the kind of document
-     * @return the templates by name
-     */
-    public List<FinanceTemplateChoice> templates(StationSession session, FinanceDocumentKind kind) {
-        access.requireKeepsBooks(session);
-        return templates.list(new Owner.Station(session.stationId()), false).stream()
-                .filter(template -> template.financeKind() == kind.template())
-                .map(template -> new FinanceTemplateChoice(template.id(), template.name(), kind))
-                .toList();
-    }
-
-    /**
      * The guardians of a member, whom a donation receipt for the member's donations can name as donor: a guardian
      * usually pays the dues of a child.
      *
@@ -355,7 +340,7 @@ public class FinanceDocumentService {
         if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
         int categoryId = incomeCategory(session.stationId(), request.categoryId());
         long amount = FinanceAmounts.requirePositive(request.amountCents());
-        var template = requireTemplate(session, request.templateId(), FinanceDocumentKind.INVOICE);
+        var template = requireTemplate(session, FinanceDocumentKind.INVOICE);
         var recipient = recipientOf(session.stationId(), request.recipient());
         var issuedOn = issuedOn(session, request.issuedOn());
         Integer fundId = access.fundOf(account.id(), request.fundId());
@@ -390,7 +375,7 @@ public class FinanceDocumentService {
         requireBillable(entry);
         var plan = dues.findPlan(session.stationId(), entry.planId())
                 .orElseThrow(FinanceRefusal.DUES_PLAN_NOT_HERE::raise);
-        var template = requireTemplate(session, request.templateId(), FinanceDocumentKind.INVOICE);
+        var template = requireTemplate(session, FinanceDocumentKind.INVOICE);
         Integer memberId = entry.memberId();
         var recipient = recipientOf(
                 session.stationId(),
@@ -450,7 +435,7 @@ public class FinanceDocumentService {
         var issuedOn = issuedOn(session, request.issuedOn());
         var holder = receiptHolder(access.holderOf(account, booking.fundId()), issuedOn);
         if (documents.confirms(booking.id())) throw FinanceRefusal.DONATION_ALREADY_CONFIRMED.raise();
-        var template = requireTemplate(session, request.templateId(), FinanceDocumentKind.DONATION_RECEIPT);
+        var template = requireTemplate(session, FinanceDocumentKind.DONATION_RECEIPT);
         var recipient = recipientOf(
                 session.stationId(),
                 request.guardianId() == null
@@ -508,7 +493,7 @@ public class FinanceDocumentService {
         if ((request.memberId() == null) == (request.counterpartyId() == null)) {
             throw FinanceRefusal.FINANCE_RECIPIENT_MISSING.raise();
         }
-        var template = requireTemplate(session, request.templateId(), FinanceDocumentKind.COLLECTIVE_RECEIPT);
+        var template = requireTemplate(session, FinanceDocumentKind.COLLECTIVE_RECEIPT);
         Integer guardian = request.guardianId();
         var recipient = recipientOf(
                 session.stationId(),
@@ -536,9 +521,9 @@ public class FinanceDocumentService {
     /**
      * Issues the collective donation receipt a member draws for themselves: every donation of the caller and of every
      * child in their care who has not left, to the holder in a calendar year, that no receipt confirms yet, on one
-     * receipt with the caller as donor, issued today on the holder's receipt template. The attachment shows a
-     * child's name on the lines given for them. Nobody needs to keep the books of the accounts the donations are on;
-     * the receipt is filed and numbered like any other.
+     * receipt with the caller as donor, issued today on the station's collective receipt template. The attachment
+     * shows a child's name on the lines given for them. Nobody needs to keep the books of the accounts the donations
+     * are on; the receipt is filed and numbered like any other.
      *
      * @param session the caller, who is the donor
      * @param request the holder, the template, the year and the address printed
@@ -552,7 +537,7 @@ public class FinanceDocumentService {
         var issuedOn = issuedOn(session, null);
         var holder = requireReceiptHolder(session, request.holderId(), issuedOn);
         FinanceBookingService.requireYearInRange(request.year());
-        var template = requireTemplate(session, request.templateId(), FinanceDocumentKind.COLLECTIVE_RECEIPT);
+        var template = requireTemplate(session, FinanceDocumentKind.COLLECTIVE_RECEIPT);
         var recipient =
                 recipientOf(session.stationId(), new FinanceDocumentRecipient(me, null, null, request.address(), null));
         return fileCollective(
@@ -567,20 +552,14 @@ public class FinanceDocumentService {
     }
 
     /**
-     * The receipt template members draw their own receipts of a holder from, while it is one of the station's own
-     * collective receipt templates in use.
+     * The station's collective receipt template in use, which every holder's collective receipts are drawn from,
+     * a member's own included.
      *
-     * @param holder the holder
-     * @return the template, empty when the holder has none or it is archived or gone
+     * @param stationId the station
+     * @return the template, empty where the station uses none
      */
-    public Optional<DocumentTemplate> ownReceiptTemplate(FinanceHolder holder) {
-        Integer templateId = holder.receiptTemplateId();
-        if (templateId == null) return Optional.empty();
-        return templates
-                .find(templateId)
-                .filter(template -> template.owner().equals(new Owner.Station(holder.stationId())))
-                .filter(template -> !template.archived())
-                .filter(template -> template.financeKind() == TemplateFinanceKind.COLLECTIVE_RECEIPT);
+    public Optional<DocumentTemplate> collectiveTemplate(int stationId) {
+        return templates.financeTemplate(new Owner.Station(stationId), TemplateFinanceKind.COLLECTIVE_RECEIPT);
     }
 
     /**
@@ -879,10 +858,18 @@ public class FinanceDocumentService {
                 session.member().id());
     }
 
-    private DocumentTemplate requireTemplate(StationSession session, int templateId, FinanceDocumentKind kind) {
-        var template = templates.requireInUse(session.stationId(), templateId);
-        if (template.financeKind() != kind.template()) throw FinanceRefusal.FINANCE_TEMPLATE_WRONG_KIND.raise();
-        return template;
+    /**
+     * The station's template in use for a kind of document, which every document of that kind is drawn from;
+     * refused with the kind's own refusal where the station has none set up.
+     */
+    private DocumentTemplate requireTemplate(StationSession session, FinanceDocumentKind kind) {
+        return templates
+                .financeTemplate(new Owner.Station(session.stationId()), kind.template())
+                .orElseThrow(() -> switch (kind) {
+                    case INVOICE -> FinanceRefusal.INVOICE_TEMPLATE_MISSING.raise();
+                    case DONATION_RECEIPT -> FinanceRefusal.DONATION_RECEIPT_TEMPLATE_MISSING.raise();
+                    case COLLECTIVE_RECEIPT -> FinanceRefusal.COLLECTIVE_RECEIPT_TEMPLATE_MISSING.raise();
+                });
     }
 
     private int incomeCategory(int stationId, @Nullable Integer categoryId) {
@@ -1089,18 +1076,8 @@ public class FinanceDocumentService {
     public record FinanceReceiptDonor(int memberId, String name) {}
 
     /**
-     * A template a finance document can be drawn from.
-     *
-     * @param id   the template
-     * @param name what it is called
-     * @param kind the kind of document it draws
-     */
-    public record FinanceTemplateChoice(int id, String name, FinanceDocumentKind kind) {}
-
-    /**
      * An invoice as it is to be issued.
      *
-     * @param templateId  the invoice template
      * @param accountId   the account it is paid into, one the caller keeps the books of
      * @param categoryId  the category of income it is booked on once paid
      * @param recipient   whom it goes to
@@ -1112,7 +1089,6 @@ public class FinanceDocumentService {
      *                   fund when left out
      */
     public record FinanceInvoiceIssue(
-            int templateId,
             int accountId,
             @Nullable Integer categoryId,
             @Nullable FinanceDocumentRecipient recipient,
@@ -1125,7 +1101,6 @@ public class FinanceDocumentService {
     /**
      * How an invoice for dues is issued.
      *
-     * @param templateId the invoice template
      * @param issuedOn   the day it is issued, today when left out
      * @param dueDate    the day it is due, the plan's due date or the day of issue, whichever is later, when left
      *                   out
@@ -1133,7 +1108,6 @@ public class FinanceDocumentService {
      * @param email      where it is mailed, the member's own address when left out
      */
     public record FinanceDuesInvoiceIssue(
-            int templateId,
             @Nullable LocalDate issuedOn,
             @Nullable LocalDate dueDate,
             @Nullable String address,
@@ -1142,30 +1116,26 @@ public class FinanceDocumentService {
     /**
      * How a donation receipt is issued.
      *
-     * @param templateId the receipt template
      * @param issuedOn   the day it is issued, today when left out
      * @param address    the donor's postal address to print, the address book's when left out
      * @param email      where it is mailed, the donor's known address when left out
      * @param guardianId a guardian of the member the booking is recorded for, shown as donor instead, or null
      */
     public record FinanceReceiptIssue(
-            int templateId,
             @Nullable LocalDate issuedOn,
             @Nullable String address,
             @Nullable String email,
             @Nullable Integer guardianId) {
 
         /** A receipt showing the donor the booking is recorded for. */
-        public FinanceReceiptIssue(
-                int templateId, @Nullable LocalDate issuedOn, @Nullable String address, @Nullable String email) {
-            this(templateId, issuedOn, address, email, null);
+        public FinanceReceiptIssue(@Nullable LocalDate issuedOn, @Nullable String address, @Nullable String email) {
+            this(issuedOn, address, email, null);
         }
     }
 
     /**
      * A collective donation receipt as it is to be issued.
      *
-     * @param templateId     the collective receipt template
      * @param holderId       the holder the donations went to
      * @param memberId       the donor as a member, or null
      * @param counterpartyId the donor as an address book entry, or null; exactly one of the two is given
@@ -1176,7 +1146,6 @@ public class FinanceDocumentService {
      * @param guardianId     a guardian of the member, to be named as donor instead, or null
      */
     public record FinanceCollectiveReceiptIssue(
-            int templateId,
             int holderId,
             @Nullable Integer memberId,
             @Nullable Integer counterpartyId,
@@ -1188,7 +1157,6 @@ public class FinanceDocumentService {
 
         /** A collective receipt naming the donor themselves. */
         public FinanceCollectiveReceiptIssue(
-                int templateId,
                 int holderId,
                 @Nullable Integer memberId,
                 @Nullable Integer counterpartyId,
@@ -1196,17 +1164,16 @@ public class FinanceDocumentService {
                 @Nullable LocalDate issuedOn,
                 @Nullable String address,
                 @Nullable String email) {
-            this(templateId, holderId, memberId, counterpartyId, year, issuedOn, address, email, null);
+            this(holderId, memberId, counterpartyId, year, issuedOn, address, email, null);
         }
     }
 
     /**
      * A collective donation receipt a member draws for their own donations and those of the children in their care.
      *
-     * @param templateId the holder's receipt template
      * @param holderId   the holder the donations went to
      * @param year       the calendar year of the donations
      * @param address    the postal address printed, read from the caller's profile
      */
-    public record OwnCollectiveReceipt(int templateId, int holderId, int year, String address) {}
+    public record OwnCollectiveReceipt(int holderId, int year, String address) {}
 }

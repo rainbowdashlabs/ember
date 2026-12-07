@@ -75,7 +75,6 @@ class FinanceRepositoryTest extends RepositoryTestBase {
                         2023,
                         "Feuerwehr",
                         "Kassenwart",
-                        null,
                         null));
         assertEquals("", created.address());
         assertEquals(2021, created.exemptionPeriodFrom());
@@ -95,8 +94,7 @@ class FinanceRepositoryTest extends RepositoryTestBase {
                                 null,
                                 null,
                                 null,
-                                "Kein Ausweis der Umsatzsteuer",
-                                null))
+                                "Kein Ausweis der Umsatzsteuer"))
                 .orElseThrow();
         assertEquals("Förderverein e.V.", changed.name());
         assertFalse(changed.mayIssueDonationReceipts());
@@ -105,7 +103,7 @@ class FinanceRepositoryTest extends RepositoryTestBase {
         assertTrue(holders.findByStation(station.id()).stream().anyMatch(holder -> holder.id() == created.id()));
         assertTrue(holders.update(
                         Integer.MAX_VALUE,
-                        new HolderDraft("x", null, null, null, null, null, null, null, null, null, null, null))
+                        new HolderDraft("x", null, null, null, null, null, null, null, null, null, null))
                 .isEmpty());
 
         assertFalse(holders.delete(created.id(), Integer.MAX_VALUE), "a holder is not removed through another station");
@@ -120,16 +118,14 @@ class FinanceRepositoryTest extends RepositoryTestBase {
                 RuntimeException.class,
                 () -> holders.create(
                         station.id(),
-                        new HolderDraft("Halb", null, null, null, null, null, 2022, null, null, null, null, null)));
+                        new HolderDraft("Halb", null, null, null, null, null, 2022, null, null, null, null)));
         assertThrows(
                 RuntimeException.class,
                 () -> holders.create(
                         station.id(),
-                        new HolderDraft(
-                                "Rückwärts", null, null, null, null, null, 2024, 2022, null, null, null, null)));
+                        new HolderDraft("Rückwärts", null, null, null, null, null, 2024, 2022, null, null, null)));
         var single = holders.create(
-                station.id(),
-                new HolderDraft("Ein Jahr", null, null, null, null, null, 2024, 2024, null, null, null, null));
+                station.id(), new HolderDraft("Ein Jahr", null, null, null, null, null, 2024, 2024, null, null, null));
         assertEquals(2024, single.exemptionPeriodFrom());
         holders.delete(single.id(), station.id());
     }
@@ -145,7 +141,7 @@ class FinanceRepositoryTest extends RepositoryTestBase {
                 RuntimeException.class,
                 () -> holders.create(
                         station.id(),
-                        new HolderDraft("Ohne Art", null, null, null, null, day, null, null, null, null, null, null)));
+                        new HolderDraft("Ohne Art", null, null, null, null, day, null, null, null, null, null)));
         assertThrows(
                 RuntimeException.class,
                 () -> holders.create(
@@ -161,7 +157,6 @@ class FinanceRepositoryTest extends RepositoryTestBase {
                                 2024,
                                 null,
                                 null,
-                                null,
                                 null)));
         var finding = holders.create(
                 station.id(),
@@ -172,7 +167,6 @@ class FinanceRepositoryTest extends RepositoryTestBase {
                         null,
                         ExemptionKind.SEPARATE_FINDING_60A,
                         day,
-                        null,
                         null,
                         null,
                         null,
@@ -190,10 +184,9 @@ class FinanceRepositoryTest extends RepositoryTestBase {
     void theOnlyFundFollowsItsAccount() {
         var association = holders.create(
                 station.id(),
-                new HolderDraft("Förderverein", null, null, null, null, null, null, null, null, null, null, null));
+                new HolderDraft("Förderverein", null, null, null, null, null, null, null, null, null, null));
         var youth = holders.create(
-                station.id(),
-                new HolderDraft("Jugend", null, null, null, null, null, null, null, null, null, null, null));
+                station.id(), new HolderDraft("Jugend", null, null, null, null, null, null, null, null, null, null));
         var account = accounts.create(
                 station.id(),
                 new AccountDraft(association.id(), "Handkasse", AccountKind.CASH, null, null, null, false));
@@ -228,7 +221,7 @@ class FinanceRepositoryTest extends RepositoryTestBase {
     void anAccountIsStoredArchivedAndRemoved() {
         var holder = holders.create(
                 station.id(),
-                new HolderDraft("Jugendfeuerwehr", null, null, null, null, null, null, null, null, null, null, null));
+                new HolderDraft("Jugendfeuerwehr", null, null, null, null, null, null, null, null, null, null));
         var account = accounts.create(
                 station.id(),
                 new AccountDraft(
@@ -266,8 +259,7 @@ class FinanceRepositoryTest extends RepositoryTestBase {
     @Test
     void anAccountIsReadByItsAudiencesOnly() {
         var holder = holders.create(
-                station.id(),
-                new HolderDraft("Station", null, null, null, null, null, null, null, null, null, null, null));
+                station.id(), new HolderDraft("Station", null, null, null, null, null, null, null, null, null, null));
         var kept = accounts.create(
                 station.id(), new AccountDraft(holder.id(), "Kept", AccountKind.CASH, null, null, null, false));
         var viewed = accounts.create(

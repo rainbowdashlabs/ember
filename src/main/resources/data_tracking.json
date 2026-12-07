@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:521b207b9e23c32d460e91bbf4713ca3f18473f45a2bdae21700beec70664b3e",
-  "generatedAt": "2026-12-06T22:03:36Z",
+  "schemaHash": "sha256:1c6f7757975e160a876d8b439d221ff00a24fdf221542b35d2bc1ec94a6368a7",
+  "generatedAt": "2026-12-06T23:30:06Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -8475,7 +8475,7 @@
           "type": "text",
           "nullable": true,
           "verified": true,
-          "description": "Which outgoing finance document the template draws: INVOICE, DONATION_RECEIPT or COLLECTIVE_RECEIPT; NULL for a template of member documents. A finance template is never offered for members, self service or appointments."
+          "description": "Which outgoing finance document the template draws: INVOICE, DONATION_RECEIPT or COLLECTIVE_RECEIPT; NULL for a template of member documents. A station has at most one template in use per kind, which every document of that kind is drawn from. A finance template is never offered for members, self service or appointments and carries no signatures."
         }
       ],
       "foreignKeys": [
@@ -19835,7 +19835,7 @@
     "finance_holder": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:a5bf337aec1a2ff39f9e7de1209eb3799b3d9ccc9d8022c7a8c4312a645c1545",
+      "tableHash": "sha256:17017b6f489dbe322f2934d26c1f54cd0208fc6f920a4211e7fa1c8ba51502b5",
       "columns": [
         {
           "name": "id",
@@ -19929,13 +19929,6 @@
           "description": "The note an invoice of a holder not subject to VAT prints instead of a VAT rate, or NULL when the holder charges VAT."
         },
         {
-          "name": "receipt_template_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "References the collective receipt template members draw their own donation receipts of this holder from, or NULL when none is set. NULL again once the template is gone."
-        },
-        {
           "name": "created_at",
           "type": "timestamptz",
           "nullable": false,
@@ -19944,12 +19937,6 @@
         }
       ],
       "foreignKeys": [
-        {
-          "column": "receipt_template_id",
-          "refTable": "document_template",
-          "refColumn": "id",
-          "onDelete": "SET NULL"
-        },
         {
           "column": "station_id",
           "refTable": "station",

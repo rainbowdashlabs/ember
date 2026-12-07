@@ -15,13 +15,6 @@ import HolderDialog from './HolderDialog.vue'
 const api = vi.hoisted(() => ({
     createHolder: vi.fn(async () => ({})),
     updateHolder: vi.fn(async () => ({})),
-    listFinanceTemplates: vi.fn(async () => {
-        throw new Error('the documents route is for bookkeepers')
-    }),
-    listHolderReceiptTemplates: vi.fn(async () => [
-        {id: 5, name: 'Sammelbestätigung über Geldzuwendungen', kind: 'COLLECTIVE_RECEIPT'},
-        {id: 6, name: 'Sammelbestätigung Förderverein', kind: 'COLLECTIVE_RECEIPT'},
-    ]),
 }))
 
 vi.mock('@/api/finance', () => api)
@@ -43,52 +36,6 @@ async function submit(wrapper: Awaited<ReturnType<typeof dialog>>) {
 }
 
 beforeEach(() => vi.clearAllMocks())
-
-/** The template a holder's members draw their own donation receipts from, picked in the holder dialog. */
-describe('the receipt template of a holder', () => {
-    it('offers the collective receipt templates to a finance manager who keeps no books, and keeps the current one when left alone', async () => {
-        const wrapper = await dialog(createFinanceHolder({id: 3, name: 'Förderverein', receiptTemplateId: 5}))
-        const select = wrapper.get<HTMLSelectElement>('[data-testid="finance-holder-receipt-template"]')
-
-        expect(api.listHolderReceiptTemplates).toHaveBeenCalled()
-        expect(api.listFinanceTemplates).not.toHaveBeenCalled()
-        expect(select.findAll('option').map(option => option.text())).toEqual(['Sammelbestätigung über Geldzuwendungen', 'Sammelbestätigung Förderverein'])
-        expect(select.element.value).toBe('5')
-        await submit(wrapper)
-
-        expect(api.updateHolder).toHaveBeenCalledWith(3, expect.objectContaining({receiptTemplateId: null}))
-    })
-
-    it('shows an archived template as the current one and saves the holder keeping it', async () => {
-        const wrapper = await dialog(createFinanceHolder({id: 3, name: 'Förderverein', receiptTemplateId: 8}))
-        const select = wrapper.get<HTMLSelectElement>('[data-testid="finance-holder-receipt-template"]')
-
-        expect(select.get('[data-testid="finance-holder-receipt-template-gone"]').text()).toBe('Aktuelle Vorlage (archiviert)')
-        expect(select.element.value).toBe('8')
-        await submit(wrapper)
-
-        expect(api.updateHolder).toHaveBeenCalledWith(3, expect.objectContaining({receiptTemplateId: null}))
-    })
-
-    it('saves another template once picked', async () => {
-        const wrapper = await dialog(createFinanceHolder({id: 3, name: 'Förderverein', receiptTemplateId: 5}))
-        await wrapper.get('[data-testid="finance-holder-receipt-template"]').setValue('6')
-        await submit(wrapper)
-
-        expect(api.updateHolder).toHaveBeenCalledWith(3, expect.objectContaining({receiptTemplateId: 6}))
-    })
-
-    it('leaves a new holder on the starter template unless one is picked', async () => {
-        const wrapper = await dialog(null)
-        const select = wrapper.get('[data-testid="finance-holder-receipt-template"]')
-
-        expect(select.findAll('option')[0]!.text()).toBe('Startvorlage')
-        await wrapper.get('[data-testid="finance-holder-name"]').setValue('Jugendfeuerwehr')
-        await submit(wrapper)
-
-        expect(api.createHolder).toHaveBeenCalledWith(expect.objectContaining({name: 'Jugendfeuerwehr', receiptTemplateId: null}))
-    })
-})
 
 /** The assessment period of the exemption notice, two years next to the notice's date. */
 describe('the assessment period of a holder', () => {

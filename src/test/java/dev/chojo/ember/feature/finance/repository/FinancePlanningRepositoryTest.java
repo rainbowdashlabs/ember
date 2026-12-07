@@ -92,7 +92,7 @@ class FinancePlanningRepositoryTest extends RepositoryTestBase {
         var holder = new FinanceHolderRepository()
                 .create(
                         station.id(),
-                        new HolderDraft("Station", null, null, null, null, null, null, null, null, null, null, null));
+                        new HolderDraft("Station", null, null, null, null, null, null, null, null, null, null));
         var account = new FinanceAccountRepository()
                 .create(station.id(), new AccountDraft(holder.id(), "Cash", AccountKind.CASH, null, null, null, false));
         var frame =

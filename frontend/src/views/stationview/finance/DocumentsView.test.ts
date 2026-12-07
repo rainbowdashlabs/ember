@@ -17,7 +17,6 @@ const api = vi.hoisted(() => ({
     listCategories: vi.fn(),
     listCounterparties: vi.fn(async () => []),
     listReceiptHolders: vi.fn(async (): Promise<{id: number, name: string, expired: boolean}[]> => []),
-    listFinanceTemplates: vi.fn(async () => [{id: 9, name: 'Rechnung', kind: 'INVOICE'}]),
     issueFinanceInvoice: vi.fn(async () => ({})),
     issueCollectiveReceipt: vi.fn(),
     getFinanceDocumentFile: vi.fn(),
@@ -99,7 +98,7 @@ describe('DocumentsView', () => {
         await flushPromises()
 
         expect(api.issueFinanceInvoice).toHaveBeenCalledWith(expect.objectContaining({
-            templateId: 9, accountId: 1, categoryId: 4, amountCents: 15000,
+            accountId: 1, categoryId: 4, amountCents: 15000,
             recipient: {memberId: null, counterpartyId: null, name: 'Schützenverein', address: null, email: null},
         }))
     })

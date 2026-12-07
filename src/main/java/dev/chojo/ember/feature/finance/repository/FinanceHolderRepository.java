@@ -25,7 +25,7 @@ public class FinanceHolderRepository {
     private static final String COLUMNS = """
             id, station_id, name, address, tax_number, tax_office, exemption_kind, exemption_notice_date,
             exemption_period_from, exemption_period_to, exempt_purposes,
-            signatory, vat_note, receipt_template_id, created_at""";
+            signatory, vat_note, created_at""";
 
     /**
      * The holders of a station, by name.
@@ -44,6 +44,19 @@ public class FinanceHolderRepository {
                 .single(call().bind("station_id", stationId))
                 .map(FinanceHolder.map())
                 .all();
+    }
+
+    /**
+     * Takes the lock on a station's starter template for the running transaction, so two holders saved at once do not
+     * both create one.
+     *
+     * @param stationId the station
+     */
+    public void lockStarter(int stationId) {
+        query("SELECT pg_advisory_xact_lock(hashtext('finance_starter_template'), :station_id);")
+                .single(call().bind("station_id", stationId))
+                .map(row -> 1)
+                .first();
     }
 
     /**
@@ -70,11 +83,11 @@ public class FinanceHolderRepository {
                 INTO
                     finance_holder(station_id, name, address, tax_number, tax_office, exemption_kind,
                                    exemption_notice_date, exemption_period_from, exemption_period_to,
-                                   exempt_purposes, signatory, vat_note, receipt_template_id)
+                                   exempt_purposes, signatory, vat_note)
                 VALUES
                     (:station_id, :name, :address, :tax_number, :tax_office, :exemption_kind,
                      :exemption_notice_date, :exemption_period_from, :exemption_period_to,
-                     :exempt_purposes, :signatory, :vat_note, :receipt_template_id)
+                     :exempt_purposes, :signatory, :vat_note)
                 RETURNING %s;""", bindDraft(call().bind("station_id", stationId), draft), FinanceHolder.map(), COLUMNS);
     }
 
@@ -98,8 +111,7 @@ public class FinanceHolderRepository {
                     exemption_period_to = :exemption_period_to,
                     exempt_purposes = :exempt_purposes,
                     signatory = :signatory,
-                    vat_note = :vat_note,
-                    receipt_template_id = :receipt_template_id
+                    vat_note = :vat_note
                 WHERE id = :id
                 RETURNING %s;""", COLUMNS)
                 .single(bindDraft(call().bind("id", id), draft))
@@ -129,24 +141,6 @@ public class FinanceHolderRepository {
         return SqlSupport.exists("SELECT 1 FROM finance_document WHERE holder_id = :id;", call().bind("id", id));
     }
 
-    /**
-     * Sets the collective receipt template members draw their own donation receipts of a holder from.
-     *
-     * @param id         the holder
-     * @param templateId the template
-     * @return the stored holder, empty when there is none of that id
-     */
-    public Optional<FinanceHolder> setReceiptTemplate(int id, int templateId) {
-        return query("""
-                UPDATE finance_holder
-                SET receipt_template_id = :template_id
-                WHERE id = :id
-                RETURNING %s;""", COLUMNS)
-                .single(call().bind("id", id).bind("template_id", templateId))
-                .map(FinanceHolder.map())
-                .first();
-    }
-
     private static Call bindDraft(Call call, HolderDraft draft) {
         return call.bind("name", draft.name())
                 .bind("address", Objects.requireNonNullElse(draft.address(), ""))
@@ -158,7 +152,6 @@ public class FinanceHolderRepository {
                 .bind("exemption_period_to", draft.exemptionPeriodTo())
                 .bind("exempt_purposes", draft.exemptPurposes())
                 .bind("signatory", draft.signatory())
-                .bind("vat_note", draft.vatNote())
-                .bind("receipt_template_id", draft.receiptTemplateId());
+                .bind("vat_note", draft.vatNote());
     }
 }

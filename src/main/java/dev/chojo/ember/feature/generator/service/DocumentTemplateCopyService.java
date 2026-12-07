@@ -94,7 +94,8 @@ public class DocumentTemplateCopyService {
     /**
      * Copies a template for the owner. A template for invoices or donation receipts is copied with its finance
      * kind, and only by somebody who sets up the station's finances, as only they make a template draw finance
-     * documents.
+     * documents. As a station uses one template per finance kind, the copy is refused while a template of that kind
+     * is in use; an archived one is copied once the one in use is archived.
      *
      * @param owner           the station or the association the copy is for
      * @param templateId      the template to copy
@@ -110,6 +111,7 @@ public class DocumentTemplateCopyService {
         if (source.financeKind().drawsFinance() && !managesFinances) {
             throw FinanceRefusal.FINANCE_TEMPLATE_KIND_NOT_YOURS.raise();
         }
+        templates.requireFinanceKindFree(owner, source.financeKind(), null);
         var content = templates.contentOf(source);
         var selfService = selfServiceFor(owner, source);
         var issuer = issuerFor(owner, source);

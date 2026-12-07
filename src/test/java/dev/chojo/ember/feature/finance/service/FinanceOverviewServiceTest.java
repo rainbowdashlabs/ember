@@ -196,8 +196,7 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
         viewer = stationMemberRepo.create(station.id(), viewerAccount.id());
         manager = stationMemberRepo.create(station.id(), managerAccount.id());
         var holder = setup.createHolder(
-                station.id(),
-                new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null, null));
+                station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
         kept = setup.createAccount(station.id(), draft(holder.id(), "Kasse"), only(keeper), nobody())
                 .account();
         seen = setup.createAccount(station.id(), draft(holder.id(), "Giro"), only(keeper), only(viewer))
@@ -399,8 +398,7 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
                     StationPermission.expand(Set.of(StationPermission.FINANCE_MANAGER))
                             .toArray(StationPermission[]::new));
             var holder = setup.createHolder(
-                    camp.id(),
-                    new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null, null));
+                    camp.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
             var account = setup.createAccount(camp.id(), draft(holder.id(), "Lager"), only(keeperHere), nobody())
                     .account();
             var youth = categories.create(camp.id(), new CategoryDraft(null, "Jugend", CategoryDirection.EXPENSE));
@@ -524,7 +522,7 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
             categories.saveSettings(september.id(), 9, BudgetVisibility.ACCOUNT_READERS);
             var holder = setup.createHolder(
                     september.id(),
-                    new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null, null));
+                    new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
             var keeperHere = stationMemberRepo.create(september.id(), keeperAccount.id());
             var account = setup.createAccount(september.id(), draft(holder.id(), "Kasse"), only(keeperHere), nobody())
                     .account();

@@ -27,7 +27,6 @@ const api = await vi.hoisted(async () => (await import('@/test/finance')).financ
     closeYear: vi.fn(),
     reopenYear: vi.fn(),
     listReceiptHolders: vi.fn(async (): Promise<{id: number, name: string, expired: boolean}[]> => []),
-    listFinanceTemplates: vi.fn(async () => []),
     issueDonationReceipt: vi.fn(async () => ({})),
 }))
 

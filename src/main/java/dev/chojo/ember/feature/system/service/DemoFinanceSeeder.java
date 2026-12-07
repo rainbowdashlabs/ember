@@ -347,8 +347,7 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                             year - 2,
                             "Förderung der Jugendhilfe und des Feuerschutzes",
                             "Lisa Weber, Kassenwartin",
-                            "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.",
-                            null));
+                            "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet."));
             var readers = members(auditor);
             giro = setup.createAccount(
                             stationId,
@@ -593,7 +592,7 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
 
         /**
          * The templates for invoices and donation receipts, set up by the administrator, who sets up the finances,
-         * beside the starter template for collective receipts the association got with its exemption notice; then a
+         * beside the starter template for collective receipts the station got with the association's notice; then a
          * receipt for this year's donation of the car dealer, a collective receipt for Hans Berger's donations of
          * last year, and the invoice for the billed dues.
          */
@@ -601,31 +600,24 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
             var owner = new Owner.Station(station.stationId());
             int author =
                     Objects.requireNonNull(admin.accountId(), "the station administrator is seeded with an account");
-            int invoiceTemplate = templates
-                    .create(owner, template("Rechnung", TemplateFinanceKind.INVOICE, INVOICE_TEXT), author, true)
-                    .id();
-            int receiptTemplate = templates
-                    .create(
-                            owner,
-                            template("Zuwendungsbestätigung", TemplateFinanceKind.DONATION_RECEIPT, RECEIPT_TEXT),
-                            author,
-                            true)
-                    .id();
-            int collectiveTemplate = Objects.requireNonNull(
-                    holder.receiptTemplateId(), "the association has its exemption notice, which gives it the starter");
+            templates.create(owner, template("Rechnung", TemplateFinanceKind.INVOICE, INVOICE_TEXT), author, true);
+            templates.create(
+                    owner,
+                    template("Zuwendungsbestätigung", TemplateFinanceKind.DONATION_RECEIPT, RECEIPT_TEXT),
+                    author,
+                    true);
             var gift = bookings.bookings(keeper, readable(giro), year).stream()
                     .map(line -> line.booking())
                     .filter(booking -> Integer.valueOf(carDealer.id()).equals(booking.counterpartyId()))
                     .filter(booking -> booking.amountCents() > 0)
                     .findFirst()
                     .orElseThrow();
-            documents.issueDonationReceipt(keeper, gift, new FinanceReceiptIssue(receiptTemplate, today, null, null));
+            documents.issueDonationReceipt(keeper, gift, new FinanceReceiptIssue(today, null, null));
             documents.issueCollectiveReceipt(
                     keeper,
                     new FinanceCollectiveReceiptIssue(
-                            collectiveTemplate, holder.id(), donor.id(), null, lastYear, today, BERGER_ADDRESS, null));
-            documents.issueDuesInvoice(
-                    keeper, billed, new FinanceDuesInvoiceIssue(invoiceTemplate, today, null, PARENT_ADDRESS, null));
+                            holder.id(), donor.id(), null, lastYear, today, BERGER_ADDRESS, null));
+            documents.issueDuesInvoice(keeper, billed, new FinanceDuesInvoiceIssue(today, null, PARENT_ADDRESS, null));
         }
 
         /**

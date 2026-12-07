@@ -67,12 +67,12 @@ export const SAMPLE_HOLDERS: readonly FinanceHolder[] = [
         taxNumber: '12/345/67890', taxOffice: 'Finanzamt Musterstadt', exemptionKind: ExemptionKind.EXEMPTION_NOTICE, exemptionNoticeDate: '2025-03-14',
         exemptionPeriodFrom: 2021, exemptionPeriodTo: 2023,
         exemptPurposes: 'Förderung des Feuerschutzes', signatory: 'Sabine Hoffmann', vatNote: null,
-        receiptTemplateId: null, createdAt: CREATED,
+        createdAt: CREATED,
     },
     {
         id: 2, stationId: STATION, name: 'Jugendfeuerwehr Musterstadt', address: 'Wachstraße 12\n12345 Musterstadt',
         taxNumber: null, taxOffice: null, exemptionKind: null, exemptionNoticeDate: null, exemptionPeriodFrom: null, exemptionPeriodTo: null, exemptPurposes: null, signatory: null, vatNote: null,
-        receiptTemplateId: null, createdAt: CREATED,
+        createdAt: CREATED,
     },
 ]
 

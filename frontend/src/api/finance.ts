@@ -22,7 +22,6 @@ import type {
     FinanceCollectiveReceiptIssue,
     CounterpartyDraft,
     FinanceDocument,
-    FinanceDocumentKind,
     FinanceDocumentMail,
     FinanceDuesEntry,
     FinanceDuesFee,
@@ -56,7 +55,6 @@ import type {
     FinanceSettingsRequest,
     FinanceSettingsResponse,
     FinanceYearState,
-    FinanceTemplateChoice,
     HolderDraft,
     MemberBankDetails,
     MemberBankRequest,
@@ -584,18 +582,6 @@ export async function reopenYear(accountId: number, year: number, reason: string
 /** The invoices and donation receipts issued on accounts the reader reads, the newest first. */
 export async function listFinanceDocuments(): Promise<FinanceDocument[]> {
     const res = await client.get<FinanceDocument[]>('/finance/documents')
-    return res.data
-}
-
-/** The station's collective receipt templates in use, for the setup to give a holder one of them. */
-export async function listHolderReceiptTemplates(): Promise<FinanceTemplateChoice[]> {
-    const res = await client.get<FinanceTemplateChoice[]>('/finance/setup/receipt-templates')
-    return res.data
-}
-
-/** The station's templates in use that draw a kind of finance document. */
-export async function listFinanceTemplates(kind: FinanceDocumentKind): Promise<FinanceTemplateChoice[]> {
-    const res = await client.get<FinanceTemplateChoice[]>('/finance/documents/templates', {params: {kind}})
     return res.data
 }
 

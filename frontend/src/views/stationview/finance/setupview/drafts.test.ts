@@ -18,16 +18,7 @@ describe('holderRequest', () => {
         expect(holderRequest(draft)).toEqual({
             name: 'Förderverein', address: null, taxNumber: null, taxOffice: null, exemptionNoticeDate: '2025-03-14',
             exemptionKind: null, exemptionPeriodFrom: null, exemptionPeriodTo: null, exemptPurposes: null, signatory: 'Sabine', vatNote: null,
-            receiptTemplateId: null,
         })
-    })
-
-    it('sends a receipt template only where another one than the current one was picked', () => {
-        const holder = createFinanceHolder({receiptTemplateId: 5})
-
-        expect(holderRequest(holderDraft(holder), holder).receiptTemplateId).toBeNull()
-        expect(holderRequest({...holderDraft(holder), receiptTemplateId: 6}, holder).receiptTemplateId).toBe(6)
-        expect(holderRequest({...holderDraft(), receiptTemplateId: 6}).receiptTemplateId).toBe(6)
     })
 
     it('opens with what a holder already carries', () => {
