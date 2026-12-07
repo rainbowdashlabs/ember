@@ -89,19 +89,29 @@ public class EventGroupViewService {
      * @return the event groups
      */
     public List<EventGroupSummary> list(StationSession session) {
-        return list(session, false);
+        return list(session, GroupListing.MEANT_FOR_READER);
+    }
+
+    /** Which of the event groups the reader may open a list keeps. */
+    public enum GroupListing {
+        /** Every one the reader may open. */
+        MEANT_FOR_READER,
+        /** Those the reader runs, as the page that manages them lists them. */
+        RUN_BY_READER,
+        /** Those whose sign-ups the reader handles, as the page of waiting sign-ups lists them. */
+        SIGN_UPS_HANDLED_BY_READER
     }
 
     /**
-     * The event groups of the reader's station they may open, or of those only the ones they run: every one
-     * for whoever edits every event, those of the managed categories for a category manager.
+     * The event groups of the reader's station they may open, or of those only the ones they run or whose
+     * sign-ups they handle: every one for whoever holds the station-wide right, those of the managed categories
+     * for a category manager.
      *
      * @param session the reader
-     * @param runs    whether the list keeps only the event groups the reader runs, as the page that manages
-     *                them asks
+     * @param listing which of them the list keeps
      * @return the event groups
      */
-    public List<EventGroupSummary> list(StationSession session, boolean runs) {
+    public List<EventGroupSummary> list(StationSession session, GroupListing listing) {
         var tallies = eventGroups.tallies(session.stationId());
         var reach = authority.reachOf(session);
         var categories = reach.categoryIds().isEmpty()
@@ -109,7 +119,11 @@ public class EventGroupViewService {
                 : authority.groupCategoriesAt(session.stationId());
         return eventGroups.findByStation(session.stationId()).stream()
                 .filter(eventGroup -> guards.mayOpen(session, reach, eventGroup, categories.get(eventGroup.id())))
-                .filter(eventGroup -> !runs || reach.mayManage(categories.get(eventGroup.id())))
+                .filter(eventGroup -> switch (listing) {
+                    case MEANT_FOR_READER -> true;
+                    case RUN_BY_READER -> reach.mayManage(categories.get(eventGroup.id()));
+                    case SIGN_UPS_HANDLED_BY_READER -> reach.mayHandleSignUps(categories.get(eventGroup.id()));
+                })
                 .map(eventGroup ->
                         EventGroupSummary.of(eventGroup, tallies.getOrDefault(eventGroup.id(), EventGroupTally.NONE)))
                 .toList();

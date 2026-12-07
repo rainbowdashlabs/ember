@@ -43,9 +43,10 @@ const EVENT_GROUPS = '/events/groups'
 
 /**
  * The event groups meant for the reader, or every event group for whoever runs events. With {@code managed} only
- * those the reader runs: every one for whoever edits every event, a category manager's otherwise.
+ * those the reader runs, with {@code signUps} only those whose sign-ups the reader handles: every one for whoever
+ * holds the station-wide right, a category manager's otherwise.
  */
-export async function listEventGroups(params?: {managed?: boolean}): Promise<EventGroupSummary[]> {
+export async function listEventGroups(params?: {managed?: boolean, signUps?: boolean}): Promise<EventGroupSummary[]> {
     return (await client.get<EventGroupSummary[]>(EVENT_GROUPS, {params})).data
 }
 

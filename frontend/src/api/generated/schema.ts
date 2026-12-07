@@ -28375,6 +28375,7 @@ export interface paths {
             parameters: {
                 query?: {
                     managed?: boolean;
+                    signUps?: boolean;
                 };
                 header?: never;
                 path?: never;

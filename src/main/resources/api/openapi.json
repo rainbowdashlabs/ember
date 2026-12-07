@@ -19703,6 +19703,12 @@
           "schema" : {
             "type" : "boolean"
           }
+        }, {
+          "name" : "signUps",
+          "in" : "query",
+          "schema" : {
+            "type" : "boolean"
+          }
         } ]
       }
     },

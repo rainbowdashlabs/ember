@@ -251,15 +251,30 @@ public class EventGroupRoutes implements Routes {
             methods = HttpMethod.GET,
             summary = "List the event groups meant for the reader",
             tags = {"Events"},
-            queryParams =
-                    @OpenApiParam(
-                            name = "managed",
-                            type = Boolean.class,
-                            description = "Only the event groups the caller runs: all for whoever edits every event,"
-                                    + " those of the managed categories for a category manager"),
+            queryParams = {
+                @OpenApiParam(
+                        name = "managed",
+                        type = Boolean.class,
+                        description = "Only the event groups the caller runs: all for whoever edits every event,"
+                                + " those of the managed categories for a category manager"),
+                @OpenApiParam(
+                        name = "signUps",
+                        type = Boolean.class,
+                        description = "Only the event groups whose sign-ups the caller handles: all for whoever"
+                                + " handles every sign-up, those of the managed categories for a category manager")
+            },
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = EventGroupSummary[].class)))
     private void list(Context ctx) {
-        ctx.json(view.list(StationSession.from(ctx), Boolean.parseBoolean(ctx.queryParam("managed"))));
+        ctx.json(view.list(StationSession.from(ctx), listingOf(ctx)));
+    }
+
+    /** Which event groups a list asks for: those it runs ({@code managed}), whose sign-ups it handles ({@code signUps}), or all. */
+    private static EventGroupViewService.GroupListing listingOf(Context ctx) {
+        if (Boolean.parseBoolean(ctx.queryParam("managed"))) return EventGroupViewService.GroupListing.RUN_BY_READER;
+        if (Boolean.parseBoolean(ctx.queryParam("signUps"))) {
+            return EventGroupViewService.GroupListing.SIGN_UPS_HANDLED_BY_READER;
+        }
+        return EventGroupViewService.GroupListing.MEANT_FOR_READER;
     }
 
     @OpenApi(

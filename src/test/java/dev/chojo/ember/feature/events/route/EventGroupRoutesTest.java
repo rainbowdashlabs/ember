@@ -448,6 +448,39 @@ class EventGroupRoutesTest {
                 "whoever edits every event runs every event group they see");
     }
 
+    /** The page of waiting sign-ups lists only the event groups whose sign-ups the reader handles. */
+    @Test
+    void theListOfSignUpsHoldsOnlyTheEventGroupsWhoseSignUpsTheReaderHandles() {
+        var signUps = PREFIX + "/events/groups?signUps=true";
+        assertEquals(
+                0,
+                json(harness.call(STATION_ID, "GET", signUps, null, StationPermission.USER))
+                        .size());
+
+        asManagerOf(OTHER_CATEGORY);
+        assertEquals(
+                0,
+                json(harness.call(STATION_ID, "GET", signUps, null, StationPermission.USER))
+                        .size());
+
+        asManagerOf(GROUP_CATEGORY);
+        assertEquals(
+                1,
+                json(harness.call(STATION_ID, "GET", signUps, null, StationPermission.USER))
+                        .size());
+        assertEquals(
+                json(harness.call(
+                                STATION_ID,
+                                "GET",
+                                PREFIX + "/events/groups",
+                                null,
+                                StationPermission.EVENT_REGISTRATION))
+                        .size(),
+                json(harness.call(STATION_ID, "GET", signUps, null, StationPermission.EVENT_REGISTRATION))
+                        .size(),
+                "whoever handles every sign-up keeps every event group they see");
+    }
+
     @Test
     void aMemberListsAndOpensTheEventGroupsMeantForThem() {
         var listed = harness.call(STATION_ID, "GET", PREFIX + "/events/groups", null, StationPermission.USER);
