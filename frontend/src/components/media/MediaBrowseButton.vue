@@ -16,6 +16,8 @@ defineProps<{
     label?: string
     /** When true, the modal lets the user upload multiple files at once and emits pick-many. */
     multiple?: boolean
+    /** The small button size, for a section header that carries small buttons. */
+    compact?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -36,8 +38,8 @@ function onPickMany(payload: Array<{file: StationFile; url: string}>) {
 </script>
 
 <template>
-    <PrimaryButton @click="open = true">
-        <font-awesome-icon :icon="['fas', 'folder-open']" class="mr-2"/>
+    <PrimaryButton :compact="compact" @click="open = true">
+        <font-awesome-icon :icon="['fas', 'folder-open']" :class="compact ? 'mr-1' : 'mr-2'"/>
         {{ label ?? t('stationPages.editor.browse') }}
     </PrimaryButton>
     <MediaBrowseModal

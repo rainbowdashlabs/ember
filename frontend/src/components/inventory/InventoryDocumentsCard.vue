@@ -26,6 +26,8 @@ const props = defineProps<{
   levels?: readonly InventoryAttachmentLevel[]
   /** Whether the documents can be shown in lending, as those of a kind or a piece can. */
   lending?: boolean
+  /** Drawn without a frame, as one section among the others of the form around it. */
+  bare?: boolean
 }>()
 
 const {t} = useI18n()
@@ -47,6 +49,7 @@ watch(() => props.at, documents.load)
       :internal-hint="t('inventory.documents.internalHint')"
       :lending-hint="lending ? t('inventory.documents.lendingHint') : undefined"
       :failure="documents.failure.value"
+      :bare="bare"
       data-testid="inventory-documents"
       @add="documents.add"
       @save="documents.save"

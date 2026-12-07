@@ -23,6 +23,7 @@ import SizesSection from './editview/SizesSection.vue'
 import ItemListSection from './editview/ItemListSection.vue'
 import FieldDefinitionsSection from './editview/FieldDefinitionsSection.vue'
 import ArtSection from './editview/ArtSection.vue'
+import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import InventoryDocumentsCard from '@/components/inventory/InventoryDocumentsCard.vue'
 import {inventoryDocumentsAt} from '@/api/inventoryDocuments'
 
@@ -146,7 +147,9 @@ function onError(reported: Failure) {
 
         <FieldDefinitionsSection :inventory-id="inventoryId"/>
 
-        <InventoryDocumentsCard :at="inventoryDocumentsAt(inventoryId)" :hint="t('inventory.documents.inventoryHint')"/>
+        <NeutralContainer>
+          <InventoryDocumentsCard :at="inventoryDocumentsAt(inventoryId)" bare :hint="t('inventory.documents.inventoryHint')"/>
+        </NeutralContainer>
 
         <ItemListSection :detail="detail" :items="items" :members="members" :reload-key="listReloadKey"
                          @items-changed="onItemsChanged" @error="onError"/>

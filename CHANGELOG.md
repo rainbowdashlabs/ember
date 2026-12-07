@@ -8,9 +8,13 @@ Inventories, their kinds and their pieces carry documents from the media library
 
 - **Documents on inventories, kinds and pieces.** Files from the media library hang on an inventory, a kind or a single piece, each with a label, an order and an "Internal" switch. A piece's page lists its own documents, then those of its kind and its inventory, and the kinds of an inventory show how many documents they have. Internal documents are seen only by those who edit the inventory. A member sees the documents of a piece handed to them under My inventory, except internal ones. Documents of a kind or a piece switched to "Show in lending" appear for lending partners on the lending product page.
 
+### Improvements
+
+- **Preview while editing files.** Where files are attached to an appointment, a template or an inventory, a click on a file opens its preview, and every file shows a thumbnail.
+
 ### Changes
 
-- **Kind actions in one menu.** On the edit page of an inventory, the documents, editing and deleting of a kind sit in one actions menu next to the kind.
+- **Kinds open in place.** On the edit page of an inventory, a click on a kind opens it in the list with its name, icon, photo, fields and documents, instead of a window. Deleting a kind sits in the actions menu next to it.
 
 ## v26.27.3
 

@@ -37,7 +37,7 @@ test.describe('Inventory documents', () => {
     /**
      * A document hung on a kind on the edit page is found on the page of every piece of that kind.
      *
-     * <p>The walk is the one an editor takes: the kind's menu opens its documents, a file is picked out of the
+     * <p>The walk is the one an editor takes: the kind opens in the list with its documents, a file is picked out of the
      * library, and the piece page lists it among the documents it takes from its kind, marked as such. The
      * document this story made is taken off again by its own id, since the stories share the seeded inventory.
      */
@@ -46,15 +46,14 @@ test.describe('Inventory documents', () => {
         const {kindId, pieceId} = await aKindWithAPiece(page, collection.id)
 
         await page.goto(`/station/inventory/edit/${collection.id}`)
-        await page.getByTestId(`art-menu-${kindId}-trigger`).click()
-        await page.getByTestId(`art-documents-${kindId}`).click()
-        const dialog = page.getByTestId('art-documents-dialog')
-        await expect(dialog).toBeVisible()
+        await page.getByTestId(`art-toggle-${kindId}`).click()
+        const panel = page.getByTestId(`art-panel-${kindId}`)
+        await expect(panel).toBeVisible()
 
         const [attached] = await Promise.all([
             page.waitForResponse(response =>
                 response.url().endsWith(`/arts/${kindId}/attachments`) && response.request().method() === 'POST'),
-            dialog.getByRole('button', {name: 'Datei anhängen'}).click()
+            panel.getByRole('button', {name: 'Datei anhängen'}).click()
                 .then(() => page.getByTestId('media-file').filter({hasText: SEEDED_FILE}).first().click()),
         ])
         expect(attached.status(), await attached.text()).toBe(201)

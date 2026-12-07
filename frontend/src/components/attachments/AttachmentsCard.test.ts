@@ -75,6 +75,21 @@ describe('AttachmentsCard', () => {
         expect(asSaved).toEqual([{id: 1, internal: true}])
     })
 
+    it('opens a file in the preview from its row, by its label where it has one', async () => {
+        const view = mount(AttachmentsCard, {
+            props: {attachments: [attachment(1, {label: 'Anleitung'})], stationUid: 'station-uid', hint: 'h', internalHint: 'i'},
+            global: {stubs: {MediaBrowseButton: true, DragList: false, FileThumbnail: true, FilePreviewModal: true}},
+        })
+
+        expect(view.findComponent({name: 'FilePreviewModal'}).exists()).toBe(false)
+        await view.get('[data-testid="attachment-preview"]').trigger('click')
+
+        const preview = view.findComponent({name: 'FilePreviewModal'})
+        expect(preview.props('source')).toBe('/media/file/hash-1')
+        expect(preview.props('title')).toBe('Anleitung')
+        expect(preview.props('mimeType')).toBe('application/pdf')
+    })
+
     it('names each file and how large it is', () => {
         const view = card([attachment(1), attachment(2)])
         const rows = view.findAll('[data-testid="attachment"]')

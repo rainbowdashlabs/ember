@@ -18,22 +18,21 @@ import SaveButton from '@/components/button/SaveButton.vue'
 import ActionsMenu from '@/components/button/ActionsMenu.vue'
 import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
 import DocumentCountSign from '@/components/inventory/DocumentCountSign.vue'
-import InventoryDocumentsCard from '@/components/inventory/InventoryDocumentsCard.vue'
-import {kindDocumentsAt} from '@/api/inventoryDocuments'
+import BareButton from '@/components/button/BareButton.vue'
+import AppIcon from '@/components/display/AppIcon.vue'
+import ArtEditPanel from './ArtEditPanel.vue'
 import {provideKindDocumentCounts} from '@/composables/useKindDocumentCounts'
 import TextInput from '@/components/input/text/TextInput.vue'
 import Modal from '@/components/feedback/Modal.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import LendingShareButton from '@/components/lending/LendingShareButton.vue'
-import InventoryFieldsPanel from '@/components/inventory/InventoryFieldsPanel.vue'
 import GearIconPicker from '@/components/input/select/GearIconPicker.vue'
 import GearGlyph from '@/components/inventory/GearGlyph.vue'
-import InventoryPictureField from '@/components/inventory/InventoryPictureField.vue'
 import PartnerDescriptionField from '@/components/inventory/PartnerDescriptionField.vue'
 import SetList from '@/components/inventory/SetList.vue'
 import {glyphFor} from '@/util/glyph'
 import type {SetChoice} from '@/components/inventory/setParts'
-import {inventoryArts, inventoryPictures, inventorySets} from '@/api'
+import {inventoryArts, inventorySets} from '@/api'
 import {StationModule, type ArtStock, type InventoryArt, type InventorySet, type InventoryType} from '@/api/generated/schema'
 import {isLendableInventory} from '@/api/inventory'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
@@ -63,14 +62,17 @@ const emit = defineEmits<{
 
 const {t} = useI18n()
 
-/** The kind whose documents the dialog writes, or null while it is shut. */
-const documentsOf = ref<InventoryArt | null>(null)
+/** The kind opened in the list for editing, or null while every kind is folded. */
+const expandedId = ref<number | null>(null)
 const {counts: documentCounts, reload: countDocuments} = provideKindDocumentCounts(() => props.inventoryId)
 
-/** Shuts the documents dialog and counts again, since the kind may have gained or lost some. */
-function closeDocuments() {
-  documentsOf.value = null
-  void countDocuments()
+/**
+ * Opens a kind, or folds it when it is open. The documents are counted again whenever a kind folds, since it may
+ * have gained or lost some while it was open.
+ */
+function toggle(art: InventoryArt) {
+  if (expandedId.value !== null) void countDocuments()
+  expandedId.value = expandedId.value === art.id ? null : art.id
 }
 const routes = useInventoryRoutes()
 
@@ -84,7 +86,6 @@ const setsShown = computed(() =>
 const failure = ref<Failure | null>(null)
 
 const showModal = ref(false)
-const editingArt = ref<InventoryArt | null>(null)
 const artName = ref('')
 const artNote = ref('')
 const artDescription = ref('')
@@ -138,7 +139,6 @@ async function refreshAfterWrite() {
 }
 
 function openAdd() {
-  editingArt.value = null
   artName.value = ''
   artNote.value = ''
   artDescription.value = ''
@@ -147,70 +147,21 @@ function openAdd() {
   showModal.value = true
 }
 
-function openEdit(art: InventoryArt) {
-  editingArt.value = art
-  artName.value = art.name
-  artNote.value = art.note
-  artDescription.value = art.description
-  artIcon.value = art.icon ?? null
-  artPictureKey.value = art.pictureKey ?? null
-  artColor.value = art.color ?? null
-  showModal.value = true
-}
-
-/** The photo of the kind open in the dialog, saved on its own the moment it is picked. */
-const artPictureKey = ref<string | null>(null)
-const artPictureSrc = computed(() => editingArt.value && artPictureKey.value
-    ? inventoryPictures.artPictureUrl(props.inventoryId, editingArt.value.id, artPictureKey.value, 256)
-    : null)
-
-/** The kind a photo was sent for, so an answer arriving after the dialog moved on stays with its kind. */
-const pictureArtId = ref<number | null>(null)
-
-function uploadArtPicture(file: File): Promise<string> {
-  const art = editingArt.value
-  if (!art) return Promise.reject(new Error('no kind open'))
-  pictureArtId.value = art.id
-  return inventoryPictures.uploadArtPicture(props.inventoryId, art.id, file)
-}
-
-async function removeArtPicture(): Promise<void> {
-  const art = editingArt.value
-  if (!art) return
-  pictureArtId.value = art.id
-  await inventoryPictures.removeArtPicture(props.inventoryId, art.id)
-}
-
-function artPictureChanged(pictureKey: string | null) {
-  if (editingArt.value?.id === pictureArtId.value) artPictureKey.value = pictureKey
-  void refreshAfterWrite()
-}
-
-async function saveArt() {
+/** Creates the kind and opens it in the list, where its photo, fields and documents are added. */
+async function createArt() {
   failure.value = null
   try {
-    let saved: InventoryArt
-    if (editingArt.value) {
-      saved = await inventoryArts.updateArt(props.inventoryId, editingArt.value.id, {
-        name: artName.value,
-        note: artNote.value,
-        position: editingArt.value.position,
-        icon: artIcon.value,
-        color: artColor.value,
-      })
-    } else {
-      saved = await inventoryArts.createArt(props.inventoryId, {
-        name: artName.value,
-        note: artNote.value,
-        position: arts.value.length * 10,
-        icon: artIcon.value,
-        color: artColor.value,
-      })
-      editingArt.value = saved
-    }
+    const saved = await inventoryArts.createArt(props.inventoryId, {
+      name: artName.value,
+      note: artNote.value,
+      position: arts.value.length * 10,
+      icon: artIcon.value,
+      color: artColor.value,
+    })
     if (artDescription.value.trim() !== saved.description) {
       await inventoryArts.describeArt(props.inventoryId, saved.id, artDescription.value)
     }
+    expandedId.value = saved.id
   } catch (e) {
     failure.value = describeFailure(e, t)
     throw e
@@ -253,33 +204,39 @@ watch([() => props.inventoryId, setsShown, () => props.loosePieces], fetchSets, 
     <FailureAlert :failure="failure"/>
 
     <div v-for="art in arts" :key="art.id" :data-testid="`art-row-${art.name}`"
-         class="flex items-center justify-between px-3 py-2 border-b border-bg-light-accent/50 dark:border-bg-dark-accent/50">
-      <div class="flex items-center gap-2">
-        <GearGlyph :glyph="glyphFor({icon: art.icon, color: art.color, homogeneous: false})"/>
-        <span class="text-sm font-medium">{{ art.name }}</span>
-        <MutedText v-if="art.note">{{ art.note }}</MutedText>
+         class="border-b border-bg-light-accent/50 dark:border-bg-dark-accent/50">
+      <div class="flex items-center justify-between gap-3 px-3 py-2">
+        <BareButton
+            class="flex min-w-0 flex-1 items-center gap-2 text-left"
+            :aria-expanded="expandedId === art.id"
+            :data-testid="`art-toggle-${art.id}`"
+            @click="toggle(art)"
+        >
+          <AppIcon :icon="['fas', expandedId === art.id ? 'chevron-down' : 'chevron-right']" class="h-3 w-3 shrink-0 text-(--text-muted)"/>
+          <GearGlyph :glyph="glyphFor({icon: art.icon, color: art.color, homogeneous: false})"/>
+          <span class="text-sm font-medium">{{ art.name }}</span>
+          <MutedText v-if="art.note">{{ art.note }}</MutedText>
+        </BareButton>
+        <div class="flex items-center gap-3">
+          <MutedText size="sm">
+            {{ t('inventory.art.pieces', {pieces: stockByArt.get(art.id)?.pieces ?? 0, free: stockByArt.get(art.id)?.free ?? 0}) }}
+          </MutedText>
+          <LendingShareButton
+              :target-id="art.id"
+              :target-name="art.name"
+              :lendable="isLendableInventory(props.inventoryType)"
+              target="art"
+          />
+          <DocumentCountSign :count="documentCounts[art.id] ?? 0" :data-testid="`art-documents-sign-${art.id}`"/>
+          <ActionsMenu :label="t('common.actions')" :test-id="`art-menu-${art.id}`">
+            <DropdownMenuItem :icon="['fas', 'trash']" destructive @click="requestDelete(art)">
+              {{ t('common.delete') }}
+            </DropdownMenuItem>
+          </ActionsMenu>
+        </div>
       </div>
-      <div class="flex items-center gap-3">
-        <MutedText size="sm">
-          {{ t('inventory.art.pieces', {pieces: stockByArt.get(art.id)?.pieces ?? 0, free: stockByArt.get(art.id)?.free ?? 0}) }}
-        </MutedText>
-        <LendingShareButton
-            :target-id="art.id"
-            :target-name="art.name"
-            :lendable="isLendableInventory(props.inventoryType)"
-            target="art"
-        />
-        <DocumentCountSign :count="documentCounts[art.id] ?? 0" :data-testid="`art-documents-sign-${art.id}`"/>
-        <ActionsMenu :label="t('common.actions')" :test-id="`art-menu-${art.id}`">
-          <DropdownMenuItem :icon="['fas', 'file-lines']" :data-testid="`art-documents-${art.id}`" @click="documentsOf = art">
-            {{ t('inventory.documents.kindAction') }}
-          </DropdownMenuItem>
-          <DropdownMenuItem :icon="['fas', 'pen']" @click="openEdit(art)">{{ t('common.edit') }}</DropdownMenuItem>
-          <DropdownMenuItem :icon="['fas', 'trash']" destructive @click="requestDelete(art)">
-            {{ t('common.delete') }}
-          </DropdownMenuItem>
-        </ActionsMenu>
-      </div>
+      <ArtEditPanel v-if="expandedId === art.id" :inventory-id="props.inventoryId" :art="art"
+                    class="px-3 pb-4" @changed="refreshAfterWrite"/>
     </div>
 
     <div v-if="arts.length === 0" class="text-center text-(--text-muted) py-4 text-sm">
@@ -293,18 +250,9 @@ watch([() => props.inventoryId, setsShown, () => props.loosePieces], fetchSets, 
              editable @changed="fetchSets"/>
   </NeutralContainer>
 
-  <Modal :model-value="documentsOf !== null" size="lg"
-         @update:model-value="open => { if (!open) closeDocuments() }">
-    <div v-if="documentsOf" class="space-y-4" data-testid="art-documents-dialog">
-      <SectionHeader>{{ t('inventory.documents.dialogTitle', {name: documentsOf.name}) }}</SectionHeader>
-      <InventoryDocumentsCard :at="kindDocumentsAt(props.inventoryId, documentsOf.id)" lending
-                              :hint="t('inventory.documents.kindHint')"/>
-    </div>
-  </Modal>
-
   <Modal v-model="showModal">
     <div class="space-y-4">
-      <SectionHeader>{{ editingArt ? t('inventory.art.edit') : t('inventory.art.add') }}</SectionHeader>
+      <SectionHeader>{{ t('inventory.art.add') }}</SectionHeader>
       <div class="space-y-1">
         <FieldLabel>{{ t('inventory.art.name') }}</FieldLabel>
         <TextInput v-model="artName" data-testid="art-name" :placeholder="t('inventory.art.namePlaceholder')"/>
@@ -315,22 +263,11 @@ watch([() => props.inventoryId, setsShown, () => props.loosePieces], fetchSets, 
       </div>
       <PartnerDescriptionField v-model="artDescription" :hint="t('inventory.description.artHint')"/>
       <GearIconPicker v-model:icon="artIcon" v-model:color="artColor" allow-no-icon/>
+      <p class="text-sm text-(--text-muted)">{{ t('inventory.art.fieldsAfterSave') }}</p>
       <div class="flex justify-end gap-3">
         <SecondaryButton @click="showModal = false">{{ t('common.cancel') }}</SecondaryButton>
-        <SaveButton :disabled="!artName.trim()" :action="saveArt"/>
+        <SaveButton :disabled="!artName.trim()" :action="createArt"/>
       </div>
-      <template v-if="editingArt">
-        <InventoryPictureField
-            :hint="t('inventory.picture.artHint')"
-            :remove="removeArtPicture"
-            :src="artPictureSrc"
-            :upload="uploadArtPicture"
-            @changed="artPictureChanged"
-        />
-        <hr class="border-(--bg-accent)"/>
-        <InventoryFieldsPanel :inventory-id="props.inventoryId" :art-id="editingArt.id"/>
-      </template>
-      <p v-else class="text-sm text-(--text-muted)">{{ t('inventory.art.fieldsAfterSave') }}</p>
     </div>
   </Modal>
 

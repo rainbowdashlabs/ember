@@ -6495,7 +6495,7 @@ volumes:
         },
         inventoryEdit: {
             documentsTitle: 'Dokumente des Inventars und der Arten',
-            documentsText: 'Dokumente für das ganze Inventar, etwa Regeln für eine Kleiderkammer, kommen in den Abschnitt „Dokumente“. Dokumente einer Art, etwa die Anleitung einer Pumpe, öffnen sich über das Menü der Art. Alle Dateien stammen aus der Mediathek, Änderungen gelten sofort.',
+            documentsText: 'Dokumente für das ganze Inventar, etwa Regeln für eine Kleiderkammer, kommen in den Abschnitt „Dokumente“. Dokumente einer Art, etwa die Anleitung einer Pumpe, stehen in der Art, sobald sie in der Liste der Arten aufgeklappt ist. Alle Dateien stammen aus der Mediathek, Änderungen gelten sofort.',
             documentsLendingText: 'Bei Dokumenten einer Art oder eines Stücks lässt sich „Im Verleih zeigen“ einschalten. Leihpartner sehen sie dann auf der Seite des Angebots. Interne Dokumente lassen sich nicht im Verleih zeigen.',
             title: 'Inventar bearbeiten',
             subtitle: 'Gegenstände und Größen eines Inventars verwalten.',
@@ -6512,7 +6512,7 @@ volumes:
             pictureTitle: 'Foto',
             pictureText: 'Ein Foto zeigt, wie das Inventar aussieht: auf der Bestandsseite, bei jedem Gegenstand und in '
                 + 'der Ausleihe, auch bei Partnerwachen. Ein neues Foto ersetzt das alte, „Foto entfernen“ nimmt es '
-                + 'weg. Eine Art bekommt im Fenster der Art ein eigenes Foto und ein eigenes Symbol; ihre Gegenstände '
+                + 'weg. Eine Art bekommt in der aufgeklappten Art ein eigenes Foto und ein eigenes Symbol; ihre Gegenstände '
                 + 'zeigen dann diese statt der des Inventars.',
             iconTitle: 'Symbol und Farbe',
             iconText: 'Das Symbol steht neben dem Inventar in allen Listen. Ein Klick in das Suchfeld zeigt alle '
@@ -6521,7 +6521,7 @@ volumes:
                 + 'Symbol auf dieselbe Weise.',
             fieldsTitle: 'Wo ein Feld angelegt wird',
             fieldsText: 'Ein Feld wird dort angelegt, wo das Ding lebt, zu dem es gehört. Felder des ganzen '
-                + 'Inventars stehen auf dieser Seite, Felder einer Art im Fenster der Art, Felder eines einzelnen '
+                + 'Inventars stehen auf dieser Seite, Felder einer Art in der aufgeklappten Art, Felder eines einzelnen '
                 + 'Gegenstands im Fenster des Gegenstands. Einen Geltungsbereich musst du deshalb nicht mehr wählen.',
             fieldsSharedText: 'Jedes Feld hat den Schalter „Im Verleih zeigen“. Ist er an, sehen Partnerwachen den Wert '
                 + 'des Felds im Verleih unter der Art oder dem Einzelstück. Er ist zunächst aus, so bleiben interne Angaben '

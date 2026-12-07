@@ -4,10 +4,12 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
-import {computed} from 'vue'
+import {computed, shallowRef} from 'vue'
 import HintedSubHeader from '@/components/typography/HintedSubHeader.vue'
 import {useI18n} from 'vue-i18n'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
+import SectionHeader from '@/components/typography/SectionHeader.vue'
+import EmptyState from '@/components/feedback/EmptyState.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import IconButton from '@/components/button/IconButton.vue'
@@ -16,6 +18,11 @@ import MediaBrowseButton from '@/components/media/MediaBrowseButton.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
+import BareButton from '@/components/button/BareButton.vue'
+import FileThumbnail from '@/components/documents/FileThumbnail.vue'
+import FilePreviewModal from '@/components/documents/FilePreviewModal.vue'
+import {mediaPictureUrl, mediaSessionFileUrl} from '@/api/media'
+import {downloadAuthed} from '@/util/downloadAuthed'
 import {formatSize} from '@/util/format'
 import type {StationFile} from '@/api/generated/schema'
 import type {Failure} from '@/util/failure'
@@ -44,6 +51,11 @@ const props = defineProps<{
   compact?: boolean
   /** Whether the owner is still being created, so the files are attached only once it is saved. */
   pending?: boolean
+  /**
+   * Drawn as one section among others of the same form, as the fields of an inventory are: no frame of its own, a
+   * section heading with a small button, and its files as rows divided by lines.
+   */
+  bare?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -76,6 +88,18 @@ function keepBack(attachment: Attachment, internal: boolean) {
   emit('save', attachment)
 }
 
+const previewed = shallowRef<Attachment | null>(null)
+
+/** What an attachment is called where it is shown, which is its label until it has none. */
+function nameOf(attachment: Attachment): string {
+  return attachment.label?.trim() || attachment.fileName
+}
+
+/** Saved under its own file name, which is the half that carries the type. */
+function download(attachment: Attachment) {
+  return downloadAuthed(mediaSessionFileUrl(attachment.contentHash), attachment.fileName)
+}
+
 /** Writes the lending switch and only then hands the row on to be saved, for the same reason as {@link keepBack}. */
 function showInLending(attachment: Attachment, shown: boolean) {
   attachment.sharedInLending = shown
@@ -84,9 +108,10 @@ function showInLending(attachment: Attachment, shown: boolean) {
 </script>
 
 <template>
-  <NeutralContainer class="space-y-3" data-testid="attachments">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-      <HintedSubHeader v-if="compact" :hint="compactHint">{{ title ?? t('attachments.title') }}</HintedSubHeader>
+  <component :is="bare ? 'div' : NeutralContainer" class="space-y-3" data-testid="attachments">
+    <div :class="bare ? 'flex items-center justify-between gap-2' : 'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2'">
+      <SectionHeader v-if="bare">{{ title ?? t('attachments.title') }}</SectionHeader>
+      <HintedSubHeader v-else-if="compact" :hint="compactHint">{{ title ?? t('attachments.title') }}</HintedSubHeader>
       <div v-else>
         <SubHeader>{{ title ?? t('attachments.title') }}</SubHeader>
         <p class="text-xs text-(--text-muted)">{{ hint }}</p>
@@ -94,16 +119,19 @@ function showInLending(attachment: Attachment, shown: boolean) {
       <MediaBrowseButton
           :label="t('attachments.add')"
           :station-uid="stationUid"
+          :compact="bare"
           @pick="p => emit('add', p.file)"
       />
     </div>
 
-    <p v-if="!compact" class="text-xs text-(--text-muted)">{{ internalHint }}</p>
-    <p v-if="!compact && lendingHint" class="text-xs text-(--text-muted)">{{ lendingHint }}</p>
+    <p v-if="bare" class="text-sm text-(--text-muted)">{{ hint }}</p>
+    <p v-if="!compact" :class="bare ? 'text-sm' : 'text-xs'" class="text-(--text-muted)">{{ internalHint }}</p>
+    <p v-if="!compact && lendingHint" :class="bare ? 'text-sm' : 'text-xs'" class="text-(--text-muted)">{{ lendingHint }}</p>
 
     <FailureAlert :failure="failure" data-testid="attachment-failure"/>
 
-    <p v-if="attachments.length === 0" class="text-sm text-(--text-muted)">
+    <EmptyState v-if="bare && attachments.length === 0" :message="t('attachments.empty')"/>
+    <p v-else-if="attachments.length === 0" class="text-sm text-(--text-muted)">
       {{ t('attachments.empty') }}
     </p>
 
@@ -117,45 +145,71 @@ function showInLending(attachment: Attachment, shown: boolean) {
       <template #default="{item: attachment, index}">
         <div
             :data-attachment="attachment.id"
-            class="flex flex-col sm:flex-row sm:items-center gap-2 rounded-lg border border-(--border) p-2"
+            :class="bare ? 'py-2 border-b border-bg-light-accent/50 dark:border-bg-dark-accent/50' : 'rounded-lg border border-(--border) p-2'"
+            class="space-y-2"
             data-testid="attachment"
         >
-          <div class="flex-1 min-w-0">
-            <p class="text-sm truncate">{{ attachment.fileName }}</p>
-            <p class="text-xs text-(--text-muted)">{{ formatSize(attachment.fileSize) }}</p>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+            <BareButton
+                class="flex min-w-0 flex-1 items-center gap-2 text-left"
+                data-testid="attachment-preview"
+                @click="previewed = attachment"
+            >
+              <FileThumbnail
+                  :url="mediaPictureUrl(attachment.contentHash, 192)"
+                  :mime-type="attachment.mimeType"
+                  :alt="nameOf(attachment)"
+              />
+              <span class="min-w-0">
+                <span class="block text-sm break-all">{{ attachment.fileName }}</span>
+                <span class="block text-xs text-(--text-muted)">{{ formatSize(attachment.fileSize) }}</span>
+              </span>
+            </BareButton>
+            <TextInput
+                :model-value="attachment.label ?? ''"
+                :placeholder="t('attachments.labelPlaceholder')"
+                class="sm:flex-1 !text-sm"
+                @blur="emit('save', attachment)"
+                @update:model-value="value => attachment.label = value ?? null"
+            />
           </div>
-          <TextInput
-              :model-value="attachment.label ?? ''"
-              :placeholder="t('attachments.labelPlaceholder')"
-              class="sm:w-56 !text-sm"
-              @blur="emit('save', attachment)"
-              @update:model-value="value => attachment.label = value ?? null"
-          />
-          <label class="flex items-center gap-2">
-            <ToggleInput
-                :model-value="attachment.internal"
-                data-testid="attachment-internal"
-                @update:model-value="value => keepBack(attachment, value)"
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <label class="flex items-center gap-2 whitespace-nowrap">
+              <ToggleInput
+                  :model-value="attachment.internal"
+                  data-testid="attachment-internal"
+                  @update:model-value="value => keepBack(attachment, value)"
+              />
+              <FieldLabel inline>{{ t('attachments.internal') }}</FieldLabel>
+            </label>
+            <label v-if="lendingHint" class="flex items-center gap-2 whitespace-nowrap">
+              <ToggleInput
+                  :model-value="attachment.sharedInLending === true"
+                  :disabled="attachment.internal"
+                  data-testid="attachment-lending"
+                  @update:model-value="value => showInLending(attachment, value)"
+              />
+              <FieldLabel inline>{{ t('attachments.sharedInLending') }}</FieldLabel>
+            </label>
+            <IconButton
+                :icon="['fas', 'trash']"
+                :label="t('attachments.remove')"
+                class="ml-auto"
+                data-testid="attachment-remove"
+                @click="emit('remove', index)"
             />
-            <FieldLabel inline>{{ t('attachments.internal') }}</FieldLabel>
-          </label>
-          <label v-if="lendingHint" class="flex items-center gap-2">
-            <ToggleInput
-                :model-value="attachment.sharedInLending === true"
-                :disabled="attachment.internal"
-                data-testid="attachment-lending"
-                @update:model-value="value => showInLending(attachment, value)"
-            />
-            <FieldLabel inline>{{ t('attachments.sharedInLending') }}</FieldLabel>
-          </label>
-          <IconButton
-              :icon="['fas', 'trash']"
-              :label="t('attachments.remove')"
-              data-testid="attachment-remove"
-              @click="emit('remove', index)"
-          />
+          </div>
         </div>
       </template>
     </DragList>
-  </NeutralContainer>
+
+    <FilePreviewModal
+        v-if="previewed"
+        :source="mediaSessionFileUrl(previewed.contentHash)"
+        :title="nameOf(previewed)"
+        :mime-type="previewed.mimeType"
+        @close="previewed = null"
+        @download="previewed && download(previewed)"
+    />
+  </component>
 </template>
