@@ -27,7 +27,7 @@ const emit = defineEmits<{
       v-for="(right, rightIdx) in items"
       :key="rightIdx"
       :data-connect-right="rightIdx"
-      class="!py-2 !rounded-lg border-2 text-left cursor-pointer"
+      class="!py-2 !rounded-lg border-2 justify-center text-center cursor-pointer"
       :class="[
         connectDragOver === rightIdx
           ? 'border-primary bg-primary/10'

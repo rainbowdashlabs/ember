@@ -197,7 +197,7 @@ onMounted(() => nextTick(updateConnectLines))
       />
     </svg>
 
-    <div class="flex justify-between gap-12">
+    <div class="flex items-center justify-between gap-12">
       <ConnectLeftColumn
         :items="connectLeftItems"
         :disabled="disabled"
