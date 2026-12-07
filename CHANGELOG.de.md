@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## v26.27.4
+
+### Fehlerbehebungen
+
+- **Sichtbare Antworten im Lückentext-Training.** Das Training und der Quiz-Teaser auf Seiten zeigten den Text einer Lückentextfrage mit den Antworten in eckigen Klammern. Die Lücken sind jetzt leer, wie in einem Test.
+
 ## v26.27.3
 
 Quiztests lassen sich ohne Login per Link und QR-Code auf dem eigenen Handy schreiben. Zuordnungsfragen können Einträge haben, die zu nichts passen.
