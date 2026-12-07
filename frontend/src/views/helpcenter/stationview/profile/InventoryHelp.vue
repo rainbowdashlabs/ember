@@ -4,7 +4,9 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
-import {ref} from 'vue'
+import {computed, ref} from 'vue'
+import AttachmentsPanel from '@/components/attachments/AttachmentsPanel.vue'
+import {sampleMemberDocuments, sampleReader} from '@/views/helpcenter/stationview/inventory/documentsSample'
 import {useI18n} from 'vue-i18n'
 import HelpArticle from '@/components/helpcenter/HelpArticle.vue'
 import HelpSection from '@/components/helpcenter/HelpSection.vue'
@@ -31,6 +33,7 @@ import {
 } from '@/api/generated/schema'
 
 const {t} = useI18n()
+const myDocuments = computed(() => sampleReader(sampleMemberDocuments(t), t))
 
 const perspectives: HelpPerspective[] = [
   {key: 'member', label: t('helpCenter.roles.member'), permissions: [StationPermission.USER]},
@@ -139,6 +142,11 @@ const dummyStiefel = dummyPiece({
 
     <HelpSection :title="t('helpCenter.inventoryMy.withdrawTitle')">
       <p>{{ t('helpCenter.inventoryMy.withdrawText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.inventoryMy.documentsTitle')">
+      <p>{{ t('helpCenter.inventoryMy.documentsText') }}</p>
+      <AttachmentsPanel :reader="myDocuments" :title="t('inventory.documents.dialogTitle', {name: t('helpCenter.inventoryMy.documentsSampleName')})"/>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.inventoryMy.lostTitle')">

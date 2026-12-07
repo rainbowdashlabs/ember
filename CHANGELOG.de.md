@@ -1,5 +1,17 @@
 # Änderungsprotokoll
 
+## v26.28.0
+
+Inventare, ihre Arten und ihre Stücke tragen Dokumente aus der Mediathek, etwa die Anleitung einer Pumpe oder den Prüfbericht einer Leiter. Dokumente von Arten und Stücken lassen sich Leihpartnern zeigen.
+
+### Neue Funktionen
+
+- **Dokumente an Inventaren, Arten und Stücken.** Dateien aus der Mediathek hängen an einem Inventar, einer Art oder einem einzelnen Stück, jeweils mit Anzeigenamen, Reihenfolge und einem Schalter „Intern“. Die Seite eines Stücks listet erst seine eigenen Dokumente, dann die seiner Art und seines Inventars. Die Arten eines Inventars zeigen, wie viele Dokumente sie haben. Interne Dokumente sehen nur alle, die das Inventar bearbeiten. Ein Mitglied sieht die nicht internen Dokumente eines ihm ausgegebenen Stücks unter Mein Inventar. Dokumente einer Art oder eines Stücks mit „Im Verleih zeigen“ erscheinen für Leihpartner auf der Seite des Leihangebots.
+
+### Änderungen
+
+- **Aktionen einer Art in einem Menü.** Auf der Bearbeitungsseite eines Inventars liegen Dokumente, Bearbeiten und Löschen einer Art in einem Aktionsmenü neben der Art.
+
 ## v26.27.3
 
 Quiztests lassen sich ohne Login per Link und QR-Code auf dem eigenen Handy schreiben. Zuordnungsfragen können Einträge haben, die zu nichts passen.

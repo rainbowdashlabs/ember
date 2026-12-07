@@ -2750,6 +2750,9 @@ volumes:
             tip: 'Diese Seite ist nur für Inventarverwalter sichtbar.',
         },
         inventoryMy: {
+            documentsTitle: 'Dokumente zur Ausrüstung',
+            documentsText: 'Ein Stück, das dir ausgegeben ist, trägt die Schaltfläche „Dokumente“. Sie öffnet die Unterlagen des Stücks, seiner Art und seines Inventars, etwa eine Anleitung oder Pflegehinweise. Interne Dokumente stehen hier nicht.',
+            documentsSampleName: 'Einsatzjacke',
             title: 'Mein Inventar',
             subtitle: 'Deine zugewiesene Ausrüstung einsehen.',
             whatIs: 'Was ist mein Inventar?',
@@ -3162,6 +3165,8 @@ volumes:
             tip: 'Erstelle Sperrzeiten rechtzeitig, damit Anfragen für diesen Zeitraum gar nicht erst gestellt werden.',
         },
         inventoryLendingProduct: {
+            documentsTitle: 'Dokumente',
+            documentsText: 'Hat die verleihende Organisation Dokumente zu einer Art freigegeben, stehen sie hier mit dem Namen der Art. Die Dokumente eines einzelnen Stücks stehen in seiner Ansicht.',
             title: 'Ausrüstung einer Partnerwache',
             subtitle: 'Ein Angebot im Detail, mit Arten, Einzelstücken und Kalender.',
             whatIs: 'Was zeigt diese Seite?',
@@ -6437,6 +6442,8 @@ volumes:
                 + 'Griff daneben oder in der Vorschau. Die neue Reihenfolge gilt, sobald du die Felder speicherst.',
         },
         inventoryDetail: {
+            documentsTitle: 'Dokumente',
+            documentsText: 'Unter „Dokumente“ stehen die Unterlagen für das ganze Inventar. Arten mit eigenen Dokumenten tragen in der Liste der Arten ein Dateizeichen mit ihrer Anzahl. Interne Dokumente sehen nur alle, die das Inventar bearbeiten.',
             title: 'Inventar - Details',
             subtitle: 'Statistiken und Gegenstände eines einzelnen Inventars.',
             whatShown: 'Was zeigt diese Seite?',
@@ -6487,6 +6494,9 @@ volumes:
             tip: 'Klicke auf einen Gegenstand, um seinen Verlauf zu sehen.',
         },
         inventoryEdit: {
+            documentsTitle: 'Dokumente des Inventars und der Arten',
+            documentsText: 'Dokumente für das ganze Inventar, etwa Regeln für eine Kleiderkammer, kommen in den Abschnitt „Dokumente“. Dokumente einer Art, etwa die Anleitung einer Pumpe, öffnen sich über das Menü der Art. Alle Dateien stammen aus der Mediathek, Änderungen gelten sofort.',
+            documentsLendingText: 'Bei Dokumenten einer Art oder eines Stücks lässt sich „Im Verleih zeigen“ einschalten. Leihpartner sehen sie dann auf der Seite des Angebots. Interne Dokumente lassen sich nicht im Verleih zeigen.',
             title: 'Inventar bearbeiten',
             subtitle: 'Gegenstände und Größen eines Inventars verwalten.',
             whatShown: 'Was kannst du hier tun?',
@@ -6704,7 +6714,18 @@ volumes:
             lossReportEndingsText: 'Ein Verlust hat keinen Rückweg: Es läuft nur die Hälfte mit dem Ersatz. Lehnt der Verband ab, bleibt das Teil vermisst, und die Begründung steht beim Vorgang.',
             tip: 'Die Bezeichnungen der Schritte kommen aus dem Ablauf, den deine Wache unter Inventar eingerichtet hat. Ein abgeschlossener Vorgang behält die Worte, unter denen er gelaufen ist, auch wenn der Ablauf später umbenannt wird.',
         },
+        inventoryDocuments: {
+            certificate: 'Prüfbericht 2026',
+            manual: 'Bedienungsanleitung',
+            rules: 'Regeln für den Geräteraum',
+            testInstructions: 'Prüfanweisung',
+            supplierList: 'Lieferantenliste',
+            careLabel: 'Pflegehinweise',
+        },
         itemDetail: {
+            documentsTitle: 'Dokumente',
+            documentsText: 'Unter „Dokumente“ stehen erst die Unterlagen des Stücks, danach die seiner Art und seines Inventars. Eine Marke zeigt, woher ein Dokument kommt. Interne Dokumente sehen nur alle, die das Inventar bearbeiten.',
+            documentsEditText: 'Wer das Inventar bearbeitet, hängt hier Dateien aus der Mediathek an das Stück, etwa einen Prüfbericht oder einen Kaufbeleg. Die Dokumente der Art und des Inventars stehen dann in einem eigenen Abschnitt darunter.',
             ownerTitle: 'Eigentümer ändern',
             ownerText: 'In einem gemischten Inventar legst du für jeden Gegenstand fest, ob er der Wache oder dem '
                 + 'Träger gehört. Ändern kannst du das beim Bearbeiten des Gegenstands, im Inventar wie auf seiner '
