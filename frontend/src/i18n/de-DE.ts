@@ -5071,6 +5071,20 @@ export default {
         deleteConfirmDetail: 'Soll der Tag "{name}" wirklich gelöscht werden?',
     },
     inventory: {
+        documents: {
+            title: 'Dokumente',
+            inventoryHint: 'Dokumente, die für das ganze Inventar gelten, etwa Regeln zur Ausgabe.',
+            kindHint: 'Dokumente zu dieser Art, etwa Bedienungsanleitung oder Datenblatt. Sie stehen bei jedem Stück der Art.',
+            pieceHint: 'Dokumente zu genau diesem Stück, etwa Prüfbescheinigung oder Kaufbeleg.',
+            internalHint: 'Intern: nur für alle, die das Inventar bearbeiten. Sonst für alle, die das Inventar sehen, und für alle, bei denen das Stück gerade ist.',
+            inheritedTitle: 'Dokumente der Art und des Inventars',
+            kindMark: 'Art',
+            inventoryMark: 'Inventar',
+            kindAction: 'Dokumente',
+            count: 'Dokumente: {count}',
+            dialogTitle: 'Dokumente: {name}',
+            none: 'Zu diesem Stück gibt es keine Dokumente.',
+        },
         ids: {
             column: 'Doppelte Kennung',
             duplicate: 'doppelt',

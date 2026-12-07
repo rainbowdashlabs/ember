@@ -15,8 +15,12 @@ import MutedText from '@/components/typography/MutedText.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import SaveButton from '@/components/button/SaveButton.vue'
-import EditButton from '@/components/button/EditButton.vue'
-import DeleteButton from '@/components/button/DeleteButton.vue'
+import ActionsMenu from '@/components/button/ActionsMenu.vue'
+import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
+import DocumentCountSign from '@/components/inventory/DocumentCountSign.vue'
+import InventoryDocumentsCard from '@/components/inventory/InventoryDocumentsCard.vue'
+import {kindDocumentsAt} from '@/api/inventoryDocuments'
+import {provideKindDocumentCounts} from '@/composables/useKindDocumentCounts'
 import TextInput from '@/components/input/text/TextInput.vue'
 import Modal from '@/components/feedback/Modal.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
@@ -58,6 +62,16 @@ const emit = defineEmits<{
 }>()
 
 const {t} = useI18n()
+
+/** The kind whose documents the dialog writes, or null while it is shut. */
+const documentsOf = ref<InventoryArt | null>(null)
+const {counts: documentCounts, reload: countDocuments} = provideKindDocumentCounts(() => props.inventoryId)
+
+/** Shuts the documents dialog and counts again, since the kind may have gained or lost some. */
+function closeDocuments() {
+  documentsOf.value = null
+  void countDocuments()
+}
 const routes = useInventoryRoutes()
 
 const arts = ref<InventoryArt[]>([])
@@ -255,8 +269,16 @@ watch([() => props.inventoryId, setsShown, () => props.loosePieces], fetchSets, 
             :lendable="isLendableInventory(props.inventoryType)"
             target="art"
         />
-        <EditButton @click="openEdit(art)"/>
-        <DeleteButton @click="requestDelete(art)"/>
+        <DocumentCountSign :count="documentCounts[art.id] ?? 0" :data-testid="`art-documents-sign-${art.id}`"/>
+        <ActionsMenu :label="t('common.actions')" :test-id="`art-menu-${art.id}`">
+          <DropdownMenuItem :icon="['fas', 'file-lines']" :data-testid="`art-documents-${art.id}`" @click="documentsOf = art">
+            {{ t('inventory.documents.kindAction') }}
+          </DropdownMenuItem>
+          <DropdownMenuItem :icon="['fas', 'pen']" @click="openEdit(art)">{{ t('common.edit') }}</DropdownMenuItem>
+          <DropdownMenuItem :icon="['fas', 'trash']" destructive @click="requestDelete(art)">
+            {{ t('common.delete') }}
+          </DropdownMenuItem>
+        </ActionsMenu>
       </div>
     </div>
 
@@ -270,6 +292,15 @@ watch([() => props.inventoryId, setsShown, () => props.loosePieces], fetchSets, 
     <SetList :inventory-id="props.inventoryId" :sets="sets" :kinds="setKinds" :pieces="props.loosePieces"
              editable @changed="fetchSets"/>
   </NeutralContainer>
+
+  <Modal :model-value="documentsOf !== null" size="lg"
+         @update:model-value="open => { if (!open) closeDocuments() }">
+    <div v-if="documentsOf" class="space-y-4" data-testid="art-documents-dialog">
+      <SectionHeader>{{ t('inventory.documents.dialogTitle', {name: documentsOf.name}) }}</SectionHeader>
+      <InventoryDocumentsCard :at="kindDocumentsAt(props.inventoryId, documentsOf.id)"
+                              :hint="t('inventory.documents.kindHint')"/>
+    </div>
+  </Modal>
 
   <Modal v-model="showModal">
     <div class="space-y-4">

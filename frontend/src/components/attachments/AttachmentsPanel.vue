@@ -33,12 +33,15 @@ const props = defineProps<{
   reader: AttachmentReader<T>
   /** The heading, where it is not "Dateien". */
   title?: string
+  /** What shows where the entry hands nothing over; left out, nothing shows at all. */
+  emptyText?: string
 }>()
 
 const {t} = useI18n()
 
 const attachments = shallowRef<T[]>([])
 const failure = ref<Failure | null>(null)
+const loaded = ref(false)
 
 /**
  * Reads the files, and shows in the reader's terms where it could not.
@@ -51,6 +54,7 @@ async function load() {
   failure.value = null
   try {
     attachments.value = await props.reader.list()
+    loaded.value = true
   } catch (e) {
     failure.value = {...describeFailure(e, t), message: t('attachments.loadFailed')}
   }
@@ -122,5 +126,10 @@ watch(() => props.reader, load)
         @close="preview(null)"
         @download="download(previewed)"
     />
+  </NeutralContainer>
+
+  <NeutralContainer v-else-if="loaded && emptyText" class="space-y-3" data-testid="attachment-none">
+    <SubHeader>{{ title ?? t('attachments.title') }}</SubHeader>
+    <p class="text-sm text-(--text-muted)">{{ emptyText }}</p>
   </NeutralContainer>
 </template>

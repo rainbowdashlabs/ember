@@ -6,12 +6,14 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, mount} from '@vue/test-utils'
 import {defineComponent, h} from 'vue'
+import {provideKindDocumentCounts} from '@/composables/useKindDocumentCounts'
 import type {InventoryArt, InventoryItem} from '@/api/generated/schema'
 import {useItemTable} from '../itemtable/useItemTable'
 import ItemsByArt from './ItemsByArt.vue'
 
 vi.mock('@/api/inventoryFields', () => ({listFields: async () => []}))
 vi.mock('@/api/inventoryTags', () => ({inventoryItemTags: async () => []}))
+vi.mock('@/api/inventoryDocuments', () => ({kindDocumentCounts: async () => ({3: 2})}))
 
 const ITEMS = [
     {id: 1, inventoryId: 22, name: 'Bierbank', artId: 3},
@@ -84,5 +86,32 @@ describe('ItemsByArt headings', () => {
 
         expect(wrapper.find('img').attributes('src')).toContain('v=bench-photo')
         expect(wrapper.findAllComponents({name: 'GearGlyph'})).toHaveLength(2)
+    })
+})
+
+/** A kind with documents carries a sign with their count beside its heading. */
+describe('ItemsByArt documents', () => {
+    it('signs the kinds that have documents with their count, and no other', async () => {
+        const wrapper = mount(defineComponent({
+            setup() {
+                provideKindDocumentCounts(() => 22)
+                const table = useItemTable({
+                    inventoryId: () => 22,
+                    items: () => ITEMS,
+                    sizes: () => [],
+                    hasSizes: () => false,
+                    isMixed: () => false,
+                    sizeLabel: () => '',
+                    assignedName: () => '',
+                })
+                return () => h(ItemsByArt, {items: table, arts: ARTS, inventoryGlyph: {icon: null, color: null},
+                    memberIdentity: () => null, lentItemStationMap: new Map(), containerPathById: new Map()})
+            },
+        }), {global: {stubs: {InventoryItemTable: true, TableFilterDialog: true, RecordCardControls: true, GearGlyph: true}}})
+        await flushPromises()
+
+        expect(wrapper.get('[data-testid="art-documents-sign-3"]').text()).toContain('2')
+        expect(wrapper.find('[data-testid="art-documents-sign-4"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="art-documents-sign-loose"]').exists()).toBe(false)
     })
 })

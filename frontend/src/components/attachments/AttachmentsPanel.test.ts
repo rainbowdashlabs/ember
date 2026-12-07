@@ -177,4 +177,22 @@ describe('AttachmentsPanel', () => {
 
         expect(view.find('[data-testid="attachment-failure"]').exists()).toBe(false)
     })
+
+    it('shows an empty text, where one is given, only once an empty list was read', async () => {
+        const withText = mount(AttachmentsPanel, {props: {reader: eventAttachmentReader(12), emptyText: 'Keine Dateien'}})
+        expect(withText.find('[data-testid="attachment-none"]').exists()).toBe(false)
+        await settled(withText)
+        expect(withText.get('[data-testid="attachment-none"]').text()).toContain('Keine Dateien')
+
+        const without = await settled(panel())
+        expect(without.find('[data-testid="attachment-none"]').exists()).toBe(false)
+    })
+
+    it('shows the failure and no empty text where the list could not be read', async () => {
+        listEventAttachments.mockRejectedValue(new Error('weg'))
+        const view = await settled(mount(AttachmentsPanel, {props: {reader: eventAttachmentReader(12), emptyText: 'Keine Dateien'}}))
+
+        expect(view.find('[data-testid="attachment-failure"]').exists()).toBe(true)
+        expect(view.find('[data-testid="attachment-none"]').exists()).toBe(false)
+    })
 })

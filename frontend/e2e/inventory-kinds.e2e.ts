@@ -139,7 +139,8 @@ test.describe('The two kinds of inventory', () => {
         }).then(r => r.json())
 
         await page.goto(`/station/inventory/edit/${box.id}`)
-        await page.getByTestId('art-row-Funkgerät').getByRole('button', {name: 'Bearbeiten'}).click()
+        await page.getByTestId('art-row-Funkgerät').getByRole('button', {name: 'Aktionen'}).click()
+        await page.getByRole('menu').getByText('Bearbeiten').click()
 
         const panel = page.getByTestId('modal').getByTestId('inventory-fields')
         await expect(panel).toBeVisible()
