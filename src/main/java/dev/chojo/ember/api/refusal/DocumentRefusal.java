@@ -108,11 +108,12 @@ public enum DocumentRefusal implements Refusal {
     DOCUMENT_TEMPLATE_PICTURE_NOT_HERE(
             29, HttpStatus.BAD_REQUEST, "A picture of the letter is not an image in the media library"),
 
-    /** Page margins or a text size outside what a letter may have. */
+    /** Page margins, the space to the header or footer, or a text size outside what a letter may have. */
     DOCUMENT_TEMPLATE_PAGE_OUT_OF_BOUNDS(
             30,
             HttpStatus.BAD_REQUEST,
-            "Margins lie between 5 and 80 millimetres and the text size between 8 and 16 points"),
+            "Margins lie between 5 and 80 millimetres, the space to the header and footer between 0 and 40"
+                    + " millimetres and the text size between 8 and 16 points"),
 
     /** A self service wait below zero days. */
     DOCUMENT_TEMPLATE_COOLDOWN_NEGATIVE(
@@ -796,7 +797,37 @@ public enum DocumentRefusal implements Refusal {
     SIGNING_WITNESS_SIGNER_NOT_NAMED(329, HttpStatus.BAD_REQUEST, "This field does not ask this person to sign"),
 
     /** A document generated for a member the template is not meant for, as its audience defines. */
-    DOCUMENT_TEMPLATE_NOT_FOR_MEMBER(330, HttpStatus.FORBIDDEN, "This template is not meant for this member");
+    DOCUMENT_TEMPLATE_NOT_FOR_MEMBER(330, HttpStatus.FORBIDDEN, "This template is not meant for this member"),
+
+    /** A shared header or footer that does not exist, or that the asking station or association does not reach. */
+    LETTER_EDGE_NOT_HERE(331, HttpStatus.NOT_FOUND, "There is no such header or footer"),
+
+    /** A shared header or footer written without a name. */
+    LETTER_EDGE_NAME_MISSING(332, HttpStatus.BAD_REQUEST, "A header or footer needs a name"),
+
+    /** A shared header or footer named like another of the same owner and part. */
+    LETTER_EDGE_NAME_TAKEN(333, HttpStatus.CONFLICT, "Another header or footer already has that name"),
+
+    /** A shared header or footer deleted while templates in use print it; the detail lists them. */
+    LETTER_EDGE_IN_USE(334, HttpStatus.CONFLICT, "Templates in use print this header or footer"),
+
+    /** A header named as a letter's footer, or a footer as its header. */
+    LETTER_EDGE_WRONG_PART(335, HttpStatus.BAD_REQUEST, "This variant prints in the other part of a letter"),
+
+    /** A station changing a shared header or footer its association keeps. */
+    LETTER_EDGE_KEPT_BY_ASSOCIATION(336, HttpStatus.FORBIDDEN, "Only the association changes this header or footer"),
+
+    /** A shared header or footer created without saying whether it is a header or a footer. */
+    LETTER_EDGE_PART_MISSING(337, HttpStatus.BAD_REQUEST, "A new variant is either a header or a footer"),
+
+    /** A shared header or footer named longer than a name may be; the detail holds the limit. */
+    LETTER_EDGE_NAME_TOO_LONG(338, HttpStatus.BAD_REQUEST, "The name of a header or footer is too long"),
+
+    /** The space a header or footer brings, outside what a letter may have. */
+    LETTER_EDGE_SPACING_OUT_OF_BOUNDS(
+            339,
+            HttpStatus.BAD_REQUEST,
+            "The space to the paper's edge lies between 5 and 80 millimetres, the space to the text between 0 and 40");
 
     private final Definition definition;
 

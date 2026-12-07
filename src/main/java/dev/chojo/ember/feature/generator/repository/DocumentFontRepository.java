@@ -209,7 +209,8 @@ public class DocumentFontRepository {
     }
 
     /**
-     * The templates in use that print in a family of that name and could reach the fonts of an owner:
+     * The templates in use that print in a family of that name, themselves or through a shared header or
+     * footer, and could reach the fonts of an owner:
      * a station's own templates for a station's font; the association's templates and those of its
      * stations for an association's font; every template for the instance's.
      *
@@ -227,7 +228,10 @@ public class DocumentFontRepository {
                                OR t.station_id = :station_id::int
                                OR t.cluster_id = :cluster_id::int
                                OR t.station_id IN (SELECT s.id FROM station s WHERE s.cluster_id = :cluster_id::int))
-                          AND (lower(l.page ->> 'bodyFont') = lower(:family)
+                          AND (EXISTS(SELECT 1 FROM letter_edge e
+                                      WHERE e.id IN (l.header_edge_id, l.footer_edge_id)
+                                        AND lower(e.font) = lower(:family))
+                               OR lower(l.page ->> 'bodyFont') = lower(:family)
                                OR lower(l.page ->> 'headerFont') = lower(:family)
                                OR lower(l.page ->> 'footerFont') = lower(:family)
                                OR EXISTS(SELECT 1 FROM document_template_field f

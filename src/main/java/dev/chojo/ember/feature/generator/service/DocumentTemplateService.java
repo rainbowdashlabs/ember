@@ -18,6 +18,7 @@ import dev.chojo.ember.feature.generator.entity.DocumentTemplateDraft;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplateKind;
 import dev.chojo.ember.feature.generator.entity.FormBinding;
 import dev.chojo.ember.feature.generator.entity.LetterContent;
+import dev.chojo.ember.feature.generator.entity.LetterEdgePart;
 import dev.chojo.ember.feature.generator.entity.LetterPage;
 import dev.chojo.ember.feature.generator.entity.LetterPart;
 import dev.chojo.ember.feature.generator.entity.PdfContent;
@@ -494,7 +495,9 @@ public class DocumentTemplateService {
                 template.updatedAt(),
                 template.archivedAt(),
                 template.signing(),
-                questionsOf(template));
+                questionsOf(template),
+                letter.edgeId(LetterEdgePart.HEADER),
+                letter.edgeId(LetterEdgePart.FOOTER));
     }
 
     /**
@@ -580,6 +583,9 @@ public class DocumentTemplateService {
      * @param archivedAt      when it was archived, or null while it is in use
      * @param signing         how its documents are kept and sent once they are signed
      * @param questions       what it asks the person generating a document, in the order it asks
+     * @param headerEdgeId    the shared header a letter prints, or null where {@code header} is its own;
+     *                        {@code header} holds the variant's rows either way
+     * @param footerEdgeId    the shared footer a letter prints, or null where {@code footer} is its own
      */
     public record DocumentTemplateResponse(
             int id,
@@ -609,7 +615,9 @@ public class DocumentTemplateService {
             Instant updatedAt,
             @Nullable Instant archivedAt,
             TemplateSigning signing,
-            List<TemplateQuestion> questions) {}
+            List<TemplateQuestion> questions,
+            @Nullable Integer headerEdgeId,
+            @Nullable Integer footerEdgeId) {}
 
     /**
      * What a template of the owner can name.

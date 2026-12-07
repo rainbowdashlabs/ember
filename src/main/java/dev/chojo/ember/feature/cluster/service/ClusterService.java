@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.cluster.entity.ClusterMember;
 import dev.chojo.ember.feature.cluster.entity.StationKind;
 import dev.chojo.ember.feature.cluster.repository.ClusterRepository;
 import dev.chojo.ember.feature.federation.service.FederationService;
+import dev.chojo.ember.feature.generator.repository.LetterEdgeRepository;
 import dev.chojo.ember.feature.inventory.service.ClusterItemHandoverService;
 import dev.chojo.ember.feature.station.entity.DiscoveryVisibility;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -64,6 +65,7 @@ public class ClusterService {
     private final ClusterStorageQuotaRepository quotaRepository;
     private final ClusterStorageBackendService storageBackendService;
     private final ClusterStationGroupService stationGroupService;
+    private final LetterEdgeRepository letterEdges;
     private final DomainEventBus eventBus;
 
     @Inject
@@ -77,6 +79,7 @@ public class ClusterService {
             ClusterStorageQuotaRepository quotaRepository,
             ClusterStorageBackendService storageBackendService,
             ClusterStationGroupService stationGroupService,
+            LetterEdgeRepository letterEdges,
             DomainEventBus eventBus) {
         this.clusterRepository = clusterRepository;
         this.stationRepository = stationRepository;
@@ -87,6 +90,7 @@ public class ClusterService {
         this.quotaRepository = quotaRepository;
         this.storageBackendService = storageBackendService;
         this.stationGroupService = stationGroupService;
+        this.letterEdges = letterEdges;
         this.eventBus = eventBus;
     }
 
@@ -215,7 +219,8 @@ public class ClusterService {
      *
      * <p>The files move back first, for the same reason as on joining. The station's answers go, but the
      * history of who changed what stays: an audit trail is not the cluster's to take away. The storage grant
-     * goes with the membership, and what the instance defines for the station applies again.
+     * goes with the membership, and what the instance defines for the station applies again. Letter
+     * templates of the station that print a header or footer of the cluster keep it as rows of their own.
      *
      * @param clusterId the cluster letting go
      * @param stationId the station being released
@@ -235,6 +240,7 @@ public class ClusterService {
         fieldService.clearValuesOfStation(stationId);
         stationGroupService.forgetStation(stationId);
         quotaRepository.deleteGrant(stationId);
+        letterEdges.detachStation(clusterId, stationId);
         stationRepository.setCluster(stationId, null);
         log.info("Cluster {} released station {}", clusterId, stationId);
         eventBus.publish(new ClusterStationReleased(stationId, cluster.name()));

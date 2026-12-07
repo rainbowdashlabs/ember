@@ -15,11 +15,15 @@ import dev.chojo.ember.feature.content.entity.ContentRows;
 import dev.chojo.ember.feature.content.route.BlockRowRequest;
 import dev.chojo.ember.feature.content.service.ContentBlockService;
 import dev.chojo.ember.feature.generator.entity.LetterContent;
+import dev.chojo.ember.feature.generator.entity.LetterEdge;
+import dev.chojo.ember.feature.generator.entity.LetterEdgePart;
 import dev.chojo.ember.feature.generator.entity.LetterPage;
 import dev.chojo.ember.feature.generator.entity.LetterPart;
 import dev.chojo.ember.feature.generator.entity.MemberView;
 import dev.chojo.ember.feature.generator.entity.SignatureRole;
+import dev.chojo.ember.feature.generator.repository.LetterEdgeRepository;
 import dev.chojo.ember.feature.media.service.MediaLibraryService;
+import dev.chojo.ember.owner.Owner;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -45,6 +49,10 @@ import java.util.stream.Stream;
  *
  * <p>A box to fill in at signing stands in the body only as well, with a label and a signer that one of the
  * letter's signature lines names ({@link FillInChecks}).
+ *
+ * <p>The header or the footer may instead name a shared variant the owner reaches ({@link LetterEdge}): its
+ * own variant, or for a station one of its association. The variant's rows were checked when it was saved,
+ * against the library of its owner, so the letter takes them as they stand.
  */
 @Singleton
 public class LetterChecks {
@@ -56,29 +64,40 @@ public class LetterChecks {
 
     private final ContentBlockService blocks;
     private final MediaLibraryService mediaLibrary;
+    private final LetterEdgeRepository edges;
 
     @Inject
-    public LetterChecks(ContentBlockService blocks, MediaLibraryService mediaLibrary) {
+    public LetterChecks(ContentBlockService blocks, MediaLibraryService mediaLibrary, LetterEdgeRepository edges) {
         this.blocks = blocks;
         this.mediaLibrary = mediaLibrary;
+        this.edges = edges;
     }
 
     /**
      * Checks a letter.
      *
-     * @param stationId the station that keeps the template
+     * @param owner     the station or the association that keeps the template
+     * @param stationId the station whose media library the template's own pictures come from
      * @param request   what the editor sent
      * @return the letter as it is to be written
      */
-    public LetterContent letter(int stationId, DocumentTemplateRequest request) {
+    public LetterContent letter(Owner owner, int stationId, DocumentTemplateRequest request) {
         var page = Objects.requireNonNullElse(request.page(), LetterPage.defaults())
                 .tidied();
         if (!page.withinBounds()) throw DocumentRefusal.DOCUMENT_TEMPLATE_PAGE_OUT_OF_BOUNDS.raise();
+        Integer headerEdgeId = request.headerEdgeId();
+        Integer footerEdgeId = request.footerEdgeId();
         var letter = new LetterContent(
-                rows(stationId, request.header(), LetterPart.LETTERHEAD),
-                rows(stationId, request.footer(), LetterPart.LETTERHEAD),
+                headerEdgeId == null ? rows(stationId, request.header(), LetterPart.LETTERHEAD) : List.of(),
+                footerEdgeId == null ? rows(stationId, request.footer(), LetterPart.LETTERHEAD) : List.of(),
                 rows(stationId, request.body(), LetterPart.BODY),
                 page);
+        if (headerEdgeId != null) {
+            letter = letter.printing(LetterEdgePart.HEADER, edge(owner, headerEdgeId, LetterEdgePart.HEADER));
+        }
+        if (footerEdgeId != null) {
+            letter = letter.printing(LetterEdgePart.FOOTER, edge(owner, footerEdgeId, LetterEdgePart.FOOTER));
+        }
         long count = Stream.of(letter.header(), letter.footer(), letter.body())
                 .flatMap(LetterContent::blocks)
                 .count();
@@ -89,6 +108,45 @@ public class LetterChecks {
         FillInChecks.requireSigners(
                 signersOf(letter, CellContentType.SIGNATURE), signersOf(letter, CellContentType.FILL_IN));
         return letter;
+    }
+
+    /**
+     * Checks the rows of a shared header or footer, which print on every page as a letter's header does.
+     *
+     * @param stationId the station whose media library the variant's pictures come from
+     * @param sent      the rows the editor sent
+     * @return the rows as they are to be written
+     */
+    public List<ContentRow> edgeRows(int stationId, @Nullable List<BlockRowRequest> sent) {
+        var rows = rows(stationId, sent, LetterPart.LETTERHEAD);
+        if (LetterContent.blocks(rows).count() > MAX_BLOCKS) {
+            throw DocumentRefusal.DOCUMENT_TEMPLATE_TEXT_TOO_LONG.raise(RefusalDetail.count(MAX_BLOCKS));
+        }
+        return rows;
+    }
+
+    /**
+     * A letter as an owner may keep it: every shared header or footer the owner does not reach is turned
+     * into rows of the letter's own, as it prints now.
+     *
+     * @param owner  the station or the association that is to keep the letter
+     * @param letter the letter
+     * @return the letter pointing only at variants the owner reaches
+     */
+    public LetterContent keepingReachable(Owner owner, LetterContent letter) {
+        var kept = letter;
+        for (var part : LetterEdgePart.values()) {
+            var link = kept.edge(part);
+            if (link != null && edges.findReachable(owner, link.id()).isEmpty()) kept = kept.detached(part);
+        }
+        return kept;
+    }
+
+    /** A variant of the part the owner reaches, refusing any other. */
+    private LetterEdge edge(Owner owner, int id, LetterEdgePart part) {
+        var edge = edges.findReachable(owner, id).orElseThrow(DocumentRefusal.LETTER_EDGE_NOT_HERE::raise);
+        if (edge.part() != part) throw DocumentRefusal.LETTER_EDGE_WRONG_PART.raise();
+        return edge;
     }
 
     /** The signers the blocks of one kind name, one entry per block, wherever they stand in the letter. */

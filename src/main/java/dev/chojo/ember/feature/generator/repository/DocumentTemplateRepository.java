@@ -11,6 +11,7 @@ import dev.chojo.ember.feature.content.entity.ContentRows;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplate;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplateDraft;
 import dev.chojo.ember.feature.generator.entity.LetterContent;
+import dev.chojo.ember.feature.generator.entity.LetterEdgePart;
 import dev.chojo.ember.owner.Owner;
 import dev.chojo.ember.owner.OwnerColumns;
 import dev.chojo.ember.util.sql.SqlSupport;
@@ -127,6 +128,29 @@ public class DocumentTemplateRepository {
                 .first();
     }
 
+    /**
+     * Counts up the version of every template whose letter prints a shared header or footer, for a change
+     * to it.
+     *
+     * @param edgeId   the variant
+     * @param authorId the account that changed it
+     * @return the templates as they now stand, archived ones included
+     */
+    public List<DocumentTemplate> countVersionsPrinting(int edgeId, int authorId) {
+        return query("""
+                        UPDATE document_template
+                        SET version    = version + 1,
+                            updated_at = now(),
+                            updated_by = :author
+                        WHERE id IN (SELECT l.template_id
+                                     FROM document_template_letter l
+                                     WHERE :edge IN (l.header_edge_id, l.footer_edge_id))
+                        RETURNING %s;""", DocumentTemplate.COLUMNS)
+                .single(call().bind("edge", edgeId).bind("author", authorId))
+                .map(DocumentTemplate.map())
+                .all();
+    }
+
     private static Call bindDraft(Call call, DocumentTemplateDraft draft) {
         return call.bind("name", draft.name())
                 .bind("title_pattern", draft.titlePattern())
@@ -154,18 +178,24 @@ public class DocumentTemplateRepository {
      */
     public void writeLetter(int templateId, LetterContent letter) {
         query("""
-                INSERT INTO document_template_letter(template_id, header, footer, body, page)
-                VALUES (:template_id, :header::jsonb, :footer::jsonb, :body::jsonb, :page::jsonb)
+                INSERT INTO document_template_letter(template_id, header, footer, body, page, header_edge_id,
+                                                     footer_edge_id)
+                VALUES (:template_id, :header::jsonb, :footer::jsonb, :body::jsonb, :page::jsonb, :header_edge,
+                        :footer_edge)
                 ON CONFLICT (template_id) DO UPDATE
-                    SET header = excluded.header,
-                        footer = excluded.footer,
-                        body   = excluded.body,
-                        page   = excluded.page;""")
+                    SET header         = excluded.header,
+                        footer         = excluded.footer,
+                        body           = excluded.body,
+                        page           = excluded.page,
+                        header_edge_id = excluded.header_edge_id,
+                        footer_edge_id = excluded.footer_edge_id;""")
                 .single(call().bind("template_id", templateId)
-                        .bind("header", ContentRows.toJson(letter.header()))
-                        .bind("footer", ContentRows.toJson(letter.footer()))
+                        .bind("header", ContentRows.toJson(letter.ownRows(LetterEdgePart.HEADER)))
+                        .bind("footer", ContentRows.toJson(letter.ownRows(LetterEdgePart.FOOTER)))
                         .bind("body", ContentRows.toJson(letter.body()))
-                        .bind("page", letter.page().toJson()))
+                        .bind("page", letter.ownPage().toJson())
+                        .bind("header_edge", letter.edgeId(LetterEdgePart.HEADER))
+                        .bind("footer_edge", letter.edgeId(LetterEdgePart.FOOTER)))
                 .insert();
     }
 
@@ -215,14 +245,34 @@ public class DocumentTemplateRepository {
     }
 
     /**
+     * What a letter template's letter contains, with the shared header and footer it points at filled in as
+     * they stand now.
+     *
      * @param templateId the template
      * @return what its letter contains, or empty where it has none
      */
     public Optional<LetterContent> findLetter(int templateId) {
         return query("""
-                SELECT header::text AS header, footer::text AS footer, body::text AS body, page::text AS page
-                FROM document_template_letter
-                WHERE template_id = :template_id;""")
+                SELECT coalesce(h.rows, l.header)::text AS header,
+                       coalesce(f.rows, l.footer)::text AS footer,
+                       l.body::text                     AS body,
+                       l.page::text                     AS page,
+                       h.id                             AS header_edge_id,
+                       h.station_id                     AS header_edge_station_id,
+                       h.cluster_id                     AS header_edge_cluster_id,
+                       h.font                           AS header_edge_font,
+                       h.outer_mm                       AS header_edge_outer_mm,
+                       h.gap_mm                         AS header_edge_gap_mm,
+                       f.id                             AS footer_edge_id,
+                       f.station_id                     AS footer_edge_station_id,
+                       f.cluster_id                     AS footer_edge_cluster_id,
+                       f.font                           AS footer_edge_font,
+                       f.outer_mm                       AS footer_edge_outer_mm,
+                       f.gap_mm                         AS footer_edge_gap_mm
+                FROM document_template_letter l
+                    LEFT JOIN letter_edge h ON h.id = l.header_edge_id
+                    LEFT JOIN letter_edge f ON f.id = l.footer_edge_id
+                WHERE l.template_id = :template_id;""")
                 .single(call().bind("template_id", templateId))
                 .map(LetterContent.map())
                 .first();

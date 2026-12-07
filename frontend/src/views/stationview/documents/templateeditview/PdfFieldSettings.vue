@@ -16,7 +16,7 @@ import FieldTextLayout from './FieldTextLayout.vue'
 import PdfSignatureSettings from './PdfSignatureSettings.vue'
 import FillInSettings from '@/components/documents/FillInSettings.vue'
 import PlaceholderPopover from './placeholderpicker/PlaceholderPopover.vue'
-import {withPlaceholder} from './placeholderText'
+import {withPlaceholder} from '@/util/placeholderText'
 import type {PlaceholderChoice} from './placeholderpicker/placeholderKey'
 
 /**

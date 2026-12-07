@@ -17898,6 +17898,224 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cluster/letter-edges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The shared headers and footers of the association */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LetterEdgeResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Create a shared header or footer of the association */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["LetterEdgeRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LetterEdgeResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cluster/letter-edges/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a shared header or footer of the association, which every template printing it takes */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["LetterEdgeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LetterEdgeResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Delete a shared header or footer of the association that no template in use prints */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cluster/letter-page-default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The page a new letter template of the association starts with */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LetterPageDefault"];
+                    };
+                };
+            };
+        };
+        /** Set the page a new letter template of the association starts with */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["LetterPage"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LetterPageDefault"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cluster/link-requests": {
         parameters: {
             query?: never;
@@ -47240,6 +47458,224 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/letter-edges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The shared headers and footers the station's letter templates may print */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LetterEdgeResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Create a shared header or footer of the station */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["LetterEdgeRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LetterEdgeResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/letter-edges/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a shared header or footer of the station, which every template printing it takes */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["LetterEdgeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LetterEdgeResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Delete a shared header or footer of the station that no template in use prints */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/letter-page-default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The page a new letter template of the station starts with */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LetterPageDefault"];
+                    };
+                };
+            };
+        };
+        /** Set the page a new letter template of the station starts with */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["LetterPage"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LetterPageDefault"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -79150,9 +79586,13 @@ export interface components {
             fields?: components["schemas"]["PdfField"][] | null;
             fileNamePattern?: string | null;
             footer?: components["schemas"]["BlockRowRequest"][] | null;
+            /** Format: int32 */
+            footerEdgeId?: number | null;
             forAppointments?: boolean;
             formBindings?: components["schemas"]["FormBinding"][] | null;
             header?: components["schemas"]["BlockRowRequest"][] | null;
+            /** Format: int32 */
+            headerEdgeId?: number | null;
             hidden?: boolean;
             issuerFunction?: string | null;
             /** Format: int32 */
@@ -79178,9 +79618,13 @@ export interface components {
             fields: components["schemas"]["PdfField"][];
             fileNamePattern: string;
             footer: components["schemas"]["ContentRow"][];
+            /** Format: int32 */
+            footerEdgeId: number | null;
             forAppointments: boolean;
             formBindings: components["schemas"]["FormBinding"][];
             header: components["schemas"]["ContentRow"][];
+            /** Format: int32 */
+            headerEdgeId: number | null;
             hidden: boolean;
             /** Format: int32 */
             id: number;
@@ -82439,6 +82883,38 @@ export interface components {
             requestItemId: number;
             status: string;
         };
+        /** @enum {string} */
+        LetterEdgePart: "HEADER" | "FOOTER";
+        LetterEdgeRequest: {
+            font?: string | null;
+            /** Format: int32 */
+            gapMm?: number | null;
+            isDefault?: boolean;
+            name?: string | null;
+            /** Format: int32 */
+            outerMm?: number | null;
+            part?: components["schemas"]["LetterEdgePart"] | null;
+            rows?: components["schemas"]["BlockRowRequest"][] | null;
+        };
+        LetterEdgeResponse: {
+            font: string | null;
+            /** Format: int32 */
+            gapMm: number | null;
+            /** Format: int32 */
+            id: number;
+            isDefault: boolean;
+            /** Format: uuid */
+            libraryUid: string;
+            name: string;
+            ofAssociation: boolean;
+            /** Format: int32 */
+            outerMm: number | null;
+            part: components["schemas"]["LetterEdgePart"];
+            rows: components["schemas"]["ContentRow"][];
+            updatedAt: components["schemas"]["Instant"];
+            /** Format: int32 */
+            uses: number;
+        };
         LetterImport: {
             recognised: string[];
             rows: components["schemas"]["ContentRow"][];
@@ -82449,7 +82925,11 @@ export interface components {
             /** Format: int32 */
             fontSizePt: number;
             footerFont: string | null;
+            /** Format: int32 */
+            footerGapMm: number;
             headerFont: string | null;
+            /** Format: int32 */
+            headerGapMm: number;
             /** Format: int32 */
             marginBottomMm: number;
             /** Format: int32 */
@@ -82458,6 +82938,10 @@ export interface components {
             marginRightMm: number;
             /** Format: int32 */
             marginTopMm: number;
+        };
+        LetterPageDefault: {
+            page: components["schemas"]["LetterPage"];
+            unreachable: string[];
         };
         /** @enum {string} */
         LetterPart: "LETTERHEAD" | "BODY";
@@ -88084,6 +88568,8 @@ export interface components {
             /** Format: int32 */
             requirements: number;
             /** Format: int32 */
+            selfServiceDocuments: number;
+            /** Format: int32 */
             waitingListEntries: number;
         };
         /** @enum {string} */
@@ -91209,8 +91695,12 @@ export type LendingRequestItem = components['schemas']['LendingRequestItem'];
 export type LendingRequestResponse = components['schemas']['LendingRequestResponse'];
 export type LendingStatus = components['schemas']['LendingStatus'];
 export type LentOutItem = components['schemas']['LentOutItem'];
+export type LetterEdgePart = components['schemas']['LetterEdgePart'];
+export type LetterEdgeRequest = components['schemas']['LetterEdgeRequest'];
+export type LetterEdgeResponse = components['schemas']['LetterEdgeResponse'];
 export type LetterImport = components['schemas']['LetterImport'];
 export type LetterPage = components['schemas']['LetterPage'];
+export type LetterPageDefault = components['schemas']['LetterPageDefault'];
 export type LetterPart = components['schemas']['LetterPart'];
 export type LetterPartRules = components['schemas']['LetterPartRules'];
 export type Likert = components['schemas']['Likert'];
@@ -93000,6 +93490,11 @@ export const LendingStatus = {
     LENT: "LENT",
     REQUESTED: "REQUESTED",
     RETURNED: "RETURNED",
+} as const;
+
+export const LetterEdgePart = {
+    FOOTER: "FOOTER",
+    HEADER: "HEADER",
 } as const;
 
 export const LetterPart = {

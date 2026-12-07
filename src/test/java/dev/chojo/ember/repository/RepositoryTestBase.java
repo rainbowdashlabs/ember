@@ -135,6 +135,7 @@ import dev.chojo.ember.feature.feed.repository.FeedMetricsRepository;
 import dev.chojo.ember.feature.feed.repository.FeedTokenRepository;
 import dev.chojo.ember.feature.form.repository.FormRepository;
 import dev.chojo.ember.feature.generator.repository.DocumentFontRepository;
+import dev.chojo.ember.feature.generator.repository.LetterEdgeRepository;
 import dev.chojo.ember.feature.generator.service.PlaceholderCatalogue;
 import dev.chojo.ember.feature.generator.service.PlaceholderResolver;
 import dev.chojo.ember.feature.generator.service.font.DefaultFont;
@@ -797,6 +798,7 @@ public abstract class RepositoryTestBase {
                 clusterStorageQuotaRepo,
                 clusterStorageBackendService,
                 clusterStationGroupService,
+                new LetterEdgeRepository(),
                 new DomainEventBus(Set.of()));
         clusterMemberService = new ClusterMemberService(
                 clusterRepo,

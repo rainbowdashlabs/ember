@@ -16,6 +16,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Where an owner of templates and fonts keeps its files, and whose media library its pictures come from.
@@ -65,6 +66,17 @@ public class OwnerStores {
             case Owner.Association association -> homeOf(association, DocumentRefusal.DOCUMENT_TEMPLATE_NOT_HERE);
             case Owner.Instance ignored -> throw DocumentRefusal.DOCUMENT_TEMPLATE_NOT_HERE.raise();
         };
+    }
+
+    /**
+     * The address of the station whose media library a template of the owner takes its pictures from,
+     * which a screen shows those pictures through.
+     *
+     * @param owner the station or the association that keeps the template
+     * @return the uid of the station itself, or of the association's home station
+     */
+    public UUID libraryUidOf(Owner owner) {
+        return stations.requireUid(libraryOf(owner));
     }
 
     /**

@@ -10,6 +10,7 @@ import dev.chojo.ember.feature.generator.entity.DocumentIssuer;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplate;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplateDraft;
 import dev.chojo.ember.feature.generator.entity.LetterContent;
+import dev.chojo.ember.feature.generator.entity.LetterEdgePart;
 import dev.chojo.ember.feature.generator.entity.TemplateContent;
 import dev.chojo.ember.feature.generator.service.DocumentTemplateService.DocumentTemplateResponse;
 import dev.chojo.ember.feature.generator.service.font.FontLibrary;
@@ -39,7 +40,8 @@ import java.util.stream.Stream;
  * <p>A station copies its own templates and those of its association it uses; the copy of an
  * association's template is the station's own, which it changes like any other, and takes the self
  * service and the issuer the station chose for the original. A station's copy of its own template keeps
- * the template's issuer. An association copies its own templates. Nothing is
+ * the template's issuer. An association copies its own templates. A shared header or footer the copy's
+ * owner reaches is printed by the copy as well; one it does not reach becomes rows of the copy's own. Nothing is
  * checked again: fonts and pictures the new owner does not reach print as they would anywhere they
  * are missing, and the answer names them so the editor can say so.
  */
@@ -88,7 +90,8 @@ public class DocumentTemplateCopyService {
      */
     public DocumentTemplateCopy duplicate(Owner owner, int templateId, @Nullable String name, int authorId) {
         var source = templates.requireCopyable(owner, templateId);
-        var content = templates.contentOf(source);
+        var stored = templates.contentOf(source);
+        var content = stored instanceof LetterContent letter ? letters.keepingReachable(owner, letter) : stored;
         var selfService = selfServiceFor(owner, source);
         var issuer = issuerFor(owner, source);
         var draft = new DocumentTemplateDraft(
@@ -143,15 +146,20 @@ public class DocumentTemplateCopyService {
         return issuers.ofTemplate(source, station.stationId());
     }
 
-    /** How many pictures of a letter are not in the media library the owner's templates draw on. */
+    /**
+     * How many pictures of a letter are not in the media library the owner's templates draw on. A shared
+     * header or footer the copy keeps printing takes its pictures from its own owner's library and counts
+     * for nothing.
+     */
     private int picturesOutOfReach(Owner owner, TemplateContent content) {
         if (!(content instanceof LetterContent letter)) return 0;
         int library = stores.libraryOf(owner);
-        return (int) Stream.of(letter.header(), letter.footer(), letter.body())
-                .flatMap(LetterContent::blocks)
-                .filter(block -> block.contentType() == CellContentType.IMAGE)
-                .filter(block -> !letters.pictureReachable(library, block.content()))
-                .count();
+        return (int)
+                Stream.of(letter.ownRows(LetterEdgePart.HEADER), letter.ownRows(LetterEdgePart.FOOTER), letter.body())
+                        .flatMap(LetterContent::blocks)
+                        .filter(block -> block.contentType() == CellContentType.IMAGE)
+                        .filter(block -> !letters.pictureReachable(library, block.content()))
+                        .count();
     }
 
     private record SelfService(boolean offered, RestrictionAudience audience) {}

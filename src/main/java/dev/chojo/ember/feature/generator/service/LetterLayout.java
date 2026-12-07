@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.content.entity.ContentRow;
 import dev.chojo.ember.feature.content.entity.ContentRows;
 import dev.chojo.ember.feature.generator.entity.FillInField;
 import dev.chojo.ember.feature.generator.entity.LetterContent;
+import dev.chojo.ember.feature.generator.entity.LetterEdgePart;
 import dev.chojo.ember.feature.generator.entity.MemberView;
 import dev.chojo.ember.feature.generator.entity.SignatureRole;
 import org.jspecify.annotations.Nullable;
@@ -56,6 +57,13 @@ final class LetterLayout {
      * drawing it, keeps the empty drawings these answer with.
      */
     interface Blocks {
+        /**
+         * Called before the blocks of each part are walked.
+         *
+         * @param edge the header or the footer that follows, or null for the body
+         */
+        default void entering(@Nullable LetterEdgePart edge) {}
+
         /**
          * @param index the number of the text in the letter
          * @param cell  the text block
@@ -116,8 +124,11 @@ final class LetterLayout {
      */
     Map<String, Object> letter(LetterContent letter) {
         var out = new LinkedHashMap<String, Object>();
+        blocks.entering(LetterEdgePart.HEADER);
         out.put("header", rows(letter.header(), true));
+        blocks.entering(LetterEdgePart.FOOTER);
         out.put("footer", rows(letter.footer(), true));
+        blocks.entering(null);
         out.put("body", rows(letter.body(), true));
         return out;
     }
