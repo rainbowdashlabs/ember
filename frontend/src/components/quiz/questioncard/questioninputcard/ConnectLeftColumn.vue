@@ -28,7 +28,7 @@ const emit = defineEmits<{
       :key="leftIdx"
       :data-connect-left="leftIdx"
       :draggable="!disabled"
-      class="!py-2 !rounded-lg border-2 text-left cursor-pointer"
+      class="!py-2 !rounded-lg border-2 justify-center text-center cursor-pointer"
       :class="[
         selectedLeftIdx === leftIdx
           ? 'border-primary bg-primary/10'
