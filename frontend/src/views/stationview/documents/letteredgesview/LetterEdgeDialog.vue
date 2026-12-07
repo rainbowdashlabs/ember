@@ -122,7 +122,7 @@ function save() {
         {{ t('letterEdges.reach', {count: edge.uses}) }}
       </InfoContainer>
       <LetterSheet :page="page">
-        <LetterEdgeEditor v-model="rows" :title="partLabel" :station-uid="stationUid" :catalogue="catalogue"
+        <LetterEdgeEditor v-model="rows" editing :title="partLabel" :station-uid="stationUid" :catalogue="catalogue"
                           :family="font" :size-pt="DEFAULT_PAGE.fontSizePt"/>
       </LetterSheet>
       <FailureAlert :failure="saving.failure.value"/>

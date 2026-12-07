@@ -5,9 +5,11 @@
  */
 import {
     DocumentTemplateKind,
+    LetterEdgePart,
     type DocumentLanguage,
     type DocumentTemplateRequest,
     type DocumentTemplateResponse,
+    type LetterEdgeResponse,
     type LetterPage,
     type TemplateSigning,
 } from '@/api/generated/schema'
@@ -98,6 +100,33 @@ export function emptyDraft(kind: DocumentTemplateKind = DocumentTemplateKind.LET
         questions: [],
         headerEdgeId: null,
         footerEdgeId: null,
+    }
+}
+
+/**
+ * A new letter starting with the owner's standard header and footer, where one is set: it prints the
+ * variant, shows its rows and takes its font. A PDF template or a part without a standard stays as it is.
+ *
+ * @param draft the new template
+ * @param edges the shared headers and footers the template may print
+ */
+export function withDefaultEdges(draft: TemplateDraft, edges: readonly LetterEdgeResponse[]): TemplateDraft {
+    if (draft.kind !== DocumentTemplateKind.LETTER) return draft
+    const standard = (part: LetterEdgePart) => edges.find(edge => edge.part === part && edge.isDefault && !edge.ofAssociation)
+        ?? edges.find(edge => edge.part === part && edge.isDefault)
+    const header = standard(LetterEdgePart.HEADER)
+    const footer = standard(LetterEdgePart.FOOTER)
+    return {
+        ...draft,
+        headerEdgeId: header?.id ?? draft.headerEdgeId,
+        header: header ? toEditRows(header.rows) : draft.header,
+        footerEdgeId: footer?.id ?? draft.footerEdgeId,
+        footer: footer ? toEditRows(footer.rows) : draft.footer,
+        page: {
+            ...draft.page,
+            headerFont: header ? header.font ?? null : draft.page.headerFont,
+            footerFont: footer ? footer.font ?? null : draft.page.footerFont,
+        },
     }
 }
 

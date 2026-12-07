@@ -6,6 +6,7 @@
 <script lang="ts" setup>
 import {computed, ref, shallowRef} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {useRoute} from 'vue-router'
 import ViewContent from '@/components/layout/ViewContent.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
@@ -39,7 +40,8 @@ import type {TemplateScreens} from './templateScreens'
  * <p>Each variant shows its pictures from the media library of its owner: the station's own, or the home
  * station of the association. The dialog writes the owner's own variants, with the library of the
  * station the screen acts for. Deleting a variant that templates in use print asks nothing and shows the
- * refusal naming them right away.
+ * refusal naming them right away. An address asking for one of the owner's variants (`?edit=<id>`), as
+ * the template editor links to it, opens it in the dialog.
  */
 const props = defineProps<{
   screens: TemplateScreens
@@ -81,6 +83,9 @@ const catalogue = computed<LetterCatalogue>(() => ({
   parts: offer.letterParts.value,
 }))
 
+const route = useRoute()
+let asked = false
+
 const loader = useAsyncLoader(async () => {
   const [, listed, audiences] = await Promise.all([
     offer.load(),
@@ -89,7 +94,17 @@ const loader = useAsyncLoader(async () => {
   ])
   edges.value = listed
   lists.value = audiences
+  openAsked(listed)
 })
+
+/** Opens the dialog on the own variant the address asks for, as a template editor links to it, once. */
+function openAsked(listed: readonly LetterEdgeResponse[]) {
+  if (asked) return
+  asked = true
+  const id = Number(route.query.edit)
+  const edge = listed.find(candidate => candidate.id === id && !candidate.ofAssociation)
+  if (edge) editing.value = {edge, part: edge.part}
+}
 
 const parts = computed(() => [
   {part: LetterEdgePart.HEADER, title: t('letterEdges.headers'), add: t('letterEdges.newHeader')},

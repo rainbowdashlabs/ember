@@ -10,13 +10,15 @@ import {audienceLists} from '@/components/documents/generation'
 import type {
     DocumentTemplateKind,
     DocumentTemplateResponse,
+    LetterEdgeResponse,
     MemberGroup,
     MemberWithName,
     UserTag,
 } from '@/api/generated/schema'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useAsyncAction} from '@/composables/useAsyncAction'
-import {draftOf, emptyDraft, requestOf, type TemplateDraft} from './templateDraft'
+import {describeFailure, type Failure} from '@/util/failure'
+import {draftOf, emptyDraft, requestOf, withDefaultEdges, type TemplateDraft} from './templateDraft'
 import {templateFamilies} from './letterFonts'
 import {answerPlaceholders} from './templateQuestions'
 import {useLetterOffer} from './useLetterOffer'
@@ -57,6 +59,10 @@ async function stationChoices(): Promise<StationChoices> {
  * families the letter or the PDF's text fields use are loaded while the editor is open, and the date
  * examples are written in the template's language, or the owner's until the template names one.
  *
+ * <p>The shared headers and footers the template may print are read with it; a new letter starts with
+ * the owner's standard variants, where one is set. A list that cannot be read leaves the choice empty and
+ * shows why.
+ *
  * <p>An association has no members, groups or document tags of its own, so its lists stay empty; its
  * stations choose the audience of its templates themselves.
  *
@@ -81,6 +87,8 @@ export function useTemplateEditor(
     const pdf = shallowRef<Blob | null>(null)
     const answers = computed(() => answerPlaceholders(draft.value.questions, t('documentTemplates.questions.category')))
     const choices = shallowRef<StationChoices>(noChoices())
+    const edges = shallowRef<LetterEdgeResponse[]>([])
+    const edgesFailure = shallowRef<Failure | null>(null)
     const offer = useLetterOffer(screens, {
         language: () => draft.value.language,
         forAppointments: () => draft.value.forAppointments,
@@ -99,13 +107,22 @@ export function useTemplateEditor(
 
     const loader = useAsyncLoader(async () => {
         const id = templateId.value
-        const [, lists, template] = await Promise.all([
+        edgesFailure.value = null
+        const [, lists, listed, template] = await Promise.all([
             offer.load(),
             screens.hasMembers ? stationChoices() : Promise.resolve(noChoices()),
+            screens.edges.list().catch((error: unknown) => {
+                edgesFailure.value = describeFailure(error, t)
+                return []
+            }),
             id === null ? Promise.resolve(null) : source.get(id),
         ])
         choices.value = lists
-        if (!template) return
+        edges.value = listed
+        if (!template) {
+            draft.value = withDefaultEdges(draft.value, listed)
+            return
+        }
         saved.value = template
         draft.value = draftOf(template)
     })
@@ -144,8 +161,16 @@ export function useTemplateEditor(
         return written
     })
 
+    /** Adds a variant written from the editor to the ones the template may print. */
+    function edgeCreated(edge: LetterEdgeResponse) {
+        edges.value = [...edges.value, edge]
+    }
+
     return {
         draft,
+        edges,
+        edgesFailure,
+        edgeCreated,
         saved,
         pdf,
         pdfLoader,

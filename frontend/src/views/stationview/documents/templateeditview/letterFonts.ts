@@ -26,6 +26,12 @@ export function letterFamilies(draft: TemplateDraft): (string | null)[] {
     return [bodyFont ?? null, headerFont ?? null, footerFont ?? null, ...new Set(words)]
 }
 
+/** Which of a letter's header and footer print a shared variant, which brings its own font. */
+export interface LinkedFonts {
+    headerFont?: boolean
+    footerFont?: boolean
+}
+
 /**
  * The families a shared header or footer shows its text in: its own, null for the default font, and those
  * its texts set words in.

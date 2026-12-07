@@ -13,6 +13,7 @@ import MutedText from '@/components/typography/MutedText.vue'
 import type {FontFamilyOption, LetterPage} from '@/api/generated/schema'
 import LinkButton from '@/components/button/LinkButton.vue'
 import PageFonts from './PageFonts.vue'
+import type {LinkedFonts} from './letterFonts'
 import {DEFAULT_PAGE} from './templateDraft'
 
 /**
@@ -21,10 +22,12 @@ import {DEFAULT_PAGE} from './templateDraft'
  */
 const page = defineModel<LetterPage>({required: true})
 
-defineProps<{
+withDefaults(defineProps<{
   fonts: readonly FontFamilyOption[]
   defaultFamily: string
-}>()
+  /** The parts that print a shared variant, which brings its own font. */
+  linked?: LinkedFonts
+}>(), {linked: () => ({})})
 
 const {t} = useI18n()
 
@@ -57,6 +60,6 @@ function set(key: Measure, value: number | undefined) {
         </LinkButton>
       </LabelledField>
     </div>
-    <PageFonts v-model="page" :fonts="fonts" :default-family="defaultFamily"/>
+    <PageFonts v-model="page" :fonts="fonts" :default-family="defaultFamily" :linked="linked"/>
   </NeutralContainer>
 </template>
