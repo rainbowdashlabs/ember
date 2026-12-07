@@ -398,4 +398,10 @@ export default {
     'I-360': 'Es ist kein Stück ausgewählt, es wurde nichts geändert',
     'I-361': 'Nicht jedes ausgewählte Stück hat dieses Feld, es wurde nichts geändert',
     'I-362': 'Dieses Feld muss ausgefüllt sein, es wurde nicht geleert',
+    'I-363': 'Dieses Inventar, diese Art oder dieses Stück gibt es hier nicht',
+    'I-364': 'Dieses Dokument gibt es nicht',
+    'I-365': 'Diese Datei liegt nicht in der Mediathek',
+    'I-366': 'Es ist keine Datei ausgewählt',
+    'I-367': 'Die Datei dieses Dokuments konnte nicht gelesen werden',
+    'I-368': 'Zu diesem Dokument gibt es kein Vorschaubild',
 }

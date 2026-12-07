@@ -243,6 +243,7 @@ import dev.chojo.ember.feature.inventory.handler.ProcurementCreatedHandler;
 import dev.chojo.ember.feature.inventory.handler.ProcurementFulfilledHandler;
 import dev.chojo.ember.feature.inventory.route.FederatedInventoryTagRoutes;
 import dev.chojo.ember.feature.inventory.route.InventoryArtRoutes;
+import dev.chojo.ember.feature.inventory.route.InventoryAttachmentRoutes;
 import dev.chojo.ember.feature.inventory.route.InventoryBatchRoutes;
 import dev.chojo.ember.feature.inventory.route.InventoryCheckRoutes;
 import dev.chojo.ember.feature.inventory.route.InventoryContainerRoutes;
@@ -598,6 +599,7 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(AttendanceRoutes.class);
         routesBinder.addBinding().to(AttendanceTimeRuleRoutes.class);
         routesBinder.addBinding().to(InventoryRoutes.class);
+        routesBinder.addBinding().to(InventoryAttachmentRoutes.class);
         routesBinder.addBinding().to(InventoryIdAdminRoutes.class);
         routesBinder.addBinding().to(InventoryBatchRoutes.class);
         routesBinder.addBinding().to(ItemOwnerRoutes.class);

@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.media.service;
 
+import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.MediaLibraryRefusal;
 import dev.chojo.ember.api.refusal.RefusalDetail;
 import dev.chojo.ember.feature.media.entity.MediaContent;
@@ -26,8 +27,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -248,10 +251,10 @@ public class MediaLibraryService {
      * The whole library, for a member who holds one of the content permissions.
      *
      * @param stationId the station whose library to list, or null for the instance's own
-     * @param keptBackToo whether the files events keep back from the room belong in the answer
+     * @param reader    the reader's permissions, which decide which kept back files belong in the answer
      */
-    public List<FileListing> listLibrary(@Nullable Integer stationId, boolean keptBackToo) {
-        return decorate(stationId, withoutKeptBack(stationId, fileRepository.findByStation(stationId), keptBackToo));
+    public List<FileListing> listLibrary(@Nullable Integer stationId, Collection<StationPermission> reader) {
+        return decorate(stationId, withoutKeptBack(stationId, fileRepository.findByStation(stationId), reader));
     }
 
     /**
@@ -259,29 +262,41 @@ public class MediaLibraryService {
      * media stays with the people who hold a content permission - that is what makes this
      * ownership light.
      *
-     * @param keptBackToo whether the files events keep back from the room belong in the answer
+     * @param reader the reader's permissions, which decide which kept back files belong in the answer
      */
-    public List<FileListing> listOwnUploads(int stationId, int memberId, boolean keptBackToo) {
+    public List<FileListing> listOwnUploads(int stationId, int memberId, Collection<StationPermission> reader) {
         return decorate(
-                stationId, withoutKeptBack(stationId, fileRepository.findByUploader(stationId, memberId), keptBackToo));
+                stationId, withoutKeptBack(stationId, fileRepository.findByUploader(stationId, memberId), reader));
     }
 
     /**
-     * Whether these bytes may only be read by somebody who reads what an event keeps internal.
+     * Whether these bytes are kept back from a reader: handed out only by owners keeping them internal, none
+     * of whose internal permissions the reader holds.
      *
-     * <p>Asked at the library door as well as at the event, because a file the event leaves out of
+     * <p>Asked at the library door as well as at the owner, because a file the owner leaves out of
      * its list must not be reachable by knowing the hash of its bytes.
+     *
+     * @param stationId   the station whose library holds the file
+     * @param contentHash the hash the file is addressed by
+     * @param reader      the reader's permissions
      */
-    public boolean keptBack(@Nullable Integer stationId, String contentHash) {
-        return references.keptBack(stationId, contentHash);
+    public boolean keptBackFrom(@Nullable Integer stationId, String contentHash, Collection<StationPermission> reader) {
+        return shut(references.keptBackFrom(stationId, contentHash), reader);
     }
 
     private List<StationFile> withoutKeptBack(
-            @Nullable Integer stationId, List<StationFile> files, boolean keptBackToo) {
-        if (keptBackToo || stationId == null) return files;
-        Set<Integer> keptBack = references.keptBackFiles(stationId);
+            @Nullable Integer stationId, List<StationFile> files, Collection<StationPermission> reader) {
+        if (stationId == null) return files;
+        Map<Integer, Set<StationPermission>> keptBack = references.keptBackFiles(stationId);
         if (keptBack.isEmpty()) return files;
-        return files.stream().filter(file -> !keptBack.contains(file.id())).toList();
+        return files.stream()
+                .filter(file -> !shut(keptBack.getOrDefault(file.id(), Set.of()), reader))
+                .toList();
+    }
+
+    /** Whether a file kept back by these openers stays shut to a reader holding none of them. */
+    private static boolean shut(Set<StationPermission> openers, Collection<StationPermission> reader) {
+        return !openers.isEmpty() && openers.stream().noneMatch(reader::contains);
     }
 
     /**
