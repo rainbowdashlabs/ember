@@ -432,9 +432,9 @@ test.describe('Quiz gap questions', () => {
      */
     test('training shows a gap question without its answer', async ({managerPage: page}) => {
         const marker = unique('Übungssatz')
-        const catalogue = await createCatalogue(page)
-        await openCatalogue(page, catalogue)
-        await api(page, 'post', `/quiz/catalogs/${catalogueIdOf(page)}/questions`, {
+        const catalogue = unique('Übungskatalog')
+        const created = await api<{id: number}>(page, 'post', '/quiz/catalogs', {name: catalogue, trainingEnabled: true})
+        await api(page, 'post', `/quiz/catalogs/${created.id}/questions`, {
             quizQuestionType: 'FILL_IN_THE_BLANK',
             title: marker,
             config: {text: `${marker}: Ein C-Schlauch ist [15 Meter] lang.`, answers: ['15 Meter'], pointsPerCorrect: 1, useDropdown: false},
