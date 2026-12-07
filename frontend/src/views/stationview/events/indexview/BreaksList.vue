@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
+import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
@@ -13,11 +14,16 @@ import DeleteButton from '@/components/button/DeleteButton.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
-import type {EventBreak} from '@/api/generated/schema'
+import {StationPermission, type EventBreak} from '@/api/generated/schema'
+import {useSession} from '@/composables/useSession'
 import MutedText from '@/components/typography/MutedText.vue'
 import {formatDate} from '@/util/format'
 
 const {t} = useI18n()
+const {hasPermission} = useSession()
+
+/** Breaks are the station's own and are kept by whoever edits every appointment, not by the managers of a category. */
+const editsBreaks = computed(() => hasPermission(StationPermission.EVENT_EDIT))
 
 defineProps<{
   breaks: EventBreak[]
@@ -35,7 +41,7 @@ const emit = defineEmits<{
   <NeutralContainer class="space-y-4">
     <div class="flex items-center justify-between flex-wrap gap-2">
       <SectionHeader>{{ t('events.breaks') }}</SectionHeader>
-      <ButtonRow align="end">
+      <ButtonRow v-if="editsBreaks" align="end">
         <SecondaryButton :icon="['fas', 'download']" @click="emit('importHolidays')">
           {{ t('events.importHolidays') }}
         </SecondaryButton>
@@ -54,8 +60,10 @@ const emit = defineEmits<{
           <MutedText size="sm" class="ml-2">{{ formatDate(br.startDate) }} – {{ formatDate(br.endDate) }}</MutedText>
         </div>
         <div class="flex items-center gap-2">
-          <EditButton @click="emit('edit', br)"/>
-          <DeleteButton @click="emit('delete', br)"/>
+          <template v-if="editsBreaks">
+            <EditButton @click="emit('edit', br)"/>
+            <DeleteButton @click="emit('delete', br)"/>
+          </template>
         </div>
       </NeutralContainer>
     </div>

@@ -44,6 +44,8 @@ import static org.mockito.Mockito.when;
 /** The registrations partners sent for an event are listed with the member the registrant service names. */
 class EventSharingRoutesTest {
     private static final int STATION = 3;
+    private static final int YOUTH = 1;
+    private static final int DRILLS = 2;
 
     @Test
     void eachPartnerRegistrationCarriesItsMember() {
@@ -69,6 +71,45 @@ class EventSharingRoutesTest {
 
         assertEquals(
                 "Kim", json(answer).path(0).path("memberIdentity").path("name").asString());
+    }
+
+    /**
+     * Whoever manages the category of an appointment reads its partners' sign-ups and places beside its own
+     * station's, as the page of waiting sign-ups opens them; an appointment of another category stays closed.
+     */
+    @Test
+    void aCategoryManagerReadsThePartnerSignUpsOfTheirCategoryOnly() {
+        var crud = mock(EventCrudService.class);
+        var youth = mock(StationEvent.class);
+        when(youth.stationId()).thenReturn(STATION);
+        when(youth.categoryId()).thenReturn(YOUTH);
+        var drill = mock(StationEvent.class);
+        when(drill.stationId()).thenReturn(STATION);
+        when(drill.categoryId()).thenReturn(DRILLS);
+        when(crud.findById(4)).thenReturn(Optional.of(youth));
+        when(crud.findById(5)).thenReturn(Optional.of(drill));
+        var harness = RouteHarness.serving(routes(
+                crud,
+                mock(EventShareService.class),
+                mock(EventPartnerRegistrationService.class),
+                mock(FederatedRegistrantService.class)));
+
+        harness.run((server, client) -> {
+            var manager = harness.as(TestSessions.member(STATION, StationPermission.USER));
+            assertEquals(
+                    200,
+                    client.get(PREFIX + "/events/4/federation-registrations?date=2026-05-01", manager)
+                            .code());
+            assertEquals(
+                    200,
+                    client.get(PREFIX + "/events/4/partner-places", manager).code());
+            assertEquals(
+                    EventRefusal.SIGN_UPS_NOT_YOURS_TO_HANDLE,
+                    refusalOf(client.get(PREFIX + "/events/5/federation-registrations", manager)));
+            assertEquals(
+                    EventRefusal.SIGN_UPS_NOT_YOURS_TO_HANDLE,
+                    refusalOf(client.get(PREFIX + "/events/5/partner-places", manager)));
+        });
     }
 
     @Test
@@ -238,6 +279,7 @@ class EventSharingRoutesTest {
                 places,
                 registrants,
                 mock(EventRegistrationService.class),
-                new EventSharingGuards(crud));
+                new EventSharingGuards(crud),
+                EventAuthorityStub.managing(YOUTH));
     }
 }

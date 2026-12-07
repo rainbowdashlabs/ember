@@ -32,6 +32,11 @@ const {t} = useI18n()
       <p>{{ t('helpCenter.eventsRegistrations.eventGroupsText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.eventsRegistrations.categoryManagersTitle')">
+      <p>{{ t('helpCenter.eventsRegistrations.categoryManagersText') }}</p>
+      <p>{{ t('helpCenter.eventsRegistrations.categoryManagersExample') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('eventsRegistrations.title')">
       <SectionHeader>{{ t('eventsRegistrations.title') }}</SectionHeader>
       <div class="space-y-3">

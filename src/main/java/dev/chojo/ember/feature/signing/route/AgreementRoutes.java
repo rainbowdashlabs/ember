@@ -10,6 +10,7 @@ import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.feature.events.route.EventVisibility;
+import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.generator.entity.RequirementSignature;
 import dev.chojo.ember.feature.generator.route.AppointmentDocumentRoutes;
 import dev.chojo.ember.feature.signing.entity.AgreementSigner;
@@ -48,17 +49,20 @@ public class AgreementRoutes implements Routes {
     private final AgreementSigners signers;
     private final SignatureWithdrawals withdrawals;
     private final EventVisibility visibility;
+    private final EventAuthority authority;
 
     @Inject
     public AgreementRoutes(
             AgreementOffers offers,
             AgreementSigners signers,
             SignatureWithdrawals withdrawals,
-            EventVisibility visibility) {
+            EventVisibility visibility,
+            EventAuthority authority) {
         this.offers = offers;
         this.signers = signers;
         this.withdrawals = withdrawals;
         this.visibility = visibility;
+        this.authority = authority;
     }
 
     @Override
@@ -69,7 +73,12 @@ public class AgreementRoutes implements Routes {
                 StationPermission.LOGIN,
                 StationModule.EVENTS,
                 StationModule.DOCUMENTS);
-        routes.get(prefix + "/events/{id}/agreement-signers", this::signers, StationPermission.EVENT_REGISTRATION);
+        routes.get(
+                prefix + "/events/{id}/agreement-signers",
+                this::signers,
+                StationPermission.USER,
+                StationPermission.EVENT_REGISTRATION,
+                StationModule.EVENTS);
         routes.post(prefix + "/signing/requests/{requestUid}/withdrawal", this::withdraw, StationPermission.LOGIN);
         routes.get(prefix + "/signing/documents/{documentId}/agreements", this::onDocument, StationPermission.LOGIN);
     }
@@ -129,7 +138,9 @@ public class AgreementRoutes implements Routes {
                 @OpenApiResponse(status = "400", content = @OpenApiContent(from = ErrorResponseWrapper.class))
             })
     private void signers(Context ctx) {
-        var event = visibility.requireVisibleEvent(StationSession.from(ctx), pathInt(ctx, "id"));
+        var session = StationSession.from(ctx);
+        var event = visibility.requireVisibleEvent(session, pathInt(ctx, "id"));
+        authority.requireMayHandleSignUps(session, event);
         ctx.json(signers.of(event.id(), AppointmentDocumentRoutes.date(ctx)));
     }
 

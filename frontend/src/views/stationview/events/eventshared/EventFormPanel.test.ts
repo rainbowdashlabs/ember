@@ -5,8 +5,12 @@
  */
 /** @vitest-environment happy-dom */
 import {mount} from '@vue/test-utils'
-import {describe, expect, it} from 'vitest'
+import {describe, expect, it, vi} from 'vitest'
 import EventFormPanel from './EventFormPanel.vue'
+
+vi.mock('@/composables/useSession', () => ({
+    useSession: () => ({hasPermission: () => true, managedEventCategoryIds: () => []}),
+}))
 
 const NO_RESTRICTION = {mode: 'OR' as const, userTypes: [], groupIds: [], tagIds: [], memberIds: []}
 

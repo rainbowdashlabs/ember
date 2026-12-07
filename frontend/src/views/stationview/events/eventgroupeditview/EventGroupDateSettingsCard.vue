@@ -13,6 +13,7 @@ import FieldLabel from '@/components/typography/FieldLabel.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import FieldDefaultsCard from '../eventeditview/FieldDefaultsCard.vue'
 import EventReminderEditor from '../eventshared/EventReminderEditor.vue'
+import CategorySelect from '../eventshared/CategorySelect.vue'
 import type {AttendanceTemplate, AttendanceTemplateField, EventCategory} from '@/api/generated/schema'
 import type {FieldDefaultValue} from '../eventeditview/useEventFieldDefaults'
 
@@ -61,10 +62,7 @@ const {t} = useI18n()
           <HintIcon :text="t('eventGroups.dateSettingsHint')"/>
         </div>
         <FieldLabel v-else>{{ t('events.category') }}</FieldLabel>
-        <SelectInput v-model="categoryId" class="w-full" data-testid="event-group-category">
-          <option value="">-</option>
-          <option v-for="cat in props.categories" :key="cat.id" :value="String(cat.id)">{{ cat.name }}</option>
-        </SelectInput>
+        <CategorySelect v-model="categoryId" :categories="props.categories" data-testid="event-group-category"/>
       </div>
       <div class="space-y-1">
         <FieldLabel>{{ t('events.template') }}</FieldLabel>

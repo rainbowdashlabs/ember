@@ -24,8 +24,10 @@ import dev.chojo.ember.feature.events.entity.RegistrationStatus;
 import dev.chojo.ember.feature.events.entity.StationEvent;
 import dev.chojo.ember.feature.events.entity.WhenFull;
 import dev.chojo.ember.feature.events.service.AwaitingAnswers;
+import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventCrudService;
 import dev.chojo.ember.feature.events.service.EventMemberTableService;
+import dev.chojo.ember.feature.events.service.EventReach;
 import dev.chojo.ember.feature.events.service.EventRegistrationFieldService;
 import dev.chojo.ember.feature.events.service.EventRegistrationService;
 import dev.chojo.ember.feature.events.service.EventRestrictionService;
@@ -112,6 +114,7 @@ public class EventRegistrationRoutes implements Routes {
     private final EventVisibility visibility;
     private final EventSignUpGuards signUpGuards;
     private final AwaitingAnswers awaitingAnswers;
+    private final EventAuthority authority;
 
     @Inject
     public EventRegistrationRoutes(
@@ -131,7 +134,9 @@ public class EventRegistrationRoutes implements Routes {
             OccurrenceCalendar occurrenceCalendar,
             EventVisibility visibility,
             EventSignUpGuards signUpGuards,
-            AwaitingAnswers awaitingAnswers) {
+            AwaitingAnswers awaitingAnswers,
+            EventAuthority authority) {
+        this.authority = authority;
         this.signUpGuards = signUpGuards;
         this.awaitingAnswers = awaitingAnswers;
         this.occurrenceCalendar = occurrenceCalendar;
@@ -161,6 +166,7 @@ public class EventRegistrationRoutes implements Routes {
         routes.get(
                 prefix + "/events/registrations/pending",
                 this::listPendingRegistrations,
+                StationPermission.USER,
                 StationPermission.EVENT_REGISTRATION,
                 StationModule.EVENTS);
         routes.get(
@@ -176,6 +182,7 @@ public class EventRegistrationRoutes implements Routes {
         routes.put(
                 prefix + "/events/registrations/{id}/status",
                 this::updateRegistrationStatus,
+                StationPermission.USER,
                 StationPermission.EVENT_REGISTRATION,
                 StationModule.EVENTS);
         routes.get(
@@ -186,11 +193,13 @@ public class EventRegistrationRoutes implements Routes {
         routes.post(
                 prefix + "/events/registrations/queue",
                 this::moveToQueue,
+                StationPermission.USER,
                 StationPermission.EVENT_REGISTRATION,
                 StationModule.EVENTS);
         routes.put(
                 prefix + "/events/registrations/{id}/queue-position",
                 this::moveInQueue,
+                StationPermission.USER,
                 StationPermission.EVENT_REGISTRATION,
                 StationModule.EVENTS);
         routes.delete(
@@ -212,6 +221,7 @@ public class EventRegistrationRoutes implements Routes {
         routes.get(
                 prefix + "/events/{eventId}/registration-stats",
                 this::getRegistrationStats,
+                StationPermission.USER,
                 StationPermission.EVENT_REGISTRATION,
                 StationModule.EVENTS);
         routes.get(
@@ -222,6 +232,7 @@ public class EventRegistrationRoutes implements Routes {
         routes.put(
                 prefix + "/events/{eventId}/registration-fields",
                 this::setRegistrationFields,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS);
         routes.put(
@@ -233,21 +244,25 @@ public class EventRegistrationRoutes implements Routes {
         routes.get(
                 prefix + "/events/{eventId}/registration-table/columns",
                 this::tableColumns,
+                StationPermission.USER,
                 StationPermission.EVENT_REGISTRATION,
                 StationModule.EVENTS);
         routes.post(
                 prefix + "/events/{eventId}/registration-table",
                 this::drawTable,
+                StationPermission.USER,
                 StationPermission.EVENT_REGISTRATION,
                 StationModule.EVENTS);
         routes.post(
                 prefix + "/events/{eventId}/registration-table/export.csv",
                 this::exportTableCsv,
+                StationPermission.USER,
                 StationPermission.EVENT_REGISTRATION,
                 StationModule.EVENTS);
         routes.post(
                 prefix + "/events/{eventId}/registration-table/export.pdf",
                 this::exportTablePdf,
+                StationPermission.USER,
                 StationPermission.EVENT_REGISTRATION,
                 StationModule.EVENTS);
 
@@ -296,14 +311,19 @@ public class EventRegistrationRoutes implements Routes {
     /**
      * Whether this reader may read the answers an appointment keeps for its organisers.
      *
-     * <p>Whoever runs the appointment collected them, and the household they are about gave them.
-     * Everybody else is answered without them, which is filtered here rather than in the browser so
-     * that a direct call cannot read them either.
+     * <p>Whoever runs the appointment collected them, which is whoever edits every appointment and the
+     * managers of its category, and the household they are about gave them. Everybody else is answered
+     * without them, which is filtered here rather than in the browser so that a direct call cannot read
+     * them either.
      */
     private boolean readsAnswersOf(Context ctx, EventRegistration registration) {
         var session = StationSession.from(ctx);
         if (session.hasPermission(StationPermission.EVENT_EDIT)) return true;
-        return guardianPolicy.mayActFor(session.user(), registration.memberId());
+        if (guardianPolicy.mayActFor(session.user(), registration.memberId())) return true;
+        return crudService
+                .findById(registration.eventId())
+                .map(event -> authority.mayManage(session, event))
+                .orElse(false);
     }
 
     /**
@@ -379,12 +399,15 @@ public class EventRegistrationRoutes implements Routes {
         var session = StationSession.from(ctx);
         boolean runsTheEvents = session.hasPermission(StationPermission.EVENT_EDIT);
         var household = runsTheEvents ? Set.<Integer>of() : Set.copyOf(guardianPolicy.household(session.user()));
+        @Nullable EventReach reach = runsTheEvents || registrations.isEmpty() ? null : authority.reachOf(session);
         var hiddenByEvent = new HashMap<Integer, Set<Integer>>();
         var requiredByEvent = new HashMap<Integer, Set<Integer>>();
         var closes = new ClosingCache();
         return registrations.stream()
                 .map(r -> {
-                    boolean reads = runsTheEvents || household.contains(r.memberId());
+                    boolean reads = runsTheEvents
+                            || household.contains(r.memberId())
+                            || managesCategoryOf(reach, lookups, r.eventId());
                     var hidden = reads
                             ? Set.<Integer>of()
                             : hiddenByEvent.computeIfAbsent(
@@ -407,10 +430,36 @@ public class EventRegistrationRoutes implements Routes {
     }
 
     /**
-     * Resolves and authorises the member id a register or decline call targets, defaulting to the caller.
+     * Whether the reader manages the category of a registration's appointment, read from the reach the list
+     * worked out once.
      */
-    private int resolveTargetMemberId(StationSession session, EventRegisterRequest req) {
-        return signUpGuards.requireTarget(session, req.memberId());
+    private static boolean managesCategoryOf(@Nullable EventReach reach, RegistrationRowLookups lookups, int eventId) {
+        if (reach == null) return false;
+        return reach.mayManage(
+                lookups.event(eventId).map(StationEvent::categoryId).orElse(null));
+    }
+
+    /**
+     * Resolves and authorises the member id a register or decline call targets, defaulting to the caller.
+     * Whoever runs the appointment may name anybody, as {@link EventSignUpGuards#requireTarget} lets an
+     * event manager do.
+     */
+    private int resolveTargetMemberId(StationSession session, EventRegisterRequest req, boolean runsTheEvent) {
+        Integer named = req.memberId();
+        if (runsTheEvent && named != null) {
+            if (named != session.member().id()) authority.requireMemberHere(session.stationId(), named);
+            return named;
+        }
+        return signUpGuards.requireTarget(session, named);
+    }
+
+    /**
+     * Whether the reader runs this appointment's list: an event manager, or a manager of its category. They
+     * sign up others, and past the deadline.
+     */
+    private boolean runsTheEvent(StationSession session, StationEvent event) {
+        return session.hasPermission(StationPermission.EVENT_MANAGER)
+                || authority.managesCategory(session, authority.effectiveCategory(event));
     }
 
     @OpenApi(
@@ -485,7 +534,15 @@ public class EventRegistrationRoutes implements Routes {
                     @OpenApiResponse(status = "200", content = @OpenApiContent(from = RegistrationResponse[].class)))
     private void listPendingRegistrations(Context ctx) {
         StationSession session = StationSession.from(ctx);
-        var regs = registrationService.findPendingByStation(session.stationId());
+        var reach = authority.reachOf(session);
+        List<EventRegistration> regs;
+        if (reach.handlesEverySignUp()) {
+            regs = registrationService.findPendingByStation(session.stationId());
+        } else if (reach.categoryIds().isEmpty()) {
+            throw EventRefusal.SIGN_UPS_NOT_YOURS_TO_HANDLE.raise();
+        } else {
+            regs = registrationService.findPendingByStationInCategories(session.stationId(), reach.categoryIds());
+        }
         ctx.json(toRegistrationResponses(ctx, regs));
     }
 
@@ -511,6 +568,7 @@ public class EventRegistrationRoutes implements Routes {
         StationSession session = StationSession.from(ctx);
         int eventId = pathInt(ctx, "eventId");
         var event = visibility.requireVisibleEvent(session, eventId);
+        authority.requireMayHandleSignUps(session, event);
         String catParam = ctx.queryParam("categoryId");
         Integer categoryId = catParam != null ? Integer.valueOf(catParam) : event.categoryId();
         String monthsParam = ctx.queryParam("months");
@@ -564,7 +622,8 @@ public class EventRegistrationRoutes implements Routes {
     private void setRegistrationFields(Context ctx) {
         StationSession session = StationSession.from(ctx);
         int eventId = pathInt(ctx, "eventId");
-        requireOwnedEvent(crudService, eventId, session);
+        var event = requireOwnedEvent(crudService, eventId, session);
+        authority.requireMayManage(session, event);
         if (crudService.isEventGroupPart(eventId))
             throw EventRefusal.EVENT_GROUP_PART_QUESTIONS_FROM_EVENT_GROUP.raise();
         var req = ctx.bodyAsClass(RegistrationFieldDefinitionsRequest.class);
@@ -592,8 +651,8 @@ public class EventRegistrationRoutes implements Routes {
         var registration = registrationService
                 .findById(registrationId)
                 .orElseThrow(EventRefusal.EVENT_REGISTRATION_NOT_HERE_ON_FIELD_CHANGE::raise);
-        requireOwnedEvent(crudService, registration.eventId(), session);
-        requireAnswerAuthor(session, registration);
+        var event = requireOwnedEvent(crudService, registration.eventId(), session);
+        requireAnswerAuthor(session, event, registration);
 
         var req = ctx.bodyAsClass(RegistrationFieldsRequest.class);
         registrationFieldService.replaceAnswers(
@@ -605,15 +664,15 @@ public class EventRegistrationRoutes implements Routes {
      * Answers belong to the member who registered. They may change them, as may whoever manages
      * that member and anyone allowed to decide registrations.
      *
-     * <p>Whoever runs the appointment may change them too. They are the one the answers were
-     * collected for: a shirt size typed wrong or a lift offered to somebody else is theirs to put
-     * right, and asking the member to correct it while the list is being read from is how a wrong
-     * answer stays wrong.
+     * <p>Whoever runs the appointment may change them too, the managers of its category included. They
+     * are the one the answers were collected for: a shirt size typed wrong or a lift offered to somebody
+     * else is theirs to put right, and asking the member to correct it while the list is being read from
+     * is how a wrong answer stays wrong.
      */
-    private void requireAnswerAuthor(StationSession session, EventRegistration registration) {
+    private void requireAnswerAuthor(StationSession session, StationEvent event, EventRegistration registration) {
         if (session.hasPermission(StationPermission.EVENT_EDIT)) return;
-        if (session.hasPermission(StationPermission.EVENT_REGISTRATION)) return;
-        if (!guardianPolicy.mayActFor(session.user(), registration.memberId())) {
+        if (guardianPolicy.mayActFor(session.user(), registration.memberId())) return;
+        if (!authority.mayHandleSignUps(session, event)) {
             throw EventRefusal.REGISTRATION_ANSWERS_NOT_YOURS.raise();
         }
     }
@@ -631,8 +690,9 @@ public class EventRegistrationRoutes implements Routes {
     private void tableColumns(Context ctx) {
         StationSession session = StationSession.from(ctx);
         int eventId = pathInt(ctx, "eventId");
-        visibility.requireVisibleEvent(session, eventId);
-        var questions = eventMemberTableService.offerableQuestions(eventId, readsHiddenAnswers(session));
+        var event = visibility.requireVisibleEvent(session, eventId);
+        authority.requireMayHandleSignUps(session, event);
+        var questions = eventMemberTableService.offerableQuestions(eventId, readsHiddenAnswers(session, event));
         ctx.json(new TableColumnsResponse(
                 memberTableService.offerableColumns(
                         session.stationId(), session.user().permissions()),
@@ -665,6 +725,7 @@ public class EventRegistrationRoutes implements Routes {
     private void exportTableCsv(Context ctx) {
         var session = StationSession.from(ctx);
         var event = requireOwnedEvent(crudService, pathInt(ctx, "eventId"), session);
+        authority.requireMayHandleSignUps(session, event);
         var station = stationService
                 .findById(session.stationId())
                 .orElseThrow(EventRefusal.STATION_NOT_HERE_FOR_REGISTRATION_CSV::raise);
@@ -696,6 +757,7 @@ public class EventRegistrationRoutes implements Routes {
         StationSession session = StationSession.from(ctx);
         int eventId = pathInt(ctx, "eventId");
         var event = requireOwnedEvent(crudService, eventId, session);
+        authority.requireMayHandleSignUps(session, event);
         var station = stationService
                 .findById(session.stationId())
                 .orElseThrow(EventRefusal.STATION_NOT_HERE_FOR_REGISTRATION_SHEET::raise);
@@ -720,6 +782,7 @@ public class EventRegistrationRoutes implements Routes {
         StationSession session = StationSession.from(ctx);
         int eventId = pathInt(ctx, "eventId");
         var event = visibility.requireVisibleEvent(session, eventId);
+        authority.requireMayHandleSignUps(session, event);
         var station = stationService
                 .findById(event.stationId())
                 .orElseThrow(EventRefusal.STATION_NOT_HERE_FOR_REGISTRATION_TABLE::raise);
@@ -728,7 +791,12 @@ public class EventRegistrationRoutes implements Routes {
                 ? List.<MemberTableColumn>of()
                 : req.columns().stream().filter(MemberTableColumn::isWellFormed).toList();
         return eventMemberTableService.table(
-                station, eventId, tableDate(ctx), columns, session.user().permissions(), readsHiddenAnswers(session));
+                station,
+                eventId,
+                tableDate(ctx),
+                columns,
+                session.user().permissions(),
+                readsHiddenAnswers(session, event));
     }
 
     /**
@@ -743,8 +811,9 @@ public class EventRegistrationRoutes implements Routes {
         return LocalDate.parse(req.date());
     }
 
-    private boolean readsHiddenAnswers(StationSession session) {
-        return session.hasPermission(StationPermission.EVENT_EDIT);
+    /** Whether the reader reads the answers kept for whoever runs the appointment. */
+    private boolean readsHiddenAnswers(StationSession session, StationEvent event) {
+        return authority.mayManage(session, event);
     }
 
     @OpenApi(
@@ -791,12 +860,12 @@ public class EventRegistrationRoutes implements Routes {
             throw EventRefusal.EVENT_TAKES_NO_REGISTRATIONS.raise();
         }
 
-        boolean runsTheEvent = session.hasPermission(StationPermission.EVENT_MANAGER);
+        boolean runsTheEvent = runsTheEvent(session, event);
         if (!runsTheEvent && occurrenceCalendar.registrationClosed(event, date)) {
             throw EventRefusal.REGISTRATION_CLOSED.raise();
         }
 
-        int memberId = resolveTargetMemberId(session, req);
+        int memberId = resolveTargetMemberId(session, req, runsTheEvent);
 
         boolean isManagerRegistration =
                 req.memberId() != null && req.memberId() != session.member().id() && runsTheEvent;
@@ -848,7 +917,7 @@ public class EventRegistrationRoutes implements Routes {
         var event = visibility.requireVisibleEvent(session, eventId);
         LocalDate date = resolveEventDate(req, event);
 
-        int memberId = resolveTargetMemberId(session, req);
+        int memberId = resolveTargetMemberId(session, req, runsTheEvent(session, event));
 
         Integer createdBy = memberId != session.member().id() ? session.member().id() : null;
         ctx.status(HttpStatus.CREATED).json(registrationService.decline(eventId, memberId, date, createdBy));
@@ -883,10 +952,12 @@ public class EventRegistrationRoutes implements Routes {
         if (req.status() != RegistrationStatus.ACCEPTED && req.status() != RegistrationStatus.DENIED) {
             throw EventRefusal.REGISTRATION_DECISION_UNKNOWN.raise();
         }
+        var session = StationSession.from(ctx);
         var registration = registrationService
                 .findById(id)
                 .orElseThrow(EventRefusal.EVENT_REGISTRATION_NOT_HERE_ON_STATUS_CHANGE::raise);
-        requireOwnedOrNotFound(ctx, registration.eventId(), crudService::findById, StationEvent::stationId);
+        var event = requireOwnedEvent(crudService, registration.eventId(), session);
+        authority.requireMayHandleSignUps(session, event);
         boolean changed = req.status() == RegistrationStatus.ACCEPTED
                 ? registrationService.accept(id, Boolean.TRUE.equals(req.overLimit()))
                 : registrationService.updateStatus(id, req.status());
@@ -935,7 +1006,8 @@ public class EventRegistrationRoutes implements Routes {
     private void moveToQueue(Context ctx) {
         var req = ctx.bodyAsClass(QueueRequest.class);
         var ids = req.registrationIds() == null ? List.<Integer>of() : req.registrationIds();
-        for (int id : ids) requireOwnRegistration(ctx, id);
+        var reach = authority.reachOf(StationSession.from(ctx));
+        for (int id : ids) authority.requireMayHandleSignUps(reach, requireOwnRegistration(ctx, id));
         ctx.json(toRegistrationResponses(ctx, registrationService.moveToQueue(ids)));
     }
 
@@ -956,17 +1028,21 @@ public class EventRegistrationRoutes implements Routes {
         int id = pathInt(ctx, "id");
         var position = ctx.bodyAsClass(QueuePositionRequest.class).position();
         if (position == null) throw EventRefusal.QUEUE_POSITION_MISSING.raise();
-        requireOwnRegistration(ctx, id);
+        authority.requireMayHandleSignUps(StationSession.from(ctx), requireOwnRegistration(ctx, id));
         registrationService.moveInQueue(id, position);
         ctx.status(HttpStatus.NO_CONTENT);
     }
 
-    /** Refuses a registration that is gone or belongs to an appointment of another station. */
-    private void requireOwnRegistration(Context ctx, int id) {
+    /**
+     * Refuses a registration that is gone or belongs to an appointment of another station.
+     *
+     * @return the appointment it belongs to
+     */
+    private StationEvent requireOwnRegistration(Context ctx, int id) {
         var registration = registrationService
                 .findById(id)
                 .orElseThrow(EventRefusal.EVENT_REGISTRATION_NOT_HERE_ON_STATUS_CHANGE::raise);
-        requireOwnedOrNotFound(ctx, registration.eventId(), crudService::findById, StationEvent::stationId);
+        return requireOwnedOrNotFound(ctx, registration.eventId(), crudService::findById, StationEvent::stationId);
     }
 
     @OpenApi(
@@ -998,8 +1074,8 @@ public class EventRegistrationRoutes implements Routes {
         occurrenceCalendar.dateToAnswerFor(event, registration.eventDate());
 
         boolean manages = guardianPolicy.mayActFor(session.user(), registration.memberId());
-        boolean runsTheEvent = session.hasPermission(StationPermission.EVENT_MANAGER)
-                || session.hasPermission(StationPermission.EVENT_REGISTRATION);
+        boolean runsTheEvent =
+                session.hasPermission(StationPermission.EVENT_MANAGER) || authority.mayHandleSignUps(session, event);
         if (!manages && !runsTheEvent) {
             throw EventRefusal.ANSWER_NOT_YOURS_TO_GIVE.raise();
         }
@@ -1058,8 +1134,8 @@ public class EventRegistrationRoutes implements Routes {
         var reg = registrationService
                 .findById(id)
                 .orElseThrow(EventRefusal.EVENT_REGISTRATION_NOT_HERE_ON_WITHDRAWAL::raise);
-        requireOwnedEvent(crudService, reg.eventId(), session);
-        requireMayAnswerFor(session, reg.memberId());
+        var event = requireOwnedEvent(crudService, reg.eventId(), session);
+        requireMayAnswerFor(session, event, reg.memberId());
 
         if (!registrationService.withdraw(id)) {
             throw EventRefusal.EVENT_REGISTRATION_NOT_WITHDRAWN.raise();
@@ -1084,8 +1160,8 @@ public class EventRegistrationRoutes implements Routes {
         StationSession session = StationSession.from(ctx);
         int id = pathInt(ctx, "id");
         var reg = registrationService.findById(id).orElseThrow(EventRefusal.EVENT_REGISTRATION_NOT_HERE_ON_UNDO::raise);
-        requireOwnedEvent(crudService, reg.eventId(), session);
-        requireMayAnswerFor(session, reg.memberId());
+        var event = requireOwnedEvent(crudService, reg.eventId(), session);
+        requireMayAnswerFor(session, event, reg.memberId());
 
         if (!registrationService.undoWithdrawal(id)) {
             throw EventRefusal.WITHDRAWAL_NO_LONGER_UNDONE.raise();
@@ -1095,12 +1171,12 @@ public class EventRegistrationRoutes implements Routes {
 
     /**
      * Whether this session may answer for that member: themselves, somebody in their care, or
-     * anybody where they keep the list.
+     * anybody where they keep the list, as an event manager or whoever handles the appointment's sign-ups.
      */
-    private void requireMayAnswerFor(StationSession session, int memberId) {
+    private void requireMayAnswerFor(StationSession session, StationEvent event, int memberId) {
         if (!guardianPolicy.mayActFor(session.user(), memberId)
                 && !session.hasPermission(StationPermission.EVENT_MANAGER)
-                && !session.hasPermission(StationPermission.EVENT_REGISTRATION)) {
+                && !authority.mayHandleSignUps(session, event)) {
             throw EventRefusal.WITHDRAWAL_NOT_YOURS_TO_ANSWER.raise();
         }
     }

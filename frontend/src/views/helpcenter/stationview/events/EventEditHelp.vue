@@ -248,6 +248,13 @@ const groupTemplates = computed(() => [{id: 4, name: t('helpCenter.eventEdit.exa
       <p>{{ t('helpCenter.eventEdit.attachmentsFilesText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.eventEdit.categoryManagersTitle')">
+      <p>{{ t('helpCenter.eventEdit.categoryManagersText') }}</p>
+      <p>{{ t('helpCenter.eventEdit.categoryManagersFilingText') }}</p>
+      <p>{{ t('helpCenter.eventEdit.categoryManagersLimitsText') }}</p>
+      <p>{{ t('helpCenter.eventEdit.categoryManagersExample') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.eventEdit.federationTitle')">
       <p>{{ t('helpCenter.eventEdit.federationText') }}</p>
       <p>{{ t('helpCenter.eventEdit.federationPlacesText') }}</p>

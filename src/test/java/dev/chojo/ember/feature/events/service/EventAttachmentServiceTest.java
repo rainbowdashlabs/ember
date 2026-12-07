@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.events.service;
 
 import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.api.refusal.EventRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.events.entity.AppointmentOwner;
 import dev.chojo.ember.feature.events.entity.EventTemplate;
@@ -49,6 +50,7 @@ class EventAttachmentServiceTest extends RepositoryTestBase {
     private static final Set<StationPermission> CREW = Set.of(StationPermission.EVENT_INTERNAL);
 
     private static EventAttachmentService service;
+    private static MediaLibraryService media;
     private static EventAttachmentRepository repository;
     private static Station station;
     private static StationEvent event;
@@ -59,7 +61,7 @@ class EventAttachmentServiceTest extends RepositoryTestBase {
     @BeforeAll
     static void setup() {
         repository = new EventAttachmentRepository();
-        var media = mock(MediaLibraryService.class);
+        media = mock(MediaLibraryService.class);
         station = stationRepo.create("EventFilesStation");
         event = eventRepo.create(
                 station.id(),
@@ -337,5 +339,32 @@ class EventAttachmentServiceTest extends RepositoryTestBase {
         assertEquals("Laufzettel", taken.get(1).label());
         assertEquals(
                 2, service.listAll(AppointmentOwner.TEMPLATE, template.id()).size(), "the template keeps them");
+    }
+
+    @Test
+    void aFileTheStationKeepsBackIsAttachedOnlyByWhoeverSeesWhatAppointmentsKeepBack() {
+        var kept = mediaFileRepo.findById(internalFileId).orElseThrow();
+        when(media.keptBackFrom(station.id(), kept.contentHash(), ROOM)).thenReturn(true);
+
+        var refused =
+                assertThrows(RefusalResponse.class, () -> service.requireMayAttach(station.id(), internalFileId, ROOM));
+
+        assertEquals(EventRefusal.INTERNAL_FILES_NOT_YOURS, refused.refusal());
+        assertDoesNotThrow(() -> service.requireMayAttach(station.id(), internalFileId, CREW));
+        assertDoesNotThrow(() -> service.requireMayAttach(station.id(), openFileId, ROOM));
+    }
+
+    @Test
+    void onlyWhoeverSeesWhatAppointmentsKeepBackChangesWhetherAFileIsKeptBack() {
+        var opened =
+                assertThrows(RefusalResponse.class, () -> EventAttachmentService.requireMayKeepBack(true, false, ROOM));
+        var kept =
+                assertThrows(RefusalResponse.class, () -> EventAttachmentService.requireMayKeepBack(false, true, ROOM));
+
+        assertEquals(EventRefusal.INTERNAL_FILES_NOT_YOURS, opened.refusal());
+        assertEquals(EventRefusal.INTERNAL_FILES_NOT_YOURS, kept.refusal());
+        assertDoesNotThrow(() -> EventAttachmentService.requireMayKeepBack(true, null, ROOM));
+        assertDoesNotThrow(() -> EventAttachmentService.requireMayKeepBack(true, true, ROOM));
+        assertDoesNotThrow(() -> EventAttachmentService.requireMayKeepBack(true, false, CREW));
     }
 }

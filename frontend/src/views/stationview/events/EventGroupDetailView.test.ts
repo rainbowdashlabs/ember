@@ -17,14 +17,21 @@ const api = vi.hoisted(() => ({
 vi.mock('@/api', () => api)
 vi.mock('@/api/eventGroups', () => ({eventGroupCommentSource: () => ({})}))
 
-const permissions = vi.hoisted(() => ({granted: [] as string[]}))
-vi.mock('@/composables/useSession', () => ({
-  useSession: () => ({
-    loaded: ref(true),
-    hasPermission: (permission: string) => permissions.granted.includes(permission),
-    sessionInfo: ref(null),
-  }),
-}))
+const permissions = vi.hoisted(() => ({granted: [] as string[], managed: [] as number[]}))
+vi.mock('@/composables/useSession', () => {
+  const manages = (group: {categoryId?: number | null}) =>
+    group.categoryId != null && permissions.managed.includes(group.categoryId)
+  return {
+    useSession: () => ({
+      loaded: ref(true),
+      hasPermission: (permission: string) => permissions.granted.includes(permission),
+      canManageGroup: (group: {categoryId?: number | null}) => permissions.granted.includes('EVENT_EDIT') || manages(group),
+      canHandleGroupSignUps: (group: {categoryId?: number | null}) =>
+        permissions.granted.includes('EVENT_REGISTRATION') || manages(group),
+      sessionInfo: ref(null),
+    }),
+  }
+})
 
 enableAutoUnmount(afterEach)
 
@@ -44,9 +51,10 @@ function inPage(testId: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[data-testid="${testId}"]`)
 }
 
-async function mountView(cancelled: boolean) {
+async function mountView(cancelled: boolean, categoryId: number | null = null) {
   api.eventGroups.getEventGroup.mockResolvedValue({
     eventGroup: {id: 7, cancelled, details: {name: 'Grundlehrgang'}}, parts: [], sets: [], household: [], fields: [], questions: [],
+    categoryId,
   } as unknown as EventGroupDetail)
   await mountSuspended(EventGroupDetailView, {attachTo: document.body, global: {stubs: STUBS}})
   await settle()
@@ -58,6 +66,7 @@ async function mountView(cancelled: boolean) {
 describe('EventGroupDetailView header', () => {
   beforeEach(() => {
     permissions.granted = []
+    permissions.managed = []
   })
 
   it('gives whoever edits appointments Edit, and Cancel and Delete in the menu', async () => {
@@ -75,6 +84,22 @@ describe('EventGroupDetailView header', () => {
 
     expect(inPage('event-group-cancel')).toBeNull()
     expect(inPage('event-group-delete')).not.toBeNull()
+  })
+
+  it('gives a manager of the event group\'s category Edit without the right to edit every appointment', async () => {
+    permissions.managed = [4]
+    await mountView(false, 4)
+
+    expect(inPage('event-group-edit')).not.toBeNull()
+    expect(inPage('event-group-delete')).not.toBeNull()
+  })
+
+  it('gives a manager of another category only Back', async () => {
+    permissions.managed = [5]
+    await mountView(false, 4)
+
+    expect(inPage('event-group-edit')).toBeNull()
+    expect(inPage('event-group-actions-trigger')).toBeNull()
   })
 
   it('gives a reader who may not edit only Back', async () => {

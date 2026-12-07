@@ -35,7 +35,7 @@ import type {Attachment} from './attachment'
  */
 const attachments = defineModel<Attachment[]>('attachments', {required: true})
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   stationUid: string
   /** What went wrong the last time something was written, or null while everything has landed. */
   failure?: Failure | null
@@ -56,7 +56,12 @@ const props = defineProps<{
    * section heading with a small button, and its files as rows divided by lines.
    */
   bare?: boolean
-}>()
+  /**
+   * Whether the reader keeps files back from the room. Whoever runs appointments of a category without
+   * reading what an appointment keeps internal is offered no switch for it, as the server refuses it.
+   */
+  keepsBack?: boolean
+}>(), {failure: null, title: undefined, lendingHint: undefined, keepsBack: true})
 
 const emit = defineEmits<{
   (e: 'add', file: StationFile): void
@@ -71,7 +76,7 @@ const {t} = useI18n()
 const compactHint = computed(() => [
   props.hint,
   props.pending ? t('attachments.savedOnCreate') : t('attachments.savedRightAway'),
-  props.internalHint,
+  props.keepsBack ? props.internalHint : '',
   props.lendingHint ?? '',
 ].filter(text => text !== '').join(' '))
 
@@ -125,7 +130,7 @@ function showInLending(attachment: Attachment, shown: boolean) {
     </div>
 
     <p v-if="bare" class="text-sm text-(--text-muted)">{{ hint }}</p>
-    <p v-if="!compact" :class="bare ? 'text-sm' : 'text-xs'" class="text-(--text-muted)">{{ internalHint }}</p>
+    <p v-if="!compact && keepsBack" :class="bare ? 'text-sm' : 'text-xs'" class="text-(--text-muted)">{{ internalHint }}</p>
     <p v-if="!compact && lendingHint" :class="bare ? 'text-sm' : 'text-xs'" class="text-(--text-muted)">{{ lendingHint }}</p>
 
     <FailureAlert :failure="failure" data-testid="attachment-failure"/>
@@ -174,7 +179,7 @@ function showInLending(attachment: Attachment, shown: boolean) {
             />
           </div>
           <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <label class="flex items-center gap-2 whitespace-nowrap">
+            <label v-if="keepsBack" class="flex items-center gap-2 whitespace-nowrap">
               <ToggleInput
                   :model-value="attachment.internal"
                   data-testid="attachment-internal"

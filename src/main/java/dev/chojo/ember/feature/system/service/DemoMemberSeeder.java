@@ -129,7 +129,9 @@ public class DemoMemberSeeder implements DemoPerStationSeeder {
      * <p>Max Mustermann is the station administrator. Michael Wagner may read the members but not
      * manage them, because reading and notes are separate rights and a team where everyone holds the
      * whole bundle never shows the difference. He also collects signatures in person, as the trainer
-     * with a tablet at a training evening does. The date of birth is one question put to four audiences:
+     * with a tablet at a training evening does. Lisa Weber holds no station-wide right to edit
+     * appointments: she runs the competitions as one of the Betreuer, who manage that event category. The date
+     * of birth is one question put to four audiences:
      * only member management writes it by default, and the two audiences that may see so on their
      * own row. The first guardian and the first beginner are left with incomplete profiles.
      */
@@ -341,6 +343,10 @@ public class DemoMemberSeeder implements DemoPerStationSeeder {
                 stationMemberRepository.setUserType(m.id(), StationUserType.MANAGER);
                 stationMemberRepository.grantPermission(m.id(), stationAdminRole.id());
                 stationMemberRepository.setNickname(m.id(), "Maxe", m.id());
+            } else if (u.lastName().equals("Weber")) {
+                stationMemberRepository.grantPermission(m.id(), attendanceMgmt.id());
+                stationMemberRepository.grantPermission(m.id(), memberMgmt.id());
+                stationMemberRepository.grantPermission(m.id(), memberDocumentsEdit.id());
             } else if (u.lastName().equals("Wagner")) {
                 stationMemberRepository.grantPermission(m.id(), attendanceMgmt.id());
                 stationMemberRepository.grantPermission(m.id(), eventMgmt.id());

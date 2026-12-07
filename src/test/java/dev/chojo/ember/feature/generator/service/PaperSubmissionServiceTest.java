@@ -142,7 +142,8 @@ class PaperSubmissionServiceTest extends GeneratorTestBase {
                         new SignatureSummaries(new SignatureRequestRepository())),
                 memberNameResolver,
                 notifier,
-                confirmations);
+                confirmations,
+                newEventAuthority());
     }
 
     @BeforeEach
@@ -389,7 +390,8 @@ class PaperSubmissionServiceTest extends GeneratorTestBase {
                         new SignatureSummaries(new SignatureRequestRepository())),
                 memberNameResolver,
                 notifier,
-                confirmations);
+                confirmations,
+                newEventAuthority());
         var first = blind.submit(as(guardian), camp, DAY, consent, lena.id(), null, scanFile());
         int filed = memberDocumentRepo
                 .findByMember(wiring.station().id(), lena.id(), true)

@@ -26,7 +26,8 @@ const SERIES_PAGE_SIZE = 50
 export const EVENT_GROUPS_TAB = 'groups'
 
 /**
- * Everything the events dashboard shows, and the filters that decide which part of it.
+ * Everything the events dashboard shows, and the filters that decide which part of it. It lists the appointments
+ * the reader runs: every one for whoever edits every appointment, a category manager's only theirs.
  *
  * <p>Two lists, not one. One-time appointments are points in time and read as a run of dates,
  * soonest first while they are still coming and newest first once they have passed. A series is not
@@ -65,6 +66,7 @@ export function useEventDashboard() {
             to: to.value || undefined,
             limit,
             offset,
+            managed: true,
         }
     }
 

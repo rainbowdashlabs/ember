@@ -19,6 +19,7 @@ import dev.chojo.ember.feature.events.entity.EventFieldDefault;
 import dev.chojo.ember.feature.events.entity.EventFieldDraft;
 import dev.chojo.ember.feature.events.entity.EventQuestionSettings;
 import dev.chojo.ember.feature.events.entity.StationEvent;
+import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventBreakService;
 import dev.chojo.ember.feature.events.service.EventCategoryService;
 import dev.chojo.ember.feature.events.service.EventCrudService;
@@ -26,6 +27,7 @@ import dev.chojo.ember.feature.events.service.EventFieldDefaultService;
 import dev.chojo.ember.feature.events.service.EventFieldService;
 import dev.chojo.ember.feature.events.service.OccurrenceCalendar;
 import dev.chojo.ember.feature.question.FieldType;
+import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
@@ -68,6 +70,7 @@ public class EventStructureRoutes implements Routes {
     private final EventFieldService eventFieldService;
     private final OccurrenceCalendar occurrenceCalendar;
     private final EventVisibility visibility;
+    private final EventAuthority authority;
 
     @Inject
     public EventStructureRoutes(
@@ -77,7 +80,9 @@ public class EventStructureRoutes implements Routes {
             EventFieldDefaultService fieldDefaultService,
             EventFieldService eventFieldService,
             OccurrenceCalendar occurrenceCalendar,
-            EventVisibility visibility) {
+            EventVisibility visibility,
+            EventAuthority authority) {
+        this.authority = authority;
         this.crudService = crudService;
         this.visibility = visibility;
         this.categoryService = categoryService;
@@ -92,6 +97,7 @@ public class EventStructureRoutes implements Routes {
         routes.get(
                 prefix + "/events/field-names",
                 this::listFieldNames,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS);
         routes.get(
@@ -104,6 +110,16 @@ public class EventStructureRoutes implements Routes {
         routes.post(
                 prefix + "/events/categories",
                 this::createCategory,
+                StationPermission.EVENT_MANAGE_CATEGORY,
+                StationModule.EVENTS);
+        routes.get(
+                prefix + "/events/categories/managers",
+                this::listCategoryManagers,
+                StationPermission.EVENT_MANAGE_CATEGORY,
+                StationModule.EVENTS);
+        routes.put(
+                prefix + "/events/categories/{id}/managers",
+                this::setCategoryManagers,
                 StationPermission.EVENT_MANAGE_CATEGORY,
                 StationModule.EVENTS);
         routes.put(
@@ -137,11 +153,17 @@ public class EventStructureRoutes implements Routes {
         routes.put(
                 prefix + "/events/{id}/field-defaults",
                 this::setFieldDefaults,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS);
 
         routes.get(prefix + "/events/{id}/fields", this::getFields, StationPermission.USER, StationModule.EVENTS);
-        routes.put(prefix + "/events/{id}/fields", this::setFields, StationPermission.EVENT_EDIT, StationModule.EVENTS);
+        routes.put(
+                prefix + "/events/{id}/fields",
+                this::setFields,
+                StationPermission.USER,
+                StationPermission.EVENT_EDIT,
+                StationModule.EVENTS);
         routes.post(
                 prefix + "/events/{eventId}/fields/{fieldId}/self-register",
                 this::selfRegisterField,
@@ -150,6 +172,7 @@ public class EventStructureRoutes implements Routes {
         routes.put(
                 prefix + "/events/{eventId}/fields/{fieldId}/value",
                 this::setFieldValueOnDate,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS);
     }
@@ -215,6 +238,56 @@ public class EventStructureRoutes implements Routes {
         }
         ctx.status(HttpStatus.OK).json(new MessageResponse("Updated"));
     }
+
+    /**
+     * Who manages each category of the station. The managers are not part of the category list every member
+     * reads, since who runs a category is kept to those who set it.
+     */
+    @OpenApi(
+            path = "/api/v1/events/categories/managers",
+            methods = HttpMethod.GET,
+            summary = "List who manages each event category",
+            description = "Every category of the station, each with its managers; a category nobody manages "
+                    + "carries an empty audience and is run by those who edit every appointment only.",
+            tags = {"Events"},
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = CategoryManagers[].class)))
+    private void listCategoryManagers(Context ctx) {
+        StationSession session = StationSession.from(ctx);
+        var managers = categoryService.managersAt(session.stationId());
+        ctx.json(categoryService.findByStation(session.stationId()).stream()
+                .map(category -> new CategoryManagers(
+                        category.id(), managers.getOrDefault(category.id(), RestrictionAudience.empty())))
+                .toList());
+    }
+
+    /** Replaces who manages a category; an empty audience leaves it to those who edit every appointment. */
+    @OpenApi(
+            path = "/api/v1/events/categories/{id}/managers",
+            methods = HttpMethod.PUT,
+            summary = "Set who manages an event category",
+            tags = {"Events"},
+            pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = RestrictionAudience.class)),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = CategoryManagers.class)),
+                @OpenApiResponse(status = "400", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void setCategoryManagers(Context ctx) {
+        int id = pathInt(ctx, "id");
+        var category = requireOwnedOrNotFound(ctx, id, categoryService::findById, EventCategory::stationId);
+        var managers = ctx.bodyAsClass(RestrictionAudience.class);
+        categoryService.setManagers(category, managers);
+        ctx.json(new CategoryManagers(id, categoryService.managersOf(id)));
+    }
+
+    /**
+     * Who manages a category.
+     *
+     * @param categoryId the category
+     * @param managers   its managers, empty where nobody beyond those who edit every appointment runs it
+     */
+    public record CategoryManagers(int categoryId, RestrictionAudience managers) {}
 
     @OpenApi(
             path = "/api/v1/events/categories/reorder",
@@ -347,7 +420,7 @@ public class EventStructureRoutes implements Routes {
     private void setFieldDefaults(Context ctx) {
         StationSession session = StationSession.from(ctx);
         int id = pathInt(ctx, "id");
-        requireOwnedEvent(crudService, id, session);
+        authority.requireMayManage(session, requireOwnedEvent(crudService, id, session));
         var req = ctx.bodyAsClass(FieldDefaultEntry[].class);
         var defaults = Arrays.stream(req)
                 .map(e -> new EventFieldDefault(id, e.fieldId(), e.source(), e.value()))
@@ -412,7 +485,7 @@ public class EventStructureRoutes implements Routes {
     private void setFields(Context ctx) {
         StationSession session = StationSession.from(ctx);
         int id = pathInt(ctx, "id");
-        requireOwnedEvent(crudService, id, session);
+        authority.requireMayManage(session, requireOwnedEvent(crudService, id, session));
         var req = ctx.bodyAsClass(SetEventFieldsRequest.class);
         eventFieldService.replaceFields(
                 id, req.fields().stream().map(EventFieldEntry::toDraft).toList());
@@ -437,7 +510,7 @@ public class EventStructureRoutes implements Routes {
         StationSession session = StationSession.from(ctx);
         int eventId = pathInt(ctx, "eventId");
         int fieldId = pathInt(ctx, "fieldId");
-        requireOwnedEvent(crudService, eventId, session);
+        authority.requireMayManage(session, requireOwnedEvent(crudService, eventId, session));
         var req = ctx.bodyAsClass(FieldDateValueRequest.class);
         if (req.date() == null) throw EventRefusal.EVENT_FIELD_VALUE_NEEDS_A_DAY.raise();
         ctx.json(eventFieldService.asSeenBy(
@@ -496,6 +569,7 @@ public class EventStructureRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = String[].class)))
     private void listFieldNames(Context ctx) {
         StationSession session = StationSession.from(ctx);
+        authority.requireCreatesEvents(session);
         ctx.json(eventFieldService.findDistinctFieldNames(session.stationId()));
     }
 

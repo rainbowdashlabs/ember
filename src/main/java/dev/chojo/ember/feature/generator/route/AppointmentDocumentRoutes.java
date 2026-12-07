@@ -13,6 +13,7 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.EventRefusal;
 import dev.chojo.ember.feature.events.entity.EventTemplate;
 import dev.chojo.ember.feature.events.route.EventVisibility;
+import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventTemplateService;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplateKind;
 import dev.chojo.ember.feature.generator.entity.RequiredTemplate;
@@ -58,6 +59,7 @@ public class AppointmentDocumentRoutes implements Routes {
     private final ParticipantCopyService copies;
     private final EventVisibility visibility;
     private final EventTemplateService eventTemplates;
+    private final EventAuthority authority;
 
     @Inject
     public AppointmentDocumentRoutes(
@@ -65,7 +67,9 @@ public class AppointmentDocumentRoutes implements Routes {
             AppointmentDocumentService documents,
             ParticipantCopyService copies,
             EventVisibility visibility,
-            EventTemplateService eventTemplates) {
+            EventTemplateService eventTemplates,
+            EventAuthority authority) {
+        this.authority = authority;
         this.requirements = requirements;
         this.documents = documents;
         this.copies = copies;
@@ -78,12 +82,23 @@ public class AppointmentDocumentRoutes implements Routes {
         routes.get(
                 prefix + "/document-requirements/templates",
                 this::offered,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationPermission.EVENT_MANAGE_TEMPLATE,
                 StationModule.EVENTS,
                 StationModule.DOCUMENTS);
-        routes.get(prefix + "/events/{id}/document-requirements", this::forEvent, StationPermission.EVENT_EDIT);
-        routes.put(prefix + "/events/{id}/document-requirements", this::setForEvent, StationPermission.EVENT_EDIT);
+        routes.get(
+                prefix + "/events/{id}/document-requirements",
+                this::forEvent,
+                StationPermission.USER,
+                StationPermission.EVENT_EDIT,
+                StationModule.EVENTS);
+        routes.put(
+                prefix + "/events/{id}/document-requirements",
+                this::setForEvent,
+                StationPermission.USER,
+                StationPermission.EVENT_EDIT,
+                StationModule.EVENTS);
         routes.get(
                 prefix + "/event-templates/{id}/document-requirements",
                 this::forEventTemplate,
@@ -133,7 +148,9 @@ public class AppointmentDocumentRoutes implements Routes {
             },
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = TemplatePage.class)))
     private void offered(Context ctx) {
-        ctx.json(requirements.offered(StationSession.from(ctx).owner(), TemplateQueries.of(ctx)));
+        var session = StationSession.from(ctx);
+        if (!session.hasPermission(StationPermission.EVENT_MANAGE_TEMPLATE)) authority.requireCreatesEvents(session);
+        ctx.json(requirements.offered(session.owner(), TemplateQueries.of(ctx)));
     }
 
     @OpenApi(
@@ -144,7 +161,9 @@ public class AppointmentDocumentRoutes implements Routes {
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = RequiredTemplate[].class)))
     private void forEvent(Context ctx) {
-        var event = visibility.requireVisibleEvent(StationSession.from(ctx), pathInt(ctx, "id"));
+        var session = StationSession.from(ctx);
+        var event = visibility.requireVisibleEvent(session, pathInt(ctx, "id"));
+        authority.requireMayManage(session, event);
         ctx.json(requirements.forEvent(event.id()));
     }
 
@@ -162,6 +181,7 @@ public class AppointmentDocumentRoutes implements Routes {
     private void setForEvent(Context ctx) {
         var session = StationSession.from(ctx);
         var event = visibility.requireVisibleEvent(session, pathInt(ctx, "id"));
+        authority.requireMayManage(session, event);
         ctx.json(requirements.setForEvent(session.owner(), event.id(), templateIds(ctx)));
     }
 

@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.attendance.service.AttendanceExportService;
 import dev.chojo.ember.feature.attendance.service.AttendanceReportService;
 import dev.chojo.ember.feature.attendance.service.AttendanceService;
 import dev.chojo.ember.feature.attendance.service.MemberCheckNotesService;
+import dev.chojo.ember.feature.events.route.EventAuthorityStub;
 import dev.chojo.ember.feature.members.entity.MemberAbsence;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.service.MemberIdentityFactory;
@@ -69,7 +70,8 @@ class AttendanceAbsenceRoutesTest {
                 mock(AttendanceReportService.class),
                 members,
                 names,
-                mock(MemberIdentityFactory.class)));
+                mock(MemberIdentityFactory.class),
+                EventAuthorityStub.none()));
     }
 
     @Test

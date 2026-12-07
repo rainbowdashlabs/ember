@@ -9,6 +9,8 @@ import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.EventRefusal;
+import dev.chojo.ember.feature.events.route.EventAuthorityStub;
+import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventGroupService;
 import dev.chojo.ember.feature.generator.entity.RequirementSignatureState;
 import dev.chojo.ember.feature.signing.entity.AgreementSigner;
@@ -20,6 +22,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
 import static dev.chojo.ember.api.RouteHarness.json;
@@ -41,10 +44,11 @@ class EventGroupAgreementRoutesTest {
 
     private EventGroupAgreementSigners signers;
     private RouteHarness harness;
+    private EventGroupService eventGroups;
 
     @BeforeEach
     void serve() {
-        var eventGroups = mock(EventGroupService.class);
+        eventGroups = mock(EventGroupService.class);
         when(eventGroups.requireEventGroup(STATION_ID, 70))
                 .thenReturn(EventGroupFixtures.eventGroup(70, STATION_ID, "Jugendflamme 1"));
         when(eventGroups.requireEventGroup(STATION_ID, 71)).thenThrow(EventRefusal.EVENT_GROUP_NOT_HERE.raise());
@@ -60,7 +64,21 @@ class EventGroupAgreementRoutesTest {
                         Instant.parse("2026-10-07T10:00:00Z"),
                         null,
                         false)));
-        harness = RouteHarness.serving(new EventGroupAgreementRoutes(eventGroups, signers));
+        serve(EventAuthorityStub.none());
+    }
+
+    private void serve(EventAuthority authority) {
+        harness = RouteHarness.serving(new EventGroupAgreementRoutes(eventGroups, signers, authority));
+    }
+
+    @Test
+    void theManagersOfTheGroupsCategoryReadTheSignersAndNobodyElse() {
+        serve(EventAuthorityStub.filedUnder(6, Set.of(7)));
+        assertEquals(EventRefusal.SIGN_UPS_NOT_YOURS_TO_HANDLE, refusalOf(get(70, StationPermission.USER)));
+        verify(signers, never()).of(anyInt());
+
+        serve(EventAuthorityStub.filedUnder(6, Set.of(6)));
+        assertEquals(1, json(get(70, StationPermission.USER)).size());
     }
 
     private Response get(int eventGroupId, StationPermission... permissions) {

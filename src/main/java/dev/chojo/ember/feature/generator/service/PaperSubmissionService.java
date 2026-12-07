@@ -6,7 +6,6 @@
 package dev.chojo.ember.feature.generator.service;
 
 import dev.chojo.ember.api.StationSession;
-import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.DocumentRefusal;
 import dev.chojo.ember.feature.documents.entity.Document;
 import dev.chojo.ember.feature.documents.entity.Uploader;
@@ -14,6 +13,7 @@ import dev.chojo.ember.feature.documents.service.DocumentCatalogService;
 import dev.chojo.ember.feature.documents.service.DocumentDoor;
 import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.events.entity.StationEvent;
+import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplate;
 import dev.chojo.ember.feature.generator.entity.PaperState;
 import dev.chojo.ember.feature.generator.entity.PaperSubmission;
@@ -74,6 +74,7 @@ public class PaperSubmissionService {
     private final MemberNameResolver names;
     private final Notifier notifier;
     private final ScanConfirmations confirmations;
+    private final EventAuthority authority;
 
     @Inject
     public PaperSubmissionService(
@@ -84,8 +85,10 @@ public class PaperSubmissionService {
             DocumentCatalogService catalog,
             MemberNameResolver names,
             Notifier notifier,
-            ScanConfirmations confirmations) {
+            ScanConfirmations confirmations,
+            EventAuthority authority) {
         this.confirmations = confirmations;
+        this.authority = authority;
         this.submissions = submissions;
         this.appointments = appointments;
         this.templates = templates;
@@ -123,7 +126,7 @@ public class PaperSubmissionService {
             int memberId,
             @Nullable String title,
             @Nullable UploadedFile file) {
-        boolean manages = session.hasPermission(StationPermission.EVENT_REGISTRATION);
+        boolean manages = authority.mayHandleSignUps(session, event);
         appointments.requireMayHandIn(session, event, date, memberId, manages);
         var template = appointments.requireAsked(session.stationId(), event.id(), templateId);
         var subject = new Subject(session.stationId(), event.id(), date, templateId, memberId);
@@ -254,7 +257,7 @@ public class PaperSubmissionService {
      */
     public void withdraw(StationSession session, StationEvent event, int submissionId) {
         var submission = requireAt(session, event, submissionId);
-        boolean manages = session.hasPermission(StationPermission.EVENT_REGISTRATION);
+        boolean manages = authority.mayHandleSignUps(session, event);
         appointments.requireMayHandIn(session, event, submission.eventDate(), submission.memberId(), manages);
         var withdrawn = submissions
                 .deleteWaiting(submission.id())

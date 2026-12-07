@@ -6,8 +6,12 @@
 /** @vitest-environment happy-dom */
 import {mount, shallowMount} from '@vue/test-utils'
 import {h, nextTick} from 'vue'
-import {describe, expect, it} from 'vitest'
+import {describe, expect, it, vi} from 'vitest'
 import EventEditBody from './EventEditBody.vue'
+
+vi.mock('@/composables/useSession', () => ({
+    useSession: () => ({hasPermission: () => true, managedEventCategoryIds: () => []}),
+}))
 
 const i18n = {global: {stubs: {'font-awesome-icon': true}}}
 

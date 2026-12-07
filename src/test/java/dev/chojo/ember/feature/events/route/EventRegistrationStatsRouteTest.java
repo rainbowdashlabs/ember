@@ -118,7 +118,8 @@ class EventRegistrationStatsRouteTest {
                 mock(OccurrenceCalendar.class),
                 visibility,
                 new EventSignUpGuards(mock(GuardianPolicy.class)),
-                mock(AwaitingAnswers.class));
+                mock(AwaitingAnswers.class),
+                EventAuthorityStub.none());
     }
 
     private void askForTheRanking(String query) {

@@ -171,6 +171,30 @@ public class RestrictionService {
     }
 
     /**
+     * The entities of a station whose restrictions are set and take a member in. An entity without
+     * restrictions takes in nobody, as {@link #restrictedTo} reads it.
+     *
+     * @param type      the restricted entity type, whose entity table carries a station
+     * @param stationId the station
+     * @param memberId  the member
+     * @return the ids of the entities whose restrictions take the member in
+     */
+    public Set<Integer> admittingAt(RestrictionType type, int stationId, int memberId) {
+        return restrictionRepository.admittingAt(type, stationId, memberId);
+    }
+
+    /**
+     * The audiences of every entity of a station, read at once.
+     *
+     * @param type      the restricted entity type, whose entity table carries a station
+     * @param stationId the station
+     * @return the audience per entity id; an entity without restrictions is missing
+     */
+    public Map<Integer, RestrictionAudience> audiencesAt(RestrictionType type, int stationId) {
+        return restrictionRepository.audiencesAt(type, stationId);
+    }
+
+    /**
      * Whether an entity carries any restriction at all.
      */
     public boolean hasRestrictions(RestrictionType type, int entityId) {

@@ -141,12 +141,13 @@ const {loading, failure} = useAsyncLoader(async () => {
   const [memberGroups, userTags, stationMemberList] = await Promise.all([
     memberGroupsApi.listGroups(),
     userTagsApi.listChoosableTags(),
-    stationMembers.listMembers(),
+    stationMembers.listMembers().catch(() => [] as MemberWithName[]),
   ])
   groups.value = memberGroups
   tags.value = userTags
   members.value = stationMemberList
-  const ofGroups = await Promise.all(memberGroups.map(async group => [group.id, await memberGroupsApi.getGroupMembers(group.id)] as const))
+  const ofGroups = await Promise.all(memberGroups.map(async group =>
+      [group.id, await memberGroupsApi.getGroupMembers(group.id).catch(() => [] as MemberWithName[])] as const))
   groupMembers.value = new Map(ofGroups)
   if (eventGroupId.value != null) {
     fill(await eventGroups.getEventGroup(eventGroupId.value))
@@ -274,6 +275,7 @@ async function createEventGroup(drafts: SetRow[]): Promise<number> {
     questions: savedQuestions(),
     fields: namedEntries(fields.value),
     appointmentId: startingAppointment.value?.id ?? null,
+    categoryId: dateSettings.categoryId.value ? Number(dateSettings.categoryId.value) : null,
   })
   createdEventGroupId.value = created.eventGroup.id
   startingAppointment.value = null

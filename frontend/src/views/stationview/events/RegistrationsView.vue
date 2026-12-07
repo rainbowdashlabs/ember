@@ -190,7 +190,7 @@ const {loading, failure} = useAsyncLoader(async () => {
   const [regs, evs, groups] = await Promise.all([
     events.listPendingRegistrations(),
     events.listEvents(),
-    eventGroups.listEventGroups(),
+    eventGroups.listEventGroups({signUps: true}),
     reloadDeps(),
   ])
   pendingRegistrations.value = regs

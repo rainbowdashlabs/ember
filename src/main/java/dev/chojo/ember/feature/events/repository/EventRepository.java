@@ -79,10 +79,26 @@ public class EventRepository {
 
     private static final String EVENT_RESTRICTED_COLUMN_BARE =
             RestrictionSql.restrictedFlag(RestrictionType.EVENT_VIEW, "id");
-    private static final String EVENT_VISIBLE_FOR_MEMBER =
-            RestrictionSql.visibleFor(RestrictionType.EVENT_VIEW, "e.id", ":member_id", ":is_manager");
-    private static final String EVENT_ADMITS_MEMBER_PREDICATE =
-            "AND " + RestrictionSql.admits(RestrictionType.EVENT_VIEW, "e.id", ":member_id");
+
+    /**
+     * Whether the member manages the category an event is filed under, which lets them see the event
+     * whatever its view audience defines. A category without managers takes in nobody.
+     */
+    private static final String CATEGORY_MANAGED_BY_MEMBER = "(%s AND %s)"
+            .formatted(
+                    RestrictionSql.existsRestriction(
+                            RestrictionType.EVENT_CATEGORY, EventGroupInheritance.category("e")),
+                    RestrictionSql.admits(
+                            RestrictionType.EVENT_CATEGORY, EventGroupInheritance.category("e"), ":member_id"));
+
+    private static final String EVENT_VISIBLE_FOR_MEMBER = "(%s OR %s)"
+            .formatted(
+                    RestrictionSql.visibleFor(RestrictionType.EVENT_VIEW, "e.id", ":member_id", ":is_manager"),
+                    CATEGORY_MANAGED_BY_MEMBER);
+    private static final String EVENT_ADMITS_MEMBER_PREDICATE = "AND (%s OR %s)"
+            .formatted(
+                    RestrictionSql.admits(RestrictionType.EVENT_VIEW, "e.id", ":member_id"),
+                    CATEGORY_MANAGED_BY_MEMBER);
     private static final String EVENT_UNRESTRICTED =
             "AND " + RestrictionSql.unrestricted(RestrictionType.EVENT_VIEW, "e.id");
     private static final String EVENT_ON_PUBLIC_CALENDAR = """
@@ -551,6 +567,20 @@ public class EventRepository {
                 .single(call().bind("id", id))
                 .map(EventLink.map("continues_from"))
                 .all();
+    }
+
+    /**
+     * Whether a member manages the category an appointment is filed under, its own or for a part of an event
+     * group without one its event group's.
+     *
+     * @param id       the appointment
+     * @param memberId the member
+     * @return true where the category's managers take the member in
+     */
+    public boolean isCategoryManagedBy(int id, int memberId) {
+        return SqlSupport.exists(
+                "SELECT 1 FROM station_event e WHERE e.id = :id AND %s;",
+                call().bind("id", id).bind("member_id", memberId), CATEGORY_MANAGED_BY_MEMBER);
     }
 
     /**

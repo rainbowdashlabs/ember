@@ -13,8 +13,10 @@ import dev.chojo.ember.api.refusal.EventRefusal;
 import dev.chojo.ember.feature.events.entity.CancellationNotice;
 import dev.chojo.ember.feature.events.entity.CancelledEventDate;
 import dev.chojo.ember.feature.events.entity.StationEvent;
+import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventCancellationService;
 import dev.chojo.ember.feature.events.service.EventCrudService;
+import dev.chojo.ember.feature.events.service.EventOwnership;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
@@ -51,13 +53,16 @@ public class EventCancellationRoutes implements Routes {
     private final EventCancellationService cancellationService;
     private final GuardianPolicy guardianPolicy;
     private final EventVisibility visibility;
+    private final EventAuthority authority;
 
     @Inject
     public EventCancellationRoutes(
             EventCrudService crudService,
             EventCancellationService cancellationService,
             GuardianPolicy guardianPolicy,
-            EventVisibility visibility) {
+            EventVisibility visibility,
+            EventAuthority authority) {
+        this.authority = authority;
         this.crudService = crudService;
         this.cancellationService = cancellationService;
         this.guardianPolicy = guardianPolicy;
@@ -72,15 +77,21 @@ public class EventCancellationRoutes implements Routes {
                 StationPermission.USER,
                 StationModule.EVENTS);
         routes.post(
-                prefix + "/events/{id}/cancel", this::cancelSeries, StationPermission.EVENT_EDIT, StationModule.EVENTS);
+                prefix + "/events/{id}/cancel",
+                this::cancelSeries,
+                StationPermission.USER,
+                StationPermission.EVENT_EDIT,
+                StationModule.EVENTS);
         routes.post(
                 prefix + "/events/{id}/dates/{date}/cancel",
                 this::cancelDate,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS);
         routes.post(
                 prefix + "/events/{id}/dates/{date}/restore",
                 this::restoreDate,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS);
         routes.get(
@@ -90,6 +101,10 @@ public class EventCancellationRoutes implements Routes {
                 StationModule.EVENTS);
     }
 
+    /**
+     * Calls a whole series off. The series is read here only to check the caller runs it; one that is gone
+     * or of another station is left to the service, which refuses it with the refusal of a cancellation.
+     */
     @OpenApi(
             path = "/api/v1/events/{id}/cancel",
             methods = HttpMethod.POST,
@@ -107,6 +122,8 @@ public class EventCancellationRoutes implements Routes {
     private void cancelSeries(Context ctx) {
         StationSession session = StationSession.from(ctx);
         int id = pathInt(ctx, "id");
+        EventOwnership.findAtStation(crudService, session.stationId(), id)
+                .ifPresent(event -> authority.requireMayManage(session, event));
         var req = ctx.bodyAsClass(CancelRequest.class);
         cancellationService.cancelSeries(session.stationId(), id, req.reason());
         ctx.status(HttpStatus.NO_CONTENT);
@@ -132,6 +149,7 @@ public class EventCancellationRoutes implements Routes {
     private void cancelDate(Context ctx) {
         StationSession session = StationSession.from(ctx);
         var event = requireOwnedEvent(crudService, pathInt(ctx, "id"), session);
+        authority.requireMayManage(session, event);
         var req = ctx.bodyAsClass(CancelRequest.class);
         cancellationService.cancelDate(
                 event, pathDate(ctx), req.reason(), session.member().id());
@@ -157,6 +175,7 @@ public class EventCancellationRoutes implements Routes {
     private void restoreDate(Context ctx) {
         StationSession session = StationSession.from(ctx);
         var event = requireOwnedEvent(crudService, pathInt(ctx, "id"), session);
+        authority.requireMayManage(session, event);
         cancellationService.restoreDate(event, pathDate(ctx));
         ctx.status(HttpStatus.NO_CONTENT);
     }

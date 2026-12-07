@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.equipment.entity.EquipmentChoices.ItemChoice;
 import dev.chojo.ember.feature.equipment.service.EquipmentChoiceService;
 import dev.chojo.ember.feature.equipment.service.EquipmentNeedService;
 import dev.chojo.ember.feature.events.entity.StationEvent;
+import dev.chojo.ember.feature.events.route.EventAuthorityStub;
 import dev.chojo.ember.feature.events.route.EventVisibility;
 import dev.chojo.ember.feature.events.service.EventCrudService;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
@@ -64,8 +65,8 @@ class EquipmentNeedRoutesTest {
         when(events.findById(6)).thenReturn(Optional.of(event(6, 4)));
         when(visibility.canSee(any(), any())).thenReturn(true);
         when(choices.choicesFor(3)).thenReturn(CHOICES);
-        harness = RouteHarness.serving(
-                new EquipmentNeedRoutes(mock(EquipmentNeedService.class), choices, events, visibility));
+        harness = RouteHarness.serving(new EquipmentNeedRoutes(
+                mock(EquipmentNeedService.class), choices, events, visibility, EventAuthorityStub.none()));
     }
 
     private static StationEvent event(int id, int stationId) {

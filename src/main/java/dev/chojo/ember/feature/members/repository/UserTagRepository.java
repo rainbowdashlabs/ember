@@ -154,6 +154,7 @@ public class UserTagRepository {
                      + (SELECT count(*) FROM procedure_restriction WHERE tag_id = :tag_id)
                      + (SELECT count(*) FROM procedure_template_restriction WHERE tag_id = :tag_id)
                      + (SELECT count(*) FROM conversation_restriction WHERE tag_id = :tag_id)
+                     + (SELECT count(*) FROM event_category_restriction WHERE tag_id = :tag_id)
                      + (SELECT count(*) FROM member_rule_node WHERE ref_tag_id = :tag_id) AS uses;""")
                 .single(call().bind("tag_id", tagId))
                 .map(row -> row.getLong("uses"))

@@ -4,11 +4,15 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 /** @vitest-environment happy-dom */
-import {describe, expect, it} from 'vitest'
+import {describe, expect, it, vi} from 'vitest'
 import {mount} from '@vue/test-utils'
 import {createI18n} from 'vue-i18n'
 import EventGroupDateSettingsCard from './EventGroupDateSettingsCard.vue'
 import type {AttendanceTemplate, AttendanceTemplateField, EventCategory} from '@/api/generated/schema'
+
+vi.mock('@/composables/useSession', () => ({
+    useSession: () => ({hasPermission: () => true, managedEventCategoryIds: () => []}),
+}))
 
 const i18n = createI18n({legacy: false, locale: 'de-DE', missingWarn: false, fallbackWarn: false, messages: {'de-DE': {}, en: {}}})
 

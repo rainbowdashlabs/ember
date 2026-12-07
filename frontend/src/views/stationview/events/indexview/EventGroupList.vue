@@ -45,7 +45,7 @@ function daysOf(group: EventGroupSummary): string {
 }
 
 const {loading, failure} = useAsyncLoader(async () => {
-  groups.value = await eventGroups.listEventGroups()
+  groups.value = await eventGroups.listEventGroups({managed: true})
 })
 </script>
 

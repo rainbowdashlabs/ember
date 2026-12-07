@@ -10,6 +10,7 @@ import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.EventRefusal;
 import dev.chojo.ember.feature.events.entity.EventGroup;
+import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventGroupService;
 import dev.chojo.ember.feature.events.service.EventGroupSignUpTable;
 import dev.chojo.ember.feature.members.entity.MemberTable;
@@ -50,13 +51,16 @@ public class EventGroupSignUpExportRoutes implements Routes {
     private final EventGroupSignUpTable signUpTable;
     private final MemberTableRenderer renderer;
     private final StationService stations;
+    private final EventAuthority authority;
 
     @Inject
     public EventGroupSignUpExportRoutes(
             EventGroupService eventGroups,
             EventGroupSignUpTable signUpTable,
             MemberTableRenderer renderer,
-            StationService stations) {
+            StationService stations,
+            EventAuthority authority) {
+        this.authority = authority;
         this.eventGroups = eventGroups;
         this.signUpTable = signUpTable;
         this.renderer = renderer;
@@ -66,9 +70,17 @@ public class EventGroupSignUpExportRoutes implements Routes {
     @Override
     public void register(JavalinDefaultRoutingApi routes, String prefix) {
         routes.get(
-                prefix + EXPORT + ".csv", this::exportCsv, StationPermission.EVENT_REGISTRATION, StationModule.EVENTS);
+                prefix + EXPORT + ".csv",
+                this::exportCsv,
+                StationPermission.USER,
+                StationPermission.EVENT_REGISTRATION,
+                StationModule.EVENTS);
         routes.get(
-                prefix + EXPORT + ".pdf", this::exportPdf, StationPermission.EVENT_REGISTRATION, StationModule.EVENTS);
+                prefix + EXPORT + ".pdf",
+                this::exportPdf,
+                StationPermission.USER,
+                StationPermission.EVENT_REGISTRATION,
+                StationModule.EVENTS);
     }
 
     @OpenApi(
@@ -84,6 +96,7 @@ public class EventGroupSignUpExportRoutes implements Routes {
         var station = stations.findById(session.stationId())
                 .orElseThrow(EventRefusal.STATION_NOT_HERE_FOR_REGISTRATION_CSV::raise);
         var eventGroup = eventGroups.requireEventGroup(session.stationId(), pathInt(ctx, "eventGroupId"));
+        authority.requireMayHandleGroupSignUps(session, eventGroup);
         var table = tableOf(session, station, eventGroup);
         ctx.contentType("text/csv");
         ctx.header("Content-Disposition", fileName(station, eventGroup, "csv"));
@@ -102,6 +115,7 @@ public class EventGroupSignUpExportRoutes implements Routes {
         var station = stations.findById(session.stationId())
                 .orElseThrow(EventRefusal.STATION_NOT_HERE_FOR_REGISTRATION_SHEET::raise);
         var eventGroup = eventGroups.requireEventGroup(session.stationId(), pathInt(ctx, "eventGroupId"));
+        authority.requireMayHandleGroupSignUps(session, eventGroup);
         var table = tableOf(session, station, eventGroup);
         try {
             var pdf = renderer.toPdf(
@@ -119,13 +133,13 @@ public class EventGroupSignUpExportRoutes implements Routes {
         }
     }
 
-    /** Questions kept for organisers go to whoever edits appointments only, as on an appointment. */
+    /**
+     * Questions kept for organisers go to whoever manages the event group only, as whoever edits
+     * appointments on an appointment.
+     */
     private MemberTable tableOf(StationSession session, Station station, EventGroup eventGroup) {
         return signUpTable.table(
-                station,
-                eventGroup.id(),
-                session.user().permissions(),
-                session.hasPermission(StationPermission.EVENT_EDIT));
+                station, eventGroup.id(), session.user().permissions(), authority.mayManageGroup(session, eventGroup));
     }
 
     private static String fileName(Station station, EventGroup eventGroup, String extension) {

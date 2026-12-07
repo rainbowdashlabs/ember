@@ -9,6 +9,7 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import EventRow from './EventRow.vue'
+import {useSession} from '@/composables/useSession'
 import type {PagedListView} from '@/composables/usePagedList'
 import type {AttendanceTemplate, DatedEvent, EventCategory, AppointmentField, EventSummary} from '@/api/generated/schema'
 
@@ -35,6 +36,7 @@ const emit = defineEmits<{
 }>()
 
 const {t} = useI18n()
+const {canManageEvent} = useSession()
 
 function categoryOf(item: DatedEvent): EventCategory | null {
   return props.categories.find(category => category.id === item.event.categoryId) ?? null
@@ -58,6 +60,7 @@ function templateNameOf(item: DatedEvent): string {
         :category="categoryOf(item)"
         :template-name="templateNameOf(item)"
         :fields="overviewFields[item.event.id] ?? []"
+        :manageable="canManageEvent(item.event)"
         @edit="emit('edit', item.event)"
         @copy="emit('copy', item.event)"
         @remove="emit('remove', item.event)"

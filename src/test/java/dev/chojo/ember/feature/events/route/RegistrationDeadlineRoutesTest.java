@@ -152,7 +152,8 @@ class RegistrationDeadlineRoutesTest {
                 calendar,
                 mock(EventVisibility.class),
                 new EventSignUpGuards(new GuardianPolicy(memberRepository)),
-                mock(AwaitingAnswers.class));
+                mock(AwaitingAnswers.class),
+                EventAuthorityStub.none());
         when(registrationService.register(anyInt(), anyInt(), any(), anyBoolean(), any(), anyBoolean(), any()))
                 .thenAnswer(call -> new EventRegistration(
                         REGISTRATION_ID,
