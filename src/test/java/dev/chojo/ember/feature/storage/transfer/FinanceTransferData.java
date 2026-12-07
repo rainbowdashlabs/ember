@@ -21,6 +21,7 @@ import dev.chojo.ember.feature.finance.entity.ExemptionKind;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesRate;
+import dev.chojo.ember.feature.finance.entity.FinanceInvoicePosition;
 import dev.chojo.ember.feature.finance.entity.FinancePartnerAction;
 import dev.chojo.ember.feature.finance.entity.FinanceSettings;
 import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
@@ -76,6 +77,7 @@ import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.storage.credential.EncryptedBlob;
 import dev.chojo.ember.owner.Owner;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -86,10 +88,11 @@ import java.util.UUID;
  * The finances of a station as the transfer test builds them: a holder with a bank account and a cash box, two
  * categories, an address book entry, a member's bank details, bookings including a transfer, a paid invoice with its
  * stamped copy and what was read from it, a reimbursement with the account it suggests, a dues plan with an entry paid
- * in full at an amount set by hand and its invoice, an issued donation receipt with its number, a closed year of the
- * bank account that was reopened once before it was closed again, a bank statement whose only line is confirmed with
- * the CSV layout kept for the account, and a mail rule that files invoices for the bank account. Who keeps the books of
- * the accounts and who views the bank account is set by member, group and tag, a budget for gear on the bank account
+ * in full at an amount set by hand and its invoice with the position it charges, an issued donation receipt with its
+ * number, a closed year of the bank account that was reopened once before it was closed again, a bank statement
+ * whose only line is confirmed with the CSV layout kept for the account, and a mail rule that files invoices for the
+ * bank account. Who keeps the books of the accounts and who views the bank account is set by member, group and tag,
+ * a budget for gear on the bank account
  * has a part for boots and an owner, the dues plan charges a group a rate of its own, the dues category has a
  * sub-category, a standing membership fee paid by the group with a rate for the tag has opened its period of the year
  * on the bank account, a one-time budget for a new station house runs above the range of an int, and the station's
@@ -130,6 +133,8 @@ record FinanceTransferData(
     static final String STATEMENT_PRESET = "SPARKASSE";
     static final String FEE_PURPOSE = "Kontoführung Mai";
     static final String DUES_INVOICE = "RE-2026-0001";
+    static final FinanceInvoicePosition DUES_POSITION =
+            new FinanceInvoicePosition("Beitrag 2026", new BigDecimal("1.5"), "Halbjahr", 4000, 0);
     static final String GROUP = "Kassenprüfung";
     static final String TAG = "Kasse";
     static final String FRAME = "Ausrüstung 2026";
@@ -456,6 +461,7 @@ record FinanceTransferData(
                 "Beitrag 2026",
                 template.id(),
                 memberId));
+        financeDocuments.addPositions(issuedInvoice, List.of(DUES_POSITION));
         dues.setDocument(entry, issuedInvoice);
 
         var fee = book(bookings, giro.id(), gear.id(), -790, null, null, FEE_PURPOSE);

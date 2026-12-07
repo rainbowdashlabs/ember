@@ -76,6 +76,11 @@ public enum BuiltInPlaceholder {
     FINANCE_AMOUNT("finance.amount", PlaceholderCategory.FINANCE, "Betrag", "Amount"),
     FINANCE_AMOUNT_IN_WORDS(
             "finance.amountInWords", PlaceholderCategory.FINANCE, "Betrag in Worten", "Amount in words"),
+    FINANCE_NET_AMOUNT("finance.netAmount", PlaceholderCategory.FINANCE, "Nettobetrag", "Net amount"),
+    FINANCE_VAT_AMOUNTS(
+            "finance.vatAmounts", PlaceholderCategory.FINANCE, "Umsatzsteuer je Steuersatz", "VAT per rate"),
+    FINANCE_GROSS_AMOUNT("finance.grossAmount", PlaceholderCategory.FINANCE, "Bruttobetrag", "Gross amount"),
+    FINANCE_POSITIONS("finance.positions", PlaceholderCategory.FINANCE, "Positionen", "Positions"),
     FINANCE_PURPOSE("finance.purpose", PlaceholderCategory.FINANCE, "Zweck", "Purpose"),
     FINANCE_RECIPIENT_NAME("finance.recipientName", PlaceholderCategory.FINANCE, "Empfänger", "Recipient"),
     FINANCE_RECIPIENT_ADDRESS(

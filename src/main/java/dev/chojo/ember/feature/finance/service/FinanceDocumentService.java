@@ -16,7 +16,6 @@ import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.ExemptionKind;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
-import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceDocument;
@@ -25,9 +24,11 @@ import dev.chojo.ember.feature.finance.entity.FinanceDocumentMail;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentRecipient;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
+import dev.chojo.ember.feature.finance.entity.FinanceInvoiceTotals;
 import dev.chojo.ember.feature.finance.entity.Iban;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
+import dev.chojo.ember.feature.finance.entity.InvoicePositionDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.ReceiptKind;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
@@ -339,7 +340,7 @@ public class FinanceDocumentService {
         var account = access.requireBookkeeper(session, request.accountId());
         if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
         int categoryId = incomeCategory(session.stationId(), request.categoryId());
-        long amount = FinanceAmounts.requirePositive(request.amountCents());
+        var positions = FinanceInvoicePositions.checked(request.positions());
         var template = requireTemplate(session, FinanceDocumentKind.INVOICE);
         var recipient = recipientOf(session.stationId(), request.recipient());
         var issuedOn = issuedOn(session, request.issuedOn());
@@ -351,7 +352,7 @@ public class FinanceDocumentService {
                 fundId,
                 categoryId,
                 recipient,
-                amount,
+                positions,
                 checkedText(request.purpose(), PURPOSE_LIMIT),
                 issuedOn,
                 request.dueDate()));
@@ -403,7 +404,7 @@ public class FinanceDocumentService {
                     planFund != null ? planFund : access.fundOf(account.id(), null),
                     planCategory,
                     recipient,
-                    current.leftCents(),
+                    FinanceInvoicePositions.single(current.planName(), current.leftCents()),
                     FinanceDuesService.purposeOf(current),
                     issuedOn,
                     dueDate);
@@ -586,6 +587,7 @@ public class FinanceDocumentService {
                 List.of(new FinanceFacts.Donation(today, 1, false)),
                 issuerOf(holder),
                 null,
+                null,
                 null);
         var context = GenerationContext.forFinance(session.member().id(), template.issuer(), facts);
         return generator.prepareFinance(template, session.stationId(), context).missing().stream()
@@ -674,10 +676,12 @@ public class FinanceDocumentService {
             @Nullable Integer fundId,
             int categoryId,
             Recipient recipient,
-            long amount,
+            FinanceInvoicePositions.Checked positions,
             String purpose,
             LocalDate issuedOn,
             @Nullable LocalDate dueDate) {
+        var totals = positions.totals();
+        long amount = totals.grossCents();
         var holder =
                 holders.findById(access.holderOf(account, fundId)).orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise);
         var kind = FinanceDocumentKind.INVOICE;
@@ -697,7 +701,8 @@ public class FinanceDocumentService {
                 List.of(),
                 issuerOf(holder),
                 iban == null ? null : new Iban(iban).grouped(),
-                account.bankName());
+                account.bankName(),
+                invoiceFacts(totals));
         var stored = draw(session, template, facts);
         int me = session.member().id();
         var invoice =
@@ -713,8 +718,8 @@ public class FinanceDocumentService {
                 issuedOn,
                 dueDate,
                 amount,
-                null,
-                null,
+                totals.vatCents() > 0 ? totals.singleRatePermille() : null,
+                totals.vatCents() > 0 ? totals.vatCents() : null,
                 purpose,
                 fundId);
         invoices.update(invoice.id(), InvoiceStatus.INBOX, draft, recipient.name())
@@ -734,8 +739,29 @@ public class FinanceDocumentService {
                 issuedOn,
                 purpose,
                 template));
+        documents.addPositions(id, positions.positions());
         log.info("Issued invoice {} as finance document {}", reference, id);
         return id;
+    }
+
+    /** The positions of an invoice and what they add up to, as a template prints them. */
+    private static FinanceFacts.Invoice invoiceFacts(FinanceInvoiceTotals totals) {
+        return new FinanceFacts.Invoice(
+                totals.lines().stream()
+                        .map(line -> new FinanceFacts.Position(
+                                line.position().text(),
+                                line.position().quantity(),
+                                line.position().unit(),
+                                line.position().unitPriceCents(),
+                                line.position().vatRate(),
+                                line.netCents()))
+                        .toList(),
+                totals.vat().stream()
+                        .map(share -> new FinanceFacts.Vat(share.rate(), share.netCents(), share.vatCents()))
+                        .toList(),
+                totals.netCents(),
+                totals.vatCents(),
+                totals.grossCents());
     }
 
     private int fileReceipt(
@@ -773,6 +799,7 @@ public class FinanceDocumentService {
                                 givenFor(session.stationId(), booking, recipient)))
                         .toList(),
                 issuerOf(holder),
+                null,
                 null,
                 null);
         var stored = draw(session, template, facts);
@@ -1081,8 +1108,9 @@ public class FinanceDocumentService {
      * @param accountId   the account it is paid into, one the caller keeps the books of
      * @param categoryId  the category of income it is booked on once paid
      * @param recipient   whom it goes to
-     * @param amountCents what is owed, in euro cents
-     * @param purpose     what it is for
+     * @param positions   what it charges, one position at least, in the order printed; their gross total is what is
+     *                    owed
+     * @param purpose     the reference a payer quotes on the transfer and the invoice prints as its purpose, or null
      * @param issuedOn    the day it is issued, today when left out
      * @param dueDate     the day it is due, or null
      * @param fundId     the fund of the account the invoice belongs to and whose holder issues it; the first
@@ -1092,7 +1120,7 @@ public class FinanceDocumentService {
             int accountId,
             @Nullable Integer categoryId,
             @Nullable FinanceDocumentRecipient recipient,
-            long amountCents,
+            @Nullable List<InvoicePositionDraft> positions,
             @Nullable String purpose,
             @Nullable LocalDate issuedOn,
             @Nullable LocalDate dueDate,

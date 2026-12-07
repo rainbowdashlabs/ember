@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:1c6f7757975e160a876d8b439d221ff00a24fdf221542b35d2bc1ec94a6368a7",
-  "generatedAt": "2026-12-06T23:30:06Z",
+  "schemaHash": "sha256:157e9c5647c0cb330cb076556ed96c124e772c5827952f1f784c387912b031a7",
+  "generatedAt": "2026-12-07T00:58:25Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -18282,6 +18282,82 @@
         ]
       },
       "description": "When an outgoing finance document was mailed, and to whom."
+    },
+    "finance_document_position": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:2890f66122a9f701c6a250334da34edb6ae3b98b6c84ca08ebfaf3d2464bf208",
+      "columns": [
+        {
+          "name": "document_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the issued invoice the position belongs to; a receipt has none."
+        },
+        {
+          "name": "position",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Its place on the invoice, counted from 1."
+        },
+        {
+          "name": "text",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What is charged, as printed."
+        },
+        {
+          "name": "quantity",
+          "type": "numeric",
+          "nullable": false,
+          "verified": true,
+          "description": "How many units are charged, above zero and with at most three decimals, such as 2.5 days."
+        },
+        {
+          "name": "unit",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "What one unit is, such as Stück, Tag or Pauschal, or NULL for none."
+        },
+        {
+          "name": "unit_price_cents",
+          "type": "int8",
+          "nullable": false,
+          "verified": true,
+          "description": "The net price of one unit in euro cents, zero for a position charged at nothing."
+        },
+        {
+          "name": "vat_rate",
+          "type": "int2",
+          "nullable": false,
+          "verified": true,
+          "description": "The VAT rate on the position in percent: 0, 7 or 19."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "document_id",
+          "refTable": "finance_document",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "What an invoice charges, printed on the invoice file and stated by the invoice row the export carries for the member"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member; kept with the issued invoice, a booked record for ten years"
+      },
+      "description": "The positions an issued invoice charges, fixed with it. Each position is net; the invoice's gross amount is the sum of the net amounts of its positions, each rounded to the cent, plus the VAT per rate, rounded half up on the net sum of that rate. That gross is the amount of the document and of its outgoing invoice, which is what is owed, paid and booked."
     },
     "finance_dues_entry": {
       "feature": "finance",

@@ -11,6 +11,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceDocument;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentMail;
 import dev.chojo.ember.feature.finance.entity.FinanceDonationTotal;
+import dev.chojo.ember.feature.finance.entity.FinanceInvoicePosition;
 import dev.chojo.ember.feature.finance.entity.FinanceOwnReceipt;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -139,6 +140,55 @@ public class FinanceDocumentRepository {
                 .map(row -> row.getInt("id"))
                 .first()
                 .orElseThrow();
+    }
+
+    /**
+     * Records the positions an issued invoice charges, numbered from one in their order.
+     *
+     * @param documentId the invoice
+     * @param positions  what it charges, in the order of the invoice
+     */
+    public void addPositions(int documentId, List<FinanceInvoicePosition> positions) {
+        for (int index = 0; index < positions.size(); index++) {
+            var position = positions.get(index);
+            query("""
+                    INSERT
+                    INTO
+                        finance_document_position(document_id, position, text, quantity, unit, unit_price_cents,
+                                                  vat_rate)
+                    VALUES
+                        (:document_id, :position, :text, :quantity, :unit, :unit_price_cents, :vat_rate);""")
+                    .single(call().bind("document_id", documentId)
+                            .bind("position", index + 1)
+                            .bind("text", position.text())
+                            .bind("quantity", position.quantity())
+                            .bind("unit", position.unit())
+                            .bind("unit_price_cents", position.unitPriceCents())
+                            .bind("vat_rate", position.vatRate()))
+                    .insert();
+        }
+    }
+
+    /**
+     * The positions an issued invoice charges, in its order; none for a receipt.
+     *
+     * @param documentId the document
+     * @return the positions
+     */
+    public List<FinanceInvoicePosition> positionsOf(int documentId) {
+        return query("""
+                SELECT text, quantity, unit, unit_price_cents, vat_rate
+                FROM finance_document_position
+                WHERE document_id = :document_id
+                ORDER BY position;""")
+                .single(call().bind("document_id", documentId))
+                .map(row -> new FinanceInvoicePosition(
+                        row.getString("text"),
+                        row.getBigDecimal("quantity").stripTrailingZeros(),
+                        row.getString("unit"),
+                        row.getLong("unit_price_cents"),
+                        row.getInt("vat_rate")))
+                .all();
     }
 
     /**

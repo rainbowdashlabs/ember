@@ -978,6 +978,7 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
                 .findById(destination, Objects.requireNonNull(entry.documentId()))
                 .orElseThrow();
         assertEquals(FinanceTransferData.DUES_INVOICE, duesInvoice.reference());
+        assertEquals(List.of(FinanceTransferData.DUES_POSITION), financeDocuments.positionsOf(duesInvoice.id()));
         var billed = new FinanceInvoiceRepository()
                 .findById(Objects.requireNonNull(duesInvoice.invoiceId()))
                 .orElseThrow();

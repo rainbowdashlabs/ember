@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.generator.entity;
 
 import org.jspecify.annotations.Nullable;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -25,6 +26,7 @@ import java.util.List;
  * @param holder           the holder that issues it
  * @param iban             the IBAN of the account an invoice is paid into, null where none is kept
  * @param bankName         the bank of that account, null where none is kept
+ * @param invoice          the positions of an invoice with what they add up to, null for a receipt
  */
 public record FinanceFacts(
         String number,
@@ -38,11 +40,51 @@ public record FinanceFacts(
         List<Donation> donations,
         Issuer holder,
         @Nullable String iban,
-        @Nullable String bankName) {
+        @Nullable String bankName,
+        @Nullable Invoice invoice) {
 
     public FinanceFacts {
         donations = List.copyOf(donations);
     }
+
+    /**
+     * What an invoice charges, as finance worked it out: every position with its net amount, the VAT per rate and the
+     * totals. The gross is the amount the invoice states.
+     *
+     * @param positions  the positions in the order of the invoice
+     * @param vat        the VAT per rate that occurs, the lowest rate first
+     * @param netCents   the sum of the net amounts
+     * @param vatCents   the sum of the VAT
+     * @param grossCents the net total plus the VAT
+     */
+    public record Invoice(List<Position> positions, List<Vat> vat, long netCents, long vatCents, long grossCents) {
+        public Invoice {
+            positions = List.copyOf(positions);
+            vat = List.copyOf(vat);
+        }
+    }
+
+    /**
+     * One position an invoice charges.
+     *
+     * @param text           what is charged
+     * @param quantity       how many units
+     * @param unit           what one unit is, or null
+     * @param unitPriceCents the net price of one unit in euro cents
+     * @param vatRate        the VAT rate in percent
+     * @param netCents       the quantity times the unit price, in euro cents
+     */
+    public record Position(
+            String text, BigDecimal quantity, @Nullable String unit, long unitPriceCents, int vatRate, long netCents) {}
+
+    /**
+     * The VAT of one rate.
+     *
+     * @param rate     the rate in percent
+     * @param netCents the net amounts at that rate
+     * @param vatCents the VAT on them
+     */
+    public record Vat(int rate, long netCents, long vatCents) {}
 
     /**
      * One donation a receipt confirms.

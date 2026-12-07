@@ -98,7 +98,8 @@ describe('DocumentsView', () => {
         await flushPromises()
 
         expect(api.issueFinanceInvoice).toHaveBeenCalledWith(expect.objectContaining({
-            accountId: 1, categoryId: 4, amountCents: 15000,
+            accountId: 1, categoryId: 4,
+            positions: [expect.objectContaining({quantity: 1, unitPriceCents: 15000, vatRate: 0})],
             recipient: {memberId: null, counterpartyId: null, name: 'Schützenverein', address: null, email: null},
         }))
     })

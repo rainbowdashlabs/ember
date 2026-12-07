@@ -977,6 +977,28 @@ COMMENT ON TABLE ember_schema.finance_document_booking IS
 COMMENT ON COLUMN ember_schema.finance_document_booking.document_id IS 'References the receipt.';
 COMMENT ON COLUMN ember_schema.finance_document_booking.booking_id IS 'References a donation it confirms, which no other receipt confirms. A confirmed booking is neither changed nor removed; only a station leaving takes both together.';
 
+CREATE TABLE ember_schema.finance_document_position
+(
+    document_id      INTEGER        NOT NULL REFERENCES ember_schema.finance_document (id) ON DELETE CASCADE,
+    position         INTEGER        NOT NULL CHECK (position >= 1),
+    text             TEXT           NOT NULL CHECK (length(text) BETWEEN 1 AND 200),
+    quantity         NUMERIC(12, 3) NOT NULL CHECK (quantity > 0 AND quantity <= 1000000),
+    unit             TEXT CHECK (length(unit) BETWEEN 1 AND 30),
+    unit_price_cents BIGINT         NOT NULL CHECK (unit_price_cents BETWEEN 0 AND 99999999999),
+    vat_rate         SMALLINT       NOT NULL CHECK (vat_rate IN (0, 7, 19)),
+    PRIMARY KEY (document_id, position)
+);
+
+COMMENT ON TABLE ember_schema.finance_document_position IS
+    'The positions an issued invoice charges, fixed with it. Each position is net; the invoice''s gross amount is the sum of the net amounts of its positions, each rounded to the cent, plus the VAT per rate, rounded half up on the net sum of that rate. That gross is the amount of the document and of its outgoing invoice, which is what is owed, paid and booked.';
+COMMENT ON COLUMN ember_schema.finance_document_position.document_id IS 'References the issued invoice the position belongs to; a receipt has none.';
+COMMENT ON COLUMN ember_schema.finance_document_position.position IS 'Its place on the invoice, counted from 1.';
+COMMENT ON COLUMN ember_schema.finance_document_position.text IS 'What is charged, as printed.';
+COMMENT ON COLUMN ember_schema.finance_document_position.quantity IS 'How many units are charged, above zero and with at most three decimals, such as 2.5 days.';
+COMMENT ON COLUMN ember_schema.finance_document_position.unit IS 'What one unit is, such as Stück, Tag or Pauschal, or NULL for none.';
+COMMENT ON COLUMN ember_schema.finance_document_position.unit_price_cents IS 'The net price of one unit in euro cents, zero for a position charged at nothing.';
+COMMENT ON COLUMN ember_schema.finance_document_position.vat_rate IS 'The VAT rate on the position in percent: 0, 7 or 19.';
+
 CREATE TABLE ember_schema.finance_document_mail
 (
     id          SERIAL PRIMARY KEY,

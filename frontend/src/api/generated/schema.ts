@@ -85364,14 +85364,13 @@ export interface components {
         FinanceInvoiceIssue: {
             /** Format: int32 */
             accountId?: number;
-            /** Format: int64 */
-            amountCents?: number;
             /** Format: int32 */
             categoryId?: number | null;
             dueDate?: components["schemas"]["LocalDate"] | null;
             /** Format: int32 */
             fundId?: number | null;
             issuedOn?: components["schemas"]["LocalDate"] | null;
+            positions?: components["schemas"]["InvoicePositionDraft"][] | null;
             purpose?: string | null;
             recipient?: components["schemas"]["FinanceDocumentRecipient"] | null;
         };
@@ -87153,6 +87152,15 @@ export interface components {
         InvoicePaymentRequest: {
             paidOn?: components["schemas"]["LocalDate"];
             purpose?: string | null;
+        };
+        InvoicePositionDraft: {
+            quantity?: number | null;
+            text?: string | null;
+            unit?: string | null;
+            /** Format: int64 */
+            unitPriceCents?: number;
+            /** Format: int32 */
+            vatRate?: number;
         };
         InvoiceProcurement: {
             fulfilled: boolean;
@@ -96631,6 +96639,7 @@ export type InvoiceDirection = components['schemas']['InvoiceDirection'];
 export type InvoiceDraft = components['schemas']['InvoiceDraft'];
 export type InvoiceLine = components['schemas']['InvoiceLine'];
 export type InvoicePaymentRequest = components['schemas']['InvoicePaymentRequest'];
+export type InvoicePositionDraft = components['schemas']['InvoicePositionDraft'];
 export type InvoiceProcurement = components['schemas']['InvoiceProcurement'];
 export type InvoiceReading = components['schemas']['InvoiceReading'];
 export type InvoiceStatus = components['schemas']['InvoiceStatus'];

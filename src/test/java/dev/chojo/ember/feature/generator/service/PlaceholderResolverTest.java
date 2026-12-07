@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.node.BooleanNode;
 import tools.jackson.databind.node.StringNode;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Arrays;
@@ -149,6 +150,47 @@ class PlaceholderResolverTest extends RepositoryTestBase {
     }
 
     /**
+     * An invoice prints its net total, its VAT per rate above zero with the net amount it is due on, its gross total,
+     * which is also its amount, and its positions as plain text, one line each with the quantity in the template's
+     * language. An invoice without VAT prints its VAT as nothing.
+     */
+    @Test
+    void anInvoicePrintsItsPositionsAndTotals() {
+        var invoice = new FinanceFacts.Invoice(
+                List.of(
+                        new FinanceFacts.Position("Saalmiete", new BigDecimal("2.5"), "Tag", 4000, 19, 10000),
+                        new FinanceFacts.Position("Getränke", BigDecimal.ONE, null, 1070, 7, 1070),
+                        new FinanceFacts.Position("Spende", BigDecimal.ONE, null, 500, 0, 500)),
+                List.of(
+                        new FinanceFacts.Vat(0, 500, 0),
+                        new FinanceFacts.Vat(7, 1070, 75),
+                        new FinanceFacts.Vat(19, 10000, 1900)),
+                11570,
+                1975,
+                13545);
+
+        var german = invoice(DocumentLanguage.DE, invoice);
+        assertEquals("115,70 €", german.get("finance.netAmount"));
+        assertEquals("135,45 €", german.get("finance.grossAmount"));
+        assertEquals("135,45 €", german.get("finance.amount"));
+        assertEquals("7 % USt. auf 10,70 €: 0,75 €\n19 % USt. auf 100,00 €: 19,00 €", german.get("finance.vatAmounts"));
+        var lines = german.get("finance.positions").split("\n");
+        assertEquals(3, lines.length);
+        assertEquals("1. Saalmiete  2,5 Tag × 40,00 €  19 %  100,00 €", lines[0]);
+        assertEquals("2. Getränke  1 × 10,70 €  7 %  10,70 €", lines[1]);
+        assertTrue(
+                invoice(DocumentLanguage.EN, invoice).get("finance.positions").contains("2.5 Tag"));
+
+        var untaxed = new FinanceFacts.Invoice(
+                List.of(new FinanceFacts.Position("Beitrag", BigDecimal.ONE, null, 6000, 0, 6000)),
+                List.of(new FinanceFacts.Vat(0, 6000, 0)),
+                6000,
+                0,
+                6000);
+        assertEquals("0,00 €", invoice(DocumentLanguage.DE, untaxed).get("finance.vatAmounts"));
+    }
+
+    /**
      * The assessment period prints as its first and last year joined in the template's language, as one year where it
      * starts and ends in the same, and as missing where the holder has none.
      */
@@ -220,6 +262,7 @@ class PlaceholderResolverTest extends RepositoryTestBase {
                         null,
                         null),
                 null,
+                null,
                 null);
         return resolver.forFinance(
                         station.id(),
@@ -243,6 +286,7 @@ class PlaceholderResolverTest extends RepositoryTestBase {
                 List.of(),
                 new FinanceFacts.Issuer("Verein", "Musterstadt", null, null, null, null, from, to, null, null, null),
                 null,
+                null,
                 null);
         return resolver.forFinance(
                         station.id(),
@@ -251,6 +295,34 @@ class PlaceholderResolverTest extends RepositoryTestBase {
                         GenerationContext.forFinance(manager.id(), DocumentIssuer.NONE, facts))
                 .values()
                 .get("finance.exemptionPeriod");
+    }
+
+    private static Map<String, String> invoice(DocumentLanguage language, FinanceFacts.Invoice invoice) {
+        var facts = new FinanceFacts(
+                "RE-2026-0001",
+                LocalDate.of(2026, 10, 2),
+                LocalDate.of(2026, 10, 16),
+                invoice.grossCents(),
+                "Saalmiete",
+                "Kegelclub",
+                "",
+                null,
+                List.of(),
+                new FinanceFacts.Issuer("Verein", "Musterstadt", null, null, null, null, null, null, null, null, null),
+                null,
+                null,
+                invoice);
+        return resolver.forFinance(
+                        station.id(),
+                        Set.of(
+                                "finance.netAmount",
+                                "finance.vatAmounts",
+                                "finance.grossAmount",
+                                "finance.amount",
+                                "finance.positions"),
+                        language,
+                        GenerationContext.forFinance(manager.id(), DocumentIssuer.NONE, facts))
+                .values();
     }
 
     private static Map<String, String> receipt(DocumentLanguage language, List<FinanceFacts.Donation> donations) {
@@ -265,6 +337,7 @@ class PlaceholderResolverTest extends RepositoryTestBase {
                 2026,
                 donations,
                 new FinanceFacts.Issuer("Verein", "Musterstadt", null, null, null, null, null, null, null, null, null),
+                null,
                 null,
                 null);
         return resolver.forFinance(

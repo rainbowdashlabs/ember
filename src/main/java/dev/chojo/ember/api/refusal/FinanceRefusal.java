@@ -724,7 +724,34 @@ public enum FinanceRefusal implements Refusal {
 
     /** A finance template with signature lines or fields, while finance documents are issued and never signed. */
     FINANCE_TEMPLATE_SIGNING(
-            230, HttpStatus.BAD_REQUEST, "A template for invoices or donation receipts carries no signature lines");
+            230, HttpStatus.BAD_REQUEST, "A template for invoices or donation receipts carries no signature lines"),
+
+    /** An invoice issued without a position. */
+    INVOICE_POSITIONS_MISSING(231, HttpStatus.BAD_REQUEST, "An invoice needs at least one position"),
+
+    /** An invoice issued with more positions than one invoice holds. */
+    INVOICE_POSITIONS_TOO_MANY(232, HttpStatus.BAD_REQUEST, "An invoice holds at most 100 positions"),
+
+    /** A position without a text, or with a text longer than a position holds. */
+    INVOICE_POSITION_TEXT(233, HttpStatus.BAD_REQUEST, "Every position needs a text of at most 200 characters"),
+
+    /** A quantity at or below zero, above the limit, or with more than three decimals. */
+    INVOICE_POSITION_QUANTITY(
+            234,
+            HttpStatus.BAD_REQUEST,
+            "A quantity is above zero, at most one million, and has at most three decimals"),
+
+    /** A unit longer than a position holds. */
+    INVOICE_POSITION_UNIT(235, HttpStatus.BAD_REQUEST, "A unit is at most 30 characters long"),
+
+    /** A unit price below zero or above the largest amount. */
+    INVOICE_POSITION_PRICE(236, HttpStatus.BAD_REQUEST, "A unit price is zero or more and within the largest amount"),
+
+    /** A VAT rate other than 0, 7 or 19 percent. */
+    INVOICE_POSITION_VAT_RATE(237, HttpStatus.BAD_REQUEST, "A VAT rate is 0, 7 or 19 percent"),
+
+    /** Positions that add up to nothing, so the invoice would ask for no money. */
+    INVOICE_TOTAL_NOT_POSITIVE(238, HttpStatus.BAD_REQUEST, "The positions of an invoice add up to more than zero");
 
     private final Definition definition;
 

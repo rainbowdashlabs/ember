@@ -78643,9 +78643,11 @@
               "type" : "null"
             } ]
           },
-          "amountCents" : {
-            "type" : "integer",
-            "format" : "int64"
+          "positions" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/InvoicePositionDraft"
+            }
           },
           "purpose" : {
             "type" : [ "string", "null" ]
@@ -83737,6 +83739,28 @@
           },
           "purpose" : {
             "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "InvoicePositionDraft" : {
+        "type" : "object",
+        "properties" : {
+          "text" : {
+            "type" : [ "string", "null" ]
+          },
+          "quantity" : {
+            "type" : [ "number", "null" ]
+          },
+          "unit" : {
+            "type" : [ "string", "null" ]
+          },
+          "unitPriceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "vatRate" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },

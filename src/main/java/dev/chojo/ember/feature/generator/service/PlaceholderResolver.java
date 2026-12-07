@@ -46,6 +46,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.Period;
@@ -63,6 +64,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
@@ -631,6 +633,10 @@ public class PlaceholderResolver {
                 case FINANCE_NUMBER,
                         FINANCE_AMOUNT,
                         FINANCE_AMOUNT_IN_WORDS,
+                        FINANCE_NET_AMOUNT,
+                        FINANCE_VAT_AMOUNTS,
+                        FINANCE_GROSS_AMOUNT,
+                        FINANCE_POSITIONS,
                         FINANCE_PURPOSE,
                         FINANCE_RECIPIENT_NAME,
                         FINANCE_RECIPIENT_ADDRESS,
@@ -697,6 +703,8 @@ public class PlaceholderResolver {
                         case FINANCE_NUMBER -> facts.number();
                         case FINANCE_AMOUNT -> EuroAmounts.figures(facts.amountCents(), documentLanguage);
                         case FINANCE_AMOUNT_IN_WORDS -> EuroAmounts.words(facts.amountCents(), documentLanguage);
+                        case FINANCE_NET_AMOUNT, FINANCE_VAT_AMOUNTS, FINANCE_GROSS_AMOUNT, FINANCE_POSITIONS ->
+                            invoiceText(placeholder, facts.invoice());
                         case FINANCE_PURPOSE -> facts.purpose();
                         case FINANCE_RECIPIENT_NAME -> facts.recipientName();
                         case FINANCE_RECIPIENT_ADDRESS -> facts.recipientAddress();
@@ -717,6 +725,62 @@ public class PlaceholderResolver {
                         default -> null;
                     };
             return text == null || text.isBlank() ? null : text;
+        }
+
+        /**
+         * A value an invoice's positions give: its net total, its VAT per rate, its gross total, or its positions as
+         * plain text; nothing for a receipt.
+         */
+        private @Nullable String invoiceText(BuiltInPlaceholder placeholder, FinanceFacts.@Nullable Invoice invoice) {
+            if (invoice == null) return null;
+            return switch (placeholder) {
+                case FINANCE_NET_AMOUNT -> EuroAmounts.figures(invoice.netCents(), documentLanguage);
+                case FINANCE_GROSS_AMOUNT -> EuroAmounts.figures(invoice.grossCents(), documentLanguage);
+                case FINANCE_VAT_AMOUNTS -> vatList(invoice);
+                case FINANCE_POSITIONS -> positionList(invoice);
+                default -> null;
+            };
+        }
+
+        /**
+         * The VAT of an invoice, one line per rate above zero with the net amount it is due on, such as
+         * {@code 19 % USt. auf 100,00 €: 19,00 €}; where no position carries VAT, the VAT of nothing.
+         */
+        private String vatList(FinanceFacts.Invoice invoice) {
+            boolean german = documentLanguage == DocumentLanguage.DE;
+            var lines = invoice.vat().stream()
+                    .filter(share -> share.rate() > 0)
+                    .map(share -> share.rate() + (german ? " % USt. auf " : " % VAT on ")
+                            + EuroAmounts.figures(share.netCents(), documentLanguage) + ": "
+                            + EuroAmounts.figures(share.vatCents(), documentLanguage))
+                    .toList();
+            return lines.isEmpty() ? EuroAmounts.figures(0, documentLanguage) : String.join("\n", lines);
+        }
+
+        /**
+         * The positions of an invoice as plain text for a template that has no table for them, one line each: its
+         * number, text, quantity and unit, unit price, VAT rate and net amount.
+         */
+        private String positionList(FinanceFacts.Invoice invoice) {
+            var positions = invoice.positions();
+            return IntStream.range(0, positions.size())
+                    .mapToObj(index -> positionLine(index + 1, positions.get(index)))
+                    .collect(Collectors.joining("\n"));
+        }
+
+        private String positionLine(int number, FinanceFacts.Position position) {
+            String unit = position.unit() == null ? "" : " " + position.unit();
+            return number + ". " + position.text()
+                    + "  " + quantityText(position.quantity()) + unit
+                    + " × " + EuroAmounts.figures(position.unitPriceCents(), documentLanguage)
+                    + "  " + position.vatRate() + " %"
+                    + "  " + EuroAmounts.figures(position.netCents(), documentLanguage);
+        }
+
+        /** A quantity without trailing zeros, with the decimal separator of the template's language. */
+        private String quantityText(BigDecimal quantity) {
+            String plain = quantity.stripTrailingZeros().toPlainString();
+            return documentLanguage == DocumentLanguage.DE ? plain.replace('.', ',') : plain;
         }
 
         /**

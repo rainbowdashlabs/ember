@@ -203,4 +203,12 @@ export default {
     'FI-228': 'Für Zuwendungsbestätigungen ist keine Vorlage eingerichtet',
     'FI-229': 'Für Sammelbestätigungen ist keine Vorlage eingerichtet',
     'FI-230': 'Eine Vorlage für Rechnungen oder Zuwendungsbestätigungen hat keine Unterschriftszeilen, Unterschriftsfelder oder Zeilen zum Ausfüllen',
+    'FI-231': 'Eine Rechnung braucht mindestens eine Position',
+    'FI-232': 'Eine Rechnung hat höchstens 100 Positionen',
+    'FI-233': 'Jede Position braucht einen Text mit höchstens 200 Zeichen',
+    'FI-234': 'Eine Menge ist größer als null, höchstens eine Million und hat höchstens drei Nachkommastellen',
+    'FI-235': 'Eine Einheit hat höchstens 30 Zeichen',
+    'FI-236': 'Ein Einzelpreis ist null oder mehr und nicht größer als der höchste Betrag',
+    'FI-237': 'Der Umsatzsteuersatz einer Position ist 0, 7 oder 19 Prozent',
+    'FI-238': 'Die Positionen einer Rechnung ergeben zusammen mehr als null',
 }

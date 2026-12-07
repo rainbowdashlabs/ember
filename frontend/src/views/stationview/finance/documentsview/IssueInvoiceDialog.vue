@@ -54,6 +54,14 @@ const categoryChoices = computed(() => invoiceCategories(props.categories, Invoi
 const ready = computed(() => accountId.value !== null && categoryId.value !== null
   && recipientChosen(recipient.value) && cents.value !== null && cents.value > 0 && issuedOn.value !== '' && !templateMissing.value)
 
+/**
+ * The text of the one position the dialog charges: the purpose, or the category's name where none is given.
+ * TODO the dialog takes several positions with quantity, unit and VAT rate
+ */
+function positionText(): string {
+  return purpose.value.trim() || categoryChoices.value.find(choice => choice.id === categoryId.value)?.label || t('finance.documents.issueInvoice')
+}
+
 function idOf(value: string | number | null | undefined): number | null {
   return value === null || value === undefined || value === '' ? null : Number(value)
 }
@@ -76,7 +84,7 @@ const {running, failure, run: issue} = useDialogForm(open, () => {
     accountId: accountId.value,
     categoryId: categoryId.value,
     recipient: recipientRequest(recipient.value),
-    amountCents: cents.value,
+    positions: [{text: positionText(), quantity: 1, unit: null, unitPriceCents: cents.value, vatRate: 0}],
     purpose: purpose.value.trim(),
     issuedOn: issuedOn.value,
     dueDate: dueDate.value || null,
