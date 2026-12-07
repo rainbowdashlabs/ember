@@ -6,11 +6,15 @@ Kopf- und Fußzeilen von Briefen werden einmal angelegt, in benannten Varianten,
 
 ### Neue Funktionen
 
-- **Gemeinsame Kopf- und Fußzeilen für Briefe.** Die neue Seite Dokumente → Kopf- und Fußzeilen hält benannte Varianten von beiden, für eine Wache und für einen Verband. Eine Briefvorlage druckt eine dieser Varianten statt einer eigenen Kopf- oder Fußzeile, und die Vorlagen der Wachen eines Verbands dürfen auch seine drucken. Eine geänderte Variante erscheint ab dem nächsten Dokument in jeder Vorlage, die sie druckt; eine Rückfrage vor dem Speichern zeigt, wie viele Vorlagen das sind. Je Teil kann eine Variante der Standard für neue Vorlagen sein.
+- **Gemeinsame Kopf- und Fußzeilen für Briefe.** Die neue Seite Dokumente → Vorlagen → Kopf- und Fußzeilen hält benannte Varianten von beiden, für eine Wache und für einen Verband. Eine Briefvorlage druckt eine dieser Varianten statt einer eigenen Kopf- oder Fußzeile, und die Vorlagen der Wachen eines Verbands dürfen auch seine drucken. Eine geänderte Variante erscheint ab dem nächsten Dokument in jeder Vorlage, die sie druckt; eine Rückfrage vor dem Speichern zeigt, wie viele Vorlagen das sind. Je Teil kann eine Variante der Standard für neue Vorlagen sein.
 
 ### Verbesserungen
 
 - **Briefe auf Papier.** Der Vorlageneditor zeigt Kopfzeile, Text und Fußzeile auf einem weißen Blatt mit den Rändern der Seite, im hellen wie im dunklen Modus.
+
+### Änderungen
+
+- **Aufgeräumtes Dokumente-Menü.** Im Menü Dokumente stehen Ablage und erstellte Dokumente zusammen unter Ablage, Vorlagen, Kopf- und Fußzeilen und Schriftarten unter Vorlagen. Der Eintrag Selbst erstellen erscheint nur, wenn eine Vorlage für die eigene Person oder ein betreutes Mitglied freigegeben ist.
 
 ## v26.27.2
 

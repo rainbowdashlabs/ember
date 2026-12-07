@@ -1352,6 +1352,18 @@ class DocumentGenerationServiceTest extends RepositoryTestBase {
         refused(DocumentRefusal.DOCUMENT_SELF_SERVICE_NOT_YOURS, () -> selfService.offers(as(stranger), lena.id()));
     }
 
+    /** Each offered template counts once for the reader and once for every member in their care. */
+    @Test
+    void theOffersAreCountedAcrossTheHousehold() {
+        int lenaBefore = selfService.countOffered(as(lena));
+        int guardianBefore = selfService.countOffered(as(guardian));
+
+        certificate("Gezählt");
+
+        assertEquals(lenaBefore + 1, selfService.countOffered(as(lena)));
+        assertEquals(guardianBefore + 2, selfService.countOffered(as(guardian)));
+    }
+
     /** The wait is counted from the last self service document of that member, and shows when it ends. */
     @Test
     void theCooldownRefusesUntilItsDay() {

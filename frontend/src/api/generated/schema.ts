@@ -86567,6 +86567,8 @@ export interface components {
             /** Format: int32 */
             requirements: number;
             /** Format: int32 */
+            selfServiceDocuments: number;
+            /** Format: int32 */
             waitingListEntries: number;
         };
         /** @enum {string} */

@@ -2204,7 +2204,8 @@ volumes:
             whatIs: 'Was ist das?',
             whatIsText: 'Hier stehen die Vorlagen, die die Wache zum Selbst-Erstellen freigegeben hat, etwa eine '
                 + 'Teilnahmebescheinigung. Ein erstelltes Dokument wird bei der Person abgelegt und steht danach unter '
-                + 'Meine Dokumente.',
+                + 'Meine Dokumente. In der Seitenleiste steht der Eintrag nur, wenn es für dich oder eines deiner '
+                + 'Kinder mindestens eine solche Vorlage gibt.',
             createTitle: 'Ein Dokument erstellen',
             createText: 'Klicke bei einer Vorlage auf „Erstellen“. Damit dasselbe Dokument nicht ständig neu entsteht, '
                 + 'hat jede Vorlage eine Wartezeit; bis dahin steht dort das Datum, ab dem es wieder geht.',

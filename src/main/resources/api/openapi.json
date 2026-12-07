@@ -93766,9 +93766,13 @@
           "procedureCount" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "selfServiceDocuments" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "notifications", "requirements", "pendingChanges", "pendingRegistrations", "lendingRequests", "lendingCart", "federationRequests", "openEvents", "waitingListEntries", "lostAndFoundPending", "myInventoryCount", "openMovements", "procedureCount" ]
+        "required" : [ "notifications", "requirements", "pendingChanges", "pendingRegistrations", "lendingRequests", "lendingCart", "federationRequests", "openEvents", "waitingListEntries", "lostAndFoundPending", "myInventoryCount", "openMovements", "procedureCount", "selfServiceDocuments" ]
       },
       "SidebarMode" : {
         "type" : "string",

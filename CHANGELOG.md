@@ -6,11 +6,15 @@ Headers and footers of letters are kept once, in named variants, and every lette
 
 ### New Features
 
-- **Shared headers and footers for letters.** A new page Documents → Headers and footers keeps named variants of both, for a station and for an association. A letter template prints one of these variants in place of its own header or footer, and the templates of an association's stations may print the association's. A changed variant reaches every template that prints it from its next document on, and a confirmation before saving shows how many templates that is. One variant per part can be the standard that new templates start with.
+- **Shared headers and footers for letters.** A new page Documents → Templates → Headers and footers keeps named variants of both, for a station and for an association. A letter template prints one of these variants in place of its own header or footer, and the templates of an association's stations may print the association's. A changed variant reaches every template that prints it from its next document on, and a confirmation before saving shows how many templates that is. One variant per part can be the standard that new templates start with.
 
 ### Improvements
 
 - **Letters on paper.** The template editor shows the header, the text and the footer on one white sheet with the page's margins, in the light and the dark theme alike.
+
+### Changes
+
+- **A tidier documents menu.** In the documents menu, the store and the generated documents sit together under Store, and templates, headers and footers and fonts under Templates. The entry for creating documents oneself shows only where a template is offered for the reader or a member in their care.
 
 ## v26.27.2
 

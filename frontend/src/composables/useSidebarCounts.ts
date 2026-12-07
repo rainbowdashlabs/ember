@@ -23,6 +23,7 @@ export function useSidebarCounts() {
         myInventoryCount: 0,
         openMovements: 0,
         procedureCount: 0,
+        selfServiceDocuments: 0,
     }))
     const latestRead = useState<number>('useSidebarCounts.latestRead', () => 0)
 
