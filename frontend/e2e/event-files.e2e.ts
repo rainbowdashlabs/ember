@@ -96,7 +96,7 @@ test.describe('Event files', () => {
         await page.goto(`/station/events/${eventId}/edit`)
         await openFormSection(page, 'documents')
 
-        const card = page.getByTestId('event-attachments')
+        const card = page.getByTestId('attachments')
         await expect(card).toBeVisible()
         const [attached] = await Promise.all([
             page.waitForResponse(response =>
@@ -107,19 +107,19 @@ test.describe('Event files', () => {
         ])
         const attachmentId = (await attached.json()).id as number
 
-        const row = page.locator(`[data-testid="event-attachment"][data-attachment="${attachmentId}"]`)
+        const row = page.locator(`[data-testid="attachment"][data-attachment="${attachmentId}"]`)
         await expect(row).toBeVisible()
 
         await Promise.all([
             page.waitForResponse(response =>
                 response.url().endsWith(`/attachments/${attachmentId}`) && response.request().method() === 'PUT'),
-            row.getByTestId('event-attachment-internal').click(),
+            row.getByTestId('attachment-internal').click(),
         ])
 
         try {
             await page.goto(`/station/events/${eventId}`)
-            const shown = page.locator(`[data-testid="event-attachment-row"][data-attachment="${attachmentId}"]`)
-            await expect(shown.getByTestId('event-attachment-internal-badge')).toBeVisible()
+            const shown = page.locator(`[data-testid="attachment-row"][data-attachment="${attachmentId}"]`)
+            await expect(shown.getByTestId('attachment-internal-badge')).toBeVisible()
         } finally {
             await detach(page, eventId, attachmentId)
         }
@@ -145,7 +145,7 @@ test.describe('Event files', () => {
 
         try {
             await memberPage.goto(`/station/events/${eventId}`)
-            const rows = memberPage.getByTestId('event-attachment-row')
+            const rows = memberPage.getByTestId('attachment-row')
             await expect(rows.filter({hasText: openLabel})).toBeVisible()
             await expect(rows.filter({hasText: internalLabel})).toHaveCount(0)
 

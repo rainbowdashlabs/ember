@@ -18,7 +18,7 @@ import TemplateEditBody from './templateeditview/TemplateEditBody.vue'
 import DocumentRequirementsEditor from './eventshared/DocumentRequirementsEditor.vue'
 import {useDocumentRequirements} from './eventshared/useDocumentRequirements'
 import TemplateCarriedCards from './templateeditview/TemplateCarriedCards.vue'
-import {useEventAttachments} from './eventeditview/useEventAttachments'
+import {useAttachments} from '@/components/attachments/useAttachments'
 import {useEventFieldDefaults} from './eventeditview/useEventFieldDefaults'
 import {useEventFederationShare} from './eventeditview/useEventFederationShare'
 import {templateAttachmentPort, templateFederationPort, templateFieldDefaultsPort} from './eventeditview/eventOwnerPorts'
@@ -55,7 +55,7 @@ const templateId = computed(() => Number(route.params.id))
 const stationUid = computed(() => sessionInfo.value?.stationId ?? '')
 const canFederate = computed(() => hasPermission(StationPermission.EVENTS_FEDERATE))
 const documentRequirements = useDocumentRequirements()
-const attachments = useEventAttachments(() => templateAttachmentPort(templateId.value), t)
+const attachments = useAttachments(() => templateAttachmentPort(templateId.value), t)
 const fieldDefaults = useEventFieldDefaults()
 const federationShare = useEventFederationShare(canFederate)
 

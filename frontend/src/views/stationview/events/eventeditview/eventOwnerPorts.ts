@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {eventGroups, events} from '@/api'
+import type {AttachmentPort} from '@/components/attachments/attachment'
 import type {
     EventAttachment,
     EventFieldDefault,
@@ -12,21 +13,6 @@ import type {
     PartnerPlacesView,
     ShareScope,
 } from '@/api/generated/schema'
-
-/**
- * The files of one appointment or one appointment template, as the attachments card reads and
- * writes them.
- *
- * <p>The owner is fixed when the port is made, so nothing that uses it ever reads an owner off a
- * row: the rows of a template carry the template's id in a field named for an appointment.
- */
-export interface AttachmentPort {
-    list(): Promise<EventAttachment[]>
-    attach(fileId: number, label: string | null, internal: boolean): Promise<EventAttachment>
-    update(attachmentId: number, label: string | null, internal: boolean): Promise<void>
-    reorder(attachmentIds: number[]): Promise<void>
-    detach(attachmentId: number): Promise<void>
-}
 
 /** The starting values one appointment or one appointment template gives its attendance fields. */
 export interface FieldDefaultsPort {
@@ -53,7 +39,7 @@ export interface FederationSharePort {
  * The files of one appointment as its editor writes them. A part's list leaves out the files its event
  * group hands over, which only the event group takes off.
  */
-export function eventAttachmentPort(eventId: number): AttachmentPort {
+export function eventAttachmentPort(eventId: number): AttachmentPort<EventAttachment> {
     return {
         list: async () => (await events.listEventAttachments(eventId)).filter(attachment => !attachment.fromEventGroup),
         attach: (fileId, label, internal) => events.attachEventFile(eventId, fileId, label, internal),
@@ -64,7 +50,7 @@ export function eventAttachmentPort(eventId: number): AttachmentPort {
 }
 
 /** The files an event group hands over on every part. */
-export function eventGroupAttachmentPort(eventGroupId: number): AttachmentPort {
+export function eventGroupAttachmentPort(eventGroupId: number): AttachmentPort<EventAttachment> {
     return {
         list: () => eventGroups.listAttachments(eventGroupId),
         attach: (fileId, label, internal) => eventGroups.attachFile(eventGroupId, fileId, label, internal),
@@ -74,7 +60,8 @@ export function eventGroupAttachmentPort(eventGroupId: number): AttachmentPort {
     }
 }
 
-export function templateAttachmentPort(templateId: number): AttachmentPort {
+/** The files of one appointment template, whose rows carry the template's id in a field named for an appointment. */
+export function templateAttachmentPort(templateId: number): AttachmentPort<EventAttachment> {
     return {
         list: () => events.listTemplateAttachments(templateId),
         attach: (fileId, label, internal) => events.attachTemplateFile(templateId, fileId, label, internal),

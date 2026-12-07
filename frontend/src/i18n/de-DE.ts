@@ -3582,6 +3582,18 @@ export default {
         oneTime: 'Einmalig',
         fields: 'Felder',
     },
+    attachments: {
+        title: 'Dateien',
+        savedRightAway: 'Änderungen an den Dateien gelten sofort, nicht erst mit Speichern.',
+        savedOnCreate: 'Die Dateien werden angehängt, sobald gespeichert ist.',
+        pendingFailed: 'Gespeichert, aber diese Dateien konnten nicht angehängt werden: {files}. Häng sie im Editor noch einmal an.',
+        add: 'Datei anhängen',
+        empty: 'Noch keine Dateien angehängt.',
+        labelPlaceholder: 'Anzeigename (optional)',
+        internal: 'Intern',
+        remove: 'Datei entfernen',
+        loadFailed: 'Die Dateien konnten nicht geladen werden.',
+    },
     events: {
         saveDialog: {
             title: 'Änderung speichern',
@@ -3610,18 +3622,8 @@ export default {
         moreNotLoaded: 'Weitere Termine konnten nicht geladen werden. Die bereits angezeigten bleiben stehen.',
         holidaysImportedPartly: '{written} von {total} Ferienterminen wurden eingetragen, der Rest nicht.',
         attachments: {
-            title: 'Dateien',
             hint: 'Dateien aus der Mediathek, die zu diesem Termin gehören: Laufzettel, Formulare, Pläne.',
-            savedRightAway: 'Änderungen an den Dateien gelten sofort, nicht erst mit Speichern.',
-            savedOnCreate: 'Die Dateien werden angehängt, sobald gespeichert ist.',
-            pendingFailed: 'Gespeichert, aber diese Dateien konnten nicht angehängt werden: {files}. Häng sie im Editor noch einmal an.',
-            add: 'Datei anhängen',
-            empty: 'Noch keine Dateien angehängt.',
-            labelPlaceholder: 'Anzeigename (optional)',
-            internal: 'Intern',
             internalHint: 'Intern: nur für alle mit dem Recht, interne Termindaten zu sehen. Sonst für alle, die den Termin sehen, Partnerwachen eingeschlossen.',
-            remove: 'Datei entfernen',
-            loadFailed: 'Die Dateien zu diesem Termin konnten nicht geladen werden.',
             fromTemplate: 'Diese Dateien der Vorlage werden angehängt, sobald der Termin gespeichert ist.',
         },
         documents: {

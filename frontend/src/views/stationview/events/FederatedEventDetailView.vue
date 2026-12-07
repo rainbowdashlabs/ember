@@ -29,7 +29,8 @@ import {useSession} from '@/composables/useSession'
 import {stationDayOf, stationToday} from '@/util/format'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useAsyncAction} from '@/composables/useAsyncAction'
-import AttachmentsCard from './federatedeventdetailview/AttachmentsCard.vue'
+import RemoteAttachmentsCard from '@/components/attachments/RemoteAttachmentsCard.vue'
+import {federatedEventAttachmentReader} from './eventdetailview/attachmentReaders'
 import EventGroupFrame from './eventshared/EventGroupFrame.vue'
 import HeaderCard from './federatedeventdetailview/HeaderCard.vue'
 import RegistrationCard from './federatedeventdetailview/RegistrationCard.vue'
@@ -49,6 +50,7 @@ const {sessionInfo, hasPermission, stationTimezone} = useSession()
 
 const stationUid = ref(route.params.stationUid as string)
 const eventId = ref(Number(route.params.eventId))
+const remoteFiles = computed(() => federatedEventAttachmentReader(stationUid.value, eventId.value))
 
 const detail = ref<PartnerEventDetail | null>(null)
 const myRegistrations = ref<RemoteMemberRegistration[]>([])
@@ -235,7 +237,7 @@ watch(() => [route.params.stationUid, route.params.eventId], () => {
           :to="eventData.eventGroup ? {name: 'federated-event-group', params: {stationUid, eventGroupId: eventData.eventGroup.eventGroupId}} : undefined">
         <HeaderCard :event="eventData" :public-fields="publicFields"/>
 
-        <AttachmentsCard :station-uid="stationUid" :event-id="eventId"/>
+        <RemoteAttachmentsCard :reader="remoteFiles"/>
 
         <RegistrationCard
             v-if="!eventData.eventGroup && eventData.requiresRegistration"

@@ -38,8 +38,8 @@ import {useEventGroupPart} from './eventeditview/useEventGroupPart'
 import {useEventEditData} from './eventeditview/useEventEditData'
 import {useEventFieldDefaults} from './eventeditview/useEventFieldDefaults'
 import {useEventFederationShare} from './eventeditview/useEventFederationShare'
-import {useEventAttachments} from './eventeditview/useEventAttachments'
-import AttachmentsCard from './eventeditview/AttachmentsCard.vue'
+import {useAttachments} from '@/components/attachments/useAttachments'
+import AttachmentsCard from '@/components/attachments/AttachmentsCard.vue'
 import EventSaveDialog from './eventeditview/EventSaveDialog.vue'
 import {useSaveChoice, type SaveChoice} from './eventeditview/useSaveChoice'
 import TemplateFilesNote from './eventeditview/TemplateFilesNote.vue'
@@ -80,7 +80,7 @@ const stationUid = computed(() => sessionInfo.value?.stationId ?? '')
 const form = useEventForm()
 const groupPart = useEventGroupPart(() => eventId.value, form.state)
 const eventGroupPart = groupPart.part
-const attachments = useEventAttachments(() => (eventId.value === null ? null : eventAttachmentPort(eventId.value)), t)
+const attachments = useAttachments(() => (eventId.value === null ? null : eventAttachmentPort(eventId.value)), t)
 const data = useEventEditData(
     () => form.state.templateId,
     () => form.state.fields.map(f => f.attendanceFieldId).filter((id): id is number => id != null),
@@ -466,6 +466,8 @@ const bodyHandlers = {
             compact
             :pending="!isEdit"
             :station-uid="stationUid"
+            :hint="t('events.attachments.hint')"
+            :internal-hint="t('events.attachments.internalHint')"
             :failure="attachments.failure.value"
             @add="attachments.add"
             @save="attachments.save"

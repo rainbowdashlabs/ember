@@ -17,17 +17,27 @@ import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import {formatSize} from '@/util/format'
-import type {EventAttachment, StationFile} from '@/api/generated/schema'
+import type {StationFile} from '@/api/generated/schema'
 import type {Failure} from '@/util/failure'
+import type {Attachment} from './attachment'
 
-const attachments = defineModel<EventAttachment[]>('attachments', {required: true})
+/**
+ * The files an entry hands over, while somebody edits it: picked from the media library or uploaded into
+ * it, each with a label, a switch keeping it internal, an order and a way off again. The owner gives the
+ * words that explain what its files are for and who sees an internal one.
+ */
+const attachments = defineModel<Attachment[]>('attachments', {required: true})
 
 const props = defineProps<{
   stationUid: string
   /** What went wrong the last time something was written, or null while everything has landed. */
   failure?: Failure | null
-  /** What the files are for, where the owner is not an event: an event template supplies its own words. */
-  hint?: string
+  /** The heading, where it is not "Dateien". */
+  title?: string
+  /** What the files are for. */
+  hint: string
+  /** Who may read a file kept internal. */
+  internalHint: string
   /** The explanations behind a hint icon by the heading, which also shows that changes here save at once. */
   compact?: boolean
   /** Whether the owner is still being created, so the files are attached only once it is saved. */
@@ -36,7 +46,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'add', file: StationFile): void
-  (e: 'save', attachment: EventAttachment): void
+  (e: 'save', attachment: Attachment): void
   (e: 'remove', index: number): void
   (e: 'reorder', fromIndex: number, toIndex: number): void
 }>()
@@ -45,9 +55,9 @@ const {t} = useI18n()
 
 /** Everything the section explains, in one hint: what the files are for, that they save at once, and who sees them. */
 const compactHint = computed(() => [
-  props.hint ?? t('events.attachments.hint'),
-  props.pending ? t('events.attachments.savedOnCreate') : t('events.attachments.savedRightAway'),
-  t('events.attachments.internalHint'),
+  props.hint,
+  props.pending ? t('attachments.savedOnCreate') : t('attachments.savedRightAway'),
+  props.internalHint,
 ].join(' '))
 
 /**
@@ -57,33 +67,33 @@ const compactHint = computed(() => [
  * decides, and saving first sends the value the switch had a moment ago: the file stayed open for
  * everyone while the screen showed it as kept back.
  */
-function keepBack(attachment: EventAttachment, internal: boolean) {
+function keepBack(attachment: Attachment, internal: boolean) {
   attachment.internal = internal
   emit('save', attachment)
 }
 </script>
 
 <template>
-  <NeutralContainer class="space-y-3" data-testid="event-attachments">
+  <NeutralContainer class="space-y-3" data-testid="attachments">
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-      <HintedSubHeader v-if="compact" :hint="compactHint">{{ t('events.attachments.title') }}</HintedSubHeader>
+      <HintedSubHeader v-if="compact" :hint="compactHint">{{ title ?? t('attachments.title') }}</HintedSubHeader>
       <div v-else>
-        <SubHeader>{{ t('events.attachments.title') }}</SubHeader>
-        <p class="text-xs text-(--text-muted)">{{ hint ?? t('events.attachments.hint') }}</p>
+        <SubHeader>{{ title ?? t('attachments.title') }}</SubHeader>
+        <p class="text-xs text-(--text-muted)">{{ hint }}</p>
       </div>
       <MediaBrowseButton
-          :label="t('events.attachments.add')"
+          :label="t('attachments.add')"
           :station-uid="stationUid"
           @pick="p => emit('add', p.file)"
       />
     </div>
 
-    <p v-if="!compact" class="text-xs text-(--text-muted)">{{ t('events.attachments.internalHint') }}</p>
+    <p v-if="!compact" class="text-xs text-(--text-muted)">{{ internalHint }}</p>
 
-    <FailureAlert :failure="failure" data-testid="event-attachment-failure"/>
+    <FailureAlert :failure="failure" data-testid="attachment-failure"/>
 
     <p v-if="attachments.length === 0" class="text-sm text-(--text-muted)">
-      {{ t('events.attachments.empty') }}
+      {{ t('attachments.empty') }}
     </p>
 
     <DragList
@@ -97,7 +107,7 @@ function keepBack(attachment: EventAttachment, internal: boolean) {
         <div
             :data-attachment="attachment.id"
             class="flex flex-col sm:flex-row sm:items-center gap-2 rounded-lg border border-(--border) p-2"
-            data-testid="event-attachment"
+            data-testid="attachment"
         >
           <div class="flex-1 min-w-0">
             <p class="text-sm truncate">{{ attachment.fileName }}</p>
@@ -105,7 +115,7 @@ function keepBack(attachment: EventAttachment, internal: boolean) {
           </div>
           <TextInput
               :model-value="attachment.label ?? ''"
-              :placeholder="t('events.attachments.labelPlaceholder')"
+              :placeholder="t('attachments.labelPlaceholder')"
               class="sm:w-56 !text-sm"
               @blur="emit('save', attachment)"
               @update:model-value="value => attachment.label = value ?? null"
@@ -113,15 +123,15 @@ function keepBack(attachment: EventAttachment, internal: boolean) {
           <label class="flex items-center gap-2">
             <ToggleInput
                 :model-value="attachment.internal"
-                data-testid="event-attachment-internal"
+                data-testid="attachment-internal"
                 @update:model-value="value => keepBack(attachment, value)"
             />
-            <FieldLabel inline>{{ t('events.attachments.internal') }}</FieldLabel>
+            <FieldLabel inline>{{ t('attachments.internal') }}</FieldLabel>
           </label>
           <IconButton
               :icon="['fas', 'trash']"
-              :label="t('events.attachments.remove')"
-              data-testid="event-attachment-remove"
+              :label="t('attachments.remove')"
+              data-testid="attachment-remove"
               @click="emit('remove', index)"
           />
         </div>

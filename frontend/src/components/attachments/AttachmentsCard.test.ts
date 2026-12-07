@@ -10,6 +10,7 @@ import AttachmentsCard from './AttachmentsCard.vue'
 import MediaBrowseButton from '@/components/media/MediaBrowseButton.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import type {EventAttachment, StationFile} from '@/api/generated/schema'
+import type {Attachment} from './attachment'
 
 function attachment(id: number, overrides: Partial<EventAttachment> = {}): EventAttachment {
     return {
@@ -30,15 +31,15 @@ function attachment(id: number, overrides: Partial<EventAttachment> = {}): Event
 }
 
 /**
- * The card an event is edited through.
+ * The card an entry's files are edited through.
  *
  * <p>It decides nothing: a file comes out of the media library and every change is handed on as it
  * is made, so what is checked here is that the pick and the switch reach whoever writes them.
  */
 describe('AttachmentsCard', () => {
-    function card(attachments: EventAttachment[], onSave?: (attachment: EventAttachment) => void) {
+    function card(attachments: Attachment[], onSave?: (attachment: Attachment) => void) {
         return mount(AttachmentsCard, {
-            props: {attachments, stationUid: 'station-uid', onSave},
+            props: {attachments, stationUid: 'station-uid', hint: 'Für den Termin', internalHint: 'Nur intern', onSave},
             global: {stubs: {MediaBrowseButton: true, DragList: false}},
         })
     }
@@ -46,7 +47,7 @@ describe('AttachmentsCard', () => {
     it('says so where an event hands nothing over', () => {
         const view = card([])
 
-        expect(view.find('[data-testid="event-attachment"]').exists()).toBe(false)
+        expect(view.find('[data-testid="attachment"]').exists()).toBe(false)
         expect(view.text()).toContain('Noch keine Dateien')
     })
 
@@ -76,19 +77,35 @@ describe('AttachmentsCard', () => {
 
     it('names each file and how large it is', () => {
         const view = card([attachment(1), attachment(2)])
-        const rows = view.findAll('[data-testid="event-attachment"]')
+        const rows = view.findAll('[data-testid="attachment"]')
 
         expect(rows).toHaveLength(2)
         expect(rows[0]!.text()).toContain('datei-1.pdf')
     })
 
-    it('says behind its hint icon that the files save at once, inside the appointment form', () => {
+    it('shows behind its hint icon what the files are for, that they save at once and who reads an internal one', () => {
         const wrapper = mount(AttachmentsCard, {
-            props: {attachments: [], stationUid: 'station-uid', compact: true},
+            props: {attachments: [], stationUid: 'station-uid', hint: 'Für den Termin', internalHint: 'Nur intern', compact: true},
             global: {stubs: {MediaBrowseButton: true, DragList: false}},
         })
 
-        expect(wrapper.get('[data-testid="hint-icon"]').attributes('aria-label')).toContain('sofort')
-        expect(wrapper.findAll('p').some(paragraph => paragraph.text().includes('Intern:'))).toBe(false)
+        const hint = wrapper.get('[data-testid="hint-icon"]').attributes('aria-label')
+        expect(hint).toContain('sofort')
+        expect(hint).toContain('Für den Termin')
+        expect(hint).toContain('Nur intern')
+        expect(wrapper.findAll('p').some(paragraph => paragraph.text().includes('Nur intern'))).toBe(false)
+    })
+
+    it('shows the owner\'s words as text and its heading in place of "Dateien"', () => {
+        const wrapper = mount(AttachmentsCard, {
+            props: {
+                attachments: [], stationUid: 'station-uid', title: 'Dokumente', hint: 'Für den Termin', internalHint: 'Nur intern',
+            },
+            global: {stubs: {MediaBrowseButton: true, DragList: false}},
+        })
+
+        expect(wrapper.text().startsWith('Dokumente')).toBe(true)
+        expect(wrapper.text()).toContain('Für den Termin')
+        expect(wrapper.text()).toContain('Nur intern')
     })
 })
