@@ -124,11 +124,20 @@ public class LetterEdgeRepository {
     }
 
     /**
-     * @param id the variant
+     * Deletes a variant of an owner; the statement names the owner, so no other owner's variant goes.
+     *
+     * @param owner the station or the association that keeps it
+     * @param id    the variant
      * @return whether it was deleted
      */
-    public boolean delete(int id) {
-        return SqlSupport.deleteById("letter_edge", id);
+    public boolean delete(Owner owner, int id) {
+        return query("""
+                        DELETE FROM letter_edge
+                        WHERE id = :id
+                          AND %s;""", OWNED_BY)
+                .single(OwnerColumns.bind(owner).bind("id", id))
+                .delete()
+                .changed();
     }
 
     /**

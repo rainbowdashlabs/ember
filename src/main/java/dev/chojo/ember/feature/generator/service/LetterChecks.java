@@ -85,16 +85,18 @@ public class LetterChecks {
         var page = Objects.requireNonNullElse(request.page(), LetterPage.defaults())
                 .tidied();
         if (!page.withinBounds()) throw DocumentRefusal.DOCUMENT_TEMPLATE_PAGE_OUT_OF_BOUNDS.raise();
+        Integer headerEdgeId = request.headerEdgeId();
+        Integer footerEdgeId = request.footerEdgeId();
         var letter = new LetterContent(
-                request.headerEdgeId() == null ? rows(stationId, request.header(), LetterPart.LETTERHEAD) : List.of(),
-                request.footerEdgeId() == null ? rows(stationId, request.footer(), LetterPart.LETTERHEAD) : List.of(),
+                headerEdgeId == null ? rows(stationId, request.header(), LetterPart.LETTERHEAD) : List.of(),
+                footerEdgeId == null ? rows(stationId, request.footer(), LetterPart.LETTERHEAD) : List.of(),
                 rows(stationId, request.body(), LetterPart.BODY),
                 page);
-        if (request.headerEdgeId() != null) {
-            letter = letter.printing(LetterEdgePart.HEADER, edge(owner, request.headerEdgeId(), LetterEdgePart.HEADER));
+        if (headerEdgeId != null) {
+            letter = letter.printing(LetterEdgePart.HEADER, edge(owner, headerEdgeId, LetterEdgePart.HEADER));
         }
-        if (request.footerEdgeId() != null) {
-            letter = letter.printing(LetterEdgePart.FOOTER, edge(owner, request.footerEdgeId(), LetterEdgePart.FOOTER));
+        if (footerEdgeId != null) {
+            letter = letter.printing(LetterEdgePart.FOOTER, edge(owner, footerEdgeId, LetterEdgePart.FOOTER));
         }
         long count = Stream.of(letter.header(), letter.footer(), letter.body())
                 .flatMap(LetterContent::blocks)

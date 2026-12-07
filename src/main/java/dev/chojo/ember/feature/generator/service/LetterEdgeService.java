@@ -161,7 +161,7 @@ public class LetterEdgeService {
         if (!inUse.isEmpty()) {
             throw DocumentRefusal.LETTER_EDGE_IN_USE.raise(RefusalDetail.text(String.join(", ", inUse)));
         }
-        edges.delete(id);
+        edges.delete(owner, id);
         log.info("Letter variant {} of {} deleted", id, owner);
     }
 
@@ -185,7 +185,8 @@ public class LetterEdgeService {
             LetterEdgeRequest request,
             @Nullable Integer exceptId,
             List<DocumentTemplate> printing) {
-        String name = request.name() == null ? "" : request.name().strip();
+        String sentName = request.name();
+        String name = sentName == null ? "" : sentName.strip();
         if (name.isEmpty()) throw DocumentRefusal.LETTER_EDGE_NAME_MISSING.raise();
         if (name.length() > MAX_NAME) {
             throw DocumentRefusal.LETTER_EDGE_NAME_TOO_LONG.raise(RefusalDetail.count(MAX_NAME));
@@ -193,9 +194,8 @@ public class LetterEdgeService {
         if (edges.nameTaken(owner, part, name, exceptId)) throw DocumentRefusal.LETTER_EDGE_NAME_TAKEN.raise();
         var rows = letters.edgeRows(stores.libraryOf(owner), request.rows());
         catalogue.requireKnownInEdge(owner, LetterContent.textsOf(rows), printing);
-        String font = request.font() == null || request.font().isBlank()
-                ? null
-                : request.font().strip();
+        String sentFont = request.font();
+        String font = sentFont == null || sentFont.isBlank() ? null : sentFont.strip();
         fonts.requireReachable(
                 owner,
                 new LetterContent(
