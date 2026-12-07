@@ -295,8 +295,8 @@ export const STATION_NAV: Entry[] = [
         badge: ({counts}) => counts.pendingRegistrations + counts.openEvents,
         children: [
             {kind: 'page', key: 'events-upcoming', label: 'sidebar.nextEvents', icon: 'calendar-days', to: '/station/events/upcoming', onboarding: 'nav.events.upcoming', badge: ({counts}) => counts.openEvents},
-            {kind: 'page', key: 'events-registrations', label: 'sidebar.pendingRegistrations', icon: 'clipboard-list', to: '/station/events/registrations', badge: ({counts}) => counts.pendingRegistrations, visible: can(StationPermission.EVENT_REGISTRATION)},
-            {kind: 'page', key: 'events', label: 'sidebar.manageEvents', icon: 'gears', to: '/station/events', onboarding: 'nav.events', visible: can(StationPermission.EVENT_EDIT)},
+            {kind: 'page', key: 'events-registrations', label: 'sidebar.pendingRegistrations', icon: 'clipboard-list', to: '/station/events/registrations', badge: ({counts}) => counts.pendingRegistrations, visible: ({session}) => session.hasPermission(StationPermission.EVENT_REGISTRATION) || session.managedEventCategoryIds().length > 0},
+            {kind: 'page', key: 'events', label: 'sidebar.manageEvents', icon: 'gears', to: '/station/events', onboarding: 'nav.events', visible: ({session}) => session.canCreateEvents()},
             {kind: 'page', key: 'event-categories', label: 'sidebar.eventCategories', icon: 'folder-plus', to: '/station/events/categories', visible: can(StationPermission.EVENT_MANAGE_CATEGORY)},
             {kind: 'page', key: 'event-calendar-feeds', label: 'sidebar.eventCalendarFeeds', icon: 'calendar-plus', to: '/station/events/calendar-feeds', visible: can(StationPermission.EVENT_CALENDAR_FEEDS)},
             {kind: 'page', key: 'event-templates', label: 'sidebar.eventTemplates', icon: 'clipboard-list', to: '/station/events/templates', visible: can(StationPermission.EVENT_MANAGE_TEMPLATE)},

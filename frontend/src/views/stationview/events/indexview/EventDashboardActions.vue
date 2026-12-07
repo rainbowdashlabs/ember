@@ -7,12 +7,17 @@
 import {useI18n} from 'vue-i18n'
 import {useRouter} from 'vue-router'
 import {useEventRoutes} from '@/composables/useEventRoutes'
+import {useSession} from '@/composables/useSession'
+import {StationPermission} from '@/api/generated/schema'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
 
-/** What a reader can do to the station's appointments as a whole, above the lists of them. */
+/**
+ * What a reader can do to the station's appointments as a whole, above the lists of them. The categories are
+ * offered only to whoever keeps them.
+ */
 const emit = defineEmits<{
   addEvent: []
 }>()
@@ -20,13 +25,15 @@ const emit = defineEmits<{
 const {t} = useI18n()
 const router = useRouter()
 const eventRoutes = useEventRoutes()
+const {hasPermission} = useSession()
 </script>
 
 <template>
   <div class="flex items-center justify-between flex-wrap gap-2">
     <SectionHeader>{{ t('events.allEvents') }}</SectionHeader>
     <ButtonRow align="end">
-      <SecondaryButton :icon="['fas', 'folder-plus']" @click="router.push({name: eventRoutes.categories})">
+      <SecondaryButton v-if="hasPermission(StationPermission.EVENT_MANAGE_CATEGORY)" :icon="['fas', 'folder-plus']"
+                       @click="router.push({name: eventRoutes.categories})">
         {{ t('events.manageCategories') }}
       </SecondaryButton>
       <SecondaryButton :icon="['fas', 'calendar-plus']" @click="router.push({name: eventRoutes.batch})">

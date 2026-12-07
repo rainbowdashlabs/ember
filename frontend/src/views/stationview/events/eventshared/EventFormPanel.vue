@@ -38,6 +38,7 @@ import {
 import type {MemberLike} from '@/components/input/select/memberOption'
 import {stationToday, weekdayName} from '@/util/format'
 import RegistrationDeadlineInput from './RegistrationDeadlineInput.vue'
+import CategorySelect from './CategorySelect.vue'
 import {nextSeriesDay, placedOn} from '../eventeditview/copyDates'
 
 const props = defineProps<{
@@ -186,10 +187,7 @@ const sheetName = computed(() =>
 
     <div v-if="showsCategory" class="space-y-1">
       <FieldLabel>{{ t('events.category') }}</FieldLabel>
-      <SelectInput v-model="categoryId" class="w-full">
-        <option value="">-</option>
-        <option v-for="cat in categories" :key="cat.id" :value="String(cat.id)">{{ cat.name }}</option>
-      </SelectInput>
+      <CategorySelect v-model="categoryId" :categories="categories" data-testid="event-category-select"/>
     </div>
 
     <div class="space-y-1">

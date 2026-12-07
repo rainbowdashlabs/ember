@@ -43,7 +43,7 @@ import {useAsyncAction} from '@/composables/useAsyncAction'
 const {t} = useI18n()
 const route = useRoute()
 const router = useRouter()
-const {loaded, hasPermission, sessionInfo} = useSession()
+const {loaded, hasPermission, sessionInfo, canManageGroup, canHandleGroupSignUps} = useSession()
 
 const eventGroupId = computed(() => Number(route.params.eventGroupId))
 const detail = ref<EventGroupDetail | null>(null)
@@ -52,8 +52,8 @@ const signUpsPanel = ref<InstanceType<typeof EventGroupSignUpsPanel> | null>(nul
 const attendancePanel = ref<InstanceType<typeof EventGroupAttendancePanel> | null>(null)
 const partnerSignUpsPanel = ref<InstanceType<typeof EventGroupPartnerSignUpsPanel> | null>(null)
 
-const canEdit = computed(() => hasPermission(StationPermission.EVENT_EDIT))
-const canDecide = computed(() => hasPermission(StationPermission.EVENT_REGISTRATION))
+const canEdit = computed(() => canManageGroup({categoryId: detail.value?.categoryId}))
+const canDecide = computed(() => canHandleGroupSignUps({categoryId: detail.value?.categoryId}))
 
 /**
  * The page in three tabs, as an appointment's page is: what the event group is together with the reader's

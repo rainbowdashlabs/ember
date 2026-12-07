@@ -9,6 +9,9 @@ import {stationDay, stationDayAhead} from './fixtures/stationDay'
 import {fillMoment, momentFields} from './fixtures/moment'
 import {openFormSection} from './fixtures/formSection'
 
+/** What the page managing appointments shows where it has nothing to list. */
+const EMPTY_EVENTS = 'Keine Termine vorhanden.'
+
 /**
  * Registering for an event, withdrawing again, and the organiser's view of who has signed up.
  *
@@ -102,15 +105,17 @@ test.describe('Events', () => {
     })
 
     /**
-     * A member sees the station's events. They did not until the page stopped asking for the
-     * attendance templates alongside them: that call is refused for anyone who does not record
-     * attendance, and it took the whole page down with it.
+     * The page that manages appointments opens for a member without failing and lists nothing for them to run.
+     * It once asked for the attendance templates alongside the appointments; that call is refused for anyone who
+     * does not record attendance, and it took the whole page down with it. It now lists only the appointments the
+     * reader runs, and a member runs none.
      */
-    test('a member sees the events of their station', async ({memberPage: page}) => {
+    test('a member opens the page that manages appointments and finds none to run', async ({memberPage: page}) => {
         await page.goto('/station/events')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
-        await expect(page.getByTestId('event-entry').first()).toBeVisible()
+        await expect(page.getByText(EMPTY_EVENTS)).toBeVisible()
+        await expect(page.getByTestId('event-entry')).toHaveCount(0)
     })
 
     /**

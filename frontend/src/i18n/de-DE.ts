@@ -4655,7 +4655,7 @@ export default {
         },
         EVENT_EDIT: {
             label: 'Termine erstellen',
-            desc: 'Kann Termine erstellen und bearbeiten.',
+            desc: 'Kann Termine erstellen und bearbeiten und ihre Anmeldungen verwalten.',
         },
         EVENT_INTERNAL: {
             label: 'Interne Termindaten',
@@ -13610,6 +13610,10 @@ export default {
         public: 'Öffentlich sichtbar',
         color: 'Farbe',
         colorHint: 'Wird im Kalender als Hintergrund der Termine dieser Kategorie verwendet.',
+        managers: 'Verwaltet von',
+        managersHelp: 'Wer hier steht, legt die Termine dieser Kategorie an, bearbeitet sie und kümmert sich um ihre Anmeldungen, auch ohne das Recht, alle Termine zu bearbeiten.',
+        managersNobody: 'Niemand außer denen, die alle Termine bearbeiten',
+        managedBy: 'Verwaltet von {audience}',
     },
     eventTemplates: {
         duplicate: 'Duplizieren',

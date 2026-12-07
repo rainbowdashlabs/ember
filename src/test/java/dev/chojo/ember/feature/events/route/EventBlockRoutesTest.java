@@ -62,7 +62,8 @@ class EventBlockRoutesTest extends BlockReferenceTestBase {
                 new EventGroupRepository());
         var visibility =
                 new EventVisibility(crudService, mock(EventRestrictionService.class), mock(GuardianPolicy.class));
-        var embedRoutes = new EventEmbedRoutes(crudService, new EventCategoryService(eventCategoryRepo), visibility);
+        var embedRoutes = new EventEmbedRoutes(
+                crudService, new EventCategoryService(eventCategoryRepo, restrictionService), visibility);
         var eventRoutes = new EventRoutes(
                 crudService,
                 mock(EventOccurrenceService.class),
@@ -78,7 +79,8 @@ class EventBlockRoutesTest extends BlockReferenceTestBase {
                 mock(EventEditScopeService.class),
                 mock(EventChangeNotifier.class),
                 mock(EventChangePreviewService.class),
-                mock(EventCopyService.class));
+                mock(EventCopyService.class),
+                EventAuthorityStub.none());
         var editor = new UserSession(
                 account,
                 1,

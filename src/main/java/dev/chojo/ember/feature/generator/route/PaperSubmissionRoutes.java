@@ -11,6 +11,7 @@ import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.feature.events.route.EventVisibility;
+import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.generator.entity.PaperSubmission;
 import dev.chojo.ember.feature.generator.service.PaperSubmissionService;
 import dev.chojo.ember.feature.station.entity.StationModule;
@@ -32,17 +33,20 @@ import static dev.chojo.ember.api.RouteSupport.pathInt;
 /**
  * Scans of signed paper copies of the documents an appointment asks for: handed in, and taken back while
  * they wait, by whoever may fetch the participant's copy, and read, confirmed or turned down by whoever
- * manages the registrations.
+ * handles the appointment's sign-ups: whoever handles every sign-up, or the managers of its category.
  */
 @Singleton
 public class PaperSubmissionRoutes implements Routes {
     private final PaperSubmissionService submissions;
     private final EventVisibility visibility;
+    private final EventAuthority authority;
 
     @Inject
-    public PaperSubmissionRoutes(PaperSubmissionService submissions, EventVisibility visibility) {
+    public PaperSubmissionRoutes(
+            PaperSubmissionService submissions, EventVisibility visibility, EventAuthority authority) {
         this.submissions = submissions;
         this.visibility = visibility;
+        this.authority = authority;
     }
 
     @Override
@@ -56,18 +60,21 @@ public class PaperSubmissionRoutes implements Routes {
         routes.get(
                 prefix + "/events/{id}/document-scans/{submissionId}/content",
                 this::content,
+                StationPermission.USER,
                 StationPermission.EVENT_REGISTRATION,
                 StationModule.EVENTS,
                 StationModule.DOCUMENTS);
         routes.post(
                 prefix + "/events/{id}/document-scans/{submissionId}/confirm",
                 this::confirm,
+                StationPermission.USER,
                 StationPermission.EVENT_REGISTRATION,
                 StationModule.EVENTS,
                 StationModule.DOCUMENTS);
         routes.post(
                 prefix + "/events/{id}/document-scans/{submissionId}/reject",
                 this::reject,
+                StationPermission.USER,
                 StationPermission.EVENT_REGISTRATION,
                 StationModule.EVENTS,
                 StationModule.DOCUMENTS);
@@ -132,6 +139,7 @@ public class PaperSubmissionRoutes implements Routes {
     private void content(Context ctx) {
         var session = StationSession.from(ctx);
         var event = visibility.requireVisibleEvent(session, pathInt(ctx, "id"));
+        authority.requireMayHandleSignUps(session, event);
         var scan = submissions.scan(session, event, pathInt(ctx, "submissionId"));
         FileResponse.send(ctx, scan.document().mimeType(), scan.document().fileName(), scan.data());
     }
@@ -152,6 +160,7 @@ public class PaperSubmissionRoutes implements Routes {
     private void confirm(Context ctx) {
         var session = StationSession.from(ctx);
         var event = visibility.requireVisibleEvent(session, pathInt(ctx, "id"));
+        authority.requireMayHandleSignUps(session, event);
         ctx.json(submissions.confirm(session, event, pathInt(ctx, "submissionId")));
     }
 
@@ -173,6 +182,7 @@ public class PaperSubmissionRoutes implements Routes {
     private void reject(Context ctx) {
         var session = StationSession.from(ctx);
         var event = visibility.requireVisibleEvent(session, pathInt(ctx, "id"));
+        authority.requireMayHandleSignUps(session, event);
         String reason = ctx.bodyAsClass(ScanRejectRequest.class).reason();
         ctx.json(submissions.reject(session, event, pathInt(ctx, "submissionId"), reason));
     }

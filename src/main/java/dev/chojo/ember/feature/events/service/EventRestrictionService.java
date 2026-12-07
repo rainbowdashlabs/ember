@@ -30,7 +30,8 @@ import java.util.Set;
  * <p>An event carries two audiences, and they answer different questions. The registration audience
  * defines who the appointment is for; everybody else still sees it in the calendar and simply cannot
  * answer it. The view audience defines who may know it exists at all, and for everybody else the event
- * is absent from every list, feed and notification.
+ * is absent from every list, feed and notification. The managers of the event's category see it
+ * whatever its view audience defines.
  *
  * <p>Seeing contains registering: {@link #canRegister} reads both, so no caller has to remember the
  * rule.
@@ -117,13 +118,16 @@ public class EventRestrictionService {
     }
 
     /**
-     * Whether a member may know the event exists.
+     * Whether a member may know the event exists: its view audience takes them in, or they manage the
+     * category it is filed under, who see every event of it as somebody who edits every event does. The
+     * category is only read for a member the view audience leaves out.
      *
      * @param eventId  the event to check
      * @param memberId the member ID
      */
     public boolean canView(int eventId, int memberId, Set<StationPermission> memberPermissions) {
-        return restrictionService.checkRestriction(RestrictionType.EVENT_VIEW, eventId, memberId, memberPermissions);
+        return restrictionService.checkRestriction(RestrictionType.EVENT_VIEW, eventId, memberId, memberPermissions)
+                || eventRepository.isCategoryManagedBy(eventId, memberId);
     }
 
     /**

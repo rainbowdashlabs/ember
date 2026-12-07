@@ -120,7 +120,13 @@ public class RegistrationDeadlineChecker implements TaskSource {
      */
     private void tell(StationEvent event, int pendingCount, @Nullable LocalDate date) {
         eventBus.publish(new RegistrationDeadlineExpired(
-                event.stationId(), event.name(), pendingCount, date, NotificationLinks.eventRegistrations(event.id())));
+                event.stationId(),
+                event.name(),
+                pendingCount,
+                date,
+                NotificationLinks.eventRegistrations(event.id()),
+                event.id(),
+                null));
         log.info(
                 "Registration deadline passed for event '{}' (id={}) on {} with {} pending registrations",
                 event.name(),

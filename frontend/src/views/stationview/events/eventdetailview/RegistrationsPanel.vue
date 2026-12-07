@@ -25,13 +25,13 @@ import RegistrationFieldAnswers from './RegistrationFieldAnswers.vue'
 import MemberSelectInput from '@/components/input/select/MemberSelectInput.vue'
 import {userTypesOf, type MemberOption} from '@/components/input/select/memberOption'
 import {useMemberPick} from '@/composables/useMemberPick'
+import {RegistrationStatus} from '@/api/generated/schema'
 import type {
   EventRegistrationField,
   RegistrationResponse,
   RegistrationStatsResponse,
   StationEvent,
 } from '@/api/generated/schema'
-import {RegistrationStatus, StationPermission} from '@/api/generated/schema'
 import {useSession} from '@/composables/useSession'
 import {formatDateTime} from '@/util/format'
 import {answerTotals, saysNotComing} from '@/util/eventAnswers'
@@ -73,12 +73,18 @@ const props = defineProps<{
 const confirmedAsTable = ref(false)
 
 const {t} = useI18n()
-const {hasPermission} = useSession()
+const {canManageEvent, canHandleSignUps, canSignUpOthers} = useSession()
 
 const fields = computed(() => props.registrationFields ?? [])
 
 /** Whoever runs the event sees every answer and the totals; everyone else sees the list columns. */
-const runsEvent = computed(() => hasPermission(StationPermission.EVENT_EDIT))
+const runsEvent = computed(() => canManageEvent(props.event))
+
+/** Whether the reader handles the sign-ups of this appointment: every sign-up, or those of its category. */
+const handlesSignUps = computed(() => canHandleSignUps(props.event))
+
+/** Whether the reader signs somebody else up for this appointment, not only decides its sign-ups. */
+const signsUpOthers = computed(() => canSignUpOthers(props.event))
 
 /**
  * Whether the reader may put somebody on the list themselves.
@@ -93,7 +99,7 @@ const runsEvent = computed(() => hasPermission(StationPermission.EVENT_EDIT))
 const canRegisterOthers = computed(
     () => !!props.event.requiresRegistration
         && !props.eventGroupPart
-        && hasPermission(StationPermission.EVENT_REGISTRATION)
+        && signsUpOthers.value
         && props.unregisteredMembers.length > 0,
 )
 
@@ -106,7 +112,7 @@ const canRegisterOthers = computed(
  */
 function decidable(registration: RegistrationResponse): boolean {
   return !props.eventGroupPart
-      && hasPermission(StationPermission.EVENT_REGISTRATION)
+      && handlesSignUps.value
       && !registration.fromField
       && registration.status !== RegistrationStatus.DECLINED
       && registration.status !== RegistrationStatus.WITHDRAWN
@@ -125,7 +131,7 @@ const offeredUserTypes = computed(() => userTypesOf(props.unregisteredMembers).t
 const summaries = computed(() => (runsEvent.value ? answerTotals(fields.value, props.registrations) : []))
 
 /** Whether the reader decides the sign-ups, which is what the waiting list's order and moving up are for. */
-const decidesSignUps = computed(() => !props.eventGroupPart && hasPermission(StationPermission.EVENT_REGISTRATION))
+const decidesSignUps = computed(() => !props.eventGroupPart && handlesSignUps.value)
 
 /**
  * Whether a sign-up waiting for a decision can be put on the waiting list, which only an appointment
@@ -239,7 +245,7 @@ function statusLabel(status: string): string {
         </SecondaryButton>
       </div>
       <RegistrationStatsTable
-          v-if="hasPermission(StationPermission.EVENT_REGISTRATION)"
+          v-if="handlesSignUps"
           :fields="runsEvent ? fields : []"
           :registrations="pendingRegistrations"
           :stats="registrationStats"
@@ -282,6 +288,7 @@ function statusLabel(status: string): string {
           :event-id="event.id"
           :effective-date="effectiveDate ?? null"
           :entries="registrations"
+          :handles-sign-ups="handlesSignUps"
           @accept="emit('accept', $event)"
       />
       <SubHeader v-else>{{ statusLabel(group.status) }}</SubHeader>

@@ -13,6 +13,7 @@ import dev.chojo.ember.api.refusal.DocumentRefusal;
 import dev.chojo.ember.api.refusal.EventRefusal;
 import dev.chojo.ember.feature.documents.entity.Document;
 import dev.chojo.ember.feature.events.entity.StationEvent;
+import dev.chojo.ember.feature.events.route.EventAuthorityStub;
 import dev.chojo.ember.feature.events.route.EventVisibility;
 import dev.chojo.ember.feature.generator.entity.PaperState;
 import dev.chojo.ember.feature.generator.entity.PaperSubmission;
@@ -74,7 +75,7 @@ class PaperSubmissionRoutesTest {
         when(submissions.reject(any(), eq(event), eq(20), isNull()))
                 .thenThrow(DocumentRefusal.DOCUMENT_SCAN_REASON_MISSING.raise());
         when(submissions.scan(any(), eq(event), eq(20))).thenReturn(new PaperSubmissionService.Scan(document(), SCAN));
-        harness = RouteHarness.serving(new PaperSubmissionRoutes(submissions, visibility));
+        harness = RouteHarness.serving(new PaperSubmissionRoutes(submissions, visibility, EventAuthorityStub.none()));
     }
 
     private static Document document() {
@@ -218,5 +219,32 @@ class PaperSubmissionRoutesTest {
 
         verify(submissions, never()).confirm(any(), any(), anyInt());
         verify(submissions, never()).reject(any(), any(), anyInt(), any());
+    }
+
+    @Test
+    void aCategoryManagerConfirmsTheScansOfTheirCategoryOnly() {
+        var visibility = mock(EventVisibility.class);
+        var own = mock(StationEvent.class);
+        when(own.categoryId()).thenReturn(7);
+        var other = mock(StationEvent.class);
+        when(other.categoryId()).thenReturn(8);
+        when(visibility.requireVisibleEvent(any(), eq(5))).thenReturn(own);
+        when(visibility.requireVisibleEvent(any(), eq(6))).thenReturn(other);
+        when(submissions.confirm(any(), eq(own), eq(20))).thenReturn(submission(PaperState.CONFIRMED, null));
+        var managed = RouteHarness.serving(
+                new PaperSubmissionRoutes(submissions, visibility, EventAuthorityStub.managing(7)));
+
+        managed.run((server, client) -> {
+            var leader = managed.as(TestSessions.member(3, StationPermission.USER));
+            assertEquals(
+                    200,
+                    client.post(PREFIX + "/events/5/document-scans/20/confirm", body("{}"), leader)
+                            .code());
+            assertEquals(
+                    EventRefusal.SIGN_UPS_NOT_YOURS_TO_HANDLE,
+                    refusalOf(client.post(PREFIX + "/events/6/document-scans/20/confirm", body("{}"), leader)));
+        });
+
+        verify(submissions, never()).confirm(any(), eq(other), anyInt());
     }
 }

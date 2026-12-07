@@ -169,14 +169,15 @@ public enum StationPermission implements RouteRole {
     EVENT_INTERNAL(StationModule.EVENTS),
 
     /**
-     * Allows creating and editing events
-     */
-    EVENT_EDIT(StationModule.EVENTS, EVENT_INTERNAL),
-
-    /**
-     * Allows confirming and deny registrations.
+     * Allows confirming and deny registrations. Granted by {@link #EVENT_EDIT}, because somebody who runs an
+     * event also handles who takes part in it.
      */
     EVENT_REGISTRATION(StationModule.EVENTS),
+
+    /**
+     * Allows creating and editing events, and with them handling their sign-ups.
+     */
+    EVENT_EDIT(StationModule.EVENTS, EVENT_INTERNAL, EVENT_REGISTRATION),
 
     /**
      * Allows federating events to other stations

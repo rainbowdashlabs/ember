@@ -35,6 +35,7 @@ import dev.chojo.ember.feature.events.entity.StationCalendar;
 import dev.chojo.ember.feature.events.entity.StationEvent;
 import dev.chojo.ember.feature.events.entity.UpcomingEventOccurrence;
 import dev.chojo.ember.feature.events.service.BatchEventService;
+import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventChangeNotifier;
 import dev.chojo.ember.feature.events.service.EventChangePreviewService;
 import dev.chojo.ember.feature.events.service.EventCopyService;
@@ -43,6 +44,7 @@ import dev.chojo.ember.feature.events.service.EventEditScopeService;
 import dev.chojo.ember.feature.events.service.EventExportService;
 import dev.chojo.ember.feature.events.service.EventFieldRegistrationService;
 import dev.chojo.ember.feature.events.service.EventOccurrenceService;
+import dev.chojo.ember.feature.events.service.EventReach;
 import dev.chojo.ember.feature.events.service.EventReminderService;
 import dev.chojo.ember.feature.events.service.EventRestrictionService;
 import dev.chojo.ember.feature.events.service.EventTemplateService;
@@ -75,6 +77,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Predicate;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
 import static dev.chojo.ember.feature.events.service.EventOwnership.requireOwnedEvent;
@@ -109,6 +112,7 @@ public class EventRoutes implements Routes {
     private final EventChangeNotifier changeNotifier;
     private final EventChangePreviewService previewService;
     private final EventCopyService copyService;
+    private final EventAuthority authority;
 
     @Inject
     public EventRoutes(
@@ -126,7 +130,9 @@ public class EventRoutes implements Routes {
             EventEditScopeService scopeService,
             EventChangeNotifier changeNotifier,
             EventChangePreviewService previewService,
-            EventCopyService copyService) {
+            EventCopyService copyService,
+            EventAuthority authority) {
+        this.authority = authority;
         this.previewService = previewService;
         this.copyService = copyService;
         this.scopeService = scopeService;
@@ -158,9 +164,19 @@ public class EventRoutes implements Routes {
         routes.get(prefix + "/events/past", this::listPast, StationPermission.USER, StationModule.EVENTS);
         routes.get(prefix + "/events/paged", this::listPaged, StationPermission.USER, StationModule.EVENTS);
         routes.get(prefix + "/events/today", this::listToday, StationPermission.USER, StationModule.EVENTS);
-        routes.post(prefix + "/events", this::create, StationPermission.EVENT_EDIT, StationModule.EVENTS);
+        routes.post(
+                prefix + "/events",
+                this::create,
+                StationPermission.USER,
+                StationPermission.EVENT_EDIT,
+                StationModule.EVENTS);
 
-        routes.post(prefix + "/events/export", this::exportPdf, StationPermission.EVENT_EDIT, StationModule.EVENTS);
+        routes.post(
+                prefix + "/events/export",
+                this::exportPdf,
+                StationPermission.USER,
+                StationPermission.EVENT_EDIT,
+                StationModule.EVENTS);
 
         routes.get(
                 prefix + "/events/restrictions",
@@ -173,10 +189,16 @@ public class EventRoutes implements Routes {
                 StationPermission.USER,
                 StationModule.EVENTS);
 
-        routes.post(prefix + "/events/batch", this::batchCreate, StationPermission.EVENT_EDIT, StationModule.EVENTS);
+        routes.post(
+                prefix + "/events/batch",
+                this::batchCreate,
+                StationPermission.USER,
+                StationPermission.EVENT_EDIT,
+                StationModule.EVENTS);
         routes.post(
                 prefix + "/events/batch/generate-dates",
                 this::generateDates,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS);
 
@@ -187,24 +209,37 @@ public class EventRoutes implements Routes {
                 this::getDateDeadlines,
                 StationPermission.USER,
                 StationModule.EVENTS);
-        routes.put(prefix + "/events/{id}", this::update, StationPermission.EVENT_EDIT, StationModule.EVENTS);
+        routes.put(
+                prefix + "/events/{id}",
+                this::update,
+                StationPermission.USER,
+                StationPermission.EVENT_EDIT,
+                StationModule.EVENTS);
         routes.put(
                 prefix + "/events/{id}/queue-order",
                 this::setQueueOrder,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS);
         routes.post(
                 prefix + "/events/{id}/change-notice",
                 this::sendChangeNotice,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS);
         routes.get(prefix + "/events/{id}/links", this::getLinks, StationPermission.USER, StationModule.EVENTS);
         routes.post(
                 prefix + "/events/{id}/change-notice/preview",
                 this::previewChangeNotice,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS);
-        routes.delete(prefix + "/events/{id}", this::delete, StationPermission.EVENT_EDIT, StationModule.EVENTS);
+        routes.delete(
+                prefix + "/events/{id}",
+                this::delete,
+                StationPermission.USER,
+                StationPermission.EVENT_EDIT,
+                StationModule.EVENTS);
 
         routes.get(
                 prefix + "/events/{id}/restrictions",
@@ -214,6 +249,7 @@ public class EventRoutes implements Routes {
         routes.put(
                 prefix + "/events/{id}/restrictions",
                 this::setRestrictions,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS);
 
@@ -221,6 +257,7 @@ public class EventRoutes implements Routes {
         routes.put(
                 prefix + "/events/{id}/reminders",
                 this::setReminders,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS);
     }
@@ -405,14 +442,32 @@ public class EventRoutes implements Routes {
                 @OpenApiParam(name = "limit", type = Integer.class, description = "Max number of events (default 10)"),
                 @OpenApiParam(name = "offset", type = Integer.class, description = "Pagination offset (default 0)"),
                 @OpenApiParam(name = "from", description = "Earliest ordering date to list, ISO yyyy-MM-dd"),
-                @OpenApiParam(name = "to", description = "Latest ordering date to list, ISO yyyy-MM-dd")
+                @OpenApiParam(name = "to", description = "Latest ordering date to list, ISO yyyy-MM-dd"),
+                @OpenApiParam(
+                        name = "managed",
+                        type = Boolean.class,
+                        description = "Only the events the caller runs: every event for whoever edits every event,"
+                                + " the events of the managed categories for a category manager")
             },
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = DatedEvent[].class)))
     private void listPaged(Context ctx) {
         StationSession session = StationSession.from(ctx);
         var query = new EventOccurrenceService.EventPageQuery(
                 parseState(ctx.queryParam("state")), parseKind(ctx.queryParam("kind")), parseOccurrenceQuery(ctx));
-        ctx.json(occurrenceService.findEventsPage(session.stationId(), resolveVisibleMemberIds(session), query));
+        ctx.json(occurrenceService.findEventsPage(
+                session.stationId(), resolveVisibleMemberIds(session), query, runBy(ctx, session)));
+    }
+
+    /**
+     * Which appointments a list keeps: all of them, or where the list asks for those the caller runs
+     * ({@code managed=true}, as the page that manages appointments does), only those of the categories the
+     * caller manages unless they edit every appointment.
+     */
+    private Predicate<StationEvent> runBy(Context ctx, StationSession session) {
+        if (!Boolean.parseBoolean(ctx.queryParam("managed"))) return event -> true;
+        var reach = authority.reachOf(session);
+        if (reach.editsEvery()) return event -> true;
+        return event -> reach.mayManage(authority.effectiveCategory(event));
     }
 
     /** The filters, the window of days and the page that the three event listings all read alike. */
@@ -482,6 +537,7 @@ public class EventRoutes implements Routes {
         StationSession session = StationSession.from(ctx);
         var req = ctx.bodyAsClass(EventRequest.class);
         validate(req);
+        authority.requireMayFile(session, req.categoryId());
         Integer eventTemplateId = req.eventTemplateId();
         var template =
                 eventTemplateId == null ? null : templateService.requireOwn(session.stationId(), eventTemplateId);
@@ -555,7 +611,7 @@ public class EventRoutes implements Routes {
     private void setQueueOrder(Context ctx) {
         StationSession session = StationSession.from(ctx);
         int id = pathInt(ctx, "id");
-        requireOwnedEvent(crudService, id, session);
+        authority.requireMayManage(session, requireOwnedEvent(crudService, id, session));
         var req = ctx.bodyAsClass(QueueOrderRequest.class);
         var order = req.queueOrder() == null ? QueueOrder.TIME : req.queueOrder();
         ctx.json(crudService.setQueueOrder(id, order).orElseThrow(EventRefusal.EVENT_NOT_HERE::raise));
@@ -663,6 +719,7 @@ public class EventRoutes implements Routes {
         var current = requireOwnedEvent(crudService, pathInt(ctx, "id"), session);
         var req = ctx.bodyAsClass(EventRequest.class);
         validate(req);
+        authority.requireMayRefile(authority.reachOf(session), current, req.categoryId());
         changeNotifier.requireValid(req.changeNotice());
         var saved = scopeService.save(current, draftOf(req), Objects.requireNonNullElse(req.scope(), EditScope.ALL));
         if (!crudService.isEventGroupPart(saved.id())) applyAudiences(saved.id(), req);
@@ -715,6 +772,7 @@ public class EventRoutes implements Routes {
     private void previewChangeNotice(Context ctx) {
         StationSession session = StationSession.from(ctx);
         var current = requireOwnedEvent(crudService, pathInt(ctx, "id"), session);
+        authority.requireMayManage(session, current);
         var req = ctx.bodyAsClass(EventRequest.class);
         validate(req);
         var scope = Objects.requireNonNullElse(req.scope(), EditScope.ALL);
@@ -739,6 +797,7 @@ public class EventRoutes implements Routes {
     private void sendChangeNotice(Context ctx) {
         StationSession session = StationSession.from(ctx);
         var event = requireOwnedEvent(crudService, pathInt(ctx, "id"), session);
+        authority.requireMayManage(session, event);
         changeNotifier.tellContinued(event, ctx.bodyAsClass(ChangeNotice.class));
         ctx.status(HttpStatus.NO_CONTENT);
     }
@@ -778,7 +837,7 @@ public class EventRoutes implements Routes {
     private void delete(Context ctx) {
         StationSession session = StationSession.from(ctx);
         int id = pathInt(ctx, "id");
-        requireOwnedEvent(crudService, id, session);
+        authority.requireMayManage(session, requireOwnedEvent(crudService, id, session));
         if (crudService.delete(id)) {
             ctx.status(HttpStatus.NO_CONTENT);
         } else {
@@ -872,7 +931,7 @@ public class EventRoutes implements Routes {
     private void setRestrictions(Context ctx) {
         StationSession session = StationSession.from(ctx);
         int id = pathInt(ctx, "id");
-        requireOwnedEvent(crudService, id, session);
+        authority.requireMayManage(session, requireOwnedEvent(crudService, id, session));
         if (crudService.isEventGroupPart(id)) throw EventRefusal.EVENT_GROUP_PART_AUDIENCE_FROM_EVENT_GROUP.raise();
         var req = ctx.bodyAsClass(EventRestrictions.class);
 
@@ -936,7 +995,7 @@ public class EventRoutes implements Routes {
     private void setReminders(Context ctx) {
         StationSession session = StationSession.from(ctx);
         int id = pathInt(ctx, "id");
-        requireOwnedEvent(crudService, id, session);
+        authority.requireMayManage(session, requireOwnedEvent(crudService, id, session));
         var req = ctx.bodyAsClass(SetRemindersRequest.class);
         reminderService.setDays(id, req.daysBefore() != null ? req.daysBefore() : List.of());
         ctx.json(reminderService.findDays(id));
@@ -951,6 +1010,7 @@ public class EventRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = BatchRow[].class)))
     private void generateDates(Context ctx) {
         var session = StationSession.from(ctx);
+        authority.requireCreatesEvents(session);
         var req = ctx.bodyAsClass(GenerateDatesRequest.class);
         var interval = new IntervalConfig(
                 req.intervalType(),
@@ -977,6 +1037,7 @@ public class EventRoutes implements Routes {
         if (req.rows() == null || req.rows().isEmpty()) {
             throw EventRefusal.BATCH_NEEDS_ROWS.raise();
         }
+        authority.requireMayFile(session, req.categoryId());
         ctx.json(batchEventService.createBatch(session.stationId(), batchRequestOf(req)));
     }
 
@@ -1034,7 +1095,7 @@ public class EventRoutes implements Routes {
                 : List.<EventExportService.ExportColumn>of();
         var pdf = eventExportService.exportPdf(
                 session.stationId(),
-                req.categoryIds() != null ? req.categoryIds() : List.of(),
+                exportedCategories(authority.reachOf(session), req.categoryIds()),
                 columns,
                 LocalDate.parse(req.from()),
                 LocalDate.parse(req.to()),
@@ -1045,6 +1106,25 @@ public class EventRoutes implements Routes {
         ctx.contentType("application/pdf");
         ctx.header("Content-Disposition", pdf.get().contentDisposition());
         ctx.result(pdf.get().bytes());
+    }
+
+    /**
+     * The categories an event list is drawn for. Somebody who edits every appointment draws the categories
+     * asked for, or every one where none is asked for; a category manager only the categories they manage
+     * among those asked for, or all of them where none is asked for.
+     *
+     * @param reach     the caller's reach
+     * @param requested the categories asked for, or null or empty for every one
+     * @return the categories to draw, empty for every one
+     */
+    private static List<Integer> exportedCategories(EventReach reach, @Nullable List<Integer> requested) {
+        var asked = requested == null ? List.<Integer>of() : requested;
+        if (reach.editsEvery()) return asked;
+        if (reach.categoryIds().isEmpty()) throw EventRefusal.EVENT_NOT_YOURS_TO_MANAGE.raise();
+        if (asked.isEmpty()) return reach.categoryIds().stream().sorted().toList();
+        var managed = asked.stream().filter(reach.categoryIds()::contains).toList();
+        if (managed.isEmpty()) throw EventRefusal.EVENT_NOT_YOURS_TO_MANAGE.raise();
+        return managed;
     }
 
     /**

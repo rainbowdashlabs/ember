@@ -68,7 +68,7 @@ const props = defineProps<{
   currentMemberId: number
   registrableMembers: AnswerablePerson[]
   hasManagedMembers: boolean
-  canManageEvents: boolean
+  canManageEvent: boolean
   canManageAttendance: boolean
   hasPermission: (perm: string) => boolean
   /** The reader's own answers to this date, and those of anybody they answer for. */
@@ -321,8 +321,8 @@ const {failure: restoreFailure, run: restoreDate} = useAsyncAction(async () => {
 
     <EventDetailHeader
         :event="event"
-        :can-manage-events="canManageEvents"
-        :can-create-events="hasPermission(StationPermission.EVENT_EDIT)"
+        :can-manage-event="canManageEvent"
+        :can-create-events="canManageEvent"
         :can-write-news="hasPermission(StationPermission.NEWS_EDIT)"
         :effective-date="effectiveDate"
         :date-cancelled="!!cancellation"
@@ -401,7 +401,7 @@ const {failure: restoreFailure, run: restoreDate} = useAsyncAction(async () => {
         :start-formatted="startFormatted"
         :end-formatted="endFormatted"
         :template-name="templateName"
-        :can-manage-events="canManageEvents"
+        :can-manage-event="canManageEvent"
         :can-manage-attendance="canManageAttendance"
         :has-permission="hasPermission"
         @field-updated="(f) => emit('field-updated', f)"
@@ -433,7 +433,7 @@ const {failure: restoreFailure, run: restoreDate} = useAsyncAction(async () => {
         :event-id="eventId"
         :effective-date="effectiveDate"
         :recurring="isRecurringEvent(event.eventType)"
-        :can-edit="canManageEvents"
+        :can-edit="canManageEvent"
         :can-borrow="canBorrowGear"
     />
 

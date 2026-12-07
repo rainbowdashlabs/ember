@@ -5,7 +5,6 @@
  */
 package dev.chojo.ember.feature.signing.service;
 
-import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.event.DomainEvent;
 import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.event.events.SigningAgreementWithdrawn;
@@ -13,6 +12,7 @@ import dev.chojo.ember.event.events.SigningRequestClosed;
 import dev.chojo.ember.event.events.SigningRequestReplaced;
 import dev.chojo.ember.feature.documents.entity.Document;
 import dev.chojo.ember.feature.documents.repository.DocumentRepository;
+import dev.chojo.ember.feature.events.service.EventRunners;
 import dev.chojo.ember.feature.mail.entity.SignatureInvitation;
 import dev.chojo.ember.feature.mail.service.EmailService;
 import dev.chojo.ember.feature.mail.service.MailRecipientService;
@@ -94,6 +94,7 @@ public class SignatureNotices {
     private final StationMemberRepository members;
     private final DocumentRepository documents;
     private final DomainEventBus eventBus;
+    private final EventRunners runners;
 
     @Inject
     public SignatureNotices(
@@ -104,7 +105,9 @@ public class SignatureNotices {
             StationRepository stations,
             StationMemberRepository members,
             DocumentRepository documents,
-            DomainEventBus eventBus) {
+            DomainEventBus eventBus,
+            EventRunners runners) {
+        this.runners = runners;
         this.notifier = notifier;
         this.text = text;
         this.email = email;
@@ -188,7 +191,7 @@ public class SignatureNotices {
             StationAudience audience;
             NotificationLink link;
             if (eventId != null) {
-                audience = StationAudience.holders(request.stationId(), StationPermission.EVENT_MANAGER);
+                audience = runners.ofEvent(request.stationId(), eventId);
                 link = NotificationLinks.event(eventId);
             } else {
                 Integer askedBy = request.createdBy();
@@ -266,7 +269,7 @@ public class SignatureNotices {
             int stationId, int eventId, String documentTitle, String stationName, @Nullable String memberName) {
         try {
             notifier.notify(
-                    StationAudience.holders(stationId, StationPermission.EVENT_MANAGER),
+                    runners.ofEvent(stationId, eventId),
                     NotificationType.PARTNER_SIGNATURE_WITHDRAWN,
                     NotificationData.of(
                             new NotificationParams.PartnerSignatureWithdrawn(documentTitle, stationName, memberName),

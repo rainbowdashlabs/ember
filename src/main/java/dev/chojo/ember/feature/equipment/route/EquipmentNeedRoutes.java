@@ -20,6 +20,7 @@ import dev.chojo.ember.feature.equipment.service.EquipmentChoiceService;
 import dev.chojo.ember.feature.equipment.service.EquipmentNeedService;
 import dev.chojo.ember.feature.events.entity.StationEvent;
 import dev.chojo.ember.feature.events.route.EventVisibility;
+import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventCrudService;
 import dev.chojo.ember.feature.inventory.entity.LineTarget;
 import dev.chojo.ember.feature.station.entity.StationModule;
@@ -65,13 +66,16 @@ public class EquipmentNeedRoutes implements Routes {
     private final EquipmentChoiceService choiceService;
     private final EventCrudService eventService;
     private final EventVisibility visibility;
+    private final EventAuthority authority;
 
     @Inject
     public EquipmentNeedRoutes(
             EquipmentNeedService needService,
             EquipmentChoiceService choiceService,
             EventCrudService eventService,
-            EventVisibility visibility) {
+            EventVisibility visibility,
+            EventAuthority authority) {
+        this.authority = authority;
         this.needService = needService;
         this.choiceService = choiceService;
         this.eventService = eventService;
@@ -110,30 +114,35 @@ public class EquipmentNeedRoutes implements Routes {
         routes.get(
                 prefix + "/events/{eventId}/equipment/choices",
                 this::choices,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS,
                 StationModule.INVENTORY);
         routes.post(
                 prefix + "/events/{eventId}/equipment",
                 this::add,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS,
                 StationModule.INVENTORY);
         routes.put(
                 prefix + "/events/{eventId}/equipment/order",
                 this::reorder,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS,
                 StationModule.INVENTORY);
         routes.put(
                 prefix + "/events/{eventId}/equipment/{needId}",
                 this::update,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS,
                 StationModule.INVENTORY);
         routes.delete(
                 prefix + "/events/{eventId}/equipment/{needId}",
                 this::delete,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS,
                 StationModule.INVENTORY);
@@ -161,8 +170,23 @@ public class EquipmentNeedRoutes implements Routes {
         return event;
     }
 
-    private EquipmentNeed ownNeed(Context ctx) {
+    /** The appointment of the path, which the caller has to run: edit every appointment or manage its category. */
+    private StationEvent managedEvent(Context ctx) {
         StationEvent event = ownEvent(ctx);
+        authority.requireMayManage(StationSession.from(ctx), event);
+        return event;
+    }
+
+    /** A line of an appointment the caller runs. */
+    private EquipmentNeed managedNeed(Context ctx) {
+        return needOf(managedEvent(ctx), ctx);
+    }
+
+    private EquipmentNeed ownNeed(Context ctx) {
+        return needOf(ownEvent(ctx), ctx);
+    }
+
+    private EquipmentNeed needOf(StationEvent event, Context ctx) {
         EquipmentNeed need = needService
                 .findById(pathInt(ctx, "needId"))
                 .orElseThrow(EquipmentRefusal.EQUIPMENT_NEED_NOT_HERE::raise);
@@ -223,7 +247,7 @@ public class EquipmentNeedRoutes implements Routes {
             pathParams = @OpenApiParam(name = "eventId", type = Integer.class, required = true),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = EquipmentChoices.class)))
     private void choices(Context ctx) {
-        ctx.json(choiceService.choicesFor(ownEvent(ctx).stationId()));
+        ctx.json(choiceService.choicesFor(managedEvent(ctx).stationId()));
     }
 
     @OpenApi(
@@ -238,7 +262,7 @@ public class EquipmentNeedRoutes implements Routes {
                 @OpenApiResponse(status = "400", content = @OpenApiContent(from = ErrorResponseWrapper.class))
             })
     private void add(Context ctx) {
-        StationEvent event = ownEvent(ctx);
+        StationEvent event = managedEvent(ctx);
         var body = ctx.bodyAsClass(NeedRequest.class);
         try {
             LineTarget target = LineTarget.of(body.itemId(), body.artId(), body.inventoryId());
@@ -272,7 +296,7 @@ public class EquipmentNeedRoutes implements Routes {
                 @OpenApiResponse(status = "400", content = @OpenApiContent(from = ErrorResponseWrapper.class))
             })
     private void update(Context ctx) {
-        EquipmentNeed need = ownNeed(ctx);
+        EquipmentNeed need = managedNeed(ctx);
         var body = ctx.bodyAsClass(NeedUpdate.class);
         try {
             needService.update(
@@ -296,7 +320,7 @@ public class EquipmentNeedRoutes implements Routes {
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = OrderRequest.class)),
             responses = @OpenApiResponse(status = "204"))
     private void reorder(Context ctx) {
-        StationEvent event = ownEvent(ctx);
+        StationEvent event = managedEvent(ctx);
         var body = ctx.bodyAsClass(OrderRequest.class);
         needService.reorder(event.id(), body.needIds() == null ? List.of() : body.needIds());
         ctx.status(HttpStatus.NO_CONTENT);
@@ -313,7 +337,7 @@ public class EquipmentNeedRoutes implements Routes {
             },
             responses = @OpenApiResponse(status = "204"))
     private void delete(Context ctx) {
-        needService.delete(ownNeed(ctx).id());
+        needService.delete(managedNeed(ctx).id());
         ctx.status(HttpStatus.NO_CONTENT);
     }
 

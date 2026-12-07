@@ -946,7 +946,66 @@ public enum EventRefusal implements Refusal {
 
     /** Fields of appointments created together where more than one place is the location the calendar shows. */
     BATCH_TWO_CALENDAR_LOCATIONS(
-            245, HttpStatus.BAD_REQUEST, "Only one place can be the location in the calendar, so none was created");
+            245, HttpStatus.BAD_REQUEST, "Only one place can be the location in the calendar, so none was created"),
+
+    /** Managers of a category that include a group, tag or member of another station. */
+    EVENT_CATEGORY_MANAGERS_ELSEWHERE(
+            246, HttpStatus.BAD_REQUEST, "The managers chosen for the category are not all of this station"),
+
+    /** An appointment filed under a category of another station, or one that is gone. */
+    EVENT_CATEGORY_NOT_HERE_FOR_EVENT(247, HttpStatus.NOT_FOUND, Sentences.EVENT_CATEGORY_NOT_HERE),
+
+    /** A change to an appointment by somebody who neither edits every appointment nor manages its category. */
+    EVENT_NOT_YOURS_TO_MANAGE(
+            248,
+            HttpStatus.FORBIDDEN,
+            "Only the managers of its category and those who edit every appointment may change this appointment"),
+
+    /** A change to an event group by somebody who neither edits every appointment nor manages its category. */
+    EVENT_GROUP_NOT_YOURS_TO_MANAGE(
+            249,
+            HttpStatus.FORBIDDEN,
+            "Only the managers of its category and those who edit every appointment may change this event group"),
+
+    /** Sign-ups handled by somebody who neither handles every sign-up nor manages the category. */
+    SIGN_UPS_NOT_YOURS_TO_HANDLE(
+            250,
+            HttpStatus.FORBIDDEN,
+            "Only the managers of its category and those who handle every sign-up may handle these sign-ups"),
+
+    /** An appointment or event group filed by a category manager under a category they do not manage, or none. */
+    EVENT_CATEGORY_NOT_YOURS(
+            251, HttpStatus.FORBIDDEN, "This can only be filed under one of the categories you manage"),
+
+    /**
+     * Something only those who run appointments do, asked by somebody who neither edits every appointment
+     * nor manages a category.
+     */
+    EVENTS_NOT_YOURS_TO_RUN(
+            252,
+            HttpStatus.FORBIDDEN,
+            "Only those who edit every appointment or manage a category of appointments can do this"),
+
+    /**
+     * A part taken out of its event group, or an event group deleted, where a part would be left under a
+     * category the caller does not manage.
+     */
+    PART_WOULD_LEAVE_YOUR_CATEGORIES(
+            253,
+            HttpStatus.FORBIDDEN,
+            "A part would be left without one of the categories you manage, so nothing was changed"),
+
+    /**
+     * A file kept back from members attached, or an attachment made internal or open, by somebody who does
+     * not see what appointments keep back.
+     */
+    INTERNAL_FILES_NOT_YOURS(
+            254,
+            HttpStatus.FORBIDDEN,
+            "Only those who see what appointments keep back can attach this file or change whether a file is kept back"),
+
+    /** A sign-up made or declined for somebody who is no member of the appointment's station. */
+    SIGN_UP_MEMBER_NOT_HERE(255, HttpStatus.NOT_FOUND, Sentences.MEMBER_NOT_HERE);
 
     private final Definition definition;
 

@@ -133,7 +133,8 @@ class RegistrationAnswerAuthorTest {
                 mock(OccurrenceCalendar.class),
                 mock(EventVisibility.class),
                 new EventSignUpGuards(new GuardianPolicy(memberRepository)),
-                mock(AwaitingAnswers.class));
+                mock(AwaitingAnswers.class),
+                EventAuthorityStub.none());
     }
 
     private Response change(UserSession session, EventRegistration registration) {

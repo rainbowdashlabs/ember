@@ -8,6 +8,7 @@ Inventare, ihre Arten und ihre Stücke tragen Dokumente aus der Mediathek, etwa 
 
 - **Dokumente an Inventaren, Arten und Stücken.** Dateien aus der Mediathek hängen an einem Inventar, einer Art oder einem einzelnen Stück, jeweils mit Anzeigenamen, Reihenfolge und einem Schalter „Intern“. Die Seite eines Stücks listet erst seine eigenen Dokumente, dann die seiner Art und seines Inventars. Die Arten eines Inventars zeigen, wie viele Dokumente sie haben. Interne Dokumente sehen nur alle, die das Inventar bearbeiten. Ein Mitglied sieht die nicht internen Dokumente eines ihm ausgegebenen Stücks unter Mein Inventar. Dokumente einer Art oder eines Stücks mit „Im Verleih zeigen“ erscheinen für Leihpartner auf der Seite des Leihangebots.
 - **Gemeinsame Kopf- und Fußzeilen für Briefe.** Die neue Seite Dokumente → Vorlagen → Kopf- und Fußzeilen hält benannte Varianten von beiden, für eine Wache und für einen Verband. Eine Briefvorlage druckt eine dieser Varianten statt einer eigenen Kopf- oder Fußzeile, ausgewählt in einem Dialog, der jede Variante so zeigt, wie sie gedruckt wird, und die Vorlagen der Wachen eines Verbands dürfen auch seine drucken. Eine geänderte Variante erscheint ab dem nächsten Dokument in jeder Vorlage, die sie druckt; eine Rückfrage vor dem Speichern zeigt, wie viele Vorlagen das sind. Je Teil kann eine Variante der Standard für neue Vorlagen sein.
+- **Terminkategorien haben Verwalter.** Für jede Terminkategorie lassen sich Verwalter festlegen: Gruppen, Benutzertypen, Tags oder einzelne Mitglieder. Sie legen die Termine und Terminreihen dieser Kategorie an, ändern, sagen ab und löschen sie und kümmern sich um die Anmeldungen, ohne die wachenweiten Rechte für Termine. Termine verschieben sie nur zwischen Kategorien, die sie verwalten; das Teilen mit Partnerwachen, Vorlagen und die Kategorien selbst bleiben bei den wachenweiten Rechten. Wartende Anmeldungen, abgelaufene Fristen und neue Kommentare zu diesen Terminen erreichen auch die Verwalter der Kategorie, und die Seitenleiste zählt die wartenden Anmeldungen ihrer Kategorien. Die Seite zum Verwalten von Terminen listet nur die Termine und Terminreihen ihrer Kategorien.
 
 ### Verbesserungen
 
@@ -18,8 +19,14 @@ Inventare, ihre Arten und ihre Stücke tragen Dokumente aus der Mediathek, etwa 
 
 ### Änderungen
 
+- **Wer Termine bearbeitet, verwaltet auch ihre Anmeldungen.** Wer Termine erstellen und bearbeiten darf, bestätigt und lehnt auch ihre Anmeldungen ab, ohne das eigene Recht für Anmeldungen.
 - **Arten klappen in der Liste auf.** Auf der Bearbeitungsseite eines Inventars öffnet ein Klick auf eine Art sie direkt in der Liste, mit Name, Symbol, Foto, Feldern und Dokumenten, statt in einem Fenster. Löschen liegt im Aktionsmenü neben der Art.
 - **Aufgeräumtes Dokumente-Menü.** Im Menü Dokumente stehen Ablage und erstellte Dokumente zusammen unter Ablage, Vorlagen, Kopf- und Fußzeilen und Schriftarten unter Vorlagen. Der Eintrag Selbst erstellen erscheint nur, wenn eine Vorlage für die eigene Person oder ein betreutes Mitglied freigegeben ist.
+
+### Fehlerbehebungen
+
+- **Fehlende Knöpfe zum Bearbeiten von Terminen.** Wer Termine erstellen durfte, aber keinen vollen Zugriff auf Termine hatte, sah keine Knöpfe zum Bearbeiten, Absagen oder Löschen eines Termins und keinen zum Anlegen. Die Knöpfe richten sich jetzt nach der Berechtigung „Termine erstellen“.
+- **Keine Zahl wartender Anmeldungen für Anmeldeverwalter.** Wer Anmeldungen verwaltet, aber keinen vollen Zugriff auf Termine hat, sah in der Seitenleiste keine Zahl wartender Anmeldungen. Die Zahl erscheint jetzt auch für sie.
 
 ## v26.27.3
 

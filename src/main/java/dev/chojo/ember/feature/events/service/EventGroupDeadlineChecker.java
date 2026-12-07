@@ -121,7 +121,9 @@ public class EventGroupDeadlineChecker implements TaskSource {
                     eventGroup.name(),
                     eventGroup.pendingCount(),
                     null,
-                    NotificationLinks.eventGroup(eventGroup.eventGroupId())));
+                    NotificationLinks.eventGroup(eventGroup.eventGroupId()),
+                    null,
+                    eventGroup.eventGroupId()));
         }
     }
 

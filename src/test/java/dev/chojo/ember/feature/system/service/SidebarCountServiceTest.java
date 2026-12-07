@@ -13,6 +13,7 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.events.repository.EventRegistrationRepository;
+import dev.chojo.ember.feature.events.service.EventCategoryService;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.repository.LendingCartRepository;
 import dev.chojo.ember.feature.federation.repository.LendingRepository;
@@ -66,6 +67,7 @@ class SidebarCountServiceTest {
     private ProcedureService procedureService;
     private StationMemberService stationMemberService;
     private StationMemberRepository memberRepository;
+    private EventCategoryService eventCategories;
 
     @BeforeEach
     void setup() {
@@ -84,6 +86,8 @@ class SidebarCountServiceTest {
         procedureService = mock(ProcedureService.class);
         stationMemberService = mock(StationMemberService.class);
         memberRepository = mock(StationMemberRepository.class);
+        eventCategories = mock(EventCategoryService.class);
+        when(eventCategories.managedBy(anyInt(), anyInt())).thenReturn(Set.of());
         selfServiceDocuments = mock(SelfServiceDocumentService.class);
         when(stationRepository.requireUid(STATION_ID)).thenReturn(STATION_UID);
 
@@ -103,6 +107,7 @@ class SidebarCountServiceTest {
                 procedureService,
                 stationMemberService,
                 new GuardianPolicy(memberRepository),
+                eventCategories,
                 selfServiceDocuments);
     }
 
@@ -197,6 +202,21 @@ class SidebarCountServiceTest {
         verifyNoInteractions(waitingListRepository);
         verifyNoInteractions(lostAndFoundRepository);
         verifyNoInteractions(movementService);
+    }
+
+    @Test
+    void whoeverHandlesEverySignUpCountsTheStationAndACategoryManagerTheirCategories() {
+        when(eventRegistrationRepository.countPendingByStation(STATION_ID)).thenReturn(7);
+        when(eventRegistrationRepository.countPendingByStationInCategories(STATION_ID, Set.of(3)))
+                .thenReturn(2);
+
+        var handler = service.getCounts(
+                sessionWithPermissions(Set.of(StationPermission.LOGIN, StationPermission.EVENT_REGISTRATION)));
+        when(eventCategories.managedBy(STATION_ID, MEMBER_ID)).thenReturn(Set.of(3));
+        var manager = service.getCounts(sessionWithPermissions(Set.of(StationPermission.LOGIN)));
+
+        assertEquals(7, handler.pendingRegistrations());
+        assertEquals(2, manager.pendingRegistrations());
     }
 
     @Test

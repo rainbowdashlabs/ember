@@ -46,7 +46,6 @@ const PERMISSION_GROUPS = {
         StationPermission.ATTENDANCE_EXPORT,
     ],
     attendanceExport: [StationPermission.ATTENDANCE_EXPORT],
-    eventManagement: [StationPermission.EVENT_MANAGER],
     newsManagement: [StationPermission.NEWS_MANAGER],
     waitlistAccess: [
         StationPermission.WAITLIST_MANAGER,
@@ -62,6 +61,11 @@ const PERMISSION_GROUPS = {
 } as const satisfies Record<string, readonly StationPermission[]>
 
 type PermissionGroup = keyof typeof PERMISSION_GROUPS
+
+/** An appointment or event group as far as who runs it goes: the category it is filed under, if any. */
+export interface FiledUnder {
+    categoryId?: number | null
+}
 
 /**
  * Permission checks for the signed-in session. Every named helper is a thin read over
@@ -127,9 +131,67 @@ export function usePermissions() {
         return moduleRuns(module, candidate => !disabled.includes(candidate))
     }
 
+    /**
+     * The event categories the caller manages at their own station. None while a screen acts for the
+     * association's station, where only the rights held there count.
+     */
+    function managedEventCategoryIds(): readonly number[] {
+        if (acting.current()) return []
+        return session.value.info?.managedEventCategoryIds ?? []
+    }
+
+    /** Whether the caller manages a category; an appointment without a category belongs to nobody's. */
+    function managesCategory(categoryId?: number | null): boolean {
+        return categoryId != null && managedEventCategoryIds().includes(categoryId)
+    }
+
+    /**
+     * Whether the caller may change an appointment: they edit every appointment, or they manage the
+     * category it is filed under. A part of an event group arrives with the category it takes effect with.
+     */
+    function canManageEvent(event: FiledUnder): boolean {
+        return hasPermission(StationPermission.EVENT_EDIT) || managesCategory(event.categoryId)
+    }
+
+    /** Whether the caller handles the sign-ups of an appointment: every sign-up, or those of its category. */
+    function canHandleSignUps(event: FiledUnder): boolean {
+        return hasPermission(StationPermission.EVENT_REGISTRATION) || managesCategory(event.categoryId)
+    }
+
+    /**
+     * Whether the caller signs somebody else up for an appointment, past its deadline too: they run every
+     * appointment, or they manage its category. Deciding the sign-ups alone does not reach this.
+     */
+    function canSignUpOthers(event: FiledUnder): boolean {
+        return hasPermission(StationPermission.EVENT_MANAGER) || managesCategory(event.categoryId)
+    }
+
+    /** Whether the caller creates appointments at all: they edit every one, or manage some category. */
+    function canCreateEvents(): boolean {
+        return hasPermission(StationPermission.EVENT_EDIT) || managedEventCategoryIds().length > 0
+    }
+
+    /** Whether the caller may change an event group: they edit every appointment, or manage its category. */
+    function canManageGroup(group: FiledUnder): boolean {
+        return canManageEvent(group)
+    }
+
+    /** Whether the caller handles the sign-ups of an event group, the same way as of an appointment. */
+    function canHandleGroupSignUps(group: FiledUnder): boolean {
+        return canHandleSignUps(group)
+    }
+
     return {
         hasPermission,
         hasClusterPermission,
+        managedEventCategoryIds,
+        managesCategory,
+        canManageEvent,
+        canHandleSignUps,
+        canSignUpOthers,
+        canCreateEvents,
+        canManageGroup,
+        canHandleGroupSignUps,
         isAdmin,
         canEditMemberAccounts,
         isModuleEnabled,
@@ -142,7 +204,6 @@ export function usePermissions() {
         canManageAttendance: () => hasAny('attendanceManagement'),
         hasAnyAttendancePermission: () => hasAny('attendanceAccess'),
         canExportAttendance: () => hasAny('attendanceExport'),
-        canManageEvents: () => hasAny('eventManagement'),
         canManageNews: () => hasAny('newsManagement'),
         hasAnyWaitlistPermission: () => hasAny('waitlistAccess'),
         canEditKnowledge: () => hasAny('knowledgeEditing'),

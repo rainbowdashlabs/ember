@@ -13,6 +13,7 @@ import dev.chojo.ember.api.refusal.EventRefusal;
 import dev.chojo.ember.feature.documents.entity.Document;
 import dev.chojo.ember.feature.events.entity.EventTemplate;
 import dev.chojo.ember.feature.events.entity.StationEvent;
+import dev.chojo.ember.feature.events.route.EventAuthorityStub;
 import dev.chojo.ember.feature.events.route.EventVisibility;
 import dev.chojo.ember.feature.events.service.EventTemplateService;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplateKind;
@@ -110,8 +111,8 @@ class AppointmentDocumentRoutesTest {
                 .thenReturn(new ParticipantCopyService.Copy(copyDocument(), COPY));
         when(copies.copyOf(any(), eq(event), eq(DAY), eq(8), eq(12)))
                 .thenThrow(DocumentRefusal.DOCUMENT_REQUIREMENT_NOT_YOURS.raise());
-        harness = RouteHarness.serving(
-                new AppointmentDocumentRoutes(requirements, documents, copies, visibility, eventTemplates));
+        harness = RouteHarness.serving(new AppointmentDocumentRoutes(
+                requirements, documents, copies, visibility, eventTemplates, EventAuthorityStub.none()));
     }
 
     private static Document copyDocument() {

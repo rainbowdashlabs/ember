@@ -11,6 +11,7 @@ import dev.chojo.ember.api.UserSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.EventRefusal;
 import dev.chojo.ember.feature.events.entity.StationEvent;
+import dev.chojo.ember.feature.events.route.EventAuthorityStub;
 import dev.chojo.ember.feature.events.route.EventVisibility;
 import dev.chojo.ember.feature.generator.entity.RequirementSignature;
 import dev.chojo.ember.feature.generator.entity.RequirementSignatureState;
@@ -36,6 +37,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -47,6 +49,8 @@ import static org.mockito.Mockito.when;
 class AgreementRoutesTest {
     private static final int STATION_ID = 3;
     private static final int EVENT_ID = 9;
+    private static final int OTHER_CATEGORY_EVENT_ID = 10;
+    private static final int MANAGED_CATEGORY = 7;
     private static final LocalDate DAY = LocalDate.parse("2026-10-10");
     private static final UUID REQUEST = UUID.fromString("0b9f5c1e-8f6d-4a39-9d55-2c1b7f3d4e10");
     private static final Instant AT = Instant.parse("2026-10-09T10:00:00Z");
@@ -65,8 +69,14 @@ class AgreementRoutesTest {
         var visibility = mock(EventVisibility.class);
         event = mock(StationEvent.class);
         when(event.id()).thenReturn(EVENT_ID);
+        when(event.categoryId()).thenReturn(MANAGED_CATEGORY);
+        var elsewhere = mock(StationEvent.class);
+        when(elsewhere.id()).thenReturn(OTHER_CATEGORY_EVENT_ID);
+        when(elsewhere.categoryId()).thenReturn(MANAGED_CATEGORY + 1);
         when(visibility.requireVisibleEvent(any(), eq(EVENT_ID))).thenReturn(event);
-        harness = RouteHarness.serving(new AgreementRoutes(offers, signers, withdrawals, visibility));
+        when(visibility.requireVisibleEvent(any(), eq(OTHER_CATEGORY_EVENT_ID))).thenReturn(elsewhere);
+        harness = RouteHarness.serving(new AgreementRoutes(
+                offers, signers, withdrawals, visibility, EventAuthorityStub.managing(MANAGED_CATEGORY)));
     }
 
     @Test
@@ -111,6 +121,22 @@ class AgreementRoutesTest {
 
         assertEquals(200, response.code());
         assertEquals("Lena", RouteHarness.json(response).get(0).get("name").asText());
+    }
+
+    @Test
+    void aCategoryManagerReadsTheSignersOfTheirCategoryOnly() {
+        when(signers.of(EVENT_ID, DAY)).thenReturn(List.of());
+
+        var own = harness.request(client -> client.get(
+                RouteHarness.PREFIX + "/events/%d/agreement-signers?date=%s".formatted(EVENT_ID, DAY),
+                harness.as(TestSessions.member(STATION_ID, StationPermission.USER))));
+        var other = harness.request(client -> client.get(
+                RouteHarness.PREFIX + "/events/%d/agreement-signers?date=%s".formatted(OTHER_CATEGORY_EVENT_ID, DAY),
+                harness.as(TestSessions.member(STATION_ID, StationPermission.USER))));
+
+        assertEquals(200, own.code());
+        assertEquals(EventRefusal.SIGN_UPS_NOT_YOURS_TO_HANDLE, RouteHarness.refusalOf(other));
+        verify(signers, never()).of(eq(OTHER_CATEGORY_EVENT_ID), any());
     }
 
     @Test

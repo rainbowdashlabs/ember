@@ -180,7 +180,8 @@ class DateDeadlinesRouteTest {
                 mock(EventEditScopeService.class),
                 mock(EventChangeNotifier.class),
                 mock(EventChangePreviewService.class),
-                new EventCopyService(mock(EventRepository.class), mock(EventCopyRepository.class)));
+                new EventCopyService(mock(EventRepository.class), mock(EventCopyRepository.class)),
+                EventAuthorityStub.none());
         var harness = RouteHarness.serving(routes);
         return harness.request(client -> client.get(
                 PREFIX + "/events/%d/date-deadlines%s".formatted(EVENT_ID, query),

@@ -220,7 +220,8 @@ class AppointmentSignaturesTest extends GeneratorTestBase {
                 catalog,
                 memberNameResolver,
                 newNotifier(),
-                new ScanSignatures(requestRepo, fields, notices));
+                new ScanSignatures(requestRepo, fields, notices),
+                newEventAuthority());
         signatures = new AppointmentSignatures(
                 eventRepo,
                 eventRegistrationRepo,

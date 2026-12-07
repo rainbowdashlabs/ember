@@ -38,7 +38,12 @@ vi.mock('@/api', () => ({
 }))
 const session = vi.hoisted(() => ({loaded: false, federate: false}))
 vi.mock('@/composables/useSession', () => ({
-    useSession: () => ({loaded: ref(session.loaded), stationTimezone: ref('Europe/Berlin'), hasPermission: () => session.federate}),
+    useSession: () => ({
+        loaded: ref(session.loaded),
+        stationTimezone: ref('Europe/Berlin'),
+        hasPermission: (permission: string) => permission === 'EVENT_EDIT' || session.federate,
+        managedEventCategoryIds: () => [],
+    }),
 }))
 vi.mock('@/composables/useEventRoutes', () => ({useEventRoutes: () => ({index: 'events'})}))
 vi.mock('@/composables/useEventEditDeps', () => ({

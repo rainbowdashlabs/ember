@@ -90,6 +90,7 @@ import dev.chojo.ember.feature.events.repository.EventFieldRepository;
 import dev.chojo.ember.feature.events.repository.EventGroupPartnerRepository;
 import dev.chojo.ember.feature.events.repository.EventGroupRegistrationRepository;
 import dev.chojo.ember.feature.events.repository.EventGroupRepository;
+import dev.chojo.ember.feature.events.repository.EventGroupSettingsRepository;
 import dev.chojo.ember.feature.events.repository.EventRegistrationFieldRepository;
 import dev.chojo.ember.feature.events.repository.EventRegistrationRepository;
 import dev.chojo.ember.feature.events.repository.EventReminderRepository;
@@ -99,6 +100,7 @@ import dev.chojo.ember.feature.events.repository.PartnerPlacesRepository;
 import dev.chojo.ember.feature.events.repository.RegistrationQueueRepository;
 import dev.chojo.ember.feature.events.route.EventVisibility;
 import dev.chojo.ember.feature.events.service.AwaitingAnswers;
+import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventBlockReferences;
 import dev.chojo.ember.feature.events.service.EventBreakService;
 import dev.chojo.ember.feature.events.service.EventCancellationService;
@@ -119,6 +121,7 @@ import dev.chojo.ember.feature.events.service.EventOccurrenceService;
 import dev.chojo.ember.feature.events.service.EventRegistrationService;
 import dev.chojo.ember.feature.events.service.EventReminderService;
 import dev.chojo.ember.feature.events.service.EventRestrictionService;
+import dev.chojo.ember.feature.events.service.EventRunners;
 import dev.chojo.ember.feature.events.service.OccurrenceCalendar;
 import dev.chojo.ember.feature.events.service.PartnerPlacesService;
 import dev.chojo.ember.feature.events.service.QueuePlacement;
@@ -1107,6 +1110,26 @@ public abstract class RepositoryTestBase {
     }
 
     /**
+     * Who hears about an appointment or event group as the people running it, over this class's
+     * repositories.
+     *
+     * @return the runners
+     */
+    protected static EventRunners newEventRunners() {
+        return new EventRunners(eventRepo, new EventGroupRepository(), newEventAuthority());
+    }
+
+    /**
+     * The authority over who may run an event, over this class's repositories.
+     */
+    protected static EventAuthority newEventAuthority() {
+        return new EventAuthority(
+                new EventCategoryService(eventCategoryRepo, restrictionService),
+                new EventGroupSettingsRepository(),
+                restrictionService);
+    }
+
+    /**
      * The event group service over the shared repositories.
      *
      * @return the service
@@ -1174,7 +1197,9 @@ public abstract class RepositoryTestBase {
     private static EventGroupCommentTarget eventGroupCommentTarget() {
         var eventGroups = newEventGroupService();
         return new EventGroupCommentTarget(
-                eventGroups, new EventGroupGuards(eventGroups, new GuardianPolicy(stationMemberRepo)));
+                eventGroups,
+                new EventGroupGuards(eventGroups, new GuardianPolicy(stationMemberRepo), newEventAuthority()),
+                newEventRunners());
     }
 
     /**
@@ -1190,7 +1215,7 @@ public abstract class RepositoryTestBase {
                 new EventVisibility(events.crud(), events.restriction(), new GuardianPolicy(stationMemberRepo));
         Map<CommentEntityType, CommentTarget> targets = Map.of(
                 CommentEntityType.EVENT,
-                new EventCommentTarget(events.crud(), visibility),
+                new EventCommentTarget(events.crud(), visibility, newEventRunners()),
                 CommentEntityType.KB,
                 new KbCommentTarget(knowledgeBaseRepo),
                 CommentEntityType.NEWS,
@@ -1330,7 +1355,7 @@ public abstract class RepositoryTestBase {
         return new EventServices(
                 crudService,
                 new EventOccurrenceService(crudService, calendar, new EventGroupRepository()),
-                new EventCategoryService(eventCategoryRepo),
+                new EventCategoryService(eventCategoryRepo, restrictionService),
                 breakService,
                 new EventRestrictionService(eventRepo, restrictionService),
                 new EventFieldDefaultService(

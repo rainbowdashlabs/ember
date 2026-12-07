@@ -225,10 +225,27 @@ public class EventOccurrenceService {
      * @return the appointments of that page
      */
     public List<DatedEvent> findEventsPage(int stationId, @Nullable List<Integer> memberIds, EventPageQuery query) {
+        return findEventsPage(stationId, memberIds, query, event -> true);
+    }
+
+    /**
+     * A page of appointments as {@link #findEventsPage(int, List, EventPageQuery)} lists them, of those the
+     * caller runs only, such as the appointments of the categories a category manager manages. The page is
+     * counted over these alone, so it is never a page of ten with gaps.
+     *
+     * @param stationId the station the list belongs to
+     * @param memberIds the members the caller may see appointments for, null where that is everybody
+     * @param query     which half and which kind of appointment, with the filters and the page
+     * @param runs      which appointments the list keeps
+     * @return the appointments of that page
+     */
+    public List<DatedEvent> findEventsPage(
+            int stationId, @Nullable List<Integer> memberIds, EventPageQuery query, Predicate<StationEvent> runs) {
         var filter = query.filter();
         EventKind kind = query.kind();
         var events = matchingEvents(stationId, memberIds, filter).stream()
                 .filter(ev -> kind == null || kind.covers(ev))
+                .filter(runs)
                 .toList();
         if (events.isEmpty()) return List.of();
 

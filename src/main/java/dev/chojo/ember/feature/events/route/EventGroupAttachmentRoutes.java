@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.events.entity.EventAttachment;
 import dev.chojo.ember.feature.events.route.EventAttachmentRoutes.AttachmentOrderRequest;
 import dev.chojo.ember.feature.events.route.EventAttachmentRoutes.AttachmentRequest;
 import dev.chojo.ember.feature.events.service.EventAttachmentService;
+import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventGroupGuards;
 import dev.chojo.ember.feature.events.service.EventGroupService;
 import dev.chojo.ember.feature.media.service.MediaLibraryService;
@@ -51,13 +52,16 @@ public class EventGroupAttachmentRoutes implements Routes {
     private final EventGroupService eventGroups;
     private final EventGroupGuards readGuards;
     private final MediaLibraryService media;
+    private final EventAuthority authority;
 
     @Inject
     public EventGroupAttachmentRoutes(
             EventAttachmentService attachments,
             EventGroupService eventGroups,
             EventGroupGuards readGuards,
-            MediaLibraryService media) {
+            MediaLibraryService media,
+            EventAuthority authority) {
+        this.authority = authority;
         this.attachments = attachments;
         this.eventGroups = eventGroups;
         this.readGuards = readGuards;
@@ -68,10 +72,30 @@ public class EventGroupAttachmentRoutes implements Routes {
     public void register(JavalinDefaultRoutingApi routes, String prefix) {
         routes.get(prefix + FILES, this::list, StationPermission.USER, StationModule.EVENTS);
         routes.get(prefix + FILE + "/file", this::download, StationPermission.USER, StationModule.EVENTS);
-        routes.post(prefix + FILES, this::attach, StationPermission.EVENT_EDIT, StationModule.EVENTS);
-        routes.put(prefix + FILES + "/order", this::reorder, StationPermission.EVENT_EDIT, StationModule.EVENTS);
-        routes.put(prefix + FILE, this::update, StationPermission.EVENT_EDIT, StationModule.EVENTS);
-        routes.delete(prefix + FILE, this::detach, StationPermission.EVENT_EDIT, StationModule.EVENTS);
+        routes.post(
+                prefix + FILES,
+                this::attach,
+                StationPermission.USER,
+                StationPermission.EVENT_EDIT,
+                StationModule.EVENTS);
+        routes.put(
+                prefix + FILES + "/order",
+                this::reorder,
+                StationPermission.USER,
+                StationPermission.EVENT_EDIT,
+                StationModule.EVENTS);
+        routes.put(
+                prefix + FILE,
+                this::update,
+                StationPermission.USER,
+                StationPermission.EVENT_EDIT,
+                StationModule.EVENTS);
+        routes.delete(
+                prefix + FILE,
+                this::detach,
+                StationPermission.USER,
+                StationPermission.EVENT_EDIT,
+                StationModule.EVENTS);
     }
 
     @OpenApi(
@@ -129,9 +153,11 @@ public class EventGroupAttachmentRoutes implements Routes {
             responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = EventAttachment.class)))
     private void attach(Context ctx) {
         var session = StationSession.from(ctx);
-        int eventGroupId = ownedEventGroup(ctx, session);
+        int eventGroupId = managedEventGroup(ctx, session);
         var request = ctx.bodyAsClass(AttachmentRequest.class);
         if (request.fileId() == null) throw EventRefusal.EVENT_FILE_NOT_CHOSEN.raise();
+        attachments.requireMayAttach(
+                session.stationId(), request.fileId(), session.user().permissions());
         ctx.status(HttpStatus.CREATED)
                 .json(attachments.attach(
                         AppointmentOwner.EVENT_GROUP,
@@ -152,7 +178,7 @@ public class EventGroupAttachmentRoutes implements Routes {
             responses = @OpenApiResponse(status = "204"))
     private void reorder(Context ctx) {
         var session = StationSession.from(ctx);
-        int eventGroupId = ownedEventGroup(ctx, session);
+        int eventGroupId = managedEventGroup(ctx, session);
         var request = ctx.bodyAsClass(AttachmentOrderRequest.class);
         attachments.reorder(
                 AppointmentOwner.EVENT_GROUP,
@@ -175,6 +201,10 @@ public class EventGroupAttachmentRoutes implements Routes {
     private void update(Context ctx) {
         var attachment = requireOwnedAttachment(ctx);
         var request = ctx.bodyAsClass(AttachmentRequest.class);
+        EventAttachmentService.requireMayKeepBack(
+                attachment.internal(),
+                request.internal(),
+                StationSession.from(ctx).user().permissions());
         boolean internal = Objects.requireNonNullElse(request.internal(), attachment.internal());
         if (!attachments.update(AppointmentOwner.EVENT_GROUP, attachment.id(), request.label(), internal)) {
             throw EventRefusal.EVENT_FILE_NOT_CHANGED.raise();
@@ -199,16 +229,16 @@ public class EventGroupAttachmentRoutes implements Routes {
         ctx.status(HttpStatus.NO_CONTENT);
     }
 
-    private int ownedEventGroup(Context ctx, StationSession session) {
-        return eventGroups
-                .requireEventGroup(session.stationId(), pathInt(ctx, "eventGroupId"))
-                .id();
+    private int managedEventGroup(Context ctx, StationSession session) {
+        var eventGroup = eventGroups.requireEventGroup(session.stationId(), pathInt(ctx, "eventGroupId"));
+        authority.requireMayManageGroup(session, eventGroup);
+        return eventGroup.id();
     }
 
     /** A file of an event group of the caller's station, named by both ids. */
     private EventAttachment requireOwnedAttachment(Context ctx) {
         var session = StationSession.from(ctx);
-        int eventGroupId = ownedEventGroup(ctx, session);
+        int eventGroupId = managedEventGroup(ctx, session);
         return attachments
                 .findOfEventGroup(eventGroupId, pathInt(ctx, "attachmentId"))
                 .orElseThrow(EventRefusal.EVENT_FILE_NOT_HERE_ON_WRITE::raise);

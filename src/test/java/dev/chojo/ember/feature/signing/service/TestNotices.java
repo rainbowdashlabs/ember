@@ -11,6 +11,7 @@ import dev.chojo.ember.conf.file.elements.Mailing;
 import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.account.repository.AccountRepository;
 import dev.chojo.ember.feature.documents.repository.DocumentRepository;
+import dev.chojo.ember.feature.events.service.TestEventRunners;
 import dev.chojo.ember.feature.mail.repository.EmailQueueRepository;
 import dev.chojo.ember.feature.mail.repository.MailProviderBlockRepository;
 import dev.chojo.ember.feature.mail.service.EmailService;
@@ -113,7 +114,8 @@ public final class TestNotices {
                 stations,
                 members,
                 documents,
-                eventBus);
+                eventBus,
+                TestEventRunners.stationWide());
     }
 
     /**
