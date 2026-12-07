@@ -70,9 +70,10 @@ describe('STATION_NAV', () => {
             ])
         })
 
-        it('shows templates and fonts to whoever writes templates', () => {
+        it('shows templates, headers and footers, and fonts to whoever writes templates', () => {
             expect(documentPages([StationPermission.DOCUMENT_TEMPLATE_EDIT])).toEqual([
-                '/station/documents', '/station/documents/self-service', '/station/documents/templates', '/station/documents/fonts',
+                '/station/documents', '/station/documents/self-service', '/station/documents/templates',
+                '/station/documents/letterheads', '/station/documents/fonts',
             ])
         })
     })
