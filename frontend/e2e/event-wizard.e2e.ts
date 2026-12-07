@@ -16,7 +16,9 @@ test.describe('Creating an appointment with the wizard', () => {
     test('an appointment is created with a meeting point and a sign-up with places', async ({managerPage: page}) => {
         const name = unique('Wizardübung')
         await page.goto('/station/events')
-        await page.getByTestId('event-wizard-open').click()
+        await page.getByTestId('events-create').click()
+        await page.getByTestId('create-option-event').click()
+        await page.getByTestId('create-way-wizard').click()
         await expect(page).toHaveURL(/\/station\/events\/wizard/)
 
         const next = () => page.getByTestId('wizard-next').click()

@@ -24,7 +24,9 @@ test.describe('Creating an event group with the wizard', () => {
     test('an event group is created with two appointments, one of them required', async ({managerPage: page}) => {
         const name = unique('Wizardlehrgang')
         await page.goto('/station/events')
-        await page.getByTestId('event-group-wizard-open').click()
+        await page.getByTestId('events-create').click()
+        await page.getByTestId('create-option-event-group').click()
+        await page.getByTestId('create-way-wizard').click()
         await expect(page).toHaveURL(/\/station\/events\/groups\/wizard/)
 
         const next = () => page.getByTestId('wizard-next').click()

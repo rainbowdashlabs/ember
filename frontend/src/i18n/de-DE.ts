@@ -696,7 +696,6 @@ export default {
         eventCategories: 'Kategorien',
         eventCalendarFeeds: 'Kalender-Feeds',
         eventTemplates: 'Vorlagen',
-        eventBatch: 'Mehrfach erstellen',
         forms: 'Umfragen',
         formsCreate: 'Erstellen',
         formsEdit: 'Bearbeiten',
@@ -3927,6 +3926,13 @@ export default {
         category: 'Kategorie',
         breaks: 'Pausen & Ferien',
         addEvent: 'Neuer Termin',
+        create: 'Erstellen',
+        createEvent: 'Termin',
+        createEventHint: 'Ein einzelner Termin oder einer, der sich regelmäßig wiederholt.',
+        createEventGroup: 'Terminreihe',
+        createEventGroupHint: 'Mehrere zusammengehörige Termine mit einer gemeinsamen Anmeldung.',
+        createBatch: 'Mehrere Termine auf einmal',
+        createBatchHint: 'Viele einzelne Termine in einer Tabelle anlegen.',
         editEvent: 'Termin bearbeiten',
         copyEvent: 'Kopieren',
         copy: {
@@ -10873,6 +10879,14 @@ export default {
         comma: 'Komma (,)',
         separatorHint: 'Tabellenprogramme auf Deutsch erwarten das Semikolon.',
     },
+    createChoice: {
+        whatTitle: 'Was möchtest du erstellen?',
+        howTitle: '{what} erstellen',
+        manual: 'Selbst ausfüllen',
+        manualHint: 'Das Formular mit allen Feldern auf einmal.',
+        wizard: 'Mit Assistent',
+        wizardHint: 'Schritt für Schritt durch die wichtigsten Angaben.',
+    },
     common: {
         openSettings: 'Einstellungen öffnen',
         closeSettings: 'Einstellungen schließen',
@@ -11459,7 +11473,9 @@ export default {
                 },
                 firstEvent: {
                     0: 'Die Terminverwaltung.',
-                    1: 'Der Assistent fragt Schritt für Schritt, was euer erster Termin braucht.',
+                    1: 'Hier legt ihr Neues an.',
+                    2: 'Ein einzelner Termin.',
+                    3: 'Der Assistent fragt Schritt für Schritt, was euer erster Termin braucht.',
                 },
                 kbSeed: {
                     0: 'Euer Wiki.',
@@ -14775,7 +14791,6 @@ export default {
         },
     },
     eventWizard: {
-        open: 'Mit Assistent erstellen',
         create: 'Termin erstellen',
         noTemplate: 'Ohne Vorlage',
         noTemplateHint: 'Alle Angaben werden neu eingetragen.',

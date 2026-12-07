@@ -3786,7 +3786,7 @@ volumes:
             whatIsText: 'Eine Terminreihe fasst mehrere Termine zusammen, die nur gemeinsam Sinn ergeben. Du meldest dich einmal für die ganze Terminreihe an und wählst dabei die Termine, an denen du teilnimmst.',
             whatIsExample: 'Ein Beispiel ist die Jugendflamme Stufe 1: Zwei Übungstage von dreien und der Prüfungstag gehören dazu.',
             howTo: 'Wie komme ich zu einer Terminreihe?',
-            howToText: 'Termine einer Terminreihe tragen in Listen und auf der Übersicht einen Rahmen in ihrer Farbe: einen Streifen am linken Rand und oben einen Balken mit dem Namen der Terminreihe, dem Teil und ihren Tagen. Im Kalender steht eine farbige Marke vor dem Namen. Auch die Seite eines solchen Termins steht in diesem Rahmen, und der Balken führt zur Terminreihe. Auch „Kommende Termine“, die Benachrichtigungen und die Übersicht offener Anmeldungen führen dorthin. Wer Termine verwaltet, legt neue Terminreihen unter Termine → Verwalten über „Neue Terminreihe“ an.',
+            howToText: 'Termine einer Terminreihe tragen in Listen und auf der Übersicht einen Rahmen in ihrer Farbe: einen Streifen am linken Rand und oben einen Balken mit dem Namen der Terminreihe, dem Teil und ihren Tagen. Im Kalender steht eine farbige Marke vor dem Namen. Auch die Seite eines solchen Termins steht in diesem Rahmen, und der Balken führt zur Terminreihe. Auch „Kommende Termine“, die Benachrichtigungen und die Übersicht offener Anmeldungen führen dorthin. Wer Termine verwaltet, legt neue Terminreihen unter Termine → Verwalten über „Erstellen“ und „Terminreihe“ an.',
             exampleName: 'Jugendflamme Stufe 1',
         },
         eventGroupDetail: {
@@ -3847,7 +3847,7 @@ volumes:
             title: 'Neue Terminreihe',
             subtitle: 'Eine Terminreihe anlegen.',
             whatIs: 'Wofür lege ich eine Terminreihe an?',
-            whatIsText: 'Lege eine Terminreihe an, wenn mehrere Termine zusammengehören und die Leute sich einmal für alle anmelden sollen. Neue Terminreihen legst du unter Termine → Verwalten über „Neue Terminreihe“ an. Beim Bearbeiten eines einmaligen Termins kannst du ihn auch einer vorhandenen Terminreihe hinzufügen oder mit ihm eine neue beginnen.',
+            whatIsText: 'Lege eine Terminreihe an, wenn mehrere Termine zusammengehören und die Leute sich einmal für alle anmelden sollen. Neue Terminreihen legst du unter Termine → Verwalten über „Erstellen“ und „Terminreihe“ an. Beim Bearbeiten eines einmaligen Termins kannst du ihn auch einer vorhandenen Terminreihe hinzufügen oder mit ihm eine neue beginnen.',
             howTo: 'So legst du eine Terminreihe an',
             step1: 'Gib der Terminreihe einen Namen. Plätze, Anmeldeschluss und Bestätigung kannst du gleich oder später festlegen.',
             step2: 'Lege die Blöcke fest. Eine neue Terminreihe hat schon einen Block, in dem ein Termin reicht.',
@@ -6521,7 +6521,8 @@ volumes:
             whatIs: 'Wofür ist der Assistent?',
             whatIsText: 'Im Editor wird eine Terminreihe erst leer gespeichert, danach kommen ihre Termine einzeln '
                 + 'dazu. Der Assistent fragt die Termine gleich mit und legt am Ende die Reihe und alle ihre Termine in '
-                + 'einem Zug an, jeden in seinem Block.',
+                + 'einem Zug an, jeden in seinem Block. Du startest ihn unter Termine → Verwalten mit „Erstellen“, '
+                + '„Terminreihe“ und „Mit Assistent“.',
             blocksTitle: 'Blöcke',
             blocksText: 'Ein Block fasst Termine zusammen, aus denen bei der Anmeldung gewählt wird. Mindestens und '
                 + 'höchstens legen fest, wie viele davon: alle, genau einer oder mindestens zwei. Ein Pflichttermin muss '
@@ -6543,7 +6544,8 @@ volumes:
             whatIs: 'Wofür ist der Assistent?',
             whatIsText: 'Der Termin-Editor zeigt alles auf einer Seite. Der Assistent fragt dieselben Angaben '
                 + 'nacheinander, jede mit einem Satz dazu, was sie bewirkt. Angelegt wird erst am Ende, danach öffnet '
-                + 'sich der Editor des neuen Termins. Termine einer Terminreihe legt der Assistent nicht an.',
+                + 'sich der Editor des neuen Termins. Termine einer Terminreihe legt der Assistent nicht an. Du startest '
+                + 'ihn unter Termine → Verwalten mit „Erstellen“, „Termin“ und „Mit Assistent“.',
             templateTitle: 'Mit einer Vorlage beginnen',
             templateText: 'Eine Terminvorlage füllt die Schritte vor, auch Fragen, Felder, Dokumente, Dateien und das '
                 + 'Teilen mit Partnern. Danach lässt sich jede Angabe noch ändern.',
@@ -7061,7 +7063,7 @@ volumes:
             listsText: 'Einmalige Termine stehen in einer Liste nach Datum, jede Zeile mit ihrer Kategorie als Abzeichen. Wiederkehrende Termine stehen darunter in einem eigenen Block. Beide Listen laden weitere Termine auf Knopfdruck nach.',
             filterText: 'Über der Liste kannst du nach Text suchen, eine Kategorie wählen und einen Zeitraum von und bis eingeben. Reiter, Suche und Zeitraum stehen in der Adresse: Du kannst den Link kopieren und später genau diese Ansicht wieder öffnen.',
             eventGroupsTitle: 'Terminreihen',
-            eventGroupsText: 'Der Reiter „Terminreihen“ listet alle Terminreihen der Wache. Jede Zeile nennt den ersten und den letzten Tag, die Zahl der Termine und wie die Anmeldungen stehen: „Anmeldungen“ sind die bestätigten, dazu „Offen“ und „Nachrückliste“. Eine abgesagte Terminreihe trägt „Abgesagt“. Ein Klick öffnet ihre Seite, und „Neue Terminreihe“ legt eine an.',
+            eventGroupsText: 'Der Reiter „Terminreihen“ listet alle Terminreihen der Wache. Jede Zeile nennt den ersten und den letzten Tag, die Zahl der Termine und wie die Anmeldungen stehen: „Anmeldungen“ sind die bestätigten, dazu „Offen“ und „Nachrückliste“. Eine abgesagte Terminreihe trägt „Abgesagt“. Ein Klick öffnet ihre Seite, und „Erstellen“ mit „Terminreihe“ legt eine an.',
             overviewTip: 'Wiederkehrende Termine werden automatisch während eingestellter Pausen und Ferien ausgeblendet.',
         },
         formsOverview: {

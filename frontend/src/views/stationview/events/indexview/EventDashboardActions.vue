@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRouter} from 'vue-router'
 import {useEventRoutes} from '@/composables/useEventRoutes'
@@ -13,10 +14,14 @@ import ButtonRow from '@/components/button/ButtonRow.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
+import CreateChoiceModal from '@/components/navigation/CreateChoiceModal.vue'
+import type {CreateOption} from '@/components/navigation/createChoice'
 
 /**
- * What a reader can do to the station's appointments as a whole, above the lists of them. The categories are
- * offered only to whoever keeps them.
+ * What a reader can do to the station's appointments as a whole, above the lists of them: the categories, and one
+ * button that asks what to create (an appointment, an event group, many appointments at once) and, where a
+ * wizard exists for it, whether to fill in the form or be walked through it. An event group is only offered where
+ * the dashboard has them, which an association's has not. The categories are offered only to whoever keeps them.
  */
 const emit = defineEmits<{
   addEvent: []
@@ -26,46 +31,55 @@ const {t} = useI18n()
 const router = useRouter()
 const eventRoutes = useEventRoutes()
 const {hasPermission} = useSession()
+
+const choosing = ref(false)
+
+const options = computed<CreateOption[]>(() => {
+  const list: CreateOption[] = [{
+    key: 'event',
+    icon: ['fas', 'calendar-plus'],
+    label: t('events.createEvent'),
+    description: t('events.createEventHint'),
+    manual: () => emit('addEvent'),
+    wizard: () => void router.push({name: eventRoutes.createWizard}),
+    onboarding: 'events.create.event',
+    wizardOnboarding: 'events.wizard',
+  }]
+  if (eventRoutes.eventGroupCreate) {
+    const wizardRoute = eventRoutes.eventGroupWizard
+    list.push({
+      key: 'event-group',
+      icon: ['fas', 'layer-group'],
+      label: t('events.createEventGroup'),
+      description: t('events.createEventGroupHint'),
+      manual: () => void router.push({name: eventRoutes.eventGroupCreate}),
+      wizard: wizardRoute ? () => void router.push({name: wizardRoute}) : undefined,
+    })
+  }
+  list.push({
+    key: 'batch',
+    icon: ['fas', 'table-list'],
+    label: t('events.createBatch'),
+    description: t('events.createBatchHint'),
+    manual: () => void router.push({name: eventRoutes.batch}),
+  })
+  return list
+})
 </script>
 
 <template>
   <div class="flex items-center justify-between flex-wrap gap-2">
     <SectionHeader>{{ t('events.allEvents') }}</SectionHeader>
-    <ButtonRow align="end">
+    <ButtonRow pair align="end">
       <SecondaryButton v-if="hasPermission(StationPermission.EVENT_MANAGE_CATEGORY)" :icon="['fas', 'folder-plus']"
                        @click="router.push({name: eventRoutes.categories})">
         {{ t('events.manageCategories') }}
       </SecondaryButton>
-      <SecondaryButton :icon="['fas', 'calendar-plus']" @click="router.push({name: eventRoutes.batch})">
-        {{ t('sidebar.eventBatch') }}
-      </SecondaryButton>
-      <SecondaryButton
-          v-if="eventRoutes.eventGroupCreate"
-          :icon="['fas', 'layer-group']"
-          data-testid="event-group-create"
-          @click="router.push({name: eventRoutes.eventGroupCreate})"
-      >
-        {{ t('eventGroups.create') }}
-      </SecondaryButton>
-      <SecondaryButton
-          v-if="eventRoutes.eventGroupWizard"
-          :icon="['fas', 'wand-magic-sparkles']"
-          data-testid="event-group-wizard-open"
-          @click="router.push({name: eventRoutes.eventGroupWizard})"
-      >
-        {{ t('eventGroupWizard.open') }}
-      </SecondaryButton>
-      <SecondaryButton
-          :icon="['fas', 'wand-magic-sparkles']"
-          data-onboarding="events.wizard"
-          data-testid="event-wizard-open"
-          @click="router.push({name: eventRoutes.createWizard})"
-      >
-        {{ t('eventWizard.open') }}
-      </SecondaryButton>
-      <PrimaryButton data-onboarding="events.create" :icon="['fas', 'plus']" @click="emit('addEvent')">
-        {{ t('events.addEvent') }}
+      <PrimaryButton data-onboarding="events.create" data-testid="events-create" :icon="['fas', 'plus']"
+                     @click="choosing = true">
+        {{ t('events.create') }}
       </PrimaryButton>
     </ButtonRow>
+    <CreateChoiceModal v-model:open="choosing" :options="options"/>
   </div>
 </template>

@@ -101,7 +101,8 @@ test.describe('Events', () => {
         await page.goto('/station/events')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
-        await expect(page.getByRole('button', {name: 'Neuer Termin'})).toBeVisible()
+        await page.getByTestId('events-create').click()
+        await expect(page.getByTestId('create-option-event')).toBeVisible()
     })
 
     /**
