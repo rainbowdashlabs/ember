@@ -61,7 +61,7 @@ const props = withDefaults(defineProps<{
    * reading what an appointment keeps internal is offered no switch for it, as the server refuses it.
    */
   keepsBack?: boolean
-}>(), {keepsBack: true})
+}>(), {failure: null, title: undefined, lendingHint: undefined, keepsBack: true})
 
 const emit = defineEmits<{
   (e: 'add', file: StationFile): void
