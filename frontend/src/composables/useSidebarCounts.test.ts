@@ -26,6 +26,7 @@ function counts(notifications: number): SidebarCounts {
         myInventoryCount: 0,
         openMovements: 0,
         procedureCount: 0,
+        selfServiceDocuments: 0,
     }
 }
 

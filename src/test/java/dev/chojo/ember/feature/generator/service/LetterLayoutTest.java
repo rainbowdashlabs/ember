@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.content.entity.ContentRow;
 import dev.chojo.ember.feature.content.entity.ContentRows;
 import dev.chojo.ember.feature.content.entity.GuardianCondition;
 import dev.chojo.ember.feature.generator.entity.LetterContent;
+import dev.chojo.ember.feature.generator.entity.LetterEdgePart;
 import dev.chojo.ember.feature.generator.entity.LetterPage;
 import dev.chojo.ember.feature.generator.entity.MemberView;
 import dev.chojo.ember.feature.generator.entity.SignatureRole;
@@ -26,6 +27,7 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -418,5 +420,31 @@ class LetterLayoutTest {
         assertFalse(TRIAL_ONLY.includes(MEMBER));
         assertTrue(byMember.includes(MEMBER));
         assertTrue(RestrictionAudience.empty().includes(MEMBER));
+    }
+
+    /** Every picture is drawn knowing the part it stands in, which is what picks the library it comes from. */
+    @Test
+    void eachPictureIsDrawnInThePartItStandsIn() {
+        var picture = block(CellContentType.IMAGE, "bild", CellConfig.EMPTY);
+        var letter = new LetterContent(
+                List.of(row(picture)), List.of(row(picture)), List.of(row(picture)), LetterPage.defaults());
+        var drawn = new ArrayList<String>();
+        new LetterLayout(FOR_MEMBER, new LetterLayout.Blocks() {
+                    private String part = "";
+
+                    @Override
+                    public void entering(@Nullable LetterEdgePart edge) {
+                        part = edge == null ? "BODY" : edge.name();
+                    }
+
+                    @Override
+                    public Map<String, Object> image(ContentCell cell) {
+                        drawn.add(part);
+                        return Map.of();
+                    }
+                })
+                .letter(letter);
+
+        assertEquals(List.of("HEADER", "FOOTER", "BODY"), drawn);
     }
 }

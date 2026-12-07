@@ -197,14 +197,15 @@ public class TemplateChecks {
 
     /**
      * What the template is made of, by the kind it has or, for a new one, the kind it asks for. A letter's
-     * pictures come from its owner's media library.
+     * pictures come from its owner's media library, those of a shared header or footer from the library of
+     * the variant's owner.
      */
     private TemplateContent content(Owner owner, DocumentTemplateRequest request, @Nullable DocumentTemplate existing) {
         var kind = existing != null
                 ? existing.kind()
                 : Objects.requireNonNullElse(request.kind(), DocumentTemplateKind.LETTER);
         return switch (kind) {
-            case LETTER -> letters.letter(stores.libraryOf(owner), request);
+            case LETTER -> letters.letter(owner, stores.libraryOf(owner), request);
             case PDF -> {
                 var original = existing == null
                         ? null

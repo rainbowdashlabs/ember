@@ -17,6 +17,7 @@ import org.jspecify.annotations.Nullable;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -47,6 +48,36 @@ public class DocumentGenerationRepository {
                 .single(call().bind("id", generationId).bind("answers", QuestionConfigs.toJson(answers)))
                 .update();
     }
+
+    /**
+     * Keeps what the signers of a generated document confirm, filled in as the document was drawn, so a
+     * signature asked for later asks for these very words.
+     *
+     * @param generationId the entry of the log
+     * @param statements   the statement by the name of the field, for the fields whose template words one
+     */
+    public void recordStatements(int generationId, Map<String, String> statements) {
+        query("UPDATE document_generation SET signature_statements = :statements::jsonb WHERE id = :id;")
+                .single(call().bind("id", generationId).bind("statements", QuestionConfigs.toJson(statements)))
+                .update();
+    }
+
+    /**
+     * @param generationId the entry of the log
+     * @return what the signers of the document confirm by the name of the field, or empty where the document
+     *         was generated before statements were kept
+     */
+    public Optional<Map<String, String>> statementsOf(int generationId) {
+        return query(
+                        "SELECT signature_statements FROM document_generation WHERE id = :id AND signature_statements IS NOT NULL;")
+                .single(call().bind("id", generationId))
+                .map(row -> (Map<String, String>) QuestionConfigs.parse(
+                        row.getString("signature_statements"), StatementsByField.class, new StatementsByField()))
+                .first();
+    }
+
+    /** The statements of a document by the name of the field, as the column holds them. */
+    private static final class StatementsByField extends LinkedHashMap<String, String> {}
 
     /**
      * Writes one entry of the log with the people whose data went into the document.

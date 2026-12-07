@@ -57,8 +57,9 @@ import java.util.function.Supplier;
  *
  * <p>Signatures are asked for on purpose, never by generating alone: a manager looks at who would be asked
  * ({@link #requireOwnedAsk}) and then asks ({@link #request}), right after generating or later from the list of
- * generated documents. What each field confirms comes from the template ({@link DocumentStatements}) and is
- * copied into the request with the template's retention period and whether a signer's copy carries the
+ * generated documents. What each field confirms is what was kept with the document when it was generated, its
+ * placeholders filled in as the document was drawn, with the defaults of the template ({@link DocumentStatements}),
+ * and is copied into the request with the template's retention period and whether a signer's copy carries the
  * PDF. A later change of the template leaves a request as it was made; only a new document asks anew.
  *
  * <p>The copies of the documents an appointment asks for are the exception: registering for the
@@ -644,9 +645,23 @@ public class SignatureRequestService {
         String sha256 = Sha256.hex(content);
         if (!sha256.equals(generation.fileSha256())) throw DocumentRefusal.SIGNING_DOCUMENT_CHANGED.raise();
         String memberName = names.official(member.id());
-        var worded = statements.of(generation.templateId(), member.id(), memberName);
+        var worded = wordedFor(generation, member.id(), memberName);
         var fields = signers.resolve(member, generation.issuerId(), SignatureFields.unsigned(content), worded);
         return new Plan(document.id(), member.id(), memberName, sha256, fields);
+    }
+
+    /**
+     * What the signers of a generated document confirm: the statements kept with the document, filled in as it was
+     * drawn, and for a field without one the default of its signer. A document generated before statements were
+     * kept reads them from its template.
+     */
+    private SigningStatements wordedFor(DocumentGeneration generation, int memberId, String memberName) {
+        var fromTemplate = statements.of(generation.templateId(), memberId, memberName);
+        return generations
+                .statementsOf(generation.id())
+                .map(kept ->
+                        new SigningStatements(fromTemplate.own(), fromTemplate.guardian(), fromTemplate.issuer(), kept))
+                .orElse(fromTemplate);
     }
 
     private DocumentGeneration generationAt(StationSession session, int generationId) {

@@ -89,7 +89,9 @@ class DocumentTemplateRoutesTest {
             Instant.EPOCH,
             null,
             TemplateSigning.startingWith(false),
-            List.of());
+            List.of(),
+            null,
+            null);
 
     private DocumentTemplateService service;
     private PdfTemplateService pdfs;

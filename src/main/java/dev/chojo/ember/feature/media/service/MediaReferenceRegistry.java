@@ -83,7 +83,12 @@ public class MediaReferenceRegistry {
             FROM document_template_letter l
             JOIN document_template t ON t.id = l.template_id
             WHERE t.station_id = :station_id
-               OR t.cluster_id IN (SELECT c.id FROM cluster c WHERE c.home_station_id = :station_id);""");
+               OR t.cluster_id IN (SELECT c.id FROM cluster c WHERE c.home_station_id = :station_id);""",
+            """
+            SELECT e.rows::text AS body
+            FROM letter_edge e
+            WHERE e.station_id = :station_id
+               OR e.cluster_id IN (SELECT c.id FROM cluster c WHERE c.home_station_id = :station_id);""");
 
     /**
      * References that name their file outright rather than mentioning it in prose. They are read

@@ -205,7 +205,7 @@ public class PartnerAgreements implements FederationServer, TaskSource {
         var event = sharedEvent(partner, eventId, EventRefusal.PARTNER_AGREEMENTS_NOT_SHARED);
         var day = calendar.dateToAnswerFor(event, date);
         return signable(event).stream()
-                .map(template -> remote(template, handedOut(event, day, template)))
+                .map(template -> remote(event, day, template, handedOut(event, day, template)))
                 .toList();
     }
 
@@ -487,7 +487,8 @@ public class PartnerAgreements implements FederationServer, TaskSource {
                 .orElseThrow();
     }
 
-    private RemoteAgreement remote(DocumentTemplate template, HandedOutAgreement handedOut) {
+    private RemoteAgreement remote(
+            StationEvent event, LocalDate date, DocumentTemplate template, HandedOutAgreement handedOut) {
         var signing = template.signing();
         return new RemoteAgreement(
                 template.id(),
@@ -495,7 +496,7 @@ public class PartnerAgreements implements FederationServer, TaskSource {
                 handedOut.title(),
                 handedOut.fileName(),
                 template.language(),
-                appointments.statementsForPartners(template).byField(),
+                appointments.statementsForPartners(event, date, template).byField(),
                 signing.retentionMonths(),
                 signing.copyAttached(),
                 handedOut.sha256(),

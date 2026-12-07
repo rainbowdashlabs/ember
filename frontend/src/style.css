@@ -8,7 +8,7 @@
  */
 @plugin "@tailwindcss/typography";
 
-@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where(.dark, .dark *):not(:where(.letter-sheet, .letter-sheet *)));
 
 @utility blocked-hatch {
   background-image: repeating-linear-gradient(45deg, var(--border) 0 3px, transparent 3px 7px);
@@ -110,6 +110,22 @@
     --text-muted: #9ca3af;
     --border: #3a3a3a;
     --link: var(--color-primary);
+}
+
+/*
+ * A sheet of paper a letter is written on: white with dark text in every theme. The theme's tokens are set
+ * back to the light ones inside it, and the dark variant above leaves it out.
+ */
+.letter-sheet {
+    --bg: #ffffff;
+    --bg-accent: var(--color-bg-light-accent);
+    --text: #1f1f1f;
+    --text-muted: #5c5c5c;
+    --border: #c0c0c0;
+
+    color-scheme: light;
+    color: var(--text);
+    background: #ffffff;
 }
 
 body {

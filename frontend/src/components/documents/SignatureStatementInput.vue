@@ -9,6 +9,7 @@ import {useI18n} from 'vue-i18n'
 import LabelledField from '@/components/input/LabelledField.vue'
 import TextAreaInput from '@/components/input/text/TextAreaInput.vue'
 import {SignatureRole} from '@/api/generated/schema'
+import {withPlaceholder} from '@/util/placeholderText'
 
 /**
  * What the signer of a signature line or a PDF signature field confirms. The statement is shown on the
@@ -16,7 +17,13 @@ import {SignatureRole} from '@/api/generated/schema'
  * the field asks for the default statement of its signer in the template's language, which the input
  * shows as its placeholder: a guardian's names the member and declares custody of them.
  *
- * <p>Whether one guardian or each guardian signs is the signer picked beside it.
+ * <p>Whether one guardian or each guardian signs is the signer picked beside it. What the statement does sits
+ * behind a hint by the label, since the input stands in narrow editor panels; a statement that is too long is
+ * shown under it.
+ *
+ * <p>A statement takes placeholders, which are filled in from the member's values when the document is generated.
+ * The surface puts its placeholder picker in the {@code tools} slot under the statement, so the text keeps the full
+ * width of a narrow block. The slot is handed {@code append}, which puts a placeholder at the end of the statement.
  */
 const statement = defineModel<string | null | undefined>({required: true})
 
@@ -43,13 +50,21 @@ const defaultStatement = computed(() => {
   return t('documentTemplates.statement.default.own')
 })
 
+function append(key: string) {
+  statement.value = withPlaceholder(statement.value ?? '', key)
+}
+
 const tooLong = computed(() => (statement.value ?? '').length > MAX_STATEMENT)
 </script>
 
 <template>
-  <LabelledField :label="t('documentTemplates.statement.label')" hint
-                 :help="tooLong ? t('documentTemplates.statement.tooLong', {max: MAX_STATEMENT}) : t('documentTemplates.statement.help')">
-    <TextAreaInput :model-value="statement ?? ''" :rows="3" :placeholder="defaultStatement"
-                   data-testid="signature-statement" @update:model-value="value => statement = value"/>
+  <LabelledField :label="t('documentTemplates.statement.label')" hint help-as-hint
+                 :help="t('documentTemplates.statement.help')"
+                 :error="tooLong ? t('documentTemplates.statement.tooLong', {max: MAX_STATEMENT}) : undefined">
+    <div class="space-y-2">
+      <TextAreaInput :model-value="statement ?? ''" :rows="3" :placeholder="defaultStatement" class="w-full"
+                     data-testid="signature-statement" @update:model-value="value => statement = value"/>
+      <slot name="tools" :append="append"/>
+    </div>
   </LabelledField>
 </template>
