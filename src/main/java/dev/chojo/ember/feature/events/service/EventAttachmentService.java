@@ -155,8 +155,8 @@ public class EventAttachmentService {
     }
 
     /**
-     * Refuses attaching a file the station keeps back from its members to somebody who does not see what
-     * appointments keep back. Attaching it openly would hand it to every member, and attaching it at all would
+     * Refuses attaching a file the station keeps back to somebody it is kept back from: a file an appointment
+     * or another owner keeps internal, whose internal permission the caller does not hold. Attaching it openly would hand it to every member, and attaching it at all would
      * hand it to its attacher.
      *
      * @param stationId   the station
@@ -164,10 +164,9 @@ public class EventAttachmentService {
      * @param permissions the caller's permissions, already expanded
      */
     public void requireMayAttach(int stationId, int fileId, Collection<StationPermission> permissions) {
-        if (readsInternal(permissions)) return;
         media.findFile(fileId)
                 .filter(file -> Objects.equals(file.stationId(), stationId))
-                .filter(file -> media.keptBack(stationId, file.contentHash()))
+                .filter(file -> media.keptBackFrom(stationId, file.contentHash(), permissions))
                 .ifPresent(file -> {
                     throw EventRefusal.INTERNAL_FILES_NOT_YOURS.raise();
                 });

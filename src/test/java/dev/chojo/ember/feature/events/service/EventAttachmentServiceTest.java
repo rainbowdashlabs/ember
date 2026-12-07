@@ -344,7 +344,7 @@ class EventAttachmentServiceTest extends RepositoryTestBase {
     @Test
     void aFileTheStationKeepsBackIsAttachedOnlyByWhoeverSeesWhatAppointmentsKeepBack() {
         var kept = mediaFileRepo.findById(internalFileId).orElseThrow();
-        when(media.keptBack(station.id(), kept.contentHash())).thenReturn(true);
+        when(media.keptBackFrom(station.id(), kept.contentHash(), ROOM)).thenReturn(true);
 
         var refused =
                 assertThrows(RefusalResponse.class, () -> service.requireMayAttach(station.id(), internalFileId, ROOM));

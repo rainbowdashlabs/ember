@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:330abe222ad21590059b420dfb2463768108afc525b9e71554e3003773a7c701",
-  "generatedAt": "2026-12-07T04:50:06Z",
+  "schemaHash": "sha256:e923714b4245aaf0cf62c88fd215c764092b0ce5e13d88ad5336c9422190db00",
+  "generatedAt": "2026-12-07T13:14:29Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -10138,6 +10138,104 @@
         "reason": "Event structure/template data, not per-member"
       },
       "description": "Categories for station events (e.g. Training, Meeting)."
+    },
+    "event_category_restriction": {
+      "feature": "events",
+      "scope": "STATION",
+      "tableHash": "sha256:8b37958bfbcf0899264927d95e27449f4317ae41384b54e0a87a6b5df2f82316",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "category_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The category the managers look after."
+        },
+        {
+          "name": "user_type",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "Required user type. Exactly one of user_type/group_id/tag_id/member_id must be set."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Required group membership."
+        },
+        {
+          "name": "tag_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Required tag."
+        },
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Specific member (always OR-connected, bypasses AND/OR mode)."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "category_id",
+          "refTable": "event_category",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "group_id",
+          "refTable": "member_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "tag_id",
+          "refTable": "user_tag",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "member_id"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "member_id",
+            "strategy": "CASCADE",
+            "reason": "FK ON DELETE CASCADE on member delete"
+          }
+        ]
+      },
+      "description": "Who manages an event category: they create, change and cancel its events and handle their sign-ups without the station-wide right to edit events. Empty means nobody beyond the holders of that right."
     },
     "event_date_cancellation": {
       "feature": "events",
@@ -36846,104 +36944,6 @@
         "reason": "Station configuration, not per-member data; a member named in it goes with the member by cascade"
       },
       "description": "Whom the holders of DOCUMENT_SIGN_OTHERS at a station may collect signatures from in person, among its current members and trial users. Empty means all of them. Shaped like event_restriction."
-    },
-    "event_category_restriction": {
-      "feature": "events",
-      "scope": "STATION",
-      "tableHash": "sha256:8b37958bfbcf0899264927d95e27449f4317ae41384b54e0a87a6b5df2f82316",
-      "columns": [
-        {
-          "name": "id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "Auto-generated primary key."
-        },
-        {
-          "name": "category_id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "The category the managers look after."
-        },
-        {
-          "name": "user_type",
-          "type": "text",
-          "nullable": true,
-          "verified": true,
-          "description": "Required user type. Exactly one of user_type/group_id/tag_id/member_id must be set."
-        },
-        {
-          "name": "group_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "Required group membership."
-        },
-        {
-          "name": "tag_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "Required tag."
-        },
-        {
-          "name": "member_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "Specific member (always OR-connected, bypasses AND/OR mode)."
-        }
-      ],
-      "foreignKeys": [
-        {
-          "column": "category_id",
-          "refTable": "event_category",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        },
-        {
-          "column": "group_id",
-          "refTable": "member_group",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        },
-        {
-          "column": "member_id",
-          "refTable": "station_member",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        },
-        {
-          "column": "tag_id",
-          "refTable": "user_tag",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        }
-      ],
-      "stationTransfer": {
-        "status": "TRACKED"
-      },
-      "gdprExport": {
-        "status": "TRACKED",
-        "identityColumns": [
-          {
-            "type": "MEMBER_ID",
-            "column": "member_id"
-          }
-        ]
-      },
-      "gdprDeletion": {
-        "status": "TRACKED",
-        "strategies": [
-          {
-            "column": "member_id",
-            "strategy": "CASCADE",
-            "reason": "FK ON DELETE CASCADE on member delete"
-          }
-        ]
-      },
-      "description": "Who manages an event category: they create, change and cancel its events and handle their sign-ups without the station-wide right to edit events. Empty means nobody beyond the holders of that right."
     }
   },
   "fileStores": {
