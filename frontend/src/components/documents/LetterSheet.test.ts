@@ -48,11 +48,16 @@ describe('LetterSheet', () => {
         expect(style.paddingBottom).toBe('5%')
         expect(style.paddingLeft).toBe('20%')
         expect(style.paddingRight).toBe('0%')
-        expect((wrapper.element as HTMLElement).style.aspectRatio).toBe('')
+        expect(wrapper.find('[data-testid="letter-sheet-page"]').exists()).toBe(false)
     })
 
-    it('keeps the proportions of A4 for a whole letter', () => {
-        expect(mount(LetterSheet, {props: {page, whole: true}}).attributes('style')).toContain('aspect-ratio: 210 / 297')
+    /** A fixed aspect ratio held the sheet at one page, and a longer letter ran out of it over the form below. */
+    it('is a whole A4 page tall at least for a whole letter, and free to grow with its text', () => {
+        const wrapper = mount(LetterSheet, {props: {page, whole: true}})
+        const spacer = wrapper.get('[data-testid="letter-sheet-page"]').element as HTMLElement
+
+        expect(spacer.style.paddingBottom).toMatch(/^141\.4/)
+        expect((wrapper.element as HTMLElement).style.aspectRatio).toBe('')
     })
 
     it('stays white with dark, readable text in the dark theme', () => {
