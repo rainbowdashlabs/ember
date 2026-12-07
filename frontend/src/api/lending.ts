@@ -27,6 +27,7 @@ import type {
     LoanPiece,
     PieceCheck,
     ProductDetail,
+    RemoteLendingDocument,
     ProductList,
     RemoteProductDays,
     SetShareRequest,
@@ -74,6 +75,17 @@ export async function getProduct(
     if (options?.to) params.to = options.to
     const res = await client.get<ProductDetail>(`/federated/lending/products/${stationUid}/${inventoryId}`, {params})
     return res.data
+}
+
+/** The documents a lending partner shows with the kinds and single pieces of a product. */
+export async function listProductDocuments(stationUid: string, inventoryId: number): Promise<RemoteLendingDocument[]> {
+    const res = await client.get<RemoteLendingDocument[]>(`/federated/lending/products/${stationUid}/${inventoryId}/documents`)
+    return res.data
+}
+
+/** Where one of those documents is downloaded from, fetched through this station from the partner. */
+export function productDocumentFileUrl(stationUid: string, inventoryId: number, documentId: number): string {
+    return `/federated/lending/products/${stationUid}/${inventoryId}/documents/${documentId}/file`
 }
 
 /** What is free of a partner's product on each day of a month, as `yyyy-MM`; of one piece where given. */

@@ -41,8 +41,9 @@ export async function attachDocument(
     return res.data
 }
 
-export async function updateDocument(at: string, attachmentId: number, label: string | null, internal: boolean): Promise<void> {
-    await client.put(`${at}/${attachmentId}`, {label, internal})
+export async function updateDocument(
+    at: string, attachmentId: number, label: string | null, internal: boolean, sharedInLending?: boolean): Promise<void> {
+    await client.put(`${at}/${attachmentId}`, {label, internal, sharedInLending})
 }
 
 export async function reorderDocuments(at: string, attachmentIds: number[]): Promise<void> {

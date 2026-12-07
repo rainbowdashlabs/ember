@@ -194,6 +194,7 @@ import dev.chojo.ember.feature.federation.route.RemoteFederationRoutes;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes;
 import dev.chojo.ember.feature.federation.service.FederationVersionBroadcaster;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService;
+import dev.chojo.ember.feature.federation.service.LendingDocumentService;
 import dev.chojo.ember.feature.federation.service.LendingFeedDetails;
 import dev.chojo.ember.feature.federation.service.LendingPictureService;
 import dev.chojo.ember.feature.federation.service.LendingReturnService;
@@ -970,6 +971,7 @@ public class EmberModule extends AbstractModule {
         federationServers.addBinding().to(NewsFederationService.class);
         federationServers.addBinding().to(LendingService.class);
         federationServers.addBinding().to(LendingPictureService.class);
+        federationServers.addBinding().to(LendingDocumentService.class);
         federationServers.addBinding().to(LendingCatalogService.class);
         federationServers.addBinding().to(EventPartnerRegistrationService.class);
         federationServers.addBinding().to(EventCommentFederation.class);

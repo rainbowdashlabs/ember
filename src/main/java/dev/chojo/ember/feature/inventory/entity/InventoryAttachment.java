@@ -50,6 +50,11 @@ public record InventoryAttachment(
             a.id, a.inventory_id, a.art_id, a.item_id, a.file_id, a.label, a.internal, a.shared_in_lending,
             a.sort_order, a.created_at, f.file_name, f.mime_type, f.file_size, f.content_hash""";
 
+    /** @return the name it is shown by: its label, or the file name where it has none */
+    public String displayName() {
+        return label == null || label.isBlank() ? fileName : label;
+    }
+
     /** @return the owner it hangs on */
     public InventoryAttachmentOwner owner() {
         return new InventoryAttachmentOwner(level, ownerId);

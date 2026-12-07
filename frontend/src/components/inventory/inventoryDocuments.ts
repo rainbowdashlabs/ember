@@ -26,7 +26,8 @@ export function documentPort(at: string, levels?: readonly InventoryAttachmentLe
     return {
         list: async () => ofLevels(await listDocuments(at), levels),
         attach: (fileId, label, internal) => attachDocument(at, fileId, label, internal),
-        update: (attachmentId, label, internal) => updateDocument(at, attachmentId, label, internal),
+        update: (attachmentId, label, internal, sharedInLending) =>
+            updateDocument(at, attachmentId, label, internal, sharedInLending),
         reorder: attachmentIds => reorderDocuments(at, attachmentIds),
         detach: attachmentId => detachDocument(at, attachmentId),
     }

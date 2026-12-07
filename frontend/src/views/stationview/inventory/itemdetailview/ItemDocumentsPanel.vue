@@ -36,7 +36,7 @@ const all = computed(() => documentReader(at.value, marks.value))
 
 <template>
   <template v-if="editable">
-    <InventoryDocumentsCard :at="at" :levels="own" :hint="t('inventory.documents.pieceHint')"/>
+    <InventoryDocumentsCard :at="at" :levels="own" lending :hint="t('inventory.documents.pieceHint')"/>
     <AttachmentsPanel :reader="inherited" :title="t('inventory.documents.inheritedTitle')"/>
   </template>
   <AttachmentsPanel v-else :reader="all" :title="t('inventory.documents.title')"/>

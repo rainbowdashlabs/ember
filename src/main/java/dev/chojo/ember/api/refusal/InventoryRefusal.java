@@ -1312,7 +1312,13 @@ public enum InventoryRefusal implements Refusal {
     DOCUMENT_CONTENT_NOT_HERE(367, HttpStatus.NOT_FOUND, "The file of this document could not be read"),
 
     /** A document whose file has no picture to show. */
-    DOCUMENT_PICTURE_NOT_HERE(368, HttpStatus.NOT_FOUND, "This document has no picture");
+    DOCUMENT_PICTURE_NOT_HERE(368, HttpStatus.NOT_FOUND, "This document has no picture"),
+
+    /** A document to show in lending that is internal or belongs to a whole inventory rather than a kind or piece. */
+    DOCUMENT_NOT_LENDABLE(
+            369,
+            HttpStatus.BAD_REQUEST,
+            "Only open documents of a kind or a piece can be shown in lending, so nothing was saved");
 
     private final Definition definition;
 

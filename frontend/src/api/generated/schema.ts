@@ -34451,6 +34451,101 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/federated/lending/products/{stationUid}/{inventoryId}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The documents a lending partner shows with the kinds and single pieces of a product */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    inventoryId: number;
+                    stationUid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RemoteLendingDocument"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federated/lending/products/{stationUid}/{inventoryId}/documents/{documentId}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a document a lending partner shows with a product */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    documentId: number;
+                    inventoryId: number;
+                    stationUid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/federated/my-registrations": {
         parameters: {
             query?: never;
@@ -79030,6 +79125,7 @@ export interface components {
             fileId?: number | null;
             internal?: boolean | null;
             label?: string | null;
+            sharedInLending?: boolean | null;
         };
         DocumentResponse: {
             html: string;
@@ -82247,6 +82343,8 @@ export interface components {
             blocks: components["schemas"]["CalendarBlock"][];
             rows: components["schemas"]["CalendarRow"][];
         };
+        /** @enum {string} */
+        LendingDocumentOwner: "KIND" | "PIECE";
         LendingItemRequest: {
             /** Format: int32 */
             artId?: number | null;
@@ -86403,6 +86501,18 @@ export interface components {
             name: string;
             pictureKey: string | null;
             pieces: components["schemas"]["RemotePiece"][] | null;
+        };
+        RemoteLendingDocument: {
+            fileName: string;
+            /** Format: int64 */
+            fileSize: number;
+            /** Format: int32 */
+            id: number;
+            mimeType: string;
+            name: string;
+            owner: components["schemas"]["LendingDocumentOwner"];
+            /** Format: int32 */
+            ownerId: number;
         };
         RemoteMemberRegistration: {
             eventDate: string;
@@ -91090,6 +91200,7 @@ export type LegalImportRequest = components['schemas']['LegalImportRequest'];
 export type LegalImportResponse = components['schemas']['LegalImportResponse'];
 export type LegalVersionsResponse = components['schemas']['LegalVersionsResponse'];
 export type LendingCalendar = components['schemas']['LendingCalendar'];
+export type LendingDocumentOwner = components['schemas']['LendingDocumentOwner'];
 export type LendingItemRequest = components['schemas']['LendingItemRequest'];
 export type LendingMessage = components['schemas']['LendingMessage'];
 export type LendingRequest = components['schemas']['LendingRequest'];
@@ -91661,6 +91772,7 @@ export type RemoteDayCount = components['schemas']['RemoteDayCount'];
 export type RemoteFieldValue = components['schemas']['RemoteFieldValue'];
 export type RemoteKbFile = components['schemas']['RemoteKbFile'];
 export type RemoteKind = components['schemas']['RemoteKind'];
+export type RemoteLendingDocument = components['schemas']['RemoteLendingDocument'];
 export type RemoteMemberRegistration = components['schemas']['RemoteMemberRegistration'];
 export type RemotePairRequestResponse = components['schemas']['RemotePairRequestResponse'];
 export type RemotePiece = components['schemas']['RemotePiece'];
@@ -92874,6 +92986,11 @@ export const LegalDocumentType = {
     imprint: "imprint",
     privacy: "privacy",
     tos: "tos",
+} as const;
+
+export const LendingDocumentOwner = {
+    KIND: "KIND",
+    PIECE: "PIECE",
 } as const;
 
 export const LendingStatus = {

@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.inventory.repository;
 
+import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
 import de.chojo.sadu.queries.api.call.Call;
 import dev.chojo.ember.feature.inventory.entity.InventoryAttachment;
 import dev.chojo.ember.feature.inventory.entity.InventoryAttachmentOwner;
@@ -12,6 +13,7 @@ import dev.chojo.ember.util.sql.SqlSupport;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -152,21 +154,49 @@ public class InventoryAttachmentRepository {
     }
 
     /**
-     * Writes the label and whether the document is internal.
+     * Writes the label, whether the document is internal and whether lending partners see it. An internal
+     * document is never shown in lending, whatever is asked.
      *
-     * @param id       the document
-     * @param label    the name it is shown by, or null
-     * @param internal whether only those who edit the inventory see it
+     * @param id              the document
+     * @param label           the name it is shown by, or null
+     * @param internal        whether only those who edit the inventory see it
+     * @param sharedInLending whether lending partners see it
      * @return whether the document exists
      */
-    public boolean update(int id, @Nullable String label, boolean internal) {
+    public boolean update(int id, @Nullable String label, boolean internal, boolean sharedInLending) {
         return query("""
                         UPDATE inventory_attachment
-                        SET label = :label, internal = :internal, shared_in_lending = shared_in_lending AND NOT :internal
+                        SET label = :label, internal = :internal, shared_in_lending = :shared AND NOT :internal
                         WHERE id = :id;""")
-                .single(call().bind("id", id).bind("label", label).bind("internal", internal))
+                .single(call().bind("id", id)
+                        .bind("label", label)
+                        .bind("internal", internal)
+                        .bind("shared", sharedInLending))
                 .update()
                 .changed();
+    }
+
+    /**
+     * The documents shown in lending of the given kinds and pieces: open and marked for lending, kinds first,
+     * each owner's in their order.
+     *
+     * @param artIds  the kinds
+     * @param itemIds the pieces
+     * @return the documents
+     */
+    public List<InventoryAttachment> findLendable(Collection<Integer> artIds, Collection<Integer> itemIds) {
+        if (artIds.isEmpty() && itemIds.isEmpty()) return List.of();
+        return query("""
+                        SELECT %s
+                        FROM inventory_attachment a
+                            JOIN station_file f ON f.id = a.file_id
+                        WHERE a.shared_in_lending AND NOT a.internal
+                          AND (a.art_id = ANY(:art_ids) OR a.item_id = ANY(:item_ids))
+                        ORDER BY a.item_id IS NOT NULL, a.art_id, a.item_id, a.sort_order, a.id;""", InventoryAttachment.COLUMNS)
+                .single(call().bind("art_ids", List.copyOf(artIds), PostgreSqlTypes.INTEGER)
+                        .bind("item_ids", List.copyOf(itemIds), PostgreSqlTypes.INTEGER))
+                .map(InventoryAttachment.map())
+                .all();
     }
 
     /**

@@ -108,4 +108,38 @@ describe('AttachmentsCard', () => {
         expect(wrapper.text()).toContain('Für den Termin')
         expect(wrapper.text()).toContain('Nur intern')
     })
+
+    it('offers the lending switch only where the owner can show files in lending', () => {
+        expect(card([attachment(1)]).find('[data-testid="attachment-lending"]').exists()).toBe(false)
+
+        const lending = mount(AttachmentsCard, {
+            props: {
+                attachments: [attachment(1), attachment(2, {internal: true})], stationUid: 'station-uid',
+                hint: 'Für die Art', internalHint: 'Nur intern', lendingHint: 'Leihpartner sehen es',
+            },
+            global: {stubs: {MediaBrowseButton: true, DragList: false}},
+        })
+        const switches = lending.findAll('[data-testid="attachment-lending"]')
+
+        expect(switches).toHaveLength(2)
+        expect(switches[0]!.attributes('disabled')).toBeUndefined()
+        expect(switches[1]!.attributes('disabled')).toBeDefined()
+    })
+
+    it('takes a file out of lending when it is kept internal', async () => {
+        const saved: Attachment[] = []
+        const lent = {...attachment(1), sharedInLending: true}
+        const view = mount(AttachmentsCard, {
+            props: {
+                attachments: [lent], stationUid: 'station-uid', hint: 'Für die Art', internalHint: 'Nur intern',
+                lendingHint: 'Leihpartner sehen es', onSave: (row: Attachment) => saved.push({...row}),
+            },
+            global: {stubs: {MediaBrowseButton: true, DragList: false}},
+        })
+
+        view.findAllComponents(ToggleInput)[0]!.vm.$emit('update:modelValue', true)
+        await view.vm.$nextTick()
+
+        expect(saved[0]).toMatchObject({internal: true, sharedInLending: false})
+    })
 })

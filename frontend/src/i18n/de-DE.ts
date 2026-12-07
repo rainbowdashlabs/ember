@@ -3591,6 +3591,7 @@ export default {
         empty: 'Noch keine Dateien angehängt.',
         labelPlaceholder: 'Anzeigename (optional)',
         internal: 'Intern',
+        sharedInLending: 'Im Verleih zeigen',
         remove: 'Datei entfernen',
         loadFailed: 'Die Dateien konnten nicht geladen werden.',
     },
@@ -5083,6 +5084,7 @@ export default {
             kindAction: 'Dokumente',
             count: 'Dokumente: {count}',
             dialogTitle: 'Dokumente: {name}',
+            lendingHint: 'Im Verleih: Leihpartner sehen das Dokument auf der Seite des Angebots. Interne Dokumente lassen sich nicht im Verleih zeigen.',
             none: 'Zu diesem Stück gibt es keine Dokumente.',
         },
         ids: {

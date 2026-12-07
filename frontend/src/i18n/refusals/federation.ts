@@ -115,4 +115,7 @@ export default {
     'X-097': 'Sperre mindestens ein Stück, oder lass die Anzahl leer, um alle zu sperren, es wurde nichts gespeichert',
     'X-098': 'Was die Sperre nennt, verleiht diese Wache nicht oder gehört nicht zusammen, es wurde nichts gespeichert',
     'X-099': 'Sperre eine Art oder bestimmte Gegenstände eines Inventars, nicht beides, es wurde nichts gespeichert',
+    'X-100': 'Dieses Dokument gehört nicht zu dem, was deiner Organisation angeboten wird',
+    'X-101': 'Dieses Dokument ist zu groß, um es an eine Partner-Organisation weiterzugeben',
+    'X-102': 'Die Partner-Organisation hat ein Dokument geschickt, das sich nicht lesen lässt',
 }

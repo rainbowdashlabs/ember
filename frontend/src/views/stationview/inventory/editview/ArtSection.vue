@@ -297,7 +297,7 @@ watch([() => props.inventoryId, setsShown, () => props.loosePieces], fetchSets, 
          @update:model-value="open => { if (!open) closeDocuments() }">
     <div v-if="documentsOf" class="space-y-4" data-testid="art-documents-dialog">
       <SectionHeader>{{ t('inventory.documents.dialogTitle', {name: documentsOf.name}) }}</SectionHeader>
-      <InventoryDocumentsCard :at="kindDocumentsAt(props.inventoryId, documentsOf.id)"
+      <InventoryDocumentsCard :at="kindDocumentsAt(props.inventoryId, documentsOf.id)" lending
                               :hint="t('inventory.documents.kindHint')"/>
     </div>
   </Modal>

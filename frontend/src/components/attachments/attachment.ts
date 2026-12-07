@@ -19,6 +19,8 @@ export interface Attachment {
     contentHash: string
     label: string | null
     internal: boolean
+    /** Whether lending partners see it, for owners whose files can be shown in lending; left out elsewhere. */
+    sharedInLending?: boolean
     sortOrder: number
     createdAt: string
 }
@@ -31,7 +33,7 @@ export interface Attachment {
 export interface AttachmentPort<T extends Attachment = Attachment> {
     list(): Promise<T[]>
     attach(fileId: number, label: string | null, internal: boolean): Promise<T>
-    update(attachmentId: number, label: string | null, internal: boolean): Promise<void>
+    update(attachmentId: number, label: string | null, internal: boolean, sharedInLending?: boolean): Promise<void>
     reorder(attachmentIds: number[]): Promise<void>
     detach(attachmentId: number): Promise<void>
 }
@@ -50,7 +52,9 @@ export interface AttachmentReader<T extends Attachment = Attachment> {
 }
 
 /** Where the files a partner station's entry hands over are listed and fetched from. */
-export interface RemoteAttachmentReader {
-    list(): Promise<RemoteAttachment[]>
+export interface RemoteAttachmentReader<T extends RemoteAttachment = RemoteAttachment> {
+    list(): Promise<T[]>
     fileUrl(attachmentId: number): string
+    /** Where a file comes from, where the list mixes several sources: the mark shown on it, or null for none. */
+    sourceOf?(attachment: T): string | null
 }

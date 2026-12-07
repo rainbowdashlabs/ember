@@ -89,7 +89,7 @@ export function useAttachments(port: () => AttachmentPort | null, t: Translate) 
             return
         }
         try {
-            await owner.update(attachment.id, attachment.label, attachment.internal)
+            await owner.update(attachment.id, attachment.label, attachment.internal, attachment.sharedInLending)
             failure.value = null
         } catch (e) {
             const refused = describeFailure(e, t)

@@ -9,6 +9,7 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.InventoryRefusal;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryAttachment;
+import dev.chojo.ember.feature.inventory.entity.InventoryAttachmentLevel;
 import dev.chojo.ember.feature.inventory.entity.InventoryAttachmentOwner;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.repository.InventoryAttachmentRepository;
@@ -200,14 +201,17 @@ public class InventoryAttachmentService {
     }
 
     /**
-     * Writes the label of a document and whether it is internal.
+     * Writes the label of a document, whether it is internal and whether lending partners see it. Making a
+     * document internal takes it out of lending; asking to show an internal document or one of a whole inventory
+     * in lending is refused.
      *
-     * @param stationId    the station asking
-     * @param inventoryId  the inventory the address names
-     * @param owner        the inventory, one of its kinds or one of its pieces
-     * @param attachmentId the document
-     * @param label        the name it is shown by, or null for the file name
-     * @param internal     whether only those who edit the inventory see it, or null to keep it
+     * @param stationId       the station asking
+     * @param inventoryId     the inventory the address names
+     * @param owner           the inventory, one of its kinds or one of its pieces
+     * @param attachmentId    the document
+     * @param label           the name it is shown by, or null for the file name
+     * @param internal        whether only those who edit the inventory see it, or null to keep it
+     * @param sharedInLending whether lending partners see it, or null to keep it
      */
     public void update(
             int stationId,
@@ -215,10 +219,27 @@ public class InventoryAttachmentService {
             InventoryAttachmentOwner owner,
             int attachmentId,
             @Nullable String label,
-            @Nullable Boolean internal) {
+            @Nullable Boolean internal,
+            @Nullable Boolean sharedInLending) {
         var attachment = requireDocumentOf(stationId, inventoryId, owner, attachmentId);
-        repository.update(
-                attachmentId, blankToNull(label), Objects.requireNonNullElse(internal, attachment.internal()));
+        boolean keptInternal = Objects.requireNonNullElse(internal, attachment.internal());
+        boolean lent = Boolean.TRUE.equals(sharedInLending);
+        if (lent && (keptInternal || owner.level() == InventoryAttachmentLevel.INVENTORY)) {
+            throw InventoryRefusal.DOCUMENT_NOT_LENDABLE.raise();
+        }
+        boolean shared = sharedInLending == null ? attachment.sharedInLending() : lent;
+        repository.update(attachmentId, blankToNull(label), keptInternal, shared);
+    }
+
+    /**
+     * The documents lending partners see of the given kinds and pieces: open ones marked for lending.
+     *
+     * @param kindIds  the kinds on offer
+     * @param pieceIds the pieces on offer one by one
+     * @return the documents, kind documents first
+     */
+    public List<InventoryAttachment> lendable(Collection<Integer> kindIds, Collection<Integer> pieceIds) {
+        return repository.findLendable(kindIds, pieceIds);
     }
 
     /**

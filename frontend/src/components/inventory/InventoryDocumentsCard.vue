@@ -24,6 +24,8 @@ const props = defineProps<{
   hint: string
   /** The levels the card lists and writes, all where left out; see {@link documentPort}. */
   levels?: readonly InventoryAttachmentLevel[]
+  /** Whether the documents can be shown in lending, as those of a kind or a piece can. */
+  lending?: boolean
 }>()
 
 const {t} = useI18n()
@@ -43,6 +45,7 @@ watch(() => props.at, documents.load)
       :title="t('inventory.documents.title')"
       :hint="hint"
       :internal-hint="t('inventory.documents.internalHint')"
+      :lending-hint="lending ? t('inventory.documents.lendingHint') : undefined"
       :failure="documents.failure.value"
       data-testid="inventory-documents"
       @add="documents.add"

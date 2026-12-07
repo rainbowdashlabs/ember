@@ -38,6 +38,8 @@ const props = defineProps<{
   hint: string
   /** Who may read a file kept internal. */
   internalHint: string
+  /** Who sees a file shown in lending; left out, the files cannot be shown in lending and no switch for it shows. */
+  lendingHint?: string
   /** The explanations behind a hint icon by the heading, which also shows that changes here save at once. */
   compact?: boolean
   /** Whether the owner is still being created, so the files are attached only once it is saved. */
@@ -58,7 +60,8 @@ const compactHint = computed(() => [
   props.hint,
   props.pending ? t('attachments.savedOnCreate') : t('attachments.savedRightAway'),
   props.internalHint,
-].join(' '))
+  props.lendingHint ?? '',
+].filter(text => text !== '').join(' '))
 
 /**
  * Writes the switch and only then hands the row on to be saved.
@@ -69,6 +72,13 @@ const compactHint = computed(() => [
  */
 function keepBack(attachment: Attachment, internal: boolean) {
   attachment.internal = internal
+  if (internal && attachment.sharedInLending) attachment.sharedInLending = false
+  emit('save', attachment)
+}
+
+/** Writes the lending switch and only then hands the row on to be saved, for the same reason as {@link keepBack}. */
+function showInLending(attachment: Attachment, shown: boolean) {
+  attachment.sharedInLending = shown
   emit('save', attachment)
 }
 </script>
@@ -89,6 +99,7 @@ function keepBack(attachment: Attachment, internal: boolean) {
     </div>
 
     <p v-if="!compact" class="text-xs text-(--text-muted)">{{ internalHint }}</p>
+    <p v-if="!compact && lendingHint" class="text-xs text-(--text-muted)">{{ lendingHint }}</p>
 
     <FailureAlert :failure="failure" data-testid="attachment-failure"/>
 
@@ -127,6 +138,15 @@ function keepBack(attachment: Attachment, internal: boolean) {
                 @update:model-value="value => keepBack(attachment, value)"
             />
             <FieldLabel inline>{{ t('attachments.internal') }}</FieldLabel>
+          </label>
+          <label v-if="lendingHint" class="flex items-center gap-2">
+            <ToggleInput
+                :model-value="attachment.sharedInLending === true"
+                :disabled="attachment.internal"
+                data-testid="attachment-lending"
+                @update:model-value="value => showInLending(attachment, value)"
+            />
+            <FieldLabel inline>{{ t('attachments.sharedInLending') }}</FieldLabel>
           </label>
           <IconButton
               :icon="['fas', 'trash']"

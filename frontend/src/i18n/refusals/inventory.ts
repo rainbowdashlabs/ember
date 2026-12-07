@@ -404,4 +404,5 @@ export default {
     'I-366': 'Es ist keine Datei ausgewählt',
     'I-367': 'Die Datei dieses Dokuments konnte nicht gelesen werden',
     'I-368': 'Zu diesem Dokument gibt es kein Vorschaubild',
+    'I-369': 'Nur offene Dokumente einer Art oder eines Stücks lassen sich im Verleih zeigen, es wurde nichts gespeichert',
 }

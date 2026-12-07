@@ -236,7 +236,8 @@ public class InventoryAttachmentRoutes implements Routes {
                 InventoryAttachmentOwner.inventory(pathInt(ctx, "inventoryId")),
                 pathInt(ctx, "attachmentId"),
                 request.label(),
-                request.internal());
+                request.internal(),
+                request.sharedInLending());
         ctx.status(HttpStatus.NO_CONTENT);
     }
 
@@ -397,7 +398,8 @@ public class InventoryAttachmentRoutes implements Routes {
                 InventoryAttachmentOwner.kind(pathInt(ctx, "artId")),
                 pathInt(ctx, "attachmentId"),
                 request.label(),
-                request.internal());
+                request.internal(),
+                request.sharedInLending());
         ctx.status(HttpStatus.NO_CONTENT);
     }
 
@@ -548,7 +550,8 @@ public class InventoryAttachmentRoutes implements Routes {
                 InventoryAttachmentOwner.piece(pathInt(ctx, "itemId")),
                 pathInt(ctx, "attachmentId"),
                 request.label(),
-                request.internal());
+                request.internal(),
+                request.sharedInLending());
         ctx.status(HttpStatus.NO_CONTENT);
     }
 
@@ -704,14 +707,16 @@ public class InventoryAttachmentRoutes implements Routes {
     /**
      * A file to hang on, or what changes about a document.
      *
-     * @param fileId   the file of the media library, for a new document
-     * @param label    the name it is shown by, or null for the file name
-     * @param internal whether only those who edit the inventory see it, or null to keep it
+     * @param fileId          the file of the media library, for a new document
+     * @param label           the name it is shown by, or null for the file name
+     * @param internal        whether only those who edit the inventory see it, or null to keep it
+     * @param sharedInLending whether lending partners see a kind's or a piece's document, or null to keep it
      */
     public record DocumentRequest(
             @Nullable Integer fileId,
             @Nullable String label,
-            @Nullable Boolean internal) {}
+            @Nullable Boolean internal,
+            @Nullable Boolean sharedInLending) {}
 
     /**
      * The documents of an owner in their new order.
