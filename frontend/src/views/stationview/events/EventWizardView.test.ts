@@ -27,7 +27,12 @@ const calls = vi.hoisted(() => ({
 vi.mock('@/api', () => ({events: {createEvent: calls.createEvent}}))
 vi.mock('@/composables/useStations', () => ({useStations: () => ({currentStationId: ref('st-1')})}))
 vi.mock('@/composables/useSession', () => ({
-    useSession: () => ({loaded: ref(true), hasPermission: () => calls.federate, stationTimezone: ref('Europe/Berlin')}),
+    useSession: () => ({
+        loaded: ref(true),
+        hasPermission: (permission: string) => permission === 'EVENTS_FEDERATE' ? calls.federate : true,
+        managedEventCategoryIds: () => [],
+        stationTimezone: ref('Europe/Berlin'),
+    }),
 }))
 vi.mock('vue-router', async (original) => ({
     ...await original<typeof import('vue-router')>(),

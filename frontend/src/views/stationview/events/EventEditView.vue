@@ -34,7 +34,7 @@ import {returnToOf} from '@/util/returnTo'
 import {federationNoteOf, useEventEditor} from './eventeditview/useEventEditor'
 import {copySourceOf, useEventCopy} from './eventeditview/useEventCopy'
 import CopiedFromNotice from './eventeditview/CopiedFromNotice.vue'
-import AttachmentsCard from '@/components/attachments/AttachmentsCard.vue'
+import EventEditAttachments from './eventeditview/EventEditAttachments.vue'
 import EventSaveDialog from './eventeditview/EventSaveDialog.vue'
 import {useSaveChoice, type SaveChoice} from './eventeditview/useSaveChoice'
 import TemplateFilesNote from './eventeditview/TemplateFilesNote.vue'
@@ -370,20 +370,10 @@ const bodyHandlers = {
             :hint="copiedFrom ? t('events.copy.filesHint') : undefined"
         />
 
-        <AttachmentsCard
-            v-model:attachments="attachments.attachments.value"
-            compact
-            :pending="!isEdit"
-            :station-uid="stationUid"
-            :hint="t('events.attachments.hint')"
-            :internal-hint="t('events.attachments.internalHint')"
-            :keeps-back="hasPermission(StationPermission.EVENT_INTERNAL)"
-            :failure="attachments.failure.value"
-            @add="attachments.add"
-            @save="attachments.save"
-            @remove="attachments.remove"
-            @reorder="attachments.reorder"
-        />
+        <EventEditAttachments v-model:attachments="attachments.attachments.value" :pending="!isEdit"
+                              :station-uid="stationUid" :failure="attachments.failure.value"
+                              @add="attachments.add" @save="attachments.save" @remove="attachments.remove"
+                              @reorder="attachments.reorder"/>
       </EventEditBody>
     </div>
 
