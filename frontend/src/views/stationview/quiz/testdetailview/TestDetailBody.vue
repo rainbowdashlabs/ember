@@ -4,12 +4,13 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import TabBar from '@/components/navigation/TabBar.vue'
 import TestRestrictions from './TestRestrictions.vue'
+import TestLinkCard from './TestLinkCard.vue'
 import TestAccessGrant from './TestAccessGrant.vue'
 import TestAttemptList from './TestAttemptList.vue'
 import PaperCodeEntry from './PaperCodeEntry.vue'
@@ -25,7 +26,7 @@ import type {
 } from '@/api/generated/schema'
 import type { MemberLike } from '@/components/input/select/memberOption'
 
-defineProps<{
+const props = defineProps<{
   test: QuizTestDetail['test']
   detail: QuizTestDetail | null
   sections: QuizTestDetail['sections']
@@ -70,6 +71,14 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+
+/** Whether the test runs now: active and inside its time window, which is when its link opens it. */
+const isOpen = computed(() => {
+  if (props.test.status !== 'ACTIVE') return false
+  const now = Date.now()
+  if (props.test.startAt && now < Date.parse(props.test.startAt)) return false
+  return !props.test.endAt || now <= Date.parse(props.test.endAt)
+})
 const router = useRouter()
 
 /** Counts the prints made on this page, so the sheet list reads the new sheets after each. */
@@ -117,6 +126,8 @@ function onModeUpdate(mode: RestrictionMode) {
         @mark-dirty="emit('mark-times-dirty')"
     />
 
+    <TestLinkCard v-if="canConfigure" :test-id="test.id" :open="isOpen" />
+
     <PracticalSettingsCard :test-id="test.id" />
 
     <TestSectionsList :sections="sections" :catalog-name="catalogName" />
@@ -162,7 +173,8 @@ function onModeUpdate(mode: RestrictionMode) {
   <template v-if="activeTab === 'results'">
     <PaperCodeEntry/>
     <PaperSheetList :test-id="test.id" :members="members" :reload-key="printCount"/>
-    <TestAttemptList :test-id="test.id" :attempts="attempts" :members="members" :results="practicalResults" />
+    <TestAttemptList :test-id="test.id" :attempts="attempts" :members="members" :results="practicalResults"
+                     :can-release="canConfigure" />
   </template>
 
   <div class="flex justify-start">
