@@ -9,12 +9,14 @@ import dev.chojo.ember.api.ErrorResponseWrapper;
 import dev.chojo.ember.api.MemberIdentity;
 import dev.chojo.ember.api.MessageResponse;
 import dev.chojo.ember.api.Routes;
+import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.EventRefusal;
 import dev.chojo.ember.feature.events.entity.EventFederationRegistration;
 import dev.chojo.ember.feature.events.entity.PlacesKind;
 import dev.chojo.ember.feature.events.entity.RegistrationStatus;
 import dev.chojo.ember.feature.events.entity.StationEvent;
+import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventCrudService;
 import dev.chojo.ember.feature.events.service.EventPartnerRegistrationService;
 import dev.chojo.ember.feature.events.service.EventRegistrationService;
@@ -56,6 +58,7 @@ public class EventSharingRoutes implements Routes {
     private final FederatedRegistrantService registrants;
     private final EventRegistrationService registrationService;
     private final EventSharingGuards sharingGuards;
+    private final EventAuthority authority;
 
     @Inject
     public EventSharingRoutes(
@@ -65,7 +68,8 @@ public class EventSharingRoutes implements Routes {
             PartnerPlacesService places,
             FederatedRegistrantService registrants,
             EventRegistrationService registrationService,
-            EventSharingGuards sharingGuards) {
+            EventSharingGuards sharingGuards,
+            EventAuthority authority) {
         this.crudService = crudService;
         this.shares = shares;
         this.partnerRegistrations = partnerRegistrations;
@@ -73,6 +77,7 @@ public class EventSharingRoutes implements Routes {
         this.registrants = registrants;
         this.registrationService = registrationService;
         this.sharingGuards = sharingGuards;
+        this.authority = authority;
     }
 
     @Override
@@ -84,21 +89,28 @@ public class EventSharingRoutes implements Routes {
         routes.get(
                 prefix + "/events/{id}/federation-registrations",
                 this::listFederationRegistrations,
+                StationPermission.USER,
                 StationPermission.EVENT_REGISTRATION);
         routes.put(
                 prefix + "/events/federation-registrations/{id}/status",
                 this::updateFederationRegistrationStatus,
+                StationPermission.USER,
                 StationPermission.EVENT_REGISTRATION);
         routes.post(
                 prefix + "/events/federation-registrations/queue",
                 this::moveFederationRegistrationsToQueue,
+                StationPermission.USER,
                 StationPermission.EVENT_REGISTRATION);
         routes.put(
                 prefix + "/events/federation-registrations/{id}/queue-position",
                 this::moveFederationRegistrationInQueue,
+                StationPermission.USER,
                 StationPermission.EVENT_REGISTRATION);
         routes.get(
-                prefix + "/events/{id}/partner-places", this::listPartnerPlaces, StationPermission.EVENT_REGISTRATION);
+                prefix + "/events/{id}/partner-places",
+                this::listPartnerPlaces,
+                StationPermission.USER,
+                StationPermission.EVENT_REGISTRATION);
         routes.put(
                 prefix + "/events/{id}/partner-places/{partnerId}",
                 this::setPartnerPlaces,
@@ -169,7 +181,8 @@ public class EventSharingRoutes implements Routes {
                             content = @OpenApiContent(from = EnrichedFederationRegistration[].class)))
     private void listFederationRegistrations(Context ctx) {
         int id = pathInt(ctx, "id");
-        requireOwnedOrNotFound(ctx, id, crudService::findById, StationEvent::stationId);
+        var event = requireOwnedOrNotFound(ctx, id, crudService::findById, StationEvent::stationId);
+        authority.requireMayHandleSignUps(StationSession.from(ctx), event);
         String dateParam = ctx.queryParam("date");
         LocalDate date = dateParam != null ? LocalDate.parse(dateParam) : null;
         var registrations = partnerRegistrations.findRegistrations(id, date);
@@ -254,12 +267,16 @@ public class EventSharingRoutes implements Routes {
         ctx.status(HttpStatus.NO_CONTENT);
     }
 
-    /** Refuses a partner's registration that is gone or belongs to an appointment of another station. */
+    /**
+     * Refuses a partner's registration that is gone or belongs to an appointment of another station, and one
+     * of an appointment whose sign-ups the caller does not handle.
+     */
     private void requireOwnFederationRegistration(Context ctx, int id) {
         var registration = partnerRegistrations
                 .findRegistrationById(id)
                 .orElseThrow(EventRefusal.PARTNER_REGISTRATION_NOT_HERE_ON_DECISION::raise);
-        requireOwnedOrNotFound(ctx, registration.eventId(), crudService::findById, StationEvent::stationId);
+        var event = requireOwnedOrNotFound(ctx, registration.eventId(), crudService::findById, StationEvent::stationId);
+        authority.requireMayHandleSignUps(StationSession.from(ctx), event);
     }
 
     @OpenApi(
@@ -271,7 +288,8 @@ public class EventSharingRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = PartnerPlacesView[].class)))
     private void listPartnerPlaces(Context ctx) {
         int eventId = pathInt(ctx, "id");
-        requireOwnedOrNotFound(ctx, eventId, crudService::findById, StationEvent::stationId);
+        var event = requireOwnedOrNotFound(ctx, eventId, crudService::findById, StationEvent::stationId);
+        authority.requireMayHandleSignUps(StationSession.from(ctx), event);
         var date = ctx.queryParam("eventDate");
         var day = date == null ? null : LocalDate.parse(date);
         ctx.json(places.arrangements(PlacesKind.APPOINTMENT, eventId).stream()
