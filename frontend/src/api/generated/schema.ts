@@ -17998,6 +17998,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cluster/letter-page-default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The page a new letter template of the association starts with */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LetterPageDefault"];
+                    };
+                };
+            };
+        };
+        /** Set the page a new letter template of the association starts with */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["LetterPage"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LetterPageDefault"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cluster/link-requests": {
         parameters: {
             query?: never;
@@ -46550,6 +46619,75 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/letter-page-default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The page a new letter template of the station starts with */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LetterPageDefault"];
+                    };
+                };
+            };
+        };
+        /** Set the page a new letter template of the station starts with */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["LetterPage"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LetterPageDefault"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -80962,13 +81100,19 @@ export interface components {
         LetterEdgePart: "HEADER" | "FOOTER";
         LetterEdgeRequest: {
             font?: string | null;
+            /** Format: int32 */
+            gapMm?: number | null;
             isDefault?: boolean;
             name?: string | null;
+            /** Format: int32 */
+            outerMm?: number | null;
             part?: components["schemas"]["LetterEdgePart"] | null;
             rows?: components["schemas"]["BlockRowRequest"][] | null;
         };
         LetterEdgeResponse: {
             font: string | null;
+            /** Format: int32 */
+            gapMm: number | null;
             /** Format: int32 */
             id: number;
             isDefault: boolean;
@@ -80976,6 +81120,8 @@ export interface components {
             libraryUid: string;
             name: string;
             ofAssociation: boolean;
+            /** Format: int32 */
+            outerMm: number | null;
             part: components["schemas"]["LetterEdgePart"];
             rows: components["schemas"]["ContentRow"][];
             updatedAt: components["schemas"]["Instant"];
@@ -81005,6 +81151,10 @@ export interface components {
             marginRightMm: number;
             /** Format: int32 */
             marginTopMm: number;
+        };
+        LetterPageDefault: {
+            page: components["schemas"]["LetterPage"];
+            unreachable: string[];
         };
         /** @enum {string} */
         LetterPart: "LETTERHEAD" | "BODY";
@@ -89697,6 +89847,7 @@ export type LetterEdgeRequest = components['schemas']['LetterEdgeRequest'];
 export type LetterEdgeResponse = components['schemas']['LetterEdgeResponse'];
 export type LetterImport = components['schemas']['LetterImport'];
 export type LetterPage = components['schemas']['LetterPage'];
+export type LetterPageDefault = components['schemas']['LetterPageDefault'];
 export type LetterPart = components['schemas']['LetterPart'];
 export type LetterPartRules = components['schemas']['LetterPartRules'];
 export type Likert = components['schemas']['Likert'];

@@ -214,6 +214,7 @@ export const STATION_NAV: Entry[] = [
                     {kind: 'page', key: 'documents-templates', label: 'sidebar.documentTemplates', icon: 'file-signature', to: '/station/documents/templates'},
                     {kind: 'page', key: 'documents-letter-edges', label: 'sidebar.letterEdges', icon: 'heading', to: '/station/documents/letterheads'},
                     {kind: 'page', key: 'documents-fonts', label: 'sidebar.documentFonts', icon: 'font', to: '/station/documents/fonts'},
+                    {kind: 'page', key: 'documents-page-defaults', label: 'sidebar.pageDefaults', icon: 'sliders', to: '/station/documents/page-defaults'},
                 ],
             },
         ],

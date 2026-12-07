@@ -15,24 +15,32 @@ import LinkButton from '@/components/button/LinkButton.vue'
 import PageFonts from './PageFonts.vue'
 import type {LinkedFonts} from './letterFonts'
 import {DEFAULT_PAGE} from './templateDraft'
+import type {SpacedMeasure} from './edgeSpacing'
 
 /**
  * The margins of the A4 page and the space between the text and its header and footer in millimetres,
  * the size of the body text in points, and the fonts. A text size changed away from the one a new
- * template starts with can be set back to it in one press.
+ * template starts with can be set back to it in one press. A value a shared header or footer sets shows as
+ * fixed, with the variant's value; the letter keeps its own for when it lets go of the variant.
  */
 const page = defineModel<LetterPage>({required: true})
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   fonts: readonly FontFamilyOption[]
   defaultFamily: string
   /** The parts that print a shared variant, which brings its own font. */
   linked?: LinkedFonts
-}>(), {linked: () => ({})})
+  /** The values a shared variant sets in place of the letter's own, shown as fixed. */
+  fixed?: Partial<Record<SpacedMeasure, number>>
+}>(), {linked: () => ({}), fixed: () => ({})})
 
 const {t} = useI18n()
 
 type Measure = 'marginTopMm' | 'headerGapMm' | 'footerGapMm' | 'marginBottomMm' | 'marginLeftMm' | 'marginRightMm' | 'fontSizePt'
+
+function fixedValue(key: Measure): number | undefined {
+  return key === 'marginLeftMm' || key === 'marginRightMm' || key === 'fontSizePt' ? undefined : props.fixed[key]
+}
 
 const fields: readonly {key: Measure, label: string}[] = [
   {key: 'marginTopMm', label: 'documentTemplates.marginTop'},
@@ -54,8 +62,12 @@ function set(key: Measure, value: number | undefined) {
     <SubHeader>{{ t('documentTemplates.pageTitle') }}</SubHeader>
     <MutedText size="sm" tag="p">{{ t('documentTemplates.pageHint') }}</MutedText>
     <div class="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
-      <LabelledField v-for="field in fields" :key="field.key" :label="t(field.label)">
-        <NumberInput :model-value="page[field.key]" @update:model-value="value => set(field.key, value)"/>
+      <LabelledField v-for="field in fields" :key="field.key" :label="t(field.label)"
+                     :help="fixedValue(field.key) !== undefined ? t('documentTemplates.fixedByVariant') : undefined">
+        <NumberInput v-if="fixedValue(field.key) !== undefined" :model-value="fixedValue(field.key)" disabled
+                     :data-testid="`page-fixed-${field.key}`"/>
+        <NumberInput v-else :model-value="page[field.key]" :data-testid="`page-${field.key}`"
+                     @update:model-value="value => set(field.key, value)"/>
         <LinkButton v-if="field.key === 'fontSizePt' && page.fontSizePt !== DEFAULT_PAGE.fontSizePt"
                     class="text-xs mt-1" data-testid="page-font-size-reset"
                     @click="set('fontSizePt', DEFAULT_PAGE.fontSizePt)">

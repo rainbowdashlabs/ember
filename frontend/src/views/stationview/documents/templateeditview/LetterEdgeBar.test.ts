@@ -21,7 +21,8 @@ const savedRow = {
 }
 
 const variant: LetterEdgeResponse = {
-    id: 5, part: LetterEdgePart.HEADER, name: 'Standard', rows: [savedRow], font: 'Hausschrift', isDefault: true,
+    id: 5, part: LetterEdgePart.HEADER, name: 'Standard', rows: [savedRow], font: 'Hausschrift', outerMm: null,
+    gapMm: null, isDefault: true,
     ofAssociation: false, uses: 1, updatedAt: '2026-12-06T10:00:00Z', libraryUid: 'uid',
 }
 

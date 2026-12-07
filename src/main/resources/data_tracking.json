@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:0ab3cd6db4bcaaf335f601cd92edc71355ce986f8684229fc47f0d74127289bf",
-  "generatedAt": "2026-12-07T12:00:10Z",
+  "schemaHash": "sha256:75bf0297ed2ad2a1be3a11ce9e87c3ddc075a4453492a5f7d2561d5a28e02c90",
+  "generatedAt": "2026-12-07T12:31:43Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -21863,7 +21863,7 @@
       "description": "One thing in a station's cart: a count of a partner's inventory or of one of its kinds, or one single piece. The ids are the lending station's own and are not references here, since that station may run on another instance."
     },
     "letter_edge": {
-      "tableHash": "sha256:b3221d7631bf5b87ea99d75ae2fe84177e798cc6e1051704537f7402e6988718",
+      "tableHash": "sha256:724bdbaacff8570d53ed05651b52537e3e418c7a852b3e2209813f24dcb1d517",
       "columns": [
         {
           "name": "id",
@@ -21915,6 +21915,20 @@
           "description": "The family of uploaded fonts it prints in, or NULL for the default font, Liberation Sans."
         },
         {
+          "name": "outer_mm",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The space between the variant and the paper's edge in millimetres (the top margin of a header, the bottom margin of a footer), or NULL where each letter keeps its own."
+        },
+        {
+          "name": "gap_mm",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The space between the variant and the letter's text in millimetres, or NULL where each letter keeps its own."
+        },
+        {
           "name": "is_default",
           "type": "bool",
           "nullable": false,
@@ -21963,6 +21977,73 @@
         "reason": "Letter content written by the station or the association, not per-member data"
       },
       "description": "A header or a footer a station or an association keeps once, in one of several named variants. A letter template points at one instead of carrying its own rows, and prints it as it stands when a document is generated."
+    },
+    "letter_page_default": {
+      "tableHash": "sha256:b44c7e86608e6a01249378993a47a42fa5b552f41d74fd55a4d780342e2c41d5",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The station whose new templates start with the page, or NULL for an association."
+        },
+        {
+          "name": "cluster_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The association whose new templates start with the page, or NULL for a station."
+        },
+        {
+          "name": "page",
+          "type": "jsonb",
+          "nullable": false,
+          "verified": true,
+          "description": "The page, shaped like the page column of document_template_letter. A font the owner no longer reaches is left out when a template starts with it."
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the page was last changed."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "cluster_id",
+          "refTable": "cluster",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "rationale": "A station's page for new templates (station_id) goes with it. An association's (cluster_id) stays with the association; a station that leaves it starts its new templates with its own page or the fixed defaults."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Page settings written by the station or the association, not per-member data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Page settings written by the station or the association, not per-member data"
+      },
+      "description": "The page a new letter template of a station or an association starts with: margins, the space to the header and footer, the text size and the fonts. An owner without a row starts with the fixed defaults. Templates already written are not touched by a change."
     },
     "lost_and_found_item": {
       "feature": "lostandfound",

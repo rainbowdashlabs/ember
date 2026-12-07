@@ -50,6 +50,10 @@ const {t} = useI18n()
                    to="/helpcenter/station/documents/fonts" @navigate="close">
         {{ t('sidebar.documentFonts') }}
       </SidebarLink>
+      <SidebarLink :icon="['fas', 'sliders']" name="help-documents-page-defaults"
+                   to="/helpcenter/station/documents/page-defaults" @navigate="close">
+        {{ t('sidebar.pageDefaults') }}
+      </SidebarLink>
     </SidebarExpandableLink>
   </SidebarGroup>
 </template>

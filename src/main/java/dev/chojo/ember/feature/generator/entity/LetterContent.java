@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.generator.entity;
 
 import de.chojo.sadu.mapper.rowmapper.RowMapping;
+import de.chojo.sadu.mapper.wrapper.Row;
 import dev.chojo.ember.feature.content.entity.CellConfig;
 import dev.chojo.ember.feature.content.entity.CellContentType;
 import dev.chojo.ember.feature.content.entity.ContentCell;
@@ -13,6 +14,7 @@ import dev.chojo.ember.feature.content.entity.ContentRow;
 import dev.chojo.ember.feature.content.entity.ContentRows;
 import org.jspecify.annotations.Nullable;
 
+import java.sql.SQLException;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -100,6 +102,17 @@ public record LetterContent(
     }
 
     /**
+     * @return the page as the letter prints: its own, with the space a shared header or footer brings in place of
+     *         the letter's own where the variant sets it
+     */
+    public LetterPage printedPage() {
+        var printed = page;
+        if (headerEdge != null) printed = headerEdge.spacing().applyTo(printed, LetterEdgePart.HEADER);
+        if (footerEdge != null) printed = footerEdge.spacing().applyTo(printed, LetterEdgePart.FOOTER);
+        return printed;
+    }
+
+    /**
      * @param part the part
      * @param edge the variant it prints from now on
      * @return the letter printing the variant's rows in the variant's font there
@@ -171,19 +184,14 @@ public record LetterContent(
     /**
      * Reads a letter with its variants filled in: {@code header} and {@code footer} hold the variant's rows
      * where the letter points at one, and {@code header_edge_id}, {@code header_edge_station_id},
-     * {@code header_edge_cluster_id} and {@code header_edge_font} (the same for the footer) name it.
+     * {@code header_edge_cluster_id}, {@code header_edge_font}, {@code header_edge_outer_mm} and
+     * {@code header_edge_gap_mm} (the same for the footer) name it and the space it brings.
      */
     public static RowMapping<LetterContent> map() {
         return row -> {
             var page = LetterPage.parse(row.getString("page"));
-            var headerEdge = linkOf(
-                    row.getObject("header_edge_id", Integer.class),
-                    row.getObject("header_edge_station_id", Integer.class),
-                    row.getObject("header_edge_cluster_id", Integer.class));
-            var footerEdge = linkOf(
-                    row.getObject("footer_edge_id", Integer.class),
-                    row.getObject("footer_edge_station_id", Integer.class),
-                    row.getObject("footer_edge_cluster_id", Integer.class));
+            var headerEdge = linkOf(row, "header_edge");
+            var footerEdge = linkOf(row, "footer_edge");
             if (headerEdge != null) page = page.withEdgeFont(LetterEdgePart.HEADER, row.getString("header_edge_font"));
             if (footerEdge != null) page = page.withEdgeFont(LetterEdgePart.FOOTER, row.getString("footer_edge_font"));
             return new LetterContent(
@@ -196,9 +204,16 @@ public record LetterContent(
         };
     }
 
-    private static @Nullable LetterEdgeLink linkOf(
-            @Nullable Integer id, @Nullable Integer stationId, @Nullable Integer clusterId) {
+    private static @Nullable LetterEdgeLink linkOf(Row row, String prefix) throws SQLException {
+        Integer id = row.getObject(prefix + "_id", Integer.class);
         if (id == null) return null;
-        return new LetterEdgeLink(id, DocumentTemplate.ownerOf(stationId, clusterId));
+        return new LetterEdgeLink(
+                id,
+                DocumentTemplate.ownerOf(
+                        row.getObject(prefix + "_station_id", Integer.class),
+                        row.getObject(prefix + "_cluster_id", Integer.class)),
+                new EdgeSpacing(
+                        row.getObject(prefix + "_outer_mm", Integer.class),
+                        row.getObject(prefix + "_gap_mm", Integer.class)));
     }
 }

@@ -10,6 +10,7 @@ import dev.chojo.ember.api.refusal.Refusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.cluster.entity.Cluster;
 import dev.chojo.ember.feature.content.route.BlockRowRequest;
+import dev.chojo.ember.feature.generator.entity.EdgeSpacing;
 import dev.chojo.ember.feature.generator.entity.LetterContent;
 import dev.chojo.ember.feature.generator.entity.LetterEdgePart;
 import dev.chojo.ember.feature.generator.entity.LetterPage;
@@ -303,10 +304,64 @@ class LetterEdgeServiceTest extends RepositoryTestBase {
                 LetterContent.textsOf(detached.header()).toList());
     }
 
+    /**
+     * The space a variant brings replaces the letter's own where it is set and leaves it where it is not, and
+     * the letter keeps its own values for when it lets go of the variant.
+     */
+    @Test
+    void aVariantsSpacingReplacesTheLettersOwnWhereItIsSet() {
+        var header = new LetterEdgeRepository()
+                .create(
+                        northOwner,
+                        LetterEdgePart.HEADER,
+                        "Mit Abstand",
+                        List.of(),
+                        null,
+                        new EdgeSpacing(30, null),
+                        false);
+        var footer = new LetterEdgeRepository()
+                .create(
+                        northOwner,
+                        LetterEdgePart.FOOTER,
+                        "Fuß mit Abstand",
+                        List.of(),
+                        null,
+                        new EdgeSpacing(null, 20),
+                        false);
+        var created = templates.create(northOwner, letter("Abstände", "Text").build(), author);
+        var own = letterOf(created.id()).page();
+        templateRepository.writeLetter(
+                created.id(),
+                letterOf(created.id()).printing(LetterEdgePart.HEADER, header).printing(LetterEdgePart.FOOTER, footer));
+
+        var letter = letterOf(created.id());
+        var printed = letter.printedPage();
+
+        assertEquals(30, printed.marginTopMm());
+        assertEquals(own.headerGapMm(), printed.headerGapMm());
+        assertEquals(20, printed.footerGapMm());
+        assertEquals(own.marginBottomMm(), printed.marginBottomMm());
+        assertEquals(own.marginTopMm(), letter.page().marginTopMm(), "the letter keeps its own top margin");
+    }
+
+    @Test
+    void aSpacingOutsideWhatALetterMayHaveIsRefused() {
+        var request = new LetterEdgeRequest(LetterEdgePart.HEADER, "Zu weit", List.of(), null, 90, null, false);
+
+        refused(DocumentRefusal.LETTER_EDGE_SPACING_OUT_OF_BOUNDS, () -> edges.create(northOwner, request, author));
+    }
+
     @Test
     void aFontAVariantPrintsInCountsAsUsedByTheTemplatesPrintingIt() {
         var variant = new LetterEdgeRepository()
-                .create(northOwner, LetterEdgePart.HEADER, "Mit Hausschrift", List.of(), "Hausschrift", false);
+                .create(
+                        northOwner,
+                        LetterEdgePart.HEADER,
+                        "Mit Hausschrift",
+                        List.of(),
+                        "Hausschrift",
+                        EdgeSpacing.NONE,
+                        false);
         var created =
                 templates.create(northOwner, letter("Schriftnutzer", "Text").build(), author);
         templateRepository.writeLetter(created.id(), letterOf(created.id()).printing(LetterEdgePart.HEADER, variant));

@@ -59,6 +59,7 @@ export const CLUSTER_NAV: NavEntryDef<ClusterNavContext>[] = [
             {kind: 'page', key: 'cluster-document-templates', label: 'clusterSidebar.documentTemplates', icon: 'file-signature', to: '/cluster/templates'},
             {kind: 'page', key: 'cluster-document-letter-edges', label: 'clusterSidebar.letterEdges', icon: 'heading', to: '/cluster/letterheads'},
             {kind: 'page', key: 'cluster-document-fonts', label: 'clusterSidebar.documentFonts', icon: 'font', to: '/cluster/fonts'},
+            {kind: 'page', key: 'cluster-document-page-defaults', label: 'clusterSidebar.pageDefaults', icon: 'sliders', to: '/cluster/page-defaults'},
             {kind: 'page', key: 'cluster-media', label: 'clusterSidebar.media', icon: 'image', to: '/cluster/media'},
         ],
     },

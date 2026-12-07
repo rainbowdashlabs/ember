@@ -14215,6 +14215,59 @@
         } ]
       }
     },
+    "/api/v1/cluster/letter-page-default" : {
+      "get" : {
+        "summary" : "The page a new letter template of the association starts with",
+        "tags" : [ "Cluster" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LetterPageDefault"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "summary" : "Set the page a new letter template of the association starts with",
+        "tags" : [ "Cluster" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LetterPageDefault"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LetterPage"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/cluster/link-requests" : {
       "get" : {
         "summary" : "The association's requests that wait, were declined or ran out",
@@ -38019,6 +38072,59 @@
             "format" : "int32"
           }
         } ]
+      }
+    },
+    "/api/v1/letter-page-default" : {
+      "get" : {
+        "summary" : "The page a new letter template of the station starts with",
+        "tags" : [ "Documents" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LetterPageDefault"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "summary" : "Set the page a new letter template of the station starts with",
+        "tags" : [ "Documents" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LetterPageDefault"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LetterPage"
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/lost-and-found" : {
@@ -77217,6 +77323,14 @@
           "font" : {
             "type" : [ "string", "null" ]
           },
+          "outerMm" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "gapMm" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
           "isDefault" : {
             "type" : "boolean"
           }
@@ -77244,6 +77358,14 @@
           "font" : {
             "type" : [ "string", "null" ]
           },
+          "outerMm" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "gapMm" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
           "isDefault" : {
             "type" : "boolean"
           },
@@ -77262,7 +77384,7 @@
             "format" : "uuid"
           }
         },
-        "required" : [ "id", "part", "name", "rows", "font", "isDefault", "ofAssociation", "uses", "updatedAt", "libraryUid" ]
+        "required" : [ "id", "part", "name", "rows", "font", "outerMm", "gapMm", "isDefault", "ofAssociation", "uses", "updatedAt", "libraryUid" ]
       },
       "LetterImport" : {
         "type" : "object",
@@ -77330,6 +77452,21 @@
           }
         },
         "required" : [ "marginTopMm", "marginBottomMm", "marginLeftMm", "marginRightMm", "fontSizePt", "bodyFont", "headerFont", "footerFont", "headerGapMm", "footerGapMm" ]
+      },
+      "LetterPageDefault" : {
+        "type" : "object",
+        "properties" : {
+          "page" : {
+            "$ref" : "#/components/schemas/LetterPage"
+          },
+          "unreachable" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "page", "unreachable" ]
       },
       "LetterPart" : {
         "type" : "string",

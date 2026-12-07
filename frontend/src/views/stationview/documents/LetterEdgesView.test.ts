@@ -22,6 +22,8 @@ function edge(id: number, part: LetterEdgePart, changes: Partial<LetterEdgeRespo
         name: `Variante ${id}`,
         rows: [],
         font: null,
+        outerMm: null,
+        gapMm: null,
         isDefault: false,
         ofAssociation: false,
         uses: 0,

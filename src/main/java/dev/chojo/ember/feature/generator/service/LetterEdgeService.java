@@ -10,6 +10,7 @@ import dev.chojo.ember.api.refusal.RefusalDetail;
 import dev.chojo.ember.feature.content.entity.ContentRow;
 import dev.chojo.ember.feature.content.route.BlockRowRequest;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplate;
+import dev.chojo.ember.feature.generator.entity.EdgeSpacing;
 import dev.chojo.ember.feature.generator.entity.LetterContent;
 import dev.chojo.ember.feature.generator.entity.LetterEdge;
 import dev.chojo.ember.feature.generator.entity.LetterEdgePart;
@@ -111,7 +112,14 @@ public class LetterEdgeService {
         var checked = checked(owner, part, request, null, List.of());
         var edge = Transactions.call(() -> {
             if (request.isDefault()) edges.clearDefault(owner, part, null);
-            return edges.create(owner, part, checked.name(), checked.rows(), checked.font(), request.isDefault());
+            return edges.create(
+                    owner,
+                    part,
+                    checked.name(),
+                    checked.rows(),
+                    checked.font(),
+                    request.spacing(),
+                    request.isDefault());
         });
         log.info("Letter {} {} created for {} by account {}", part, edge.id(), owner, authorId);
         return LetterEdgeResponse.of(edge, owner, 0, stores.libraryUidOf(owner));
@@ -134,7 +142,8 @@ public class LetterEdgeService {
         var checked = checked(owner, existing.part(), request, id, inUse);
         var changed = Transactions.call(() -> {
             if (request.isDefault()) edges.clearDefault(owner, existing.part(), id);
-            var written = edges.update(id, checked.name(), checked.rows(), checked.font(), request.isDefault())
+            var written = edges.update(
+                            id, checked.name(), checked.rows(), checked.font(), request.spacing(), request.isDefault())
                     .orElseThrow(DocumentRefusal.LETTER_EDGE_NOT_HERE::raise);
             return new Changed(written, templates.countVersionsPrinting(id, authorId));
         });
@@ -177,7 +186,7 @@ public class LetterEdgeService {
 
     /**
      * Checks a variant as it is to be written: its name, its rows as a letter's header, the placeholders in its
-     * texts for its owner and for the templates in use that print it, and its font.
+     * texts for its owner and for the templates in use that print it, its font, and the space it brings.
      */
     private Checked checked(
             Owner owner,
@@ -192,6 +201,7 @@ public class LetterEdgeService {
             throw DocumentRefusal.LETTER_EDGE_NAME_TOO_LONG.raise(RefusalDetail.count(MAX_NAME));
         }
         if (edges.nameTaken(owner, part, name, exceptId)) throw DocumentRefusal.LETTER_EDGE_NAME_TAKEN.raise();
+        if (!request.spacing().withinBounds()) throw DocumentRefusal.LETTER_EDGE_SPACING_OUT_OF_BOUNDS.raise();
         var rows = letters.edgeRows(stores.libraryOf(owner), request.rows());
         catalogue.requireKnownInEdge(owner, LetterContent.textsOf(rows), printing);
         String sentFont = request.font();
@@ -215,6 +225,8 @@ public class LetterEdgeService {
      * @param name      what it is called
      * @param rows      the rows it prints, placeholders written as {@code {{key}}} in its texts
      * @param font      the family it prints in, or null for the default font
+     * @param outerMm   the space between it and the paper's edge in millimetres, or null for each letter's own
+     * @param gapMm     the space between it and the text in millimetres, or null for each letter's own
      * @param isDefault whether new templates of the owner start with it
      */
     public record LetterEdgeRequest(
@@ -222,7 +234,33 @@ public class LetterEdgeService {
             @Nullable String name,
             @Nullable List<BlockRowRequest> rows,
             @Nullable String font,
-            boolean isDefault) {}
+            @Nullable Integer outerMm,
+            @Nullable Integer gapMm,
+            boolean isDefault) {
+
+        /**
+         * A variant that keeps each letter's own spacing.
+         *
+         * @param part      where it prints, read when it is created
+         * @param name      what it is called
+         * @param rows      the rows it prints
+         * @param font      the family it prints in, or null for the default font
+         * @param isDefault whether new templates of the owner start with it
+         */
+        public LetterEdgeRequest(
+                @Nullable LetterEdgePart part,
+                @Nullable String name,
+                @Nullable List<BlockRowRequest> rows,
+                @Nullable String font,
+                boolean isDefault) {
+            this(part, name, rows, font, null, null, isDefault);
+        }
+
+        /** @return the space it brings */
+        EdgeSpacing spacing() {
+            return new EdgeSpacing(outerMm, gapMm);
+        }
+    }
 
     /**
      * A variant as a list and its editor show it.
@@ -232,6 +270,8 @@ public class LetterEdgeService {
      * @param name          what it is called
      * @param rows          the rows it prints
      * @param font          the family it prints in, or null for the default font
+     * @param outerMm       the space between it and the paper's edge in millimetres, or null for each letter's own
+     * @param gapMm         the space between it and the text in millimetres, or null for each letter's own
      * @param isDefault     whether new templates of its owner start with it
      * @param ofAssociation whether the association keeps it, which a station prints but does not change
      * @param uses          how many templates in use print it
@@ -245,6 +285,8 @@ public class LetterEdgeService {
             String name,
             List<ContentRow> rows,
             @Nullable String font,
+            @Nullable Integer outerMm,
+            @Nullable Integer gapMm,
             boolean isDefault,
             boolean ofAssociation,
             int uses,
@@ -258,6 +300,8 @@ public class LetterEdgeService {
                     edge.name(),
                     edge.rows(),
                     edge.font(),
+                    edge.spacing().outerMm(),
+                    edge.spacing().gapMm(),
                     edge.isDefault(),
                     !edge.owner().equals(reader),
                     uses,

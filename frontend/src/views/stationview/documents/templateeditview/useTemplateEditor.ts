@@ -60,8 +60,9 @@ async function stationChoices(): Promise<StationChoices> {
  * examples are written in the template's language, or the owner's until the template names one.
  *
  * <p>The shared headers and footers the template may print are read with it; a new letter starts with
- * the owner's standard variants, where one is set. A list that cannot be read leaves the choice empty and
- * shows why.
+ * the owner's standard variants, where one is set, and on the owner's page for new templates: its margins,
+ * spacing, text size and fonts. A list that cannot be read leaves the choice empty and shows why; a page that
+ * cannot be read leaves the fixed defaults.
  *
  * <p>An association has no members, groups or document tags of its own, so its lists stay empty; its
  * stations choose the audience of its templates themselves.
@@ -108,7 +109,7 @@ export function useTemplateEditor(
     const loader = useAsyncLoader(async () => {
         const id = templateId.value
         edgesFailure.value = null
-        const [, lists, listed, template] = await Promise.all([
+        const [, lists, listed, template, startPage] = await Promise.all([
             offer.load(),
             screens.hasMembers ? stationChoices() : Promise.resolve(noChoices()),
             screens.edges.list().catch((error: unknown) => {
@@ -116,11 +117,13 @@ export function useTemplateEditor(
                 return []
             }),
             id === null ? Promise.resolve(null) : source.get(id),
+            id === null ? screens.pageDefaults.get().then(kept => kept.page).catch(() => null) : Promise.resolve(null),
         ])
         choices.value = lists
         edges.value = listed
         if (!template) {
-            draft.value = withDefaultEdges(draft.value, listed)
+            const page = startPage ?? draft.value.page
+            draft.value = withDefaultEdges({...draft.value, page}, listed)
             return
         }
         saved.value = template

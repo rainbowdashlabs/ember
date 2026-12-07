@@ -6,7 +6,7 @@
 import {readFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import type {Locator, Page} from '@playwright/test'
-import {test, expect} from './fixtures/auth'
+import {test, expect, apiHeaders} from './fixtures/auth'
 import {stationDayAhead} from './fixtures/stationDay'
 import {ownMember} from './fixtures/ownMember'
 import {unique} from './fixtures/unique'
@@ -175,6 +175,42 @@ test.describe('Document templates', () => {
         await managerPage.getByRole('tab', {name: 'Brief'}).click()
         await expect(managerPage.getByTestId('letter-header')).toContainText('Kopf nachher')
         await expect(managerPage.getByText('Version 2')).toBeVisible()
+    })
+
+    /**
+     * The page a station sets for new letter templates is the one a new template starts with. The story puts the
+     * fixed defaults back at its end, since the stories share the seeded station. A story running at the same time
+     * that creates a letter starts with these values for that moment; none of them looks at the page.
+     */
+    test('a new letter template starts with the page the station set for new templates', async ({managerPage}) => {
+        const headers = await apiHeaders(managerPage)
+        try {
+            await managerPage.goto('/station/documents/page-defaults')
+            const settings = managerPage.getByTestId('letter-page-defaults')
+            await settings.getByTestId('page-marginLeftMm').fill('27')
+            await settings.getByTestId('page-headerGapMm').fill('14')
+            const [saved] = await Promise.all([
+                managerPage.waitForResponse(response =>
+                    response.url().endsWith('/letter-page-default') && response.request().method() === 'PUT'),
+                managerPage.getByTestId('letter-page-defaults-save').click(),
+            ])
+            expect(saved.status(), await saved.text()).toBe(200)
+
+            await managerPage.goto('/station/documents/templates')
+            await managerPage.getByTestId('template-new').click()
+            await managerPage.waitForURL(/\/station\/documents\/templates\/new/)
+            await managerPage.getByRole('tab', {name: 'Brief'}).click()
+            await expect(managerPage.getByTestId('page-marginLeftMm')).toHaveValue('27')
+            await expect(managerPage.getByTestId('page-headerGapMm')).toHaveValue('14')
+        } finally {
+            await managerPage.request.put('/api/v1/letter-page-default', {
+                headers,
+                data: {
+                    marginTopMm: 15, marginBottomMm: 12, marginLeftMm: 20, marginRightMm: 20, fontSizePt: 10,
+                    bodyFont: null, headerFont: null, footerFont: null, headerGapMm: 8, footerGapMm: 8,
+                },
+            })
+        }
     })
 
     test('a Word form becomes a template that asks for what the member data does not hold', async ({managerPage}) => {

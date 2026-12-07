@@ -15,6 +15,7 @@ import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
+import NumberInput from '@/components/input/number/NumberInput.vue'
 import ToggleSetting from '@/components/input/toggle/ToggleSetting.vue'
 import FontFamilyPicker from '@/components/documents/fonts/FontFamilyPicker.vue'
 import LetterSheet from '@/components/documents/LetterSheet.vue'
@@ -32,7 +33,8 @@ import {stripOf} from './edgeStrip'
 
 /**
  * Writes a shared header or footer: its name, its rows on a sheet of paper with the side margins a new
- * template starts with, the font it prints in, and whether new templates start with it. A variant that
+ * template starts with, the font it prints in, the space it brings to the paper's edge and to the text, and
+ * whether new templates start with it. A space left empty keeps each letter's own. A variant that
  * templates print shows how many of them take the change from their next document on, and saving it asks
  * once more. The font and the rows are the page's as well, which loads the fonts they show.
  */
@@ -62,12 +64,16 @@ const {t} = useI18n()
 
 const name = ref('')
 const isDefault = ref(false)
+const outerMm = ref<number | null>(null)
+const gapMm = ref<number | null>(null)
 
 watch(show, open => {
   if (!open) return
   name.value = props.edge?.name ?? ''
   font.value = props.edge?.font ?? null
   isDefault.value = props.edge?.isDefault ?? false
+  outerMm.value = props.edge?.outerMm ?? null
+  gapMm.value = props.edge?.gapMm ?? null
   rows.value = toEditRows(props.edge?.rows ?? [])
 }, {immediate: true})
 
@@ -76,7 +82,23 @@ const partLabel = computed(() => part.value === LetterEdgePart.HEADER
   ? t('letterEdges.header')
   : t('letterEdges.footer'))
 
-const page = computed(() => stripOf(part.value))
+const page = computed(() => stripOf(part.value, outerMm.value))
+
+/** The two spaces in the order they lie on the paper: a header's outer one above it, a footer's below. */
+const spaces = computed(() => {
+  const outer = {key: 'outer', label: part.value === LetterEdgePart.HEADER ? t('letterEdges.outerTop') : t('letterEdges.outerBottom')}
+  const gap = {key: 'gap', label: t('letterEdges.gap')}
+  return part.value === LetterEdgePart.HEADER ? [outer, gap] : [gap, outer]
+})
+
+function spaceOf(key: string): number | null {
+  return key === 'outer' ? outerMm.value : gapMm.value
+}
+
+function setSpace(key: string, value: number | undefined) {
+  if (key === 'outer') outerMm.value = value ?? null
+  else gapMm.value = value ?? null
+}
 
 const saving = useAsyncAction(async () => {
   const request = {
@@ -84,6 +106,8 @@ const saving = useAsyncAction(async () => {
     name: name.value.trim(),
     rows: toBlockRequests(rows.value),
     font: font.value,
+    outerMm: outerMm.value,
+    gapMm: gapMm.value,
     isDefault: isDefault.value,
   }
   const written = props.edge
@@ -116,6 +140,13 @@ function save() {
         </LabelledField>
         <FontFamilyPicker v-model="font" :label="t('letterEdges.font')" :fonts="fonts" :default-family="defaultFamily"
                           test-id="letter-edge-font"/>
+      </div>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <LabelledField v-for="space in spaces" :key="space.key" :label="space.label" hint
+                       :help="t('letterEdges.spaceHint')">
+          <NumberInput :model-value="spaceOf(space.key) ?? undefined" :data-testid="`letter-edge-${space.key}`"
+                       @update:model-value="value => setSpace(space.key, value)"/>
+        </LabelledField>
       </div>
       <ToggleSetting v-model="isDefault" :label="t('letterEdges.default')" :hint="t('letterEdges.defaultHint')"/>
       <InfoContainer v-if="edge && edge.uses > 0" data-testid="letter-edge-reach">

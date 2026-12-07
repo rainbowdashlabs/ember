@@ -2231,6 +2231,9 @@ volumes:
             changeText: 'Änderst du eine Variante, die Vorlagen drucken, erscheint vor dem Speichern eine Rückfrage '
                 + 'mit der Zahl der betroffenen Vorlagen. Ab dem nächsten Dokument drucken alle diese Vorlagen die neue '
                 + 'Fassung. Bereits erstellte Dokumente bleiben, wie sie sind.',
+            spacingText: 'Eine Variante kann eigene Abstände mitbringen: eine Kopfzeile den Abstand oben und den '
+                + 'Abstand zum Text, eine Fußzeile den Abstand zum Text und den Abstand unten. Leer bleibt der Wert '
+                + 'der Vorlage, die sie druckt.',
             defaultText: 'Eine Variante je Kopf- und Fußzeile kann der Standard sein, gesetzt über „Als Standard '
                 + 'setzen“ im Menü oder den Schalter im Bearbeiten-Dialog. Neue Briefvorlagen beginnen mit ihr.',
             useTitle: 'In einer Vorlage verwenden',
@@ -2251,6 +2254,29 @@ volumes:
             tip: 'Lege zuerst eine Standardvariante an. Jede neue Briefvorlage hat dann sofort euren Briefkopf.',
             sampleName: 'Standard',
             sampleText: 'Freiwillige Feuerwehr Musterstadt · Hauptstraße 1 · 12345 Musterstadt',
+        },
+        letterPageDefaults: {
+            title: 'Seite und Schriften',
+            subtitle: 'Womit neue Briefvorlagen beginnen',
+            whatIs: 'Wofür diese Seite da ist',
+            whatIsText: 'Hier legst du fest, mit welcher Seite neue Briefvorlagen der Wache beginnen: Ränder, '
+                + 'Abstände zu Kopf- und Fußzeile, Schriftgröße und die Schriften für Text, Kopf- und Fußzeile. '
+                + 'So musst du sie nicht bei jeder neuen Vorlage von Hand einstellen.',
+            whatIsAssociation: 'Hier legt der Verband fest, mit welcher Seite seine eigenen neuen Briefvorlagen '
+                + 'beginnen: Ränder, Abstände zu Kopf- und Fußzeile, Schriftgröße und Schriften. Die Wachen legen '
+                + 'ihre eigene Seite für ihre eigenen Vorlagen fest.',
+            settingsTitle: 'Was sich einstellen lässt',
+            settingsText: 'Der Rand oben reicht vom Papierrand bis zur Kopfzeile, der Rand unten von der Fußzeile '
+                + 'bis zum Papierrand. Die beiden Abstände liegen zwischen Kopfzeile und Text und zwischen Text und '
+                + 'Fußzeile. Das Blatt darunter zeigt die Seite so, wie ein neuer Brief damit aussieht.',
+            fontsText: 'Zur Auswahl stehen die Schriften, die hier zur Verfügung stehen. Wird eine Schrift später '
+                + 'gelöscht, beginnen neue Vorlagen an ihrer Stelle mit der Standardschrift, und ein Hinweis über '
+                + 'den Feldern zeigt, welche Schrift fehlt.',
+            reachTitle: 'Was eine Änderung bewirkt',
+            reachText: 'Die Seite gilt nur für Vorlagen, die danach neu angelegt werden. Vorlagen, die es schon '
+                + 'gibt, behalten ihre eigene Seite und lassen sich im Editor unter Seite einzeln ändern.',
+            tip: 'Eine gemeinsame Kopf- oder Fußzeile kann eigene Abstände mitbringen. Sie gelten dann statt der '
+                + 'Werte der Vorlage, solange die Vorlage diese Variante druckt.',
         },
         clusterLetterEdges: {
             title: 'Kopf- und Fußzeilen des Verbands',

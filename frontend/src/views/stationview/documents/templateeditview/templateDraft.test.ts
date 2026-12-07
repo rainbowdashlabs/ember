@@ -129,7 +129,7 @@ describe('template drafts', () => {
     describe('withDefaultEdges', () => {
         function variant(id: number, part: LetterEdgePart, changes: Partial<LetterEdgeResponse> = {}): LetterEdgeResponse {
             return {
-                id, part, name: `V${id}`, rows: [], font: null, isDefault: false, ofAssociation: false, uses: 0,
+                id, part, name: `V${id}`, rows: [], font: null, outerMm: null, gapMm: null, isDefault: false, ofAssociation: false, uses: 0,
                 updatedAt: '2026-12-06T10:00:00Z', libraryUid: 'uid', ...changes,
             }
         }

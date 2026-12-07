@@ -261,10 +261,14 @@ public class DocumentTemplateRepository {
                        h.station_id                     AS header_edge_station_id,
                        h.cluster_id                     AS header_edge_cluster_id,
                        h.font                           AS header_edge_font,
+                       h.outer_mm                       AS header_edge_outer_mm,
+                       h.gap_mm                         AS header_edge_gap_mm,
                        f.id                             AS footer_edge_id,
                        f.station_id                     AS footer_edge_station_id,
                        f.cluster_id                     AS footer_edge_cluster_id,
-                       f.font                           AS footer_edge_font
+                       f.font                           AS footer_edge_font,
+                       f.outer_mm                       AS footer_edge_outer_mm,
+                       f.gap_mm                         AS footer_edge_gap_mm
                 FROM document_template_letter l
                     LEFT JOIN letter_edge h ON h.id = l.header_edge_id
                     LEFT JOIN letter_edge f ON f.id = l.footer_edge_id

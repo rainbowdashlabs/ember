@@ -664,6 +664,7 @@ export default {
         generatedDocuments: 'Erstellte Dokumente',
         documentFonts: 'Schriftarten',
         letterEdges: 'Kopf- und Fußzeilen',
+        pageDefaults: 'Seite und Schriften',
         witnessSigning: 'Vor Ort unterschreiben',
         typePermissions: 'Typberechtigungen',
         formerMembers: 'Ehemalige',
@@ -1157,6 +1158,14 @@ export default {
         'cluster-document-letter-edges': {
             title: 'Kopf- und Fußzeilen',
             subtitle: 'Briefköpfe und Fußzeilen des Verbands, die seine Vorlagen und die seiner Wachen verwenden',
+        },
+        'documents-page-defaults': {
+            title: 'Seite und Schriften',
+            subtitle: 'Ränder, Abstände, Schriftgröße und Schriften, mit denen neue Briefvorlagen beginnen',
+        },
+        'cluster-document-page-defaults': {
+            title: 'Seite und Schriften',
+            subtitle: 'Ränder, Abstände, Schriftgröße und Schriften, mit denen neue Briefvorlagen des Verbands beginnen',
         },
         'admin-document-fonts': {
             title: 'Schriftarten',
@@ -2778,6 +2787,13 @@ export default {
         gone: 'Nicht mehr da',
         empty: 'Noch wurde kein Dokument aus einer Vorlage erstellt.',
     },
+    letterPageDefaults: {
+        hint: 'Neue Briefvorlagen beginnen mit dieser Seite. Vorlagen, die es schon gibt, behalten ihre eigene.',
+        unreachable: 'Diese Schriften stehen hier nicht mehr zur Verfügung: {fonts}. Neue Vorlagen beginnen an ihrer Stelle mit der Standardschrift, bis hier eine andere gewählt und gespeichert ist.',
+        sampleHeader: 'Kopfzeile',
+        sampleBody: 'So beginnt der Text eines neuen Briefs, in seiner Schrift und mit den eingestellten Rändern und Abständen.',
+        sampleFooter: 'Fußzeile',
+    },
     letterEdges: {
         headers: 'Kopfzeilen',
         footers: 'Fußzeilen',
@@ -2813,6 +2829,10 @@ export default {
         editVariant: 'Variante bearbeiten',
         detach: 'Lösen',
         keepAsVariant: 'Als Variante speichern',
+        outerTop: 'Abstand oben (mm)',
+        outerBottom: 'Abstand unten (mm)',
+        gap: 'Abstand zum Text (mm)',
+        spaceHint: 'Leer behält jede Vorlage ihren eigenen Wert.',
         unlisted: 'Variante',
         keptPictures: 'Diese Variante des Verbands zeigt Bilder aus seiner Mediathek und lässt sich deshalb nicht als eigene Kopf- oder Fußzeile behalten.',
         lockedHint: 'Gemeinsame Variante: zu bearbeiten auf der Seite Kopf- und Fußzeilen',
@@ -3033,6 +3053,7 @@ export default {
         marginBottom: 'Rand unten (mm)',
         headerGap: 'Abstand Kopfzeile zum Text (mm)',
         footerGap: 'Abstand Text zur Fußzeile (mm)',
+        fixedByVariant: 'Von der gewählten Kopf- oder Fußzeile',
         marginLeft: 'Rand links (mm)',
         marginRight: 'Rand rechts (mm)',
         fontSize: 'Schriftgröße (pt)',
@@ -10183,6 +10204,7 @@ export default {
         documentTemplates: 'Vorlagen',
         documentFonts: 'Schriftarten',
         letterEdges: 'Kopf- und Fußzeilen',
+        pageDefaults: 'Seite und Schriften',
         media: 'Medien',
     },
     clusterInventory: {

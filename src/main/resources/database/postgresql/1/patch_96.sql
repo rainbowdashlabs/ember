@@ -10,6 +10,8 @@ CREATE TABLE ember_schema.letter_edge
     name       TEXT        NOT NULL,
     rows       JSONB       NOT NULL,
     font       TEXT        NULL,
+    outer_mm   INTEGER     NULL,
+    gap_mm     INTEGER     NULL,
     is_default BOOLEAN     NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -32,6 +34,8 @@ COMMENT ON COLUMN ember_schema.letter_edge.part IS 'Where it prints: HEADER at t
 COMMENT ON COLUMN ember_schema.letter_edge.name IS 'What the variant is called, unique per owner and part without regard to case.';
 COMMENT ON COLUMN ember_schema.letter_edge.rows IS 'The rows it prints, shaped like the header column of document_template_letter. Pictures come from the media library of the owning station, or of the association''s home station.';
 COMMENT ON COLUMN ember_schema.letter_edge.font IS 'The family of uploaded fonts it prints in, or NULL for the default font, Liberation Sans.';
+COMMENT ON COLUMN ember_schema.letter_edge.outer_mm IS 'The space between the variant and the paper''s edge in millimetres (the top margin of a header, the bottom margin of a footer), or NULL where each letter keeps its own.';
+COMMENT ON COLUMN ember_schema.letter_edge.gap_mm IS 'The space between the variant and the letter''s text in millimetres, or NULL where each letter keeps its own.';
 COMMENT ON COLUMN ember_schema.letter_edge.is_default IS 'Whether new templates of the owner start with this variant; at most one per owner and part.';
 COMMENT ON COLUMN ember_schema.letter_edge.created_at IS 'When the variant was created.';
 COMMENT ON COLUMN ember_schema.letter_edge.updated_at IS 'When the variant was last changed.';
@@ -110,3 +114,26 @@ ALTER TABLE ember_schema.document_generation
 
 COMMENT ON COLUMN ember_schema.document_generation.signature_statements IS
     'What the signers of the document confirm, by the name of the signature field, with the placeholders filled in as the document was drawn; only the fields whose template words a statement of its own. NULL for a document generated before statements were kept, whose signatures read them from the template.';
+
+-- A station or an association keeps the page a new letter template of its own starts with.
+
+CREATE TABLE IF NOT EXISTS ember_schema.letter_page_default
+(
+    id         SERIAL PRIMARY KEY,
+    station_id INTEGER     NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    cluster_id INTEGER     NULL REFERENCES ember_schema.cluster (id) ON DELETE CASCADE,
+    page       JSONB       NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT letter_page_default_one_owner CHECK (num_nonnulls(station_id, cluster_id) = 1)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_letter_page_default_owner
+    ON ember_schema.letter_page_default (coalesce(station_id, 0), coalesce(cluster_id, 0));
+
+COMMENT ON TABLE ember_schema.letter_page_default IS
+    'The page a new letter template of a station or an association starts with: margins, the space to the header and footer, the text size and the fonts. An owner without a row starts with the fixed defaults. Templates already written are not touched by a change.';
+COMMENT ON COLUMN ember_schema.letter_page_default.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.letter_page_default.station_id IS 'The station whose new templates start with the page, or NULL for an association.';
+COMMENT ON COLUMN ember_schema.letter_page_default.cluster_id IS 'The association whose new templates start with the page, or NULL for a station.';
+COMMENT ON COLUMN ember_schema.letter_page_default.page IS 'The page, shaped like the page column of document_template_letter. A font the owner no longer reaches is left out when a template starts with it.';
+COMMENT ON COLUMN ember_schema.letter_page_default.updated_at IS 'When the page was last changed.';

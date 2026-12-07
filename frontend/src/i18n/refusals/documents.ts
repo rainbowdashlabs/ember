@@ -231,4 +231,5 @@ export default {
     'D-336': 'Diese Kopf- oder Fußzeile ändert nur der Verband',
     'D-337': 'Eine neue Variante ist entweder eine Kopfzeile oder eine Fußzeile',
     'D-338': 'Der Name dieser Kopf- oder Fußzeile ist zu lang',
+    'D-339': 'Der Abstand zum Papierrand liegt zwischen 5 und 80 Millimetern, der Abstand zum Text zwischen 0 und 40 Millimetern',
 }

@@ -821,7 +821,13 @@ public enum DocumentRefusal implements Refusal {
     LETTER_EDGE_PART_MISSING(337, HttpStatus.BAD_REQUEST, "A new variant is either a header or a footer"),
 
     /** A shared header or footer named longer than a name may be; the detail holds the limit. */
-    LETTER_EDGE_NAME_TOO_LONG(338, HttpStatus.BAD_REQUEST, "The name of a header or footer is too long");
+    LETTER_EDGE_NAME_TOO_LONG(338, HttpStatus.BAD_REQUEST, "The name of a header or footer is too long"),
+
+    /** The space a header or footer brings, outside what a letter may have. */
+    LETTER_EDGE_SPACING_OUT_OF_BOUNDS(
+            339,
+            HttpStatus.BAD_REQUEST,
+            "The space to the paper's edge lies between 5 and 80 millimetres, the space to the text between 0 and 40");
 
     private final Definition definition;
 

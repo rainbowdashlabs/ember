@@ -16,7 +16,8 @@ import {DEFAULT_PAGE} from '../templateeditview/templateDraft'
 import {stripOf} from './edgeStrip'
 
 /**
- * A shared header or footer printed on a strip of paper in its font, as it prints on a letter. Pictures come
+ * A shared header or footer printed on a strip of paper in its font and with its space to the paper's edge,
+ * as it prints on a letter. Pictures come
  * from the library of the variant's owner.
  */
 const props = defineProps<{
@@ -27,7 +28,7 @@ const {t} = useI18n()
 
 const font = useEditorFontArea(() => props.edge.font ?? null, () => DEFAULT_PAGE.fontSizePt)
 const context = computed(() => internalContentContext(props.edge.libraryUid, props.edge.name))
-const strip = computed(() => stripOf(props.edge.part))
+const strip = computed(() => stripOf(props.edge.part, props.edge.outerMm ?? null))
 </script>
 
 <template>

@@ -11,6 +11,7 @@ Kopf- und Fußzeilen von Briefen werden einmal angelegt, in benannten Varianten,
 ### Verbesserungen
 
 - **Briefe auf Papier.** Der Vorlageneditor zeigt Kopfzeile, Text und Fußzeile auf einem weißen Blatt mit den Rändern der Seite, im hellen wie im dunklen Modus.
+- **Seiteneinstellungen für Briefe.** Der Abstand zwischen Text und Kopf- und Fußzeile lässt sich je Vorlage einstellen, und eine gemeinsame Kopf- oder Fußzeile kann eigene Abstände zum Papierrand und zum Text mitbringen. Die neue Seite „Seite und Schriften“ legt Ränder, Abstände, Schriftgröße und Schriften fest, mit denen neue Briefvorlagen beginnen, für eine Wache und für einen Verband. Bestehende Vorlagen behalten ihre eigenen.
 - **Platzhalter in Erklärungen zum Unterschreiben.** Die Erklärung, die eine Person an einer Unterschriftszeile oder einem Unterschriftsfeld im PDF bestätigt, nimmt Platzhalter auf, etwa den Namen des Mitglieds oder den Termin. Sie werden beim Erstellen des Dokuments ausgefüllt, und unterschrieben wird genau dieser Wortlaut.
 
 ### Änderungen

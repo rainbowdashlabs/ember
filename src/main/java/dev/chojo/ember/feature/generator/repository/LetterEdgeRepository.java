@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.generator.repository;
 import dev.chojo.ember.feature.content.entity.ContentRow;
 import dev.chojo.ember.feature.content.entity.ContentRows;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplate;
+import dev.chojo.ember.feature.generator.entity.EdgeSpacing;
 import dev.chojo.ember.feature.generator.entity.LetterEdge;
 import dev.chojo.ember.feature.generator.entity.LetterEdgePart;
 import dev.chojo.ember.owner.Owner;
@@ -49,6 +50,7 @@ public class LetterEdgeRepository {
      * @param name      what it is called
      * @param rows      the rows it prints
      * @param font      the family it prints in, or null for the default font
+     * @param spacing   the space it brings
      * @param isDefault whether new templates start with it
      * @return the variant as written
      */
@@ -58,17 +60,22 @@ public class LetterEdgeRepository {
             String name,
             List<ContentRow> rows,
             @Nullable String font,
+            EdgeSpacing spacing,
             boolean isDefault) {
         return SqlSupport.insertReturning(
                 """
-                        INSERT INTO letter_edge(station_id, cluster_id, part, name, rows, font, is_default)
-                        VALUES (:station_id, :cluster_id, :part, :name, :rows::jsonb, :font, :is_default)
+                        INSERT INTO letter_edge(station_id, cluster_id, part, name, rows, font, outer_mm, gap_mm,
+                                                is_default)
+                        VALUES (:station_id, :cluster_id, :part, :name, :rows::jsonb, :font, :outer_mm, :gap_mm,
+                                :is_default)
                         RETURNING %s;""",
                 OwnerColumns.bind(owner)
                         .bind("part", part)
                         .bind("name", name)
                         .bind("rows", ContentRows.toJson(rows))
                         .bind("font", font)
+                        .bind("outer_mm", spacing.outerMm())
+                        .bind("gap_mm", spacing.gapMm())
                         .bind("is_default", isDefault),
                 LetterEdge.map(),
                 LetterEdge.COLUMNS);
@@ -81,16 +88,19 @@ public class LetterEdgeRepository {
      * @param name      what it is called now
      * @param rows      the rows it prints now
      * @param font      the family it prints in now, or null for the default font
+     * @param spacing   the space it brings now
      * @param isDefault whether new templates start with it
      * @return the variant as written, or empty where it does not exist
      */
     public Optional<LetterEdge> update(
-            int id, String name, List<ContentRow> rows, @Nullable String font, boolean isDefault) {
+            int id, String name, List<ContentRow> rows, @Nullable String font, EdgeSpacing spacing, boolean isDefault) {
         return query("""
                         UPDATE letter_edge
                         SET name       = :name,
                             rows       = :rows::jsonb,
                             font       = :font,
+                            outer_mm   = :outer_mm,
+                            gap_mm     = :gap_mm,
                             is_default = :is_default,
                             updated_at = now()
                         WHERE id = :id
@@ -99,6 +109,8 @@ public class LetterEdgeRepository {
                         .bind("name", name)
                         .bind("rows", ContentRows.toJson(rows))
                         .bind("font", font)
+                        .bind("outer_mm", spacing.outerMm())
+                        .bind("gap_mm", spacing.gapMm())
                         .bind("is_default", isDefault))
                 .map(LetterEdge.map())
                 .first();

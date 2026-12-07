@@ -24,6 +24,7 @@ import LetterEdgeBar from './LetterEdgeBar.vue'
 import LetterEdgeEditor from './LetterEdgeEditor.vue'
 import LetterImportField from './LetterImportField.vue'
 import PageSettings from './PageSettings.vue'
+import {printedPage, spacingOf} from './edgeSpacing'
 import {letterBlockOptions, type LetterCatalogue} from './letterBlockOptions'
 import type {TemplateDraft} from './templateDraft'
 
@@ -35,7 +36,8 @@ import type {TemplateDraft} from './templateDraft'
  * and controls sit off the paper, above the header and below the footer, where each is chosen as the
  * letter's own, a shared variant, or nothing. A shared variant only shows here; it is changed on its own
  * page. A Word or OpenDocument text fills the body. Each part shows its text in the font the page sets
- * for it, or a variant's, where the editor could load that font.
+ * for it, or a variant's, where the editor could load that font. The sheet shows the space a shared variant
+ * brings in place of the letter's own, as the letter prints.
  *
  * <p>The pictures come from the media library of the station the screen acts for: the reader's own
  * station, or the home station of the association whose template this is. A shared variant shows its
@@ -79,6 +81,15 @@ const footerEditing = ref(false)
 const headers = computed(() => props.edges.filter(edge => edge.part === LetterEdgePart.HEADER))
 const footers = computed(() => props.edges.filter(edge => edge.part === LetterEdgePart.FOOTER))
 
+const headerEdge = computed(() => props.edges.find(edge => edge.id === draft.value.headerEdgeId) ?? null)
+const footerEdge = computed(() => props.edges.find(edge => edge.id === draft.value.footerEdgeId) ?? null)
+
+/** The page as the letter prints it, with the space its shared variants bring in place of its own. */
+const printed = computed(() => printedPage(draft.value.page, headerEdge.value, footerEdge.value))
+
+/** The values of the page the shared variants set, which the page settings show as fixed. */
+const fixedByEdges = computed(() => spacingOf(headerEdge.value, footerEdge.value))
+
 function libraryOf(edgeId: number | null | undefined): string | null {
   return props.edges.find(edge => edge.id === edgeId)?.libraryUid ?? null
 }
@@ -109,7 +120,7 @@ const footerFont = pageFont('footerFont')
       <LetterEdgeBar v-model:edge-id="draft.headerEdgeId" v-model:rows="draft.header" v-model:font="headerFont"
                      v-model:editing="headerEditing" :title="t('documentTemplates.header')" :part="LetterEdgePart.HEADER"
                      :edges="headers" :source="edgeSource" :edges-route="edgesRoute" :station="station" @created="emit('edgeCreated', $event)"/>
-      <LetterSheet :page="draft.page" whole :header-printed="draft.header.length > 0" :footer-printed="draft.footer.length > 0">
+      <LetterSheet :page="printed" whole :header-printed="draft.header.length > 0" :footer-printed="draft.footer.length > 0">
         <template #header>
           <LetterEdgeEditor v-model="draft.header" v-model:editing="headerEditing" :title="t('documentTemplates.header')"
                             :station-uid="stationUid" :catalogue="catalogue" :family="draft.page.headerFont ?? null"
@@ -130,7 +141,7 @@ const footerFont = pageFont('footerFont')
                      v-model:editing="footerEditing" :title="t('documentTemplates.footer')" :part="LetterEdgePart.FOOTER"
                      :edges="footers" :source="edgeSource" :edges-route="edgesRoute" :station="station" @created="emit('edgeCreated', $event)"/>
     </div>
-    <PageSettings v-model="draft.page" :fonts="catalogue.fonts" :default-family="defaultFamily"
+    <PageSettings v-model="draft.page" :fonts="catalogue.fonts" :default-family="defaultFamily" :fixed="fixedByEdges"
                   :linked="{headerFont: draft.headerEdgeId != null, footerFont: draft.footerEdgeId != null}"/>
   </div>
 </template>

@@ -92,6 +92,10 @@ watch(
                      to="/helpcenter/cluster/letterheads" @navigate="close">
           {{ t('clusterSidebar.letterEdges') }}
         </SidebarLink>
+        <SidebarLink :icon="['fas', 'sliders']" name="help-cluster-document-page-defaults"
+                     to="/helpcenter/cluster/page-defaults" @navigate="close">
+          {{ t('clusterSidebar.pageDefaults') }}
+        </SidebarLink>
         <SidebarLink :icon="['fas', 'font']" name="help-cluster-document-fonts"
                      to="/helpcenter/cluster/fonts" @navigate="close">
           {{ t('clusterSidebar.documentFonts') }}

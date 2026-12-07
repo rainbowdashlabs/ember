@@ -51,6 +51,8 @@ const sample = computed<LetterEdgeResponse>(() => ({
     }],
   }],
   font: null,
+  outerMm: null,
+  gapMm: null,
   isDefault: true,
   ofAssociation: false,
   uses: 4,
@@ -71,6 +73,7 @@ const sample = computed<LetterEdgeResponse>(() => ({
 
     <HelpSection :title="t('helpCenter.letterEdges.changeTitle')">
       <p>{{ t('helpCenter.letterEdges.changeText') }}</p>
+      <p>{{ t('helpCenter.letterEdges.spacingText') }}</p>
       <p>{{ t('helpCenter.letterEdges.defaultText') }}</p>
     </HelpSection>
 

@@ -42,7 +42,18 @@ class LetterEdgeRoutesTest {
     private static final Owner.Station STATION = new Owner.Station(3);
     private static final Owner.Association ASSOCIATION = new Owner.Association(7);
     private static final LetterEdgeResponse EDGE = new LetterEdgeResponse(
-            5, LetterEdgePart.HEADER, "Standard", List.of(), null, true, false, 2, Instant.EPOCH, UUID.randomUUID());
+            5,
+            LetterEdgePart.HEADER,
+            "Standard",
+            List.of(),
+            null,
+            null,
+            null,
+            true,
+            false,
+            2,
+            Instant.EPOCH,
+            UUID.randomUUID());
 
     private LetterEdgeService edges;
     private RouteHarness harness;

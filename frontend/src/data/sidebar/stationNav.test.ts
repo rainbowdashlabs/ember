@@ -63,13 +63,16 @@ describe('STATION_NAV', () => {
             expect(documentPages([], {selfServiceDocuments: 1})).toEqual(['/station/documents', '/station/documents/self-service'])
         })
 
-        it('groups the store with the generated documents, and the templates with headers, footers and fonts', () => {
+        it('groups the store with the generated documents, and the templates with headers, footers, fonts and the page', () => {
             const documents = section(nav([StationPermission.DOCUMENT_READ_MEMBER, StationPermission.DOCUMENT_TEMPLATE_EDIT]), 'documents')
             const groups = documents?.kind === 'group' ? documents.children.filter(child => child.kind === 'group') : []
 
             expect(groups.map(group => [group.key, navPages([group]).map(page => page.to)])).toEqual([
                 ['documents-archive', ['/station/documents/store', '/station/documents/generated']],
-                ['documents-design', ['/station/documents/templates', '/station/documents/letterheads', '/station/documents/fonts']],
+                ['documents-design', [
+                    '/station/documents/templates', '/station/documents/letterheads', '/station/documents/fonts',
+                    '/station/documents/page-defaults',
+                ]],
             ])
         })
 
@@ -85,9 +88,10 @@ describe('STATION_NAV', () => {
             ])
         })
 
-        it('shows templates, headers and footers, and fonts to whoever writes templates', () => {
+        it('shows templates, headers and footers, fonts and the page for new templates to whoever writes templates', () => {
             expect(documentPages([StationPermission.DOCUMENT_TEMPLATE_EDIT])).toEqual([
                 '/station/documents', '/station/documents/templates', '/station/documents/letterheads', '/station/documents/fonts',
+                '/station/documents/page-defaults',
             ])
         })
     })

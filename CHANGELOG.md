@@ -11,6 +11,7 @@ Headers and footers of letters are kept once, in named variants, and every lette
 ### Improvements
 
 - **Letters on paper.** The template editor shows the header, the text and the footer on one white sheet with the page's margins, in the light and the dark theme alike.
+- **Page settings for letters.** The space between the text and the header and footer can be set per template, and a shared header or footer can bring its own space to the paper's edge and to the text. A new page, Page and fonts, sets the margins, spacing, text size and fonts new letter templates start with, for a station and for an association. Templates already written keep their own.
 - **Placeholders in what signers confirm.** The statement a signer confirms at a signature line or a PDF signature field takes placeholders, such as the member's name or the appointment. They are filled in when the document is generated, and its signers confirm exactly these words.
 
 ### Changes

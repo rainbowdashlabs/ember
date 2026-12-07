@@ -294,7 +294,7 @@ public class LetterRenderer {
                         job.date().getMonthValue(),
                         "day",
                         job.date().getDayOfMonth()));
-        data.put("page", job.letter().page());
+        data.put("page", job.letter().printedPage());
         data.put("values", job.values());
         data.put("labels", job.labels());
         data.put("showLabels", job.showLabels());
