@@ -55,7 +55,7 @@ import static org.mockito.Mockito.when;
  * <p>Every block of a row starts at the top of the row, in the header as in the body, so a short text
  * beside a tall picture lines up with the picture's top edge. The top margin is the distance from the
  * paper's edge to the header and the bottom margin the distance from the footer to the paper's edge,
- * whatever their height, and the body keeps a gap of {@link #EDGE_GAP_MM} millimetres to both on every
+ * whatever their height, and the body keeps the page's gap to each of them on every
  * page. A letter without them starts and ends its body at the margins.
  *
  * <p>Pictures are found as runs of dark pixel rows, texts by the top of their capital letters, read from
@@ -66,7 +66,6 @@ import static org.mockito.Mockito.when;
 class LetterPlacementTest extends GeneratorTestBase {
     private static final float A4_HEIGHT = 841.89f;
     private static final float POINTS_PER_MM = 72f / 25.4f;
-    private static final float EDGE_GAP_MM = 8;
     private static final float STEP = 0.25f;
     private static final float TOLERANCE = 1.5f;
 
@@ -143,6 +142,23 @@ class LetterPlacementTest extends GeneratorTestBase {
         assertPlacedOnEveryPage(pdf, page);
     }
 
+    /** The space between the body and its header and footer is the page's, set apart for each of the two. */
+    @Test
+    void theBodyKeepsThePagesGapsToItsHeaderAndFooter() throws IOException {
+        var page = new LetterPage(10, 10, 20, 20, 10, null, null, null, 25, 15);
+        byte[] pdf =
+                render(new LetterContent(List.of(columns("K", 1, 1)), List.of(columns("F", 1, 1)), longBody(), page));
+
+        assertPlacedOnEveryPage(pdf, page);
+        var picture = TestPdfs.picture(pdf, 1);
+        var positions = TestPdfs.positions(pdf, 1);
+        float aboveBody = capTop(picture, highest(only(positions, "B"))) - lowestBaseline(only(positions, "K"));
+        assertTrue(aboveBody < mm(25 + 8), () -> "the body starts " + aboveBody + " points below the header");
+        assertTrue(TestPdfs.pages(pdf) > 1, "the first page is filled down to the footer");
+        float belowBody = capTop(picture, highest(only(positions, "F"))) - lowestBaseline(only(positions, "B"));
+        assertTrue(belowBody < mm(15 + 8), () -> "the body ends " + belowBody + " points above the footer");
+    }
+
     @Test
     void aLetterWithoutHeaderAndFooterSetsItsBodyBetweenTheMargins() throws IOException {
         var page = new LetterPage(30, 25, 20, 20, 10, null, null, null);
@@ -212,10 +228,10 @@ class LetterPlacementTest extends GeneratorTestBase {
             float aboveBody = capTop(picture, highest(body)) - lowestBaseline(header);
             float belowBody = capTop(picture, highest(footer)) - lowestBaseline(body);
             assertTrue(
-                    aboveBody >= mm(EDGE_GAP_MM) - TOLERANCE,
+                    aboveBody >= mm(page.headerGapMm()) - TOLERANCE,
                     () -> "page " + onPage + ": the body starts " + aboveBody + " points below the header");
             assertTrue(
-                    belowBody >= mm(EDGE_GAP_MM) - TOLERANCE,
+                    belowBody >= mm(page.footerGapMm()) - TOLERANCE,
                     () -> "page " + onPage + ": the body ends " + belowBody + " points above the footer");
         }
     }

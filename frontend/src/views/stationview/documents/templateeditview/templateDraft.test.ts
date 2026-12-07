@@ -12,10 +12,12 @@ import {
     GuardianCondition,
     StationUserType,
     TemplateQuestionKind,
+    LetterEdgePart,
     type DocumentTemplateResponse,
+    type LetterEdgeResponse,
 } from '@/api/generated/schema'
 import {NO_LIMITS} from '@/components/documents/questionLimits'
-import {DEFAULT_PAGE, LEGAL_RETENTION_MONTHS, draftOf, emptyDraft, requestOf, signingOf} from './templateDraft'
+import {DEFAULT_PAGE, LEGAL_RETENTION_MONTHS, draftOf, emptyDraft, requestOf, signingOf, withDefaultEdges} from './templateDraft'
 
 const trialOnly = {userTypes: [StationUserType.TRIAL], groupIds: [], tagIds: [], memberIds: [], mode: 'AND' as const}
 
@@ -58,6 +60,8 @@ const saved: DocumentTemplateResponse = {
     archivedAt: null,
     signing: {retentionMonths: 120, copyAttached: true},
     questions: [{key: 'grund', label: 'Grund', kind: TemplateQuestionKind.TEXT, suggestion: '', required: true, limits: NO_LIMITS}],
+    headerEdgeId: null,
+    footerEdgeId: 7,
 }
 
 describe('template drafts', () => {
@@ -105,6 +109,8 @@ describe('template drafts', () => {
         expect(cells[0]?.guardianCondition).toBeUndefined()
         expect(cells[1]?.guardianCondition).toBe(GuardianCondition.SECOND_GUARDIAN)
         expect(request.questions).toEqual(saved.questions)
+        expect(request.headerEdgeId).toBeNull()
+        expect(request.footerEdgeId).toBe(7)
     })
 
     it('start a new template asking nothing', () => {
@@ -118,5 +124,33 @@ describe('template drafts', () => {
         expect(request.fileNamePattern).toBeNull()
         expect(request.issuerId).toBeNull()
         expect(request.issuerFunction).toBeNull()
+    })
+
+    describe('withDefaultEdges', () => {
+        function variant(id: number, part: LetterEdgePart, changes: Partial<LetterEdgeResponse> = {}): LetterEdgeResponse {
+            return {
+                id, part, name: `V${id}`, rows: [], font: null, outerMm: null, gapMm: null, isDefault: false, ofAssociation: false, uses: 0,
+                updatedAt: '2026-12-06T10:00:00Z', libraryUid: 'uid', ...changes,
+            }
+        }
+
+        it('starts a new letter with the standard header and footer, the own one before the association\'s', () => {
+            const started = withDefaultEdges(emptyDraft(), [
+                variant(1, LetterEdgePart.HEADER, {isDefault: true, ofAssociation: true}),
+                variant(2, LetterEdgePart.HEADER, {isDefault: true, font: 'Hausschrift', rows: saved.body}),
+                variant(3, LetterEdgePart.FOOTER),
+            ])
+
+            expect(started.headerEdgeId).toBe(2)
+            expect(started.header).toHaveLength(1)
+            expect(started.page.headerFont).toBe('Hausschrift')
+            expect(started.footerEdgeId).toBeNull()
+            expect(started.footer).toEqual([])
+        })
+
+        it('leaves a PDF template as it is', () => {
+            const pdf = emptyDraft(DocumentTemplateKind.PDF)
+            expect(withDefaultEdges(pdf, [variant(1, LetterEdgePart.HEADER, {isDefault: true})])).toBe(pdf)
+        })
     })
 })

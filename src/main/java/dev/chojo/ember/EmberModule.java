@@ -223,6 +223,8 @@ import dev.chojo.ember.feature.generator.route.DocumentTemplateRoutes;
 import dev.chojo.ember.feature.generator.route.EventGroupRequirementRoutes;
 import dev.chojo.ember.feature.generator.route.GenerationJobRoutes;
 import dev.chojo.ember.feature.generator.route.GenerationLogRoutes;
+import dev.chojo.ember.feature.generator.route.LetterEdgeRoutes;
+import dev.chojo.ember.feature.generator.route.LetterPageDefaultRoutes;
 import dev.chojo.ember.feature.generator.route.PaperSubmissionRoutes;
 import dev.chojo.ember.feature.generator.route.TemplatePictureRoutes;
 import dev.chojo.ember.feature.generator.service.GenerationJobRunner;
@@ -617,6 +619,8 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(AppointmentDocumentRoutes.class);
         routesBinder.addBinding().to(PaperSubmissionRoutes.class);
         routesBinder.addBinding().to(AssociationDocumentTemplateRoutes.class);
+        routesBinder.addBinding().to(LetterEdgeRoutes.class);
+        routesBinder.addBinding().to(LetterPageDefaultRoutes.class);
         routesBinder.addBinding().to(MailImportRoutes.class);
         routesBinder.addBinding().to(AdminMonitoringCountRoutes.class);
         bind(MailFilingService.MemberNaming.class).to(StationMemberNaming.class);

@@ -47,12 +47,14 @@ const {t} = useI18n()
       <div class="space-y-2">
         <HelpFeatureItem :icon="['fas', 'file']" :title="t('sidebar.ownDocuments')"
                          :description="t('helpCenter.documentsOverview.pageOwn')"/>
-        <HelpFeatureItem :icon="['fas', 'box-archive']" :title="t('sidebar.documentStore')"
+        <HelpFeatureItem :icon="['fas', 'box-archive']" :title="t('sidebar.documentArchive')"
                          :description="t('helpCenter.documentsOverview.pageStore')"/>
-        <HelpFeatureItem :icon="['fas', 'file-signature']" :title="t('sidebar.documentTemplates')"
+        <HelpFeatureItem :icon="['fas', 'file-signature']" :title="t('sidebar.documentDesign')"
                          :description="t('helpCenter.documentsOverview.pageTemplates')"/>
         <HelpFeatureItem :icon="['fas', 'clock-rotate-left']" :title="t('sidebar.generatedDocuments')"
                          :description="t('helpCenter.documentsOverview.pageGenerated')"/>
+        <HelpFeatureItem :icon="['fas', 'heading']" :title="t('sidebar.letterEdges')"
+                         :description="t('helpCenter.documentsOverview.pageLetterEdges')"/>
         <HelpFeatureItem :icon="['fas', 'font']" :title="t('sidebar.documentFonts')"
                          :description="t('helpCenter.documentsOverview.pageFonts')"/>
       </div>

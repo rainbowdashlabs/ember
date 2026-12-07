@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.events.service.EventCategoryService;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.repository.LendingCartRepository;
 import dev.chojo.ember.feature.federation.repository.LendingRepository;
+import dev.chojo.ember.feature.generator.service.SelfServiceDocumentService;
 import dev.chojo.ember.feature.inventory.service.InventoryService;
 import dev.chojo.ember.feature.inventory.service.ItemMovementService;
 import dev.chojo.ember.feature.lostandfound.repository.LostAndFoundRepository;
@@ -55,6 +56,7 @@ class SidebarCountServiceTest {
     private LostAndFoundRepository lostAndFoundRepository;
     private InventoryService inventoryService;
     private ItemMovementService movementService;
+    private SelfServiceDocumentService selfServiceDocuments;
 
     private SidebarCountService service;
 
@@ -86,6 +88,7 @@ class SidebarCountServiceTest {
         memberRepository = mock(StationMemberRepository.class);
         eventCategories = mock(EventCategoryService.class);
         when(eventCategories.managedBy(anyInt(), anyInt())).thenReturn(Set.of());
+        selfServiceDocuments = mock(SelfServiceDocumentService.class);
         when(stationRepository.requireUid(STATION_ID)).thenReturn(STATION_UID);
 
         service = new SidebarCountService(
@@ -104,7 +107,8 @@ class SidebarCountServiceTest {
                 procedureService,
                 stationMemberService,
                 new GuardianPolicy(memberRepository),
-                eventCategories);
+                eventCategories,
+                selfServiceDocuments);
     }
 
     private StationSession sessionWithPermissions(Set<StationPermission> permissions) {
@@ -277,6 +281,15 @@ class SidebarCountServiceTest {
         verifyNoInteractions(lendingRepository);
     }
 
+    /** The documents a member may generate for themselves and their wards reach the sidebar as they are counted. */
+    @Test
+    void selfServiceDocumentsAreCountedForTheReader() {
+        var session = sessionWithPermissions(Set.of(StationPermission.LOGIN));
+        when(selfServiceDocuments.countOffered(session)).thenReturn(2);
+
+        assertEquals(2, service.getCounts(session).selfServiceDocuments());
+    }
+
     /**
      * A member who runs no procedure of the station still counts the open procedures about them and the
      * members in their care, decided by the relation alone, and those they run are not counted twice.
@@ -297,7 +310,7 @@ class SidebarCountServiceTest {
 
     @Test
     void sidebarCountsRecord() {
-        var counts = new SidebarCounts(1, 2, 3, 4, 5, 13, 6, 7, 8, 9, 10, 11, 12);
+        var counts = new SidebarCounts(1, 2, 3, 4, 5, 13, 6, 7, 8, 9, 10, 11, 12, 14);
 
         assertEquals(1, counts.notifications());
         assertEquals(2, counts.requirements());
@@ -312,11 +325,12 @@ class SidebarCountServiceTest {
         assertEquals(10, counts.myInventoryCount());
         assertEquals(11, counts.openMovements());
         assertEquals(12, counts.procedureCount());
+        assertEquals(14, counts.selfServiceDocuments());
     }
 
     @Test
     void sidebarCountsZeroed() {
-        var counts = new SidebarCounts(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        var counts = new SidebarCounts(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
         assertEquals(0, counts.notifications());
         assertEquals(0, counts.requirements());
@@ -334,8 +348,8 @@ class SidebarCountServiceTest {
 
     @Test
     void sidebarCountsEquality() {
-        var a = new SidebarCounts(1, 2, 3, 4, 5, 13, 6, 7, 8, 9, 10, 11, 12);
-        var b = new SidebarCounts(1, 2, 3, 4, 5, 13, 6, 7, 8, 9, 10, 11, 12);
+        var a = new SidebarCounts(1, 2, 3, 4, 5, 13, 6, 7, 8, 9, 10, 11, 12, 14);
+        var b = new SidebarCounts(1, 2, 3, 4, 5, 13, 6, 7, 8, 9, 10, 11, 12, 14);
         assertEquals(a, b);
         assertEquals(a.hashCode(), b.hashCode());
     }

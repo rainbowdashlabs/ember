@@ -13,7 +13,7 @@ import SignatureStatementInput from '@/components/documents/SignatureStatementIn
 import type {PdfField, Placeholder} from '@/api/generated/schema'
 import PlaceholderPopover from './placeholderpicker/PlaceholderPopover.vue'
 import FieldTextLayout from './FieldTextLayout.vue'
-import {withPlaceholder} from './placeholderText'
+import {withPlaceholder} from '@/util/placeholderText'
 import type {PlaceholderChoice} from './placeholderpicker/placeholderKey'
 
 /**
@@ -57,6 +57,10 @@ function append(choice: PlaceholderChoice) {
                    @update:model-value="printText => field = {...field, printText}"/>
     <FieldTextLayout v-if="field.printText" v-model="field"/>
     <SignatureStatementInput :model-value="field.statement" :role="field.role"
-                             @update:model-value="statement => field = {...field, statement: statement?.trim() ? statement : null}"/>
+                             @update:model-value="statement => field = {...field, statement: statement?.trim() ? statement : null}">
+      <template #tools="{append: appendToStatement}">
+        <PlaceholderPopover :placeholders="placeholders" :legal="legal" @pick="choice => appendToStatement(choice.key)"/>
+      </template>
+    </SignatureStatementInput>
   </div>
 </template>

@@ -32,6 +32,11 @@ export interface BlockEditorOptions {
      * the cursor, such as a placeholder picker.
      */
     markdownTools?: Component
+    /**
+     * Drawn beside a plain text setting of a block that takes the same tokens, such as the statement of a
+     * signature line, and handed an `append` function that puts a token's key at the end of the text.
+     */
+    textTools?: Component
     /** What a block's visibility is chosen from; no block offers a visibility where left out. */
     restrictable?: BlockRestrictionChoices
     /** Whether a block's visibility may also depend on the member having a second guardian. */

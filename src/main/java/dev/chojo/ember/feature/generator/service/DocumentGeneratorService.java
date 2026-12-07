@@ -54,6 +54,7 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Turns a template into the PDF of one member, without filing it.
@@ -230,7 +231,7 @@ public class DocumentGeneratorService {
 
         /**
          * The keys that stand for values in what a member sees of the template: the title, the file
-         * name, and of a letter only the blocks meant for them.
+         * name, of a letter only the blocks meant for them, and what the signers of its fields confirm.
          *
          * @param view what of a letter the member sees
          * @return the keys, in the order they first appear
@@ -241,7 +242,8 @@ public class DocumentGeneratorService {
                         case LetterContent letter -> LetterLayout.visibleTexts(letter, view).stream();
                         case PdfContent pdf -> pdf.texts();
                     };
-            return PlaceholderCatalogue.keysOf(titlePattern, fileNamePattern, texts);
+            var statements = signatureStatements(view).values().stream();
+            return PlaceholderCatalogue.keysOf(titlePattern, fileNamePattern, Stream.concat(texts, statements));
         }
 
         /**
@@ -434,7 +436,8 @@ public class DocumentGeneratorService {
         var template = templates.find(templateId).orElse(null);
         if (template == null) return FieldStatements.defaults(DocumentLanguage.DE);
         var view = batch(List.of(memberId)).viewOf(memberId);
-        return new FieldStatements(template.language(), sourceOf(template).signatureStatements(view));
+        return new FieldStatements(
+                template.language(), filled(sourceOf(template).signatureStatements(view), Map.of()));
     }
 
     /**
@@ -484,6 +487,11 @@ public class DocumentGeneratorService {
      * @return the document
      */
     public Rendered drawForAppointment(DocumentTemplate template, int stationId, GenerationContext.EventFacts event) {
+        return render(preparedForAppointment(template, stationId, event));
+    }
+
+    private Prepared preparedForAppointment(
+            DocumentTemplate template, int stationId, GenerationContext.EventFacts event) {
         var source = sourceOf(template);
         var view = NOBODY_IN_PARTICULAR;
         var keys = new LinkedHashSet<>(source.valueKeys(view));
@@ -512,18 +520,42 @@ public class DocumentGeneratorService {
                 SignerCaptions.roles(source.language()),
                 missing,
                 answers);
-        return render(prepared);
+        return prepared;
     }
 
     /**
      * What the signers of a template's document about nobody in particular confirm, as {@link
-     * #drawForAppointment} draws it.
+     * #drawForAppointment} draws it, with its placeholders filled in from the same values.
      *
-     * @param template the template
+     * @param template  the template
+     * @param stationId the station that holds the appointment
+     * @param event     the appointment on that date
      * @return the statements the template words itself, in the template's language
      */
-    public FieldStatements statementsForAppointment(DocumentTemplate template) {
-        return new FieldStatements(template.language(), sourceOf(template).signatureStatements(NOBODY_IN_PARTICULAR));
+    public FieldStatements statementsForAppointment(
+            DocumentTemplate template, int stationId, GenerationContext.EventFacts event) {
+        return new FieldStatements(
+                template.language(), filledStatements(preparedForAppointment(template, stationId, event)));
+    }
+
+    /**
+     * What the signers of a document confirm, with the placeholders of each statement filled in from the values
+     * the document is drawn from, so a signer confirms the very words the document was drawn with.
+     *
+     * @param prepared what the document is drawn from
+     * @return the statement by the name of the field, without the fields that keep the default statement
+     */
+    public Map<String, String> filledStatements(Prepared prepared) {
+        return filled(
+                prepared.source().signatureStatements(prepared.view()),
+                prepared.resolved().values());
+    }
+
+    private static Map<String, String> filled(Map<String, String> statements, Map<String, String> values) {
+        var out = new LinkedHashMap<String, String>();
+        statements.forEach((field, statement) ->
+                out.put(field, PlaceholderTokens.fill(statement, values).strip()));
+        return out;
     }
 
     /**

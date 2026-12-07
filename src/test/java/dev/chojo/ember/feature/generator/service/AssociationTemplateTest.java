@@ -24,6 +24,7 @@ import dev.chojo.ember.feature.generator.entity.Placeholder;
 import dev.chojo.ember.feature.generator.repository.DocumentFontRepository;
 import dev.chojo.ember.feature.generator.repository.DocumentGenerationRepository;
 import dev.chojo.ember.feature.generator.repository.DocumentTemplateRepository;
+import dev.chojo.ember.feature.generator.repository.LetterEdgeRepository;
 import dev.chojo.ember.feature.generator.repository.PdfTemplateRepository;
 import dev.chojo.ember.feature.generator.repository.TemplateStationUseRepository;
 import dev.chojo.ember.feature.generator.service.TemplateStationUseService.TemplateUseRequest;
@@ -193,7 +194,7 @@ class AssociationTemplateTest extends RepositoryTestBase {
         var checks = new TemplateChecks(
                 templateRepository,
                 pdfTemplates,
-                new LetterChecks(contentBlocks(), media),
+                new LetterChecks(contentBlocks(), media, new LetterEdgeRepository()),
                 stationRepo,
                 catalogue,
                 library,

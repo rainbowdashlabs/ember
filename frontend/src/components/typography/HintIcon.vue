@@ -26,7 +26,7 @@ defineProps<{
 </script>
 
 <template>
-  <span class="group relative inline-flex align-middle">
+  <span class="group/hint relative inline-flex align-middle">
     <BareButton
         data-testid="hint-icon"
         :aria-label="text"
@@ -40,7 +40,7 @@ defineProps<{
         role="tooltip"
         class="pointer-events-none absolute bottom-full left-1/2 z-30 mb-1 hidden w-56 -translate-x-1/2
                rounded-md border border-(--border) bg-(--bg) px-2 py-1 text-xs font-normal
-               whitespace-normal text-(--text) shadow-lg group-hover:block group-focus-within:block"
+               whitespace-normal text-(--text) shadow-lg group-hover/hint:block group-focus-within/hint:block"
     >
       {{ text }}
     </span>

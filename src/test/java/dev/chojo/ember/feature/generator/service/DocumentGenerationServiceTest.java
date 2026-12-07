@@ -35,6 +35,7 @@ import dev.chojo.ember.feature.generator.entity.TemplateSort;
 import dev.chojo.ember.feature.generator.entity.TextFormat;
 import dev.chojo.ember.feature.generator.repository.DocumentGenerationRepository;
 import dev.chojo.ember.feature.generator.repository.DocumentTemplateRepository;
+import dev.chojo.ember.feature.generator.repository.LetterEdgeRepository;
 import dev.chojo.ember.feature.generator.repository.PdfTemplateRepository;
 import dev.chojo.ember.feature.generator.repository.TemplateStationUseRepository;
 import dev.chojo.ember.feature.generator.service.font.DefaultFont;
@@ -99,6 +100,7 @@ import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.r
 import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.rowsOf;
 import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.signature;
 import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.spacer;
+import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.stated;
 import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.text;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -208,7 +210,7 @@ class DocumentGenerationServiceTest extends RepositoryTestBase {
         var checks = new TemplateChecks(
                 templateRepository,
                 pdfTemplates,
-                new LetterChecks(contentBlocks(), media),
+                new LetterChecks(contentBlocks(), media, new LetterEdgeRepository()),
                 stationRepo,
                 catalogue,
                 fonts,
@@ -789,6 +791,24 @@ class DocumentGenerationServiceTest extends RepositoryTestBase {
         assertEquals(1, text.split("Nora Fülling", -1).length - 1, "the line's text already names the issuer");
     }
 
+    /**
+     * The statement of a signature line takes placeholders, filled in from the document's values when it is
+     * generated and kept with it, so a later request asks for these very words.
+     */
+    @Test
+    void aStatementIsFilledInAndKeptWhenTheDocumentIsGenerated() {
+        int templateId = templateOf(
+                "Mit Erklärung",
+                row(text("Für {{member.fullName}}")),
+                row(stated(SignatureRole.ISSUER, "Unterschrift", "Ich stelle dies für {{member.fullName}} aus.")));
+
+        var generated = generation.generate(as(manager), templateId, lena.id(), null);
+
+        var kept = log.statementsOf(generated.generationId()).orElseThrow();
+        assertEquals(Set.of("issuer"), kept.keySet());
+        assertEquals("Ich stelle dies für Lena Sch*midt_#1 aus.", kept.get("issuer"));
+    }
+
     /** Under the issuer's line the issuer's name, under any one guardian's the member they sign for. */
     @Test
     void everySignatureLineNamesItsSigner() throws IOException {
@@ -1349,6 +1369,18 @@ class DocumentGenerationServiceTest extends RepositoryTestBase {
                 DocumentRefusal.DOCUMENT_SELF_SERVICE_NOT_YOURS,
                 () -> selfService.generate(as(stranger), templateId, lena.id()));
         refused(DocumentRefusal.DOCUMENT_SELF_SERVICE_NOT_YOURS, () -> selfService.offers(as(stranger), lena.id()));
+    }
+
+    /** Each offered template counts once for the reader and once for every member in their care. */
+    @Test
+    void theOffersAreCountedAcrossTheHousehold() {
+        int lenaBefore = selfService.countOffered(as(lena));
+        int guardianBefore = selfService.countOffered(as(guardian));
+
+        certificate("Gezählt");
+
+        assertEquals(lenaBefore + 1, selfService.countOffered(as(lena)));
+        assertEquals(guardianBefore + 2, selfService.countOffered(as(guardian)));
     }
 
     /** The wait is counted from the last self service document of that member, and shows when it ends. */

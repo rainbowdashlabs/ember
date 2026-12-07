@@ -24,6 +24,7 @@ import dev.chojo.ember.feature.generator.entity.Placeholder;
 import dev.chojo.ember.feature.generator.entity.SignatureRole;
 import dev.chojo.ember.feature.generator.entity.TemplateSigning;
 import dev.chojo.ember.feature.generator.repository.DocumentTemplateRepository;
+import dev.chojo.ember.feature.generator.repository.LetterEdgeRepository;
 import dev.chojo.ember.feature.generator.repository.PdfTemplateRepository;
 import dev.chojo.ember.feature.generator.repository.TemplateStationUseRepository;
 import dev.chojo.ember.feature.media.entity.StationFile;
@@ -116,7 +117,7 @@ class DocumentTemplateServiceTest extends RepositoryTestBase {
                 new TemplateChecks(
                         templates,
                         pdfTemplates,
-                        new LetterChecks(contentBlocks(), media),
+                        new LetterChecks(contentBlocks(), media, new LetterEdgeRepository()),
                         stationRepo,
                         catalogue,
                         newFontLibrary(new StorageService(new StorageBackendResolver(localStorage()), localStorage())),

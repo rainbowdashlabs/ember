@@ -119,7 +119,10 @@ async function upload(file: File) {
         <SigningPanel v-model="draft"/>
       </template>
       <LetterPanel v-if="tab === 'letter'" v-model="draft" :catalogue="editor.letterCatalogue.value"
-                   :default-family="editor.defaultFamily.value" :source="screens.source"/>
+                   :default-family="editor.defaultFamily.value" :source="screens.source"
+                   :edges="editor.edges.value" :edge-source="screens.edges" :edges-route="screens.edgesRoute"
+                   :station="screens.hasMembers" :edges-failure="editor.edgesFailure.value"
+                   @edge-created="editor.edgeCreated"/>
       <PdfPanel v-if="tab === 'pdf'" v-model="draft" :saved="saved" :source="editor.pdf.value"
                 :placeholders="editor.placeholders.value" :labels="editor.labels.value" :fonts="editor.fonts.value"
                 :default-family="editor.defaultFamily.value" @upload="upload"/>

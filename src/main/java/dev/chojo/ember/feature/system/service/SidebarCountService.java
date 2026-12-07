@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.events.service.EventCategoryService;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.repository.LendingCartRepository;
 import dev.chojo.ember.feature.federation.repository.LendingRepository;
+import dev.chojo.ember.feature.generator.service.SelfServiceDocumentService;
 import dev.chojo.ember.feature.inventory.service.InventoryService;
 import dev.chojo.ember.feature.inventory.service.ItemMovementService;
 import dev.chojo.ember.feature.lostandfound.repository.LostAndFoundRepository;
@@ -46,6 +47,7 @@ public class SidebarCountService {
     private final StationMemberService stationMemberService;
     private final GuardianPolicy guardians;
     private final EventCategoryService eventCategories;
+    private final SelfServiceDocumentService selfServiceDocuments;
 
     @Inject
     public SidebarCountService(
@@ -64,7 +66,8 @@ public class SidebarCountService {
             ProcedureService procedureService,
             StationMemberService stationMemberService,
             GuardianPolicy guardians,
-            EventCategoryService eventCategories) {
+            EventCategoryService eventCategories,
+            SelfServiceDocumentService selfServiceDocuments) {
         this.eventCategories = eventCategories;
         this.notificationInbox = notificationInbox;
         this.requirementsService = requirementsService;
@@ -81,6 +84,7 @@ public class SidebarCountService {
         this.procedureService = procedureService;
         this.stationMemberService = stationMemberService;
         this.guardians = guardians;
+        this.selfServiceDocuments = selfServiceDocuments;
     }
 
     public SidebarCounts getCounts(StationSession session) {
@@ -158,7 +162,8 @@ public class SidebarCountService {
                 lostAndFoundPending,
                 myInventoryCount,
                 openMovements,
-                procedureCount);
+                procedureCount,
+                selfServiceDocuments.countOffered(session));
     }
 
     /**
@@ -189,7 +194,9 @@ public class SidebarCountService {
             int myInventoryCount,
             /** The station's movements that are still walking a chain, whatever they are for. */
             int openMovements,
-            int procedureCount) {}
+            int procedureCount,
+            /** The documents the reader may generate for themselves and the members in their care. */
+            int selfServiceDocuments) {}
 
     /**
      * The sign-ups waiting for the reader's decision: the whole station's for whoever runs events or handles

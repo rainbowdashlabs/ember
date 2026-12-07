@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.generator.entity.BuiltInPlaceholder;
 import dev.chojo.ember.feature.generator.entity.DateFormat;
 import dev.chojo.ember.feature.generator.entity.DateKind;
 import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
+import dev.chojo.ember.feature.generator.entity.DocumentTemplate;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplateDraft;
 import dev.chojo.ember.feature.generator.entity.Placeholder;
 import dev.chojo.ember.feature.generator.entity.PlaceholderCategory;
@@ -289,6 +290,36 @@ public class PlaceholderCatalogue {
             if (format != null) requirePrintable(placeholder, format);
         }
         if (draft.legal()) requireOfficial(used);
+    }
+
+    /**
+     * Refuses a shared header or footer containing a placeholder its owner does not have or a format that cannot
+     * print its value, and refuses it for the templates in use that print it: the values of an appointment
+     * where one of them is not meant for appointments, and the name a member is called by where one of
+     * them is legal.
+     *
+     * @param owner    the station or the association that keeps the variant
+     * @param texts    the texts of the variant
+     * @param printing the templates in use that print it
+     */
+    public void requireKnownInEdge(Owner owner, Stream<String> texts, List<DocumentTemplate> printing) {
+        var used = keysOf("", "", texts);
+        if (used.isEmpty()) return;
+        var known = byKey(owner);
+        for (String key : used) {
+            var written = PlaceholderKey.parse(key);
+            var placeholder = known.get(written.base());
+            if (placeholder == null) {
+                throw DocumentRefusal.DOCUMENT_TEMPLATE_PLACEHOLDER_UNKNOWN.raise(RefusalDetail.text(key));
+            }
+            if (placeholder.eventOnly() && printing.stream().anyMatch(template -> !template.forAppointments())) {
+                throw DocumentRefusal.DOCUMENT_TEMPLATE_APPOINTMENT_VALUES_OUTSIDE.raise(
+                        RefusalDetail.text(placeholder.label()));
+            }
+            String format = written.format();
+            if (format != null) requirePrintable(placeholder, format);
+        }
+        if (printing.stream().anyMatch(DocumentTemplate::legal)) requireOfficial(used);
     }
 
     private static void requirePrintable(Placeholder placeholder, String format) {

@@ -19,6 +19,7 @@ describe('STATION_NAV', () => {
         modules: string[] = Object.values(StationModule),
         messagesEnabled = true,
         managedCategories: number[] = [],
+        counts: Partial<SidebarCounts> = {},
     ): StationNavContext {
         const session = {
             hasPermission: (permission: string) => permissions.includes(permission),
@@ -33,7 +34,7 @@ describe('STATION_NAV', () => {
         const everythingElse = new Proxy(session, {get: (target, name) => name in target ? target[name as keyof typeof target] : () => false})
         return {
             session: everythingElse as unknown as StationNavContext['session'],
-            counts: new Proxy({}, {get: () => 0}) as SidebarCounts,
+            counts: new Proxy(counts, {get: (target, name) => target[name as keyof SidebarCounts] ?? 0}) as SidebarCounts,
             boards: [],
             boardBookmarks: [],
             setupSteps: [],
@@ -57,29 +58,48 @@ describe('STATION_NAV', () => {
     })
 
     describe('documents', () => {
-        function documentPages(permissions: string[]) {
-            return navPages([section(nav(permissions), 'documents')!]).map(page => page.to)
+        function documentPages(permissions: string[], counts: Partial<SidebarCounts> = {}) {
+            const reader = readerWith(permissions, undefined, true, [], counts)
+            return navPages([section(resolveNav(STATION_NAV, reader, key => key), 'documents')!]).map(page => page.to)
         }
 
-        it('leads a member without rights to their own documents and to creating documents for themselves', () => {
-            expect(documentPages([])).toEqual(['/station/documents', '/station/documents/self-service'])
+        it('leads a member without rights to their own documents alone while nothing is offered to create', () => {
+            expect(documentPages([])).toEqual(['/station/documents'])
+        })
+
+        it('leads to creating documents where something is offered for the reader or a member in their care', () => {
+            expect(documentPages([], {selfServiceDocuments: 1})).toEqual(['/station/documents', '/station/documents/self-service'])
+        })
+
+        it('groups the store with the generated documents, and the templates with headers, footers, fonts and the page', () => {
+            const documents = section(nav([StationPermission.DOCUMENT_READ_MEMBER, StationPermission.DOCUMENT_TEMPLATE_EDIT]), 'documents')
+            const groups = documents?.kind === 'group' ? documents.children.filter(child => child.kind === 'group') : []
+
+            expect(groups.map(group => [group.key, navPages([group]).map(page => page.to)])).toEqual([
+                ['documents-archive', ['/station/documents/store', '/station/documents/generated']],
+                ['documents-design', [
+                    '/station/documents/templates', '/station/documents/letterheads', '/station/documents/fonts',
+                    '/station/documents/page-defaults',
+                ]],
+            ])
         })
 
         it('shows the store and the generated documents to whoever reads them', () => {
             expect(documentPages([StationPermission.DOCUMENT_READ, StationPermission.DOCUMENT_READ_MEMBER])).toEqual([
-                '/station/documents', '/station/documents/self-service', '/station/documents/store', '/station/documents/generated',
+                '/station/documents', '/station/documents/store', '/station/documents/generated',
             ])
         })
 
         it('opens the store to whoever reads member documents alone', () => {
             expect(documentPages([StationPermission.DOCUMENT_READ_MEMBER])).toEqual([
-                '/station/documents', '/station/documents/self-service', '/station/documents/store', '/station/documents/generated',
+                '/station/documents', '/station/documents/store', '/station/documents/generated',
             ])
         })
 
-        it('shows templates and fonts to whoever writes templates', () => {
+        it('shows templates, headers and footers, fonts and the page for new templates to whoever writes templates', () => {
             expect(documentPages([StationPermission.DOCUMENT_TEMPLATE_EDIT])).toEqual([
-                '/station/documents', '/station/documents/self-service', '/station/documents/templates', '/station/documents/fonts',
+                '/station/documents', '/station/documents/templates', '/station/documents/letterheads', '/station/documents/fonts',
+                '/station/documents/page-defaults',
             ])
         })
     })

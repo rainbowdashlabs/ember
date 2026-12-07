@@ -170,6 +170,33 @@ public class SelfServiceDocumentService {
     }
 
     /**
+     * How many templates the reader may generate for themselves and the members in their care, a template counted
+     * once for every member it is offered to. Only the offer is read: whether data is missing or a wait is still
+     * running does not count, since the page shows those. It leads the sidebar to the page only where there is
+     * something on it.
+     *
+     * @param session the reader
+     * @return the offers across the reader's household, none for a reader who is no member of the station
+     */
+    public int countOffered(StationSession session) {
+        var household = guardians.household(session.user());
+        if (household.isEmpty()) return 0;
+        var candidates = Stream.concat(
+                        templates.findByOwner(session.owner(), false).stream(),
+                        templates.findOfAssociationOf(session.stationId()).stream())
+                .toList();
+        if (candidates.isEmpty()) return 0;
+        int count = 0;
+        for (int memberId : household) {
+            var member = restrictions.memberOf(memberId).orElse(null);
+            for (var template : candidates) {
+                if (offered(template, session.stationId(), member)) count++;
+            }
+        }
+        return count;
+    }
+
+    /**
      * Generates a document for the reader or a member in their care and files it with that member.
      *
      * @param session    the reader
