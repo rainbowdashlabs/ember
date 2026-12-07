@@ -40,6 +40,17 @@ export function gapAnswersOf(text: string | null | undefined): string[] {
     return parseGapText(text).flatMap(part => part.gap ? [part.answer] : [])
 }
 
+/** What a gap is shown as where its answer must not be seen, the same mark the server puts into a test's text. */
+export const GAP_MARKER = '___'
+
+/**
+ * The text as a learner meets it, every gap replaced by {@link GAP_MARKER}. A text the server already
+ * handed out that way holds no brackets and comes back unchanged.
+ */
+export function gapTextWithoutAnswers(text: string | null | undefined): string {
+    return parseGapText(text).map(part => part.gap ? GAP_MARKER : part.text).join('')
+}
+
 /** What older questions carry in a gap whose answer was missing when they were moved to brackets. */
 export const UNKNOWN_GAP = '?'
 

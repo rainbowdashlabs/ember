@@ -22,6 +22,18 @@ describe('FillInBlankInput', () => {
         expect(wrapper.emitted('setFillGap')).toEqual([[0, 'Sand']])
     })
 
+    it('hides the bracketed answers of a full configuration the way a test shows its text', () => {
+        const training = mount(FillInBlankInput, {
+            props: {config: {text: 'Ein C-Schlauch ist [15 Meter] lang.', answers: ['15 Meter']}, disabled: false, fillGaps: {}},
+        })
+        const test = mount(FillInBlankInput, {
+            props: {config: {text: 'Ein C-Schlauch ist ___ lang.', gapCount: 1}, disabled: false, fillGaps: {}},
+        })
+
+        expect(training.find('[data-testid="fill-gap-text"]').text()).toBe('Ein C-Schlauch ist ___ lang.')
+        expect(test.find('[data-testid="fill-gap-text"]').text()).toBe('Ein C-Schlauch ist ___ lang.')
+    })
+
     it('keeps text fields without a word list', () => {
         const wrapper = mount(FillInBlankInput, {
             props: {config: {gapCount: 2, useDropdown: false, wordBank: ['Wasser']}, disabled: false, fillGaps: {}},
