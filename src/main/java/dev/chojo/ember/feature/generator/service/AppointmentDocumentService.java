@@ -483,11 +483,13 @@ public class AppointmentDocumentService {
     }
 
     /**
+     * @param event    the appointment
+     * @param date     the date
      * @param template a document partner stations sign
      * @return what its signers confirm, as {@link #drawForPartners} draws it
      */
-    public FieldStatements statementsForPartners(DocumentTemplate template) {
-        return generator.statementsForAppointment(template);
+    public FieldStatements statementsForPartners(StationEvent event, LocalDate date, DocumentTemplate template) {
+        return generator.statementsForAppointment(template, event.stationId(), facts(event, date));
     }
 
     /**

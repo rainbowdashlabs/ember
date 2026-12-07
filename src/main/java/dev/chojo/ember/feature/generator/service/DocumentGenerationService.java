@@ -529,6 +529,8 @@ public class DocumentGenerationService {
                         issuer.signs()),
                 rendered.resolved().subjects());
         if (!prepared.answers().isEmpty()) generations.recordAnswers(entry.id(), prepared.answers());
+        var statements = generator.filledStatements(prepared);
+        if (!statements.isEmpty()) generations.recordStatements(entry.id(), statements);
         signed.record().accept(entry.id());
         log.info(
                 "Document {} generated from template {} (version {}) for member {}",

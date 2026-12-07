@@ -6,7 +6,7 @@
 <script lang="ts" setup>
 import TextInput from '@/components/input/text/TextInput.vue'
 import type {Placeholder} from '@/api/generated/schema'
-import {withPlaceholder} from '../placeholderText'
+import {withPlaceholder} from '@/util/placeholderText'
 import PlaceholderPopover from './PlaceholderPopover.vue'
 
 /**

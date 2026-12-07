@@ -3162,7 +3162,7 @@ export default {
         },
         statement: {
             label: 'Erklärung der unterschreibenden Person',
-            help: 'Steht beim Unterschreiben über der Bestätigung und wird mit unterschrieben. Leer gilt die übliche Erklärung in der Sprache der Vorlage. Ob eine oder jede erziehungsberechtigte Person unterschreibt, legt die Auswahl oben fest.',
+            help: 'Steht beim Unterschreiben über der Bestätigung und wird mit unterschrieben. Platzhalter werden beim Erstellen des Dokuments ausgefüllt. Leer gilt die übliche Erklärung in der Sprache der Vorlage. Ob eine oder jede erziehungsberechtigte Person unterschreibt, legt die Auswahl oben fest.',
             tooLong: 'Die Erklärung darf höchstens {max} Zeichen lang sein.',
             default: {
                 own: 'Ich habe dieses Dokument gelesen und stimme seinem Inhalt zu.',

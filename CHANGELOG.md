@@ -6,11 +6,12 @@ Headers and footers of letters are kept once, in named variants, and every lette
 
 ### New Features
 
-- **Shared headers and footers for letters.** A new page Documents → Templates → Headers and footers keeps named variants of both, for a station and for an association. A letter template prints one of these variants in place of its own header or footer, and the templates of an association's stations may print the association's. A changed variant reaches every template that prints it from its next document on, and a confirmation before saving shows how many templates that is. One variant per part can be the standard that new templates start with.
+- **Shared headers and footers for letters.** A new page Documents → Templates → Headers and footers keeps named variants of both, for a station and for an association. A letter template prints one of these variants in place of its own header or footer, picked in a dialog that shows each variant as it prints, and the templates of an association's stations may print the association's. A changed variant reaches every template that prints it from its next document on, and a confirmation before saving shows how many templates that is. One variant per part can be the standard that new templates start with.
 
 ### Improvements
 
 - **Letters on paper.** The template editor shows the header, the text and the footer on one white sheet with the page's margins, in the light and the dark theme alike.
+- **Placeholders in what signers confirm.** The statement a signer confirms at a signature line or a PDF signature field takes placeholders, such as the member's name or the appointment. They are filled in when the document is generated, and its signers confirm exactly these words.
 
 ### Changes
 

@@ -12,6 +12,7 @@ import SignerSelect from '@/components/documents/SignerSelect.vue'
 import SignatureStatementInput from '@/components/documents/SignatureStatementInput.vue'
 import {SignatureRole} from '@/api/generated/schema'
 import {useConfigPatch} from '@/composables/useConfigPatch'
+import {useBlockEditorOptions} from '@/composables/useBlockEditorOptions'
 import CellMarkdownInline from '../CellMarkdownInline.vue'
 import type {CellEditorContentEmits, CellEditorContentProps} from '../cellTypes'
 
@@ -26,6 +27,7 @@ const emit = defineEmits<CellEditorContentEmits>()
 const {t} = useI18n()
 
 const patch = useConfigPatch(() => props.config, emit)
+const options = useBlockEditorOptions()
 
 onMounted(() => {
     if (!props.config.signer) patch({signer: SignatureRole.ISSUER})
@@ -44,6 +46,10 @@ onMounted(() => {
         </div>
         <SignatureStatementInput :model-value="(config.statement as string | undefined)"
                                  :role="(config.signer as SignatureRole | undefined)"
-                                 @update:model-value="patch({statement: $event?.trim() ? $event : undefined})"/>
+                                 @update:model-value="patch({statement: $event?.trim() ? $event : undefined})">
+            <template #tools="{append}">
+                <component :is="options.textTools" v-if="options.textTools" :append="append"/>
+            </template>
+        </SignatureStatementInput>
     </div>
 </template>

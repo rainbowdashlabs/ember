@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -36,6 +37,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.letter;
 import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.row;
 import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.signature;
+import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.stated;
 import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.text;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -174,8 +176,26 @@ class MemberNeutralTemplatesTest extends GeneratorTestBase {
         assertEquals(List.of("participant", "guardian1"), SignatureFields.unsigned(drawn.pdf()));
         assertEquals(
                 0,
-                wiring.generator().statementsForAppointment(agreement).byField().size(),
+                wiring.generator()
+                        .statementsForAppointment(agreement, wiring.station().id(), event)
+                        .byField()
+                        .size(),
                 "no line words its own statement");
+    }
+
+    /** A statement of the agreement takes the appointment's values, as the document is drawn with them. */
+    @Test
+    void theStatementsOfAnAgreementAreFilledInWithTheAppointment() {
+        var agreement = template(
+                row(text("Teilnahme an {{event.name}}.")),
+                row(stated(SignatureRole.PARTICIPANT, "Teilnehmende Person", "Ich nehme an {{event.name}} teil.")));
+        var event = new GenerationContext.EventFacts(
+                "Zeltlager am See", START, START.plus(Duration.ofHours(6)), "Am See", "Am See");
+
+        var statements = wiring.generator()
+                .statementsForAppointment(agreement, wiring.station().id(), event);
+
+        assertEquals(Map.of("participant", "Ich nehme an Zeltlager am See teil."), statements.byField());
     }
 
     private static DocumentTemplate template(BlockRowRequest... rows) {

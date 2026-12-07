@@ -100,6 +100,7 @@ import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.r
 import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.rowsOf;
 import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.signature;
 import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.spacer;
+import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.stated;
 import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.text;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -788,6 +789,24 @@ class DocumentGenerationServiceTest extends RepositoryTestBase {
         String text = PdfText.extract(fileOf(generated.documentId()));
         assertTrue(text.contains("Nora Fülling, Jugendwartin"), text);
         assertEquals(1, text.split("Nora Fülling", -1).length - 1, "the line's text already names the issuer");
+    }
+
+    /**
+     * The statement of a signature line takes placeholders, filled in from the document's values when it is
+     * generated and kept with it, so a later request asks for these very words.
+     */
+    @Test
+    void aStatementIsFilledInAndKeptWhenTheDocumentIsGenerated() {
+        int templateId = templateOf(
+                "Mit Erklärung",
+                row(text("Für {{member.fullName}}")),
+                row(stated(SignatureRole.ISSUER, "Unterschrift", "Ich stelle dies für {{member.fullName}} aus.")));
+
+        var generated = generation.generate(as(manager), templateId, lena.id(), null);
+
+        var kept = log.statementsOf(generated.generationId()).orElseThrow();
+        assertEquals(Set.of("issuer"), kept.keySet());
+        assertEquals("Ich stelle dies für Lena Sch*midt_#1 aus.", kept.get("issuer"));
     }
 
     /** Under the issuer's line the issuer's name, under any one guardian's the member they sign for. */

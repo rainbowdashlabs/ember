@@ -104,3 +104,9 @@ CREATE TRIGGER letter_edge_detach
     ON ember_schema.letter_edge
     FOR EACH ROW
 EXECUTE FUNCTION ember_schema.letter_edge_detach();
+
+ALTER TABLE ember_schema.document_generation
+    ADD COLUMN IF NOT EXISTS signature_statements JSONB NULL;
+
+COMMENT ON COLUMN ember_schema.document_generation.signature_statements IS
+    'What the signers of the document confirm, by the name of the signature field, with the placeholders filled in as the document was drawn; only the fields whose template words a statement of its own. NULL for a document generated before statements were kept, whose signatures read them from the template.';

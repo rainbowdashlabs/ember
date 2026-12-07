@@ -5,7 +5,7 @@
  */
 /** @vitest-environment happy-dom */
 import {describe, expect, it} from 'vitest'
-import {withPlaceholder} from './placeholderText'
+import {withPlaceholder} from '@/util/placeholderText'
 
 describe('a placeholder put at the end of a text', () => {
     it('stands alone in an empty text', () => {

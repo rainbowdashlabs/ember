@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:48f605c6a053ca03ebdbff87bc8eaa2c9ae5d7fa11f55fcdf8dbfe9fa5f47bdd",
-  "generatedAt": "2026-12-06T22:59:13Z",
+  "schemaHash": "sha256:0ab3cd6db4bcaaf335f601cd92edc71355ce986f8684229fc47f0d74127289bf",
+  "generatedAt": "2026-12-07T12:00:10Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -7763,7 +7763,7 @@
       "description": "A font uploaded for documents, one file per family and style. Owned by the instance (station_id and cluster_id both NULL), an association (cluster_id) or a station (station_id). A station reaches its own fonts, its association's and the instance's; on a family name found at several, the nearest owner wins. The file is kept in the owner's storage under fonts/<id>, an optional web version beside it under fonts/<id>-web. A browser receives either only in the template editor, the web version where there is one."
     },
     "document_generation": {
-      "tableHash": "sha256:5fa82adf3e4e9cf539a18a5287042f64c464e2cb5c0a3b3ec69091d323e93df0",
+      "tableHash": "sha256:fa9c3f45d273e1eea56cb7f35ba20422ec959a97378bb3f932b09208e2680e9f",
       "columns": [
         {
           "name": "id",
@@ -7890,6 +7890,13 @@
           "nullable": true,
           "verified": true,
           "description": "What the template's questions were answered with, by the key of the question, or NULL where it asks none."
+        },
+        {
+          "name": "signature_statements",
+          "type": "jsonb",
+          "nullable": true,
+          "verified": true,
+          "description": "What the signers of the document confirm, by the name of the signature field, with the placeholders filled in as the document was drawn; only the fields whose template words a statement of its own. NULL for a document generated before statements were kept, whose signatures read them from the template."
         }
       ],
       "foreignKeys": [

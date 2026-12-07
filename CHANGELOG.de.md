@@ -6,11 +6,12 @@ Kopf- und Fußzeilen von Briefen werden einmal angelegt, in benannten Varianten,
 
 ### Neue Funktionen
 
-- **Gemeinsame Kopf- und Fußzeilen für Briefe.** Die neue Seite Dokumente → Vorlagen → Kopf- und Fußzeilen hält benannte Varianten von beiden, für eine Wache und für einen Verband. Eine Briefvorlage druckt eine dieser Varianten statt einer eigenen Kopf- oder Fußzeile, und die Vorlagen der Wachen eines Verbands dürfen auch seine drucken. Eine geänderte Variante erscheint ab dem nächsten Dokument in jeder Vorlage, die sie druckt; eine Rückfrage vor dem Speichern zeigt, wie viele Vorlagen das sind. Je Teil kann eine Variante der Standard für neue Vorlagen sein.
+- **Gemeinsame Kopf- und Fußzeilen für Briefe.** Die neue Seite Dokumente → Vorlagen → Kopf- und Fußzeilen hält benannte Varianten von beiden, für eine Wache und für einen Verband. Eine Briefvorlage druckt eine dieser Varianten statt einer eigenen Kopf- oder Fußzeile, ausgewählt in einem Dialog, der jede Variante so zeigt, wie sie gedruckt wird, und die Vorlagen der Wachen eines Verbands dürfen auch seine drucken. Eine geänderte Variante erscheint ab dem nächsten Dokument in jeder Vorlage, die sie druckt; eine Rückfrage vor dem Speichern zeigt, wie viele Vorlagen das sind. Je Teil kann eine Variante der Standard für neue Vorlagen sein.
 
 ### Verbesserungen
 
 - **Briefe auf Papier.** Der Vorlageneditor zeigt Kopfzeile, Text und Fußzeile auf einem weißen Blatt mit den Rändern der Seite, im hellen wie im dunklen Modus.
+- **Platzhalter in Erklärungen zum Unterschreiben.** Die Erklärung, die eine Person an einer Unterschriftszeile oder einem Unterschriftsfeld im PDF bestätigt, nimmt Platzhalter auf, etwa den Namen des Mitglieds oder den Termin. Sie werden beim Erstellen des Dokuments ausgefüllt, und unterschrieben wird genau dieser Wortlaut.
 
 ### Änderungen
 
