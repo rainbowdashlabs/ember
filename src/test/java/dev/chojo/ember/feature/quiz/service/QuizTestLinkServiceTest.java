@@ -18,6 +18,8 @@ import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.restriction.RestrictionSelection;
 import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.station.entity.Station;
+import dev.chojo.ember.feature.station.entity.StationModule;
+import dev.chojo.ember.feature.station.service.ModuleAvailability;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -26,11 +28,14 @@ import org.junit.jupiter.api.function.Executable;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * A test link lists the people the test is meant for, binds the attempt of a picked name to one phone and counts
@@ -39,6 +44,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class QuizTestLinkServiceTest extends RepositoryTestBase {
     private static QuizTestLinkService links;
     private static QuizTestAccessService access;
+    private static final ModuleAvailability modules = mock(ModuleAvailability.class);
     private static QuizAttemptService attempts;
     private static QuizTestService tests;
     private static Station station;
@@ -60,7 +66,7 @@ class QuizTestLinkServiceTest extends RepositoryTestBase {
         tests = new QuizTestService(
                 quizTestRepo, new QuizQuestionSelector(quizCatalogRepo, quizTestRepo), restrictionService);
         access = new QuizTestAccessService(quizTestRepo, restrictionService);
-        links = new QuizTestLinkService(quizTestRepo, attempts, access, stationMemberRepo, memberNameResolver);
+        links = new QuizTestLinkService(quizTestRepo, attempts, access, stationMemberRepo, memberNameResolver, modules);
         station = stationRepo.create("QuizLinkStation");
         accounts = List.of(
                 accountRepo.create("quiz-link-maier@test.com", "Lena", "Maier"),
@@ -226,5 +232,20 @@ class QuizTestLinkServiceTest extends RepositoryTestBase {
                 claim.attempt().id(),
                 links.attemptOf(claim.attemptToken()).attempt().id());
         refused(QuizRefusal.QUIZ_LINK_ATTEMPT_NOT_HERE, () -> links.attemptOf("unknown"));
+    }
+
+    @Test
+    void aLinkLeadsNowhereWhileTheQuizIsSwitchedOff() {
+        var test = activeTestForTheLenas("Switched off");
+        var link = links.renewLink(test.id());
+        var claim = links.claim(link, mueller.id());
+
+        when(modules.disabledAt(station.id())).thenReturn(Set.of(StationModule.QUIZ));
+        try {
+            refused(QuizRefusal.QUIZ_LINK_NOT_HERE, () -> links.openTest(link));
+            refused(QuizRefusal.QUIZ_LINK_ATTEMPT_NOT_HERE, () -> links.attemptOf(claim.attemptToken()));
+        } finally {
+            when(modules.disabledAt(station.id())).thenReturn(Set.of());
+        }
     }
 }

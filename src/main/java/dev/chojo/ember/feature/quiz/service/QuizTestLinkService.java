@@ -13,6 +13,8 @@ import dev.chojo.ember.feature.quiz.entity.AttemptStatus;
 import dev.chojo.ember.feature.quiz.entity.QuizTest;
 import dev.chojo.ember.feature.quiz.entity.QuizTestAttempt;
 import dev.chojo.ember.feature.quiz.repository.QuizTestRepository;
+import dev.chojo.ember.feature.station.entity.StationModule;
+import dev.chojo.ember.feature.station.service.ModuleAvailability;
 import dev.chojo.ember.util.RandomTokens;
 import dev.chojo.ember.util.Sha256;
 import jakarta.inject.Inject;
@@ -49,6 +51,7 @@ public class QuizTestLinkService {
     private final QuizTestAccessService accessService;
     private final StationMemberRepository memberRepository;
     private final MemberNameResolver names;
+    private final ModuleAvailability modules;
 
     @Inject
     public QuizTestLinkService(
@@ -56,12 +59,14 @@ public class QuizTestLinkService {
             QuizAttemptService attemptService,
             QuizTestAccessService accessService,
             StationMemberRepository memberRepository,
-            MemberNameResolver names) {
+            MemberNameResolver names,
+            ModuleAvailability modules) {
         this.testRepository = testRepository;
         this.attemptService = attemptService;
         this.accessService = accessService;
         this.memberRepository = memberRepository;
         this.names = names;
+        this.modules = modules;
     }
 
     /** The token of a test's link, empty while it has none. */
@@ -89,7 +94,10 @@ public class QuizTestLinkService {
      * @throws dev.chojo.ember.api.refusal.RefusalResponse when the link is unknown or the test is not open
      */
     public QuizTest openTest(String linkToken) {
-        var test = testRepository.findByLinkToken(linkToken).orElseThrow(QuizRefusal.QUIZ_LINK_NOT_HERE::raise);
+        var test = testRepository
+                .findByLinkToken(linkToken)
+                .filter(this::quizOn)
+                .orElseThrow(QuizRefusal.QUIZ_LINK_NOT_HERE::raise);
         if (!QuizTestAccessService.isOpen(test)) throw QuizRefusal.QUIZ_LINK_TEST_NOT_OPEN.raise();
         return test;
     }
@@ -184,9 +192,17 @@ public class QuizTestLinkService {
         var attempt = testRepository
                 .findAttemptByLinkHash(Sha256.hex(attemptToken))
                 .orElseThrow(QuizRefusal.QUIZ_LINK_ATTEMPT_NOT_HERE::raise);
-        var test = testRepository.findById(attempt.testId()).orElseThrow(QuizRefusal.QUIZ_LINK_ATTEMPT_NOT_HERE::raise);
+        var test = testRepository
+                .findById(attempt.testId())
+                .filter(this::quizOn)
+                .orElseThrow(QuizRefusal.QUIZ_LINK_ATTEMPT_NOT_HERE::raise);
         if (!QuizTestAccessService.isOpen(test)) throw QuizRefusal.QUIZ_LINK_TEST_NOT_OPEN.raise();
         return new LinkAttempt(test, attempt);
+    }
+
+    /** Whether the test's station has the quiz switched on; with it off, its links lead nowhere. */
+    private boolean quizOn(QuizTest test) {
+        return !StationModule.QUIZ.isOffIn(modules.disabledAt(test.stationId()));
     }
 
     /** Frees a person's attempt from the phone it was bound to, so their next pick binds another one. */

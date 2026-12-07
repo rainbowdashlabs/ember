@@ -5,10 +5,6 @@
  */
 package dev.chojo.ember.feature.quiz.service;
 
-import com.google.zxing.BarcodeFormat;
-import com.google.zxing.WriterException;
-import com.google.zxing.client.j2se.MatrixToImageWriter;
-import com.google.zxing.qrcode.QRCodeWriter;
 import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
@@ -21,6 +17,7 @@ import dev.chojo.ember.feature.quiz.service.QuizPdfService.PrintedSheet;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.util.ExportedDocument;
 import dev.chojo.ember.util.Json;
+import dev.chojo.ember.util.QrCodes;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -28,7 +25,6 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.security.SecureRandom;
@@ -169,13 +165,6 @@ public class QuizPaperSheetService {
     }
 
     private static byte[] qr(String link) {
-        try {
-            var matrix = new QRCodeWriter().encode(link, BarcodeFormat.QR_CODE, QR_SIZE, QR_SIZE);
-            var out = new ByteArrayOutputStream();
-            MatrixToImageWriter.writeToStream(matrix, "PNG", out);
-            return out.toByteArray();
-        } catch (WriterException | IOException e) {
-            throw new IllegalStateException("The QR code of a sheet could not be drawn", e);
-        }
+        return QrCodes.png(link, QR_SIZE);
     }
 }

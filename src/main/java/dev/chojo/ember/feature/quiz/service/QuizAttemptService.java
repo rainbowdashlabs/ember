@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.feature.quiz.entity.QuizAnswerValue;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
 import dev.chojo.ember.feature.quiz.entity.QuizTestAnswer;
 import dev.chojo.ember.feature.quiz.entity.QuizTestAttempt;
 import dev.chojo.ember.feature.quiz.entity.QuizTestAttemptQuestion;
@@ -16,6 +17,7 @@ import jakarta.inject.Singleton;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -58,6 +60,34 @@ public class QuizAttemptService {
     public Optional<QuizTestAttempt> findAttemptById(int id) {
         return testRepository.findAttemptById(id);
     }
+
+    /**
+     * The questions of an attempt as the person writing it sees them: in their places, read once each, and in the
+     * order the attempt shows their options and entries.
+     */
+    public AttemptView view(QuizTestAttempt attempt) {
+        var attemptQuestions = findAttemptQuestions(attempt.id());
+        var questions = questionService.findQuestionsByIds(attemptQuestions.stream()
+                .map(QuizTestAttemptQuestion::questionId)
+                .distinct()
+                .toList());
+        var byId = new HashMap<Integer, QuizQuestion>();
+        questions.forEach(question -> byId.put(question.id(), question));
+        return new AttemptView(
+                attemptQuestions, questions, QuizAttemptOrder.of(seedOf(attempt.id()), attemptQuestions, byId));
+    }
+
+    /**
+     * The questions of an attempt as {@link #view} reads them.
+     *
+     * @param places    the questions in their places in the attempt
+     * @param questions every question of the attempt, read once, with their solutions
+     * @param orders    the order each question shows its options and entries in
+     */
+    public record AttemptView(
+            List<QuizTestAttemptQuestion> places,
+            List<QuizQuestion> questions,
+            List<QuizAttemptOrder.QuestionOrder> orders) {}
 
     public List<QuizTestAttemptQuestion> findAttemptQuestions(int attemptId) {
         return testRepository.findAttemptQuestions(attemptId);
