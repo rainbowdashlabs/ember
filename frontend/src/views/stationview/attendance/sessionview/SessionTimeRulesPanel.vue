@@ -15,8 +15,8 @@ import MutedText from '@/components/typography/MutedText.vue'
 import TimeRulesEditor from '@/components/attendance/timerules/TimeRulesEditor.vue'
 import TimeRulesSummary from '@/components/attendance/timerules/TimeRulesSummary.vue'
 import {draftOf, inputOf, savable, type TimeRuleDraft} from '@/components/attendance/timerules/timeRuleDraft'
-import {audienceLists} from '@/components/documents/generation'
-import {attendance, stationMembers} from '@/api'
+import {loadTimeRuleChoices} from '@/components/attendance/timerules/timeRuleChoices'
+import {attendance} from '@/api'
 import type {MemberGroup, MemberWithName, TimeRule, UserTag} from '@/api/generated/schema'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {describeFailure, type Failure} from '@/util/failure'
@@ -62,10 +62,10 @@ const {loading, failure} = useAsyncLoader(async () => {
 watch([open, () => props.canEdit], async ([isOpen, canEdit]) => {
   if (!isOpen || !canEdit || listsLoaded.value) return
   listsLoaded.value = true
-  const [lists, memberList] = await Promise.all([audienceLists(), stationMembers.listMembers().catch(() => [])])
-  groups.value = lists.groups
-  tags.value = lists.tags
-  members.value = memberList.filter(member => !member.formerAt)
+  const choices = await loadTimeRuleChoices()
+  groups.value = choices.groups
+  tags.value = choices.tags
+  members.value = choices.members
 })
 
 const heading = computed(() => {

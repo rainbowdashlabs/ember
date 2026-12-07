@@ -64,14 +64,14 @@ const {
   failure: createFailure,
   run: runCreate,
   clearError: clearCreateFailure,
-} = useAsyncAction(() => inventory.createInventory({
+} = useAsyncAction(() => inventory.createInventory(inventory.inventoryCreateRequest({
   name: name.value,
-  inventoryType: type.value,
+  owner: type.value,
   hasSizes: hasSizes.value,
   homogeneous: homogeneous.value,
   icon: icon.value,
   color: color.value,
-}))
+})))
 
 const sizesFailure = ref<Failure | null>(null)
 const addingSizes = ref(false)
@@ -96,9 +96,7 @@ async function submit() {
   if (hasSizes.value && sizes.value.length > 0) {
     addingSizes.value = true
     try {
-      for (let i = 0; i < sizes.value.length; i++) {
-        await inventory.createSize(created.id, {label: sizes.value[i], position: i})
-      }
+      await inventory.createSizes(created.id, sizes.value)
     } catch (e) {
       sizesFailure.value = {...describeFailure(e, t), message: t('inventory.manage.createdWithoutSizes')}
       emit('created')

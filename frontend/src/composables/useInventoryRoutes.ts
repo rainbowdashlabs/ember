@@ -20,6 +20,8 @@ import type {RouteLocationRaw} from 'vue-router'
  */
 export interface InventoryRoutes {
     manage: string
+    /** Where an inventory is created one question at a time. */
+    createWizard: string
     detail: string
     edit: string
     item: string
@@ -104,6 +106,7 @@ export interface InventoryRoutes {
 
 export const STATION_INVENTORY_ROUTES: InventoryRoutes = {
     manage: 'inventory-manage',
+    createWizard: 'inventory-create-wizard',
     detail: 'inventory-detail',
     edit: 'inventory-edit',
     item: 'inventory-item-detail',

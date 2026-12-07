@@ -2,13 +2,14 @@
 
 ## v26.28.0
 
-Inventories, their kinds and their pieces carry documents from the media library, such as the manual of a pump or the test certificate of a ladder. Headers and footers of letters are kept once, in named variants, and every letter template that prints one takes a change from its next document on. Letters are written on a white sheet of paper, in the dark theme too.
+Inventories, their kinds and their pieces carry documents from the media library, such as the manual of a pump or the test certificate of a ladder. Headers and footers of letters are kept once, in named variants, and every letter template that prints one takes a change from its next document on. Inventories, attendance templates, appointments, event groups, forms and polls can be created step by step with a wizard that shows what each answer leads to.
 
 ### New Features
 
 - **Documents on inventories, kinds and pieces.** Files from the media library hang on an inventory, a kind or a single piece, each with a label, an order and an "Internal" switch. A piece's page lists its own documents, then those of its kind and its inventory, and the kinds of an inventory show how many documents they have. Internal documents are seen only by those who edit the inventory. A member sees the documents of a piece handed to them under My inventory, except internal ones. Documents of a kind or a piece switched to "Show in lending" appear for lending partners on the lending product page.
 - **Shared headers and footers for letters.** A new page Documents → Templates → Headers and footers keeps named variants of both, for a station and for an association. A letter template prints one of these variants in place of its own header or footer, picked in a dialog that shows each variant as it prints, and the templates of an association's stations may print the association's. A changed variant reaches every template that prints it from its next document on, and a confirmation before saving shows how many templates that is. One variant per part can be the standard that new templates start with.
 - **Event categories have managers.** Each event category can be given managers: member groups, member types, tags or single members. They create, change, cancel and delete the appointments and event groups of that category and handle their sign-ups, without the station-wide rights for appointments. They move appointments only between categories they manage, while sharing with partner stations, templates and the categories themselves stay with the station-wide rights. Waiting sign-ups, passed deadlines and new comments on these appointments also reach the managers of the category, and the sidebar counts the waiting sign-ups of their categories. The page for managing appointments lists only the appointments and event groups of their categories.
+- **Creating things step by step.** Inventories, attendance templates, appointments, event groups, forms and polls can be created with a wizard, offered next to the usual create button. On the appointments page, a single create button asks what to create and then whether by form or by wizard. It asks one thing at a time and shows what follows from each answer. Everything is created at the end, and the usual editor then opens with a note that everything can be changed there. An event group is created together with its appointments, each in its block. An unfinished wizard is kept in the browser for two weeks and offered again. The first steps of a new station and the setup assistant open the appointment wizard.
 
 ### Improvements
 
@@ -16,6 +17,7 @@ Inventories, their kinds and their pieces carry documents from the media library
 - **Letters on paper.** The template editor shows the header, the text and the footer on one white sheet with the page's margins, in the light and the dark theme alike.
 - **Page settings for letters.** The space between the text and the header and footer can be set per template, and a shared header or footer can bring its own space to the paper's edge and to the text. A new page, Page and fonts, sets the margins, spacing, text size and fonts new letter templates start with, for a station and for an association. Templates already written keep their own.
 - **Placeholders in what signers confirm.** The statement a signer confirms at a signature line or a PDF signature field takes placeholders, such as the member's name or the appointment. They are filled in when the document is generated, and its signers confirm exactly these words.
+- **Copying an attendance template takes everything.** A copy now also takes the member types and the preparation and follow-up rules of the template. A rule whose group or tag no longer exists is left out.
 
 ### Changes
 

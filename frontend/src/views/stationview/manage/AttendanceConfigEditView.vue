@@ -18,7 +18,8 @@ import {attendance, memberGroups} from '@/api'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {describeFailure} from '@/util/failure'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
-import {moveWithin} from '@/util/reorder'
+import {withGroupAdded, withGroupMoved, withGroupRemoved} from './attendanceconfigedit/templateGroups'
+import CreatedNotice from '@/components/wizard/CreatedNotice.vue'
 import {draftOf, requestOf, type AttendanceFieldDraft} from './attendanceconfigedit/attendanceFieldDraft'
 
 const {t} = useI18n()
@@ -64,9 +65,9 @@ async function saveTemplate() {
   failure.value = null
   try {
     if (isEdit.value) {
-      await attendance.updateTemplate(templateId.value!, {name: name.value})
+      await attendance.updateTemplate(templateId.value!, {name: name.value.trim()})
     } else {
-      const created = await attendance.createTemplate({name: name.value})
+      const created = await attendance.createTemplate({name: name.value.trim()})
       await router.replace({name: 'station-attendance-config-edit', params: {id: created.id}})
       availableGroups.value = await memberGroups.listGroups()
     }
@@ -77,20 +78,17 @@ async function saveTemplate() {
 }
 
 function addGroup(groupId: number) {
-  templateGroups.value = [...templateGroups.value, {groupId, position: templateGroups.value.length}]
+  templateGroups.value = withGroupAdded(templateGroups.value, groupId)
   saveGroups()
 }
 
 function removeGroup(groupId: number) {
-  templateGroups.value = templateGroups.value
-      .filter(g => g.groupId !== groupId)
-      .map((g, i) => ({...g, position: i}))
+  templateGroups.value = withGroupRemoved(templateGroups.value, groupId)
   saveGroups()
 }
 
 function reorderGroups(fromIndex: number, toIndex: number) {
-  templateGroups.value = moveWithin(templateGroups.value, fromIndex, toIndex)
-      .map((g, i) => ({...g, position: i}))
+  templateGroups.value = withGroupMoved(templateGroups.value, fromIndex, toIndex)
   saveGroups()
 }
 
@@ -186,6 +184,7 @@ function goBack() {
       <Spinner v-if="loading" size="lg"/>
 
       <FailureAlert :failure="failure"/>
+      <CreatedNotice/>
 
       <EditContent
           v-if="!loading"

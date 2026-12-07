@@ -19,8 +19,13 @@ const inventoryId = defineModel<string>('inventoryId', { default: '' })
 const quantity = defineModel<number>('quantity', { default: 1 })
 const stationGroupId = defineModel<string>('stationGroupId', { default: '' })
 
+/**
+ * Who a requirement is about, for which inventory, and how many. The requirements page asks all three;
+ * the creation wizard leaves out the inventory, which is the one being created.
+ */
 defineProps<{
-  inventories: Inventory[]
+  /** The inventories to choose from, or none where the inventory is already settled. */
+  inventories?: Inventory[]
   allGroups: MemberGroup[]
   /**
    * The association's ways of filing its stations. Empty at a station, which writes requirements for
@@ -51,7 +56,7 @@ const pickedInventory = computed<number | null>({
       :station-groups="stationGroups"
     />
 
-    <div class="space-y-1">
+    <div v-if="inventories" class="space-y-1">
       <FieldLabel>{{ t('inventory.requirements.inventory') }}</FieldLabel>
       <div data-testid="requirement-inventory">
         <InventorySearchPicker

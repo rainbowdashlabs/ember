@@ -63,4 +63,14 @@ describe('EventGroupList', () => {
 
     expect(push).toHaveBeenCalledWith({name: 'event-group-new'})
   })
+
+  it('starts the event group wizard from the tab', async () => {
+    api.eventGroups.listEventGroups.mockResolvedValue([])
+    const wrapper = mount(EventGroupList)
+    await flushPromises()
+
+    await wrapper.find('[data-testid="event-group-list-wizard"]').trigger('click')
+
+    expect(push).toHaveBeenCalledWith({name: 'event-group-wizard'})
+  })
 })

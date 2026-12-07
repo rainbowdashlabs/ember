@@ -7,8 +7,6 @@
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import SelectInput from '@/components/input/select/SelectInput.vue'
-import TextInput from '@/components/input/text/TextInput.vue'
-import DateTimeInput from '@/components/input/datetime/DateTimeInput.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
@@ -26,9 +24,10 @@ import {useSession} from '@/composables/useSession'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useConfirmAction} from '@/composables/useConfirmAction'
-import {useEndFollowsStart} from '@/composables/useEndFollowsStart'
+import EventGroupNewPartFields from './EventGroupNewPartFields.vue'
+import {newPartComplete, partCreateRequest, type NewPart} from './newPart'
 import {partWhen} from '@/util/eventGroupChoice'
-import {formatDateTime, localInputToInstant} from '@/util/format'
+import {formatDateTime} from '@/util/format'
 
 /**
  * The parts of an event group: each with when it runs, whether it was called off, a link to edit its
@@ -50,11 +49,9 @@ const candidates = ref<EventSummary[]>([])
 const firstSet = computed(() => props.detail.sets[0]?.id ?? 0)
 const existingId = ref<number | null>(null)
 const existingSet = ref<number>(firstSet.value)
-const newName = ref('')
-const newStart = ref('')
-const newEnd = ref('')
-useEndFollowsStart(newStart, newEnd)
+const newPart = ref<NewPart>({name: '', start: '', end: ''})
 const newSet = ref<number>(firstSet.value)
+const setOptions = computed(() => props.detail.sets.map(set => ({value: set.id, name: set.name})))
 
 watch(() => props.detail.sets, sets => {
   const ids = sets.map(set => set.id)
@@ -127,16 +124,8 @@ function addExisting() {
 
 function createNew() {
   return act(async () => {
-    await eventGroups.createPart(props.detail.eventGroup.id, {
-      setId: newSet.value,
-      name: newName.value,
-      description: null,
-      startTime: localInputToInstant(newStart.value),
-      endTime: localInputToInstant(newEnd.value),
-    })
-    newName.value = ''
-    newStart.value = ''
-    newEnd.value = ''
+    await eventGroups.createPart(props.detail.eventGroup.id, partCreateRequest(newPart.value, newSet.value))
+    newPart.value = {name: '', start: '', end: ''}
   })
 }
 </script>
@@ -194,27 +183,10 @@ function createNew() {
 
     <div class="space-y-2">
       <SubHeader>{{ t('eventGroups.createPart') }}</SubHeader>
-      <FieldLabel for="event-group-part-name">{{ t('eventGroups.partName') }}</FieldLabel>
-      <TextInput id="event-group-part-name" v-model="newName"/>
-      <div class="grid gap-2 sm:grid-cols-3">
-        <div>
-          <FieldLabel for="event-group-part-start">{{ t('eventGroups.partStart') }}</FieldLabel>
-          <DateTimeInput id="event-group-part-start" v-model="newStart"/>
-        </div>
-        <div>
-          <FieldLabel for="event-group-part-end">{{ t('eventGroups.partEnd') }}</FieldLabel>
-          <DateTimeInput id="event-group-part-end" v-model="newEnd"/>
-        </div>
-        <div>
-          <FieldLabel for="event-group-part-set">{{ t('eventGroups.partSet') }}</FieldLabel>
-          <SelectInput id="event-group-part-set" v-model="newSet">
-            <option v-for="set in detail.sets" :key="set.id" :value="set.id">{{ set.name }}</option>
-          </SelectInput>
-        </div>
-      </div>
+      <EventGroupNewPartFields v-model="newPart" v-model:set="newSet" :sets="setOptions"/>
       <PrimaryButton
           :icon="['fas', 'plus']"
-          :disabled="busy || newName.trim() === '' || !newStart || !newEnd"
+          :disabled="busy || !newPartComplete(newPart)"
           data-testid="event-group-create-part"
           @click="createNew"
       >

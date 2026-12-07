@@ -22,8 +22,6 @@ import {
   EventType,
   StationPermission,
   type ChangeNotice,
-  type EventAttachment,
-  type RegistrationFieldDefinition,
 } from '@/api/generated/schema'
 import {isRecurringEvent} from '@/api/events'
 import {namesMembers} from '@/api/fieldTypes'
@@ -31,23 +29,17 @@ import EventGroupPartNotice from './eventshared/EventGroupPartNotice.vue'
 import AddToEventGroupCard from './eventeditview/AddToEventGroupCard.vue'
 import {todayIsoDate} from '@/util/format'
 import EventEditBody from './eventeditview/EventEditBody.vue'
-import {useEventForm} from './eventeditview/useEventForm'
+import CreatedNotice from '@/components/wizard/CreatedNotice.vue'
+import {returnToOf} from '@/util/returnTo'
+import {federationNoteOf, useEventEditor} from './eventeditview/useEventEditor'
 import {copySourceOf, useEventCopy} from './eventeditview/useEventCopy'
 import CopiedFromNotice from './eventeditview/CopiedFromNotice.vue'
-import {useEventGroupPart} from './eventeditview/useEventGroupPart'
-import {useEventEditData} from './eventeditview/useEventEditData'
-import {useEventFieldDefaults} from './eventeditview/useEventFieldDefaults'
-import {useEventFederationShare} from './eventeditview/useEventFederationShare'
-import {useAttachments} from '@/components/attachments/useAttachments'
-import AttachmentsCard from '@/components/attachments/AttachmentsCard.vue'
+import EventEditAttachments from './eventeditview/EventEditAttachments.vue'
 import EventSaveDialog from './eventeditview/EventSaveDialog.vue'
 import {useSaveChoice, type SaveChoice} from './eventeditview/useSaveChoice'
 import TemplateFilesNote from './eventeditview/TemplateFilesNote.vue'
-import {
-  eventAttachmentPort, eventFederationPort, eventFieldDefaultsPort, templateFederationPort, templateFieldDefaultsPort,
-} from './eventeditview/eventOwnerPorts'
+import {eventFederationPort, eventFieldDefaultsPort} from './eventeditview/eventOwnerPorts'
 import DocumentRequirementsEditor from './eventshared/DocumentRequirementsEditor.vue'
-import {useDocumentRequirements} from './eventshared/useDocumentRequirements'
 import {namedEntries} from './eventshared/eventQuestions'
 import {useSession} from '@/composables/useSession'
 import {useAsyncAction} from '@/composables/useAsyncAction'
@@ -77,45 +69,27 @@ const copySourceId = computed(() => isEdit.value ? null : copySourceOf(route.que
 
 const stationUid = computed(() => sessionInfo.value?.stationId ?? '')
 
-const form = useEventForm()
-const groupPart = useEventGroupPart(() => eventId.value, form.state)
+const editor = useEventEditor(() => eventId.value, canFederate, t)
+const {
+  form, groupPart, attachments, data, fieldDefaults, federationShare, documentRequirements,
+  registrationFields, templateFiles, sheetFieldIds, loadRegistrationFields,
+} = editor
 const eventGroupPart = groupPart.part
-const attachments = useAttachments(() => (eventId.value === null ? null : eventAttachmentPort(eventId.value)), t)
-const data = useEventEditData(
-    () => form.state.templateId,
-    () => form.state.fields.map(f => f.attendanceFieldId).filter((id): id is number => id != null),
-)
-const fieldDefaults = useEventFieldDefaults()
-const federationShare = useEventFederationShare(canFederate)
-const documentRequirements = useDocumentRequirements()
 const copying = useEventCopy({
   form, fieldDefaults, federationShare, documentRequirements, loadRegistrationFields, sheetFieldIds,
   memberFieldIds: () => data.props.value.attendanceFields.filter(f => namesMembers(f.fieldType)).map(f => f.id),
 })
 const copiedFrom = copying.copiedFrom
 
-/** The ids of the fields on the attendance sheet the form names now. */
-function sheetFieldIds(): number[] {
-  return data.props.value.attendanceFields.map(field => field.id)
-}
-
-watch(sheetFieldIds, ids => fieldDefaults.keepOnly(ids))
-
 /**
  * What the editor itself turned down, as opposed to what the server did. An end before its own
  * start is the reader's own typing, so it is shown plainly and never offered as a bug to report.
  */
 const refused = ref('')
-const registrationFields = ref<RegistrationFieldDefinition[]>([])
 
 /** What the share card shows about the applied template's share it could not take over as it was. */
 const federationNote = ref('')
 
-/**
- * The files of the applied template, which the server hangs on the appointment when it creates it.
- * The appointment does not exist before that, so they are only named here.
- */
-const templateFiles = ref<EventAttachment[]>([])
 const {message: templateAppliedMessage, flash: flashTemplateApplied} = useFlashMessage(3000)
 
 /**
@@ -135,72 +109,19 @@ const pageSubtitle = computed(() =>
     isEdit.value ? t('pages.event-edit.subtitle') : t('pages.event-new.subtitle'))
 
 /**
- * Fills the editor from an appointment template, its registration questions included.
- *
- * <p>The questions join the editor's list rather than arriving only on the server: the list is what
- * the editor writes back on save, so a question it did not hold would be removed again by the same
- * save that created the appointment.
+ * Fills the editor from an appointment template, its registration questions included, and shows in the
+ * share card what of the template's share could not be taken over as it was.
  */
 async function applyEventTemplate(templateId: string | undefined) {
   if (!templateId) return
   try {
-    const detail = await events.getTemplate(Number(templateId))
-    form.applyTemplate(detail)
-    registrationFields.value = [...registrationFields.value, ...detail.registrationFields.map(asDefinition)]
-    await documentRequirements.takeFrom({kind: 'event-templates', id: Number(templateId)})
-    await takeOverCarried(Number(templateId))
+    const notes = await editor.applyEventTemplate(Number(templateId))
+    federationNote.value = federationNoteOf(notes, t)
     flashTemplateApplied(t('eventTemplates.applied'))
   } catch (e) {
     reportCaughtError(e, 'applyEventTemplate')
     failure.value = describeFailure(e, t)
   }
-}
-
-/**
- * Takes the template's field starting values and its partner share into the form, which the save
- * writes like any other. Its files are named for a new appointment, which the server attaches them
- * to on creation, and attached straight away to an appointment that already exists.
- *
- * <p>Starting values for fields that are not on the form's attendance sheet are dropped. A share is
- * skipped for somebody who may not share appointments, with a note in the share card, so the save
- * does not fail on a share they could not have set by hand either.
- */
-async function takeOverCarried(templateId: number) {
-  await fieldDefaults.takeFrom(templateFieldDefaultsPort(templateId))
-  fieldDefaults.keepOnly(sheetFieldIds())
-  const share = await federationShare.takeFrom(templateFederationPort(templateId))
-  if (share.skipped) {
-    federationNote.value = t('events.federationTemplateSkipped')
-  } else if (share.droppedPartners > 0) {
-    federationNote.value = t('events.federationTemplatePartnersDropped', {count: share.droppedPartners})
-  } else {
-    federationNote.value = ''
-  }
-  const files = await events.listTemplateAttachments(templateId)
-  if (isEdit.value) {
-    await attachments.attachMissing(files)
-  } else {
-    templateFiles.value = files
-  }
-}
-
-/** A question as the editor works on it: its definition, without the id of wherever it is stored. */
-function asDefinition(field: RegistrationFieldDefinition): RegistrationFieldDefinition {
-  return {
-    name: field.name,
-    fieldType: field.fieldType,
-    config: field.config,
-    overview: field.overview,
-  }
-}
-
-/**
- * Loads the questions the event already asks, dropping their ids: the editor works on definitions
- * and the whole set is replaced on save.
- */
-async function loadRegistrationFields(id: number) {
-  const loadedFields = await events.listRegistrationFields(id)
-  registrationFields.value = loadedFields.map(asDefinition)
 }
 
 /** Whether the editor could not be filled; saving a form filled in part would remove the rest, such as its questions. */
@@ -278,20 +199,7 @@ async function writeEvent(choice: SaveChoice | null): Promise<number> {
     createdId.value = savedEventId
   }
 
-  await fieldDefaults.save(eventFieldDefaultsPort(savedEventId), isEdit.value || createdId.value !== null)
-  await events.setEventReminders(savedEventId, form.state.reminders)
-  const queueOrder = form.queueOrderToSave()
-  if (queueOrder && !eventGroupPart.value) await events.setQueueOrder(savedEventId, queueOrder)
-  if (eventGroupPart.value) await groupPart.saveOwnLimit(savedEventId, form.state.registrationLimit || null)
-  await events.setEventFields(savedEventId, {fields: form.namedFields()})
-  if (!eventGroupPart.value) {
-    await events.setRegistrationFields(savedEventId, namedEntries(registrationFields.value))
-  }
-  if (!eventGroupPart.value) await federationShare.save(eventFederationPort(savedEventId))
-  await documentRequirements.save({kind: 'events', id: savedEventId})
-  if (!isEdit.value) {
-    await attachments.attachPendingTo(eventAttachmentPort(savedEventId), new Set(templateFiles.value.map(file => file.fileId)))
-  }
+  await editor.writeParts(savedEventId, isEdit.value || createdId.value !== null)
   if (scoped) await tellLater(savedEventId, choice.notice)
   return savedEventId
 }
@@ -386,8 +294,8 @@ async function save(choice: SaveChoice | null) {
 }
 
 function leaveEditor() {
-  const returnTo = typeof route.query.returnTo === 'string' ? route.query.returnTo : null
-  if (returnTo && returnTo.startsWith('/')) {
+  const returnTo = returnToOf(route.query)
+  if (returnTo) {
     router.push(returnTo)
   } else {
     router.push({name: eventRoutes.index})
@@ -438,6 +346,7 @@ const bodyHandlers = {
       <Spinner v-if="loading" size="lg"/>
       <FailureAlert v-if="refused" :message="refused" expected/>
       <FailureAlert v-else :failure="failure ?? saveFailure ?? confirmFailure"/>
+      <CreatedNotice/>
       <Alert v-if="templateAppliedMessage" variant="success">{{ templateAppliedMessage }}</Alert>
       <CopiedFromNotice v-if="copiedFrom && !isEdit" :event-id="copiedFrom.id" :name="copiedFrom.name"/>
       <EventGroupPartNotice v-if="eventGroupPart" :event-group="eventGroupPart" :message="t('eventGroups.lockedByEventGroup')"/>
@@ -461,20 +370,10 @@ const bodyHandlers = {
             :hint="copiedFrom ? t('events.copy.filesHint') : undefined"
         />
 
-        <AttachmentsCard
-            v-model:attachments="attachments.attachments.value"
-            compact
-            :pending="!isEdit"
-            :station-uid="stationUid"
-            :hint="t('events.attachments.hint')"
-            :internal-hint="t('events.attachments.internalHint')"
-            :failure="attachments.failure.value"
-            :keeps-back="hasPermission(StationPermission.EVENT_INTERNAL)"
-            @add="attachments.add"
-            @save="attachments.save"
-            @remove="attachments.remove"
-            @reorder="attachments.reorder"
-        />
+        <EventEditAttachments v-model:attachments="attachments.attachments.value" :pending="!isEdit"
+                              :station-uid="stationUid" :failure="attachments.failure.value"
+                              @add="attachments.add" @save="attachments.save" @remove="attachments.remove"
+                              @reorder="attachments.reorder"/>
       </EventEditBody>
     </div>
 

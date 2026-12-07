@@ -14,14 +14,9 @@ function shareScopeOf(pickerScope: string): ShareScope {
   return pickerScope === 'SPECIFIC' ? 'SPECIFIC' : 'ALL_PARTNERS'
 }
 
-/**
- * Whether and with which partner stations the edited event or event template is shared. Whose share
- * it is comes in as a port with every read and write; only an event's port arranges partner places.
- */
-export function useEventFederationShare(canFederate: Ref<boolean>) {
-  const partners = ref<PartnerResponse[]>([])
-
-  const state = reactive({
+/** The share of an appointment or event group nobody has set: not shared with anybody. */
+function notShared() {
+  return {
     federationShared: false,
     federationScope: 'ALL_PARTNERS',
     federationPartnerIds: [] as number[],
@@ -32,7 +27,22 @@ export function useEventFederationShare(canFederate: Ref<boolean>) {
      * no cap, which is how every shared appointment worked before this existed.
      */
     federationPlaces: {} as Record<number, {decides: boolean; budget: number | null}>,
-  })
+  }
+}
+
+/**
+ * Whether and with which partner stations the edited event or event template is shared. Whose share
+ * it is comes in as a port with every read and write; only an event's port arranges partner places.
+ */
+export function useEventFederationShare(canFederate: Ref<boolean>) {
+  const partners = ref<PartnerResponse[]>([])
+
+  const state = reactive(notShared())
+
+  /** Drops the share back to none, as for an appointment nobody has set it for. */
+  function clear() {
+    Object.assign(state, notShared())
+  }
 
   const {props: modelProps, handlers} = modelBindings(state)
 
@@ -140,5 +150,5 @@ export function useEventFederationShare(canFederate: Ref<boolean>) {
     return state.federationPartnerIds.includes(partnerId)
   }
 
-  return {props, handlers, state, partners, load, loadPartners, takeFrom, save}
+  return {props, handlers, state, partners, clear, load, loadPartners, takeFrom, save}
 }

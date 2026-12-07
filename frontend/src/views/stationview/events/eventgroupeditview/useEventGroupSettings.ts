@@ -84,6 +84,6 @@ export function useEventGroupSettings() {
 
   return {
     templateId, categoryId, reminders, fieldDefaults, templateFields,
-    takeFrom, setTemplate, setCategory, setReminders, request, load, save,
+    takeFrom, setTemplate, setCategory, setReminders, request, fill, load, save,
   }
 }

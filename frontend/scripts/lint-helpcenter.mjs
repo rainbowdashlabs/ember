@@ -43,6 +43,8 @@ const KNOWN_SHARED_HELP_COMPONENTS = new Set([
     'helpcenter/stationview/forms/BuilderHelp.vue',
     'helpcenter/stationview/forms/EditHelp.vue',
     'helpcenter/stationview/SigningHelp.vue',
+    'helpcenter/stationview/inventory/CreateWizardHelp.vue',
+    'helpcenter/stationview/events/EventWizardHelp.vue',
 ])
 
 const panels = [

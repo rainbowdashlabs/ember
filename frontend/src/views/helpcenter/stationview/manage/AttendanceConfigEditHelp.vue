@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
+import HelpWizardTip from '@/components/helpcenter/HelpWizardTip.vue'
 import {ref} from 'vue'
 import {FieldType} from '@/api/generated/schema'
 import AttendanceFieldLine from '@/views/stationview/manage/attendanceconfigedit/AttendanceFieldLine.vue'
@@ -58,6 +59,7 @@ const sampleFields: AttendanceFieldDraft[] = [
 
 <template>
   <HelpArticle :title="t('helpCenter.attendanceConfigEdit.title')" :subtitle="t('helpCenter.attendanceConfigEdit.subtitle')">
+    <HelpWizardTip wizard-help="help-station-attendance-config-wizard"/>
     <HelpSection :title="t('helpCenter.attendanceConfigEdit.whatShown')">
       <p>{{ t('helpCenter.attendanceConfigEdit.whatShownText') }}</p>
     </HelpSection>

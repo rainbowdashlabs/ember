@@ -10,7 +10,6 @@ import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
-import FieldLabel from '@/components/typography/FieldLabel.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
@@ -22,12 +21,11 @@ import BareButton from '@/components/button/BareButton.vue'
 import AppIcon from '@/components/display/AppIcon.vue'
 import ArtEditPanel from './ArtEditPanel.vue'
 import {provideKindDocumentCounts} from '@/composables/useKindDocumentCounts'
-import TextInput from '@/components/input/text/TextInput.vue'
 import Modal from '@/components/feedback/Modal.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import LendingShareButton from '@/components/lending/LendingShareButton.vue'
-import GearIconPicker from '@/components/input/select/GearIconPicker.vue'
 import GearGlyph from '@/components/inventory/GearGlyph.vue'
+import ArtIdentityFields from '@/components/inventory/ArtIdentityFields.vue'
 import PartnerDescriptionField from '@/components/inventory/PartnerDescriptionField.vue'
 import SetList from '@/components/inventory/SetList.vue'
 import {glyphFor} from '@/util/glyph'
@@ -151,13 +149,8 @@ function openAdd() {
 async function createArt() {
   failure.value = null
   try {
-    const saved = await inventoryArts.createArt(props.inventoryId, {
-      name: artName.value,
-      note: artNote.value,
-      position: arts.value.length * 10,
-      icon: artIcon.value,
-      color: artColor.value,
-    })
+    const saved = await inventoryArts.createArt(props.inventoryId, inventoryArts.artRequest(
+        {name: artName.value, note: artNote.value, icon: artIcon.value, color: artColor.value}, arts.value.length))
     if (artDescription.value.trim() !== saved.description) {
       await inventoryArts.describeArt(props.inventoryId, saved.id, artDescription.value)
     }
@@ -253,16 +246,9 @@ watch([() => props.inventoryId, setsShown, () => props.loosePieces], fetchSets, 
   <Modal v-model="showModal">
     <div class="space-y-4">
       <SectionHeader>{{ t('inventory.art.add') }}</SectionHeader>
-      <div class="space-y-1">
-        <FieldLabel>{{ t('inventory.art.name') }}</FieldLabel>
-        <TextInput v-model="artName" data-testid="art-name" :placeholder="t('inventory.art.namePlaceholder')"/>
-      </div>
-      <div class="space-y-1">
-        <FieldLabel>{{ t('inventory.art.note') }}</FieldLabel>
-        <TextInput v-model="artNote" :placeholder="t('inventory.art.notePlaceholder')"/>
-      </div>
-      <PartnerDescriptionField v-model="artDescription" :hint="t('inventory.description.artHint')"/>
-      <GearIconPicker v-model:icon="artIcon" v-model:color="artColor" allow-no-icon/>
+      <ArtIdentityFields v-model:name="artName" v-model:note="artNote" v-model:icon="artIcon" v-model:color="artColor">
+        <PartnerDescriptionField v-model="artDescription" :hint="t('inventory.description.artHint')"/>
+      </ArtIdentityFields>
       <p class="text-sm text-(--text-muted)">{{ t('inventory.art.fieldsAfterSave') }}</p>
       <div class="flex justify-end gap-3">
         <SecondaryButton @click="showModal = false">{{ t('common.cancel') }}</SecondaryButton>

@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {memberConstraintOf, namesMembers} from '@/api/fieldTypes'
-import {FieldType, type AppointmentField, type EventFieldEntry, type EventQuestionSettings} from '@/api/generated/schema'
+import {FieldType, type AppointmentField, type AttendanceTemplateField, type EventFieldEntry, type EventQuestionSettings} from '@/api/generated/schema'
 import type {QuestionSetting, QuestionSettingsModel} from '@/components/input/questionsettings/questionSettings'
 import {usableOptions} from '@/util/choiceOptions'
 
@@ -171,3 +171,61 @@ export const QUICK_FIELDS: readonly QuickField[] = [
     {name: 'Treffpunkt', fieldType: FieldType.LOCATION, overview: true, isPublic: true, calendarLocation: true},
     {name: 'Thema', fieldType: FieldType.TEXT, overview: true, isPublic: false},
 ]
+
+/**
+ * The fields with a quick field added at the end. A meeting point only becomes the calendar's location
+ * where no other field is. The field list and the creation wizard's place step both add quick fields
+ * through this.
+ */
+export function withQuickField(fields: EventFieldEntry[], quick: QuickField): EventFieldEntry[] {
+    const calendarLocation = Boolean(quick.calendarLocation)
+        && !fields.some(field => field.fieldType === FieldType.LOCATION && field.config?.calendarLocation)
+    return [...fields, {
+        ...blankQuestion(),
+        name: quick.name,
+        fieldType: quick.fieldType,
+        overview: quick.overview,
+        isPublic: quick.isPublic,
+        config: {...emptySettings(), calendarLocation},
+    }]
+}
+
+/**
+ * The fields with one field of the attendance sheet taken over at the end, tied to the sheet: name, type and
+ * settings come across as they are, and the answer given at the appointment fills the sheet's field in when the
+ * attendance is taken. A place the quick fields would make the calendar's location, such as a meeting point, is
+ * made it here too where no other field is.
+ */
+export function withAttendanceField(fields: EventFieldEntry[], field: AttendanceTemplateField): EventFieldEntry[] {
+    const quick = QUICK_FIELDS.find(candidate => candidate.name.toLowerCase() === field.name.trim().toLowerCase())
+    const calendarLocation = field.fieldType === FieldType.LOCATION && Boolean(quick?.calendarLocation)
+        && !fields.some(entry => entry.fieldType === FieldType.LOCATION && entry.config?.calendarLocation)
+    return [...fields, {
+        name: field.name,
+        fieldType: field.fieldType,
+        config: {
+            ...emptySettings(),
+            options: field.config.options ?? undefined,
+            groupId: field.config.groupId ?? undefined,
+            width: field.config.width ?? undefined,
+            calendarLocation,
+        },
+        value: '',
+        overview: quick?.overview ?? false,
+        isPublic: quick?.isPublic,
+        attendanceFieldId: field.id,
+    }]
+}
+
+/** Whether a field holds where something happens, which is what the quick fields for places add. */
+export function isPlaceField(field: Pick<EventFieldEntry, 'fieldType'>): boolean {
+    return field.fieldType === FieldType.LOCATION
+}
+
+/** The fields with one replaced, keeping a single meeting point the calendar shows. */
+export function withFieldReplaced(fields: EventFieldEntry[], index: number, field: EventFieldEntry): EventFieldEntry[] {
+    const updated = [...fields]
+    const replaced = updated[index]
+    updated[index] = field
+    return withOneCalendarLocation(updated, index, replaced)
+}

@@ -15,6 +15,7 @@ import type {InventoryRoutes} from '@/composables/useInventoryRoutes'
  */
 export const CLUSTER_INVENTORY_ROUTES: InventoryRoutes = {
     manage: 'cluster-inventory',
+    createWizard: 'cluster-inventory-create-wizard',
     detail: 'cluster-inventory-detail',
     edit: 'cluster-inventory-edit',
     item: 'cluster-inventory-item',

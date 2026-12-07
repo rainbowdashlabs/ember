@@ -7,6 +7,8 @@
 import { useI18n } from 'vue-i18n'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
+import SecondaryButton from '@/components/button/SecondaryButton.vue'
+import ButtonRow from '@/components/button/ButtonRow.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
@@ -43,6 +45,7 @@ const {sortKey, direction, sorted: sortedForms} = useSortable<Form, FormSortKey>
 
 const emit = defineEmits<{
   create: []
+  createWithWizard: []
   publish: [form: Form]
   close: [form: Form]
   edit: [form: Form]
@@ -60,9 +63,14 @@ const { t } = useI18n()
   <div class="space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <SubHeader>{{ t(titleKey ?? 'forms.title') }}</SubHeader>
-      <PrimaryButton v-if="canCreatePolls" :icon="['fas', 'plus']" @click="emit('create')">
-        {{ t('forms.create') }}
-      </PrimaryButton>
+      <ButtonRow v-if="canCreatePolls" align="end">
+        <SecondaryButton :icon="['fas', 'wand-magic-sparkles']" data-testid="form-wizard-open" @click="emit('createWithWizard')">
+          {{ t('formWizard.open') }}
+        </SecondaryButton>
+        <PrimaryButton :icon="['fas', 'plus']" @click="emit('create')">
+          {{ t('forms.create') }}
+        </PrimaryButton>
+      </ButtonRow>
     </div>
 
     <div v-if="forms.length > 0" class="flex flex-wrap items-end gap-3">

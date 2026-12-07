@@ -4,6 +4,8 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import { endFollower } from '@/composables/useEndFollowsStart'
+import { answeredByMembers as isAnsweredByMembers } from './formRequests'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
@@ -13,7 +15,7 @@ import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import DateTimeInput from '@/components/input/datetime/DateTimeInput.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import MutedText from '@/components/typography/MutedText.vue'
-import { FormPurpose, FormVisibility } from '@/api/generated/schema'
+import { FormVisibility, type FormPurpose } from '@/api/generated/schema'
 
 const props = defineProps<{
   /** What the form is for, which decides whether the two settings that need a signed-in reader apply. */
@@ -30,12 +32,29 @@ const { t } = useI18n()
  * means anything then: there is nobody to expect and nobody to recognise on the way back. Both were
  * offered all the same and did nothing.
  */
-const answeredByMembers = computed(() => props.purpose === FormPurpose.INTERNAL)
+const answeredByMembers = computed(() => isAnsweredByMembers(props.purpose))
 
 const title = defineModel<string>('title', { required: true })
 const description = defineModel<string>('description', { required: true })
 const startAt = defineModel<string>('startAt', { required: true })
 const endAt = defineModel<string>('endAt', { required: true })
+
+/**
+ * The start as typed, which moves the end along so the period keeps its length. It is done in the start's
+ * setter rather than by watching the value, which belongs to the builder or the wizard and is also filled
+ * when a form is read.
+ */
+let movedEnd: string | undefined
+const followEnd = endFollower(() => endAt.value, moved => (movedEnd = moved))
+const startInput = computed({
+  get: () => startAt.value,
+  set: value => {
+    movedEnd = undefined
+    followEnd(startAt.value, value)
+    startAt.value = value
+    if (movedEnd !== undefined) endAt.value = movedEnd
+  },
+})
 const shuffleQuestions = defineModel<boolean>('shuffleQuestions', { required: true })
 const allowEdit = defineModel<boolean>('allowEdit', { required: true })
 const forced = defineModel<boolean>('forced', { required: true })
@@ -48,7 +67,7 @@ const forced = defineModel<boolean>('forced', { required: true })
  */
 const visibility = defineModel<FormVisibility>('visibility', { required: true })
 
-const reachesOutside = computed(() => props.purpose !== FormPurpose.INTERNAL)
+const reachesOutside = computed(() => !isAnsweredByMembers(props.purpose))
 
 const openlyAddressed = computed({
   get: () => visibility.value === FormVisibility.PUBLIC,
@@ -66,7 +85,7 @@ const openlyAddressed = computed({
       <div class="grid grid-cols-2 gap-4">
         <div>
           <FieldLabel hint class="mb-1">{{ t('forms.startAt') }}</FieldLabel>
-          <DateTimeInput v-model="startAt" />
+          <DateTimeInput v-model="startInput" />
         </div>
         <div>
           <FieldLabel hint class="mb-1">{{ t('forms.endAt') }}</FieldLabel>

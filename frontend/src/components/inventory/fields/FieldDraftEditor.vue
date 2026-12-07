@@ -18,9 +18,11 @@ import NumberFieldConfigForm from './NumberFieldConfigForm.vue'
 import BooleanFieldConfigForm from './BooleanFieldConfigForm.vue'
 import EnumFieldConfigForm from './EnumFieldConfigForm.vue'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
     submitting: boolean
-}>()
+    /** Whether the field may be kept as it stands, such as not while its key is already taken. */
+    canSave?: boolean
+}>(), {canSave: true})
 
 const draft = defineModel<DraftField>('draft', {required: true})
 
@@ -61,7 +63,7 @@ function onTypeChanged(value: FieldType) {
         />
         <ButtonRow pair align="end" class="mt-3">
             <SecondaryButton @click="emit('cancel')">{{ t('common.cancel') }}</SecondaryButton>
-            <PrimaryButton :disabled="props.submitting" data-testid="field-save" @click="emit('save')">
+            <PrimaryButton :disabled="props.submitting || !props.canSave" data-testid="field-save" @click="emit('save')">
                 {{ props.submitting ? t('common.saving') : t('common.save') }}
             </PrimaryButton>
         </ButtonRow>

@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
+import HelpWizardTip from '@/components/helpcenter/HelpWizardTip.vue'
 import {useI18n} from 'vue-i18n'
 import HelpArticle from '@/components/helpcenter/HelpArticle.vue'
 import HelpSection from '@/components/helpcenter/HelpSection.vue'
@@ -27,12 +28,18 @@ import {
 
 const {t} = useI18n()
 
+defineProps<{
+  /** The help page of the form wizard, where this article explains creating a station's own form. */
+  wizardHelp?: string
+}>()
+
 const layout = sampleLayoutEditor(t)
 const shownQuestions = layout.pages.value[0]!.questions.slice(0, 2)
 </script>
 
 <template>
   <HelpArticle :title="t('helpCenter.formsBuilder.title')" :subtitle="t('helpCenter.formsBuilder.subtitle')">
+    <HelpWizardTip v-if="wizardHelp" :wizard-help="wizardHelp"/>
     <HelpSection :title="t('helpCenter.formsBuilder.whatIs')">
       <p>{{ t('helpCenter.formsBuilder.whatIsText') }}</p>
     </HelpSection>

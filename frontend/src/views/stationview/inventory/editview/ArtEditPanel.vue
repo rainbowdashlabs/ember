@@ -7,11 +7,9 @@
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
-import FieldLabel from '@/components/typography/FieldLabel.vue'
 import SaveButton from '@/components/button/SaveButton.vue'
-import TextInput from '@/components/input/text/TextInput.vue'
-import GearIconPicker from '@/components/input/select/GearIconPicker.vue'
 import InventoryPictureField from '@/components/inventory/InventoryPictureField.vue'
+import ArtIdentityFields from '@/components/inventory/ArtIdentityFields.vue'
 import PartnerDescriptionField from '@/components/inventory/PartnerDescriptionField.vue'
 import InventoryFieldsPanel from '@/components/inventory/InventoryFieldsPanel.vue'
 import InventoryDocumentsCard from '@/components/inventory/InventoryDocumentsCard.vue'
@@ -76,11 +74,8 @@ async function save() {
   failure.value = null
   try {
     const saved = await inventoryArts.updateArt(props.inventoryId, props.art.id, {
-      name: name.value,
-      note: note.value,
+      ...inventoryArts.artRequest({name: name.value, note: note.value, icon: icon.value, color: color.value}, 0),
       position: props.art.position,
-      icon: icon.value,
-      color: color.value,
     })
     if (description.value.trim() !== saved.description) {
       await inventoryArts.describeArt(props.inventoryId, saved.id, description.value)
@@ -95,18 +90,9 @@ async function save() {
 
 <template>
   <div class="space-y-4" :data-testid="`art-panel-${art.id}`">
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <div class="space-y-1">
-        <FieldLabel>{{ t('inventory.art.name') }}</FieldLabel>
-        <TextInput v-model="name" data-testid="art-name" :placeholder="t('inventory.art.namePlaceholder')"/>
-      </div>
-      <div class="space-y-1">
-        <FieldLabel>{{ t('inventory.art.note') }}</FieldLabel>
-        <TextInput v-model="note" :placeholder="t('inventory.art.notePlaceholder')"/>
-      </div>
-    </div>
-    <PartnerDescriptionField v-model="description" :hint="t('inventory.description.artHint')"/>
-    <GearIconPicker v-model:icon="icon" v-model:color="color" allow-no-icon/>
+    <ArtIdentityFields v-model:name="name" v-model:note="note" v-model:icon="icon" v-model:color="color">
+      <PartnerDescriptionField v-model="description" :hint="t('inventory.description.artHint')"/>
+    </ArtIdentityFields>
     <FailureAlert :failure="failure"/>
     <div class="flex justify-end">
       <SaveButton :disabled="!name.trim()" :action="save"/>

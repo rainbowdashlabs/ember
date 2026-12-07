@@ -12,7 +12,7 @@ import ViewContent from '@/components/layout/ViewContent.vue'
 import StockActions from './manageview/StockActions.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
-import EmptyState from '@/components/feedback/EmptyState.vue'
+import EmptyInventories from './manageview/EmptyInventories.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import {inventory, lending} from '@/api'
 import type {InventorySummary, ShareSetting} from '@/api/generated/schema'
@@ -119,7 +119,7 @@ function onCreated() {
 
         <ScannerPanel />
 
-        <EmptyState v-if="summaries.length === 0">{{ t('inventory.manage.empty') }}</EmptyState>
+        <EmptyInventories v-if="summaries.length === 0"/>
 
         <div class="space-y-3">
           <InventorySummaryCard
