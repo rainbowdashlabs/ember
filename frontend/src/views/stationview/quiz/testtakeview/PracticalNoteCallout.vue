@@ -22,13 +22,20 @@ import {formatDate} from '@/util/format'
  * practical part shows nothing here.
  */
 const props = defineProps<{
-  testId: number
+  /** The test whose note is read; left out where the note comes along with the attempt. */
+  testId?: number
+  /** The note as it came along with the attempt; read by the test where left out. */
+  given?: PracticalNote | null
 }>()
 
 const {t} = useI18n()
 const note = ref<PracticalNote | null>(null)
 
 const {failure} = useAsyncLoader(async isCurrent => {
+  if (props.given !== undefined || props.testId === undefined) {
+    note.value = props.given ?? null
+    return
+  }
   const loaded = await quiz.getPracticalNote(props.testId)
   if (isCurrent()) note.value = loaded
 })

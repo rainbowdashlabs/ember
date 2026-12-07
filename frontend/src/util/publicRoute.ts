@@ -14,7 +14,7 @@ export const PUBLIC_EXACT_PATHS: readonly string[] = ['/', '/login', '/2fa-verif
 export const PUBLIC_PATH_PREFIXES: readonly string[] = [
     '/helpcenter', '/forgot-password', '/set-password', '/set-address', '/reset-password',
     '/confirm-email-change', '/install', '/apply', '/waitlist', '/style', '/privacy', '/terms', '/imprint',
-    '/patch-notes', '/discovery', '/public', '/waiting-list', '/unlock-device', '/enroll', '/f', '/s',
+    '/patch-notes', '/discovery', '/public', '/waiting-list', '/unlock-device', '/enroll', '/f', '/s', '/q',
 ]
 
 /**

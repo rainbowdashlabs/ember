@@ -16,6 +16,8 @@ const props = defineProps<{
   answerParsed: Record<string, unknown>
   connectLeftItems: string[]
   connectLeftOrder: number[]
+  directImageSrc?: string | null
+  pictureSrcOf?: ((pictureKey: string) => string) | null
   connectRightItems: string[]
   mcDisplayOrder?: number[]
 }>()
@@ -106,6 +108,8 @@ function handleFreeAnswer(text: string) {
     :order-items="orderItems"
     :connect-pairs="connectPairs"
     :connect-left-order="connectLeftOrder"
+    :direct-image-src="directImageSrc ?? null"
+    :picture-src-of="pictureSrcOf ?? null"
     :image-label-answer="imageLabelAnswer"
     :image-match-answer="imageMatchAnswer"
     :mc-display-order="mcDisplayOrder"

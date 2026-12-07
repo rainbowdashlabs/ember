@@ -26,6 +26,8 @@ import { describeFailure, type Failure } from '@/util/failure'
 export function useQuizAnswers(
     attemptId: Ref<number | null>,
     currentQuestionId: Ref<number | null>,
+    save: (attemptId: number, questionId: number, answer: string) => Promise<unknown> =
+        (attempt, question, answer) => quiz.saveAnswer(attempt, question, answer),
 ) {
   const { t } = useI18n()
   const answers = ref<Map<number, string>>(new Map())
@@ -64,7 +66,10 @@ export function useQuizAnswers(
     try { return JSON.parse(currentAnswer.value || '{}') } catch { return {} }
   })
 
-  function hydrate(detail: QuizAttemptDetail, questionDetails: Map<number, QuizQuestionRead>) {
+  function hydrate(
+      detail: Pick<QuizAttemptDetail, 'answers' | 'questions' | 'orders'>,
+      questionDetails: Map<number, QuizQuestionRead>,
+  ) {
     for (const ans of detail.answers) {
       answers.value.set(ans.questionId, ans.answer)
     }
@@ -86,7 +91,7 @@ export function useQuizAnswers(
     if (saveDebounce) clearTimeout(saveDebounce)
     saveDebounce = setTimeout(async () => {
       try {
-        await quiz.saveAnswer(attemptId.value!, currentQuestionId.value!, answerStr)
+        await save(attemptId.value!, currentQuestionId.value!, answerStr)
         saveFailure.value = null
       } catch (e) {
         recordSaveFailure(e)
@@ -107,7 +112,7 @@ export function useQuizAnswers(
     for (const [questionId, answerStr] of answers.value.entries()) {
       if (!answerStr) continue
       try {
-        await quiz.saveAnswer(attemptId.value, questionId, answerStr)
+        await save(attemptId.value, questionId, answerStr)
       } catch (e) {
         recordSaveFailure(e)
       }
