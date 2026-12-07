@@ -25,7 +25,9 @@ import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
  * lands on delete.
  *
  * <p>The line is laid out in fixed columns, so the names, values and type badges of a list stand
- * under each other whatever type each question has. Without a value the name takes its column.
+ * under each other whatever type each question has. Without a value the name takes its column. The type badge
+ * keeps its column only where the row itself is wide; in a narrow place, such as a wizard step, it takes no more
+ * than it needs, so the value is not squeezed to a few letters.
  */
 const open = defineModel<boolean>('open', {required: true})
 
@@ -56,7 +58,7 @@ const {t} = useI18n()
 </script>
 
 <template>
-  <div data-testid="question-row">
+  <div class="@container" data-testid="question-row">
     <div v-if="!open" :class="LINE">
       <TextInput
           :model-value="name"
@@ -68,7 +70,7 @@ const {t} = useI18n()
       />
       <slot name="value"/>
       <div class="flex min-w-0 shrink-0 items-center justify-end gap-1">
-        <span class="flex w-56 min-w-0 justify-end">
+        <span class="flex min-w-0 justify-end @4xl:w-56">
           <SecondaryBadge class="max-w-full truncate" :title="typeLabel" data-testid="question-row-type">{{ typeLabel }}</SecondaryBadge>
         </span>
         <slot name="marks"/>
