@@ -84228,11 +84228,14 @@ export interface components {
             sectionId: number | null;
         };
         QuizTestAttempt: {
+            /** Format: int32 */
+            backgroundCount: number;
             gradedAt: components["schemas"]["Instant"] | null;
             /** Format: int32 */
             gradedBy: number | null;
             /** Format: int32 */
             id: number;
+            linkBound: boolean;
             maxPoints: number;
             /** Format: int32 */
             memberId: number;

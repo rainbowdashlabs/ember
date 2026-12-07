@@ -26,7 +26,9 @@ public record QuizTestAttempt(
         @Nullable Integer gradedBy,
         double totalPoints,
         double maxPoints,
-        boolean onPaper) {
+        boolean onPaper,
+        int backgroundCount,
+        boolean linkBound) {
 
     public static RowMapping<QuizTestAttempt> map() {
         return row -> new QuizTestAttempt(
@@ -40,6 +42,8 @@ public record QuizTestAttempt(
                 row.getObject("graded_by", Integer.class),
                 row.getDouble("total_points"),
                 row.getDouble("max_points"),
-                row.getBoolean("on_paper"));
+                row.getBoolean("on_paper"),
+                row.getInt("background_count"),
+                row.getBoolean("link_bound"));
     }
 }

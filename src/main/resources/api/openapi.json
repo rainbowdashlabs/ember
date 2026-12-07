@@ -87419,9 +87419,16 @@
           },
           "onPaper" : {
             "type" : "boolean"
+          },
+          "backgroundCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "linkBound" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "id", "testId", "memberId", "status", "startedAt", "submittedAt", "gradedAt", "gradedBy", "totalPoints", "maxPoints", "onPaper" ]
+        "required" : [ "id", "testId", "memberId", "status", "startedAt", "submittedAt", "gradedAt", "gradedBy", "totalPoints", "maxPoints", "onPaper", "backgroundCount", "linkBound" ]
       },
       "QuizTestAttemptQuestion" : {
         "type" : "object",

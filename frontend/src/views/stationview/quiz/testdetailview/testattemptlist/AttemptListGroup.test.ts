@@ -15,6 +15,7 @@ function attempt(id: number, onPaper: boolean): QuizTestAttempt {
     return {
         id, testId: 3, memberId: id, status: 'SUBMITTED', startedAt: '2026-03-05T18:00:00Z',
         submittedAt: '2026-03-05T18:24:00Z', gradedAt: null, gradedBy: null, totalPoints: 0, maxPoints: 10, onPaper,
+        backgroundCount: 0, linkBound: false,
     }
 }
 

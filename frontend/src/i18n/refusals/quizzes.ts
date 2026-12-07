@@ -134,4 +134,10 @@ export default {
     'Q-109': 'Diese Frage gehört zu einem Test, einem Versuch oder einem gedruckten Bogen und behält ihren Fragetyp, es wurde nichts geändert',
     'Q-110': 'Die Antworten passen nicht zum neuen Fragetyp, es wurde nichts geändert',
     'Q-111': 'Eine Quelle verlangt mehr Fragen, als ihr Katalog und ihre Kategorien enthalten, es wurde nichts gespeichert',
+    'Q-112': 'Dieser Testlink ist nicht (mehr) gültig',
+    'Q-113': 'Dieser Test ist gerade nicht geöffnet',
+    'Q-114': 'Mit diesem Namen kann der Test nicht geschrieben werden',
+    'Q-115': 'Mit diesem Namen wird der Test schon auf einem anderen Gerät geschrieben',
+    'Q-116': 'Mit diesem Namen wurde der Test schon abgegeben',
+    'Q-117': 'Auf diesem Gerät läuft kein Versuch für diesen Test',
 }
