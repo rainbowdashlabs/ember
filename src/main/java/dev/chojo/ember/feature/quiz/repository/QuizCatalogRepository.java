@@ -533,6 +533,24 @@ public class QuizCatalogRepository {
                 .rows();
     }
 
+    /**
+     * Moves the given questions of one catalog into another, keeping their ids. Questions of another catalog are
+     * left alone.
+     *
+     * @return how many questions moved
+     */
+    public int moveQuestions(int sourceCatalogId, int targetCatalogId, List<Integer> questionIds) {
+        if (questionIds.isEmpty()) return 0;
+        return query("""
+                UPDATE quiz_question SET catalog_id = :target_id, updated_at = now()
+                WHERE catalog_id = :source_id AND id = ANY(:ids);""")
+                .single(call().bind("source_id", sourceCatalogId)
+                        .bind("target_id", targetCatalogId)
+                        .bind("ids", questionIds, PostgreSqlTypes.INTEGER))
+                .update()
+                .rows();
+    }
+
     public boolean deleteQuestion(int id) {
         return deleteById("quiz_question", id);
     }

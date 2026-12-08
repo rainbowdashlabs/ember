@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.quiz.route;
 import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.api.refusal.GeneralRefusal;
 import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
@@ -16,6 +17,7 @@ import dev.chojo.ember.feature.quiz.entity.QuizQuestionSource;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.service.QuizConversionService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionImageService;
+import dev.chojo.ember.feature.quiz.service.QuizQuestionMoveService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionPictureService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionReportService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionSanitizer;
@@ -30,6 +32,7 @@ import java.util.Optional;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
 import static dev.chojo.ember.api.RouteHarness.body;
+import static dev.chojo.ember.api.RouteHarness.json;
 import static dev.chojo.ember.api.RouteHarness.refusalOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -56,15 +59,18 @@ class QuizQuestionRoutesTest {
     private final QuizQuestionService questions = mock(QuizQuestionService.class);
     private final QuizConversionService conversion = mock(QuizConversionService.class);
     private final QuizQuestionReportService reports = mock(QuizQuestionReportService.class);
+    private final QuizRouteGuards guards = mock(QuizRouteGuards.class);
+    private final QuizQuestionMoveService move = mock(QuizQuestionMoveService.class);
     private final RouteHarness harness = RouteHarness.serving(new QuizQuestionRoutes(
             questions,
             mock(QuizQuestionSanitizer.class),
             mock(QuizQuestionImageService.class),
             mock(QuizQuestionPictureService.class),
             reports,
-            mock(QuizRouteGuards.class),
+            guards,
             conversion,
-            mock(Api.class)));
+            mock(Api.class),
+            move));
 
     private final QuizQuestion stored = new QuizQuestion(
             QUESTION,
@@ -157,6 +163,39 @@ class QuizQuestionRoutesTest {
         });
         verify(questions).setExplanation(QUESTION, "Weil.");
         verify(questions, never()).setExplanation(QUESTION, "Nein.");
+    }
+
+    @Test
+    void questionsMoveOnlyIntoAnOwnCatalogAndOnlyForEditors() {
+        when(move.move(5, 6, List.of(7)))
+                .thenReturn(new QuizQuestionMoveService.MoveResult(
+                        0, List.of(new QuizQuestionMoveService.HeldQuestion(7, "Frage", List.of("Grundtest")))));
+        when(guards.requireOwnedCatalog(any(), eq(9))).thenThrow(GeneralRefusal.NOT_HERE_OR_NOT_YOURS.raise());
+
+        harness.run((server, client) -> {
+            var editor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            var moved = json(client.post(
+                    PREFIX + "/quiz/catalogs/5/questions/move",
+                    body("{\"questionIds\":[7],\"targetCatalogId\":6}"),
+                    editor));
+            assertEquals(
+                    "Grundtest", moved.path("held").get(0).path("tests").get(0).asString());
+            assertEquals(
+                    GeneralRefusal.NOT_HERE_OR_NOT_YOURS,
+                    refusalOf(client.post(
+                            PREFIX + "/quiz/catalogs/5/questions/copy",
+                            body("{\"questionIds\":[7],\"targetCatalogId\":9}"),
+                            editor)));
+            var viewer = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_VIEW));
+            assertEquals(
+                    403,
+                    client.post(
+                                    PREFIX + "/quiz/catalogs/5/questions/move",
+                                    body("{\"questionIds\":[7],\"targetCatalogId\":6}"),
+                                    viewer)
+                            .code());
+        });
+        verify(move, never()).copy(anyInt(), anyInt(), eq(9), any());
     }
 
     @Test

@@ -64948,6 +64948,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/catalogs/{id}/questions/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["QuizQuestionTransferRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizCopyResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/catalogs/{id}/questions/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["QuizQuestionTransferRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MoveResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/catalogs/{id}/questions/verify": {
         parameters: {
             query?: never;
@@ -82471,6 +82549,12 @@ export interface components {
             sealedAt: components["schemas"]["Instant"] | null;
             sealLevel: components["schemas"]["SealLevel"] | null;
         };
+        HeldQuestion: {
+            /** Format: int32 */
+            questionId: number;
+            tests: string[];
+            title: string;
+        };
         HeldReportRequest: {
             /** Format: int32 */
             itemId?: number | null;
@@ -85061,6 +85145,11 @@ export interface components {
             name: string | null;
             reason: components["schemas"]["KbRefusalReason"] | null;
         };
+        MoveResult: {
+            held: components["schemas"]["HeldQuestion"][];
+            /** Format: int32 */
+            moved: number;
+        };
         MoveTicketRequest: {
             /** Format: int32 */
             position?: number;
@@ -87170,6 +87259,10 @@ export interface components {
             /** Format: int32 */
             position?: number | null;
         };
+        QuizCopyResponse: {
+            /** Format: int32 */
+            copied: number;
+        };
         QuizExplanationRequest: {
             explanation?: string | null;
         };
@@ -87268,6 +87361,11 @@ export interface components {
         };
         /** @enum {string} */
         QuizQuestionSource: "HUMAN" | "AI_GENERATED" | "AI_GENERATED_VERIFIED";
+        QuizQuestionTransferRequest: {
+            questionIds?: number[] | null;
+            /** Format: int32 */
+            targetCatalogId?: number;
+        };
         /** @enum {string} */
         QuizQuestionType: "MULTIPLE_CHOICE" | "FILL_IN_THE_BLANK" | "FREE_ANSWER" | "CONNECT" | "IMAGE_TEXT" | "TRUE_FALSE" | "ORDERING" | "ENUMERATION" | "IMAGE_LABEL" | "IMAGE_MATCH";
         QuizQuestionView: {
@@ -92530,6 +92628,7 @@ export type HandOutRequest = components['schemas']['HandOutRequest'];
 export type HandOutSelfChecksRequest = components['schemas']['HandOutSelfChecksRequest'];
 export type HandoverRequest = components['schemas']['HandoverRequest'];
 export type HeldCopy = components['schemas']['HeldCopy'];
+export type HeldQuestion = components['schemas']['HeldQuestion'];
 export type HeldReportRequest = components['schemas']['HeldReportRequest'];
 export type HeroBannerConfig = components['schemas']['HeroBannerConfig'];
 export type HibpConfigRequest = components['schemas']['HibpConfigRequest'];
@@ -92875,6 +92974,7 @@ export type MovementState = components['schemas']['MovementState'];
 export type MovementStepResponse = components['schemas']['MovementStepResponse'];
 export type MovePreview = components['schemas']['MovePreview'];
 export type MoveResponse = components['schemas']['MoveResponse'];
+export type MoveResult = components['schemas']['MoveResult'];
 export type MoveTicketRequest = components['schemas']['MoveTicketRequest'];
 export type MultiLimitType = components['schemas']['MultiLimitType'];
 export type MultipleChoice = components['schemas']['MultipleChoice'];
@@ -93168,6 +93268,7 @@ export type QuizCatalogDetail = components['schemas']['QuizCatalogDetail'];
 export type QuizCatalogRequest = components['schemas']['QuizCatalogRequest'];
 export type QuizCategory = components['schemas']['QuizCategory'];
 export type QuizCategoryRequest = components['schemas']['QuizCategoryRequest'];
+export type QuizCopyResponse = components['schemas']['QuizCopyResponse'];
 export type QuizExplanationRequest = components['schemas']['QuizExplanationRequest'];
 export type QuizGradeRequest = components['schemas']['QuizGradeRequest'];
 export type QuizLinkAttempt = components['schemas']['QuizLinkAttempt'];
@@ -93181,6 +93282,7 @@ export type QuizQuestionRead = components['schemas']['QuizQuestionRead'];
 export type QuizQuestionReport = components['schemas']['QuizQuestionReport'];
 export type QuizQuestionRequest = components['schemas']['QuizQuestionRequest'];
 export type QuizQuestionSource = components['schemas']['QuizQuestionSource'];
+export type QuizQuestionTransferRequest = components['schemas']['QuizQuestionTransferRequest'];
 export type QuizQuestionType = components['schemas']['QuizQuestionType'];
 export type QuizQuestionView = components['schemas']['QuizQuestionView'];
 export type QuizReportRequest = components['schemas']['QuizReportRequest'];

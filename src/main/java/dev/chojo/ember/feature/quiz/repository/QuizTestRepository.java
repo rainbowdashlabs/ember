@@ -302,6 +302,29 @@ public class QuizTestRepository {
                 .orElse(source);
     }
 
+    /**
+     * The titles of the active tests with a source drawing from the catalog that could draw a question of the given
+     * category: a source naming no category draws from all of them.
+     *
+     * @param categoryId the question's category, none when absent
+     */
+    public List<String> activeTestsDrawing(int catalogId, @Nullable Integer categoryId) {
+        return query("""
+                SELECT DISTINCT t.title
+                FROM quiz_test t
+                JOIN quiz_test_section s ON s.test_id = t.id
+                JOIN quiz_test_section_source src ON src.section_id = s.id
+                WHERE t.status = 'ACTIVE'
+                  AND src.catalog_id = :catalog_id
+                  AND (NOT EXISTS (SELECT 1 FROM quiz_test_section_source_category c WHERE c.source_id = src.id)
+                       OR EXISTS (SELECT 1 FROM quiz_test_section_source_category c
+                                  WHERE c.source_id = src.id AND c.category_id = :category_id))
+                ORDER BY t.title;""")
+                .single(call().bind("catalog_id", catalogId).bind("category_id", categoryId))
+                .map(row -> row.getString("title"))
+                .all();
+    }
+
     public boolean deleteSource(int id) {
         return deleteById("quiz_test_section_source", id);
     }

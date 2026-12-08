@@ -51648,6 +51648,56 @@
         }
       }
     },
+    "/api/v1/quiz/catalogs/{id}/questions/copy" : {
+      "post" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuizCopyResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuizQuestionTransferRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz/catalogs/{id}/questions/move" : {
+      "post" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MoveResult"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuizQuestionTransferRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quiz/catalogs/{id}/questions/verify" : {
       "post" : {
         "responses" : {
@@ -76328,6 +76378,25 @@
         },
         "required" : [ "held", "sealedAt", "sealLevel" ]
       },
+      "HeldQuestion" : {
+        "type" : "object",
+        "properties" : {
+          "questionId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "tests" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "questionId", "title", "tests" ]
+      },
       "HeldReportRequest" : {
         "type" : "object",
         "properties" : {
@@ -83321,6 +83390,22 @@
         },
         "required" : [ "moved", "name", "reason" ]
       },
+      "MoveResult" : {
+        "type" : "object",
+        "properties" : {
+          "moved" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "held" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HeldQuestion"
+            }
+          }
+        },
+        "required" : [ "moved", "held" ]
+      },
       "MoveTicketRequest" : {
         "type" : "object",
         "properties" : {
@@ -89886,6 +89971,16 @@
           }
         }
       },
+      "QuizCopyResponse" : {
+        "type" : "object",
+        "properties" : {
+          "copied" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "copied" ]
+      },
       "QuizExplanationRequest" : {
         "type" : "object",
         "properties" : {
@@ -90188,6 +90283,22 @@
       "QuizQuestionSource" : {
         "type" : "string",
         "enum" : [ "HUMAN", "AI_GENERATED", "AI_GENERATED_VERIFIED" ]
+      },
+      "QuizQuestionTransferRequest" : {
+        "type" : "object",
+        "properties" : {
+          "questionIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "targetCatalogId" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
       },
       "QuizQuestionType" : {
         "type" : "string",

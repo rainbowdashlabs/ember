@@ -21,6 +21,8 @@ import dev.chojo.ember.feature.quiz.entity.QuizQuestionSource;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.service.QuizConversionService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionImageService;
+import dev.chojo.ember.feature.quiz.service.QuizQuestionMoveService;
+import dev.chojo.ember.feature.quiz.service.QuizQuestionMoveService.MoveResult;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionPictureService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionReportService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionSanitizer;
@@ -67,6 +69,7 @@ public class QuizQuestionRoutes implements Routes {
     private final QuizRouteGuards guards;
     private final QuizConversionService conversionService;
     private final Api apiConfig;
+    private final QuizQuestionMoveService moveService;
 
     @Inject
     public QuizQuestionRoutes(
@@ -77,7 +80,8 @@ public class QuizQuestionRoutes implements Routes {
             QuizQuestionReportService reportService,
             QuizRouteGuards guards,
             QuizConversionService conversionService,
-            Api apiConfig) {
+            Api apiConfig,
+            QuizQuestionMoveService moveService) {
         this.questionService = questionService;
         this.sanitizer = sanitizer;
         this.imageService = imageService;
@@ -86,6 +90,7 @@ public class QuizQuestionRoutes implements Routes {
         this.guards = guards;
         this.conversionService = conversionService;
         this.apiConfig = apiConfig;
+        this.moveService = moveService;
     }
 
     @Override
@@ -98,6 +103,16 @@ public class QuizQuestionRoutes implements Routes {
         routes.post(
                 prefix + "/quiz/catalogs/{id}/questions",
                 this::createQuestion,
+                StationPermission.TEST_CATALOG_EDIT,
+                StationModule.QUIZ);
+        routes.post(
+                prefix + "/quiz/catalogs/{id}/questions/move",
+                this::moveQuestions,
+                StationPermission.TEST_CATALOG_EDIT,
+                StationModule.QUIZ);
+        routes.post(
+                prefix + "/quiz/catalogs/{id}/questions/copy",
+                this::copyQuestions,
                 StationPermission.TEST_CATALOG_EDIT,
                 StationModule.QUIZ);
         routes.post(
@@ -293,6 +308,39 @@ public class QuizQuestionRoutes implements Routes {
                 .explanation(req.explanation())
                 .build());
         ctx.status(HttpStatus.CREATED).json(question);
+    }
+
+    /**
+     * Moves questions of a catalog into another catalog of the station; both must be the station's own, so nothing
+     * moves into or out of a partner's catalog.
+     */
+    @OpenApi(
+            path = "/api/v1/quiz/catalogs/{id}/questions/move",
+            methods = HttpMethod.POST,
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = QuizQuestionTransferRequest.class)),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = MoveResult.class)))
+    private void moveQuestions(Context ctx) {
+        int sourceId = pathInt(ctx, "id");
+        var req = ctx.bodyAsClass(QuizQuestionTransferRequest.class);
+        guards.requireOwnedCatalog(ctx, sourceId);
+        guards.requireOwnedCatalog(ctx, req.targetCatalogId());
+        ctx.json(moveService.move(sourceId, req.targetCatalogId(), req.questionIdsOrNone()));
+    }
+
+    /** Copies questions of a catalog into another catalog of the station, pictures included. */
+    @OpenApi(
+            path = "/api/v1/quiz/catalogs/{id}/questions/copy",
+            methods = HttpMethod.POST,
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = QuizQuestionTransferRequest.class)),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = QuizCopyResponse.class)))
+    private void copyQuestions(Context ctx) {
+        int sourceId = pathInt(ctx, "id");
+        var req = ctx.bodyAsClass(QuizQuestionTransferRequest.class);
+        guards.requireOwnedCatalog(ctx, sourceId);
+        guards.requireOwnedCatalog(ctx, req.targetCatalogId());
+        int copied = moveService.copy(
+                StationSession.from(ctx).stationId(), sourceId, req.targetCatalogId(), req.questionIdsOrNone());
+        ctx.json(new QuizCopyResponse(copied));
     }
 
     @OpenApi(
@@ -565,6 +613,19 @@ public class QuizQuestionRoutes implements Routes {
      * @param note what the member says is wrong with the question, in their own words
      */
     public record QuizReportRequest(String note) {}
+
+    /**
+     * @param questionIds     the questions of the catalog in the address to move or copy
+     * @param targetCatalogId the station's catalog they go to
+     */
+    public record QuizQuestionTransferRequest(@Nullable List<Integer> questionIds, int targetCatalogId) {
+        public List<Integer> questionIdsOrNone() {
+            return questionIds == null ? List.of() : List.copyOf(questionIds);
+        }
+    }
+
+    /** @param copied how many questions were copied */
+    public record QuizCopyResponse(int copied) {}
 
     /** @param explanation why the answer is right; empty or absent takes the explanation away */
     public record QuizExplanationRequest(@Nullable String explanation) {}

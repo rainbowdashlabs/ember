@@ -11,6 +11,9 @@ import {documentFrom, type DocumentFile} from '@/util/documentFile'
 import {prepareImageUpload} from '@/util/imageUpload'
 import {QuizQuestionType} from './generated/schema'
 import type {
+    MoveResult,
+    QuizCopyResponse,
+    QuizQuestionTransferRequest,
     QuestionStatistics,
     QuizTestLink,
     CatalogListResponse,
@@ -612,6 +615,18 @@ export async function reportQuestion(questionId: number, note: string): Promise<
 }
 
 /** Every open note on the questions of one catalog. */
+/** Moves questions of a catalog into another catalog of the station; those an active test draws from stay. */
+export async function moveQuestions(catalogId: number, data: QuizQuestionTransferRequest): Promise<MoveResult> {
+    const res = await client.post<MoveResult>(`/quiz/catalogs/${catalogId}/questions/move`, data)
+    return res.data
+}
+
+/** Copies questions of a catalog into another catalog of the station, pictures included. */
+export async function copyQuestions(catalogId: number, data: QuizQuestionTransferRequest): Promise<QuizCopyResponse> {
+    const res = await client.post<QuizCopyResponse>(`/quiz/catalogs/${catalogId}/questions/copy`, data)
+    return res.data
+}
+
 /** How the questions of a catalog fare in tests and training, each since its content last changed. */
 export async function getCatalogStatistics(catalogId: number): Promise<QuestionStatistics[]> {
     const res = await client.get<QuestionStatistics[]>(`/quiz/catalogs/${catalogId}/statistics`)

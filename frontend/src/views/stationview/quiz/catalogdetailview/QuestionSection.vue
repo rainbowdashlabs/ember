@@ -28,6 +28,7 @@ import RegenerateQuestionDialog from './RegenerateQuestionDialog.vue'
 import RegenerateBatchDialog from './RegenerateBatchDialog.vue'
 import AiBatchDialog from './AiBatchDialog.vue'
 import ExplainBatchDialog from './ExplainBatchDialog.vue'
+import MoveQuestionsDialog from './MoveQuestionsDialog.vue'
 import RegenerationReviewDialog from './RegenerationReviewDialog.vue'
 import { useRegenerationReview } from './questionsection/useRegenerationReview'
 import type { ReviewedProposal } from './regenerationreview/regenerationReview'
@@ -209,6 +210,8 @@ function onAiAction(question: QuizQuestion, action: QuestionAiAction) {
 const showAiBatch = ref(false)
 const aiBatchMode = ref<'check' | 'rate'>('check')
 const showExplainBatch = ref(false)
+const showMove = ref(false)
+const moveMode = ref<'move' | 'copy'>('move')
 
 const deleteFailure = ref<Failure | null>(null)
 
@@ -281,6 +284,11 @@ function openBatchAction(action: string) {
   }
   if (action === 'explain') {
     showExplainBatch.value = true
+    return
+  }
+  if (action === 'move' || action === 'copy') {
+    moveMode.value = action
+    showMove.value = true
     return
   }
   if (action === 'check' || action === 'rate') {
@@ -429,6 +437,7 @@ function onBatchDone() {
 
   <AiBatchDialog v-model:show="showAiBatch" :mode="aiBatchMode" :questions="selectedQuestions" @finished="emit('updated')" />
   <ExplainBatchDialog v-model:show="showExplainBatch" :questions="selectedQuestions" @saved="emit('updated')" />
+  <MoveQuestionsDialog v-model:show="showMove" :mode="moveMode" :catalog-id="catalogId" :questions="selectedQuestions" @done="emit('updated')" />
 
   <RegenerateBatchDialog
       v-model:show="showRegenerateBatch"

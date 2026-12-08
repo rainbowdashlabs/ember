@@ -441,7 +441,11 @@ public enum QuizRefusal implements Refusal {
 
     /** A range of difficulty for a test source whose lower bound lies above its upper one. */
     QUIZ_DIFFICULTY_RANGE_REVERSED(
-            121, HttpStatus.BAD_REQUEST, "The lowest difficulty lies above the highest, so nothing was saved");
+            121, HttpStatus.BAD_REQUEST, "The lowest difficulty lies above the highest, so nothing was saved"),
+
+    /** Questions to move or copy into the catalog they are in already. */
+    QUIZ_QUESTIONS_SAME_CATALOG(
+            122, HttpStatus.BAD_REQUEST, "Choose another catalog than the one the questions are in");
 
     private final Definition definition;
 
