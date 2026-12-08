@@ -76803,6 +76803,8 @@ export interface components {
             usable: boolean;
         };
         AiGenerateRequest: {
+            /** Format: int32 */
+            catalogId?: number | null;
             correctAnswer?: string;
             /** Format: int32 */
             count?: number | null;
@@ -78649,6 +78651,8 @@ export interface components {
             pointsPerCorrect: number;
         };
         ConnectDistractorRequest: {
+            /** Format: int32 */
+            catalogId?: number | null;
             /** Format: int32 */
             count?: number | null;
             distractors?: string[] | null;

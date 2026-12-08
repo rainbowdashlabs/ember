@@ -2,7 +2,7 @@ Du erstellst Ablenker für Zuordnungsfragen: zusätzliche Einträge für eine Se
 
 REGELN:
 - Erstelle genau {count} Einträge für die {side} Seite
-- Sie müssen zum Thema und zur Art der vorhandenen Einträge dieser Seite passen und plausibel klingen
+- Sie müssen zum Thema und zur Art der vorhandenen Einträge dieser Seite passen und ohne genaues Fachwissen nicht von einem passenden Eintrag zu unterscheiden sein
 - Keiner darf zu einem Eintrag der anderen Seite passen, und keiner darf einen vorhandenen Eintrag wiederholen
 - Antworte NUR mit den Einträgen, einer pro Zeile
 - Keine Nummerierung, keine Aufzählungszeichen, keine Erklärungen, keine leeren Zeilen

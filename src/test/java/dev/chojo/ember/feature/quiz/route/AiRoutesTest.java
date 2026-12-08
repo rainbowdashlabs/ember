@@ -13,6 +13,7 @@ import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.StationAiProvider;
+import dev.chojo.ember.feature.quiz.service.AiCatalogContext;
 import dev.chojo.ember.feature.quiz.service.AiService;
 import dev.chojo.ember.feature.quiz.service.QuizConversionService;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService;
@@ -147,10 +148,18 @@ class AiRoutesTest {
     void matchingDistractorsAreSuggestedForTheWrittenPairs() {
         var pairs = List.of(new QuestionConfig.Connect.Pair("LF", "Löschfahrzeug"));
         var written = new QuestionConfig.Connect(pairs, List.of("ELW"), QuestionConfig.Connect.Side.LEFT, 0);
-        when(ai.connectDistractors(STATION, TestSessions.ACCOUNT_ID, AiVendor.CLAUDE, null, "Ordne zu", written, 5))
+        when(ai.connectDistractors(
+                        STATION, TestSessions.ACCOUNT_ID, AiVendor.CLAUDE, null, "Ordne zu", written, 5, null))
                 .thenReturn(List.of("HLF"));
         when(ai.connectDistractors(
-                        eq(STATION), eq(TestSessions.ACCOUNT_ID), eq(AiVendor.OPENAI), isNull(), eq(""), any(), eq(2)))
+                        eq(STATION),
+                        eq(TestSessions.ACCOUNT_ID),
+                        eq(AiVendor.OPENAI),
+                        isNull(),
+                        eq(""),
+                        any(),
+                        eq(2),
+                        any()))
                 .thenThrow(new IllegalStateException("offline"));
 
         harness.run((server, client) -> {
@@ -172,6 +181,31 @@ class AiRoutesTest {
                     client.post(PREFIX + "/ai/connect-distractors", body("""
                             {"pairs":[{"left":"LF","right":"Löschfahrzeug"}]}"""), member)
                             .code());
+        });
+    }
+
+    /** Wrong answers take the named catalog along as context, and a catalog of another station is refused as such. */
+    @Test
+    void wrongAnswersTakeTheirCatalogAlongAndRefuseAForeignOne() {
+        var context = new AiCatalogContext("Brandlehre", "", 4, "de");
+        when(generation.catalogContext(STATION, 30)).thenReturn(context);
+        when(generation.catalogContext(STATION, 99)).thenThrow(QuizRefusal.AI_GENERATION_CATALOG_NOT_HERE.raise());
+        when(ai.generate(STATION, TestSessions.ACCOUNT_ID, AiVendor.CLAUDE, null, "Q", "A", 3, context))
+                .thenReturn(List.of("B"));
+
+        harness.run((server, client) -> {
+            var editor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            var answered = client.post(PREFIX + "/ai/generate", body("""
+                    {"provider":"CLAUDE","question":"Q","correctAnswer":"A","catalogId":30}"""), editor);
+            assertEquals("B", json(answered).get("answers").get(0).asString());
+            assertEquals(
+                    QuizRefusal.AI_GENERATION_CATALOG_NOT_HERE,
+                    refusalOf(client.post(PREFIX + "/ai/generate", body("""
+                            {"provider":"CLAUDE","question":"Q","correctAnswer":"A","catalogId":99}"""), editor)));
+            assertEquals(
+                    QuizRefusal.AI_GENERATION_CATALOG_NOT_HERE,
+                    refusalOf(client.post(PREFIX + "/ai/connect-distractors", body("""
+                            {"pairs":[{"left":"LF","right":"Löschfahrzeug"}],"catalogId":99}"""), editor)));
         });
     }
 

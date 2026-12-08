@@ -18,4 +18,5 @@ JSON Schema:
 Rules:
 - lines indicates how many lines the answer area has (2-5 depending on complexity)
 - answers contains at least 1 possible correct answer
-- Use the same language as the user prompt- Do not create duplicate or nearly identical questions. Each question must be clearly different in content.
+- Use the same language as the user prompt
+- Do not create duplicate or nearly identical questions. Each question must be clearly different in content.

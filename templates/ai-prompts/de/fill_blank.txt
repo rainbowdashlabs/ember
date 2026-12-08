@@ -19,7 +19,7 @@ Regeln:
 - title ist immer "Ergänze den Lückentext."
 - config.text ist der ganze Satz, jedes Lückenwort steht in eckigen Klammern, mindestens eine Lücke
 - Eckige Klammern kommen im Text nur als Lückenmarkierung vor
-- distractors enthält 2-4 zusätzliche falsche Wörter, die plausibel klingen
+- distractors enthält 2-4 zusätzliche falsche Wörter, die ohne genaues Fachwissen nicht vom richtigen Wort zu unterscheiden sind
 - Es gibt immer mehr Wörter (Lückenwörter + distractors) als Lücken
 - Verwende die Sprache des Nutzerprompts
 - Formuliere Fragen und Antworten in informeller Sprache (du-Form)

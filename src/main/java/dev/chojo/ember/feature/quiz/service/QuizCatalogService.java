@@ -17,7 +17,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Question catalogs and the station-wide categories they draw from, plus the subset of
@@ -25,6 +27,7 @@ import java.util.Optional;
  */
 @Singleton
 public class QuizCatalogService {
+    private static final Set<String> PROMPT_LANGUAGES = Set.of("de", "en");
     private static final Logger log = LoggerFactory.getLogger(QuizCatalogService.class);
 
     private final QuizCatalogRepository catalogRepository;
@@ -40,6 +43,23 @@ public class QuizCatalogService {
 
     public Optional<QuizCatalog> findCatalog(int id) {
         return catalogRepository.findById(id);
+    }
+
+    /**
+     * What the AI is told about a catalog. Its prompts are written in the catalog's language when that is one
+     * with prompts of its own, and in the station's language otherwise.
+     */
+    public AiCatalogContext aiContextOf(QuizCatalog catalog) {
+        String language = catalog.metadata().language();
+        String locale = language != null && PROMPT_LANGUAGES.contains(baseLanguage(language))
+                ? baseLanguage(language)
+                : catalogRepository.findLanguage(catalog.id());
+        return new AiCatalogContext(catalog.name(), catalog.description(), catalog.aiDifficulty(), locale);
+    }
+
+    private static String baseLanguage(String tag) {
+        int separator = tag.indexOf('-');
+        return (separator < 0 ? tag : tag.substring(0, separator)).toLowerCase(Locale.ROOT);
     }
 
     /**

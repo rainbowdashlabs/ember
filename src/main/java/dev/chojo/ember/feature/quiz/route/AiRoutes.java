@@ -190,6 +190,7 @@ public class AiRoutes implements Routes {
         if (req.correctAnswer() == null || req.correctAnswer().isBlank()) {
             throw QuizRefusal.AI_GENERATION_NEEDS_THE_RIGHT_ANSWER.raise();
         }
+        var catalog = generationService.catalogContext(session.stationId(), req.catalogId());
         try {
             var results = aiService.generate(
                     session.stationId(),
@@ -198,7 +199,8 @@ public class AiRoutes implements Routes {
                     req.model(),
                     req.question(),
                     req.correctAnswer(),
-                    Objects.requireNonNullElse(req.count(), 3));
+                    Objects.requireNonNullElse(req.count(), 3),
+                    catalog);
             ctx.json(new AiGenerateResponse(results));
         } catch (IllegalArgumentException e) {
             log.warn("Invalid argument during AI generation", e);
@@ -230,6 +232,7 @@ public class AiRoutes implements Routes {
         if (pairs.isEmpty()) throw QuizRefusal.AI_GENERATION_NEEDS_THE_RIGHT_ANSWER.raise();
         var connect = new QuestionConfig.Connect(
                 pairs, Objects.requireNonNullElse(req.distractors(), List.of()), req.distractorSide(), 0);
+        var catalog = generationService.catalogContext(session.stationId(), req.catalogId());
         try {
             ctx.json(new AiGenerateResponse(aiService.connectDistractors(
                     session.stationId(),
@@ -238,7 +241,8 @@ public class AiRoutes implements Routes {
                     req.model(),
                     Objects.requireNonNullElse(req.title(), ""),
                     connect,
-                    Math.clamp(Objects.requireNonNullElse(req.count(), 2), 1, 5))));
+                    Math.clamp(Objects.requireNonNullElse(req.count(), 2), 1, 5),
+                    catalog)));
         } catch (IllegalArgumentException e) {
             log.warn("Invalid argument during AI distractor generation", e);
             throw QuizRefusal.AI_GENERATION_REFUSED.raise();
@@ -355,7 +359,8 @@ public class AiRoutes implements Routes {
             @Nullable String model,
             String question,
             String correctAnswer,
-            @Nullable Integer count) {}
+            @Nullable Integer count,
+            @Nullable Integer catalogId) {}
 
     public record AiGenerateResponse(List<String> answers) {}
 
@@ -373,5 +378,6 @@ public class AiRoutes implements Routes {
             @Nullable List<QuestionConfig.Connect.Pair> pairs,
             @Nullable List<String> distractors,
             QuestionConfig.Connect.@Nullable Side distractorSide,
-            @Nullable Integer count) {}
+            @Nullable Integer count,
+            @Nullable Integer catalogId) {}
 }

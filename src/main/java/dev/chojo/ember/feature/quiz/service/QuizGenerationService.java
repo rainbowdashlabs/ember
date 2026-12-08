@@ -75,7 +75,8 @@ public class QuizGenerationService {
                 .anyMatch(entry ->
                         entry.asksForQuestions() && !entry.quizQuestionType().writtenByAi());
         if (unwritable) throw QuizRefusal.AI_GENERATION_TYPE_NOT_WRITTEN.raise();
-        List<String> existingTitles = new ArrayList<>(existingTitles(stationId, request.catalogId()));
+        var catalog = catalogContext(stationId, request.catalogId());
+        List<String> existingTitles = new ArrayList<>(existingTitles(request.catalogId()));
         Map<Integer, QuizCategory> categories = catalogService.findCategories(stationId).stream()
                 .collect(Collectors.toMap(QuizCategory::id, Function.identity()));
         String jobId = UUID.randomUUID().toString();
@@ -85,7 +86,8 @@ public class QuizGenerationService {
             try {
                 for (var entry : request.entries()) {
                     if (!entry.asksForQuestions()) continue;
-                    var turn = new Turn(stationId, accountId, request, entry, categories.get(entry.categoryId()));
+                    var turn =
+                            new Turn(stationId, accountId, request, entry, categories.get(entry.categoryId()), catalog);
                     writeQuestions(turn, existingTitles, job);
                 }
             } finally {
@@ -109,18 +111,28 @@ public class QuizGenerationService {
     }
 
     /**
+     * What the AI is told about the named catalog, or nothing when no catalog is named.
+     *
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the catalog belongs to another station
+     */
+    public @Nullable AiCatalogContext catalogContext(int stationId, @Nullable Integer catalogId) {
+        if (catalogId == null) return null;
+        return catalogService.aiContextOf(QuizAiSupport.ownedCatalog(catalogService, stationId, catalogId));
+    }
+
+    /**
      * Tops up every multiple-choice question of a catalog with wrong answers until it offers the
      * requested number of options, and gives every matching question without distractors two entries that pair
      * with nothing, on its distractor side. A question that fails is named in the result and the rest carry on.
      */
     public BatchResult fillDistractors(int stationId, int accountId, int catalogId, BatchGenerateRequest request) {
-        QuizAiSupport.ownedCatalog(catalogService, stationId, catalogId);
+        var catalog = catalogContext(stationId, catalogId);
         int targetTotal = Objects.requireNonNullElse(request.targetTotalOptions(), DEFAULT_TOTAL_OPTIONS);
         int generated = 0;
         var errors = new ArrayList<String>();
         for (var question : questionService.findQuestions(catalogId)) {
             try {
-                if (fillDistractors(stationId, accountId, question, targetTotal, request)) generated++;
+                if (fillDistractors(stationId, accountId, question, targetTotal, request, catalog)) generated++;
             } catch (Exception e) {
                 errors.add(QuizAiSupport.nameOf(question) + ": " + e.getMessage());
             }
@@ -129,9 +141,14 @@ public class QuizGenerationService {
     }
 
     private boolean fillDistractors(
-            int stationId, int accountId, QuizQuestion question, int targetTotal, BatchGenerateRequest request) {
+            int stationId,
+            int accountId,
+            QuizQuestion question,
+            int targetTotal,
+            BatchGenerateRequest request,
+            @Nullable AiCatalogContext catalog) {
         if (question.config() instanceof QuestionConfig.Connect connect) {
-            return fillConnectDistractors(stationId, accountId, question, connect, request);
+            return fillConnectDistractors(stationId, accountId, question, connect, request, catalog);
         }
         if (!(question.config() instanceof QuestionConfig.MultipleChoice choice)) return false;
         var options = choice.options();
@@ -148,7 +165,8 @@ public class QuizGenerationService {
                 request.model(),
                 question.title(),
                 String.join(", ", correctParts),
-                targetTotal - options.size());
+                targetTotal - options.size(),
+                catalog);
         var updatedOptions = new ArrayList<>(options);
         newAnswers.forEach(answer -> updatedOptions.add(new QuestionConfig.MultipleChoice.ChoiceOption(answer, false)));
         String config = Json.CONFIG_MAPPER.writeValueAsString(choice.withOptions(updatedOptions));
@@ -171,7 +189,8 @@ public class QuizGenerationService {
             int accountId,
             QuizQuestion question,
             QuestionConfig.Connect connect,
-            BatchGenerateRequest request) {
+            BatchGenerateRequest request,
+            @Nullable AiCatalogContext catalog) {
         if (!connect.distractors().isEmpty() || connect.gradableItemCount() == 0) return false;
         var suggested = aiService.connectDistractors(
                 stationId,
@@ -180,7 +199,8 @@ public class QuizGenerationService {
                 request.model(),
                 question.title(),
                 connect,
-                CONNECT_DISTRACTORS);
+                CONNECT_DISTRACTORS,
+                catalog);
         if (suggested.isEmpty()) return false;
         var config = connect.withDistractors(suggested);
         questionService.updateQuestion(
@@ -208,6 +228,7 @@ public class QuizGenerationService {
                 entry.quizQuestionType(),
                 turn.request().userPrompt(),
                 turn.request().locale(),
+                turn.catalog(),
                 category == null ? null : category.name(),
                 category == null ? null : category.description(),
                 existingTitles);
@@ -225,9 +246,9 @@ public class QuizGenerationService {
         }
     }
 
-    private List<String> existingTitles(int stationId, @Nullable Integer catalogId) {
+    /** The names of the questions already in a catalog whose ownership was checked, none without a catalog. */
+    private List<String> existingTitles(@Nullable Integer catalogId) {
         if (catalogId == null) return List.of();
-        QuizAiSupport.ownedCatalog(catalogService, stationId, catalogId);
         return questionService.findQuestions(catalogId).stream()
                 .map(QuizAiSupport::nameOf)
                 .toList();
@@ -238,7 +259,8 @@ public class QuizGenerationService {
             int accountId,
             GenerateQuestionsRequest request,
             GenerateEntry entry,
-            @Nullable QuizCategory category) {}
+            @Nullable QuizCategory category,
+            @Nullable AiCatalogContext catalog) {}
 
     public record GenerateQuestionsRequest(
             @Nullable AiVendor provider,

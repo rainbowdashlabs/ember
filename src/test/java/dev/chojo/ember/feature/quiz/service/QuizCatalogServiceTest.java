@@ -99,6 +99,23 @@ class QuizCatalogServiceTest extends RepositoryTestBase {
     }
 
     @Test
+    @Order(7)
+    void theAiWritesInTheCatalogsLanguageWhenItHasPromptsForIt() {
+        var english = service.createCatalog(
+                station.id(), "English", "About pumps", false, new CatalogMetadata("en-GB", null, null, null), 6);
+        var french = service.createCatalog(
+                station.id(), "Francais", "", false, new CatalogMetadata("fr", null, null, null), null);
+
+        var context = service.aiContextOf(english);
+        assertEquals(new AiCatalogContext("English", "About pumps", 6, "en"), context);
+        assertEquals(
+                service.aiContextOf(
+                                service.createCatalog(station.id(), "Plain", "", false, CatalogMetadata.none(), null))
+                        .locale(),
+                service.aiContextOf(french).locale());
+    }
+
+    @Test
     @Order(10)
     void createCategory() {
         var category = service.createCategory(station.id(), "Fire Safety", "Fire questions", 0);

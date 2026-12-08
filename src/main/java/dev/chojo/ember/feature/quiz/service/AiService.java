@@ -136,24 +136,25 @@ public class AiService {
             QuizQuestionType quizQuestionType,
             @Nullable String userPrompt,
             @Nullable String locale,
+            @Nullable AiCatalogContext catalog,
             @Nullable String categoryName,
             @Nullable String categoryDescription,
             List<String> existingTitles) {
         String apiKey = storedKey(stationId, accountId, vendor);
         if (apiKey == null || apiKey.isBlank()) throw new IllegalArgumentException("No API key available");
         String resolvedModel = resolveModel(stationId, vendor, model);
-        String effectiveLocale = locale != null ? locale : "de";
+        String effectiveLocale = localeOf(catalog, locale);
 
-        String systemPrompt =
-                loadPromptFile(quizQuestionType.promptFile(), effectiveLocale).replace("{count}", "1");
-        systemPrompt +=
-                "\n\nWICHTIG: Erstelle KEINE Fragen die identisch oder ähnlich zu bereits genannten Fragen sind.";
+        String systemPrompt = typePrompt(quizQuestionType, effectiveLocale)
+                + difficultyOf(catalog, effectiveLocale)
+                + loadPromptFile("no_repeats", effectiveLocale).stripTrailing();
 
         var session = new ChatSession(vendor, apiKey, resolvedModel, systemPrompt);
 
         var context = new StringBuilder();
         String effectiveUserPrompt = (userPrompt != null && !userPrompt.isBlank()) ? userPrompt : getPrompt(stationId);
         context.append(effectiveUserPrompt);
+        context.append(catalogLines(catalog));
         if (categoryName != null && !categoryName.isBlank()) {
             context.append("\n\nKategorie: ").append(categoryName);
             if (categoryDescription != null && !categoryDescription.isBlank()) {
@@ -196,7 +197,7 @@ public class AiService {
      *
      * @param question the existing question, written out as text with its type and answers
      * @param target   the type to write it as
-     * @param locale   the language of the prompt templates, German when null
+     * @param catalog  the catalog the question belongs to, whose language the prompts are written in
      * @return the rewritten question
      * @throws IllegalArgumentException when no API key is available
      * @throws IllegalStateException    when the provider answered nothing that fits the target type
@@ -208,14 +209,13 @@ public class AiService {
             @Nullable String model,
             String question,
             QuizQuestionType target,
-            @Nullable String locale) {
+            @Nullable AiCatalogContext catalog) {
         String apiKey = storedKey(stationId, accountId, vendor);
         if (apiKey == null || apiKey.isBlank()) throw new IllegalArgumentException("No API key available");
         String resolvedModel = resolveModel(stationId, vendor, model);
-        String effectiveLocale = locale != null ? locale : "de";
-        String systemPrompt = loadPromptFile("convert", effectiveLocale)
-                + loadPromptFile(target.promptFile(), effectiveLocale).replace("{count}", "1");
-        String userMessage = getPrompt(stationId) + "\n\n" + question;
+        String effectiveLocale = localeOf(catalog, null);
+        String systemPrompt = loadPromptFile("convert", effectiveLocale) + typePrompt(target, effectiveLocale);
+        String userMessage = getPrompt(stationId) + catalogLines(catalog) + "\n\n" + question;
         List<GeneratedQuestion> parsed;
         try {
             parsed = parseAndValidate(chat(vendor, apiKey, resolvedModel, systemPrompt, userMessage), target);
@@ -242,12 +242,17 @@ public class AiService {
             @Nullable String model,
             String title,
             QuestionConfig.Connect connect,
-            int count) {
+            int count,
+            @Nullable AiCatalogContext catalog) {
         boolean left = connect.sideOrDefault() == QuestionConfig.Connect.Side.LEFT;
-        String systemPrompt = loadPromptFile("connect_distractors", "de")
-                .replace("{count}", String.valueOf(count))
-                .replace("{side}", left ? "linke" : "rechte");
+        String locale = localeOf(catalog, null);
+        String systemPrompt = loadPromptFile("connect_distractors", locale)
+                        .replace("{count}", String.valueOf(count))
+                        .replace("{side}", sideName(left, locale))
+                + loadPromptFile("distractor_rules", locale)
+                + difficultyOf(catalog, locale);
         var message = new StringBuilder(getPrompt(stationId))
+                .append(catalogLines(catalog))
                 .append("\n\nFrage: ")
                 .append(title)
                 .append("\nPaare:");
@@ -279,10 +284,18 @@ public class AiService {
             @Nullable String model,
             String question,
             String correctAnswer,
-            int count) {
-        String systemPrompt = loadPromptFile("wrong_answers", "de").replace("{count}", String.valueOf(count));
-        String fullUserMessage =
-                getPrompt(stationId) + "\n\nFrage: " + question + "\nRichtige Antwort: " + correctAnswer;
+            int count,
+            @Nullable AiCatalogContext catalog) {
+        String locale = localeOf(catalog, null);
+        String systemPrompt = loadPromptFile("wrong_answers", locale).replace("{count}", String.valueOf(count))
+                + loadPromptFile("distractor_rules", locale)
+                + difficultyOf(catalog, locale);
+        String fullUserMessage = getPrompt(stationId)
+                + catalogLines(catalog)
+                + "\n\nFrage: "
+                + question
+                + "\nRichtige Antwort: "
+                + correctAnswer;
         return suggestLines(stationId, accountId, vendor, model, systemPrompt, fullUserMessage).stream()
                 .limit(count)
                 .toList();
@@ -338,6 +351,45 @@ public class AiService {
             log.error("Failed to fetch models for provider {}", vendor, e);
             throw new RuntimeException("Failed to fetch models: " + e.getMessage());
         }
+    }
+
+    /**
+     * The prompt describing a question type, with the rules for wrong answers where the type carries any, so that
+     * they are hard to tell from the right ones.
+     */
+    String typePrompt(QuizQuestionType type, String locale) {
+        String prompt = loadPromptFile(type.promptFile(), locale).replace("{count}", "1");
+        return type.carriesWrongAnswers() ? prompt + loadPromptFile("distractor_rules", locale) : prompt;
+    }
+
+    /**
+     * The sentence telling the AI how hard the questions are meant to be: only the catalog's own level, never the
+     * scale around it. Empty when the catalog has no difficulty.
+     */
+    String difficultyOf(@Nullable AiCatalogContext catalog, String locale) {
+        if (catalog == null || catalog.difficulty() == null) return "";
+        var levels = loadPromptFile("difficulty", locale).lines().toList();
+        int level = catalog.difficulty();
+        if (level < 1 || level > levels.size()) return "";
+        return "\n\n" + levels.get(level - 1);
+    }
+
+    /** The catalog's name and description as context for the user message, empty without a catalog. */
+    static String catalogLines(@Nullable AiCatalogContext catalog) {
+        if (catalog == null) return "";
+        var lines = new StringBuilder("\n\nKatalog: ").append(catalog.name());
+        if (!catalog.description().isBlank()) lines.append("\nBeschreibung: ").append(catalog.description());
+        return lines.toString();
+    }
+
+    private static String localeOf(@Nullable AiCatalogContext catalog, @Nullable String fallback) {
+        if (catalog != null) return catalog.locale();
+        return fallback != null ? fallback : "de";
+    }
+
+    private static String sideName(boolean left, String locale) {
+        if ("en".equals(locale)) return left ? "left" : "right";
+        return left ? "linke" : "rechte";
     }
 
     private String loadPromptFile(String name, String locale) {

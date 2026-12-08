@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -64,8 +65,8 @@ class AiServiceTest {
         when(credentials.keyFor(7, AiVendor.CLAUDE)).thenReturn(Optional.of("personal"));
         when(clients.anthropic(anyString())).thenThrow(new IllegalStateException("offline"));
 
-        assertThrows(RuntimeException.class, () -> service.generate(1, 7, AiVendor.CLAUDE, null, "Q", "A", 1));
-        assertThrows(RuntimeException.class, () -> service.generate(1, 8, AiVendor.CLAUDE, null, "Q", "A", 1));
+        assertThrows(RuntimeException.class, () -> service.generate(1, 7, AiVendor.CLAUDE, null, "Q", "A", 1, null));
+        assertThrows(RuntimeException.class, () -> service.generate(1, 8, AiVendor.CLAUDE, null, "Q", "A", 1, null));
 
         verify(clients).anthropic("personal");
         verify(clients).anthropic("station");
@@ -85,7 +86,8 @@ class AiServiceTest {
 
     @Test
     void withoutAnyKeyNothingIsCalled() {
-        assertThrows(IllegalArgumentException.class, () -> service.generate(1, 7, AiVendor.CLAUDE, null, "Q", "A", 1));
+        assertThrows(
+                IllegalArgumentException.class, () -> service.generate(1, 7, AiVendor.CLAUDE, null, "Q", "A", 1, null));
         assertThrows(IllegalArgumentException.class, () -> service.fetchModels(1, 7, AiVendor.CLAUDE, null));
 
         verifyNoInteractions(clients);
@@ -107,7 +109,7 @@ class AiServiceTest {
         when(client.chat().completions().create(any(ChatCompletionCreateParams.class)))
                 .thenThrow(new IllegalStateException("offline"));
 
-        assertThrows(RuntimeException.class, () -> service.generate(1, 1, AiVendor.OPENAI, null, "Q", "A", 3));
+        assertThrows(RuntimeException.class, () -> service.generate(1, 1, AiVendor.OPENAI, null, "Q", "A", 3, null));
 
         verify(client).close();
     }
@@ -124,7 +126,7 @@ class AiServiceTest {
         when(credentials.keyFor(1, AiVendor.CLAUDE)).thenReturn(Optional.of("key"));
         when(clients.anthropic("key")).thenReturn(client);
 
-        assertEquals(List.of("first", "second"), service.generate(1, 1, AiVendor.CLAUDE, null, "Q", "A", 2));
+        assertEquals(List.of("first", "second"), service.generate(1, 1, AiVendor.CLAUDE, null, "Q", "A", 2, null));
 
         verify(client).close();
     }
@@ -148,7 +150,7 @@ class AiServiceTest {
         when(client.chat().completions().create(any(ChatCompletionCreateParams.class)))
                 .thenThrow(new IllegalStateException("offline"));
         var session = service.createQuestionSession(
-                1, 1, AiVendor.OPENAI, null, QuizQuestionType.TRUE_FALSE, "prompt", "de", null, null, List.of());
+                1, 1, AiVendor.OPENAI, null, QuizQuestionType.TRUE_FALSE, "prompt", "de", null, null, null, List.of());
 
         assertTrue(service.generateNextQuestion(session, QuizQuestionType.TRUE_FALSE)
                 .isEmpty());
@@ -165,7 +167,7 @@ class AiServiceTest {
         when(credentials.keyFor(1, vendor)).thenReturn(Optional.of("v-key"));
         when(clients.openAi(vendor, "v-key")).thenReturn(client);
 
-        assertEquals(List.of("first", "second"), service.generate(1, 1, vendor, null, "Q", "A", 2));
+        assertEquals(List.of("first", "second"), service.generate(1, 1, vendor, null, "Q", "A", 2, null));
 
         var sent = ArgumentCaptor.forClass(ChatCompletionCreateParams.class);
         verify(client.chat().completions()).create(sent.capture());
@@ -188,7 +190,7 @@ class AiServiceTest {
                 QuestionConfig.Connect.Side.RIGHT,
                 1);
 
-        var suggested = service.connectDistractors(1, 1, AiVendor.DEEPSEEK, null, "Ordne zu", connect, 2);
+        var suggested = service.connectDistractors(1, 1, AiVendor.DEEPSEEK, null, "Ordne zu", connect, 2, null);
 
         assertEquals(List.of("ELW", "MTW"), suggested);
         verify(client).close();
@@ -206,7 +208,17 @@ class AiServiceTest {
         when(credentials.stationKey(1, vendor)).thenReturn(Optional.of("v-key"));
         when(clients.openAi(vendor, "v-key")).thenReturn(client);
         var session = service.createQuestionSession(
-                1, 1, vendor, "chosen-model", QuizQuestionType.TRUE_FALSE, "Brandschutz", "de", null, null, List.of());
+                1,
+                1,
+                vendor,
+                "chosen-model",
+                QuizQuestionType.TRUE_FALSE,
+                "Brandschutz",
+                "de",
+                null,
+                null,
+                null,
+                List.of());
 
         var first = service.generateNextQuestion(session, QuizQuestionType.TRUE_FALSE);
         service.generateNextQuestion(session, QuizQuestionType.TRUE_FALSE);
@@ -287,7 +299,7 @@ class AiServiceTest {
         when(clients.openAi(AiVendor.OPENAI, "key")).thenReturn(client);
 
         var converted = service.convertQuestion(
-                1, 1, AiVendor.OPENAI, null, "Frage: Wofür steht PSA?", QuizQuestionType.MULTIPLE_CHOICE, "de");
+                1, 1, AiVendor.OPENAI, null, "Frage: Wofür steht PSA?", QuizQuestionType.MULTIPLE_CHOICE, null);
 
         assertEquals("Wofür steht PSA?", converted.title());
         assertTrue(converted.config().contains("Pflicht-Schutzanzug"));
@@ -307,7 +319,7 @@ class AiServiceTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> service.convertQuestion(
-                        2, 2, AiVendor.CLAUDE, null, "Frage", QuizQuestionType.MULTIPLE_CHOICE, "de"));
+                        2, 2, AiVendor.CLAUDE, null, "Frage", QuizQuestionType.MULTIPLE_CHOICE, null));
     }
 
     private static OpenAIClient answering(String text) {
@@ -325,5 +337,77 @@ class AiServiceTest {
         Model model = mock(Model.class);
         when(model.id()).thenReturn(id);
         return model;
+    }
+
+    @Test
+    void thePromptNamesOnlyTheCatalogsOwnLevel() {
+        var catalog = new AiCatalogContext("Brandlehre", "", 3, "de");
+
+        String difficulty = service.difficultyOf(catalog, "de");
+
+        assertTrue(difficulty.contains("Jugendfeuerwehr, erstes Jahr"));
+        assertFalse(difficulty.contains("Allgemeinwissen"));
+        assertFalse(difficulty.contains("Experte"));
+        assertEquals("", service.difficultyOf(new AiCatalogContext("Brandlehre", "", null, "de"), "de"));
+        assertEquals("", service.difficultyOf(null, "de"));
+    }
+
+    @Test
+    void typesWithWrongAnswersCarryTheRulesForThem() {
+        assertTrue(service.typePrompt(QuizQuestionType.MULTIPLE_CHOICE, "de").contains("typische Verwechslungen"));
+        assertTrue(service.typePrompt(QuizQuestionType.CONNECT, "en").contains("typical mix-ups"));
+        assertFalse(service.typePrompt(QuizQuestionType.TRUE_FALSE, "de").contains("typische Verwechslungen"));
+    }
+
+    @Test
+    void theCatalogIsNamedInTheMessage() {
+        assertEquals(
+                "\n\nKatalog: Brandlehre\nBeschreibung: Für die Jugendflamme",
+                AiService.catalogLines(new AiCatalogContext("Brandlehre", "Für die Jugendflamme", null, "de")));
+        assertEquals(
+                "\n\nKatalog: Brandlehre", AiService.catalogLines(new AiCatalogContext("Brandlehre", "", 5, "de")));
+        assertEquals("", AiService.catalogLines(null));
+    }
+
+    @Test
+    void wrongAnswersAreAskedForWithTheCatalogItsLevelAndTheRules() {
+        OpenAIClient client = answering("Grün");
+        when(credentials.stationKey(1, AiVendor.OPENAI)).thenReturn(Optional.of("key"));
+        when(clients.openAi(AiVendor.OPENAI, "key")).thenReturn(client);
+
+        service.generate(
+                1, 1, AiVendor.OPENAI, null, "Farbe?", "Rot", 1, new AiCatalogContext("Farbenlehre", "", 9, "de"));
+
+        var sent = ArgumentCaptor.forClass(ChatCompletionCreateParams.class);
+        verify(client.chat().completions()).create(sent.capture());
+        String messages = sent.getValue().messages().toString();
+        assertTrue(messages.contains("typische Verwechslungen"));
+        assertTrue(messages.contains("Gruppenführer"));
+        assertFalse(messages.contains("Truppführer"));
+        assertTrue(messages.contains("Katalog: Farbenlehre"));
+    }
+
+    @Test
+    void aConversionKeepsTheQuestionsOwnLevel() {
+        OpenAIClient client = answering("[]");
+        when(credentials.stationKey(1, AiVendor.OPENAI)).thenReturn(Optional.of("key"));
+        when(clients.openAi(AiVendor.OPENAI, "key")).thenReturn(client);
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> service.convertQuestion(
+                        1,
+                        1,
+                        AiVendor.OPENAI,
+                        null,
+                        "Frage",
+                        QuizQuestionType.MULTIPLE_CHOICE,
+                        new AiCatalogContext("Farbenlehre", "", 9, "de")));
+
+        var sent = ArgumentCaptor.forClass(ChatCompletionCreateParams.class);
+        verify(client.chat().completions()).create(sent.capture());
+        String messages = sent.getValue().messages().toString();
+        assertFalse(messages.contains("Gruppenführer"));
+        assertTrue(messages.contains("Katalog: Farbenlehre"));
     }
 }

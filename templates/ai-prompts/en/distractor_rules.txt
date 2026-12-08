@@ -1,0 +1,8 @@
+
+How to write wrong answers:
+- They come from the same field and take the same form as the right answer: same unit, similar length, same kind of word, same level of detail.
+- Use typical mix-ups: neighbouring values and sizes (such as a B instead of a C hose, or 15 instead of 20 metres), similar-sounding terms, values from related regulations and common misconceptions.
+- Nothing absurd, nothing funny, nothing off-topic.
+- The right answer must not give itself away by its length, precision or wording. Absolute words such as "always" or "never" do not appear only in wrong answers.
+- No answers such as "all of the above" or "none of the above".
+- Someone who knows the subject has to think. Someone who does not has to guess.

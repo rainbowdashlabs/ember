@@ -60919,6 +60919,10 @@
           "count" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "catalogId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -66375,6 +66379,10 @@
             } ]
           },
           "count" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "catalogId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
           }

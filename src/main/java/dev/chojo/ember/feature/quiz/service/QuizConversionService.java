@@ -131,7 +131,10 @@ public class QuizConversionService {
                 model,
                 QuizQuestionText.describe(question),
                 target,
-                questionService.languageOf(question.catalogId()));
+                catalogService
+                        .findCatalog(question.catalogId())
+                        .map(catalogService::aiContextOf)
+                        .orElse(null));
     }
 
     private static void requireWritableTarget(@Nullable QuizQuestionType target) {
