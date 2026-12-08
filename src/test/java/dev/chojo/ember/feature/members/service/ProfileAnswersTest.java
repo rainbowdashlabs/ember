@@ -27,7 +27,6 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -51,7 +50,7 @@ class ProfileAnswersTest extends RepositoryTestBase {
     @BeforeAll
     static void setup() {
         service = profileFieldService;
-        table = new MemberTableService(profileFieldRepo, stationMemberRepo);
+        table = new MemberTableService(profileFieldRepo, stationMemberRepo, fieldAccess);
         station = stationRepo.create("ProfileAnswersStation");
         account = accountRepo.create("profile-answers@test.com", "Paula", "Profil");
     }
@@ -119,7 +118,7 @@ class ProfileAnswersTest extends RepositoryTestBase {
                         station,
                         MemberTablePeople.of(List.of(member)),
                         List.of(MemberTableColumn.profileField(field.id())),
-                        Set.of(StationPermission.USER),
+                        elsewhere(station.id(), StationPermission.USER),
                         Map.of())
                 .rows()
                 .getFirst()

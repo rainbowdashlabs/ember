@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.members.entity.MemberTableColumn;
 import dev.chojo.ember.feature.members.entity.MemberTablePeople;
 import dev.chojo.ember.feature.members.entity.MemberTablePreset;
 import dev.chojo.ember.feature.members.entity.NameParts;
+import dev.chojo.ember.feature.members.service.FieldReader;
 import dev.chojo.ember.feature.members.service.MemberTablePresetService;
 import dev.chojo.ember.feature.members.service.MemberTableRenderer;
 import dev.chojo.ember.feature.members.service.MemberTableService;
@@ -92,8 +93,7 @@ public class MemberTableRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = MemberTableHeader[].class)))
     private void offerableColumns(Context ctx) {
         var session = StationSession.from(ctx);
-        ctx.json(tableService.offerableColumns(
-                session.stationId(), session.user().permissions()));
+        ctx.json(tableService.offerableColumns(FieldReader.onMemberScreens(session)));
     }
 
     @OpenApi(
@@ -196,14 +196,14 @@ public class MemberTableRoutes implements Routes {
     }
 
     private MemberTable tableOf(Context ctx) {
-        var session = UserSession.from(ctx);
+        var session = StationSession.from(ctx);
         var req = ctx.bodyAsClass(MemberTableRequest.class);
         var people = MemberTablePeople.of(req.memberIds() == null ? List.of() : req.memberIds());
         return tableService.build(
                 stationOf(ctx),
                 people,
                 MemberTablePresetService.wellFormed(req.columns()),
-                session.permissions(),
+                FieldReader.onMemberScreens(session),
                 Map.of());
     }
 

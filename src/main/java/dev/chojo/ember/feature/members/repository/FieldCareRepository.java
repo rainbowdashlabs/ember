@@ -11,8 +11,12 @@ import dev.chojo.ember.feature.members.entity.FieldCareAccess;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Singleton;
 
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
@@ -119,5 +123,34 @@ public class FieldCareRepository {
                             .bind("levels", levels, PostgreSqlTypes.TEXT))
                     .insert();
         });
+    }
+
+    /**
+     * The current and former members of their station each field is asked of, by their kind of member or
+     * by a group they are in.
+     *
+     * <p>The same rule as {@code ProfileFieldCore.fieldsFor} applies to one member, written for many at
+     * once; a change to who is asked a question changes both.
+     *
+     * @param fieldIds the station fields
+     * @return the member ids per field, missing for a field asked of nobody
+     */
+    public Map<Integer, Set<Integer>> membersAskedOf(Collection<Integer> fieldIds) {
+        if (fieldIds.isEmpty()) return Map.of();
+        var asked = new HashMap<Integer, Set<Integer>>();
+        query("""
+                SELECT DISTINCT a.field_id, sm.id AS member_id
+                FROM profile_field_assignment a
+                         JOIN profile_field f ON f.id = a.field_id
+                         JOIN station_member sm ON sm.station_id = f.station_id
+                WHERE a.field_id = ANY (:field_ids)
+                  AND (a.role = coalesce(sm.user_type, 'MEMBER')
+                       OR a.group_id IN (SELECT e.group_id FROM member_group_entry e WHERE e.member_id = sm.id));""")
+                .single(call().bind("field_ids", List.copyOf(fieldIds), PostgreSqlTypes.INTEGER))
+                .map(row -> Map.entry(row.getInt("field_id"), row.getInt("member_id")))
+                .all()
+                .forEach(entry -> asked.computeIfAbsent(entry.getKey(), id -> new HashSet<>())
+                        .add(entry.getValue()));
+        return asked;
     }
 }

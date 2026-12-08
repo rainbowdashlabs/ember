@@ -5,11 +5,13 @@
  */
 package dev.chojo.ember.feature.members.repository;
 
+import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.members.entity.FieldCare;
 import dev.chojo.ember.feature.members.entity.FieldCareAccess;
 import dev.chojo.ember.feature.members.entity.ProfileField;
 import dev.chojo.ember.feature.members.entity.ProfileFieldConfig;
+import dev.chojo.ember.feature.members.entity.ProfileFieldScope;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -21,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -123,6 +126,32 @@ class FieldCareRepositoryTest extends RepositoryTestBase {
         assertTrue(fieldCareRepo.findByStation(station.id()).stream().noneMatch(care -> care.fieldId() == field.id()));
         profileFieldRepo.delete(unrelated.id());
         memberGroupRepo.delete(stores.id());
+    }
+
+    /** A field is asked of the members of its role and of its groups, and of nobody else. */
+    @Test
+    void aFieldIsAskedOfItsRoleAndItsGroups() {
+        var byRole = field(station.id(), "Größe");
+        profileFieldRepo.assignToRole(byRole.id(), ProfileFieldScope.MEMBER, 0, null, null, null);
+        var byGroup = field(station.id(), "Klasse");
+        var drivers = memberGroupRepo.create(station.id(), "Fahrdienst");
+        profileFieldRepo.assignToGroup(byGroup.id(), drivers.id(), 0, null, null, null);
+        var nobody = field(station.id(), "Niemand");
+        stationMemberRepo.setUserType(member.id(), StationUserType.MEMBER);
+
+        assertEquals(
+                Map.of(byRole.id(), Set.of(member.id())),
+                fieldCareRepo.membersAskedOf(List.of(byRole.id(), byGroup.id(), nobody.id())));
+        memberGroupRepo.addMember(drivers.id(), member.id());
+        assertEquals(
+                Set.of(member.id()),
+                fieldCareRepo.membersAskedOf(List.of(byGroup.id())).get(byGroup.id()));
+        assertEquals(Map.of(), fieldCareRepo.membersAskedOf(List.of()));
+
+        profileFieldRepo.delete(byRole.id());
+        profileFieldRepo.delete(byGroup.id());
+        profileFieldRepo.delete(nobody.id());
+        memberGroupRepo.delete(drivers.id());
     }
 
     private static ProfileField field(int stationId, String name) {

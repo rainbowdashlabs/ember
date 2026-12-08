@@ -45,7 +45,9 @@ import static dev.chojo.ember.api.RouteHarness.refusalOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -141,8 +143,7 @@ class StationMemberRoutesTest {
         when(memberService.findFormerByStation(STATION_ID)).thenReturn(List.of());
         when(memberService.findManaged(7)).thenReturn(List.of());
         when(memberService.findManagers(7)).thenReturn(List.of());
-        when(memberViews.richMembers(any(Integer.class), any(Boolean.class), any()))
-                .thenReturn(List.of());
+        when(memberViews.richMembers(any(), anyBoolean())).thenReturn(List.of());
 
         harness.run((server, client) -> {
             assertEquals(
@@ -162,9 +163,10 @@ class StationMemberRoutesTest {
 
         verify(memberViews)
                 .richMembers(
-                        STATION_ID,
-                        true,
-                        java.util.Set.of(StationPermission.MEMBER_LIST, StationPermission.MEMBER_READ));
+                        argThat(reader -> reader.stationId() == STATION_ID
+                                && reader.memberScreens()
+                                && reader.holds(StationPermission.MEMBER_READ)),
+                        eq(true));
         verify(memberService).findFormerByStation(STATION_ID);
     }
 
@@ -230,7 +232,10 @@ class StationMemberRoutesTest {
         });
 
         verify(memberService).findByStation(STATION_ID, false);
-        verify(memberViews).richMembers(STATION_ID, false, java.util.Set.of(StationPermission.MEMBER_LIST));
+        verify(memberViews)
+                .richMembers(
+                        argThat(reader -> reader.memberScreens() && !reader.holds(StationPermission.MEMBER_READ)),
+                        eq(false));
     }
 
     @Test

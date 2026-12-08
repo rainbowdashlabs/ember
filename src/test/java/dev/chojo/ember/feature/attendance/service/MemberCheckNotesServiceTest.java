@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.inventory.service.ItemMovementService;
 import dev.chojo.ember.feature.members.entity.ProfileFieldConfig;
 import dev.chojo.ember.feature.members.entity.ProfileFieldScope;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.service.FieldReader;
 import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.entity.StationFormat;
@@ -44,10 +45,14 @@ class MemberCheckNotesServiceTest extends RepositoryTestBase {
     @BeforeAll
     static void setupNotes() {
         service = new MemberCheckNotesService(
-                itemMovementService, inventoryService, lostAndFoundRepo, profileFieldRepo, stationRepo);
+                itemMovementService, inventoryService, lostAndFoundRepo, profileFieldRepo, stationRepo, fieldAccess);
         station = stationRepo.create("CheckNotesStation");
         account = accountRepo.create("check-notes@test.com", "Check", "Notes");
         member = stationMemberRepo.create(station.id(), account.id());
+    }
+
+    private static FieldReader reader(Set<StationPermission> permissions) {
+        return new FieldReader(station.id(), member.id(), permissions, false);
     }
 
     @AfterAll
@@ -65,13 +70,13 @@ class MemberCheckNotesServiceTest extends RepositoryTestBase {
         var item = lostAndFoundRepo.create(station.id(), "Blaue Trinkflasche", LocalDate.now(), member.id());
         lostAndFoundRepo.claim(item.id(), member.id());
 
-        var forKeeper = service.findForStation(station.id(), Set.of(StationPermission.LOST_AND_FOUND_MANAGE));
+        var forKeeper = service.findForStation(reader(Set.of(StationPermission.LOST_AND_FOUND_MANAGE)));
         assertTrue(forKeeper.containsKey(member.id()));
         assertEquals(
                 "Blaue Trinkflasche",
                 forKeeper.get(member.id()).foundItems().getFirst().description());
 
-        var forTicker = service.findForStation(station.id(), Set.of());
+        var forTicker = service.findForStation(reader(Set.of()));
         assertFalse(forTicker.containsKey(member.id()), "somebody who only ticks names off is told nothing");
 
         lostAndFoundRepo.delete(item.id());
@@ -105,10 +110,10 @@ class MemberCheckNotesServiceTest extends RepositoryTestBase {
                 field.id(),
                 StringNode.valueOf(twoDaysAgoAtTheStation().toString()));
 
-        var forManager = service.findForStation(station.id(), Set.of(StationPermission.STATION_ADMINISTRATOR));
+        var forManager = service.findForStation(reader(Set.of(StationPermission.STATION_ADMINISTRATOR)));
         assertEquals(2, forManager.get(member.id()).birthdayDaysAgo());
 
-        var forMember = service.findForStation(station.id(), Set.of(StationPermission.USER));
+        var forMember = service.findForStation(reader(Set.of(StationPermission.USER)));
         assertFalse(forMember.containsKey(member.id()), "a field kept to managers is kept from a member here too");
 
         profileFieldRepo.delete(field.id());
@@ -128,7 +133,7 @@ class MemberCheckNotesServiceTest extends RepositoryTestBase {
         itemCustodyService.assignToMember(item.id(), member.id(), "");
         var exchange = swapOf(item.id(), inventory.id(), "Zu klein");
 
-        var forReader = service.findForStation(station.id(), Set.of(StationPermission.INVENTORY_READ));
+        var forReader = service.findForStation(reader(Set.of(StationPermission.INVENTORY_READ)));
         var swap = forReader.get(member.id()).swaps().getFirst();
         assertEquals(MovementPurpose.EXCHANGE, swap.purpose());
         assertEquals(exchange.currentStepId(), swap.stepId(), "the step it stands on is the one to acknowledge");
@@ -137,7 +142,7 @@ class MemberCheckNotesServiceTest extends RepositoryTestBase {
         assertFalse(swap.handOverNext(), "the member still has the old piece, so nothing is handed over yet");
         assertEquals("Einsatzjacke", swap.inventoryName());
 
-        var forTicker = service.findForStation(station.id(), Set.of());
+        var forTicker = service.findForStation(reader(Set.of()));
         assertFalse(forTicker.containsKey(member.id()), "a reader without the inventory is told nothing");
 
         itemMovementService.abandon(exchange.id(), "Test vorbei");
@@ -210,7 +215,7 @@ class MemberCheckNotesServiceTest extends RepositoryTestBase {
         itemCustodyService.assignToMember(item.id(), member.id(), "");
         var exchange = swapOf(item.id(), inventory.id(), "Zu klein");
 
-        var swap = service.findForStation(station.id(), Set.of(StationPermission.INVENTORY_READ))
+        var swap = service.findForStation(reader(Set.of(StationPermission.INVENTORY_READ)))
                 .get(member.id())
                 .swaps()
                 .getFirst();
@@ -234,7 +239,7 @@ class MemberCheckNotesServiceTest extends RepositoryTestBase {
         itemCustodyService.assignToMember(item.id(), member.id(), "");
         var exchange = swapOf(item.id(), inventory.id(), "Kaputt");
 
-        var swap = service.findForStation(station.id(), Set.of(StationPermission.INVENTORY_READ))
+        var swap = service.findForStation(reader(Set.of(StationPermission.INVENTORY_READ)))
                 .get(member.id())
                 .swaps()
                 .getFirst();
@@ -248,7 +253,7 @@ class MemberCheckNotesServiceTest extends RepositoryTestBase {
 
     /** Whether the sheet names this movement beside the member, read as somebody who may see them. */
     private boolean namesSwap(int movementId) {
-        var notes = service.findForStation(station.id(), Set.of(StationPermission.INVENTORY_READ))
+        var notes = service.findForStation(reader(Set.of(StationPermission.INVENTORY_READ)))
                 .get(member.id());
         return notes != null && notes.swaps().stream().anyMatch(swap -> swap.movementId() == movementId);
     }
@@ -259,7 +264,7 @@ class MemberCheckNotesServiceTest extends RepositoryTestBase {
      */
     @Test
     void aStationWithNothingOutstandingAnswersNothing() {
-        assertTrue(service.findForStation(station.id(), Set.of(StationPermission.INVENTORY_READ))
+        assertTrue(service.findForStation(reader(Set.of(StationPermission.INVENTORY_READ)))
                 .isEmpty());
     }
 
@@ -279,7 +284,7 @@ class MemberCheckNotesServiceTest extends RepositoryTestBase {
         var walked = walkOnce(exchange, null);
         walked = walkOnce(walked, replacement.id());
 
-        var swap = service.findForStation(station.id(), Set.of(StationPermission.INVENTORY_READ))
+        var swap = service.findForStation(reader(Set.of(StationPermission.INVENTORY_READ)))
                 .get(member.id())
                 .swaps()
                 .getFirst();
@@ -318,7 +323,7 @@ class MemberCheckNotesServiceTest extends RepositoryTestBase {
                         .actor(),
                 "the member confirms what they are holding");
         assertFalse(
-                service.findForStation(station.id(), Set.of(StationPermission.INVENTORY_READ))
+                service.findForStation(reader(Set.of(StationPermission.INVENTORY_READ)))
                         .containsKey(member.id()),
                 "and the sheet has nothing left to offer whoever is ticking off names");
 

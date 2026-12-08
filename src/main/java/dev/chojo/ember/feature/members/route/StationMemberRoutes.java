@@ -21,6 +21,7 @@ import dev.chojo.ember.feature.members.entity.MemberWithName;
 import dev.chojo.ember.feature.members.entity.Permission;
 import dev.chojo.ember.feature.members.entity.RichMember;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.service.FieldReader;
 import dev.chojo.ember.feature.members.service.FormerMemberService;
 import dev.chojo.ember.feature.members.service.MemberIdentityFactory;
 import dev.chojo.ember.feature.members.service.MemberListGuards;
@@ -334,8 +335,7 @@ public class StationMemberRoutes implements Routes {
     private void listRichMembers(Context ctx) {
         var session = StationSession.from(ctx);
         boolean includeFormer = "true".equals(ctx.queryParam("includeFormer"));
-        ctx.json(memberViews.richMembers(
-                session.stationId(), includeFormer, session.user().permissions()));
+        ctx.json(memberViews.richMembers(FieldReader.onMemberScreens(session), includeFormer));
     }
 
     @OpenApi(

@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.members.service;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.feature.account.entity.Account;
+import dev.chojo.ember.feature.members.entity.FieldCareAccess;
 import dev.chojo.ember.feature.members.entity.MemberTable;
 import dev.chojo.ember.feature.members.entity.MemberTableCellType;
 import dev.chojo.ember.feature.members.entity.MemberTableColumn;
@@ -51,7 +52,7 @@ class MemberTableServiceTest extends RepositoryTestBase {
 
     @BeforeAll
     static void setup() {
-        service = new MemberTableService(profileFieldRepo, stationMemberRepo);
+        service = new MemberTableService(profileFieldRepo, stationMemberRepo, fieldAccess);
         station = stationRepo.create("TabellenWache");
         Account account = accountRepo.create("tabelle@test.com", "Toni", "Tabelle");
         member = stationMemberRepo.create(station.id(), account.id());
@@ -81,13 +82,17 @@ class MemberTableServiceTest extends RepositoryTestBase {
     }
 
     /** Somebody who keeps the register sees what the station asked of its team. */
+    private static FieldReader reader(StationPermission... permissions) {
+        return new FieldReader(station.id(), member.id(), Set.of(permissions), false);
+    }
+
     @Test
     void whoeverKeepsTheRegisterFindsTheQuestionsMeantForThem() {
         var table = service.build(
                 station,
                 thisMember(),
                 bothQuestions(),
-                Set.of(StationPermission.USER, StationPermission.MEMBER_MANAGER),
+                reader(StationPermission.USER, StationPermission.MEMBER_MANAGER),
                 java.util.Map.of());
 
         var labels = table.columns().stream().map(c -> c.label()).toList();
@@ -106,7 +111,7 @@ class MemberTableServiceTest extends RepositoryTestBase {
     @Test
     void aPlainMemberFindsNoTraceOfIt() {
         var table = service.build(
-                station, thisMember(), bothQuestions(), Set.of(StationPermission.USER), java.util.Map.of());
+                station, thisMember(), bothQuestions(), reader(StationPermission.USER), java.util.Map.of());
 
         var labels = table.columns().stream().map(c -> c.label()).toList();
         assertTrue(labels.contains("Schuhgröße"), "what is asked of everybody is still there");
@@ -124,7 +129,7 @@ class MemberTableServiceTest extends RepositoryTestBase {
                 station,
                 thisMember(),
                 List.of(MemberTableColumn.profileField(teamFieldId)),
-                Set.of(StationPermission.USER),
+                reader(StationPermission.USER),
                 java.util.Map.of());
 
         assertTrue(table.columns().isEmpty(), "a question they may not read is no column, however it is asked for");
@@ -134,9 +139,8 @@ class MemberTableServiceTest extends RepositoryTestBase {
     /** The columns a picker offers are the columns the table will draw, or a station learns to distrust it. */
     @Test
     void whatIsOfferedIsWhatIsDrawn() {
-        var offeredToTeam = service.offerableColumns(
-                station.id(), Set.of(StationPermission.USER, StationPermission.MEMBER_MANAGER));
-        var offeredToMember = service.offerableColumns(station.id(), Set.of(StationPermission.USER));
+        var offeredToTeam = service.offerableColumns(reader(StationPermission.USER, StationPermission.MEMBER_MANAGER));
+        var offeredToMember = service.offerableColumns(reader(StationPermission.USER));
 
         assertTrue(
                 offeredToTeam.stream().anyMatch(c -> "Ausweisnummer".equals(c.label())),
@@ -144,6 +148,69 @@ class MemberTableServiceTest extends RepositoryTestBase {
         assertFalse(
                 offeredToMember.stream().anyMatch(c -> "Ausweisnummer".equals(c.label())),
                 "and never offered to somebody the table would drop it for");
+    }
+
+    /**
+     * A field the reader's group looks after is a column for them, with the answers of the members it
+     * is asked of and blanks for everybody else; without the right to list members it is no column.
+     */
+    @Test
+    void aLookedAfterFieldIsAColumnForTheMembersItIsAskedOf() {
+        var asked = stationMemberRepo.create(
+                station.id(),
+                accountRepo
+                        .create("table-care-asked@test.com", "Asked", "Member")
+                        .id());
+        var other = stationMemberRepo.create(
+                station.id(),
+                accountRepo
+                        .create("table-care-other@test.com", "Other", "Member")
+                        .id());
+        var keeper = stationMemberRepo.create(
+                station.id(),
+                accountRepo
+                        .create("table-care-keeper@test.com", "Keeper", "Member")
+                        .id());
+        var drivers = memberGroupRepo.create(station.id(), "Tabellen-Fahrer");
+        memberGroupRepo.addMember(drivers.id(), asked.id());
+        var keepers = memberGroupRepo.create(station.id(), "Tabellen-Pflege");
+        memberGroupRepo.addMember(keepers.id(), keeper.id());
+        var licence = profileFieldRepo.create(
+                station.id(),
+                "Tabellen-Führerschein",
+                FieldType.TEXT,
+                ProfileFieldConfig.parse("{}"),
+                false,
+                false,
+                null);
+        profileFieldRepo.assignToGroup(licence.id(), drivers.id(), 0, null, null, null);
+        profileFieldRepo.setValue(asked.id(), licence.id(), StringNode.valueOf("C"));
+        profileFieldRepo.setValue(other.id(), licence.id(), StringNode.valueOf("B"));
+        fieldCareRepo.replaceForField(licence.id(), Map.of(keepers.id(), FieldCareAccess.READ));
+
+        var lister = new FieldReader(station.id(), keeper.id(), Set.of(StationPermission.MEMBER_LIST), true);
+        var table = service.build(
+                station,
+                MemberTablePeople.of(List.of(asked.id(), other.id())),
+                List.of(MemberTableColumn.profileField(licence.id())),
+                lister,
+                Map.of());
+
+        assertEquals(List.of("C"), table.rows().get(0).values());
+        assertEquals(List.of(""), table.rows().get(1).values(), "the field is not asked of them");
+        var withoutList = new FieldReader(station.id(), keeper.id(), Set.of(StationPermission.USER), false);
+        assertTrue(service.build(
+                        station,
+                        MemberTablePeople.of(List.of(asked.id())),
+                        List.of(MemberTableColumn.profileField(licence.id())),
+                        withoutList,
+                        Map.of())
+                .columns()
+                .isEmpty());
+
+        profileFieldRepo.delete(licence.id());
+        memberGroupRepo.delete(drivers.id());
+        memberGroupRepo.delete(keepers.id());
     }
 
     /** Every column shows what it holds, so a screen never has to guess a date from how its cells read. */
@@ -156,7 +223,7 @@ class MemberTableServiceTest extends RepositoryTestBase {
                         MemberTableColumn.builtin("name"),
                         MemberTableColumn.builtin("joinDate"),
                         MemberTableColumn.builtin("memberType")),
-                Set.of(StationPermission.USER),
+                reader(StationPermission.USER),
                 Map.of());
 
         var types = table.columns().stream()
@@ -169,7 +236,7 @@ class MemberTableServiceTest extends RepositoryTestBase {
         var columns = java.util.Arrays.stream(builtinKeys)
                 .map(MemberTableColumn::builtin)
                 .toList();
-        var table = service.build(station, thisMember(), columns, Set.of(StationPermission.USER), Map.of());
+        var table = service.build(station, thisMember(), columns, reader(StationPermission.USER), Map.of());
         return table.rows().getFirst().values();
     }
 
@@ -198,7 +265,7 @@ class MemberTableServiceTest extends RepositoryTestBase {
                 station,
                 thisMember(),
                 List.of(MemberTableColumn.builtin("erfundeneSpalte")),
-                Set.of(StationPermission.USER),
+                reader(StationPermission.USER),
                 Map.of());
 
         assertTrue(table.columns().isEmpty());
@@ -211,7 +278,7 @@ class MemberTableServiceTest extends RepositoryTestBase {
                 station,
                 thisMember(),
                 List.of(new MemberTableColumn(MemberTableColumnKind.PROFILE_FIELD, null, null)),
-                Set.of(StationPermission.USER, StationPermission.MEMBER_MANAGER),
+                reader(StationPermission.USER, StationPermission.MEMBER_MANAGER),
                 Map.of());
 
         assertTrue(table.columns().isEmpty(), "a question with no question behind it is not one");
@@ -229,7 +296,7 @@ class MemberTableServiceTest extends RepositoryTestBase {
                 station,
                 thisMember(),
                 List.of(MemberTableColumn.registrationField(4711)),
-                Set.of(StationPermission.USER),
+                reader(StationPermission.USER),
                 Map.of());
         assertTrue(withoutAppointment.columns().isEmpty());
 
@@ -237,7 +304,7 @@ class MemberTableServiceTest extends RepositoryTestBase {
                 station,
                 new MemberTablePeople(List.of(member.id()), Map.of(member.id(), Map.of(4711, "43")), Map.of()),
                 List.of(MemberTableColumn.registrationField(4711)),
-                Set.of(StationPermission.USER),
+                reader(StationPermission.USER),
                 Map.of(4711, new MemberTableQuestion("Schuhgröße", FieldType.NUMBER)));
         assertEquals("Schuhgröße", withAppointment.columns().getFirst().label());
         assertEquals(
@@ -252,7 +319,7 @@ class MemberTableServiceTest extends RepositoryTestBase {
                 station,
                 MemberTablePeople.of(List.of(member.id(), 987654)),
                 List.of(MemberTableColumn.builtin("name")),
-                Set.of(StationPermission.USER),
+                reader(StationPermission.USER),
                 Map.of());
 
         assertEquals(1, table.rows().size());
@@ -270,7 +337,7 @@ class MemberTableServiceTest extends RepositoryTestBase {
                 station,
                 thisMember(),
                 List.of(MemberTableColumn.profileField(dateField.id())),
-                Set.of(StationPermission.USER),
+                reader(StationPermission.USER),
                 Map.of());
 
         assertEquals("09.03.2026", table.rows().getFirst().values().getFirst());
@@ -292,7 +359,7 @@ class MemberTableServiceTest extends RepositoryTestBase {
                 station,
                 thisMember(),
                 List.of(MemberTableColumn.profileField(flag.id()), MemberTableColumn.profileField(unanswered.id())),
-                Set.of(StationPermission.USER),
+                reader(StationPermission.USER),
                 Map.of());
 
         var values = table.rows().getFirst().values();
@@ -312,7 +379,7 @@ class MemberTableServiceTest extends RepositoryTestBase {
         for (var stored :
                 List.of(BooleanNode.TRUE, StringNode.valueOf("1"), StringNode.valueOf("true"), BooleanNode.FALSE)) {
             profileFieldRepo.setValue(member.id(), flag.id(), stored);
-            printed.add(service.build(station, thisMember(), column, Set.of(StationPermission.USER), Map.of())
+            printed.add(service.build(station, thisMember(), column, reader(StationPermission.USER), Map.of())
                     .rows()
                     .getFirst()
                     .values()
@@ -339,7 +406,7 @@ class MemberTableServiceTest extends RepositoryTestBase {
                 stationRepo.findById(english.id()).orElseThrow(),
                 MemberTablePeople.of(List.of(someone.id())),
                 List.of(MemberTableColumn.profileField(flag.id())),
-                Set.of(StationPermission.USER),
+                elsewhere(english.id(), StationPermission.USER),
                 Map.of());
 
         assertEquals("Yes", table.rows().getFirst().values().getFirst());
@@ -356,7 +423,7 @@ class MemberTableServiceTest extends RepositoryTestBase {
                         Map.of(member.id(), Map.of(4712, "[" + member.id() + ",987654]")),
                         Map.of()),
                 List.of(MemberTableColumn.registrationField(4712)),
-                Set.of(StationPermission.USER),
+                reader(StationPermission.USER),
                 Map.of(4712, new MemberTableQuestion("Fahrer", FieldType.MEMBER_LIST)));
 
         var cell = table.rows().getFirst().values().getFirst();
@@ -380,7 +447,7 @@ class MemberTableServiceTest extends RepositoryTestBase {
                 station,
                 thisMember(),
                 List.of(MemberTableColumn.profileField(date.id())),
-                Set.of(StationPermission.USER),
+                reader(StationPermission.USER),
                 Map.of());
 
         assertEquals("schon lange", table.rows().getFirst().values().getFirst());
@@ -397,7 +464,7 @@ class MemberTableServiceTest extends RepositoryTestBase {
                 station,
                 thisMember(),
                 List.of(MemberTableColumn.profileField(age.id())),
-                Set.of(StationPermission.USER),
+                reader(StationPermission.USER),
                 Map.of());
 
         assertEquals("", table.rows().getFirst().values().getFirst());
@@ -431,7 +498,7 @@ class MemberTableServiceTest extends RepositoryTestBase {
                 station,
                 thisMember(),
                 List.of(MemberTableColumn.profileField(age.id())),
-                Set.of(StationPermission.USER),
+                reader(StationPermission.USER),
                 Map.of());
 
         int expected = LocalDate.now().getYear() - 2000;
@@ -456,7 +523,7 @@ class MemberTableServiceTest extends RepositoryTestBase {
                 station,
                 thisMember(),
                 List.of(MemberTableColumn.profileField(firstAid.id())),
-                Set.of(StationPermission.USER),
+                reader(StationPermission.USER),
                 Map.of());
 
         assertEquals(MemberTableCellType.DATE, table.columns().getFirst().type());
