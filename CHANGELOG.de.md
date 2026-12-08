@@ -1,5 +1,17 @@
 # Änderungsprotokoll
 
+## v26.27.5
+
+Zu einer Bilder-Zuordnungsfrage lassen sich mehrere Bilder auf einmal hinzufügen.
+
+### Verbesserungen
+
+- **Mehrere Bilder auf einmal beim Bilder-Zuordnen.** Der Editor einer Bilder-Zuordnungsfrage fügt mehrere Bilder in einem Schritt hinzu, je Bild ein Paar. Jedes Paar übernimmt den Begriff aus dem Dateinamen, zum Nachbessern.
+
+### Fehlerbehebungen
+
+- **Schwarze Bilder nach dem Hochladen.** Bilder mit durchsichtigem Hintergrund, etwa Piktogramme, kamen nach dem Hochladen schwarz an, am deutlichsten bei Bilder-Zuordnungsfragen. Durchsichtige Flächen sind jetzt weiß.
+
 ## v26.27.4
 
 Lückentexte werden direkt in den Lücken des Textes ausgefüllt.

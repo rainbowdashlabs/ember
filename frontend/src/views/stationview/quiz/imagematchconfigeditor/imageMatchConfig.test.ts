@@ -18,8 +18,7 @@ import {
     removeItem,
     setPictureKey,
     termTextOf,
-    unusedPictureKeys,
-} from './imageMatchConfig'
+    unusedPictureKeys, addNamedItem, termFromFileName} from './imageMatchConfig'
 
 function twoItems(): ImageMatchDraft {
     return {
@@ -104,5 +103,21 @@ describe('termTextOf', () => {
         const draft = twoItems()
         const [first] = draft.items
         expect(first && termTextOf(draft, first)).toBe('B-Schlauch')
+    })
+})
+
+/** Picking several pictures at once adds one pair per picture, named after its file. */
+describe('pairs from picked files', () => {
+    it('reads a term from a file name', () => {
+        expect(termFromFileName('Hydranten-Schild_rot.png')).toBe('Hydranten Schild rot')
+        expect(termFromFileName('C-Rohr.final.jpg')).toBe('C Rohr.final')
+    })
+
+    it('adds a pair with its term filled in', () => {
+        let token = 0
+        const {draft, itemId} = addNamedItem(emptyImageMatch(), 'Verteiler', () => `t${token++}`)
+
+        const item = draft.items.find(entry => entry.id === itemId)!
+        expect(draft.terms.find(term => term.id === item.termId)?.text).toBe('Verteiler')
     })
 })

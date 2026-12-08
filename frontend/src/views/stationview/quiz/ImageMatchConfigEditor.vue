@@ -7,6 +7,8 @@
 import {computed, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
+import ButtonRow from '@/components/button/ButtonRow.vue'
+import FileUploadButton from '@/components/button/FileUploadButton.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import PointsPerCorrectField from './PointsPerCorrectField.vue'
@@ -23,6 +25,8 @@ import {
   removeItem,
   setPictureKey,
   termTextOf,
+  addNamedItem,
+  termFromFileName,
 } from './imagematchconfigeditor/imageMatchConfig'
 import {hasRepeatedTerms, missingTerms, renameTerm, termsComplete} from './pictureTerms'
 
@@ -59,6 +63,20 @@ function onRemoveItem(itemId: string) {
   write(removeItem(draft.value, itemId))
 }
 
+/**
+ * Adds one pair per picked file, its picture waiting for the save like a single pick, and its term filled in
+ * from the file name for the person to correct.
+ */
+function onPickMany(files: File[]) {
+  let next = draft.value
+  for (const file of files) {
+    const added = addNamedItem(next, termFromFileName(file.name))
+    next = added.draft
+    pictures?.pick(added.itemId, file)
+  }
+  write(next)
+}
+
 function onClearPicture(itemId: string) {
   pictures?.drop(itemId)
   write(setPictureKey(draft.value, itemId, null))
@@ -86,7 +104,12 @@ function onClearPicture(itemId: string) {
           @rename="text => write(renameTerm(draft, item.termId, text))"
           @remove="onRemoveItem(item.id)"
       />
-      <SecondaryButton :icon="['fas', 'plus']" @click="write(addItem(draft).draft)">{{ t('quiz.questions.config.imageMatch.addItem') }}</SecondaryButton>
+      <ButtonRow>
+        <SecondaryButton :icon="['fas', 'plus']" @click="write(addItem(draft).draft)">{{ t('quiz.questions.config.imageMatch.addItem') }}</SecondaryButton>
+        <FileUploadButton v-if="pictures" multiple accept="image/png,image/jpeg,image/webp" data-testid="image-match-add-many" @select-many="onPickMany">
+          {{ t('quiz.questions.config.imageMatch.addMany') }}
+        </FileUploadButton>
+      </ButtonRow>
     </div>
     <p v-if="repeated" class="text-sm text-error">{{ t('quiz.questions.config.pictureTerms.repeatedTerms') }}</p>
     <DistractorTermList

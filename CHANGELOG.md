@@ -1,5 +1,17 @@
 # Changelog
 
+## v26.27.5
+
+Several pictures can be added to an image matching question at once.
+
+### Improvements
+
+- **Several pictures at once for image matching.** The editor of an image matching question adds several pictures in one go, one pair per picture. Each pair takes its term from the file name, ready to be corrected.
+
+### Fixes
+
+- **Black pictures after uploading.** Pictures with a transparent background, such as pictograms, arrived black after uploading, most visibly in image matching questions. Transparent areas are now white.
+
 ## v26.27.4
 
 Fill-in-the-blank questions take their words right in the gaps of the text.

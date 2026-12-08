@@ -72,6 +72,7 @@ export async function prepareImageUpload(file: File, budget: ImageBudget = DEFAU
         const canvas = surfaceOf(width, height)
         const context = canvas.getContext('2d') as CanvasRenderingContext2D | null
         if (!context) throw new UnreadableImageError()
+        paintBackground(context, width, height)
         context.drawImage(source.image as CanvasImageSource, 0, 0, width, height)
 
         for (const quality of QUALITIES) {
@@ -164,6 +165,16 @@ function loadElement(url: string): Promise<HTMLImageElement> {
 }
 
 /**
+ * Fills the surface white before a picture is drawn on it. A JPEG has no transparency, and an
+ * encoder lays a transparent pixel on black, so a pictogram on a transparent background would
+ * arrive as a black square.
+ */
+function paintBackground(context: CanvasRenderingContext2D, width: number, height: number) {
+    context.fillStyle = '#ffffff'
+    context.fillRect(0, 0, width, height)
+}
+
+/**
  * Writes the surface out as a JPEG.
  *
  * <p>The offscreen way of asking is a promise the browser may answer from another thread, which is
@@ -189,6 +200,7 @@ async function halved(canvas: Surface, budget: ImageBudget): Promise<Blob | null
     const smaller = surfaceOf(Math.max(1, Math.round(canvas.width / 2)), Math.max(1, Math.round(canvas.height / 2)))
     const context = smaller.getContext('2d') as CanvasRenderingContext2D | null
     if (!context) return null
+    paintBackground(context, smaller.width, smaller.height)
     context.drawImage(canvas as CanvasImageSource, 0, 0, smaller.width, smaller.height)
     const blob = await encode(smaller, LOWEST_QUALITY)
     return blob.size <= budget.maxBytes ? blob : null

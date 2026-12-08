@@ -11425,6 +11425,7 @@ export default {
                     itemsHint: 'Zu jedem Bild gehört ein Begriff. Gewählte Bilder werden beim Speichern der Frage hochgeladen.',
                     noItems: 'Noch kein Bild hinzugefügt.',
                     addItem: 'Bild hinzufügen',
+                    addMany: 'Mehrere Bilder hinzufügen',
                     removeItem: 'Bild {number} mit seinem Begriff entfernen',
                     choosePicture: 'Bild wählen',
                     replacePicture: 'Bild ersetzen',

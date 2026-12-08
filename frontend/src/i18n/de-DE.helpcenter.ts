@@ -4256,7 +4256,7 @@ volumes:
             typeOrderingText: 'Reihenfolge - Elemente in die richtige Reihenfolge bringen',
             typeImageLabelText: 'Bild beschriften - Begriffe werden auf das Bild der Frage gesetzt. Mit nummerierten Markern sind die Stellen im Bild sichtbar. Mit Zonen ist im Bild nichts markiert, und ein Begriff zählt, wenn er innerhalb seiner Zone liegt. Falsche Begriffe kannst du zusätzlich zur Auswahl anbieten.',
             typeImageLabelPaperText: 'Auf dem Papierbogen wird neben jeden Begriff die Nummer seines Markers geschrieben. Bei Zonen wird die Stelle im Bild eingekreist und mit der Nummer des Begriffs beschriftet.',
-            typeImageMatchText: 'Bilder zuordnen - zu jedem Bild gehört genau ein Begriff. Die Bilder fügst du einzeln hinzu, gespeichert werden sie zusammen mit der Frage. Falsche Begriffe kannst du zusätzlich zur Auswahl anbieten.',
+            typeImageMatchText: 'Bilder zuordnen - zu jedem Bild gehört genau ein Begriff. Die Bilder fügst du einzeln hinzu oder mit „Mehrere Bilder hinzufügen“ auf einmal, dann übernimmt jedes Paar den Begriff aus dem Dateinamen. Gespeichert werden sie zusammen mit der Frage. Falsche Begriffe kannst du zusätzlich zur Auswahl anbieten.',
             typeImageMatchPaperText: 'Auf dem Papierbogen trägt jedes Bild einen Buchstaben, und dazu wird die Nummer des passenden Begriffs geschrieben.',
             reportsTitle: 'Anmerkungen zu Fragen',
             reportsText: 'Wer mit dem Katalog übt, kann eine Frage melden, wenn eine Antwort falsch oder veraltet ist oder die Frage sich doppeldeutig liest. Solche Anmerkungen stehen hier direkt an der betroffenen Frage, mit Namen und Datum.',
