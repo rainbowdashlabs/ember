@@ -90176,6 +90176,9 @@
         "properties" : {
           "explanation" : {
             "type" : [ "string", "null" ]
+          },
+          "writtenByAi" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },
@@ -90449,6 +90452,9 @@
             } ]
           },
           "rewrittenByAi" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "editedByAi" : {
             "type" : [ "boolean", "null" ]
           },
           "resolvesReports" : {

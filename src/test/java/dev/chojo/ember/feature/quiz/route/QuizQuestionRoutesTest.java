@@ -199,6 +199,33 @@ class QuizQuestionRoutesTest {
     }
 
     @Test
+    void answersAnAiFilledInMarkTheQuestionUncheckedAndKeepItsType() {
+        save("""
+                {"quizQuestionType":"TRUE_FALSE","title":"Wofür steht PSA?",
+                 "config":{"answers":["Persönliche Schutzausrüstung"],"lines":1},"editedByAi":true}""");
+
+        verify(conversion, never()).changeType(any(), any(), any(), any());
+        verify(questions).applyEditedSource(QUESTION, null, true);
+    }
+
+    @Test
+    void anExplanationAnAiWroteMarksTheQuestionUnchecked() {
+        harness.run((server, client) -> {
+            var editor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            client.put(
+                    PREFIX + "/quiz/questions/" + QUESTION + "/explanation",
+                    body("{\"explanation\":\"Weil.\"}"),
+                    editor);
+            verify(questions, never()).markRewrittenByAi(anyInt());
+            client.put(
+                    PREFIX + "/quiz/questions/" + QUESTION + "/explanation",
+                    body("{\"explanation\":\"Weil.\",\"writtenByAi\":true}"),
+                    editor);
+        });
+        verify(questions).markRewrittenByAi(QUESTION);
+    }
+
+    @Test
     void anotherTypeWithoutARewriteKeepsTheStoredType() {
         save("""
                 {"quizQuestionType":"TRUE_FALSE","title":"Wofür steht PSA?","imageUrl":"uploaded",

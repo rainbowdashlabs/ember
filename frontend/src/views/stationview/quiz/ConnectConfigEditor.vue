@@ -5,6 +5,7 @@
  */
 <script setup lang="ts">
 import { useQuizCatalog } from '@/components/quiz/quizCatalogScope'
+import { useAiEditMark } from '@/components/quiz/aiEditScope'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import QuestionOptionsEditor from '@/components/input/QuestionOptionsEditor.vue'
@@ -37,6 +38,7 @@ const props = defineProps<{
 }>()
 
 const catalogId = useQuizCatalog()
+const markAiEdited = useAiEditMark()
 
 const distractors = computed<string[]>({
   get: () => distractorsOf(config.value),
@@ -68,7 +70,10 @@ const {running: suggesting, failure: suggestFailure, run: suggestDistractors} = 
     title: props.questionTitle ?? '', pairs, distractors: distractors.value, distractorSide: side.value, count: 2,
     catalogId: catalogId.value,
   })
-  if (suggested.length > 0) distractors.value = [...distractors.value, ...suggested]
+  if (suggested.length > 0) {
+    distractors.value = [...distractors.value, ...suggested]
+    markAiEdited()
+  }
 })
 
 function updateConfig(patch: Record<string, unknown>) {

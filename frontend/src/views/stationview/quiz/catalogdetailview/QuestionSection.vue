@@ -34,6 +34,7 @@ import { useRegenerationReview } from './questionsection/useRegenerationReview'
 import type { ReviewedProposal } from './regenerationreview/regenerationReview'
 import type { QuestionAiAction } from '@/components/quiz/questionAiAction'
 import { useQuizCatalogDifficulty } from '@/components/quiz/quizCatalogScope'
+import { provideAiEditMark } from '@/components/quiz/aiEditScope'
 import type { QuizCategory, QuizQuestion, QuizQuestionReport } from '@/api/generated/schema'
 import { quiz } from '@/api'
 import { getItem, setItem } from '@/api/storage'
@@ -81,6 +82,7 @@ const {
   questionExists,
   questionDirty,
   questionConverted,
+  questionAiEdited,
   questionRewrittenFrom,
   expandConvertedQuestion,
   expandRegeneratedQuestion,
@@ -92,6 +94,9 @@ const {
   removeImage,
   saveQuestion,
 } = useQuestionForm(toRef(props, 'catalogId'), () => emit('updated'), refused => emit('error', refused), catalogDifficulty)
+provideAiEditMark(() => {
+  questionAiEdited.value = true
+})
 
 const {
   filterType,

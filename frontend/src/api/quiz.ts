@@ -210,9 +210,12 @@ export const createQuestion = catalogQuestions.create
 export const getQuestion = questions.get
 export const updateQuestion = questions.update
 
-/** Saves why the answer of a question is right and leaves the rest of the question as it is. */
-export async function saveExplanation(questionId: number, explanation: string): Promise<QuizQuestion> {
-    const res = await client.put<QuizQuestion>(`/quiz/questions/${questionId}/explanation`, {explanation})
+/**
+ * Saves why the answer of a question is right and leaves the rest of the question as it is. An explanation an AI
+ * wrote makes the question an unchecked AI question, which a person checks again.
+ */
+export async function saveExplanation(questionId: number, explanation: string, writtenByAi = false): Promise<QuizQuestion> {
+    const res = await client.put<QuizQuestion>(`/quiz/questions/${questionId}/explanation`, {explanation, writtenByAi: writtenByAi || null})
     return res.data
 }
 export const deleteQuestion = questions.remove

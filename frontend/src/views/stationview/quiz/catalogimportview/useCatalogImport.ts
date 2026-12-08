@@ -8,6 +8,7 @@ import {useI18n} from 'vue-i18n'
 import {ai, quiz, util} from '@/api'
 import {loadAiCredentials} from '@/util/aiCredentials'
 import {
+    QuizQuestionSource,
     QuizQuestionType,
     type CatalogMetadata,
     type CatalogTransfer,
@@ -170,7 +171,8 @@ export function useCatalogImport(catalogId: () => number | null) {
 
     /**
      * Fills the wrong answers in before the preview rather than after the import, so what the model
-     * invented is looked at and corrected on screen instead of landing unseen in the catalog.
+     * invented is looked at and corrected on screen instead of landing unseen in the catalog. A question that
+     * received answers is imported as an unchecked AI question.
      */
     async function generateMissingAnswers() {
         if (!generateWrongAnswers.value) return
@@ -199,6 +201,7 @@ export function useCatalogImport(catalogId: () => number | null) {
                 })
                 for (const wrong of wrongAnswers) options.push({text: wrong, correct: false})
                 config.options = options
+                if (wrongAnswers.length > 0) draft.question.source = QuizQuestionSource.AI_GENERATED
             } catch {
                 continue
             }

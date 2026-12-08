@@ -87446,6 +87446,7 @@ export interface components {
         };
         QuizExplanationRequest: {
             explanation?: string | null;
+            writtenByAi?: boolean | null;
         };
         QuizGradeRequest: {
             points?: number;
@@ -87529,6 +87530,7 @@ export interface components {
             description?: string | null;
             /** Format: int32 */
             difficulty?: number | null;
+            editedByAi?: boolean | null;
             explanation?: string | null;
             imageUrl?: string | null;
             points?: number | null;

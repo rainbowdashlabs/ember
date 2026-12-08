@@ -185,4 +185,21 @@ describe('useQuestionForm saving the explanation', () => {
         form.expandRegeneratedQuestion(storedQuestion(null), {questionId: 7, quizQuestionType: QuizQuestionType.TRUE_FALSE, title: 'Neu', config: '{"correctAnswer":true}', explanation: 'Neue Erklärung'})
         expect(form.questionExplanation.value).toBe('Neue Erklärung')
     })
+    it('saves a question with an AI explanation or AI answers as an unchecked AI question once, not on later edits', async () => {
+        const {form} = mountForm()
+        api.updateQuestion.mockResolvedValue({id: 7})
+
+        form.expandWithExplanation(storedQuestion(null), 'Entwurf')
+        await form.saveQuestion()
+        expect(api.updateQuestion.mock.calls.at(-1)?.[1]).toMatchObject({editedByAi: true})
+
+        form.expandEditQuestion(storedQuestion(null))
+        await form.saveQuestion()
+        expect(api.updateQuestion.mock.calls.at(-1)?.[1]).toMatchObject({editedByAi: null})
+
+        form.expandEditQuestion(storedQuestion(null))
+        form.questionAiEdited.value = true
+        await form.saveQuestion()
+        expect(api.updateQuestion.mock.calls.at(-1)?.[1]).toMatchObject({editedByAi: true})
+    })
 })

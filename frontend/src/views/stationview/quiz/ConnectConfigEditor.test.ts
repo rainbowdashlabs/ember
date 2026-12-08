@@ -8,6 +8,7 @@ import {describe, expect, it, vi} from 'vitest'
 import {flushPromises, mount} from '@vue/test-utils'
 import {computed, defineComponent, h} from 'vue'
 import {provideQuizCatalog} from '@/components/quiz/quizCatalogScope'
+import {provideAiEditMark} from '@/components/quiz/aiEditScope'
 import ConnectConfigEditor from './ConnectConfigEditor.vue'
 import ToggleSwitch from '@/components/input/toggle/ToggleSwitch.vue'
 import {AiVendor} from '@/api/generated/schema'
@@ -65,5 +66,22 @@ describe('ConnectConfigEditor', () => {
         await flushPromises()
 
         expect(api.connectDistractors).toHaveBeenLastCalledWith(expect.objectContaining({catalogId: 12}))
+    })
+    it('notes that an AI filled part of the question once it adds distractors', async () => {
+        credentials.loadAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
+        api.connectDistractors.mockResolvedValue(['ELW'])
+        const mark = vi.fn()
+        const page = defineComponent({
+            setup() {
+                provideAiEditMark(mark)
+                return () => h(ConnectConfigEditor, {config: {pairs, distractors: []}, questionTitle: 'Ordne zu'})
+            },
+        })
+        const view = mount(page)
+
+        await view.find('[data-testid="connect-distractors-ai"]').trigger('click')
+        await flushPromises()
+
+        expect(mark).toHaveBeenCalledOnce()
     })
 })

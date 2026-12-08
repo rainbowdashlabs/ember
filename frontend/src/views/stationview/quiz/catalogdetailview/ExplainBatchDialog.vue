@@ -80,7 +80,7 @@ const { running, failure, clearError, run } = useAsyncAction(async () => {
 })
 
 const { running: saving, failure: saveFailure, run: save } = useAsyncAction(async () => {
-  for (const review of taken.value) await quiz.saveExplanation(review.question.id, review.draft.trim())
+  for (const review of taken.value) await quiz.saveExplanation(review.question.id, review.draft.trim(), true)
   emit('saved')
   show.value = false
   return true

@@ -5,6 +5,7 @@
  */
 <script setup lang="ts">
 import { useQuizCatalog } from '@/components/quiz/quizCatalogScope'
+import { useAiEditMark } from '@/components/quiz/aiEditScope'
 import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
@@ -30,6 +31,7 @@ const props = defineProps<{
 }>()
 
 const catalogId = useQuizCatalog()
+const markAiEdited = useAiEditMark()
 
 function updateConfig(patch: Record<string, unknown>) {
   config.value = {...config.value, ...patch}
@@ -81,6 +83,7 @@ const {running: aiGenerating, failure: aiFailure, run: generateWrongAnswers} = u
   if (results.length > 0) {
     const newOptions = [...options, ...results.map(text => ({text, correct: false}))]
     config.value = {...config.value, options: newOptions}
+    markAiEdited()
   }
 })
 </script>
