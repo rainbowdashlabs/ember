@@ -116,7 +116,10 @@ class StationMemberRoutesTest {
     }
 
     private Response get(HttpClient client, String path) {
-        return client.get(PREFIX + path, harness.as(TestSessions.member(STATION_ID, StationPermission.MEMBER_READ)));
+        return client.get(
+                PREFIX + path,
+                harness.as(
+                        TestSessions.member(STATION_ID, StationPermission.MEMBER_LIST, StationPermission.MEMBER_READ)));
     }
 
     private Response put(HttpClient client, String path, String json) {
@@ -157,7 +160,11 @@ class StationMemberRoutesTest {
                     "Mara", json(get(client, "/station-members/7")).path("name").asString());
         });
 
-        verify(memberViews).richMembers(STATION_ID, true, java.util.Set.of(StationPermission.MEMBER_READ));
+        verify(memberViews)
+                .richMembers(
+                        STATION_ID,
+                        true,
+                        java.util.Set.of(StationPermission.MEMBER_LIST, StationPermission.MEMBER_READ));
         verify(memberService).findFormerByStation(STATION_ID);
     }
 
@@ -175,6 +182,55 @@ class StationMemberRoutesTest {
             assertEquals("Mara", picked.path("name").asString());
             assertTrue(picked.path("email").isNull());
         });
+    }
+
+    /**
+     * A reader who may only list members reaches today's members and nothing of the register: no
+     * email, no former members, no permissions and no guardians.
+     */
+    @Test
+    void aListOnlyReaderSeesWhoIsThereAndNothingOfTheRegister() {
+        when(memberService.findByStation(STATION_ID, false)).thenReturn(List.of(member(STATION_ID, false)));
+        when(memberService.findById(9)).thenReturn(Optional.of(member(STATION_ID, true)));
+        when(memberService.resolveId(STATION_ID, MEMBER_UID)).thenReturn(Optional.of(7));
+        var lister = harness.as(TestSessions.member(STATION_ID, StationPermission.MEMBER_LIST));
+
+        harness.run((server, client) -> {
+            var listed = json(client.get(PREFIX + "/station-members?includeFormer=true", lister))
+                    .get(0);
+            assertEquals("Mara", listed.path("name").asString());
+            assertTrue(listed.path("email").isNull());
+            assertTrue(json(client.get(PREFIX + "/station-members/7", lister))
+                    .path("email")
+                    .isNull());
+            assertEquals(
+                    GeneralRefusal.NOT_HERE_OR_NOT_YOURS, refusalOf(client.get(PREFIX + "/station-members/9", lister)));
+            assertEquals(
+                    200, client.get(PREFIX + "/station-members/rich", lister).code());
+            assertTrue(json(client.get(PREFIX + "/station-members/by-uid/" + MEMBER_UID, lister))
+                    .path("email")
+                    .isNull());
+            var testReader = harness.as(
+                    TestSessions.member(STATION_ID, StationPermission.MEMBER_LIST, StationPermission.TEST_RESULT_READ));
+            assertEquals(
+                    200,
+                    client.get(PREFIX + "/station-members/9", testReader).code(),
+                    "a test result reader still reaches somebody who has left");
+            assertEquals(
+                    200, client.get(PREFIX + "/members/search?q=ma", lister).code());
+            for (var path : List.of(
+                    "/station-members/former",
+                    "/station-members/all-permissions",
+                    "/station-members/7/permissions",
+                    "/station-members/7/managed",
+                    "/station-members/7/managers",
+                    "/user-type-permissions/MEMBER")) {
+                assertEquals(403, client.get(PREFIX + path, lister).code(), path);
+            }
+        });
+
+        verify(memberService).findByStation(STATION_ID, false);
+        verify(memberViews).richMembers(STATION_ID, false, java.util.Set.of(StationPermission.MEMBER_LIST));
     }
 
     @Test

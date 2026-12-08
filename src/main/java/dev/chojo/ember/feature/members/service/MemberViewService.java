@@ -87,15 +87,20 @@ public class MemberViewService {
      *
      * @param stationId     the station
      * @param includeFormer whether former members are listed too
-     * @param readerRights  what the reader may do at the station
+     * @param readerRights  what the reader may do at the station; without the right to read the register
+     *                      the rows are {@linkplain RichMember#listedOnly() listed only} and former
+     *                      members are left out
      * @return the rows
      */
     public List<RichMember> richMembers(int stationId, boolean includeFormer, Set<StationPermission> readerRights) {
-        Set<Integer> readable =
-                profileFieldService.findReadableBy(stationId, ProfileFieldScopes.readableBy(readerRights)).stream()
+        boolean readsRegister = readerRights.contains(StationPermission.MEMBER_READ);
+        Set<Integer> readable = readsRegister
+                ? profileFieldService.findReadableBy(stationId, ProfileFieldScopes.readableBy(readerRights)).stream()
                         .map(ProfileField::id)
-                        .collect(Collectors.toSet());
-        return memberRepository.findRichMembers(stationId, includeFormer).stream()
+                        .collect(Collectors.toSet())
+                : Set.of();
+        return memberRepository.findRichMembers(stationId, includeFormer && readsRegister).stream()
+                .map(m -> readsRegister ? m : m.listedOnly())
                 .map(m -> m.withReadableValues(readable))
                 .map(m -> m.withIdentity(identityFactory.local(m.stationId(), m.id())))
                 .toList();

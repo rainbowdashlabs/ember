@@ -100681,7 +100681,7 @@ export interface components {
             /** Format: int32 */
             accountId: number | null;
             accountSetupPending: boolean;
-            email: string;
+            email: string | null;
             firstName: string;
             former: boolean;
             groups: components["schemas"]["GroupEntry"][];
@@ -100690,7 +100690,7 @@ export interface components {
             identity: components["schemas"]["MemberIdentity"];
             joinDate: components["schemas"]["LocalDate"];
             lastName: string;
-            mailReaches: components["schemas"]["MailReaches"];
+            mailReaches: components["schemas"]["MailReaches"] | null;
             name: string;
             nickname: string | null;
             profileComplete: boolean;

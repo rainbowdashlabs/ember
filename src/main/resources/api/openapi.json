@@ -108892,7 +108892,7 @@
             "type" : [ "string", "null" ]
           },
           "email" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "accountSetupPending" : {
             "type" : "boolean"
@@ -108905,7 +108905,11 @@
             } ]
           },
           "mailReaches" : {
-            "$ref" : "#/components/schemas/MailReaches"
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MailReaches"
+            }, {
+              "type" : "null"
+            } ]
           },
           "former" : {
             "type" : "boolean"
