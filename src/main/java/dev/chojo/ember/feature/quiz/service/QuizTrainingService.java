@@ -102,9 +102,12 @@ public class QuizTrainingService {
      *
      * @throws RefusalResponse when the catalog is not a training catalog of the station
      */
-    public List<QuizQuestion> questions(int stationId, int memberId, int catalogId, TrainingMode mode) {
+    public List<QuizQuestion> questions(
+            int stationId, int memberId, int catalogId, TrainingMode mode, TrainingFilter filter) {
         var catalog = trainableCatalog(stationId, catalogId);
-        var questions = questionService.findQuestions(catalog.id());
+        var questions = questionService.findQuestions(catalog.id()).stream()
+                .filter(filter::admits)
+                .toList();
         if (mode == TrainingMode.ALL) return questions;
         var progress = progressOf(memberId, catalog.id());
         var now = Instant.now();
@@ -142,7 +145,10 @@ public class QuizTrainingService {
      * many were never seen and how many are due now.
      */
     public List<CatalogProgress> progress(int stationId, int memberId) {
-        return progressRepository.countByCatalog(stationId, memberId);
+        var categories = progressRepository.trainingCategories(stationId);
+        return progressRepository.countByCatalog(stationId, memberId).stream()
+                .map(progress -> progress.withCategories(categories.getOrDefault(progress.catalogId(), List.of())))
+                .toList();
     }
 
     private Map<Integer, TrainingProgress> progressOf(int memberId, int catalogId) {
@@ -163,6 +169,38 @@ public class QuizTrainingService {
                 .orElseThrow(QuizRefusal.QUIZ_QUESTION_NOT_HERE::raise);
         if (!catalog.trainingEnabled()) throw QuizRefusal.QUIZ_CATALOG_NOT_FOR_TRAINING.raise();
         return catalog;
+    }
+
+    /**
+     * Which questions of a catalog are trained: those of the chosen categories, all when none is chosen, and those
+     * whose level lies in the range; a question not rated is left out only when asked to.
+     *
+     * @param categoryIds   the categories to train, all when empty
+     * @param minDifficulty the lowest level, none when absent
+     * @param maxDifficulty the highest level, none when absent
+     * @param ratedOnly     whether a question that is not rated is left out
+     */
+    public record TrainingFilter(
+            Set<Integer> categoryIds,
+            @Nullable Integer minDifficulty,
+            @Nullable Integer maxDifficulty,
+            boolean ratedOnly) {
+        public static final TrainingFilter NONE = new TrainingFilter(Set.of(), null, null, false);
+
+        public TrainingFilter {
+            categoryIds = Set.copyOf(categoryIds);
+        }
+
+        boolean admits(QuizQuestion question) {
+            if (!categoryIds.isEmpty()
+                    && (question.categoryId() == null || !categoryIds.contains(question.categoryId()))) {
+                return false;
+            }
+            var difficulty = question.difficulty();
+            if (difficulty == null) return !ratedOnly;
+            if (minDifficulty != null && difficulty < minDifficulty) return false;
+            return maxDifficulty == null || difficulty <= maxDifficulty;
+        }
     }
 
     /** The ways to train a catalog. */

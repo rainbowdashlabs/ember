@@ -30,7 +30,7 @@ describe('training summary and progress', () => {
     })
 
     it('draws the unseen questions and each filled box', () => {
-        const bar = mount(TrainingProgressBar, {props: {progress: {catalogId: 1, unseen: 2, boxes: [1, 0, 3, 0, 0], due: 3}}})
+        const bar = mount(TrainingProgressBar, {props: {progress: {catalogId: 1, unseen: 2, boxes: [1, 0, 3, 0, 0], due: 3, categories: []}}})
 
         expect(bar.find('[data-testid="training-progress-unseen"]').exists()).toBe(true)
         expect(bar.find('[data-testid="training-progress-box1"]').exists()).toBe(true)

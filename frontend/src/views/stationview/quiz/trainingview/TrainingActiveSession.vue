@@ -8,7 +8,7 @@ import TrainingVerdictBanner from './TrainingVerdictBanner.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import ErrorButton from '@/components/button/ErrorButton.vue'
 import SuccessButton from '@/components/button/SuccessButton.vue'
-import type { Failure } from '@/util/failure'
+import type { TrainingGrading } from './trainingAnswer'
 import type { LabelAnswer } from '@/components/quiz/questioncard/questioninputcard/imagelabelinput/imageLabel'
 import type { MatchAnswer } from '@/components/quiz/questioncard/questioninputcard/imagematchinput/imageMatch'
 import { ref } from 'vue'
@@ -18,7 +18,7 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import TrainingQuestionCard from '@/components/quiz/TrainingQuestionCard.vue'
 import ReportQuestionModal from './ReportQuestionModal.vue'
-import type { QuizQuestion, TrainingVerdict } from '@/api/generated/schema'
+import type { QuizQuestion } from '@/api/generated/schema'
 
 const userTfAnswer = defineModel<boolean | null>('userTfAnswer', {required: true})
 const userAnswer = defineModel<string>('userAnswer', {required: true})
@@ -39,13 +39,7 @@ defineProps<{
   mcDisplayOrder: number[]
   connectRightOrder: number[]
   connectLeftOrder: number[]
-  /** How the answer went, once graded. */
-  verdict: TrainingVerdict | null
-  gradingFailure: Failure | null
-  /** Whether the learner grades this question by their own word, since the server cannot. */
-  selfGraded: boolean
-  /** An answer is on its way to be graded, so the buttons that send one wait. */
-  judging?: boolean
+  grading: TrainingGrading
 }>()
 
 defineEmits<{
@@ -93,14 +87,14 @@ const showReport = ref(false)
     @set-fill-gap="(gap: number, value: string) => $emit('setFillGap', gap, value)"
   />
 
-  <TrainingVerdictBanner v-if="showAnswer && verdict" :verdict="verdict" />
-  <FailureAlert :failure="gradingFailure" />
+  <TrainingVerdictBanner v-if="showAnswer && grading.verdict" :verdict="grading.verdict" />
+  <FailureAlert :failure="grading.failure" />
 
-  <ButtonRow v-if="showAnswer && selfGraded && !verdict" align="end">
-    <ErrorButton :icon="['fas', 'xmark']" :disabled="judging" data-testid="training-not-known" @click="$emit('judge', false)">
+  <ButtonRow v-if="showAnswer && grading.selfGraded && !grading.verdict" align="end">
+    <ErrorButton :icon="['fas', 'xmark']" :disabled="grading.judging" data-testid="training-not-known" @click="$emit('judge', false)">
       {{ t('quiz.training.notKnown') }}
     </ErrorButton>
-    <SuccessButton :icon="['fas', 'check']" :disabled="judging" data-testid="training-known" @click="$emit('judge', true)">
+    <SuccessButton :icon="['fas', 'check']" :disabled="grading.judging" data-testid="training-known" @click="$emit('judge', true)">
       {{ t('quiz.training.known') }}
     </SuccessButton>
   </ButtonRow>

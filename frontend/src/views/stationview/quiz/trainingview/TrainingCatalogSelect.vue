@@ -4,15 +4,18 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import BareButton from '@/components/button/BareButton.vue'
-import type { CatalogProgress, QuizCatalog } from '@/api/generated/schema'
-import type { TrainingMode } from '@/api/quiz'
+import type { CatalogProgress, QuizCatalog, TrainingCategory } from '@/api/generated/schema'
+import { NO_TRAINING_FILTER, type TrainingFilter, type TrainingMode } from '@/api/quiz'
 import TrainingProgressBar from './TrainingProgressBar.vue'
+import TrainingFilterPanel from './TrainingFilterPanel.vue'
 
 const mode = defineModel<TrainingMode>('mode', {default: 'DUE'})
+const filter = defineModel<TrainingFilter>('filter', {default: () => ({...NO_TRAINING_FILTER})})
 
 const props = withDefaults(defineProps<{
   catalogs: QuizCatalog[]
@@ -24,6 +27,24 @@ const props = withDefaults(defineProps<{
 }>(), {progress: () => [], choosesMode: false})
 
 const MODES: readonly TrainingMode[] = ['DUE', 'WEAK', 'ALL']
+
+/** The categories of the chosen catalogs, one entry per category with the questions of all of them added up. */
+const offeredCategories = computed(() => {
+  const byId = new Map<number, TrainingCategory>()
+  for (const entry of props.progress) {
+    if (!props.selectedCatalogIds.has(entry.catalogId)) continue
+    for (const category of entry.categories) {
+      const known = byId.get(category.id)
+      byId.set(category.id, known ? {...known, questions: known.questions + category.questions} : category)
+    }
+  }
+  return [...byId.values()]
+})
+
+watch(offeredCategories, offered => {
+  const kept = filter.value.categoryIds.filter(id => offered.some(category => category.id === id))
+  if (kept.length !== filter.value.categoryIds.length) filter.value = {...filter.value, categoryIds: kept}
+})
 
 function progressOf(catalogId: number): CatalogProgress | undefined {
   return props.progress.find(entry => entry.catalogId === catalogId)
@@ -73,6 +94,8 @@ const { t } = useI18n()
       <TrainingProgressBar v-if="progressOf(catalog.id)" class="mt-3" :progress="progressOf(catalog.id)!" />
     </div>
   </div>
+
+  <TrainingFilterPanel v-if="choosesMode && selectedCatalogIds.size > 0" v-model="filter" :categories="offeredCategories" />
 
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div v-if="choosesMode" class="flex flex-wrap gap-1" role="radiogroup" :aria-label="t('quiz.training.mode.label')">

@@ -32,6 +32,7 @@ import dev.chojo.ember.feature.quiz.service.QuizQuestionService;
 import dev.chojo.ember.feature.quiz.service.QuizRouteGuards;
 import dev.chojo.ember.feature.quiz.service.QuizTrainingService;
 import dev.chojo.ember.feature.quiz.service.QuizTrainingService.TrainingAnswerRequest;
+import dev.chojo.ember.feature.quiz.service.QuizTrainingService.TrainingFilter;
 import dev.chojo.ember.feature.quiz.service.QuizTrainingService.TrainingMode;
 import dev.chojo.ember.feature.quiz.service.QuizTrainingService.TrainingVerdict;
 import dev.chojo.ember.feature.station.entity.StationModule;
@@ -52,10 +53,12 @@ import tools.jackson.databind.JsonNode;
 
 import java.io.IOException;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
@@ -442,14 +445,44 @@ public class QuizCatalogRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/quiz/training/catalogs/{id}/questions",
             methods = HttpMethod.GET,
-            queryParams = @OpenApiParam(name = "mode", description = "DUE (default), WEAK or ALL"),
+            queryParams = {
+                @OpenApiParam(name = "mode", description = "DUE (default), WEAK or ALL"),
+                @OpenApiParam(name = "categoryIds", description = "Comma-separated categories, all when absent"),
+                @OpenApiParam(name = "minDifficulty", type = Integer.class),
+                @OpenApiParam(name = "maxDifficulty", type = Integer.class),
+                @OpenApiParam(name = "ratedOnly", type = Boolean.class)
+            },
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = QuizQuestion[].class)))
     private void getTrainingQuestions(Context ctx) {
         int catalogId = pathInt(ctx, "id");
         guards.requireOwnedCatalog(ctx, catalogId);
         var session = StationSession.from(ctx);
         var mode = TrainingMode.of(ctx.queryParam("mode"));
-        ctx.json(trainingService.questions(session.stationId(), session.member().id(), catalogId, mode));
+        var filter = new TrainingFilter(
+                intsOf(ctx.queryParam("categoryIds")),
+                intOrNull(ctx.queryParam("minDifficulty")),
+                intOrNull(ctx.queryParam("maxDifficulty")),
+                Boolean.parseBoolean(ctx.queryParam("ratedOnly")));
+        ctx.json(trainingService.questions(session.stationId(), session.member().id(), catalogId, mode, filter));
+    }
+
+    private static Set<Integer> intsOf(@Nullable String list) {
+        if (list == null || list.isBlank()) return Set.of();
+        var ids = new HashSet<Integer>();
+        for (String part : list.split(",")) {
+            Integer id = intOrNull(part);
+            if (id != null) ids.add(id);
+        }
+        return ids;
+    }
+
+    private static @Nullable Integer intOrNull(@Nullable String value) {
+        if (value == null || value.isBlank()) return null;
+        try {
+            return Integer.parseInt(value.strip());
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     /** Grades an answer given in training and moves the question through the reader's own boxes. */

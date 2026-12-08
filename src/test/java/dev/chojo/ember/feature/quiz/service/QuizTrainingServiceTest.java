@@ -16,7 +16,9 @@ import dev.chojo.ember.feature.quiz.entity.TrainingOutcome;
 import dev.chojo.ember.feature.quiz.entity.TrainingProgress;
 import dev.chojo.ember.feature.quiz.repository.QuizTrainingRepository;
 import dev.chojo.ember.feature.quiz.service.QuizTrainingService.TrainingAnswerRequest;
+import dev.chojo.ember.feature.quiz.service.QuizTrainingService.TrainingFilter;
 import dev.chojo.ember.feature.quiz.service.QuizTrainingService.TrainingMode;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -205,8 +207,47 @@ class QuizTrainingServiceTest {
                         Instant.EPOCH,
                         Instant.EPOCH)));
 
-        assertThrows(RefusalResponse.class, () -> service.questions(STATION, MEMBER, 31, TrainingMode.ALL));
-        assertThrows(RefusalResponse.class, () -> service.questions(STATION, MEMBER, 32, TrainingMode.ALL));
+        assertThrows(
+                RefusalResponse.class,
+                () -> service.questions(STATION, MEMBER, 31, TrainingMode.ALL, TrainingFilter.NONE));
+        assertThrows(
+                RefusalResponse.class,
+                () -> service.questions(STATION, MEMBER, 32, TrainingMode.ALL, TrainingFilter.NONE));
+    }
+
+    private static QuizQuestion filed(int id, @Nullable Integer category, @Nullable Integer difficulty) {
+        var plain = question(id, QuizQuestionType.TRUE_FALSE, 1);
+        return new QuizQuestion(
+                id,
+                CATALOG,
+                category,
+                plain.quizQuestionType(),
+                plain.title(),
+                "",
+                null,
+                1,
+                true,
+                plain.config(),
+                id,
+                Instant.EPOCH,
+                Instant.EPOCH,
+                QuizQuestionSource.HUMAN,
+                difficulty);
+    }
+
+    @Test
+    void theFilterKeepsTheChosenCategoriesAndLevels() {
+        when(questions.findQuestions(CATALOG))
+                .thenReturn(List.of(
+                        filed(1, 10, 3), filed(2, 10, 8), filed(3, 11, 3), filed(4, 10, null), filed(5, null, 3)));
+        when(progress.findInCatalog(MEMBER, CATALOG)).thenReturn(List.of());
+
+        var filter = new TrainingFilter(Set.of(10), 1, 5, false);
+        assertEquals(
+                Set.of(1, 4), Set.copyOf(ids(service.questions(STATION, MEMBER, CATALOG, TrainingMode.ALL, filter))));
+
+        var rated = new TrainingFilter(Set.of(10), 1, 5, true);
+        assertEquals(List.of(1), ids(service.questions(STATION, MEMBER, CATALOG, TrainingMode.ALL, rated)));
     }
 
     @Test
@@ -223,14 +264,20 @@ class QuizTrainingServiceTest {
                         new TrainingProgress(MEMBER, 2, 2, 1, 0, 0, now, now.plus(Duration.ofDays(2))),
                         new TrainingProgress(MEMBER, 4, 5, 5, 0, 0, now, now.plus(Duration.ofDays(16)))));
 
-        assertEquals(List.of(1, 3), ids(service.questions(STATION, MEMBER, CATALOG, TrainingMode.DUE)));
-        assertEquals(List.of(1, 2), ids(service.questions(STATION, MEMBER, CATALOG, TrainingMode.WEAK)));
-        assertEquals(List.of(1, 2, 3, 4), ids(service.questions(STATION, MEMBER, CATALOG, TrainingMode.ALL)));
+        assertEquals(
+                List.of(1, 3), ids(service.questions(STATION, MEMBER, CATALOG, TrainingMode.DUE, TrainingFilter.NONE)));
+        assertEquals(
+                List.of(1, 2),
+                ids(service.questions(STATION, MEMBER, CATALOG, TrainingMode.WEAK, TrainingFilter.NONE)));
+        assertEquals(
+                List.of(1, 2, 3, 4),
+                ids(service.questions(STATION, MEMBER, CATALOG, TrainingMode.ALL, TrainingFilter.NONE)));
         assertEquals(TrainingMode.DUE, TrainingMode.of(null));
         assertEquals(TrainingMode.WEAK, TrainingMode.of("weak"));
         when(progress.findInCatalog(MEMBER, CATALOG)).thenReturn(List.of());
         assertEquals(
-                Set.of(1, 2, 3, 4), Set.copyOf(ids(service.questions(STATION, MEMBER, CATALOG, TrainingMode.DUE))));
+                Set.of(1, 2, 3, 4),
+                Set.copyOf(ids(service.questions(STATION, MEMBER, CATALOG, TrainingMode.DUE, TrainingFilter.NONE))));
     }
 
     private static List<Integer> ids(List<QuizQuestion> questions) {

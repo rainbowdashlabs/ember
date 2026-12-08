@@ -52610,6 +52610,32 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "name" : "categoryIds",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "minDifficulty",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "maxDifficulty",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "ratedOnly",
+          "in" : "query",
+          "schema" : {
+            "type" : "boolean"
+          }
         } ]
       }
     },
@@ -64789,9 +64815,15 @@
           "due" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "categories" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TrainingCategory"
+            }
           }
         },
-        "required" : [ "catalogId", "unseen", "boxes", "due" ]
+        "required" : [ "catalogId", "unseen", "boxes", "due", "categories" ]
       },
       "CatalogSharing" : {
         "type" : "object",
@@ -100519,6 +100551,23 @@
             "type" : [ "boolean", "null" ]
           }
         }
+      },
+      "TrainingCategory" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "questions" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "id", "name", "questions" ]
       },
       "TrainingOutcome" : {
         "type" : "string",

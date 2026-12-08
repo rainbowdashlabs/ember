@@ -3,7 +3,8 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import {QuizQuestionType} from '@/api/generated/schema'
+import {QuizQuestionType, type TrainingVerdict} from '@/api/generated/schema'
+import type {Failure} from '@/util/failure'
 
 /** What a learner put into a question in training, in the pieces the training screen holds. */
 export interface TrainingInput {
@@ -45,4 +46,16 @@ export function trainingAnswer(type: QuizQuestionType, input: TrainingInput): st
         default:
             return null
     }
+}
+
+/** How the answer to the question on screen is being graded. */
+export interface TrainingGrading {
+    /** How the answer went, once graded. */
+    verdict: TrainingVerdict | null
+    /** Why grading failed, which does not stop the training. */
+    failure: Failure | null
+    /** Whether the learner grades this question by their own word, since the server cannot. */
+    selfGraded: boolean
+    /** An answer is on its way to be graded, so the buttons that send one wait. */
+    judging: boolean
 }

@@ -24,7 +24,7 @@ function session(props: Record<string, unknown>) {
             userAnswer: '', userTfAnswer: null, userImageLabel: {placements: {}}, userImageMatch: {matches: {}},
             currentQuestion: question, currentIndex: 0, questionsTotal: 2, progress: '1 / 2', progressPercent: 50,
             userMcSelections: new Set<number>(), userOrderItems: [], userConnectPairs: {}, userFillGaps: {},
-            mcDisplayOrder: [], connectRightOrder: [], connectLeftOrder: [], gradingFailure: null,
+            mcDisplayOrder: [], connectRightOrder: [], connectLeftOrder: [],
             ...props,
         } as unknown as InstanceType<typeof TrainingActiveSession>['$props']),
     })
@@ -33,7 +33,7 @@ function session(props: Record<string, unknown>) {
 /** After the reveal a self-graded question asks whether it was known; a graded one shows how it went. */
 describe('TrainingActiveSession', () => {
     it('asks a self-graded question whether it was known', async () => {
-        const view = session({showAnswer: true, selfGraded: true, verdict: null})
+        const view = session({showAnswer: true, grading: {selfGraded: true, verdict: null, failure: null, judging: false}})
 
         expect(view.find('[data-testid="training-next"]').exists()).toBe(false)
         await view.get('[data-testid="training-known"]').trigger('click')
@@ -43,8 +43,8 @@ describe('TrainingActiveSession', () => {
 
     it('shows how a graded answer went and the box it moved to', () => {
         const view = session({
-            showAnswer: true, selfGraded: false,
-            verdict: {outcome: TrainingOutcome.WRONG, share: 0, boxBefore: 3, boxAfter: 1},
+            showAnswer: true,
+            grading: {selfGraded: false, failure: null, judging: false, verdict: {outcome: TrainingOutcome.WRONG, share: 0, boxBefore: 3, boxAfter: 1}},
         })
 
         expect(view.get('[data-testid="training-verdict"]').attributes('data-outcome')).toBe('WRONG')

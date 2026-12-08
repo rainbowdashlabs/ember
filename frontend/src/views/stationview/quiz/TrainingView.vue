@@ -13,7 +13,7 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import TrainingCatalogSelect from './trainingview/TrainingCatalogSelect.vue'
 import TrainingActiveSession from './trainingview/TrainingActiveSession.vue'
 import TrainingFinished from './trainingview/TrainingFinished.vue'
-import {isQuizQuestionOf, type TrainingMode} from '@/api/quiz'
+import {isQuizQuestionOf, NO_TRAINING_FILTER, type TrainingFilter, type TrainingMode} from '@/api/quiz'
 import {SELF_GRADED, trainingAnswer} from './trainingview/trainingAnswer'
 import {emptyLabelAnswer, type LabelAnswer} from '@/components/quiz/questioncard/questioninputcard/imagelabelinput/imageLabel'
 import {emptyMatchAnswer, type MatchAnswer} from '@/components/quiz/questioncard/questioninputcard/imagematchinput/imageMatch'
@@ -35,6 +35,7 @@ const { config: catalogs, loading, failure } = useConfigPanel<QuizCatalog[]>({
 })
 const selectedCatalogIds = ref<Set<number>>(new Set())
 const mode = ref<TrainingMode>('DUE')
+const filter = ref<TrainingFilter>({...NO_TRAINING_FILTER})
 const { config: progressByCatalog, reload: reloadProgress } = useConfigPanel<CatalogProgress[]>({
   initial: [],
   fetch: () => quiz.getTrainingProgress(),
@@ -145,7 +146,7 @@ async function startTraining() {
   try {
     const allQuestions: QuizQuestion[] = []
     for (const catalogId of selectedCatalogIds.value) {
-      const qs = await quiz.getTrainingQuestions(catalogId, mode.value)
+      const qs = await quiz.getTrainingQuestions(catalogId, mode.value, filter.value)
       allQuestions.push(...qs)
     }
     if (allQuestions.length === 0) {
@@ -254,6 +255,7 @@ function restart() {
       <TrainingCatalogSelect
         v-if="phase === 'select' && !loading"
         v-model:mode="mode"
+        v-model:filter="filter"
         chooses-mode
         :catalogs="catalogs"
         :progress="progressByCatalog"
@@ -269,10 +271,7 @@ function restart() {
         v-model:user-image-label="userImageLabel"
         v-model:user-image-match="userImageMatch"
         :current-question="currentQuestion"
-        :verdict="verdict"
-        :grading-failure="gradingFailure"
-        :self-graded="selfGraded"
-        :judging="judging"
+        :grading="{verdict, failure: gradingFailure, selfGraded, judging}"
         :current-index="currentIndex"
         :questions-total="questions.length"
         :progress="progress"

@@ -66928,7 +66928,11 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    categoryIds?: string;
+                    maxDifficulty?: number;
+                    minDifficulty?: number;
                     mode?: string;
+                    ratedOnly?: boolean;
                 };
                 header?: never;
                 path?: never;
@@ -78459,6 +78463,7 @@ export interface components {
             boxes: number[];
             /** Format: int32 */
             catalogId: number;
+            categories: components["schemas"]["TrainingCategory"][];
             /** Format: int32 */
             due: number;
             /** Format: int32 */
@@ -90692,6 +90697,13 @@ export interface components {
             answer?: string | null;
             known?: boolean | null;
         };
+        TrainingCategory: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            /** Format: int32 */
+            questions: number;
+        };
         /** @enum {string} */
         TrainingOutcome: "RIGHT" | "PARTLY" | "WRONG";
         TrainingVerdict: {
@@ -93388,6 +93400,7 @@ export type TotpConfig = components['schemas']['TotpConfig'];
 export type TotpConfirmRequest = components['schemas']['TotpConfirmRequest'];
 export type TrackingStatus = components['schemas']['TrackingStatus'];
 export type TrainingAnswerRequest = components['schemas']['TrainingAnswerRequest'];
+export type TrainingCategory = components['schemas']['TrainingCategory'];
 export type TrainingOutcome = components['schemas']['TrainingOutcome'];
 export type TrainingVerdict = components['schemas']['TrainingVerdict'];
 export type TransferBackendDescriptor = components['schemas']['TransferBackendDescriptor'];

@@ -48,7 +48,7 @@ describe('TrainingView', () => {
         api.answerInTraining.mockResolvedValue({outcome: TrainingOutcome.WRONG, share: 0, boxBefore: 1, boxAfter: 1})
         const view = await startWith([question(7, QuizQuestionType.TRUE_FALSE, {correctAnswer: true})])
 
-        expect(api.getTrainingQuestions).toHaveBeenCalledWith(2, 'DUE')
+        expect(api.getTrainingQuestions).toHaveBeenCalledWith(2, 'DUE', expect.objectContaining({categoryIds: []}))
         await view.get('[data-testid="training-next"]').trigger('click')
         await flushPromises()
 

@@ -12030,6 +12030,12 @@ export default {
                 WRONG: 'Falsch',
             },
             boxMove: 'Fach {from} → {to}',
+            filter: {
+                categories: 'Nur diese Kategorien. Ohne Auswahl kommen alle Fragen, auch die ohne Kategorie.',
+                levels: 'Schwierigkeit',
+                allLevels: 'Alle Stufen',
+                withUnrated: 'Fragen ohne Schwierigkeit mitnehmen',
+            },
             nothing: {
                 DUE: 'Gerade ist nichts fällig. Mit „Alle Fragen“ kannst du trotzdem üben.',
                 WEAK: 'Keine schwachen Fragen. Mit „Alle Fragen“ kannst du trotzdem üben.',

@@ -367,10 +367,35 @@ export async function listTrainingCatalogs(): Promise<QuizCatalog[]> {
 }
 
 /** The questions of a training catalog in the order the way of training asks for, the due ones by default. */
-export async function getTrainingQuestions(catalogId: number, mode: TrainingMode = 'DUE'): Promise<QuizQuestion[]> {
-    const res = await client.get<QuizQuestion[]>(`/quiz/training/catalogs/${catalogId}/questions`, {params: {mode}})
+export async function getTrainingQuestions(
+    catalogId: number,
+    mode: TrainingMode = 'DUE',
+    filter: TrainingFilter = NO_TRAINING_FILTER,
+): Promise<QuizQuestion[]> {
+    const params = {
+        mode,
+        categoryIds: filter.categoryIds.length > 0 ? filter.categoryIds.join(',') : undefined,
+        minDifficulty: filter.minDifficulty ?? undefined,
+        maxDifficulty: filter.maxDifficulty ?? undefined,
+        ratedOnly: filter.ratedOnly || undefined,
+    }
+    const res = await client.get<QuizQuestion[]>(`/quiz/training/catalogs/${catalogId}/questions`, {params})
     return res.data
 }
+
+/**
+ * Which questions a training session takes: those of the chosen categories, all when none is chosen, and those whose
+ * level lies in the range; questions not rated are left out only on request.
+ */
+export interface TrainingFilter {
+    categoryIds: number[]
+    minDifficulty: number | null
+    maxDifficulty: number | null
+    ratedOnly: boolean
+}
+
+/** A filter that keeps every question. */
+export const NO_TRAINING_FILTER: Readonly<TrainingFilter> = Object.freeze({categoryIds: [], minDifficulty: null, maxDifficulty: null, ratedOnly: false})
 
 /** The ways to train a catalog: the due questions, only the weak ones, or all of them. */
 export type TrainingMode = 'DUE' | 'WEAK' | 'ALL'

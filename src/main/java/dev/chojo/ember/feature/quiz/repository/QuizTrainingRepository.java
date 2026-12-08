@@ -9,7 +9,10 @@ import dev.chojo.ember.feature.quiz.entity.CatalogProgress;
 import dev.chojo.ember.feature.quiz.entity.TrainingProgress;
 import jakarta.inject.Singleton;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
@@ -74,8 +77,32 @@ public class QuizTrainingRepository {
                                 row.getInt("box3"),
                                 row.getInt("box4"),
                                 row.getInt("box5")),
-                        row.getInt("due")))
+                        row.getInt("due"),
+                        List.of()))
                 .all();
+    }
+
+    /** The categories the questions of each training catalog of a station fall into, by catalog id. */
+    public Map<Integer, List<CatalogProgress.TrainingCategory>> trainingCategories(int stationId) {
+        var byCatalog = new HashMap<Integer, List<CatalogProgress.TrainingCategory>>();
+        query("""
+                SELECT q.catalog_id, k.id, k.name, count(*) AS questions
+                FROM quiz_question q
+                JOIN quiz_catalog c ON c.id = q.catalog_id
+                JOIN quiz_category k ON k.id = q.category_id
+                WHERE c.station_id = :station_id AND c.training_enabled
+                GROUP BY q.catalog_id, k.id, k.name, k.position
+                ORDER BY k.position, k.name;""")
+                .single(call().bind("station_id", stationId))
+                .map(row -> Map.entry(
+                        row.getInt("catalog_id"),
+                        new CatalogProgress.TrainingCategory(
+                                row.getInt("id"), row.getString("name"), row.getInt("questions"))))
+                .all()
+                .forEach(entry -> byCatalog
+                        .computeIfAbsent(entry.getKey(), key -> new ArrayList<>())
+                        .add(entry.getValue()));
+        return byCatalog;
     }
 
     public void save(TrainingProgress progress) {
