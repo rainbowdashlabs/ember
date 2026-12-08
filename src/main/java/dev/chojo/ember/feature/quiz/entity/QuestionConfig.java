@@ -173,7 +173,6 @@ public sealed interface QuestionConfig {
             @Nullable String text,
             @Nullable List<String> answers,
             @Nullable List<String> distractors,
-            boolean useDropdown,
             double pointsPerCorrect)
             implements QuestionConfig {
         @Override
@@ -184,6 +183,14 @@ public sealed interface QuestionConfig {
         @Override
         public int gradableItemCount() {
             return answers == null ? 0 : answers.size();
+        }
+
+        /**
+         * Whether the gaps are filled from a list of words rather than typed, which is the case exactly when
+         * wrong words are given: they only make sense in a list to choose from.
+         */
+        public boolean offersWordList() {
+            return distractors != null && !distractors.isEmpty();
         }
     }
 

@@ -161,7 +161,7 @@ class QuizQuestionSanitizerTest {
     @Test
     void fillInTheBlankMixesAnswersAndDistractorsIntoOneWordBank() {
         var config = new QuestionConfig.FillInTheBlank(
-                "The capital is _ and _", List.of("Paris", "Berlin"), List.of("Rome"), true, 1);
+                "The capital is _ and _", List.of("Paris", "Berlin"), List.of("Rome"), 1);
 
         var view = assertInstanceOf(
                 QuizQuestionConfigView.FillInTheBlankView.class,
@@ -169,18 +169,27 @@ class QuizQuestionSanitizerTest {
 
         assertEquals(Set.of("Paris", "Berlin", "Rome"), Set.copyOf(view.wordBank()));
         assertEquals(2, view.gapCount());
-        assertTrue(view.useDropdown());
+    }
+
+    @Test
+    void fillInTheBlankWithoutWrongWordsHandsOutNoWords() {
+        var config = new QuestionConfig.FillInTheBlank("Der [Helm] schützt den Kopf.", List.of("Helm"), List.of(), 1);
+
+        var view = assertInstanceOf(
+                QuizQuestionConfigView.FillInTheBlankView.class,
+                sanitizer.sanitizeConfig(QuizQuestionType.FILL_IN_THE_BLANK, config));
+
+        assertEquals(List.of(), view.wordBank());
+        assertEquals(1, view.gapCount());
     }
 
     @Test
     void fillInTheBlankToleratesMissingParts() {
         assertEquals(
-                "{\"text\":\"\",\"wordBank\":[],\"gapCount\":0,\"useDropdown\":false}",
-                json(
-                        QuizQuestionType.FILL_IN_THE_BLANK,
-                        new QuestionConfig.FillInTheBlank(null, null, null, false, 0)));
+                "{\"text\":\"\",\"wordBank\":[],\"gapCount\":0}",
+                json(QuizQuestionType.FILL_IN_THE_BLANK, new QuestionConfig.FillInTheBlank(null, null, null, 0)));
         assertEquals(
-                "{\"text\":\"\",\"wordBank\":[],\"gapCount\":0,\"useDropdown\":false}",
+                "{\"text\":\"\",\"wordBank\":[],\"gapCount\":0}",
                 json(QuizQuestionType.FILL_IN_THE_BLANK, new QuestionConfig.Unknown()));
     }
 

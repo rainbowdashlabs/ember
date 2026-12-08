@@ -397,7 +397,7 @@ describe('ReadonlyQuestionAnswers', () => {
         const gap = {
             ...psa,
             quizQuestionType: QuizQuestionType.FILL_IN_THE_BLANK,
-            config: {text: 'Die [Würde] des Menschen ist unantastbar.', answers: ['Würde'], distractors: ['Freiheit'], useDropdown: true, pointsPerCorrect: 1},
+            config: {text: 'Die [Würde] des Menschen ist unantastbar.', answers: ['Würde'], distractors: ['Freiheit'], pointsPerCorrect: 1},
         } as unknown as QuizQuestion
         const answers = mount(ReadonlyQuestionAnswers, {props: {question: gap, showPictures: true}})
         view = answers

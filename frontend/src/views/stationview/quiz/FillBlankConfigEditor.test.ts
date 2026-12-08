@@ -9,7 +9,7 @@ import {describe, expect, it} from 'vitest'
 import FillBlankConfigEditor from './FillBlankConfigEditor.vue'
 
 function mounted(text: string, valid = true) {
-    return mount(FillBlankConfigEditor, {props: {config: {text, distractors: [], useDropdown: false}, valid}})
+    return mount(FillBlankConfigEditor, {props: {config: {text, distractors: []}, valid}})
 }
 
 /** The gap editor previews the sentence with numbered gaps, lists the answers and holds back an unusable text. */

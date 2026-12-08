@@ -136,7 +136,7 @@ public sealed interface QuizSheetBody {
             String text = Objects.requireNonNullElse(config.text(), "");
             boolean hasText = !text.isBlank();
             boolean hasAnswers = config.answers() != null;
-            boolean wordBank = !distractors.isEmpty() || config.useDropdown();
+            boolean wordBank = config.offersWordList();
             var words = new ArrayList<>(answers);
             words.addAll(distractors);
 

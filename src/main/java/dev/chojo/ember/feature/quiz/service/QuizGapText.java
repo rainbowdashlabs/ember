@@ -161,8 +161,7 @@ public final class QuizGapText {
         if (answers.isEmpty() || answers.stream().anyMatch(String::isBlank) || answers.contains("?")) {
             throw QuizRefusal.QUIZ_GAP_TEXT_DOES_NOT_FIT.raise();
         }
-        return new QuestionConfig.FillInTheBlank(
-                text, answers, config.distractors(), config.useDropdown(), config.pointsPerCorrect());
+        return new QuestionConfig.FillInTheBlank(text, answers, config.distractors(), config.pointsPerCorrect());
     }
 
     /** The text read as a plain sentence: every gap holds its answer, without brackets. */

@@ -2,6 +2,16 @@
 
 ## v26.27.4
 
+Fill-in-the-blank questions take their words right in the gaps of the text.
+
+### Improvements
+
+- **Choosing words right in the gaps.** Fill-in-the-blank questions in training, tests and the quiz teaser show their fields directly in the gaps of the text. A gap opens a slim list of the words, and words already placed are struck through there and in the word list above the text. A small cross after a filled gap empties it again.
+
+### Changes
+
+- **Word choice follows the wrong words.** A fill-in-the-blank question offers its words to choose from exactly when wrong words are given, also in tests and on the paper sheet. The separate dropdown switch in the question editor is gone.
+
 ### Fixes
 
 - **Answers visible in fill-in-the-blank training.** Training and the quiz teaser on pages showed the text of a fill-in-the-blank question with its answers in square brackets. The gaps are now blank, as they are in a test.

@@ -427,7 +427,7 @@ test.describe('Quiz gap questions', () => {
 
     /**
      * Training is handed the whole question, answers included, so it can show them afterwards. The sentence
-     * still reaches the learner with a blank where the brackets stood, as a test shows it, and the answer
+     * still reaches the learner with a field where the brackets stood, as a test shows it, and the answer
      * appears nowhere on the page before it is asked for.
      */
     test('training shows a gap question without its answer', async ({managerPage: page}) => {
@@ -437,14 +437,15 @@ test.describe('Quiz gap questions', () => {
         await api(page, 'post', `/quiz/catalogs/${created.id}/questions`, {
             quizQuestionType: 'FILL_IN_THE_BLANK',
             title: marker,
-            config: {text: `${marker}: Ein C-Schlauch ist [15 Meter] lang.`, answers: ['15 Meter'], pointsPerCorrect: 1, useDropdown: false},
+            config: {text: `${marker}: Ein C-Schlauch ist [15 Meter] lang.`, answers: ['15 Meter'], pointsPerCorrect: 1},
         })
 
         await page.goto('/station/quiz/training')
         await page.getByRole('checkbox', {name: catalogue}).click()
         await page.getByRole('button', {name: 'Training starten'}).click()
 
-        await expect(page.getByTestId('fill-gap-text')).toHaveText(`${marker}: Ein C-Schlauch ist ___ lang.`)
+        await expect(page.getByTestId('fill-gap-text')).toHaveText(`${marker}: Ein C-Schlauch ist lang.`)
+        await expect(page.getByTestId('fill-gap-text').getByTestId('fill-gap-input')).toHaveCount(1)
         await expect(page.getByText('15 Meter')).toHaveCount(0)
     })
 })

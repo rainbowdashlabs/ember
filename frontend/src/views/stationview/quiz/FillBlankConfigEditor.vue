@@ -9,9 +9,7 @@ import { useI18n } from 'vue-i18n'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import DeleteButton from '@/components/button/DeleteButton.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
-import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
-import FieldLabel from '@/components/typography/FieldLabel.vue'
 import PointsPerCorrectField from './PointsPerCorrectField.vue'
 import GapTextField from './fillblankconfigeditor/GapTextField.vue'
 import { useQuestionConfigList } from './useQuestionConfigList'
@@ -50,9 +48,4 @@ function updateConfig(patch: Record<string, unknown>) {
     </div>
     <SecondaryButton @click="distractors.add"><font-awesome-icon :icon="['fas', 'plus']" class="mr-1" />{{ t('quiz.questions.config.addDistractor') }}</SecondaryButton>
   </div>
-  <FieldLabel inline class="mt-3">
-    <ToggleInput :model-value="(config.useDropdown as boolean) ?? false" @update:model-value="(v: boolean) => updateConfig({ useDropdown: v })" />
-    {{ t('quiz.questions.config.useDropdown') }}
-  </FieldLabel>
-  <p class="text-xs text-(--text-muted)">{{ t('quiz.questions.config.useDropdownHint') }}</p>
 </template>

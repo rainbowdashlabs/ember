@@ -5,16 +5,18 @@
  */
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
-import TextInput from '@/components/input/text/TextInput.vue'
-import SelectInput from '@/components/input/select/SelectInput.vue'
-import { wordListOf } from './fillWords'
-import { gapTextWithoutAnswers } from '@/components/quiz/gapText'
+import FillGapField from './FillGapField.vue'
+import { usedWordFlags, wordListOf } from './fillWords'
+import { GAP_MARKER, gapTextWithoutAnswers } from '@/components/quiz/gapText'
 
 /**
  * Answers a gap question: a text field per gap, or where the question offers a word list, a choice of
- * those words per gap. Either way a gap holds the word itself. The text never shows the answers, also
- * where training or the teaser pass the full configuration with the answers still in brackets.
+ * those words per gap. Either way a gap holds the word itself. The fields stand in the gaps of the text,
+ * and the word list above it marks the words already placed. A question without a text, or whose text
+ * holds a different number of gaps than it asks for, lists the fields below each other instead.
+ *
+ * <p>The text never shows the answers, also where training or the teaser pass the full configuration
+ * with the answers still in brackets.
  */
 const props = defineProps<{
   config: Record<string, unknown>
@@ -26,45 +28,60 @@ const emit = defineEmits<{
   setFillGap: [gapIndex: number, value: string]
 }>()
 
-const { t } = useI18n()
-
 const fillAnswers = computed<string[]>(() => (props.config.answers as string[]) ?? [])
 const fillGapCount = computed(() => (props.config.gapCount as number) ?? fillAnswers.value.length)
 const words = computed(() => wordListOf(props.config))
 const shownText = computed(() => gapTextWithoutAnswers(props.config.text as string | undefined))
+const textPieces = computed(() => shownText.value.split(GAP_MARKER))
+const inline = computed(() => fillGapCount.value > 0 && textPieces.value.length - 1 === fillGapCount.value)
+const chosen = computed(() => Array.from({ length: fillGapCount.value }, (_, index) => props.fillGaps[String(index)] ?? ''))
+const used = computed(() => usedWordFlags(words.value, chosen.value))
 </script>
 
 <template>
-  <p v-if="shownText" class="text-sm whitespace-pre-wrap" data-testid="fill-gap-text">{{ shownText }}</p>
-  <div class="space-y-2">
-    <div
-      v-for="gapIdx in fillGapCount"
-      :key="gapIdx - 1"
-      class="flex items-center gap-2"
+  <ul v-if="words.length > 0" class="flex flex-wrap gap-1.5" data-testid="fill-word-list">
+    <li
+      v-for="(word, index) in words"
+      :key="index"
+      class="rounded-full border px-2 py-0.5 text-xs"
+      :class="used[index] ? 'border-(--border) text-(--text-muted) line-through' : 'border-primary text-primary'"
+      :data-used="used[index]"
+      data-testid="fill-word"
     >
-      <span class="text-sm text-(--text-muted) w-6">{{ gapIdx }}.</span>
-      <div class="flex-1">
-        <SelectInput
-          v-if="words.length > 0"
-          :model-value="fillGaps[String(gapIdx - 1)] ?? ''"
+      {{ word }}
+    </li>
+  </ul>
+  <div v-if="inline" class="text-sm leading-loose" data-testid="fill-gap-text">
+    <template v-for="(piece, gapIndex) in textPieces" :key="gapIndex">
+      <span class="whitespace-pre-wrap">{{ piece }}</span>
+      <span v-if="gapIndex < fillGapCount" class="mx-0.5">
+        <FillGapField
+          :number="gapIndex + 1"
+          :value="chosen[gapIndex] ?? ''"
+          :words="words"
+          :used="used"
           :disabled="disabled"
-          :aria-label="t('quiz.attempt.fillGapPlaceholder', { n: gapIdx })"
-          class="w-full text-sm"
-          data-testid="fill-gap-select"
-          @update:model-value="value => emit('setFillGap', gapIdx - 1, String(value ?? ''))"
-        >
-          <option value="">{{ t('quiz.attempt.fillGapChoose') }}</option>
-          <option v-for="(word, wordIndex) in words" :key="wordIndex" :value="word">{{ word }}</option>
-        </SelectInput>
-        <TextInput
-          v-else
-          :model-value="fillGaps[String(gapIdx - 1)] ?? ''"
-          :disabled="disabled"
-          class="text-sm"
-          :placeholder="t('quiz.attempt.fillGapPlaceholder', { n: gapIdx })"
-          @update:model-value="value => emit('setFillGap', gapIdx - 1, value ?? '')"
+          @choose="value => emit('setFillGap', gapIndex, value)"
         />
+      </span>
+    </template>
+  </div>
+  <template v-else>
+    <p v-if="shownText" class="text-sm whitespace-pre-wrap" data-testid="fill-gap-text">{{ shownText }}</p>
+    <div class="space-y-2">
+      <div v-for="(value, gapIndex) in chosen" :key="gapIndex" class="flex items-center gap-2">
+        <span class="text-sm text-(--text-muted) w-6">{{ gapIndex + 1 }}.</span>
+        <div class="flex-1">
+          <FillGapField
+            :number="gapIndex + 1"
+            :value="value"
+            :words="words"
+            :used="used"
+            :disabled="disabled"
+            @choose="choice => emit('setFillGap', gapIndex, choice)"
+          />
+        </div>
       </div>
     </div>
-  </div>
+  </template>
 </template>

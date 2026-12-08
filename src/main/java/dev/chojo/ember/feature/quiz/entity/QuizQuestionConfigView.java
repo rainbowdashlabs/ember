@@ -43,14 +43,12 @@ public sealed interface QuizQuestionConfigView {
     record FreeAnswerView(int lines) implements QuizQuestionConfigView {}
 
     /**
-     * @param text        the gapped text
-     * @param wordBank    every word offered for the gaps, correct answers and distractors
-     *                    mixed together
-     * @param gapCount    the number of gaps to fill
-     * @param useDropdown whether gaps are filled from a dropdown instead of typed
+     * @param text     the gapped text
+     * @param wordBank every word offered for the gaps, correct answers and distractors mixed together, or
+     *                 none where the gaps are typed
+     * @param gapCount the number of gaps to fill
      */
-    record FillInTheBlankView(String text, List<String> wordBank, int gapCount, boolean useDropdown)
-            implements QuizQuestionConfigView {}
+    record FillInTheBlankView(String text, List<String> wordBank, int gapCount) implements QuizQuestionConfigView {}
 
     /**
      * @param leftItems  the items to connect from

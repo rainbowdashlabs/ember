@@ -44,7 +44,7 @@ describe('attemptOrder', () => {
         expect(inAttemptOrder(QuizQuestionType.IMAGE_MATCH, config, null)).toBe(config)
     })
     it('puts the word list of a gap question in the attempt order when it names the same words', () => {
-        const config = {useDropdown: true, wordBank: ['Wasser', 'Schaum', 'Rohr']}
+        const config = {wordBank: ['Wasser', 'Schaum', 'Rohr']}
 
         expect(inAttemptOrder(QuizQuestionType.FILL_IN_THE_BLANK, config, ORDER).wordBank).toEqual(['Rohr', 'Wasser', 'Schaum'])
         expect(inAttemptOrder(QuizQuestionType.FILL_IN_THE_BLANK, {wordBank: ['Wasser', 'Sand', 'Rohr']}, ORDER).wordBank)

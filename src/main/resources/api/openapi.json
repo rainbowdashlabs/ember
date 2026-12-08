@@ -72150,14 +72150,11 @@
               "type" : "string"
             }
           },
-          "useDropdown" : {
-            "type" : "boolean"
-          },
           "pointsPerCorrect" : {
             "type" : "number"
           }
         },
-        "required" : [ "text", "answers", "distractors", "useDropdown", "pointsPerCorrect" ]
+        "required" : [ "text", "answers", "distractors", "pointsPerCorrect" ]
       },
       "FillInTheBlankView" : {
         "type" : "object",
@@ -72174,12 +72171,9 @@
           "gapCount" : {
             "type" : "integer",
             "format" : "int32"
-          },
-          "useDropdown" : {
-            "type" : "boolean"
           }
         },
-        "required" : [ "text", "wordBank", "gapCount", "useDropdown" ]
+        "required" : [ "text", "wordBank", "gapCount" ]
       },
       "FilterTableType" : {
         "type" : "string",
