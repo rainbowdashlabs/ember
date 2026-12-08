@@ -98,6 +98,7 @@ const QUESTION_TOTAL = 12
 
     <HelpSection :title="t('helpCenter.quiz.trainingStep3')">
       <p>{{ t('helpCenter.quiz.trainingStep3Text') }}</p>
+      <p>{{ t('helpCenter.quiz.trainingMarksText') }}</p>
       <div inert class="mt-3 space-y-3">
         <TrainingActiveSession
           user-answer=""

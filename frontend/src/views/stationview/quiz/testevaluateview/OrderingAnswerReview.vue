@@ -6,6 +6,7 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import type {QuizQuestion, QuizTestAnswer} from '@/api/generated/schema'
+import {markClass, orderMarks} from '@/components/quiz/answerMarks'
 
 const props = defineProps<{
   question: QuizQuestion
@@ -27,6 +28,8 @@ const order = computed<number[]>(() => {
   }
 })
 
+const marks = computed(() => orderMarks(order.value))
+
 function labelAt(idx: number): string {
   return items.value[idx] ?? `#${idx}`
 }
@@ -38,11 +41,12 @@ function labelAt(idx: number): string {
       v-for="(itemIdx, pos) in order"
       :key="pos"
       class="flex items-center gap-2 px-3 py-1.5 rounded text-xs border"
-      :class="itemIdx === pos ? 'border-success/30 bg-success/10' : 'border-error/30 bg-error/10'"
+      :class="markClass(marks[pos]?.mark ?? null)"
+      :data-mark="marks[pos]?.mark"
     >
       <span class="text-xs text-(--text-muted) w-5">{{ pos + 1 }}.</span>
       <span>{{ labelAt(itemIdx) }}</span>
-      <template v-if="itemIdx !== pos">
+      <template v-if="marks[pos]?.mark === 'wrong'">
         <span class="ml-auto text-xs text-success">
           → {{ labelAt(pos) }}
         </span>

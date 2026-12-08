@@ -12035,6 +12035,7 @@ export default {
                 WRONG: 'Falsch',
             },
             boxMove: 'Fach {from} → {to}',
+            missing: 'Es fehlten',
             filter: {
                 categories: 'Nur diese Kategorien. Ohne Auswahl kommen alle Fragen, auch die ohne Kategorie.',
                 levels: 'Schwierigkeit',

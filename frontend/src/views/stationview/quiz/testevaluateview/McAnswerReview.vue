@@ -9,6 +9,7 @@ import {useI18n} from 'vue-i18n'
 import SuccessBadge from '@/components/badge/SuccessBadge.vue'
 import type {QuestionOrder, QuizQuestion, QuizTestAnswer} from '@/api/generated/schema'
 import {indexOrder} from '@/components/quiz/attemptOrder'
+import {choiceMarks, markClass} from '@/components/quiz/answerMarks'
 
 const props = defineProps<{
   question: QuizQuestion
@@ -39,6 +40,11 @@ const selected = computed<number[]>(() => {
 function isSelected(index: number): boolean {
   return selected.value.includes(index)
 }
+
+const marks = computed(() => {
+  const configured = ((props.question.config ?? {}) as Record<string, unknown>).options as {correct?: boolean}[] | undefined
+  return choiceMarks(configured ?? [], new Set(selected.value))
+})
 </script>
 
 <template>
@@ -47,12 +53,8 @@ function isSelected(index: number): boolean {
       v-for="opt in options"
       :key="opt.index"
       class="flex items-center gap-2 px-3 py-1.5 rounded text-xs"
-      :class="{
-        'bg-success/10 border border-success/30': opt.correct && isSelected(opt.index),
-        'bg-success/5 border border-success/20': opt.correct && !isSelected(opt.index),
-        'bg-error/10 border border-error/30': !opt.correct && isSelected(opt.index),
-        'border border-bg-light-accent dark:border-bg-dark-accent': !opt.correct && !isSelected(opt.index),
-      }"
+      :class="['border', markClass(marks[opt.index] ?? null) || 'border-bg-light-accent dark:border-bg-dark-accent']"
+      :data-mark="marks[opt.index] ?? undefined"
     >
       <font-awesome-icon
         :icon="['fas', isSelected(opt.index) ? 'square-check' : 'square']"

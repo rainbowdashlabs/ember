@@ -77,8 +77,7 @@ class QuizStatisticsServiceTest {
         var gap = question(
                 QuizQuestionType.FILL_IN_THE_BLANK,
                 1,
-                new QuestionConfig.FillInTheBlank(
-                        "Ein C-Schlauch ist [15 Meter] lang.", List.of("15 Meter"), null, false, 1));
+                new QuestionConfig.FillInTheBlank("Ein C-Schlauch ist [15 Meter] lang.", List.of("15 Meter"), null, 1));
         var gaps = QuizStatisticsService.statisticsOf(
                 gap,
                 Instant.EPOCH,

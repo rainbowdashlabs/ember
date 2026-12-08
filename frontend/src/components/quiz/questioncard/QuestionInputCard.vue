@@ -17,6 +17,8 @@ import ConnectInput from './questioninputcard/ConnectInput.vue'
 import ImageLabelInput from './questioninputcard/ImageLabelInput.vue'
 import {emptyLabelAnswer, type LabelAnswer} from './questioninputcard/imagelabelinput/imageLabel'
 import ImageMatchInput from './questioninputcard/ImageMatchInput.vue'
+import MarkedEnumeration from './questioninputcard/MarkedEnumeration.vue'
+import { markClass, trueFalseMarks, type Mark } from '@/components/quiz/answerMarks'
 import {emptyMatchAnswer, type MatchAnswer} from './questioninputcard/imagematchinput/imageMatch'
 
 const tfAnswer = defineModel<boolean | null>('tfAnswer', {required: true})
@@ -26,7 +28,7 @@ const imageLabelAnswer = defineModel<LabelAnswer>('imageLabelAnswer', {default: 
 /** Which term was put on which picture of a matching question; only that type reads it. */
 const imageMatchAnswer = defineModel<MatchAnswer>('imageMatchAnswer', {default: emptyMatchAnswer})
 
-defineProps<{
+const props = defineProps<{
   question: QuizQuestionRead
   config: Record<string, unknown>
   disabled: boolean
@@ -65,6 +67,12 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+
+/** The mark of one button of a true or false question once the solution is shown. */
+function trueFalseMark(value: boolean): Mark | null {
+  const marks = trueFalseMarks(props.config.correctAnswer === true, tfAnswer.value)
+  return value ? marks.true : marks.false
+}
 </script>
 
 <template>
@@ -77,27 +85,27 @@ const { t } = useI18n()
         :disabled="disabled"
         :mc-selections="mcSelections"
         :mc-display-order="mcDisplayOrder"
+        :marked="solutionShown"
         @toggle-mc-option="(idx) => emit('toggleMcOption', idx)"
       />
     </template>
 
     <template v-else-if="question.quizQuestionType === QuizQuestionType.TRUE_FALSE">
       <div class="flex gap-3">
-        <SelectionToggleButton
-          :selected="tfAnswer === true"
-          :disabled="disabled"
-          @toggle="!disabled && (tfAnswer = true)"
-        >
-          {{ t('quiz.attempt.true') }}
-        </SelectionToggleButton>
-        <SelectionToggleButton
-          :selected="tfAnswer === false"
-          :disabled="disabled"
-          @toggle="!disabled && (tfAnswer = false)"
-        >
-          {{ t('quiz.attempt.false') }}
-        </SelectionToggleButton>
+        <span v-for="value in [true, false]" :key="String(value)" class="rounded-lg border-2" :class="solutionShown ? markClass(trueFalseMark(value)) || 'border-transparent' : 'border-transparent'" :data-mark="solutionShown ? trueFalseMark(value) ?? undefined : undefined" data-testid="true-false-choice">
+          <SelectionToggleButton
+            :selected="tfAnswer === value"
+            :disabled="disabled"
+            @toggle="!disabled && (tfAnswer = value)"
+          >
+            {{ value ? t('quiz.attempt.true') : t('quiz.attempt.false') }}
+          </SelectionToggleButton>
+        </span>
       </div>
+    </template>
+
+    <template v-else-if="question.quizQuestionType === QuizQuestionType.ENUMERATION && solutionShown">
+      <MarkedEnumeration :config="config" :text="freeAnswer" />
     </template>
 
     <template v-else-if="question.quizQuestionType === QuizQuestionType.FREE_ANSWER || question.quizQuestionType === QuizQuestionType.ENUMERATION || question.quizQuestionType === QuizQuestionType.IMAGE_TEXT">
@@ -116,6 +124,7 @@ const { t } = useI18n()
         :config="config"
         :disabled="disabled"
         :fill-gaps="fillGaps"
+        :marked="solutionShown"
         @set-fill-gap="(idx, val) => emit('setFillGap', idx, val)"
       />
     </template>
@@ -125,6 +134,7 @@ const { t } = useI18n()
         :config="config"
         :disabled="disabled"
         :order-items="orderItems"
+        :marked="solutionShown"
         @reorder-items="(from, to) => emit('reorderItems', from, to)"
       />
     </template>
@@ -136,6 +146,7 @@ const { t } = useI18n()
         :connect-pairs="connectPairs"
         :connect-right-order="connectRightOrder"
         :connect-left-order="connectLeftOrder"
+        :marked="solutionShown"
         @set-connect-pair="(leftIdx, rightVal) => emit('setConnectPair', leftIdx, rightVal)"
       />
     </template>

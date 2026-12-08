@@ -12,6 +12,7 @@ import ConnectAnswerReview from './ConnectAnswerReview.vue'
 import OrderingAnswerReview from './OrderingAnswerReview.vue'
 import FillBlankAnswerReview from './FillBlankAnswerReview.vue'
 import FreeAnswerReview from './FreeAnswerReview.vue'
+import EnumerationAnswerReview from './EnumerationAnswerReview.vue'
 import PictureAnswerReview from './PictureAnswerReview.vue'
 
 const props = defineProps<{
@@ -59,6 +60,11 @@ const type = computed(() => props.question.quizQuestionType)
     :answer="props.answer"
     :is-gap-correct="props.isGapCorrect"
     @toggle-gap="(answerId, gapIndex, questionId) => emit('toggle-gap', answerId, gapIndex, questionId)"
+  />
+  <EnumerationAnswerReview
+    v-else-if="type === QuizQuestionType.ENUMERATION"
+    :question="props.question"
+    :answer="props.answer"
   />
   <PictureAnswerReview
     v-else-if="type === QuizQuestionType.IMAGE_LABEL || type === QuizQuestionType.IMAGE_MATCH"

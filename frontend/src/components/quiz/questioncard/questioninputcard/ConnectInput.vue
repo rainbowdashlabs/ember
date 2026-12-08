@@ -8,6 +8,7 @@ import { computed, ref, watch, nextTick, onMounted } from 'vue'
 import ConnectLeftColumn from './ConnectLeftColumn.vue'
 import ConnectRightColumn from './ConnectRightColumn.vue'
 import {leftEntriesOf, orderedPlaces, rightEntriesOf} from '../../connectEntries'
+import {connectMarks, type Mark} from '@/components/quiz/answerMarks'
 
 const props = defineProps<{
   config: Record<string, unknown>
@@ -16,6 +17,11 @@ const props = defineProps<{
   connectRightOrder?: number[]
   /** The config places of the left entries in the order shown; config order when left out. */
   connectLeftOrder?: number[]
+  /**
+   * Whether the solution is shown: each given line turns green or red, and a right pairing that is missing shows as
+   * a dashed green line.
+   */
+  marked?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -139,7 +145,41 @@ interface ConnectLine {
   y1: number
   x2: number
   y2: number
-  leftIdx: number
+  key: string
+  mark: Mark | null
+}
+
+/** A line to draw: from the left entry at a shown position to a right term, with the mark it carries. */
+interface WantedLine {
+  position: number
+  right: string
+  mark: Mark | null
+}
+
+const configPairs = computed(() => ((props.config.pairs as {left: string; right: string}[] | null) ?? []))
+
+/** The lines to draw: the given ones, marked once the solution is shown, and then the missing right ones. */
+const wantedLines = computed<WantedLine[]>(() => {
+  const marks = props.marked ? connectMarks(configPairs.value, props.connectPairs) : []
+  const given = Object.entries(shownPairs.value)
+    .filter(([, right]) => right)
+    .map(([position, right]) => {
+      const place = leftPlaces.value[Number(position)] ?? Number(position)
+      const mark: Mark | null = props.marked ? (marks[place]?.mark === 'right' ? 'right' : 'wrong') : null
+      return {position: Number(position), right, mark}
+    })
+  if (!props.marked) return given
+  const missing = leftPlaces.value.flatMap((place, position) => {
+    const entry = marks[place]
+    return entry && entry.mark !== 'right' ? [{position, right: entry.expected, mark: 'missed' as const}] : []
+  })
+  return [...given, ...missing]
+})
+
+function lineClass(mark: Mark | null): string {
+  if (mark === 'right' || mark === 'missed') return 'stroke-success'
+  if (mark === 'wrong') return 'stroke-error'
+  return 'stroke-primary'
 }
 
 function getLinePoints(): ConnectLine[] {
@@ -148,9 +188,7 @@ function getLinePoints(): ConnectLine[] {
   const containerRect = container.getBoundingClientRect()
   const lines: ConnectLine[] = []
 
-  for (const [leftIdxStr, rightVal] of Object.entries(shownPairs.value)) {
-    if (!rightVal) continue
-    const leftIdx = Number(leftIdxStr)
+  for (const {position: leftIdx, right: rightVal, mark} of wantedLines.value) {
     const rightIdx = connectRightItems.value.indexOf(rightVal)
     if (rightIdx < 0) continue
 
@@ -166,7 +204,8 @@ function getLinePoints(): ConnectLine[] {
       y1: leftRect.top + leftRect.height / 2 - containerRect.top,
       x2: rightRect.left - containerRect.left,
       y2: rightRect.top + rightRect.height / 2 - containerRect.top,
-      leftIdx,
+      key: `${leftIdx}-${rightIdx}-${mark ?? 'open'}`,
+      mark,
     })
   }
   return lines
@@ -180,7 +219,7 @@ function updateConnectLines() {
   })
 }
 
-watch(shownPairs, () => nextTick(updateConnectLines), { deep: true })
+watch(wantedLines, () => nextTick(updateConnectLines), { deep: true })
 onMounted(() => nextTick(updateConnectLines))
 </script>
 
@@ -189,9 +228,11 @@ onMounted(() => nextTick(updateConnectLines))
     <svg class="absolute inset-0 w-full h-full pointer-events-none z-10">
       <line
         v-for="line in connectLines"
-        :key="line.leftIdx"
+        :key="line.key"
         :x1="line.x1" :y1="line.y1" :x2="line.x2" :y2="line.y2"
-        class="stroke-primary"
+        :class="lineClass(line.mark)"
+        :stroke-dasharray="line.mark === 'missed' ? '6 4' : undefined"
+        :data-mark="line.mark ?? undefined"
         stroke-width="2"
         stroke-linecap="round"
       />
