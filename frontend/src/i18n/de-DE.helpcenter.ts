@@ -4341,7 +4341,7 @@ volumes:
             convertLimitsText: 'Fragen, die schon zu einem Test, einem Versuch oder einem gedruckten Bogen gehören, behalten ihren Fragetyp. Bildfragen zeigen nach dem Umwandeln ihre Bilder nicht mehr an. Dafür braucht es einen KI-Schlüssel wie bei der Generierung.',
             convertBatchText: 'Für mehrere ausgewählte Fragen wählst du im Aktionsmenü „Fragetyp umwandeln". Diese Fragen werden sofort gespeichert, ohne Prüfung im Editor.',
             categoriesTitle: 'Kategorien',
-            categoriesText: 'Du kannst Kategorien erstellen, um deine Fragen zu sortieren (z.B. „Grundlagen", „Ausrüstung"). Jede Frage kann einer Kategorie zugeordnet werden.',
+            categoriesText: 'Du kannst Kategorien erstellen, um deine Fragen zu sortieren (z.B. „Grundlagen", „Ausrüstung"). Kategorien gelten für alle Kataloge deiner Organisation. Hier stehen nur die Kategorien, die Fragen dieses Katalogs haben, mit der Zahl dieser Fragen. Beim Bearbeiten einer Frage stehen sie oben in der Auswahl mit derselben Zahl, darunter alle weiteren Kategorien.',
             questionTypesTitle: 'Fragetypen',
             questionTypesIntro: 'Es gibt verschiedene Fragetypen:',
             typeMultipleChoiceText: 'Multiple Choice - eine oder mehrere richtige Antworten aus einer Liste. Die Antwortmöglichkeiten trägst du einzeln ein, eine pro Zeile; das Kästchen daneben markiert die richtige, und mit den Pfeilen änderst du die Reihenfolge.',

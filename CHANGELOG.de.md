@@ -26,6 +26,7 @@ Inventare, ihre Arten und ihre Stücke tragen Dokumente aus der Mediathek, etwa 
 - **Die Auflösung markiert die gegebene Antwort.** Wird im Training und im Quiz-Teaser die Lösung aufgedeckt, bleibt die gegebene Antwort stehen, richtige Teile grün und falsche rot; die Testauswertung markiert Antworten genauso. Übersehene richtige Antworten, das richtige Wort einer falschen Lücke und der richtige Platz eines falsch einsortierten Punkts stehen daneben.
 - **Tests ziehen Fragen nach Schwierigkeit.** Jede Fragenquelle eines Tests lässt sich auf einen Bereich der Schwierigkeit beschränken, und der Testeditor zeigt, wie viele Fragen passen.
 - **Quizfragen verschieben und kopieren.** Ausgewählte Fragen lassen sich in einen anderen Katalog der Organisation verschieben oder kopieren. Verschobene Fragen behalten ihre Tests, Antworten, Meldungen und Statistik. Eine Frage, aus der ein laufender Test zieht, bleibt, wo sie ist, und der Dialog zeigt, welcher Test aus ihr zieht. Kopien nehmen die Bilder mit.
+- **Kategorien eines Quizkatalogs.** Ein Katalog listet nur die Kategorien, die seine Fragen haben, jeweils mit der Zahl ihrer Fragen. Beim Bearbeiten einer Frage stehen diese Kategorien mit derselben Zahl oben in der Auswahl, darunter alle weiteren Kategorien der Organisation.
 
 ### Änderungen
 

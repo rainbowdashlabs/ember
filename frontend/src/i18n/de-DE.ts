@@ -11650,6 +11650,7 @@ export default {
             name: 'Kategoriename',
             description: 'Beschreibung (optional)',
             noCategories: 'Keine Kategorien vorhanden.',
+            noneUsed: 'Keine Frage dieses Katalogs hat eine Kategorie. Kategorien wählst du beim Bearbeiten einer Frage.',
             deleteConfirm: 'Möchtest du diese Kategorie wirklich löschen?',
         },
         questions: {
@@ -11661,6 +11662,8 @@ export default {
             explanation: 'Erklärung, warum die Antwort stimmt (erscheint erst nach dem Beantworten)',
             category: 'Kategorie',
             noCategory: 'Keine Kategorie',
+            categoriesInCatalog: 'In diesem Katalog',
+            otherCategories: 'Weitere Kategorien',
             points: 'Punkte',
             autoPoints: 'Automatisch berechnen',
             image: 'Bild',

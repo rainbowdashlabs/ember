@@ -26,6 +26,7 @@ Inventories, their kinds and their pieces carry documents from the media library
 - **Shown solutions mark the answer given.** When the solution is shown in training and in the quiz teaser, the given answer stays in place with right parts green and wrong ones red, and the test review marks answers the same way. Missed right answers, the right word of a wrong gap and the right place of a misplaced item are shown beside it.
 - **Tests draw questions by difficulty.** Each question source of a test can be limited to a range of difficulty, and the test builder shows how many questions match.
 - **Moving and copying quiz questions.** Selected questions move or copy into another catalog of the organisation. Moved questions keep their tests, answers, reports and statistics. A question a running test draws from stays where it is, and the dialog shows which test draws from it. Copies take the pictures along.
+- **Categories of a quiz catalog.** A catalog lists only the categories its questions carry, each with the number of its questions. When editing a question, the category choice shows these first with the same number, and all other categories of the organisation below them.
 
 ### Changes
 

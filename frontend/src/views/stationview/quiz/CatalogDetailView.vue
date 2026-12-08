@@ -22,6 +22,7 @@ import { useAsyncLoader } from '@/composables/useAsyncLoader'
 import { describeFailure, type Failure } from '@/util/failure'
 import { provideQuizCatalog } from '@/components/quiz/quizCatalogScope'
 import { provideQuestionStatistics } from '@/components/quiz/questionStatistics'
+import { provideCatalogCategories, splitCategories } from './catalogdetailview/catalogCategories'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -49,6 +50,8 @@ const questions = ref<QuizQuestion[]>([])
 const reports = ref<QuizQuestionReport[]>([])
 const statistics = ref<QuestionStatistics[]>([])
 provideQuestionStatistics(computed(() => new Map(statistics.value.map(entry => [entry.questionId, entry]))))
+const catalogCategories = computed(() => splitCategories(catalog.value?.categories ?? [], questions.value))
+provideCatalogCategories(catalogCategories)
 
 const catalogHeaderRef = ref<InstanceType<typeof CatalogHeader> | null>(null)
 
@@ -130,7 +133,7 @@ watch(loaded, (v) => { if (v) loadData() }, { immediate: true })
 
         <CategorySection
           v-if="!readonly"
-          :categories="catalog.categories"
+          :categories="catalogCategories.used"
           @updated="loadData"
         />
 

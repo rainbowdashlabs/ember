@@ -34,6 +34,7 @@ import {imageLabelPoints} from './imagelabelconfigeditor/imageLabelConfig'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import {gapAnswersOf} from '@/components/quiz/gapText'
 import {takesTitle} from '@/components/quiz/questionTitle'
+import {useCatalogCategories} from './catalogdetailview/catalogCategories'
 
 const { t } = useI18n()
 
@@ -85,6 +86,12 @@ const allQuestionTypes: QuizQuestionType[] = [
   QuizQuestionType.TRUE_FALSE,
   QuizQuestionType.ORDERING,
 ]
+
+const catalogCategories = useCatalogCategories()
+const usedCategories = computed(() => catalogCategories.value.used)
+const otherCategories = computed(() => usedCategories.value.length > 0 || catalogCategories.value.unused.length > 0
+  ? catalogCategories.value.unused
+  : props.categories)
 
 const categoryIdStr = computed({
   get: () => categoryId.value === null ? '' : String(categoryId.value),
@@ -177,7 +184,17 @@ function onTypeChange(val: string | number | null | undefined) {
         <FieldLabel hint class="mb-1">{{ t('quiz.questions.category') }}</FieldLabel>
         <SelectInput v-model="categoryIdStr" class="w-full">
           <option value="">{{ t('quiz.questions.noCategory') }}</option>
-          <option v-for="cat in categories" :key="cat.id" :value="String(cat.id)">{{ cat.name }}</option>
+          <template v-if="usedCategories.length > 0">
+            <optgroup :label="t('quiz.questions.categoriesInCatalog')">
+              <option v-for="entry in usedCategories" :key="entry.category.id" :value="String(entry.category.id)">({{ entry.count }}) {{ entry.category.name }}</option>
+            </optgroup>
+            <optgroup v-if="otherCategories.length > 0" :label="t('quiz.questions.otherCategories')">
+              <option v-for="cat in otherCategories" :key="cat.id" :value="String(cat.id)">{{ cat.name }}</option>
+            </optgroup>
+          </template>
+          <template v-else>
+            <option v-for="cat in otherCategories" :key="cat.id" :value="String(cat.id)">{{ cat.name }}</option>
+          </template>
         </SelectInput>
       </div>
     </div>
