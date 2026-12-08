@@ -65138,6 +65138,13 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "levels" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
           "categories" : {
             "type" : "array",
             "items" : {
@@ -65145,7 +65152,7 @@
             }
           }
         },
-        "required" : [ "catalogId", "unseen", "boxes", "due", "categories" ]
+        "required" : [ "catalogId", "unseen", "boxes", "due", "levels", "categories" ]
       },
       "CatalogSharing" : {
         "type" : "object",

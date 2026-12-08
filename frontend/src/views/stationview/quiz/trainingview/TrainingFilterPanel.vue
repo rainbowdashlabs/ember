@@ -13,19 +13,20 @@ import type { TrainingCategory } from '@/api/generated/schema'
 import type { TrainingFilter } from '@/api/quiz'
 
 /**
- * Narrows a training session to some categories and a range of levels. A level is picked as a strip from 1 to 10:
- * the first click picks one level, a second click on another level stretches the range to it, a third starts over.
+ * Narrows a training session to some categories and a range of levels. Only the levels the chosen catalogs hold are
+ * offered: the first click picks one level, a second click on another level stretches the range to it, a third
+ * starts over.
  */
 const filter = defineModel<TrainingFilter>({required: true})
 
 defineProps<{
   /** The categories the chosen catalogs offer, with how many questions each holds. */
   categories: TrainingCategory[]
+  /** The difficulties the questions of the chosen catalogs carry, lowest first. */
+  levels: number[]
 }>()
 
 const { t } = useI18n()
-
-const LEVELS = Array.from({length: 10}, (_, index) => index + 1)
 
 const hasRange = computed(() => filter.value.minDifficulty !== null && filter.value.maxDifficulty !== null)
 
@@ -74,11 +75,11 @@ function inRange(level: number): boolean {
       </div>
     </div>
 
-    <div class="space-y-1">
+    <div v-if="levels.length > 0" class="space-y-1">
       <MutedText tag="p" size="sm">{{ t('quiz.training.filter.levels') }}</MutedText>
       <div class="flex flex-wrap items-center gap-1">
         <BareButton
-          v-for="level in LEVELS"
+          v-for="level in levels"
           :key="level"
           class="h-8 w-8 rounded-md border text-sm transition-colors"
           :class="inRange(level) ? 'border-primary bg-primary text-white' : 'border-(--border) hover:border-primary'"

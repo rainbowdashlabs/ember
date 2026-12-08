@@ -17,6 +17,7 @@ function panel() {
         props: {
             modelValue: state.filter,
             categories: [{id: 3, name: 'Knoten', questions: 4}],
+            levels: [2, 3, 5, 7, 9],
             'onUpdate:modelValue': (value: TrainingFilter) => {
                 state.filter = value
                 void wrapper.setProps({modelValue: value})
@@ -40,5 +41,11 @@ describe('TrainingFilterPanel', () => {
 
         await wrapper.get('[data-testid="training-levels-clear"]').trigger('click')
         expect(state.filter.minDifficulty).toBeNull()
+    })
+    it('offers only the levels the chosen catalogs hold', () => {
+        const {wrapper} = panel()
+
+        expect(wrapper.findAll('[data-testid^="training-level-"]').map(level => level.text())).toEqual(['2', '3', '5', '7', '9'])
+        expect(wrapper.find('[data-testid="training-level-4"]').exists()).toBe(false)
     })
 })

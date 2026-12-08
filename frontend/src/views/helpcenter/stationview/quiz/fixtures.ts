@@ -175,10 +175,10 @@ export const sampleTrainingCatalogs: QuizCatalog[] = [
 /** How far the reader has got in each training catalog, with the categories the fire safety catalog offers. */
 export const sampleTrainingProgress: CatalogProgress[] = [
     {
-        catalogId: 1, unseen: 6, boxes: [4, 5, 3, 2, 4], due: 7,
+        catalogId: 1, unseen: 6, boxes: [4, 5, 3, 2, 4], due: 7, levels: [2, 3, 4, 5, 6, 8],
         categories: [{id: 1, name: 'Löschmittel', questions: 9}, {id: 2, name: 'Brandklassen', questions: 7}],
     },
-    {catalogId: 2, unseen: 12, boxes: [2, 1, 0, 0, 0], due: 13, categories: []},
+    {catalogId: 2, unseen: 12, boxes: [2, 1, 0, 0, 0], due: 13, levels: [], categories: []},
 ]
 
 /** One category and the levels 3 to 6 picked, questions without a difficulty still taken along. */

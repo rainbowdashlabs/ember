@@ -94,6 +94,7 @@ class QuizTrainingRepositoryTest extends RepositoryTestBase {
                         "{\"correctAnswer\":false}",
                         1)
                 .id();
+        quizCatalogRepo.setQuestionDifficulty(second, 6);
         var now = Instant.now();
         repository.save(TrainingProgress.first(member.id(), second, now).after(TrainingOutcome.RIGHT, now));
 
@@ -104,6 +105,7 @@ class QuizTrainingRepositoryTest extends RepositoryTestBase {
 
         assertEquals(1, counts.boxes().get(1));
         assertEquals(counts.unseen() + counts.boxes().getFirst(), counts.due());
+        assertEquals(List.of(6), counts.levels());
     }
 
     @Test

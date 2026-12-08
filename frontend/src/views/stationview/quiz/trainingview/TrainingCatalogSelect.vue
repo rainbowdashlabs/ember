@@ -41,6 +41,23 @@ const offeredCategories = computed(() => {
   return [...byId.values()]
 })
 
+/** The difficulties the questions of the chosen catalogs carry, lowest first. */
+const offeredLevels = computed(() => {
+  const levels = new Set<number>()
+  for (const entry of props.progress) {
+    if (props.selectedCatalogIds.has(entry.catalogId)) entry.levels.forEach(level => levels.add(level))
+  }
+  return [...levels].sort((a, b) => a - b)
+})
+
+watch(offeredLevels, offered => {
+  const {minDifficulty: min, maxDifficulty: max} = filter.value
+  if (min === null || max === null) return
+  if (!offered.some(level => level >= min && level <= max)) {
+    filter.value = {...filter.value, minDifficulty: null, maxDifficulty: null, ratedOnly: false}
+  }
+})
+
 watch(offeredCategories, offered => {
   const kept = filter.value.categoryIds.filter(id => offered.some(category => category.id === id))
   if (kept.length !== filter.value.categoryIds.length) filter.value = {...filter.value, categoryIds: kept}
@@ -95,7 +112,7 @@ const { t } = useI18n()
     </div>
   </div>
 
-  <TrainingFilterPanel v-if="choosesMode && selectedCatalogIds.size > 0" v-model="filter" :categories="offeredCategories" />
+  <TrainingFilterPanel v-if="choosesMode && selectedCatalogIds.size > 0" v-model="filter" :categories="offeredCategories" :levels="offeredLevels" />
 
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div v-if="choosesMode" class="flex flex-wrap gap-1" role="radiogroup" :aria-label="t('quiz.training.mode.label')">

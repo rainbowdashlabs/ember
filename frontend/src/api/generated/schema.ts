@@ -78911,6 +78911,7 @@ export interface components {
             categories: components["schemas"]["TrainingCategory"][];
             /** Format: int32 */
             due: number;
+            levels: number[];
             /** Format: int32 */
             unseen: number;
         };

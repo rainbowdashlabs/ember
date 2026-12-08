@@ -67,7 +67,9 @@ public class QuizTrainingRepository {
                        count(q.id) FILTER (WHERE p.box = 3) AS box3,
                        count(q.id) FILTER (WHERE p.box = 4) AS box4,
                        count(q.id) FILTER (WHERE p.box = 5) AS box5,
-                       count(q.id) FILTER (WHERE p.question_id IS NULL OR p.due_at <= now()) AS due
+                       count(q.id) FILTER (WHERE p.question_id IS NULL OR p.due_at <= now()) AS due,
+                       coalesce(array_agg(DISTINCT q.difficulty ORDER BY q.difficulty)
+                                FILTER (WHERE q.difficulty IS NOT NULL), '{}') AS levels
                 FROM quiz_catalog c
                 LEFT JOIN quiz_question q ON q.catalog_id = c.id
                 LEFT JOIN quiz_training_progress p ON p.question_id = q.id AND p.member_id = :member_id
@@ -85,6 +87,7 @@ public class QuizTrainingRepository {
                                 row.getInt("box4"),
                                 row.getInt("box5")),
                         row.getInt("due"),
+                        List.of((Integer[]) row.getArray("levels").getArray()),
                         List.of()))
                 .all();
     }
