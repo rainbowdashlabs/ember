@@ -87,10 +87,12 @@ public class QuizTrainingService {
      */
     private @Nullable Double shareOf(QuizQuestion question, TrainingAnswerRequest request) {
         if (SELF_GRADED.contains(question.quizQuestionType())) {
-            if (request.known() == null) throw QuizRefusal.QUIZ_TRAINING_NEEDS_OWN_WORD.raise();
-            return request.known() ? 1.0 : 0.0;
+            Boolean known = request.known();
+            if (known == null) throw QuizRefusal.QUIZ_TRAINING_NEEDS_OWN_WORD.raise();
+            return known ? 1.0 : 0.0;
         }
-        double points = grader.autoGrade(question, request.answer());
+        String answer = request.answer();
+        double points = grader.autoGrade(question, answer != null ? answer : "");
         if (points < 0) return null;
         if (question.points() <= 0) return points > 0 ? 1.0 : 0.0;
         return Math.min(1, points / question.points());

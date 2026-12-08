@@ -637,9 +637,10 @@ public class AiService {
      * scale around it. Empty when the catalog has no difficulty.
      */
     String difficultyOf(@Nullable AiCatalogContext catalog, String locale) {
-        if (catalog == null || catalog.difficulty() == null) return "";
+        Integer difficulty = catalog == null ? null : catalog.difficulty();
+        if (difficulty == null) return "";
         var levels = loadPromptFile("difficulty", locale).lines().toList();
-        int level = catalog.difficulty();
+        int level = difficulty;
         if (level < 1 || level > levels.size()) return "";
         return "\n\n" + levels.get(level - 1);
     }

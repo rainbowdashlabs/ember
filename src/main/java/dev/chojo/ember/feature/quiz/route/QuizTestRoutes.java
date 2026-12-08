@@ -422,7 +422,7 @@ public class QuizTestRoutes implements Routes {
                         Objects.requireNonNullElse(s.sources(), List.<QuizSourceRequest>of()).stream()
                                 .map(src -> new SourceEntry(
                                         src.catalogId(),
-                                        src.categoryIds(),
+                                        Objects.requireNonNullElse(src.categoryIds(), List.<Integer>of()),
                                         src.questionCount(),
                                         src.minDifficulty(),
                                         src.maxDifficulty()))

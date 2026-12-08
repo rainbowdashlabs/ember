@@ -29,7 +29,7 @@ async function entries(type: QuizQuestionType): Promise<string[]> {
 /** Writing a question again is offered for the types the AI writes; converting for every question. */
 describe('QuestionAiMenu', () => {
     it('offers both for a text question and only converting for a picture question', async () => {
-        expect(await entries(QuizQuestionType.MULTIPLE_CHOICE)).toEqual(['question-ai-regenerate', 'question-ai-check', 'question-ai-rate', 'question-ai-convert'])
+        expect(await entries(QuizQuestionType.MULTIPLE_CHOICE)).toEqual(['question-ai-regenerate', 'question-ai-check', 'question-ai-rate', 'question-ai-explain', 'question-ai-convert'])
         expect(await entries(QuizQuestionType.IMAGE_MATCH)).toEqual(['question-ai-convert'])
     })
 })

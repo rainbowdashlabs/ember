@@ -159,7 +159,7 @@ public record QuizQuestion(
                 updatedAt,
                 QuizQuestionSource.readOrHuman(source),
                 AiDifficulty.fits(difficulty) ? difficulty : null,
-                explanation);
+                explanation != null ? explanation : "");
     }
 
     public static RowMapping<QuizQuestion> map() {

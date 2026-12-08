@@ -116,24 +116,26 @@ public class QuizStatisticsService {
     }
 
     private static void countWrongEntries(QuestionConfig config, JsonNode answer, Map<WrongKey, Integer> wrong) {
-        if (config instanceof QuestionConfig.FillInTheBlank fill && fill.answers() != null) {
+        List<String> fillAnswers = config instanceof QuestionConfig.FillInTheBlank fill ? fill.answers() : null;
+        List<QuestionConfig.Connect.Pair> connectPairs =
+                config instanceof QuestionConfig.Connect connect ? connect.pairs() : null;
+        if (fillAnswers != null) {
             var gaps = answer.get("gaps");
             if (gaps == null || !gaps.isObject()) return;
-            for (int i = 0; i < fill.answers().size(); i++) {
+            for (int i = 0; i < fillAnswers.size(); i++) {
                 var given = gaps.get(String.valueOf(i));
                 if (given == null) continue;
                 String text = given.asString().strip();
-                if (!text.isEmpty()
-                        && !text.equalsIgnoreCase(fill.answers().get(i).strip())) {
+                if (!text.isEmpty() && !text.equalsIgnoreCase(fillAnswers.get(i).strip())) {
                     wrong.merge(new WrongKey(String.valueOf(i + 1), text), 1, Integer::sum);
                 }
             }
-        } else if (config instanceof QuestionConfig.Connect connect && connect.pairs() != null) {
+        } else if (connectPairs != null) {
             var pairs = answer.get("pairs");
             if (pairs == null || !pairs.isObject()) return;
-            for (int i = 0; i < connect.pairs().size(); i++) {
+            for (int i = 0; i < connectPairs.size(); i++) {
                 var given = pairs.get(String.valueOf(i));
-                var pair = connect.pairs().get(i);
+                var pair = connectPairs.get(i);
                 if (given != null && !given.asString().equals(pair.right())) {
                     wrong.merge(new WrongKey(pair.left(), given.asString()), 1, Integer::sum);
                 }

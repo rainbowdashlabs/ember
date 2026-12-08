@@ -25,7 +25,7 @@ public record SourceEntry(
 
     /** A source drawing questions of any difficulty. */
     public SourceEntry(int catalogId, @Nullable List<Integer> categoryIds, int questionCount) {
-        this(catalogId, categoryIds, questionCount, null, null);
+        this(catalogId, categoryIds != null ? categoryIds : List.of(), questionCount, null, null);
     }
 
     /** The range of difficulty the source draws from. */

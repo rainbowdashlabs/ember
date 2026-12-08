@@ -400,12 +400,14 @@ public class QuizQuestionRoutes implements Routes {
         }
         questionService.applyEditedSource(id, source, rewrittenByAi);
         reportService.resolve(id, req.resolvesReports());
+        Integer difficulty = req.difficulty();
         if (Boolean.TRUE.equals(req.clearDifficulty())) {
             questionService.setDifficulty(id, null);
-        } else if (req.difficulty() != null) {
-            questionService.setDifficulty(id, req.difficulty());
+        } else if (difficulty != null) {
+            questionService.setDifficulty(id, difficulty);
         }
-        if (req.explanation() != null) questionService.setExplanation(id, req.explanation());
+        String explanation = req.explanation();
+        if (explanation != null) questionService.setExplanation(id, explanation);
         questionService.findQuestion(id).ifPresentOrElse(ctx::json, () -> {
             throw QuizRefusal.QUIZ_QUESTION_NOT_HERE_AFTER_CHANGE.raise();
         });
