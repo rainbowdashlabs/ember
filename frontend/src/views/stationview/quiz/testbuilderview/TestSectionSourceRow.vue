@@ -11,16 +11,19 @@ import MultiSelectDropdown from '@/components/input/select/MultiSelectDropdown.v
 import NumberInput from '@/components/input/number/NumberInput.vue'
 import FieldHint from '@/components/typography/FieldHint.vue'
 import DeleteButton from '@/components/button/DeleteButton.vue'
+import DifficultyRangeField from './DifficultyRangeField.vue'
 import type { QuizCatalog, QuizCategory } from '@/api/generated/schema'
 
 /**
  * One question source of a test section: a catalog, the categories of it to draw from (none for the whole
- * catalog) and how many questions to draw. The count cannot go above the questions the source holds, when that
- * number is known.
+ * catalog), a range of difficulty and how many questions to draw. The count cannot go above the questions the
+ * source holds, when that number is known.
  */
 const catalogId = defineModel<number | null>('catalogId', {required: true})
 const categoryIds = defineModel<number[]>('categoryIds', {required: true})
 const questionCount = defineModel<number>('questionCount', {required: true})
+const minDifficulty = defineModel<number | null>('minDifficulty', {default: null})
+const maxDifficulty = defineModel<number | null>('maxDifficulty', {default: null})
 
 const props = defineProps<{
   catalogs: QuizCatalog[]
@@ -81,6 +84,8 @@ function onQuestionCountChange(value: number | undefined) {
         class="flex-1"
         data-testid="source-categories"
     />
+
+    <DifficultyRangeField v-model:min="minDifficulty" v-model:max="maxDifficulty" />
 
     <div class="flex items-center gap-2">
       <label :for="questionCountId" class="text-xs text-(--text-muted) whitespace-nowrap">{{ t('quiz.sections.questionCount') }}</label>

@@ -30,4 +30,23 @@ describe('catalogOffer', () => {
     it('drops picked categories the catalog no longer offers', () => {
         expect(offeredCategoryIds(offer, [4, 6, 9])).toEqual([4])
     })
+
+    it('counts only rated questions inside a range of difficulty, within the chosen categories', () => {
+        const levelled = offerOf({
+            categories,
+            categoryQuestionCounts: {'4': 3, '5': 2},
+            questionCount: 7,
+            questionLevels: [
+                {categoryId: 4, difficulty: 2, count: 1},
+                {categoryId: 4, difficulty: 6, count: 1},
+                {categoryId: 4, difficulty: null, count: 1},
+                {categoryId: 5, difficulty: 7, count: 2},
+                {categoryId: null, difficulty: 5, count: 2},
+            ],
+        })
+
+        expect(availableQuestions(levelled, [], {min: 5, max: null})).toBe(5)
+        expect(availableQuestions(levelled, [4], {min: null, max: 6})).toBe(2)
+        expect(availableQuestions(levelled, [4], {min: null, max: null})).toBe(3)
+    })
 })

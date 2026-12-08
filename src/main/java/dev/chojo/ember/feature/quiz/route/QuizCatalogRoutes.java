@@ -323,9 +323,22 @@ public class QuizCatalogRoutes implements Routes {
                 questions.size(),
                 typeCounts,
                 categoryCounts,
+                questionLevels(questions),
                 categories,
                 catalog.createdAt(),
                 catalog.updatedAt()));
+    }
+
+    /** How many of the questions share each pair of category and difficulty. */
+    static List<QuestionLevelCount> questionLevels(List<QuizQuestion> questions) {
+        var counts = new LinkedHashMap<QuestionLevelCount, Integer>();
+        for (var question : questions) {
+            counts.merge(new QuestionLevelCount(question.categoryId(), question.difficulty(), 0), 1, Integer::sum);
+        }
+        return counts.entrySet().stream()
+                .map(entry -> new QuestionLevelCount(
+                        entry.getKey().categoryId(), entry.getKey().difficulty(), entry.getValue()))
+                .toList();
     }
 
     /**
@@ -713,9 +726,21 @@ public class QuizCatalogRoutes implements Routes {
             int questionCount,
             Map<String, Integer> questionTypeCounts,
             Map<String, Integer> categoryQuestionCounts,
+            List<QuestionLevelCount> questionLevels,
             List<QuizCategory> categories,
             Instant createdAt,
             Instant updatedAt) {}
+
+    /**
+     * How many questions of a catalog share a category and a difficulty, so a test source can count what a range
+     * of difficulty leaves it.
+     *
+     * @param categoryId the category, none when absent
+     * @param difficulty the difficulty, unrated when absent
+     * @param count      how many questions
+     */
+    public record QuestionLevelCount(
+            @Nullable Integer categoryId, @Nullable Integer difficulty, int count) {}
 
     public record CatalogListResponse(List<QuizCatalog> catalogs, List<SharedQuizCatalog> sharedCatalogs) {}
 }

@@ -11,26 +11,13 @@ import SubHeader from '@/components/typography/SubHeader.vue'
 import DragList from '@/components/input/DragList.vue'
 import TestSectionCard from './TestSectionCard.vue'
 import type { QuizCatalog, QuizCategory } from '@/api/generated/schema'
-
-interface SourceDraft {
-  key: string
-  catalogId: number | null
-  categoryIds: number[]
-  questionCount: number
-}
-
-interface SectionDraft {
-  key: string
-  title: string
-  description: string
-  sources: SourceDraft[]
-}
+import type { SectionDraft, SourceDraft } from './sectionDraft'
 
 const props = defineProps<{
   sections: SectionDraft[]
   catalogs: QuizCatalog[]
   getCategoriesForCatalog: (catalogId: number | null) => QuizCategory[]
-  availableQuestions?: (catalogId: number | null, categoryIds: number[]) => number | null
+  availableQuestions?: (source: SourceDraft) => number | null
   onCatalogChange: (source: SourceDraft, value: string | undefined) => void
 }>()
 

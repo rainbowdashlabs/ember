@@ -87022,6 +87022,14 @@ export interface components {
             ORDERING: components["schemas"]["Ordering"];
             TRUE_FALSE: components["schemas"]["TrueFalse"];
         };
+        QuestionLevelCount: {
+            /** Format: int32 */
+            categoryId: number | null;
+            /** Format: int32 */
+            count: number;
+            /** Format: int32 */
+            difficulty: number | null;
+        };
         QuestionLimits: {
             choices: string[];
             earliest: components["schemas"]["DayBound"] | null;
@@ -87129,6 +87137,7 @@ export interface components {
             name: string;
             /** Format: int32 */
             questionCount: number;
+            questionLevels: components["schemas"]["QuestionLevelCount"][];
             questionTypeCounts: {
                 [key: string]: number;
             };
@@ -87304,6 +87313,10 @@ export interface components {
             catalogId?: number;
             categoryIds?: number[] | null;
             /** Format: int32 */
+            maxDifficulty?: number | null;
+            /** Format: int32 */
+            minDifficulty?: number | null;
+            /** Format: int32 */
             questionCount?: number;
         };
         QuizSuccessResponse: {
@@ -87431,6 +87444,10 @@ export interface components {
             categoryIds: number[];
             /** Format: int32 */
             id: number;
+            /** Format: int32 */
+            maxDifficulty: number | null;
+            /** Format: int32 */
+            minDifficulty: number | null;
             /** Format: int32 */
             questionCount: number;
             /** Format: int32 */
@@ -93133,6 +93150,7 @@ export type QuestionCheckResult = components['schemas']['QuestionCheckResult'];
 export type QuestionColumn = components['schemas']['QuestionColumn'];
 export type QuestionConfig = components['schemas']['QuestionConfig'];
 export type QuestionConfigByType = components['schemas']['QuestionConfigByType'];
+export type QuestionLevelCount = components['schemas']['QuestionLevelCount'];
 export type QuestionLimits = components['schemas']['QuestionLimits'];
 export type QuestionOrder = components['schemas']['QuestionOrder'];
 export type QuestionRating = components['schemas']['QuestionRating'];

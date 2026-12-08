@@ -283,3 +283,16 @@ ALTER TABLE ember_schema.quiz_question
 
 COMMENT ON COLUMN ember_schema.quiz_question.content_changed_at IS
     'When the text, the answers, the type or the picture of the question last changed. Its statistics count only test answers handed in and training answers given since. Points and category do not count as content.';
+
+-- A question source of a test section can draw only questions of a range of difficulty.
+
+ALTER TABLE ember_schema.quiz_test_section_source
+    ADD COLUMN min_difficulty INTEGER NULL CHECK (min_difficulty BETWEEN 1 AND 10),
+    ADD COLUMN max_difficulty INTEGER NULL CHECK (max_difficulty BETWEEN 1 AND 10),
+    ADD CONSTRAINT quiz_test_section_source_difficulty_range
+        CHECK (min_difficulty IS NULL OR max_difficulty IS NULL OR min_difficulty <= max_difficulty);
+
+COMMENT ON COLUMN ember_schema.quiz_test_section_source.min_difficulty IS
+    'The lowest difficulty, 1 to 10, of the questions the source draws. NULL for no lower bound. With a bound set, questions without a difficulty are not drawn.';
+COMMENT ON COLUMN ember_schema.quiz_test_section_source.max_difficulty IS
+    'The highest difficulty, 1 to 10, of the questions the source draws. NULL for no upper bound. With a bound set, questions without a difficulty are not drawn.';

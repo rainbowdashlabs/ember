@@ -437,7 +437,11 @@ public enum QuizRefusal implements Refusal {
 
     /** A free answer in training sent without the member saying whether they knew it. */
     QUIZ_TRAINING_NEEDS_OWN_WORD(
-            120, HttpStatus.BAD_REQUEST, "Say whether you knew the answer, so nothing was counted");
+            120, HttpStatus.BAD_REQUEST, "Say whether you knew the answer, so nothing was counted"),
+
+    /** A range of difficulty for a test source whose lower bound lies above its upper one. */
+    QUIZ_DIFFICULTY_RANGE_REVERSED(
+            121, HttpStatus.BAD_REQUEST, "The lowest difficulty lies above the highest, so nothing was saved");
 
     private final Definition definition;
 

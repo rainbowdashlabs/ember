@@ -89413,6 +89413,24 @@
         },
         "required" : [ "MULTIPLE_CHOICE", "FILL_IN_THE_BLANK", "FREE_ANSWER", "CONNECT", "IMAGE_TEXT", "TRUE_FALSE", "ORDERING", "ENUMERATION", "IMAGE_LABEL", "IMAGE_MATCH" ]
       },
+      "QuestionLevelCount" : {
+        "type" : "object",
+        "properties" : {
+          "categoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "difficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "categoryId", "difficulty", "count" ]
+      },
       "QuestionLimits" : {
         "type" : "object",
         "properties" : {
@@ -89783,6 +89801,12 @@
               "format" : "int32"
             }
           },
+          "questionLevels" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuestionLevelCount"
+            }
+          },
           "categories" : {
             "type" : "array",
             "items" : {
@@ -89796,7 +89820,7 @@
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "stationId", "name", "description", "trainingEnabled", "metadata", "aiDifficulty", "questionCount", "questionTypeCounts", "categoryQuestionCounts", "categories", "createdAt", "updatedAt" ]
+        "required" : [ "id", "stationId", "name", "description", "trainingEnabled", "metadata", "aiDifficulty", "questionCount", "questionTypeCounts", "categoryQuestionCounts", "questionLevels", "categories", "createdAt", "updatedAt" ]
       },
       "QuizCatalogRequest" : {
         "type" : "object",
@@ -90326,6 +90350,14 @@
           "questionCount" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "minDifficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "maxDifficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -90725,9 +90757,17 @@
           "questionCount" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "minDifficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "maxDifficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "id", "sectionId", "catalogId", "categoryIds", "questionCount" ]
+        "required" : [ "id", "sectionId", "catalogId", "categoryIds", "questionCount", "minDifficulty", "maxDifficulty" ]
       },
       "QuizTestSummary" : {
         "type" : "object",

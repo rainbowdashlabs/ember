@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:c8aac730b03bcf368f48c73c05d3b154c1c4e3fbf75a54a93ac3cd8f9074a3e8",
-  "generatedAt": "2026-12-08T04:14:27Z",
+  "schemaHash": "sha256:4fa46c81bc7bd6d1ce30638578e163c3da3798d36366e157d7e2398b5a28fe57",
+  "generatedAt": "2026-12-08T04:36:26Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -30269,7 +30269,7 @@
     "quiz_test_section_source": {
       "feature": "quiz",
       "scope": "STATION",
-      "tableHash": "sha256:cc891b79e170affcc6cc6c4971f676bc84134cdf95d82c725c456978f983740f",
+      "tableHash": "sha256:7fc0f91bda177378fb399c063a58b8571fb31e76a48907168f504e255581280b",
       "columns": [
         {
           "name": "id",
@@ -30298,6 +30298,20 @@
           "nullable": false,
           "verified": true,
           "description": "Number of questions to pull from this source."
+        },
+        {
+          "name": "min_difficulty",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The lowest difficulty, 1 to 10, of the questions the source draws. NULL for no lower bound. With a bound set, questions without a difficulty are not drawn."
+        },
+        {
+          "name": "max_difficulty",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The highest difficulty, 1 to 10, of the questions the source draws. NULL for no upper bound. With a bound set, questions without a difficulty are not drawn."
         }
       ],
       "foreignKeys": [

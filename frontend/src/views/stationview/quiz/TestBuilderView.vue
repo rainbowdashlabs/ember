@@ -19,6 +19,7 @@ import {useEndFollowsStart} from '@/composables/useEndFollowsStart'
 import { describeFailure } from '@/util/failure'
 import TestMetadataForm from './testbuilderview/TestMetadataForm.vue'
 import {availableQuestions, offerOf, offeredCategoryIds, type CatalogOffer} from './testbuilderview/catalogOffer'
+import type {SectionDraft, SourceDraft} from './testbuilderview/sectionDraft'
 import TestRestrictionsForm from './testbuilderview/TestRestrictionsForm.vue'
 import TestSectionsEditor from './testbuilderview/TestSectionsEditor.vue'
 import {moveWithin} from '@/util/reorder'
@@ -63,20 +64,6 @@ const keptMemberIds = ref<number[]>([])
 const catalogs = ref<QuizCatalog[]>([])
 const catalogOffers = ref<Map<number, CatalogOffer>>(new Map())
 
-interface SourceDraft {
-  key: string
-  catalogId: number | null
-  categoryIds: number[]
-  questionCount: number
-}
-
-interface SectionDraft {
-  key: string
-  title: string
-  description: string
-  sources: SourceDraft[]
-}
-
 const sections = ref<SectionDraft[]>([])
 let nextKey = 1
 
@@ -111,6 +98,8 @@ function addSource(section: SectionDraft) {
     catalogId: null,
     categoryIds: [],
     questionCount: 5,
+    minDifficulty: null,
+    maxDifficulty: null,
   })
 }
 
@@ -145,8 +134,9 @@ function getCategoriesForCatalog(catalogId: number | null): QuizCategory[] {
   return catalogOffers.value.get(catalogId)?.categories ?? []
 }
 
-function availableFor(catalogId: number | null, categoryIds: number[]): number | null {
-  return catalogId ? availableQuestions(catalogOffers.value.get(catalogId), categoryIds) : null
+function availableFor(source: SourceDraft): number | null {
+  if (!source.catalogId) return null
+  return availableQuestions(catalogOffers.value.get(source.catalogId), source.categoryIds, {min: source.minDifficulty, max: source.maxDifficulty})
 }
 
 const { loading, failure } = useAsyncLoader(async () => {
@@ -198,6 +188,8 @@ const { loading, failure } = useAsyncLoader(async () => {
         catalogId: src.catalogId,
         categoryIds: offeredCategoryIds(catalogOffers.value.get(src.catalogId), src.categoryIds),
         questionCount: src.questionCount,
+        minDifficulty: src.minDifficulty ?? null,
+        maxDifficulty: src.maxDifficulty ?? null,
       })),
     }))
   }
@@ -232,6 +224,8 @@ async function saveSections(id: number) {
         catalogId: src.catalogId!,
         categoryIds: src.categoryIds,
         questionCount: src.questionCount,
+        minDifficulty: src.minDifficulty,
+        maxDifficulty: src.maxDifficulty,
       })),
   }))
   await quiz.replaceSections(id, sectionPayload)

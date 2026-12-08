@@ -420,7 +420,12 @@ public class QuizTestRoutes implements Routes {
                         Objects.requireNonNullElse(s.title(), ""),
                         Objects.requireNonNullElse(s.description(), ""),
                         Objects.requireNonNullElse(s.sources(), List.<QuizSourceRequest>of()).stream()
-                                .map(src -> new SourceEntry(src.catalogId(), src.categoryIds(), src.questionCount()))
+                                .map(src -> new SourceEntry(
+                                        src.catalogId(),
+                                        src.categoryIds(),
+                                        src.questionCount(),
+                                        src.minDifficulty(),
+                                        src.maxDifficulty()))
                                 .toList()))
                 .toList();
         for (var entry : entries) {
@@ -584,7 +589,16 @@ public class QuizTestRoutes implements Routes {
             @Nullable String description,
             @Nullable List<QuizSourceRequest> sources) {}
 
-    public record QuizSourceRequest(int catalogId, @Nullable List<Integer> categoryIds, int questionCount) {}
+    /**
+     * @param minDifficulty the lowest difficulty of the questions drawn, none when absent
+     * @param maxDifficulty the highest difficulty of the questions drawn, none when absent
+     */
+    public record QuizSourceRequest(
+            int catalogId,
+            @Nullable List<Integer> categoryIds,
+            int questionCount,
+            @Nullable Integer minDifficulty,
+            @Nullable Integer maxDifficulty) {}
 
     public record QuizAccessRequest(
             Integer memberId, @Nullable Instant closesAt) {}

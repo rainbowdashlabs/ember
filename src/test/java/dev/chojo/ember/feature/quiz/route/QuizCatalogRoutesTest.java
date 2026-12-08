@@ -46,4 +46,18 @@ class QuizCatalogRoutesTest {
 
         assertEquals(Map.of("4", 2, "5", 1), counts);
     }
+
+    @Test
+    void countsTheQuestionsOfEachCategoryAndLevelTogether() {
+        var rated = question(5, 4).withContent("Frage", new QuestionConfig.TrueFalse(true));
+        var levels = QuizCatalogRoutes.questionLevels(List.of(question(1, 4), question(2, 4), question(3, null)));
+
+        assertEquals(
+                List.of(
+                        new QuizCatalogRoutes.QuestionLevelCount(4, null, 2),
+                        new QuizCatalogRoutes.QuestionLevelCount(null, null, 1)),
+                levels);
+        assertEquals(
+                1, QuizCatalogRoutes.questionLevels(List.of(rated)).getFirst().count());
+    }
 }

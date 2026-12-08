@@ -107,7 +107,7 @@ export const sampleSections: QuizSectionDetail[] = [{
     position: 0,
     title: 'Grundwissen',
     description: 'Fragen zu den Grundlagen',
-    sources: [{id: 1, sectionId: 1, catalogId: 1, categoryIds: [], questionCount: 5}],
+    sources: [{id: 1, sectionId: 1, catalogId: 1, categoryIds: [], questionCount: 5, minDifficulty: null, maxDifficulty: null}],
 }]
 
 /** One section as the test builder holds it while it is being written. */
@@ -115,7 +115,7 @@ export const sampleSectionDrafts = [{
     key: 'section-1',
     title: 'Grundwissen Brandschutz',
     description: 'Fragen zu den Grundlagen',
-    sources: [{key: 'source-1', catalogId: 1, categoryIds: [], questionCount: 10}],
+    sources: [{key: 'source-1', catalogId: 1, categoryIds: [], questionCount: 10, minDifficulty: null, maxDifficulty: null}],
 }]
 
 const freeAnswerQuestion = question(3, 'Womit löscht man einen Holzbrand?', 'FREE_ANSWER', 2,

@@ -308,6 +308,44 @@ class QuizTestServiceTest extends RepositoryTestBase {
     }
 
     @Test
+    @Order(21)
+    void aSourceDrawsOnlyRatedQuestionsInsideItsRange() {
+        int easy = createQuestion("Leicht", null, 20);
+        int hard = createQuestion("Schwer", null, 21);
+        quizCatalogRepo.setQuestionDifficulty(easy, 2);
+        quizCatalogRepo.setQuestionDifficulty(hard, 8);
+        var test = service.createTest(station.id(), "Range", "", null, false, false, member.id());
+        service.replaceSections(
+                test.id(),
+                List.of(new SectionEntry("Section", "", List.of(new SourceEntry(catalogId, List.of(), 0, 6, 10)))));
+
+        service.generateFrozenQuestions(test.id());
+
+        var drawn = service.findFrozenQuestions(test.id()).stream()
+                .map(frozen -> frozen.questionId())
+                .collect(Collectors.toSet());
+        assertEquals(Set.of(hard), drawn);
+        var stored = service.findSources(
+                        service.findSections(test.id()).getFirst().id())
+                .getFirst();
+        assertEquals(6, stored.minDifficulty());
+        assertEquals(10, stored.maxDifficulty());
+        assertThrows(
+                RefusalResponse.class,
+                () -> service.replaceSections(
+                        test.id(),
+                        List.of(new SectionEntry("S", "", List.of(new SourceEntry(catalogId, List.of(), 0, 8, 3))))));
+        assertThrows(
+                RefusalResponse.class,
+                () -> service.replaceSections(
+                        test.id(),
+                        List.of(new SectionEntry("S", "", List.of(new SourceEntry(catalogId, List.of(), 2, 6, 10))))));
+        service.deleteTest(test.id());
+        quizCatalogRepo.deleteQuestion(easy);
+        quizCatalogRepo.deleteQuestion(hard);
+    }
+
+    @Test
     @Order(40)
     void findForcedPending() {
         var test = service.createTest(station.id(), "Forced", "", null, false, true, member.id());

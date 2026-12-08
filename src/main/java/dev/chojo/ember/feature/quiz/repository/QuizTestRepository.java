@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.quiz.repository;
 
 import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
+import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
 import dev.chojo.ember.feature.quiz.entity.QuizAnswerValue;
 import dev.chojo.ember.feature.quiz.entity.QuizTest;
 import dev.chojo.ember.feature.quiz.entity.QuizTestAnswer;
@@ -48,7 +49,7 @@ public class QuizTestRepository {
             RestrictionSql.visibleFor(RestrictionType.QUIZ_TEST, "t.id", ":member_id", ":is_manager");
     private static final String QUIZ_TEST_SECTION_COLUMNS = "id, test_id, title, description, position";
     private static final String QUIZ_TEST_SECTION_SOURCE_COLUMNS =
-            "id, section_id, catalog_id, question_count, ARRAY(SELECT c.category_id FROM quiz_test_section_source_category c"
+            "id, section_id, catalog_id, question_count, min_difficulty, max_difficulty, ARRAY(SELECT c.category_id FROM quiz_test_section_source_category c"
                     + " WHERE c.source_id = quiz_test_section_source.id ORDER BY c.category_id) AS category_ids";
     private static final String QUIZ_TEST_ATTEMPT_COLUMNS =
             "id, test_id, member_id, status, started_at, submitted_at, graded_at, graded_by, total_points, max_points,"
@@ -265,14 +266,25 @@ public class QuizTestRepository {
      */
     public QuizTestSectionSource createSource(
             int sectionId, int catalogId, List<Integer> categoryIds, int questionCount) {
+        return createSource(sectionId, catalogId, categoryIds, questionCount, DifficultyRange.ANY);
+    }
+
+    /**
+     * Creates a question source drawing from the given categories of its catalog, or from the whole catalog when
+     * none are given, and only questions inside the range of difficulty.
+     */
+    public QuizTestSectionSource createSource(
+            int sectionId, int catalogId, List<Integer> categoryIds, int questionCount, DifficultyRange range) {
         var source = insertReturning(
                 """
-                INSERT INTO quiz_test_section_source(section_id, catalog_id, question_count)
-                VALUES (:section_id, :catalog_id, :question_count)
+                INSERT INTO quiz_test_section_source(section_id, catalog_id, question_count, min_difficulty, max_difficulty)
+                VALUES (:section_id, :catalog_id, :question_count, :min_difficulty, :max_difficulty)
                 RETURNING %s;""",
                 call().bind("section_id", sectionId)
                         .bind("catalog_id", catalogId)
-                        .bind("question_count", questionCount),
+                        .bind("question_count", questionCount)
+                        .bind("min_difficulty", range.min())
+                        .bind("max_difficulty", range.max()),
                 QuizTestSectionSource.map(),
                 QUIZ_TEST_SECTION_SOURCE_COLUMNS);
         if (categoryIds.isEmpty()) return source;

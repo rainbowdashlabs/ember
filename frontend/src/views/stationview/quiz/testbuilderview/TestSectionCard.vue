@@ -13,26 +13,13 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import SectionLabel from '@/components/typography/SectionLabel.vue'
 import TestSectionSourceRow from './TestSectionSourceRow.vue'
 import type { QuizCatalog, QuizCategory } from '@/api/generated/schema'
-
-interface SourceDraft {
-  key: string
-  catalogId: number | null
-  categoryIds: number[]
-  questionCount: number
-}
-
-interface SectionDraft {
-  key: string
-  title: string
-  description: string
-  sources: SourceDraft[]
-}
+import type { SectionDraft, SourceDraft } from './sectionDraft'
 
 const props = defineProps<{
   index: number
   catalogs: QuizCatalog[]
   getCategoriesForCatalog: (catalogId: number | null) => QuizCategory[]
-  availableQuestions?: (catalogId: number | null, categoryIds: number[]) => number | null
+  availableQuestions?: (source: SourceDraft) => number | null
   onCatalogChange: (source: SourceDraft, value: string | undefined) => void
 }>()
 
@@ -68,10 +55,12 @@ const { t } = useI18n()
             :key="source.key"
             v-model:category-ids="source.categoryIds"
             v-model:question-count="source.questionCount"
+            v-model:min-difficulty="source.minDifficulty"
+            v-model:max-difficulty="source.maxDifficulty"
             :catalog-id="source.catalogId"
             :catalogs="props.catalogs"
             :categories="props.getCategoriesForCatalog(source.catalogId)"
-            :available="props.availableQuestions?.(source.catalogId, source.categoryIds) ?? null"
+            :available="props.availableQuestions?.(source) ?? null"
             @update:catalog-id="v => props.onCatalogChange(source, v !== null ? String(v) : undefined)"
             @remove="emit('removeSource', srcIdx)"
         />
