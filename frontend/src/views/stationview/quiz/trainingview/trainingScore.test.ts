@@ -9,7 +9,7 @@ import {TrainingOutcome, type TrainingVerdict} from '@/api/generated/schema'
 import {celebrationOf, isStreakMilestone, sessionScore} from './trainingScore'
 
 function verdicts(...outcomes: TrainingOutcome[]): TrainingVerdict[] {
-    return outcomes.map(outcome => ({outcome, boxBefore: 1, boxAfter: 1}) as TrainingVerdict)
+    return outcomes.map(outcome => ({outcome, boxBefore: 1, boxAfter: 1, waitDays: 0}) as TrainingVerdict)
 }
 
 const {RIGHT, PARTLY, WRONG} = TrainingOutcome

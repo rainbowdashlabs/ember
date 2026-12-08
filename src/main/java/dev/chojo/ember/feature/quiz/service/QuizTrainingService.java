@@ -72,11 +72,13 @@ public class QuizTrainingService {
                 .find(memberId, questionId)
                 .orElseGet(() -> TrainingProgress.first(memberId, questionId, now));
         Double share = shareOf(question, request);
-        if (share == null) return new TrainingVerdict(TrainingOutcome.WRONG, 0, before.box(), before.box());
+        if (share == null)
+            return new TrainingVerdict(
+                    TrainingOutcome.WRONG, 0, before.box(), before.box(), TrainingProgress.waitDays(before.box()));
         var outcome = TrainingOutcome.ofShare(share);
         var after = before.after(outcome, now);
         progressRepository.save(after);
-        return new TrainingVerdict(outcome, share, before.box(), after.box());
+        return new TrainingVerdict(outcome, share, before.box(), after.box(), TrainingProgress.waitDays(after.box()));
     }
 
     /**
@@ -236,6 +238,7 @@ public class QuizTrainingService {
      * @param share     the share of the points the answer earned, 0 to 1
      * @param boxBefore the box the question was in before
      * @param boxAfter  the box it is in now
+     * @param waitDays  the days until it is due again, 0 for right away
      */
-    public record TrainingVerdict(TrainingOutcome outcome, double share, int boxBefore, int boxAfter) {}
+    public record TrainingVerdict(TrainingOutcome outcome, double share, int boxBefore, int boxAfter, int waitDays) {}
 }

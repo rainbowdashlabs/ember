@@ -198,15 +198,15 @@ export const sampleTrainingQuestion: QuizQuestion = {
 }
 
 /** The answer was partly right, so the question stays in its box. */
-export const sampleTrainingVerdict: TrainingVerdict = {outcome: TrainingOutcome.PARTLY, share: 0.5, boxBefore: 2, boxAfter: 2}
+export const sampleTrainingVerdict: TrainingVerdict = {outcome: TrainingOutcome.PARTLY, share: 0.5, boxBefore: 2, boxAfter: 2, waitDays: 3}
 
 /** How a whole training session went: answers right, partly right and wrong. */
 export const sampleTrainingVerdicts: TrainingVerdict[] = [
-    {outcome: TrainingOutcome.RIGHT, share: 1, boxBefore: 1, boxAfter: 2},
-    {outcome: TrainingOutcome.RIGHT, share: 1, boxBefore: 3, boxAfter: 4},
-    {outcome: TrainingOutcome.RIGHT, share: 1, boxBefore: 2, boxAfter: 3},
-    {outcome: TrainingOutcome.PARTLY, share: 0.5, boxBefore: 2, boxAfter: 2},
-    {outcome: TrainingOutcome.WRONG, share: 0, boxBefore: 4, boxAfter: 1},
+    {outcome: TrainingOutcome.RIGHT, share: 1, boxBefore: 1, boxAfter: 2, waitDays: 3},
+    {outcome: TrainingOutcome.RIGHT, share: 1, boxBefore: 3, boxAfter: 4, waitDays: 14},
+    {outcome: TrainingOutcome.RIGHT, share: 1, boxBefore: 2, boxAfter: 3, waitDays: 7},
+    {outcome: TrainingOutcome.PARTLY, share: 0.5, boxBefore: 2, boxAfter: 2, waitDays: 3},
+    {outcome: TrainingOutcome.WRONG, share: 0, boxBefore: 4, boxAfter: 1, waitDays: 0},
 ]
 
 /** The free answer question with an explanation, shown after the reveal in training and above the answer in a review. */

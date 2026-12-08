@@ -91276,6 +91276,8 @@ export interface components {
             boxBefore: number;
             outcome: components["schemas"]["TrainingOutcome"];
             share: number;
+            /** Format: int32 */
+            waitDays: number;
         };
         TransferBackendDescriptor: components["schemas"]["Local"] | components["schemas"]["S3"] | components["schemas"]["Sftp"] | components["schemas"]["Smb"];
         TransferContext: {

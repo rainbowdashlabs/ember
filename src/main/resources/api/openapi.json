@@ -101268,9 +101268,13 @@
           "boxAfter" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "waitDays" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "outcome", "share", "boxBefore", "boxAfter" ]
+        "required" : [ "outcome", "share", "boxBefore", "boxAfter", "waitDays" ]
       },
       "TransferBackendDescriptor" : {
         "oneOf" : [ {

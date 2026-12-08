@@ -8,12 +8,13 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { TrainingOutcome, type TrainingVerdict } from '@/api/generated/schema'
 import CheeringEmber from './CheeringEmber.vue'
+import TrainingBoxTrack from './TrainingBoxTrack.vue'
 import { celebrationOf, type SessionScore } from './trainingScore'
 
 /**
  * How an answer in training went, with the box the question moved to. A right answer brings Ember out cheering
  * with the points it earned and the run it extends; a streak milestone makes the banner glow. A wrong answer
- * gives the banner a short shake.
+ * gives the banner a short shake. The boxes show where the question landed and when it comes back.
  */
 const props = defineProps<{
   verdict: TrainingVerdict
@@ -58,7 +59,7 @@ const icon = computed(() => {
         </p>
       </div>
     </div>
-    <span class="text-xs">{{ t('quiz.training.boxMove', { from: verdict.boxBefore, to: verdict.boxAfter }) }}</span>
+    <TrainingBoxTrack :verdict="verdict" />
   </div>
 </template>
 

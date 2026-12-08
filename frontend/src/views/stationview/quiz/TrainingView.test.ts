@@ -45,7 +45,7 @@ beforeEach(() => vi.resetAllMocks())
 /** Training grades each answer on reveal, lets free answers be judged by the learner, and sums up at the end. */
 describe('TrainingView', () => {
     it('asks for the due questions and grades the answer when it is revealed', async () => {
-        api.answerInTraining.mockResolvedValue({outcome: TrainingOutcome.WRONG, share: 0, boxBefore: 1, boxAfter: 1})
+        api.answerInTraining.mockResolvedValue({outcome: TrainingOutcome.WRONG, share: 0, boxBefore: 1, boxAfter: 1, waitDays: 0})
         const view = await startWith([question(7, QuizQuestionType.TRUE_FALSE, {correctAnswer: true})])
 
         expect(api.getTrainingQuestions).toHaveBeenCalledWith(2, 'DUE', expect.objectContaining({categoryIds: []}))
@@ -57,7 +57,7 @@ describe('TrainingView', () => {
     })
 
     it('lets the learner judge a free answer and moves on to the summary', async () => {
-        api.answerInTraining.mockResolvedValue({outcome: TrainingOutcome.RIGHT, share: 1, boxBefore: 1, boxAfter: 2})
+        api.answerInTraining.mockResolvedValue({outcome: TrainingOutcome.RIGHT, share: 1, boxBefore: 1, boxAfter: 2, waitDays: 3})
         const view = await startWith([question(8, QuizQuestionType.FREE_ANSWER, {answers: ['x'], lines: 1})])
 
         await view.get('[data-testid="training-next"]').trigger('click')
@@ -81,7 +81,7 @@ describe('TrainingView', () => {
         expect(view.find('[data-testid="training-next"]').exists()).toBe(true)
     })
     it('skips a question without grading it', async () => {
-        api.answerInTraining.mockResolvedValue({outcome: TrainingOutcome.RIGHT, share: 1, boxBefore: 1, boxAfter: 2})
+        api.answerInTraining.mockResolvedValue({outcome: TrainingOutcome.RIGHT, share: 1, boxBefore: 1, boxAfter: 2, waitDays: 3})
         const view = await startWith([
             question(7, QuizQuestionType.TRUE_FALSE, {correctAnswer: true}),
             question(9, QuizQuestionType.TRUE_FALSE, {correctAnswer: false}),
@@ -98,7 +98,7 @@ describe('TrainingView', () => {
     })
 
     it('goes back to the revealed question without grading it again', async () => {
-        api.answerInTraining.mockResolvedValue({outcome: TrainingOutcome.RIGHT, share: 1, boxBefore: 1, boxAfter: 2})
+        api.answerInTraining.mockResolvedValue({outcome: TrainingOutcome.RIGHT, share: 1, boxBefore: 1, boxAfter: 2, waitDays: 3})
         const view = await startWith([
             question(7, QuizQuestionType.TRUE_FALSE, {correctAnswer: true}),
             question(9, QuizQuestionType.TRUE_FALSE, {correctAnswer: false}),
