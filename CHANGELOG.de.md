@@ -41,6 +41,7 @@ Inventare, ihre Arten und ihre Stücke tragen Dokumente aus der Mediathek, etwa 
 - **Keine Zahl wartender Anmeldungen für Anmeldeverwalter.** Wer Anmeldungen verwaltet, aber keinen vollen Zugriff auf Termine hat, sah in der Seitenleiste keine Zahl wartender Anmeldungen. Die Zahl erscheint jetzt auch für sie.
 - **Zuordnungsfragen auf dem Handy verrutscht.** Lange Begriffe einer Zuordnungsfrage liefen über den Bildschirmrand, und die Linie zum zuletzt verbundenen Begriff konnte in dessen Kachel enden. Begriffe brechen jetzt um, und jede Linie endet am Rand ihrer Kachel.
 - **Begriffe auf beschrifteten Bildern verdeckten sich.** Lagen Nummern dicht beieinander, verdeckte ein dort abgelegter Begriff die nächste Nummer und deren Begriff. Begriffe stehen jetzt unter ihrer Nummer, nicht breiter als der Platz daneben, und treten zur Seite, solange ein weiterer Begriff abgelegt wird.
+- **Ganz richtige Antworten zählten nur halb.** Zuordnungs- und Reihenfolgefragen, die vor Einführung der halben Punkte je richtigem Teil angelegt wurden, brachten auch ganz richtig nur die Hälfte ihrer Punkte. Im Training erschien eine solche Antwort als teilweise richtig. Diese Fragen behalten jetzt ihre Punkte je Teil, und eine Antwort mit allen Teilen richtig bringt immer alle Punkte.
 
 ## v26.27.5
 

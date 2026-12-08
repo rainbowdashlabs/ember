@@ -41,6 +41,7 @@ Inventories, their kinds and their pieces carry documents from the media library
 - **No count of waiting sign-ups for those who handle them.** Members who handle sign-ups without full access to appointments saw no count of waiting sign-ups in the sidebar. The count now shows for them.
 - **Connect questions broke on phones.** Long terms of a connect question ran off the screen, and the line to the term connected last could end inside its tile. Terms now wrap, and every line ends at the border of its tile.
 - **Terms on a labelled picture covered each other.** When numbers sat close together, a term put on one covered the next number and its term. Terms now sit under their number, no wider than the space beside it, and step aside while another term is being placed.
+- **Fully right answers counted only half.** Matching and ordering questions written before half points per correct part were introduced earned only half of their points, even with every part right. In training such an answer showed as partly right. These questions now keep their points per part, and an answer with every part right always earns all points.
 
 ## v26.27.5
 

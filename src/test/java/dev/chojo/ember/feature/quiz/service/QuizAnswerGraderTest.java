@@ -113,6 +113,20 @@ class QuizAnswerGraderTest {
     }
 
     @Test
+    void everyPartRightEarnsAllPointsWhateverThePointsPerPart() {
+        var ordering = question(QuizQuestionType.ORDERING, "{\"items\":[\"A\",\"B\",\"C\",\"D\"]}", 4);
+        assertEquals(4, grader.autoGrade(ordering, "{\"order\":[0,1,2,3]}"));
+        assertEquals(1, grader.autoGrade(ordering, "{\"order\":[0,1,3,2]}"));
+
+        var connect = question(
+                QuizQuestionType.CONNECT,
+                "{\"pairs\":[{\"left\":\"A\",\"right\":\"1\"},{\"left\":\"B\",\"right\":\"2\"},"
+                        + "{\"left\":\"C\",\"right\":\"3\"}],\"pointsPerCorrect\":1.3333}",
+                4);
+        assertEquals(4, grader.autoGrade(connect, "{\"pairs\":{\"0\":\"1\",\"1\":\"2\",\"2\":\"3\"}}"));
+    }
+
+    @Test
     void fillInTheBlankScoresGapsAndLegacyText() {
         var q = question(QuizQuestionType.FILL_IN_THE_BLANK, "{\"answers\":[\"Paris\",\"Berlin\"]}", 4);
         assertEquals(2, grader.autoGrade(q, "{\"gaps\":{\"0\":\"paris \",\"1\":\"Berlin\"}}"));

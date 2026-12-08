@@ -1111,7 +1111,7 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
             int catalogId, int categoryId, String title, int position, int lines, List<String> possibleAnswers) {
         var config = new StringBuilder("{\"lines\":").append(lines);
         if (!possibleAnswers.isEmpty()) {
-            config.append(",\"enumeration\":[");
+            config.append(",\"answers\":[");
             for (int i = 0; i < possibleAnswers.size(); i++) {
                 if (i > 0) config.append(",");
                 config.append("\"").append(possibleAnswers.get(i)).append("\"");
@@ -1143,7 +1143,7 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                     .append(right.get(i))
                     .append("\"}");
         }
-        config.append("]}");
+        config.append("],\"pointsPerCorrect\":1}");
         quizCatalogRepository.createQuestion(
                 catalogId,
                 categoryId,
@@ -1163,7 +1163,7 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
             if (i > 0) config.append(",");
             config.append("\"").append(items.get(i)).append("\"");
         }
-        config.append("]}");
+        config.append("],\"pointsPerCorrect\":1}");
         quizCatalogRepository.createQuestion(
                 catalogId,
                 categoryId,

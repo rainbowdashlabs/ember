@@ -87,6 +87,11 @@ public class QuizAnswerGrader {
         return correct == given ? maxPoints : 0;
     }
 
+    /**
+     * The question's points when every pair is right, else the points per correct pair up to them, or the share of
+     * pairs right when the question sets no points per pair. Every pair right earns all points even where the points
+     * per pair, multiplied out, fall short of them.
+     */
     private double gradeConnect(JsonNode config, JsonNode answer, double maxPoints) {
         var pairs = config.get("pairs");
         var givenPairs = answer.get("pairs");
@@ -104,8 +109,9 @@ public class QuizAnswerGrader {
             }
         }
 
-        if (ppc > 0) return Math.min(correct * ppc, maxPoints);
         int totalPairs = pairs.size();
+        if (totalPairs > 0 && correct == totalPairs) return maxPoints;
+        if (ppc > 0) return Math.min(correct * ppc, maxPoints);
         return totalPairs == 0 ? 0 : (double) correct / totalPairs * maxPoints;
     }
 
@@ -155,6 +161,11 @@ public class QuizAnswerGrader {
         return zone != null && x != null && y != null && zone.contains(x, y);
     }
 
+    /**
+     * The question's points when every item is in place, else the points per item in place up to them, or nothing
+     * when the question sets no points per item. Every item in place earns all points even where the points per
+     * item, multiplied out, fall short of them.
+     */
     private double gradeOrdering(JsonNode config, JsonNode answer, double maxPoints) {
         var items = config.get("items");
         var order = answer.get("order");
@@ -168,8 +179,8 @@ public class QuizAnswerGrader {
             if (order.get(i).asInt() == i) correct++;
         }
 
-        if (ppc > 0) return Math.min(correct * ppc, maxPoints);
-        return correct == items.size() ? maxPoints : 0;
+        if (correct == items.size()) return maxPoints;
+        return ppc > 0 ? Math.min(correct * ppc, maxPoints) : 0;
     }
 
     /**

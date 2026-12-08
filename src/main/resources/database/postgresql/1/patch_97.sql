@@ -313,3 +313,17 @@ COMMENT ON COLUMN ember_schema.quiz_test_answer.ai_beyond_samples IS
     'Whether the AI found the answer right in substance though it is not among the sample answers, so a person can add it to them.';
 COMMENT ON COLUMN ember_schema.quiz_test_answer.ai_proposed_at IS
     'When the AI made its proposal. NULL without a proposal.';
+
+-- Matching and ordering questions that set no points per correct part fell back to half a point per part while
+-- keeping the points they were written with, so even a fully right answer earned only half of them. They now carry
+-- the points per part their own points give, so every part right earns all of them again.
+UPDATE ember_schema.quiz_question
+SET config = jsonb_set(
+        config,
+        '{pointsPerCorrect}',
+        to_jsonb(ROUND(points / jsonb_array_length(config -> CASE question_type WHEN 'CONNECT' THEN 'pairs' ELSE 'items' END), 4)))
+WHERE question_type IN ('CONNECT', 'ORDERING')
+  AND COALESCE((config ->> 'pointsPerCorrect')::NUMERIC, 0) <= 0
+  AND points > 0
+  AND jsonb_typeof(config -> CASE question_type WHEN 'CONNECT' THEN 'pairs' ELSE 'items' END) = 'array'
+  AND jsonb_array_length(config -> CASE question_type WHEN 'CONNECT' THEN 'pairs' ELSE 'items' END) > 0;
