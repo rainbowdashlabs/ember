@@ -20,7 +20,7 @@ import ButtonRow from '@/components/button/ButtonRow.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import TestSectionsEditor from '@/views/stationview/quiz/testbuilderview/TestSectionsEditor.vue'
-import {sampleCatalogs, sampleSectionDrafts} from '@/views/helpcenter/stationview/quiz/fixtures'
+import {sampleCatalogs, sampleRangedSectionDrafts} from '@/views/helpcenter/stationview/quiz/fixtures'
 
 const { t } = useI18n()
 
@@ -31,6 +31,11 @@ function noCategories() {
 
 /** Choosing another catalog changes nothing in the help. */
 function ignoreCatalogChange() {}
+
+/** The sample source finds 14 questions in its range of difficulty. */
+function fourteenMatching() {
+  return 14
+}
 </script>
 
 <template>
@@ -90,12 +95,19 @@ function ignoreCatalogChange() {}
 
     <HelpSection :title="t('helpCenter.quizTestCreate.sectionsTitle')">
       <p>{{ t('helpCenter.quizTestCreate.sectionsText') }}</p>
-      <TestSectionsEditor
-        :sections="sampleSectionDrafts"
-        :catalogs="sampleCatalogs"
-        :get-categories-for-catalog="noCategories"
-        :on-catalog-change="ignoreCatalogChange"
-      />
+      <div inert>
+        <TestSectionsEditor
+          :sections="sampleRangedSectionDrafts"
+          :catalogs="sampleCatalogs"
+          :get-categories-for-catalog="noCategories"
+          :available-questions="fourteenMatching"
+          :on-catalog-change="ignoreCatalogChange"
+        />
+      </div>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.quizTestCreate.difficultyTitle')">
+      <p>{{ t('helpCenter.quizTestCreate.difficultyText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.quizTestCreate.nextTitle')">

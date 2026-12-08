@@ -7,13 +7,13 @@
 import {useI18n} from 'vue-i18n'
 import HelpSection from '@/components/helpcenter/HelpSection.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
-import MutedIconButton from '@/components/button/MutedIconButton.vue'
 import InfoBadge from '@/components/badge/InfoBadge.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import QuestionSourceBadge from '@/components/quiz/QuestionSourceBadge.vue'
 import QuestionHeadline from '@/components/quiz/QuestionHeadline.vue'
+import QuestionAiMenu from '@/components/quiz/QuestionAiMenu.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import ReadonlyQuestionAnswers from '@/views/stationview/quiz/catalogdetailview/ReadonlyQuestionAnswers.vue'
 import {QuizQuestionSource} from '@/api/generated/schema'
@@ -38,6 +38,9 @@ const {t} = useI18n()
           </SelectInput>
           <SelectInput model-value="" class="w-auto text-sm" disabled>
             <option value="">{{ t('quiz.questions.allSources') }}</option>
+          </SelectInput>
+          <SelectInput model-value="" class="w-auto text-sm" disabled>
+            <option value="">{{ t('quiz.difficulty.filter.all') }}</option>
           </SelectInput>
           <MutedText size="sm">1/1</MutedText>
           <FieldLabel inline>
@@ -72,10 +75,7 @@ const {t} = useI18n()
       <p>{{ t('helpCenter.quiz.convertLimitsText') }}</p>
       <p>{{ t('helpCenter.quiz.convertBatchText') }}</p>
       <NeutralContainer>
-        <div class="flex items-center gap-2">
-          <MutedIconButton :icon="['fas', 'wand-magic-sparkles']" :label="t('quiz.convert.action')" disabled />
-          <span class="text-sm">{{ t('quiz.convert.action') }}</span>
-        </div>
+        <QuestionAiMenu :type="sampleListQuestion.quizQuestionType" />
       </NeutralContainer>
     </HelpSection>
   </div>

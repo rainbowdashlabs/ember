@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import type {
+    CatalogProgress,
     FrozenQuestionDetail,
     QuizCatalog,
     QuizQuestion,
@@ -11,9 +12,11 @@ import type {
     QuizTest,
     QuizTestAnswer,
     QuizTestAttempt,
+    TrainingVerdict,
 } from '@/api/generated/schema'
+import type {TrainingFilter} from '@/api/quiz'
 import type {MemberLike} from '@/components/input/select/memberOption'
-import {QuizQuestionSource} from '@/api/generated/schema'
+import {QuizQuestionSource, TrainingOutcome} from '@/api/generated/schema'
 
 const STATION_ID = '00000000-0000-0000-0000-000000000000'
 const CREATED_AT = '2026-03-02T18:00:00Z'
@@ -162,3 +165,71 @@ export const sampleReviewAnswer: QuizTestAnswer = {
     graded: false,
     points: null,
 }
+
+/** The fire safety catalog and a first aid one, both open for training. */
+export const sampleTrainingCatalogs: QuizCatalog[] = [
+    sampleCatalogs[0]!,
+    {...sampleCatalogs[0]!, id: 2, name: 'Erste Hilfe', description: 'Helfen, bis der Rettungsdienst da ist'},
+]
+
+/** How far the reader has got in each training catalog, with the categories the fire safety catalog offers. */
+export const sampleTrainingProgress: CatalogProgress[] = [
+    {
+        catalogId: 1, unseen: 6, boxes: [4, 5, 3, 2, 4], due: 7,
+        categories: [{id: 1, name: 'Löschmittel', questions: 9}, {id: 2, name: 'Brandklassen', questions: 7}],
+    },
+    {catalogId: 2, unseen: 12, boxes: [2, 1, 0, 0, 0], due: 13, categories: []},
+]
+
+/** One category and the levels 3 to 6 picked, questions without a difficulty still taken along. */
+export const sampleTrainingFilter: TrainingFilter = {categoryIds: [1], minDifficulty: 3, maxDifficulty: 6, ratedOnly: false}
+
+/** A choice question with an explanation, as training shows it before and after the answer. */
+export const sampleTrainingQuestion: QuizQuestion = {
+    ...question(5, 'Welche Löschmittel eignen sich für einen Holzbrand?', 'MULTIPLE_CHOICE', 2, {
+        options: [
+            {text: 'Wasser', correct: true},
+            {text: 'Schaum', correct: true},
+            {text: 'Kohlendioxid', correct: false},
+        ],
+        pointsPerCorrect: 1,
+    }),
+    explanation: 'Holz brennt mit Glut. Wasser kühlt die Glut, Schaum deckt sie ab. Kohlendioxid verdrängt den Sauerstoff nur kurz, danach flammt die Glut wieder auf.',
+}
+
+/** The answer was partly right, so the question stays in its box. */
+export const sampleTrainingVerdict: TrainingVerdict = {outcome: TrainingOutcome.PARTLY, share: 0.5, boxBefore: 2, boxAfter: 2}
+
+/** How a whole training session went: answers right, partly right and wrong. */
+export const sampleTrainingVerdicts: TrainingVerdict[] = [
+    {outcome: TrainingOutcome.RIGHT, share: 1, boxBefore: 1, boxAfter: 2},
+    {outcome: TrainingOutcome.RIGHT, share: 1, boxBefore: 3, boxAfter: 4},
+    {outcome: TrainingOutcome.RIGHT, share: 1, boxBefore: 2, boxAfter: 3},
+    {outcome: TrainingOutcome.PARTLY, share: 0.5, boxBefore: 2, boxAfter: 2},
+    {outcome: TrainingOutcome.WRONG, share: 0, boxBefore: 4, boxAfter: 1},
+]
+
+/** The free answer question with an explanation, shown after the reveal in training and above the answer in a review. */
+export const sampleExplainedFreeQuestion: QuizQuestion = {
+    ...freeAnswerQuestion,
+    explanation: 'Holz bildet Glut. Wasser kühlt sie unter die Zündtemperatur, Schaum deckt sie zusätzlich ab.',
+}
+
+/** A free answer the AI looked at: it proposes full points and found the answer right, though it is no sample answer. */
+export const sampleAiProposedAnswer: QuizTestAnswer = {
+    ...sampleReviewAnswer,
+    id: 2,
+    answer: JSON.stringify({text: 'Mit Sprühstrahl'}),
+    aiPoints: 2,
+    aiReason: 'Ein Sprühstrahl ist Wasser und kühlt die Glut gut ab.',
+    aiBeyondSamples: true,
+    aiProposedAt: '2026-03-06T08:30:00Z',
+}
+
+/** A section whose source draws only questions of the levels 3 to 6. */
+export const sampleRangedSectionDrafts = [{
+    key: 'section-1',
+    title: 'Grundwissen Brandschutz',
+    description: 'Fragen zu den Grundlagen',
+    sources: [{key: 'source-1', catalogId: 1, categoryIds: [], questionCount: 10, minDifficulty: 3, maxDifficulty: 6}],
+}]

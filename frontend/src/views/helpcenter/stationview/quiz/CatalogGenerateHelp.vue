@@ -49,6 +49,10 @@ const { t } = useI18n()
       </div>
     </NeutralContainer>
 
+    <HelpSection :title="t('helpCenter.quizCatalogGenerate.difficultyTitle')">
+      <p>{{ t('helpCenter.quizCatalogGenerate.difficultyText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.quizCatalogGenerate.apiKeyTitle')">
       <p>{{ t('helpCenter.quizCatalogGenerate.apiKeyText') }}</p>
     </HelpSection>

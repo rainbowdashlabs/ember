@@ -11,8 +11,23 @@ import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
+import TestSectionsEditor from '@/views/stationview/quiz/testbuilderview/TestSectionsEditor.vue'
+import {sampleCatalogs, sampleSectionDrafts} from '@/views/helpcenter/stationview/quiz/fixtures'
 
 const { t } = useI18n()
+
+/** The help offers no categories to pick, so every source reads from the whole catalog. */
+function noCategories() {
+  return []
+}
+
+/** Choosing another catalog changes nothing in the help. */
+function ignoreCatalogChange() {}
+
+/** The sample source holds 24 questions. */
+function catalogSize() {
+  return 24
+}
 </script>
 
 <template>
@@ -23,40 +38,31 @@ const { t } = useI18n()
 
     <HelpSection :title="t('helpCenter.quizTestEdit.basicTitle')">
       <p>{{ t('helpCenter.quizTestEdit.basicText') }}</p>
+      <NeutralContainer class="mt-3 space-y-3">
+        <TextInput model-value="Jugendflamme Stufe 1 - Theorieteil" disabled :placeholder="t('helpCenter.quizTestEdit.nameLabel')" />
+        <div class="flex items-center gap-2 text-xs">
+          <ToggleInput :model-value="true" disabled />
+          <span>{{ t('helpCenter.quizTestEdit.shuffleLabel') }}</span>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <ToggleInput :model-value="false" disabled />
+          <span>{{ t('helpCenter.quizTestEdit.timeLimitLabel') }}</span>
+        </div>
+      </NeutralContainer>
     </HelpSection>
-
-    <NeutralContainer class="space-y-3">
-      <TextInput model-value="Jugendflamme Stufe 1 - Theorieteil" disabled :placeholder="t('helpCenter.quizTestEdit.nameLabel')" />
-      <div class="flex items-center gap-2 text-xs">
-        <ToggleInput :model-value="true" disabled />
-        <span>{{ t('helpCenter.quizTestEdit.shuffleLabel') }}</span>
-      </div>
-      <div class="flex items-center gap-2 text-xs">
-        <ToggleInput :model-value="false" disabled />
-        <span>{{ t('helpCenter.quizTestEdit.timeLimitLabel') }}</span>
-      </div>
-    </NeutralContainer>
 
     <HelpSection :title="t('helpCenter.quizTestEdit.sectionsTitle')">
       <p>{{ t('helpCenter.quizTestEdit.sectionsText') }}</p>
-    </HelpSection>
-
-    <NeutralContainer>
-      <div class="space-y-2 text-sm">
-        <div class="font-semibold">{{ t('helpCenter.sample.quiz.section', {number: 1}) }}</div>
-        <div class="flex gap-4 text-xs text-[var(--text-muted)]">
-          <span>{{ t('helpCenter.sample.quiz.catalog', {name: t('helpCenter.sample.quiz.basicKnowledge')}) }}</span>
-          <span>{{ t('helpCenter.sample.quiz.questionCount', {count: 10}) }}</span>
-          <span>{{ t('helpCenter.sample.quiz.random') }}</span>
-        </div>
-        <div class="font-semibold mt-2">{{ t('helpCenter.sample.quiz.section', {number: 2}) }}</div>
-        <div class="flex gap-4 text-xs text-[var(--text-muted)]">
-          <span>{{ t('helpCenter.sample.quiz.catalog', {name: t('helpCenter.sample.quiz.equipment')}) }}</span>
-          <span>{{ t('helpCenter.sample.quiz.questionCount', {count: 5}) }}</span>
-          <span>{{ t('helpCenter.sample.quiz.random') }}</span>
-        </div>
+      <div inert class="mt-3">
+        <TestSectionsEditor
+          :sections="sampleSectionDrafts"
+          :catalogs="sampleCatalogs"
+          :get-categories-for-catalog="noCategories"
+          :available-questions="catalogSize"
+          :on-catalog-change="ignoreCatalogChange"
+        />
       </div>
-    </NeutralContainer>
+    </HelpSection>
 
     <HelpSection :title="t('helpCenter.quizTestEdit.restrictionsTitle')">
       <p>{{ t('helpCenter.quizTestEdit.restrictionsText') }}</p>

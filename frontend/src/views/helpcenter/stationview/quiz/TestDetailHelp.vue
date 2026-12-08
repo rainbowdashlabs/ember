@@ -14,7 +14,8 @@ import TestSectionsList from '@/views/stationview/quiz/testdetailview/TestSectio
 import FrozenQuestionsList from '@/views/stationview/quiz/testdetailview/FrozenQuestionsList.vue'
 import TestAttemptList from '@/views/stationview/quiz/testdetailview/TestAttemptList.vue'
 import QuestionEvaluationCard from '@/views/stationview/quiz/testevaluateview/QuestionEvaluationCard.vue'
-import type {QuizQuestion} from '@/api/generated/schema'
+import HelpPermissionGuard from '@/components/helpcenter/HelpPermissionGuard.vue'
+import {StationPermission, type QuizQuestion} from '@/api/generated/schema'
 import {
   sampleAttempts,
   sampleCatalogName,
@@ -69,7 +70,9 @@ function questionTypeName(question: QuizQuestion): string {
       <p class="mt-2">{{ t('helpCenter.quiz.paperCodeText') }}</p>
       <p class="mt-2">{{ t('helpCenter.quiz.paperSheetsText') }}</p>
       <p class="mt-2">{{ t('helpCenter.quiz.practicalResultsText') }}</p>
-      <TestAttemptList class="mt-3" :test-id="sampleDraftTest.id" :attempts="sampleAttempts" :members="sampleMembers"/>
+      <div inert class="mt-3">
+        <TestAttemptList :test-id="sampleDraftTest.id" :attempts="sampleAttempts" :members="sampleMembers"/>
+      </div>
       <QuestionEvaluationCard
         class="mt-3"
         :question="sampleReviewQuestion"
@@ -80,6 +83,12 @@ function questionTypeName(question: QuizQuestion): string {
         :is-gap-correct="() => false"
       />
     </HelpSection>
+
+    <HelpPermissionGuard :permissions="[StationPermission.TEST_REVIEW]" :label="t('helpCenter.permissionLabel.testReview')">
+      <HelpSection :title="t('helpCenter.quiz.aiGradingTitle')">
+        <p>{{ t('helpCenter.quiz.aiGradingText') }}</p>
+      </HelpSection>
+    </HelpPermissionGuard>
 
     <HelpSection :title="t('helpCenter.quiz.practicalTitle')">
       <p>{{ t('helpCenter.quiz.practicalText') }}</p>
