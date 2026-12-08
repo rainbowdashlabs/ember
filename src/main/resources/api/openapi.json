@@ -38509,6 +38509,46 @@
         } ]
       }
     },
+    "/api/v1/groups/{id}/cared-fields" : {
+      "get" : {
+        "summary" : "The profile fields a member group looks after",
+        "tags" : [ "Member Groups" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FieldCare"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/groups/{id}/convert-to-tag" : {
       "post" : {
         "summary" : "Convert a group to a tag (keeps members, deletes the group)",
@@ -54355,6 +54395,93 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/AssignmentRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/profile-fields/{id}/caretakers" : {
+      "get" : {
+        "summary" : "The member groups looking after a profile field",
+        "tags" : [ "Profile Fields" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FieldCare"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      },
+      "put" : {
+        "summary" : "Set the member groups looking after a profile field",
+        "tags" : [ "Profile Fields" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FieldCare"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CaretakersRequest"
               }
             }
           }
@@ -73702,6 +73829,33 @@
         },
         "required" : [ "childTypes", "childGroupIds", "childrenPerCaregiver", "firstGroupCaregivers", "listParticipants" ]
       },
+      "Caretaker" : {
+        "type" : "object",
+        "properties" : {
+          "groupId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "access" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/FieldCareAccess"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        }
+      },
+      "CaretakersRequest" : {
+        "type" : "object",
+        "properties" : {
+          "caretakers" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/Caretaker"
+            }
+          }
+        }
+      },
       "CartDetails" : {
         "type" : "object",
         "properties" : {
@@ -83935,6 +84089,27 @@
           }
         },
         "required" : [ "fieldName", "role", "state", "signerName", "signedAt", "proof", "bound", "together", "witnessName" ]
+      },
+      "FieldCare" : {
+        "type" : "object",
+        "properties" : {
+          "fieldId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "groupId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "access" : {
+            "$ref" : "#/components/schemas/FieldCareAccess"
+          }
+        },
+        "required" : [ "fieldId", "groupId", "access" ]
+      },
+      "FieldCareAccess" : {
+        "type" : "string",
+        "enum" : [ "READ", "EDIT" ]
       },
       "FieldConfig" : {
         "oneOf" : [ {

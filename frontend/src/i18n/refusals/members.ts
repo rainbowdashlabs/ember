@@ -310,4 +310,5 @@ export default {
     'M-271': 'Diese Person hat vor Kurzem abgelehnt und wird deshalb noch nicht wieder gefragt',
     'M-272': 'Diese Person wurde heute schon von hier eingeladen',
     'M-273': 'Du darfst nur die Antworten auf Felder ändern, die eine deiner Gruppen betreut. Es wurde nichts gespeichert',
+    'M-274': 'Du kannst einer Gruppe nur so viel Zugriff auf ein Feld geben, wie du selbst hast: Lesen braucht „Mitglieder einsehen“, Bearbeiten „Mitglieder bearbeiten“. Es wurde nichts gespeichert',
 }

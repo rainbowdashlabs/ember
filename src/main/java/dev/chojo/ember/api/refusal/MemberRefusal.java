@@ -1004,7 +1004,13 @@ public enum MemberRefusal implements Refusal {
     PROFILE_FIELD_NOT_LOOKED_AFTER(
             273,
             HttpStatus.FORBIDDEN,
-            "You may only change the answers to the fields your groups look after, so nothing was saved");
+            "You may only change the answers to the fields your groups look after, so nothing was saved"),
+
+    /** A group given more of a field's answers than the one configuring it may reach themselves. */
+    FIELD_CARE_GRANTS_MORE_THAN_YOURS(
+            274,
+            HttpStatus.FORBIDDEN,
+            "You may only let a group read answers you may read and change answers you may change, so nothing was saved");
 
     private final Definition definition;
 

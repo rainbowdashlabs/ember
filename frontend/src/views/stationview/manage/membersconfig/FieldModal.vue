@@ -17,11 +17,13 @@ import ExpiryDateFields from './fieldmodal/ExpiryDateFields.vue'
 import ShownIfField from './fieldmodal/ShownIfField.vue'
 import Alert from '@/components/feedback/Alert.vue'
 import FieldSetField from './fieldmodal/FieldSetField.vue'
+import FieldCaretakers from './fieldmodal/FieldCaretakers.vue'
+import {sameCaretakers} from './fieldmodal/caretakers'
 import BehaviorToggles from './fieldmodal/BehaviorToggles.vue'
 import ModalActions from './fieldmodal/ModalActions.vue'
 import WidthField from '@/components/profilefields/WidthField.vue'
 import {
-    ageSourceOf, parseFieldConfig,
+    ageSourceOf, getCaretakers, parseFieldConfig, type CaretakerChoice,
     type EditableField, type FieldSettings, type EditableFieldRequest,
 } from '@/api/profileFields'
 import GenderPronounsEditor from './fieldmodal/GenderPronounsEditor.vue'
@@ -61,6 +63,8 @@ const props = defineProps<{
   genderField: EditableField | null
   /** The questions shown only under this one, by name, which lose that condition if it becomes a type nothing can be shown behind. */
   dependents: string[]
+  /** Whether member groups can look after this owner's questions, which only a station's groups do. */
+  caretakersOffered?: boolean
 }>()
 
 /** The types this field cannot take, because another field already is the one of its kind. */
@@ -74,7 +78,8 @@ function takenBy(other: EditableField | null, type: FieldType): FieldType[] {
 }
 
 const emit = defineEmits<{
-  save: [data: EditableFieldRequest]
+  /** The question, and the groups looking after it where the owner offers that. */
+  save: [data: EditableFieldRequest, caretakers?: CaretakerChoice[]]
 }>()
 
 const fieldName = ref('')
@@ -99,6 +104,11 @@ const fieldWidth = ref<string>(FieldWidths.FULL)
 const fieldPronouns = ref<GenderPronouns>({})
 const fieldShownIf = ref<number | null>(null)
 const fieldSetId = ref<number | null>(null)
+const fieldCaretakers = ref<CaretakerChoice[]>([])
+/** The caretakers as saved, null while they load or when they could not be read. */
+const caretakersGiven = ref<CaretakerChoice[] | null>(null)
+const caretakersUnreadable = ref(false)
+let caretakersAsked = 0
 const pronounOffer = shallowRef<PronounOffer | null>(null)
 const saving = ref(false)
 
@@ -163,7 +173,41 @@ watch(modelValue, (open) => {
   fieldExpiry.value = expirySettingsOf(cfg)
   fieldWidth.value = f?.width ?? FieldWidths.FULL
   fieldPronouns.value = structuredClone(cfg.pronouns ?? {})
+  void loadCaretakers(f?.id ?? null)
 })
+
+/**
+ * The groups looking after the question being edited, none for a new one. An answer arriving after another
+ * question was opened is dropped, and one that never arrives leaves the caretakers out of the save.
+ */
+async function loadCaretakers(fieldId: number | null) {
+  const asked = ++caretakersAsked
+  fieldCaretakers.value = []
+  caretakersGiven.value = null
+  caretakersUnreadable.value = false
+  if (!props.caretakersOffered) return
+  if (fieldId === null) {
+    caretakersGiven.value = []
+    return
+  }
+  try {
+    const found = await getCaretakers(fieldId)
+    if (asked !== caretakersAsked) return
+    const choices = found.map(entry => ({groupId: entry.groupId, access: entry.access}))
+    caretakersGiven.value = choices
+    fieldCaretakers.value = choices
+  } catch {
+    if (asked === caretakersAsked) caretakersUnreadable.value = true
+  }
+}
+
+/** The caretakers to save: only where they were read and then changed, so a save never erases them unseen. */
+function changedCaretakers(): CaretakerChoice[] | undefined {
+  const given = caretakersGiven.value
+  if (!props.caretakersOffered || given === null) return undefined
+  const wanted = holdsValue.value ? fieldCaretakers.value : []
+  return sameCaretakers(given, wanted) ? undefined : wanted
+}
 
 /**
  * A new gender field starts with the two predefined answers and their pronouns, as the server names
@@ -222,7 +266,7 @@ function submit() {
     keepOnArchive: fieldKeepOnArchive.value,
     shownIfFieldId: holdsValue.value ? fieldShownIf.value : null,
     fieldSetId: fieldSetId.value,
-  })
+  }, changedCaretakers())
   saving.value = false
 }
 </script>
@@ -254,6 +298,12 @@ function submit() {
         <ShownIfField v-model="fieldShownIf" :condition-fields="conditionFields" :field-id="field?.id ?? null"
                       :set-id="fieldSetId"/>
         <WidthField v-model="fieldWidth"/>
+        <template v-if="caretakersOffered">
+          <FieldCaretakers v-if="caretakersGiven" v-model="fieldCaretakers" :given="caretakersGiven"/>
+          <Alert v-else-if="caretakersUnreadable" variant="error" data-testid="field-caretakers-unreadable">
+            {{ t('membersConfig.caretakers.unreadable') }}
+          </Alert>
+        </template>
       </template>
       <WidthField v-if="isSpacer" v-model="fieldWidth"/>
       <FieldSetField v-model="fieldSetId" :sets="sets"/>
