@@ -1,0 +1,130 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.quiz.service;
+
+import dev.chojo.ember.api.refusal.QuizRefusal;
+import dev.chojo.ember.api.refusal.RefusalResponse;
+import dev.chojo.ember.feature.quiz.entity.AiVendor;
+import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
+import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
+import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionSource;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
+import dev.chojo.ember.feature.quiz.service.QuizRegenerationService.RegenerateQuestionRequest;
+import dev.chojo.ember.feature.quiz.service.QuizRegenerationService.RegeneratedQuestion;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+/**
+ * A question is written again as its own type from its text and answers, with the catalog as context and the
+ * correction asked for, and handed back without saving; other stations' and picture questions are refused before the
+ * provider is asked.
+ */
+class QuizRegenerationServiceTest {
+    private static final int STATION = 4;
+    private static final int ACCOUNT = 9;
+    private static final int CATALOG = 30;
+
+    private final AiService ai = mock(AiService.class);
+    private final QuizCatalogService catalogs = mock(QuizCatalogService.class);
+    private final QuizQuestionService questions = mock(QuizQuestionService.class);
+    private final QuizRegenerationService service = new QuizRegenerationService(ai, catalogs, questions);
+    private final AiCatalogContext context = new AiCatalogContext("Grundwissen", "", 5, "de");
+
+    @BeforeEach
+    void stationOwnsTheCatalog() {
+        var catalog = mock(QuizCatalog.class);
+        when(catalog.stationId()).thenReturn(STATION);
+        when(catalog.metadata()).thenReturn(CatalogMetadata.none());
+        when(catalogs.findCatalog(CATALOG)).thenReturn(Optional.of(catalog));
+        when(catalogs.aiContextOf(catalog)).thenReturn(context);
+    }
+
+    private static QuizQuestion question(int id, int catalogId, QuizQuestionType type) {
+        return new QuizQuestion(
+                id,
+                catalogId,
+                null,
+                type,
+                "Wofür steht PSA?",
+                "",
+                null,
+                2,
+                true,
+                new QuestionConfig.FreeAnswer(List.of("Persönliche Schutzausrüstung"), 1, 2),
+                0,
+                Instant.EPOCH,
+                Instant.EPOCH,
+                QuizQuestionSource.HUMAN);
+    }
+
+    @Test
+    void aProposalKeepsTheTypeAndCarriesTheCorrectionAndTheCatalog() {
+        when(questions.findQuestion(7)).thenReturn(Optional.of(question(7, CATALOG, QuizQuestionType.FREE_ANSWER)));
+        when(ai.regenerateQuestion(
+                        eq(STATION),
+                        eq(ACCOUNT),
+                        eq(AiVendor.CLAUDE),
+                        any(),
+                        contains("Wofür steht PSA?"),
+                        eq(QuizQuestionType.FREE_ANSWER),
+                        eq("Gemeint ist die Ausrüstung"),
+                        eq(context)))
+                .thenReturn(new AiService.GeneratedQuestion("Was heißt PSA?", "{}"));
+
+        var proposal = service.propose(
+                STATION,
+                ACCOUNT,
+                new RegenerateQuestionRequest(7, AiVendor.CLAUDE, null, "Gemeint ist die Ausrüstung"));
+
+        assertEquals(new RegeneratedQuestion(7, QuizQuestionType.FREE_ANSWER, "Was heißt PSA?", "{}"), proposal);
+        verify(questions, never())
+                .updateQuestion(
+                        anyInt(), any(), any(), any(), any(), any(Double.class), any(Boolean.class), any(), anyInt());
+    }
+
+    @Test
+    void anotherStationsQuestionAndAPictureQuestionAreRefusedBeforeTheProviderIsAsked() {
+        var foreignCatalog = mock(QuizCatalog.class);
+        when(foreignCatalog.stationId()).thenReturn(99);
+        when(catalogs.findCatalog(31)).thenReturn(Optional.of(foreignCatalog));
+        when(questions.findQuestion(8)).thenReturn(Optional.of(question(8, 31, QuizQuestionType.FREE_ANSWER)));
+        when(questions.findQuestion(9)).thenReturn(Optional.of(question(9, CATALOG, QuizQuestionType.IMAGE_MATCH)));
+
+        var foreign = assertThrows(
+                RefusalResponse.class,
+                () -> service.propose(STATION, ACCOUNT, new RegenerateQuestionRequest(8, null, null, null)));
+        var picture = assertThrows(
+                RefusalResponse.class,
+                () -> service.propose(STATION, ACCOUNT, new RegenerateQuestionRequest(9, null, null, null)));
+
+        var missing = assertThrows(
+                RefusalResponse.class,
+                () -> service.propose(STATION, ACCOUNT, new RegenerateQuestionRequest(404, null, null, null)));
+
+        assertEquals(QuizRefusal.AI_GENERATION_CATALOG_NOT_HERE.raise().getMessage(), foreign.getMessage());
+        assertEquals(foreign.getMessage(), missing.getMessage());
+        assertEquals(QuizRefusal.AI_GENERATION_TYPE_NOT_WRITTEN.raise().getMessage(), picture.getMessage());
+        verifyNoInteractions(ai);
+    }
+}

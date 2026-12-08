@@ -55,7 +55,7 @@ public class QuizConversionService {
      */
     public ConvertedQuestion propose(int stationId, int accountId, ConvertQuestionRequest request) {
         requireWritableTarget(request.targetType());
-        var question = ownedQuestion(stationId, request.questionId());
+        var question = QuizAiSupport.ownedQuestion(catalogService, questionService, stationId, request.questionId());
         if (questionService.isInUse(question.id())) throw QuizRefusal.QUIZ_QUESTION_IN_USE.raise();
         var written =
                 rewrite(stationId, accountId, request.provider(), request.model(), question, request.targetType());
@@ -131,21 +131,11 @@ public class QuizConversionService {
                 model,
                 QuizQuestionText.describe(question),
                 target,
-                catalogService
-                        .findCatalog(question.catalogId())
-                        .map(catalogService::aiContextOf)
-                        .orElse(null));
+                QuizAiSupport.catalogContextOf(catalogService, question));
     }
 
     private static void requireWritableTarget(@Nullable QuizQuestionType target) {
         if (target == null || !target.writtenByAi()) throw QuizRefusal.AI_GENERATION_TYPE_NOT_WRITTEN.raise();
-    }
-
-    private QuizQuestion ownedQuestion(int stationId, int questionId) {
-        var question =
-                questionService.findQuestion(questionId).orElseThrow(QuizRefusal.AI_GENERATION_CATALOG_NOT_HERE::raise);
-        QuizAiSupport.ownedCatalog(catalogService, stationId, question.catalogId());
-        return question;
     }
 
     /**

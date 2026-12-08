@@ -210,20 +210,77 @@ public class AiService {
             String question,
             QuizQuestionType target,
             @Nullable AiCatalogContext catalog) {
-        String apiKey = storedKey(stationId, accountId, vendor);
-        if (apiKey == null || apiKey.isBlank()) throw new IllegalArgumentException("No API key available");
-        String resolvedModel = resolveModel(stationId, vendor, model);
         String effectiveLocale = localeOf(catalog, null);
         String systemPrompt = loadPromptFile("convert", effectiveLocale) + typePrompt(target, effectiveLocale);
         String userMessage = getPrompt(stationId) + catalogLines(catalog) + "\n\n" + question;
+        return writeOne(stationId, accountId, vendor, model, systemPrompt, userMessage, target, "conversion");
+    }
+
+    /**
+     * Writes a question again as the same type, keeping its meaning: the wording of the question and its answers
+     * may change, what is asked and what is right stays, unless a correction says otherwise.
+     *
+     * @param question   the existing question, written out as text with its type and answers
+     * @param type       the question's type, which the rewrite keeps
+     * @param correction what a person wants corrected, or {@code null}
+     * @param catalog    the catalog the question belongs to
+     * @return the rewritten question
+     * @throws IllegalArgumentException when no API key is available
+     * @throws IllegalStateException    when the provider answered nothing that fits the type
+     */
+    public GeneratedQuestion regenerateQuestion(
+            int stationId,
+            int accountId,
+            AiVendor vendor,
+            @Nullable String model,
+            String question,
+            QuizQuestionType type,
+            @Nullable String correction,
+            @Nullable AiCatalogContext catalog) {
+        String locale = localeOf(catalog, null);
+        String systemPrompt =
+                loadPromptFile("regenerate", locale) + typePrompt(type, locale) + difficultyOf(catalog, locale);
+        var userMessage = new StringBuilder(getPrompt(stationId))
+                .append(catalogLines(catalog))
+                .append("\n\n")
+                .append(question);
+        if (correction != null && !correction.isBlank()) {
+            userMessage
+                    .append("\n\n")
+                    .append("en".equals(locale) ? "Correction: " : "Korrektur: ")
+                    .append(correction.strip());
+        }
+        return writeOne(
+                stationId, accountId, vendor, model, systemPrompt, userMessage.toString(), type, "regeneration");
+    }
+
+    /**
+     * Asks the provider for exactly one question of a type and reads it.
+     *
+     * @param purpose what the question is written for, named in the log and the failure
+     * @throws IllegalArgumentException when no API key is available
+     * @throws IllegalStateException    when the provider failed or answered nothing that fits the type
+     */
+    private GeneratedQuestion writeOne(
+            int stationId,
+            int accountId,
+            AiVendor vendor,
+            @Nullable String model,
+            String systemPrompt,
+            String userMessage,
+            QuizQuestionType type,
+            String purpose) {
+        String apiKey = storedKey(stationId, accountId, vendor);
+        if (apiKey == null || apiKey.isBlank()) throw new IllegalArgumentException("No API key available");
+        String resolvedModel = resolveModel(stationId, vendor, model);
         List<GeneratedQuestion> parsed;
         try {
-            parsed = parseAndValidate(chat(vendor, apiKey, resolvedModel, systemPrompt, userMessage), target);
+            parsed = parseAndValidate(chat(vendor, apiKey, resolvedModel, systemPrompt, userMessage), type);
         } catch (IllegalArgumentException e) {
             throw e;
         } catch (Exception e) {
-            log.warn("AI conversion failed for provider {}: {}", vendor, e.getMessage());
-            throw new IllegalStateException("AI conversion failed: " + e.getMessage(), e);
+            log.warn("AI {} failed for provider {}: {}", purpose, vendor, e.getMessage());
+            throw new IllegalStateException("AI " + purpose + " failed: " + e.getMessage(), e);
         }
         if (parsed.isEmpty()) throw new IllegalStateException("The AI answered no question of the type asked for");
         return parsed.getFirst();

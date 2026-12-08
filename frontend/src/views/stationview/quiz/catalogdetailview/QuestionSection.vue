@@ -21,6 +21,8 @@ import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import BatchActionModal from './BatchActionModal.vue'
 import ConvertQuestionDialog from './ConvertQuestionDialog.vue'
+import RegenerateQuestionDialog from './RegenerateQuestionDialog.vue'
+import type { QuestionAiAction } from '@/components/quiz/questionAiAction'
 import type { QuizCategory, QuizQuestion, QuizQuestionReport } from '@/api/generated/schema'
 import { quiz } from '@/api'
 import { getItem, setItem } from '@/api/storage'
@@ -63,7 +65,9 @@ const {
   questionExists,
   questionDirty,
   questionConverted,
+  questionRewrittenFrom,
   expandConvertedQuestion,
+  expandRegeneratedQuestion,
   expandNewQuestion,
   expandEditQuestion,
   onQuestionTypeChange,
@@ -127,6 +131,22 @@ function openConversion(question: QuizQuestion) {
     convertingQuestion.value = question
     showConvertDialog.value = true
   })
+}
+
+const showRegenerateDialog = ref(false)
+const regeneratingQuestion = ref<QuizQuestion | null>(null)
+
+/** Asks what the AI is to correct when it writes a question again, once the open editor has nothing left unsaved. */
+function openRegeneration(question: QuizQuestion) {
+  leaveEditor(() => {
+    regeneratingQuestion.value = question
+    showRegenerateDialog.value = true
+  })
+}
+
+function onAiAction(question: QuizQuestion, action: QuestionAiAction) {
+  if (action === 'convert') openConversion(question)
+  else openRegeneration(question)
 }
 
 const deleteFailure = ref<Failure | null>(null)
@@ -259,9 +279,10 @@ function onBatchDone() {
         :editor-auth-image-src="questionAuthImageSrc"
         :editor-has-image="questionHasImage"
         :editor-converted="questionConverted"
+        :editor-rewritten-from="questionRewrittenFrom"
         @toggle-select="toggleSelect(q.id)"
         @edit="leaveEditor(() => expandEditQuestion(q))"
-        @convert="openConversion(q)"
+        @ai="action => onAiAction(q, action)"
         @delete="confirmDeleteQuestion(q)"
         @update:editor-question-type="onQuestionTypeChange"
         @select-image="onImageSelected"
@@ -290,6 +311,12 @@ function onBatchDone() {
       :confirm-label="t('quiz.questions.discardConfirm')"
       confirm-test-id="question-discard-confirm"
       @confirm="discardChanges"
+  />
+
+  <RegenerateQuestionDialog
+      v-model:show="showRegenerateDialog"
+      :question="regeneratingQuestion"
+      @proposed="(question, proposal) => leaveEditor(() => expandRegeneratedQuestion(question, proposal))"
   />
 
   <ConvertQuestionDialog

@@ -5,7 +5,7 @@
  */
 import { computed, nextTick, ref, type Ref } from 'vue'
 import { useAsyncAction } from '@/composables/useAsyncAction'
-import {QuizQuestionSource, QuizQuestionType, type ConvertedQuestion, type QuizQuestion} from '@/api/generated/schema'
+import {QuizQuestionSource, QuizQuestionType, type ConvertedQuestion, type QuizQuestion, type RegeneratedQuestion} from '@/api/generated/schema'
 import { ai, quiz } from '@/api'
 import { defaultConfigFor } from './questionDefaultConfig'
 import { useQuestionImage } from './useQuestionImage'
@@ -50,6 +50,7 @@ export function useQuestionForm(
   const questionExists = computed(() => editingQuestion.value !== null)
   const pristine = ref<string | null>(null)
   const questionConverted = ref(false)
+  const questionRewrittenFrom = ref<QuizQuestion | null>(null)
   const questionDirty = computed(() => expandedQuestion.value !== null
       && (questionConverted.value || pristine.value !== null && pristine.value !== editorState()))
 
@@ -97,6 +98,7 @@ export function useQuestionForm(
     matchPictures.reset()
     questionConfig.value = defaultConfigFor(QuizQuestionType.MULTIPLE_CHOICE)
     questionConverted.value = false
+    questionRewrittenFrom.value = null
     expandedQuestion.value = 'new'
     void rememberPristine()
   }
@@ -118,6 +120,7 @@ export function useQuestionForm(
     matchPictures.reset()
     questionConfig.value = JSON.parse(JSON.stringify(q.config ?? defaultConfigFor(q.quizQuestionType)))
     questionConverted.value = false
+    questionRewrittenFrom.value = null
     expandedQuestion.value = q.id
     void rememberPristine()
   }
@@ -137,6 +140,15 @@ export function useQuestionForm(
     questionConverted.value = true
   }
 
+  /**
+   * Opens a question with what an AI wrote it again as: the same type with new text and answers, unsaved, beside
+   * the question as it was, so its changes can be marked. Saving it carries the mark that an AI wrote it.
+   */
+  function expandRegeneratedQuestion(q: QuizQuestion, proposal: RegeneratedQuestion) {
+    expandConvertedQuestion(q, {quizQuestionType: proposal.quizQuestionType, title: proposal.title, config: proposal.config})
+    questionRewrittenFrom.value = q
+  }
+
   function onQuestionTypeChange(val: QuizQuestionType) {
     questionType.value = val
     questionConfig.value = defaultConfigFor(val)
@@ -146,6 +158,7 @@ export function useQuestionForm(
   function collapseQuestion() {
     expandedQuestion.value = null
     questionConverted.value = false
+    questionRewrittenFrom.value = null
   }
 
   /**
@@ -196,6 +209,7 @@ export function useQuestionForm(
     await storeMatchPictures(questionId, data)
     expandedQuestion.value = null
     questionConverted.value = false
+    questionRewrittenFrom.value = null
     onUpdated()
     return true
   })
@@ -222,7 +236,9 @@ export function useQuestionForm(
     questionExists,
     questionDirty,
     questionConverted,
+    questionRewrittenFrom,
     expandConvertedQuestion,
+    expandRegeneratedQuestion,
     expandNewQuestion,
     expandEditQuestion,
     onQuestionTypeChange,

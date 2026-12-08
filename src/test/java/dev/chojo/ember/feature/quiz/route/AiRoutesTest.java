@@ -12,6 +12,7 @@ import dev.chojo.ember.api.refusal.BodyRefusal;
 import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.entity.StationAiProvider;
 import dev.chojo.ember.feature.quiz.service.AiCatalogContext;
 import dev.chojo.ember.feature.quiz.service.AiService;
@@ -20,6 +21,7 @@ import dev.chojo.ember.feature.quiz.service.QuizGenerationService;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.BatchGenerateRequest;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.BatchResult;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.GenerationPollResponse;
+import dev.chojo.ember.feature.quiz.service.QuizRegenerationService;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -48,7 +50,8 @@ class AiRoutesTest {
     private final AiService ai = mock(AiService.class);
     private final QuizGenerationService generation = mock(QuizGenerationService.class);
     private final QuizConversionService conversion = mock(QuizConversionService.class);
-    private final RouteHarness harness = RouteHarness.serving(new AiRoutes(ai, generation, conversion));
+    private final QuizRegenerationService regeneration = mock(QuizRegenerationService.class);
+    private final RouteHarness harness = RouteHarness.serving(new AiRoutes(ai, generation, conversion, regeneration));
 
     @Test
     void aProviderIsNamedAndAnsweredByItsConstant() {
@@ -180,6 +183,43 @@ class AiRoutesTest {
                     403,
                     client.post(PREFIX + "/ai/connect-distractors", body("""
                             {"pairs":[{"left":"LF","right":"Löschfahrzeug"}]}"""), member)
+                            .code());
+        });
+    }
+
+    /** A question written again is handed back unsaved; a provider failure reads as one. */
+    @Test
+    void aRegenerationIsProposedForTheReadersStation() {
+        var request = new QuizRegenerationService.RegenerateQuestionRequest(7, AiVendor.CLAUDE, null, "15 Meter");
+        when(regeneration.propose(STATION, TestSessions.ACCOUNT_ID, request))
+                .thenReturn(new QuizRegenerationService.RegeneratedQuestion(
+                        7, QuizQuestionType.FREE_ANSWER, "Wie lang?", "{}"));
+        when(regeneration.propose(
+                        STATION,
+                        TestSessions.ACCOUNT_ID,
+                        new QuizRegenerationService.RegenerateQuestionRequest(8, null, null, null)))
+                .thenThrow(new IllegalStateException("offline"));
+        when(regeneration.propose(
+                        STATION,
+                        TestSessions.ACCOUNT_ID,
+                        new QuizRegenerationService.RegenerateQuestionRequest(9, null, null, null)))
+                .thenThrow(new IllegalArgumentException("No API key available"));
+
+        harness.run((server, client) -> {
+            var editor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            assertEquals(
+                    QuizRefusal.AI_GENERATION_REFUSED,
+                    refusalOf(client.post(PREFIX + "/ai/regenerate", body("{\"questionId\":9}"), editor)));
+            var proposed = client.post(PREFIX + "/ai/regenerate", body("""
+                    {"questionId":7,"provider":"CLAUDE","note":"15 Meter"}"""), editor);
+            assertEquals("Wie lang?", json(proposed).get("title").asString());
+            assertEquals(
+                    QuizRefusal.AI_GENERATION_FAILED,
+                    refusalOf(client.post(PREFIX + "/ai/regenerate", body("{\"questionId\":8}"), editor)));
+            var member = harness.as(TestSessions.member(STATION));
+            assertEquals(
+                    403,
+                    client.post(PREFIX + "/ai/regenerate", body("{\"questionId\":7}"), member)
                             .code());
         });
     }

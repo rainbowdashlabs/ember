@@ -13,6 +13,7 @@ import ReadonlyQuestionAnswers from './ReadonlyQuestionAnswers.vue'
 import type { QuizCategory, QuizQuestion, QuizQuestionReport, QuizQuestionSource, QuizQuestionType } from '@/api/generated/schema'
 import type { Failure } from '@/util/failure'
 import { useBreakpoint } from '@/composables/useBreakpoint'
+import type { QuestionAiAction } from '@/components/quiz/questionAiAction'
 
 const editorTitle = defineModel<string>('editorTitle', {required: true})
 const editorDescription = defineModel<string>('editorDescription', {required: true})
@@ -35,12 +36,14 @@ defineProps<{
   editorAuthImageSrc: string | null
   editorHasImage: boolean
   editorConverted: boolean
+  /** The question as it was before an AI wrote it again, while the rewrite is not saved. */
+  editorRewrittenFrom: QuizQuestion | null
 }>()
 
 const emit = defineEmits<{
   toggleSelect: []
   edit: []
-  convert: []
+  ai: [action: QuestionAiAction]
   delete: []
   'select-image': [event: Event]
   'remove-image': []
@@ -63,7 +66,7 @@ const { isMobile } = useBreakpoint()
         :category-name="categoryName"
         @toggle-select="emit('toggleSelect')"
         @edit="emit('edit')"
-        @convert="emit('convert')"
+        @ai="action => emit('ai', action)"
         @delete="emit('delete')"
       >
         <template v-if="showAnswers" #answers>
@@ -77,7 +80,7 @@ const { isMobile } = useBreakpoint()
         :category-name="categoryName"
         @toggle-select="emit('toggleSelect')"
         @edit="emit('edit')"
-        @convert="emit('convert')"
+        @ai="action => emit('ai', action)"
         @delete="emit('delete')"
       >
         <template v-if="showAnswers" #answers>
@@ -100,6 +103,7 @@ const { isMobile } = useBreakpoint()
       :auth-image-src="editorAuthImageSrc"
       :has-image="editorHasImage"
       :converted="editorConverted"
+      :rewritten-from="editorRewrittenFrom"
       :categories="categories"
       @select-image="emit('select-image', $event)"
       @remove-image="emit('remove-image')"

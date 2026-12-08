@@ -8616,6 +8616,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write one question again as the same type, keeping its meaning, without saving it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RegenerateQuestionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RegeneratedQuestion"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/settings": {
         parameters: {
             query?: never;
@@ -86872,6 +86921,20 @@ export interface components {
         RefuseRowRequest: {
             reason?: string | null;
         };
+        RegeneratedQuestion: {
+            config: string;
+            /** Format: int32 */
+            questionId: number;
+            quizQuestionType: components["schemas"]["QuizQuestionType"];
+            title: string;
+        };
+        RegenerateQuestionRequest: {
+            model?: string | null;
+            note?: string | null;
+            provider?: components["schemas"]["AiVendor"] | null;
+            /** Format: int32 */
+            questionId?: number;
+        };
         RegisterRequest: {
             email?: string;
             firstName?: string;
@@ -92355,6 +92418,8 @@ export type RefreshResponse = components['schemas']['RefreshResponse'];
 export type RefusalDetail = components['schemas']['RefusalDetail'];
 export type RefusedEntry = components['schemas']['RefusedEntry'];
 export type RefuseRowRequest = components['schemas']['RefuseRowRequest'];
+export type RegeneratedQuestion = components['schemas']['RegeneratedQuestion'];
+export type RegenerateQuestionRequest = components['schemas']['RegenerateQuestionRequest'];
 export type RegisterRequest = components['schemas']['RegisterRequest'];
 export type RegisterResponse = components['schemas']['RegisterResponse'];
 export type RegistrationCode = components['schemas']['RegistrationCode'];

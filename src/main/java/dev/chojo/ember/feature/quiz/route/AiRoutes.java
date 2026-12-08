@@ -24,6 +24,9 @@ import dev.chojo.ember.feature.quiz.service.QuizGenerationService.BatchGenerateR
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.BatchResult;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.GenerateQuestionsRequest;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.GenerationPollResponse;
+import dev.chojo.ember.feature.quiz.service.QuizRegenerationService;
+import dev.chojo.ember.feature.quiz.service.QuizRegenerationService.RegenerateQuestionRequest;
+import dev.chojo.ember.feature.quiz.service.QuizRegenerationService.RegeneratedQuestion;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.openapi.HttpMethod;
@@ -52,13 +55,18 @@ public class AiRoutes implements Routes {
     private final AiService aiService;
     private final QuizGenerationService generationService;
     private final QuizConversionService conversionService;
+    private final QuizRegenerationService regenerationService;
 
     @Inject
     public AiRoutes(
-            AiService aiService, QuizGenerationService generationService, QuizConversionService conversionService) {
+            AiService aiService,
+            QuizGenerationService generationService,
+            QuizConversionService conversionService,
+            QuizRegenerationService regenerationService) {
         this.aiService = aiService;
         this.generationService = generationService;
         this.conversionService = conversionService;
+        this.regenerationService = regenerationService;
     }
 
     @Override
@@ -77,6 +85,7 @@ public class AiRoutes implements Routes {
                 prefix + "/ai/batch-generate/{catalogId}", this::batchGenerate, StationPermission.TEST_CATALOG_EDIT);
         routes.post(prefix + "/ai/convert", this::convertQuestion, StationPermission.TEST_CATALOG_EDIT);
         routes.post(prefix + "/ai/batch-convert/{catalogId}", this::batchConvert, StationPermission.TEST_CATALOG_EDIT);
+        routes.post(prefix + "/ai/regenerate", this::regenerateQuestion, StationPermission.TEST_CATALOG_EDIT);
     }
 
     @OpenApi(
@@ -335,6 +344,30 @@ public class AiRoutes implements Routes {
         var request = ctx.bodyAsClass(BatchConvertRequest.class);
         ctx.json(conversionService.convertAll(
                 session.stationId(), session.accountId(), pathInt(ctx, "catalogId"), request));
+    }
+
+    @OpenApi(
+            path = "/api/v1/ai/regenerate",
+            methods = HttpMethod.POST,
+            summary = "Write one question again as the same type, keeping its meaning, without saving it",
+            tags = {"Quiz AI"},
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = RegenerateQuestionRequest.class)),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = RegeneratedQuestion.class)),
+                @OpenApiResponse(status = "400", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void regenerateQuestion(Context ctx) {
+        var session = StationSession.from(ctx);
+        var request = ctx.bodyAsClass(RegenerateQuestionRequest.class);
+        try {
+            ctx.json(regenerationService.propose(session.stationId(), session.accountId(), request));
+        } catch (IllegalArgumentException e) {
+            log.warn("AI regeneration was refused", e);
+            throw QuizRefusal.AI_GENERATION_REFUSED.raise();
+        } catch (IllegalStateException e) {
+            log.warn("AI regeneration failed", e);
+            throw QuizRefusal.AI_GENERATION_FAILED.raise();
+        }
     }
 
     /** The provider the address names, refused by name when it is none this instance can call. */

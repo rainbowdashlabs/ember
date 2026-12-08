@@ -4,6 +4,8 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import QuestionAiMenu from '@/components/quiz/QuestionAiMenu.vue'
+import type { QuestionAiAction } from '@/components/quiz/questionAiAction'
 import QuestionHeadline from '@/components/quiz/QuestionHeadline.vue'
 import { useI18n } from 'vue-i18n'
 import MutedIconButton from '@/components/button/MutedIconButton.vue'
@@ -28,7 +30,7 @@ defineProps<{
 const emit = defineEmits<{
   toggleSelect: []
   edit: []
-  convert: []
+  ai: [action: QuestionAiAction]
   delete: []
 }>()
 
@@ -52,7 +54,7 @@ const { t } = useI18n()
         <MutedText v-if="question.description" tag="p" class="truncate">{{ question.description }}</MutedText>
       </div>
       <div class="flex items-center gap-2 shrink-0" @click.stop>
-        <MutedIconButton :icon="['fas', 'wand-magic-sparkles']" :label="t('quiz.convert.action')" @click="emit('convert')" />
+        <QuestionAiMenu :type="question.quizQuestionType" @choose="action => emit('ai', action)" />
         <MutedIconButton :icon="['fas', 'pen']" :label="t('common.edit')" @click="emit('edit')" />
         <DeleteButton @click="emit('delete')" />
       </div>

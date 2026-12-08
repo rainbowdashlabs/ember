@@ -6160,6 +6160,43 @@
         }
       }
     },
+    "/api/v1/ai/regenerate" : {
+      "post" : {
+        "summary" : "Write one question again as the same type, keeping its meaning, without saving it",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RegeneratedQuestion"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RegenerateQuestionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ai/settings" : {
       "get" : {
         "summary" : "Get AI settings including providers and prompt",
@@ -90455,6 +90492,47 @@
           }
         },
         "required" : [ "name", "reason" ]
+      },
+      "RegenerateQuestionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "questionId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "provider" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AiVendor"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "RegeneratedQuestion" : {
+        "type" : "object",
+        "properties" : {
+          "questionId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "quizQuestionType" : {
+            "$ref" : "#/components/schemas/QuizQuestionType"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "config" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "questionId", "quizQuestionType", "title", "config" ]
       },
       "RegisterRequest" : {
         "type" : "object",

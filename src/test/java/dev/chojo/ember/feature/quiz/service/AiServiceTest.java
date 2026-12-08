@@ -410,4 +410,32 @@ class AiServiceTest {
         assertFalse(messages.contains("Gruppenführer"));
         assertTrue(messages.contains("Katalog: Farbenlehre"));
     }
+
+    @Test
+    void aRegenerationKeepsTheTypeAndHandsOnTheCorrection() {
+        OpenAIClient client = answering("[]");
+        when(credentials.stationKey(1, AiVendor.OPENAI)).thenReturn(Optional.of("key"));
+        when(clients.openAi(AiVendor.OPENAI, "key")).thenReturn(client);
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> service.regenerateQuestion(
+                        1,
+                        1,
+                        AiVendor.OPENAI,
+                        null,
+                        "Frage: Wofür steht PSA?",
+                        QuizQuestionType.MULTIPLE_CHOICE,
+                        "Die richtige Antwort ist Schutzausrüstung",
+                        new AiCatalogContext("Grundwissen", "", 2, "de")));
+
+        var sent = ArgumentCaptor.forClass(ChatCompletionCreateParams.class);
+        verify(client.chat().completions()).create(sent.capture());
+        String messages = sent.getValue().messages().toString();
+        assertTrue(messages.contains("Der Fragetyp bleibt gleich"));
+        assertTrue(messages.contains("typische Verwechslungen"));
+        assertTrue(messages.contains("Einstieg"));
+        assertTrue(messages.contains("Korrektur: Die richtige Antwort ist Schutzausrüstung"));
+        assertTrue(messages.contains("Katalog: Grundwissen"));
+    }
 }

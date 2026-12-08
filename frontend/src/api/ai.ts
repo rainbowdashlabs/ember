@@ -19,6 +19,8 @@ import type {
     BatchResult,
     ConvertedQuestion,
     ConvertQuestionRequest,
+    RegeneratedQuestion,
+    RegenerateQuestionRequest,
     GeneratedQuestionWithMeta,
     GenerateQuestionsRequest,
     GenerationPollResponse,
@@ -126,6 +128,12 @@ export async function batchGenerate(catalogId: number, data: BatchGenerateReques
 /** Has the AI rewrite one question as another type and hands back the proposal, which is not saved yet. */
 export async function convertQuestion(data: ConvertQuestionRequest): Promise<ConvertedQuestion> {
     const res = await client.post<ConvertedQuestion>('/ai/convert', data)
+    return res.data
+}
+
+/** Has the AI write one question again as its own type, keeping its meaning, and hands back the unsaved proposal. */
+export async function regenerateQuestion(data: RegenerateQuestionRequest): Promise<RegeneratedQuestion> {
+    const res = await client.post<RegeneratedQuestion>('/ai/regenerate', data)
     return res.data
 }
 

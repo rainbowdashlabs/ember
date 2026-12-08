@@ -14,6 +14,8 @@ import QuestionBatchBar from './questionsection/QuestionBatchBar.vue'
 import QuestionInlineEditor from './QuestionInlineEditor.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import ConvertQuestionDialog from './ConvertQuestionDialog.vue'
+import RegenerateQuestionDialog from './RegenerateQuestionDialog.vue'
+import QuestionCard from './QuestionCard.vue'
 import ReadonlyQuestionAnswers from './ReadonlyQuestionAnswers.vue'
 import {useQuestionForm} from './questionsection/useQuestionForm'
 import {QuizQuestionSource, QuizQuestionType, type QuizQuestion} from '@/api/generated/schema'
@@ -405,5 +407,58 @@ describe('ReadonlyQuestionAnswers', () => {
         const text = answers.text()
         expect(text).toContain('quiz.questions.config.distractors:')
         expect(text.indexOf('quiz.questions.config.distractors:')).toBeLessThan(text.indexOf('Freiheit'))
+    })
+})
+
+/** A question an AI wrote again opens unsaved with its changes marked and is saved as rewritten by an AI. */
+describe('QuestionSection regeneration', () => {
+    const proposal = {
+        questionId: 7,
+        quizQuestionType: QuizQuestionType.MULTIPLE_CHOICE,
+        title: 'Wofür steht die Abkürzung PSA?',
+        config: '{"options":[{"text":"Wofür steht PSA? richtig","correct":true},{"text":"Pflichtschutz","correct":false}],"pointsPerCorrect":1}',
+    }
+
+    async function openProposal(): Promise<VueWrapper> {
+        const section = await mountSection([psa])
+        section.findComponent(RegenerateQuestionDialog).vm.$emit('proposed', psa, proposal)
+        await flushPromises()
+        return section
+    }
+
+    it('sends the menu choice to the dialog it names', async () => {
+        const section = await mountSection([psa])
+
+        section.findComponent(QuestionCard).vm.$emit('ai', 'regenerate')
+        await flushPromises()
+        expect(section.findComponent(RegenerateQuestionDialog).props('show')).toBe(true)
+        expect(section.findComponent(ConvertQuestionDialog).props('show')).toBe(false)
+    })
+
+    it('opens the proposal with its changes marked instead of the conversion hint', async () => {
+        const section = await openProposal()
+
+        expect(section.find('[data-testid="question-regenerated-hint"]').exists()).toBe(true)
+        expect(section.find('[data-testid="question-converted-hint"]').exists()).toBe(false)
+        expect(section.find('[data-testid="question-rewrite-diff"] [data-kind="added"]').text()).toContain('Abkürzung')
+    })
+
+    it('saves it as rewritten by an AI with its own type, and a later plain edit without the mark or the diff', async () => {
+        api.updateQuestion.mockResolvedValue(psa)
+        const section = await openProposal()
+
+        section.findComponent(QuestionInlineEditor).vm.$emit('save')
+        await flushPromises()
+        expect(api.updateQuestion).toHaveBeenLastCalledWith(7, expect.objectContaining({
+            quizQuestionType: QuizQuestionType.MULTIPLE_CHOICE,
+            rewrittenByAi: true,
+            source: null,
+        }))
+
+        await openEditor(section)
+        expect(section.find('[data-testid="question-rewrite-diff"]').exists()).toBe(false)
+        section.findComponent(QuestionInlineEditor).vm.$emit('save')
+        await flushPromises()
+        expect(api.updateQuestion).toHaveBeenLastCalledWith(7, expect.objectContaining({rewrittenByAi: null}))
     })
 })
