@@ -10,6 +10,7 @@ import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionReport;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
+import dev.chojo.ember.feature.quiz.entity.QuizReportSource;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import org.junit.jupiter.api.AfterAll;
@@ -138,5 +139,25 @@ class QuizQuestionReportRepositoryTest extends RepositoryTestBase {
         assertTrue(left.contains(foreign.id()));
         assertFalse(left.contains(own.id()));
         assertEquals(0, quizQuestionReportRepo.deleteOfQuestion(questionId, List.of()));
+    }
+
+    /** A check replaces only the notes an AI left, a member's note on the same question stays. */
+    @Test
+    @Order(11)
+    void replaceAiFindingsLeavesTheMembersNotes() {
+        var members = quizQuestionReportRepo.create(questionId, member.id(), "Von Hand.");
+        var ai = quizQuestionReportRepo.create(questionId, null, "Unklar: zwei Lesarten.", QuizReportSource.AI);
+        assertEquals(QuizReportSource.AI, ai.source());
+
+        quizQuestionReportRepo.replaceAiFindings(questionId, List.of("Erratbar: steht in der Frage."));
+
+        var left = quizQuestionReportRepo.findByCatalog(catalogId);
+        var ids = left.stream().map(QuizQuestionReport::id).toList();
+        assertTrue(ids.contains(members.id()));
+        assertFalse(ids.contains(ai.id()));
+        assertEquals(QuizReportSource.MEMBER, members.source());
+        assertTrue(left.stream()
+                .anyMatch(report -> report.source() == QuizReportSource.AI
+                        && report.note().equals("Erratbar: steht in der Frage.")));
     }
 }

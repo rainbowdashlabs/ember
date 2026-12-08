@@ -25,14 +25,17 @@ import BatchActionModal from './BatchActionModal.vue'
 import ConvertQuestionDialog from './ConvertQuestionDialog.vue'
 import RegenerateQuestionDialog from './RegenerateQuestionDialog.vue'
 import RegenerateBatchDialog from './RegenerateBatchDialog.vue'
+import CheckBatchDialog from './CheckBatchDialog.vue'
+import { loadAiCredentials } from '@/util/aiCredentials'
+import { showToast } from '@/util/toast'
 import RegenerationReviewDialog from './RegenerationReviewDialog.vue'
 import { useRegenerationReview } from './questionsection/useRegenerationReview'
 import type { ReviewedProposal } from './regenerationreview/regenerationReview'
 import type { QuestionAiAction } from '@/components/quiz/questionAiAction'
 import type { QuizCategory, QuizQuestion, QuizQuestionReport } from '@/api/generated/schema'
-import { quiz } from '@/api'
+import { ai, quiz } from '@/api'
 import { getItem, setItem } from '@/api/storage'
-import type { Failure } from '@/util/failure'
+import { describeFailure, FailureKind, type Failure } from '@/util/failure'
 
 const props = defineProps<{
   catalogId: number
@@ -180,10 +183,36 @@ function openBatchRegeneration(questions: QuizQuestion[], fromReports: boolean) 
   showRegenerateBatch.value = true
 }
 
+const checking = ref<number | null>(null)
+
+/** Has the AI check one question; its findings arrive as notes once the catalog is read again. */
+async function checkQuestion(question: QuizQuestion) {
+  if (checking.value !== null) return
+  checking.value = question.id
+  try {
+    const credentials = await loadAiCredentials()
+    if (!credentials.available) {
+      emit('error', {kind: FailureKind.REJECTED, message: t('quiz.ai.noKeyConfigured'), guidance: '', reportable: false})
+      return
+    }
+    showToast(t('quiz.check.running'), 'info')
+    const result = await ai.checkQuestion({questionId: question.id, provider: credentials.provider, model: credentials.model || null})
+    showToast(result.findings > 0 ? t('quiz.check.found', {count: result.findings}) : t('quiz.check.clean'), result.findings > 0 ? 'info' : 'success')
+    emit('updated')
+  } catch (e) {
+    emit('error', describeFailure(e, t))
+  } finally {
+    checking.value = null
+  }
+}
+
 function onAiAction(question: QuizQuestion, action: QuestionAiAction) {
   if (action === 'convert') openConversion(question)
+  else if (action === 'check') void checkQuestion(question)
   else openRegeneration(question)
 }
+
+const showCheckBatch = ref(false)
 
 const deleteFailure = ref<Failure | null>(null)
 
@@ -252,6 +281,10 @@ function openBatchAction(action: string) {
   }
   if (action === 'regenerate') {
     openBatchRegeneration(selectedQuestions.value, false)
+    return
+  }
+  if (action === 'check') {
+    showCheckBatch.value = true
     return
   }
   batchAction.value = action
@@ -387,6 +420,8 @@ function onBatchDone() {
       confirm-test-id="question-discard-confirm"
       @confirm="discardChanges"
   />
+
+  <CheckBatchDialog v-model:show="showCheckBatch" :questions="selectedQuestions" @checked="emit('updated')" />
 
   <RegenerateBatchDialog
       v-model:show="showRegenerateBatch"

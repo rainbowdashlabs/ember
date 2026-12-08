@@ -17,6 +17,10 @@ import type {
     BatchConvertRequest,
     BatchGenerateRequest,
     BatchResult,
+    QuestionCheckBatchRequest,
+    QuestionCheckPollResponse,
+    QuestionCheckRequest,
+    QuestionCheckResult,
     ConvertedQuestion,
     ConvertQuestionRequest,
     RegeneratedQuestion,
@@ -148,6 +152,24 @@ export async function startRegeneration(data: RegenerateBatchRequest): Promise<s
 /** What a batch regeneration has written since the last poll, and whether it is done. */
 export async function pollRegeneration(jobId: string): Promise<RegenerationPollResponse> {
     const res = await client.get<RegenerationPollResponse>(`/ai/regenerate-batch/${jobId}`)
+    return res.data
+}
+
+/** Has the AI check one question for flaws, which it files as notes on the question. */
+export async function checkQuestion(data: QuestionCheckRequest): Promise<QuestionCheckResult> {
+    const res = await client.post<QuestionCheckResult>('/ai/check', data)
+    return res.data
+}
+
+/** Starts checking several questions; the results are collected with {@link pollCheck}. */
+export async function startCheck(data: QuestionCheckBatchRequest): Promise<string> {
+    const res = await client.post<JobIdResponse>('/ai/check-batch', data)
+    return res.data.jobId
+}
+
+/** What a batch check has done since the last poll, and whether it is done. */
+export async function pollCheck(jobId: string): Promise<QuestionCheckPollResponse> {
+    const res = await client.get<QuestionCheckPollResponse>(`/ai/check-batch/${jobId}`)
     return res.data
 }
 

@@ -20,6 +20,7 @@ import {ai} from '@/api'
 import type {QuizQuestion, RegenerationResult} from '@/api/generated/schema'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {loadAiCredentials} from '@/util/aiCredentials'
+import {pollAiJob} from '@/components/quiz/pollAiJob'
 import {describeFailure, FailureKind, type Failure} from '@/util/failure'
 
 /**
@@ -50,19 +51,6 @@ const note = ref('')
 const done = ref(0)
 const noKey = ref<Failure | null>(null)
 
-const POLL_ATTEMPTS = 3
-
-async function pollWithRetry(jobId: string) {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await ai.pollRegeneration(jobId)
-    } catch (e) {
-      if (attempt >= POLL_ATTEMPTS) throw e
-      await new Promise(resolve => setTimeout(resolve, props.pollMillis ?? 1500))
-    }
-  }
-}
-
 const {running, failure, clearError, run} = useAsyncAction(async () => {
   const questions = [...props.questions]
   const notes = props.notes ?? null
@@ -81,13 +69,10 @@ const {running, failure, clearError, run} = useAsyncAction(async () => {
   })
   const results: RegenerationResult[] = []
   try {
-    for (;;) {
-      await new Promise(resolve => setTimeout(resolve, props.pollMillis ?? 1500))
-      const poll = await pollWithRetry(jobId)
-      results.push(...poll.results)
+    await pollAiJob(() => ai.pollRegeneration(jobId), batch => {
+      results.push(...batch)
       done.value = results.length
-      if (poll.done) break
-    }
+    }, props.pollMillis ?? 1500)
   } catch (e) {
     const answered = new Set(results.map(result => result.questionId))
     const reason = describeFailure(e, t).message
@@ -101,7 +86,7 @@ const {running, failure, clearError, run} = useAsyncAction(async () => {
 })
 
 watch(show, open => {
-  if (!open) return
+  if (!open || running.value) return
   clearError()
   noKey.value = null
   note.value = ''

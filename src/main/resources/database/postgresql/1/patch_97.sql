@@ -214,3 +214,11 @@ ALTER TABLE ember_schema.quiz_catalog
 
 COMMENT ON COLUMN ember_schema.quiz_catalog.ai_difficulty IS
     'How hard the questions are meant to be, from 1 (close to general knowledge) to 10 (an expert with five years of experience), as the AI is told when it writes or changes questions of the catalog. NULL when nothing is given.';
+
+-- A note on a quiz question holds who wrote it: a member while training, or the AI when it checked the question.
+
+ALTER TABLE ember_schema.quiz_question_report
+    ADD COLUMN source TEXT NOT NULL DEFAULT 'MEMBER' CHECK (source IN ('MEMBER', 'AI'));
+
+COMMENT ON COLUMN ember_schema.quiz_question_report.source IS
+    'Who wrote the note: MEMBER for a member while training, AI for a finding of an AI check of the question. A new check replaces the open AI notes of its question.';

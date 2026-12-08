@@ -12,7 +12,8 @@ import ButtonRow from '@/components/button/ButtonRow.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import {formatDateTime} from '@/util/format'
 import {quiz} from '@/api'
-import type {QuizQuestionReport} from '@/api/generated/schema'
+import {QuizReportSource, type QuizQuestionReport} from '@/api/generated/schema'
+import InfoBadge from '@/components/badge/InfoBadge.vue'
 import {describeFailure, type Failure} from '@/util/failure'
 
 defineProps<{
@@ -29,6 +30,11 @@ const emit = defineEmits<{
 const {t} = useI18n()
 
 const working = ref<number | null>(null)
+
+function reporterOf(report: QuizQuestionReport): string {
+  if (report.source === QuizReportSource.AI) return t('quiz.check.reporter')
+  return report.reporterName || t('quiz.report.unknownReporter')
+}
 
 async function acknowledge(report: QuizQuestionReport) {
   working.value = report.id
@@ -54,7 +60,8 @@ async function acknowledge(report: QuizQuestionReport) {
       <div class="min-w-0">
         <p class="text-sm whitespace-pre-line break-words">{{ report.note }}</p>
         <MutedText class="block text-xs">
-          {{ report.reporterName || t('quiz.report.unknownReporter') }} &bull; {{ formatDateTime(report.createdAt) }}
+          <InfoBadge v-if="report.source === QuizReportSource.AI" class="mr-1" data-testid="report-ai-badge">{{ t('quiz.check.badge') }}</InfoBadge>
+          {{ reporterOf(report) }} &bull; {{ formatDateTime(report.createdAt) }}
         </MutedText>
       </div>
       <ButtonRow v-if="!readonly" class="shrink-0">

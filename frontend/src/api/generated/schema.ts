@@ -8251,6 +8251,133 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check one question for flaws and file each as a note on it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["QuestionCheckRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuestionCheckResult"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/check-batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start checking several questions for flaws */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["QuestionCheckBatchRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JobIdResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/check-batch/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Collect the questions checked since the last poll */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    jobId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuestionCheckPollResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/connect-distractors": {
         parameters: {
             query?: never;
@@ -86402,6 +86529,28 @@ export interface components {
         QuestionBranch: {
             [key: string]: components["schemas"]["PageTarget"];
         };
+        QuestionCheckBatchRequest: {
+            model?: string | null;
+            provider?: components["schemas"]["AiVendor"] | null;
+            questionIds?: number[] | null;
+        };
+        QuestionCheckPollResponse: {
+            done: boolean;
+            results: components["schemas"]["QuestionCheckResult"][];
+        };
+        QuestionCheckRequest: {
+            model?: string | null;
+            provider?: components["schemas"]["AiVendor"] | null;
+            /** Format: int32 */
+            questionId?: number;
+        };
+        QuestionCheckResult: {
+            failure: string | null;
+            /** Format: int32 */
+            findings: number;
+            /** Format: int32 */
+            questionId: number;
+        };
         QuestionColumn: {
             /** Format: int32 */
             fieldId: number;
@@ -86608,6 +86757,7 @@ export interface components {
             /** Format: int32 */
             questionId: number;
             reporterName: string;
+            source: components["schemas"]["QuizReportSource"];
         };
         QuizQuestionRequest: {
             autoPoints?: boolean | null;
@@ -86648,6 +86798,8 @@ export interface components {
         QuizReportRequest: {
             note?: string;
         };
+        /** @enum {string} */
+        QuizReportSource: "MEMBER" | "AI";
         QuizSectionDetail: {
             description: string;
             /** Format: int32 */
@@ -92435,6 +92587,10 @@ export type PushKey = components['schemas']['PushKey'];
 export type QuantityBody = components['schemas']['QuantityBody'];
 export type QuestionAnswerCount = components['schemas']['QuestionAnswerCount'];
 export type QuestionBranch = components['schemas']['QuestionBranch'];
+export type QuestionCheckBatchRequest = components['schemas']['QuestionCheckBatchRequest'];
+export type QuestionCheckPollResponse = components['schemas']['QuestionCheckPollResponse'];
+export type QuestionCheckRequest = components['schemas']['QuestionCheckRequest'];
+export type QuestionCheckResult = components['schemas']['QuestionCheckResult'];
 export type QuestionColumn = components['schemas']['QuestionColumn'];
 export type QuestionConfig = components['schemas']['QuestionConfig'];
 export type QuestionConfigByType = components['schemas']['QuestionConfigByType'];
@@ -92468,6 +92624,7 @@ export type QuizQuestionSource = components['schemas']['QuizQuestionSource'];
 export type QuizQuestionType = components['schemas']['QuizQuestionType'];
 export type QuizQuestionView = components['schemas']['QuizQuestionView'];
 export type QuizReportRequest = components['schemas']['QuizReportRequest'];
+export type QuizReportSource = components['schemas']['QuizReportSource'];
 export type QuizSectionDetail = components['schemas']['QuizSectionDetail'];
 export type QuizSectionRequest = components['schemas']['QuizSectionRequest'];
 export type QuizSheetBody = components['schemas']['QuizSheetBody'];
@@ -94275,6 +94432,11 @@ export const QuizQuestionType = {
     MULTIPLE_CHOICE: "MULTIPLE_CHOICE",
     ORDERING: "ORDERING",
     TRUE_FALSE: "TRUE_FALSE",
+} as const;
+
+export const QuizReportSource = {
+    AI: "AI",
+    MEMBER: "MEMBER",
 } as const;
 
 export const QuotaOrigin = {

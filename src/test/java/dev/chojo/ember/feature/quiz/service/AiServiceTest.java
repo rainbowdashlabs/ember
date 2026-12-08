@@ -438,4 +438,21 @@ class AiServiceTest {
         assertTrue(messages.contains("Korrektur: Die richtige Antwort ist Schutzausrüstung"));
         assertTrue(messages.contains("Katalog: Grundwissen"));
     }
+
+    @Test
+    void findingsAreReadWithUnknownKindsAsOtherAndEmptyOnesDropped() {
+        var findings = AiService.parseFindings("""
+                ```json
+                [{"kind":"guessable","text":"Die Antwort steht in der Frage."},
+                 {"kind":"WHATEVER","text":"Seltsam."},
+                 {"kind":"UNCLEAR","text":"  "}]
+                ```""");
+
+        assertEquals(
+                List.of(
+                        new QuizFinding(QuizFinding.Kind.GUESSABLE, "Die Antwort steht in der Frage."),
+                        new QuizFinding(QuizFinding.Kind.OTHER, "Seltsam.")),
+                findings);
+        assertEquals(List.of(), AiService.parseFindings("[]"));
+    }
 }

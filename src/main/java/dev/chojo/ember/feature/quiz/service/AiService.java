@@ -270,20 +270,94 @@ public class AiService {
             String userMessage,
             QuizQuestionType type,
             String purpose) {
+        String answer = askOnce(stationId, accountId, vendor, model, systemPrompt, userMessage, purpose);
+        List<GeneratedQuestion> parsed;
+        try {
+            parsed = parseAndValidate(answer, type);
+        } catch (Exception e) {
+            log.warn("AI {} answered nothing readable for provider {}: {}", purpose, vendor, e.getMessage());
+            throw new IllegalStateException("AI " + purpose + " failed: " + e.getMessage(), e);
+        }
+        if (parsed.isEmpty()) throw new IllegalStateException("The AI answered no question of the type asked for");
+        return parsed.getFirst();
+    }
+
+    /**
+     * Asks the provider once and hands back its answer as text.
+     *
+     * @param purpose what is asked for, named in the log and the failure
+     * @throws IllegalArgumentException when no API key is available
+     * @throws IllegalStateException    when the provider failed
+     */
+    private String askOnce(
+            int stationId,
+            int accountId,
+            AiVendor vendor,
+            @Nullable String model,
+            String systemPrompt,
+            String userMessage,
+            String purpose) {
         String apiKey = storedKey(stationId, accountId, vendor);
         if (apiKey == null || apiKey.isBlank()) throw new IllegalArgumentException("No API key available");
         String resolvedModel = resolveModel(stationId, vendor, model);
-        List<GeneratedQuestion> parsed;
         try {
-            parsed = parseAndValidate(chat(vendor, apiKey, resolvedModel, systemPrompt, userMessage), type);
+            return chat(vendor, apiKey, resolvedModel, systemPrompt, userMessage);
         } catch (IllegalArgumentException e) {
             throw e;
         } catch (Exception e) {
             log.warn("AI {} failed for provider {}: {}", purpose, vendor, e.getMessage());
             throw new IllegalStateException("AI " + purpose + " failed: " + e.getMessage(), e);
         }
-        if (parsed.isEmpty()) throw new IllegalStateException("The AI answered no question of the type asked for");
-        return parsed.getFirst();
+    }
+
+    /**
+     * Checks a question for flaws without changing it: unclear wording, several right answers, factual errors, an
+     * answer the wording gives away, a level far off the catalog's, or anything else that makes it misleading.
+     *
+     * @param question the question, written out as text with its type and answers
+     * @param catalog  the catalog it belongs to, whose difficulty the level is measured against
+     * @return the flaws found, none for a good question
+     * @throws IllegalArgumentException when no API key is available
+     * @throws IllegalStateException    when the provider failed or answered nothing readable
+     */
+    public List<QuizFinding> checkQuestion(
+            int stationId,
+            int accountId,
+            AiVendor vendor,
+            @Nullable String model,
+            String question,
+            @Nullable AiCatalogContext catalog) {
+        String locale = localeOf(catalog, null);
+        String systemPrompt = loadPromptFile("check", locale) + difficultyOf(catalog, locale);
+        String userMessage = getPrompt(stationId) + catalogLines(catalog) + "\n\n" + question;
+        String answer = askOnce(stationId, accountId, vendor, model, systemPrompt, userMessage, "check");
+        try {
+            return parseFindings(answer);
+        } catch (Exception e) {
+            log.warn("AI check answered nothing readable for provider {}: {}", vendor, e.getMessage());
+            throw new IllegalStateException("AI check failed: " + e.getMessage(), e);
+        }
+    }
+
+    /** Reads the findings of a check; an unknown kind counts as another flaw, a finding without text is dropped. */
+    static List<QuizFinding> parseFindings(String text) {
+        var array = Json.MAPPER.readTree(withoutFence(text));
+        if (!array.isArray()) throw new IllegalStateException("AI did not return a JSON array");
+        var findings = new ArrayList<QuizFinding>();
+        for (var item : array) {
+            String found = item.path("text").asString("").strip();
+            if (found.isEmpty()) continue;
+            findings.add(new QuizFinding(QuizFinding.Kind.of(item.path("kind").asString("")), found));
+        }
+        return findings;
+    }
+
+    private static String withoutFence(String text) {
+        String trimmed = text.trim();
+        if (!trimmed.startsWith("```")) return trimmed;
+        int start = trimmed.indexOf('\n') + 1;
+        int end = trimmed.lastIndexOf("```");
+        return end > start ? trimmed.substring(start, end).trim() : trimmed;
     }
 
     /**
@@ -564,12 +638,7 @@ public class AiService {
      * first, and keeps the questions whose config maps onto the typed config of the question type.
      */
     private List<GeneratedQuestion> parseAndValidate(String text, QuizQuestionType quizQuestionType) throws Exception {
-        text = text.trim();
-        if (text.startsWith("```")) {
-            int start = text.indexOf('\n') + 1;
-            int end = text.lastIndexOf("```");
-            if (end > start) text = text.substring(start, end).trim();
-        }
+        text = withoutFence(text);
 
         var array = Json.MAPPER.readTree(text);
         if (!array.isArray()) throw new RuntimeException("AI did not return a JSON array");

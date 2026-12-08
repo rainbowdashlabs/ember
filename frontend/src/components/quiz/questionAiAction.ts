@@ -3,5 +3,5 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-/** What the AI is asked to do with one question: write it again as it is, or as another type. */
-export type QuestionAiAction = 'regenerate' | 'convert'
+/** What the AI is asked to do with one question: write it again as it is or as another type, or check it. */
+export type QuestionAiAction = 'regenerate' | 'convert' | 'check'

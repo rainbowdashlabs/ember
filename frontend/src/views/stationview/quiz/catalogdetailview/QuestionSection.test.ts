@@ -20,7 +20,7 @@ import RegenerationReviewDialog from './RegenerationReviewDialog.vue'
 import QuestionCard from './QuestionCard.vue'
 import ReadonlyQuestionAnswers from './ReadonlyQuestionAnswers.vue'
 import {useQuestionForm} from './questionsection/useQuestionForm'
-import {QuizQuestionSource, QuizQuestionType, type QuizQuestion, type QuizQuestionReport} from '@/api/generated/schema'
+import {AiVendor, QuizQuestionSource, QuizQuestionType, type QuizQuestion, type QuizQuestionReport} from '@/api/generated/schema'
 import {acceptStorage, StorageNecessity} from '@/api/storage'
 
 vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key})}))
@@ -32,10 +32,15 @@ const api = vi.hoisted(() => ({
     verifyQuestions: vi.fn(),
 }))
 
+const aiApi = vi.hoisted(() => ({checkQuestion: vi.fn()}))
+const aiCredentials = vi.hoisted(() => ({loadAiCredentials: vi.fn()}))
+
 vi.mock('@/api', () => ({
     quiz: api,
-    ai: {generatedConfig: (config: string) => JSON.parse(config) as Record<string, unknown>},
+    ai: {generatedConfig: (config: string) => JSON.parse(config) as Record<string, unknown>, checkQuestion: aiApi.checkQuestion},
 }))
+vi.mock('@/util/aiCredentials', () => aiCredentials)
+vi.mock('@/util/toast', () => ({showToast: vi.fn()}))
 
 const STORAGE_KEY = 'quizCatalog.showAnswers'
 
@@ -536,5 +541,20 @@ describe('QuestionSection regeneration from reports', () => {
         expect(batch.props('questions')).toEqual([psa])
         expect(batch.props('notes')).toEqual({7: 'Die Abkürzung fehlt'})
         expect(batch.props('reportIds')).toEqual(new Map([[7, [31]]]))
+    })
+})
+
+/** One question is checked from its menu, and its findings show once the catalog is read again. */
+describe('QuestionSection check', () => {
+    it('checks a question from its menu and has the catalog read again', async () => {
+        aiApi.checkQuestion.mockResolvedValue({questionId: 7, findings: 2, failure: null})
+        aiCredentials.loadAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
+        const section = await mountSection([psa])
+
+        section.findComponent(QuestionCard).vm.$emit('ai', 'check')
+        await flushPromises()
+
+        expect(aiApi.checkQuestion).toHaveBeenCalledWith({questionId: 7, provider: AiVendor.CLAUDE, model: null})
+        expect(section.emitted('updated')).toBeDefined()
     })
 })

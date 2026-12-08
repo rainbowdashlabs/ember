@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:a1cd9bdde151654caf6db238aa391fa55e9615c6aa2bb06d7e7b095e5b5dbed7",
-  "generatedAt": "2026-12-08T00:20:09Z",
+  "schemaHash": "sha256:4f83ba09e57dba60ccdf14bb7470074f7404b659e7ad1229054979f5dd9e8296",
+  "generatedAt": "2026-12-08T01:59:59Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -29397,7 +29397,7 @@
     "quiz_question_report": {
       "feature": "quiz",
       "scope": "STATION",
-      "tableHash": "sha256:6aca8821881c3073ce418a8b3c2d6e176c1b4d907b0bd185bd0e8dfd04719a24",
+      "tableHash": "sha256:f053dca2889902ba000c62c7ebe4ac01bffe18f327ac3091387db02a2e1ef51f",
       "columns": [
         {
           "name": "id",
@@ -29433,6 +29433,13 @@
           "nullable": false,
           "verified": true,
           "description": "When the note was written."
+        },
+        {
+          "name": "source",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Who wrote the note: MEMBER for a member while training, AI for a finding of an AI check of the question. A new check replaces the open AI notes of its question."
         }
       ],
       "foreignKeys": [

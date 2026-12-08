@@ -27,7 +27,8 @@ import java.util.Optional;
 @Singleton
 public class QuizQuestionReportService {
     private static final Logger log = LoggerFactory.getLogger(QuizQuestionReportService.class);
-    private static final int MAX_NOTE_LENGTH = 2000;
+    /** The longest a note is kept, from a member or an AI check; anything beyond is cut off. */
+    public static final int MAX_NOTE_LENGTH = 2000;
 
     private final QuizQuestionReportRepository reportRepository;
 

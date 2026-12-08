@@ -15,6 +15,11 @@ import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.StationAiProvider;
 import dev.chojo.ember.feature.quiz.service.AiService;
 import dev.chojo.ember.feature.quiz.service.AiService.ModelInfo;
+import dev.chojo.ember.feature.quiz.service.QuizCheckService;
+import dev.chojo.ember.feature.quiz.service.QuizCheckService.QuestionCheckBatchRequest;
+import dev.chojo.ember.feature.quiz.service.QuizCheckService.QuestionCheckPollResponse;
+import dev.chojo.ember.feature.quiz.service.QuizCheckService.QuestionCheckRequest;
+import dev.chojo.ember.feature.quiz.service.QuizCheckService.QuestionCheckResult;
 import dev.chojo.ember.feature.quiz.service.QuizConversionService;
 import dev.chojo.ember.feature.quiz.service.QuizConversionService.BatchConvertRequest;
 import dev.chojo.ember.feature.quiz.service.QuizConversionService.ConvertQuestionRequest;
@@ -58,17 +63,20 @@ public class AiRoutes implements Routes {
     private final QuizGenerationService generationService;
     private final QuizConversionService conversionService;
     private final QuizRegenerationService regenerationService;
+    private final QuizCheckService checkService;
 
     @Inject
     public AiRoutes(
             AiService aiService,
             QuizGenerationService generationService,
             QuizConversionService conversionService,
-            QuizRegenerationService regenerationService) {
+            QuizRegenerationService regenerationService,
+            QuizCheckService checkService) {
         this.aiService = aiService;
         this.generationService = generationService;
         this.conversionService = conversionService;
         this.regenerationService = regenerationService;
+        this.checkService = checkService;
     }
 
     @Override
@@ -91,6 +99,9 @@ public class AiRoutes implements Routes {
         routes.post(prefix + "/ai/regenerate-batch", this::startRegeneration, StationPermission.TEST_CATALOG_EDIT);
         routes.get(
                 prefix + "/ai/regenerate-batch/{jobId}", this::pollRegeneration, StationPermission.TEST_CATALOG_EDIT);
+        routes.post(prefix + "/ai/check", this::checkQuestion, StationPermission.TEST_CATALOG_EDIT);
+        routes.post(prefix + "/ai/check-batch", this::startCheck, StationPermission.TEST_CATALOG_EDIT);
+        routes.get(prefix + "/ai/check-batch/{jobId}", this::pollCheck, StationPermission.TEST_CATALOG_EDIT);
     }
 
     @OpenApi(
@@ -399,6 +410,56 @@ public class AiRoutes implements Routes {
     private void pollRegeneration(Context ctx) {
         var session = StationSession.from(ctx);
         ctx.json(regenerationService.poll(session.stationId(), ctx.pathParam("jobId")));
+    }
+
+    @OpenApi(
+            path = "/api/v1/ai/check",
+            methods = HttpMethod.POST,
+            summary = "Check one question for flaws and file each as a note on it",
+            tags = {"Quiz AI"},
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = QuestionCheckRequest.class)),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = QuestionCheckResult.class)),
+                @OpenApiResponse(status = "400", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void checkQuestion(Context ctx) {
+        var session = StationSession.from(ctx);
+        var request = ctx.bodyAsClass(QuestionCheckRequest.class);
+        try {
+            ctx.json(checkService.check(session.stationId(), session.accountId(), request));
+        } catch (IllegalArgumentException e) {
+            log.warn("AI check was refused", e);
+            throw QuizRefusal.AI_GENERATION_REFUSED.raise();
+        } catch (IllegalStateException e) {
+            log.warn("AI check failed", e);
+            throw QuizRefusal.AI_GENERATION_FAILED.raise();
+        }
+    }
+
+    @OpenApi(
+            path = "/api/v1/ai/check-batch",
+            methods = HttpMethod.POST,
+            summary = "Start checking several questions for flaws",
+            tags = {"Quiz AI"},
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = QuestionCheckBatchRequest.class)),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = JobIdResponse.class)))
+    private void startCheck(Context ctx) {
+        var session = StationSession.from(ctx);
+        var request = ctx.bodyAsClass(QuestionCheckBatchRequest.class);
+        ctx.json(new JobIdResponse(checkService.startBatch(session.stationId(), session.accountId(), request)));
+    }
+
+    @OpenApi(
+            path = "/api/v1/ai/check-batch/{jobId}",
+            methods = HttpMethod.GET,
+            summary = "Collect the questions checked since the last poll",
+            tags = {"Quiz AI"},
+            pathParams = @OpenApiParam(name = "jobId", type = String.class, required = true),
+            responses =
+                    @OpenApiResponse(status = "200", content = @OpenApiContent(from = QuestionCheckPollResponse.class)))
+    private void pollCheck(Context ctx) {
+        var session = StationSession.from(ctx);
+        ctx.json(checkService.poll(session.stationId(), ctx.pathParam("jobId")));
     }
 
     /** The provider the address names, refused by name when it is none this instance can call. */

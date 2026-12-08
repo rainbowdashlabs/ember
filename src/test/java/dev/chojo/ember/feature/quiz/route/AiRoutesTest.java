@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.entity.StationAiProvider;
 import dev.chojo.ember.feature.quiz.service.AiCatalogContext;
 import dev.chojo.ember.feature.quiz.service.AiService;
+import dev.chojo.ember.feature.quiz.service.QuizCheckService;
 import dev.chojo.ember.feature.quiz.service.QuizConversionService;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.BatchGenerateRequest;
@@ -51,7 +52,9 @@ class AiRoutesTest {
     private final QuizGenerationService generation = mock(QuizGenerationService.class);
     private final QuizConversionService conversion = mock(QuizConversionService.class);
     private final QuizRegenerationService regeneration = mock(QuizRegenerationService.class);
-    private final RouteHarness harness = RouteHarness.serving(new AiRoutes(ai, generation, conversion, regeneration));
+    private final QuizCheckService check = mock(QuizCheckService.class);
+    private final RouteHarness harness =
+            RouteHarness.serving(new AiRoutes(ai, generation, conversion, regeneration, check));
 
     @Test
     void aProviderIsNamedAndAnsweredByItsConstant() {
@@ -251,6 +254,50 @@ class AiRoutesTest {
             assertEquals(
                     403,
                     client.get(PREFIX + "/ai/regenerate-batch/job-9", member).code());
+        });
+    }
+
+    /** A check runs for editors of the station, one question or a batch collected by the station that started it. */
+    @Test
+    void checksRunForEditorsOfTheStation() {
+        when(check.check(STATION, TestSessions.ACCOUNT_ID, new QuizCheckService.QuestionCheckRequest(7, null, null)))
+                .thenReturn(new QuizCheckService.QuestionCheckResult(7, 2, null));
+        when(check.check(STATION, TestSessions.ACCOUNT_ID, new QuizCheckService.QuestionCheckRequest(8, null, null)))
+                .thenThrow(new IllegalArgumentException("No API key available"));
+        when(check.check(STATION, TestSessions.ACCOUNT_ID, new QuizCheckService.QuestionCheckRequest(9, null, null)))
+                .thenThrow(new IllegalStateException("offline"));
+        when(check.startBatch(
+                        STATION,
+                        TestSessions.ACCOUNT_ID,
+                        new QuizCheckService.QuestionCheckBatchRequest(List.of(7), null, null)))
+                .thenReturn("check-1");
+        when(check.poll(STATION, "check-1"))
+                .thenReturn(new QuizCheckService.QuestionCheckPollResponse(List.of(), true));
+
+        harness.run((server, client) -> {
+            var editor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            assertEquals(
+                    2,
+                    json(client.post(PREFIX + "/ai/check", body("{\"questionId\":7}"), editor))
+                            .get("findings")
+                            .asInt());
+            assertEquals(
+                    "check-1",
+                    json(client.post(PREFIX + "/ai/check-batch", body("{\"questionIds\":[7]}"), editor))
+                            .get("jobId")
+                            .asString());
+            assertTrue(json(client.get(PREFIX + "/ai/check-batch/check-1", editor))
+                    .get("done")
+                    .asBoolean());
+            var member = harness.as(TestSessions.member(STATION));
+            assertEquals(
+                    403,
+                    client.post(PREFIX + "/ai/check", body("{\"questionId\":7}"), member)
+                            .code());
+            assertEquals(
+                    403,
+                    client.post(PREFIX + "/ai/check-batch", body("{\"questionIds\":[7]}"), member)
+                            .code());
         });
     }
 
