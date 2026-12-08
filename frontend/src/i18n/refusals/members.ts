@@ -309,4 +309,5 @@ export default {
     'M-270': 'Diese Person wurde schon gefragt und hat noch nicht geantwortet',
     'M-271': 'Diese Person hat vor Kurzem abgelehnt und wird deshalb noch nicht wieder gefragt',
     'M-272': 'Diese Person wurde heute schon von hier eingeladen',
+    'M-273': 'Du darfst nur die Antworten auf Felder ändern, die eine deiner Gruppen betreut. Es wurde nichts gespeichert',
 }

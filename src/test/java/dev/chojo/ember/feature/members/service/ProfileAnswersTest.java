@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.members.entity.MemberTablePeople;
 import dev.chojo.ember.feature.members.entity.ProfileField;
 import dev.chojo.ember.feature.members.entity.ProfileFieldConfig;
 import dev.chojo.ember.feature.members.entity.ProfileFieldScope;
+import dev.chojo.ember.feature.members.entity.ProfileWriter;
 import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
@@ -27,6 +28,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -244,5 +246,55 @@ class ProfileAnswersTest extends RepositoryTestBase {
         assertEquals("M", printed(ask(FieldType.CHOICE, "{\"options\":[\"S\",\"M\"]}"), "\"M\""));
         assertEquals("01.09.2011", printed(ask(FieldType.DATE, "{}"), "\"2011-09-01\""));
         assertEquals("Florian", printed(ask(FieldType.TEXT, "{}"), "\"Florian\""));
+    }
+
+    /**
+     * A caretaker writes the fields their groups look after past each one's lock, under their own name.
+     * Any answer to another field is refused, the stored one sent back unchanged as much as a new one, so the
+     * outcome never shows what is stored there.
+     */
+    @Test
+    void aCaretakerWritesOnlyTheFieldsTheyLookAfter() {
+        var lockedDate = service.create(
+                station.id(),
+                "Juleica " + NAMES.incrementAndGet(),
+                FieldType.TEXT,
+                ProfileFieldConfig.parse("{}"),
+                false,
+                true,
+                null);
+        service.assignToRole(lockedDate.id(), ProfileFieldScope.MEMBER, NAMES.get(), null, null, null);
+        var other = ask(FieldType.TEXT, "{}");
+        int member = freshMember();
+        int caretaker = freshMember();
+        service.setValues(member, List.of(new FieldValueEntry(other.id(), "\"alt\"")), member);
+        var writer = ProfileWriter.caretaker(Set.of(lockedDate.id()), Set.of(StationPermission.MEMBER_LIST));
+
+        service.setValues(member, List.of(new FieldValueEntry(lockedDate.id(), "\"2027-03-01\"")), caretaker, writer);
+
+        assertEquals(Optional.of("\"2027-03-01\""), keptFor(member, lockedDate));
+        assertEquals(
+                Integer.valueOf(caretaker),
+                service.findChanges(member).stream()
+                        .filter(change -> Integer.valueOf(lockedDate.id()).equals(change.fieldId()))
+                        .findFirst()
+                        .orElseThrow()
+                        .changedBy());
+
+        for (var sent : List.of("\"alt\"", "\"neu\"")) {
+            var refusal = assertThrows(
+                    RefusalResponse.class,
+                    () -> service.setValues(
+                            member,
+                            List.of(
+                                    new FieldValueEntry(lockedDate.id(), "\"2028-03-01\""),
+                                    new FieldValueEntry(other.id(), sent)),
+                            caretaker,
+                            writer),
+                    sent);
+            assertEquals(MemberRefusal.PROFILE_FIELD_NOT_LOOKED_AFTER, refusal.refusal(), sent);
+        }
+        assertEquals(Optional.of("\"2027-03-01\""), keptFor(member, lockedDate), "nothing of the save is kept");
+        assertEquals(Optional.of("\"alt\""), keptFor(member, other));
     }
 }

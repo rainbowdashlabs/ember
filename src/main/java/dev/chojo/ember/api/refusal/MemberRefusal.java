@@ -998,7 +998,13 @@ public enum MemberRefusal implements Refusal {
             271, HttpStatus.CONFLICT, "That person declined lately, so they are not asked again yet"),
 
     /** A second invitation by name of the same account into the station within a day. */
-    INVITE_ACCOUNT_INVITED_LATELY(272, HttpStatus.TOO_MANY_REQUESTS, "That person was invited from here today already");
+    INVITE_ACCOUNT_INVITED_LATELY(272, HttpStatus.TOO_MANY_REQUESTS, "That person was invited from here today already"),
+
+    /** An answer written by somebody who reaches the member only through the fields their groups look after. */
+    PROFILE_FIELD_NOT_LOOKED_AFTER(
+            273,
+            HttpStatus.FORBIDDEN,
+            "You may only change the answers to the fields your groups look after, so nothing was saved");
 
     private final Definition definition;
 

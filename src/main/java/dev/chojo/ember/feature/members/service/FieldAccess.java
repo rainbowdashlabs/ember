@@ -10,10 +10,14 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.feature.members.entity.FieldCare;
 import dev.chojo.ember.feature.members.entity.FieldOrigin;
 import dev.chojo.ember.feature.members.entity.ProfileField;
+import dev.chojo.ember.feature.members.entity.ProfileWriter;
 import dev.chojo.ember.feature.members.repository.FieldCareRepository;
 import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
+import dev.chojo.ember.feature.members.service.ProfileFieldService.MergedField;
+import dev.chojo.ember.feature.members.service.ProfileFieldService.MergedValue;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Comparator;
 import java.util.HashSet;
@@ -33,7 +37,8 @@ import java.util.stream.Collectors;
  * a group's care opens nothing. Every screen that shows answers of other members asks here, so no two of them can
  * disagree about a field.
  *
- * <p>A member's own answers and a guardian's view of the people in their care are not decided here.
+ * <p>A member's own answers and a guardian's view of the people in their care are passed through
+ * unchanged: whoever reaches the whole profile is never narrowed here.
  */
 @Singleton
 public class FieldAccess {
@@ -181,44 +186,154 @@ public class FieldAccess {
      * @return the field ids
      */
     public Set<Integer> caredFieldIdsAskedOf(FieldReader reader, int memberId, boolean writing) {
-        var cared = caredFieldIds(reader, writing);
-        if (cared.isEmpty()) return Set.of();
-        return profileFields.findApplicableFields(memberId).stream()
-                .filter(field -> field.origin() == FieldOrigin.STATION)
-                .map(ProfileFieldService.MergedField::id)
-                .filter(cared::contains)
-                .collect(Collectors.toUnmodifiableSet());
+        return askedOf(memberId, caredFieldIds(reader, writing));
     }
 
     /**
-     * Whether somebody reads answers of this member at all: the member themselves or whoever acts for
-     * them, a reader of the register, or a lister whose groups look after a field asked of them.
+     * How far somebody reaches into one member's profile, worked out once for a request.
+     *
+     * <p>The member themselves and whoever acts for them reach the whole profile, as does a reader of the
+     * register for reading and an editor of it for writing. Anybody else reaches the fields their groups
+     * look after that are asked of the member, which may be none.
+     *
+     * @param session  the reader or writer
+     * @param memberId the member, already known to be of their station
+     * @return the reach
+     */
+    public ProfileReach reachOf(StationSession session, int memberId) {
+        boolean actsFor = guardians.mayActFor(session.user(), memberId);
+        boolean readsAll = actsFor || session.hasPermission(StationPermission.MEMBER_READ);
+        boolean writesAll = actsFor || session.hasPermission(StationPermission.MEMBER_EDIT);
+        if (readsAll && writesAll) return new ProfileReach(null, null);
+        var reader = FieldReader.onMemberScreens(session);
+        var caredRead = caredFieldIds(reader, false);
+        var caredWritten = caredFieldIds(reader, true);
+        var asked = caredRead.isEmpty() ? Set.<Integer>of() : askedOf(memberId, caredRead);
+        return new ProfileReach(
+                readsAll ? null : asked,
+                writesAll
+                        ? null
+                        : asked.stream().filter(caredWritten::contains).collect(Collectors.toUnmodifiableSet()));
+    }
+
+    /**
+     * How far somebody reaches into one member's profile.
+     *
+     * @param readsOnly  the station fields they read, or null for the whole profile
+     * @param writesOnly the station fields they write, or null for the whole profile
+     */
+    public record ProfileReach(
+            @Nullable Set<Integer> readsOnly, @Nullable Set<Integer> writesOnly) {
+
+        /**
+         * Whether they read any answer of the member.
+         *
+         * @return whether the answers reach them
+         */
+        public boolean mayRead() {
+            return readsOnly == null || !readsOnly.isEmpty();
+        }
+
+        /**
+         * Whether they write any answer of the member.
+         *
+         * @return whether they may save answers
+         */
+        public boolean mayWrite() {
+            return writesOnly == null || !writesOnly.isEmpty();
+        }
+    }
+
+    /**
+     * Whether somebody reads answers of this member at all.
      *
      * @param session  the reader
      * @param memberId the member, already known to be of the reader's station
      * @return whether they reach the member's answers
+     * @see #reachOf(StationSession, int)
      */
     public boolean mayReadAnswersOf(StationSession session, int memberId) {
-        if (session.hasPermission(StationPermission.MEMBER_READ)) return true;
-        if (guardians.mayActFor(session.user(), memberId)) return true;
-        return !caredFieldIdsAskedOf(FieldReader.onMemberScreens(session), memberId, false)
-                .isEmpty();
+        return reachOf(session, memberId).mayRead();
     }
 
     /**
-     * Whether somebody writes answers of this member at all: the member themselves or whoever acts for
-     * them, an editor of the register, or a lister whose groups look after a field asked of them with
-     * writing.
+     * Whether somebody writes answers of this member at all.
      *
      * @param session  the writer
      * @param memberId the member, already known to be of the writer's station
      * @return whether they may write any answer of the member
+     * @see #reachOf(StationSession, int)
      */
     public boolean mayWriteAnswersOf(StationSession session, int memberId) {
-        if (session.hasPermission(StationPermission.MEMBER_EDIT)) return true;
-        if (guardians.mayActFor(session.user(), memberId)) return true;
-        return !caredFieldIdsAskedOf(FieldReader.onMemberScreens(session), memberId, true)
-                .isEmpty();
+        return reachOf(session, memberId).mayWrite();
+    }
+
+    /**
+     * The questions of one member's form as somebody sees them.
+     *
+     * <p>Who reads only some fields sees those, and a condition on a field they do not see is dropped, so
+     * the question shows rather than hanging on an answer they cannot read. Who writes only some fields
+     * sees every other one locked.
+     *
+     * @param reach how far the reader reaches into this member's profile
+     * @param form  the member's form
+     * @return the questions this reader sees
+     */
+    public List<MergedField> formAsSeenBy(ProfileReach reach, List<MergedField> form) {
+        var read = reach.readsOnly();
+        var written = reach.writesOnly();
+        return form.stream()
+                .filter(field -> read == null || isStationField(field.origin(), field.id(), read))
+                .map(field -> {
+                    boolean locked =
+                            written == null ? field.readonly() : !isStationField(field.origin(), field.id(), written);
+                    Integer condition = field.shownIfFieldId();
+                    boolean conditionSeen = read == null || condition == null || read.contains(condition);
+                    return field.seenAs(locked, conditionSeen ? condition : null);
+                })
+                .toList();
+    }
+
+    /**
+     * The answers of one member as somebody sees them: who reads only some fields, only those answers.
+     *
+     * @param reach   how far the reader reaches into this member's profile
+     * @param answers every answer of the member
+     * @return the answers this reader sees
+     */
+    public List<MergedValue> answersAsSeenBy(ProfileReach reach, List<MergedValue> answers) {
+        var read = reach.readsOnly();
+        if (read == null) return answers;
+        return answers.stream()
+                .filter(answer -> isStationField(answer.origin(), answer.fieldId(), read))
+                .toList();
+    }
+
+    /**
+     * Who somebody writes a member's answers as: the management with the right to edit the register, the
+     * member or whoever acts for them, or a caretaker of the fields their groups look after.
+     *
+     * @param session the writer
+     * @param reach   how far they reach into this member's profile
+     * @return the writer, which decides the locks they pass
+     */
+    public ProfileWriter writerFor(StationSession session, ProfileReach reach) {
+        var held = session.user().permissions();
+        if (session.hasPermission(StationPermission.MEMBER_EDIT)) return ProfileWriter.station(true, held);
+        var written = reach.writesOnly();
+        return written == null ? ProfileWriter.station(false, held) : ProfileWriter.caretaker(written, held);
+    }
+
+    private static boolean isStationField(FieldOrigin origin, int fieldId, Set<Integer> fieldIds) {
+        return origin == FieldOrigin.STATION && fieldIds.contains(fieldId);
+    }
+
+    private Set<Integer> askedOf(int memberId, Set<Integer> cared) {
+        if (cared.isEmpty()) return Set.of();
+        return profileFields.findApplicableFields(memberId).stream()
+                .filter(field -> isStationField(field.origin(), field.id(), cared))
+                .map(MergedField::id)
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     private Set<Integer> caredFieldIds(FieldReader reader, boolean writing) {
