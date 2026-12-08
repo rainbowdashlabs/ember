@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:ab988e6453c40fe4c07e4ba1c6d0395e8a9affafe668bfd5affd1ccce50c6bf5",
-  "generatedAt": "2026-12-08T03:39:10Z",
+  "schemaHash": "sha256:c8aac730b03bcf368f48c73c05d3b154c1c4e3fbf75a54a93ac3cd8f9074a3e8",
+  "generatedAt": "2026-12-08T04:14:27Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -29209,7 +29209,7 @@
     "quiz_question": {
       "feature": "quiz",
       "scope": "STATION",
-      "tableHash": "sha256:a2b7603fdda57b15236829736f0bfc8bcd9e226b41a15f2b42b6b7639a209027",
+      "tableHash": "sha256:36b6a3250ffaab0af31142315472c081a6d1e1531964f2d7ca692a12c2ce90d6",
       "columns": [
         {
           "name": "id",
@@ -29322,6 +29322,13 @@
           "nullable": false,
           "verified": true,
           "description": "Why the answer of the question is right, shown in training, in the teaser and in the test review once the question is answered. Empty when the question has none."
+        },
+        {
+          "name": "content_changed_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the text, the answers, the type or the picture of the question last changed. Its statistics count only test answers handed in and training answers given since. Points and category do not count as content."
         }
       ],
       "foreignKeys": [

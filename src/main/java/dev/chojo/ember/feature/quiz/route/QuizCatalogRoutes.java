@@ -30,6 +30,8 @@ import dev.chojo.ember.feature.quiz.service.QuizImportService.CsvDraft;
 import dev.chojo.ember.feature.quiz.service.QuizImportService.CsvMappings;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionService;
 import dev.chojo.ember.feature.quiz.service.QuizRouteGuards;
+import dev.chojo.ember.feature.quiz.service.QuizStatisticsService;
+import dev.chojo.ember.feature.quiz.service.QuizStatisticsService.QuestionStatistics;
 import dev.chojo.ember.feature.quiz.service.QuizTrainingService;
 import dev.chojo.ember.feature.quiz.service.QuizTrainingService.TrainingAnswerRequest;
 import dev.chojo.ember.feature.quiz.service.QuizTrainingService.TrainingFilter;
@@ -80,6 +82,7 @@ public class QuizCatalogRoutes implements Routes {
     private final QuizCatalogArchiveService archiveService;
     private final QuizRouteGuards guards;
     private final QuizTrainingService trainingService;
+    private final QuizStatisticsService statisticsService;
 
     @Inject
     public QuizCatalogRoutes(
@@ -90,7 +93,8 @@ public class QuizCatalogRoutes implements Routes {
             QuizCatalogTransferService transferService,
             QuizCatalogArchiveService archiveService,
             QuizRouteGuards guards,
-            QuizTrainingService trainingService) {
+            QuizTrainingService trainingService,
+            QuizStatisticsService statisticsService) {
         this.catalogService = catalogService;
         this.questionService = questionService;
         this.federationService = federationService;
@@ -99,6 +103,7 @@ public class QuizCatalogRoutes implements Routes {
         this.archiveService = archiveService;
         this.guards = guards;
         this.trainingService = trainingService;
+        this.statisticsService = statisticsService;
     }
 
     @Override
@@ -129,6 +134,11 @@ public class QuizCatalogRoutes implements Routes {
                 this::getCatalog,
                 StationPermission.TEST_CATALOG_VIEW,
                 StationPermission.TEST_RESULT_READ,
+                StationModule.QUIZ);
+        routes.get(
+                prefix + "/quiz/catalogs/{id}/statistics",
+                this::catalogStatistics,
+                StationPermission.TEST_CATALOG_VIEW,
                 StationModule.QUIZ);
         routes.put(
                 prefix + "/quiz/catalogs/{id}",
@@ -233,6 +243,18 @@ public class QuizCatalogRoutes implements Routes {
         var session = StationSession.from(ctx);
         var catalogs = catalogService.findCatalogs(session.stationId());
         ctx.json(new CatalogListResponse(catalogs, federationService.browseSharedCatalogs(session.stationId())));
+    }
+
+    @OpenApi(
+            path = "/api/v1/quiz/catalogs/{id}/statistics",
+            methods = HttpMethod.GET,
+            summary = "How the questions of a catalog fare in tests and training since their content last changed",
+            pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = QuestionStatistics[].class)))
+    private void catalogStatistics(Context ctx) {
+        int id = pathInt(ctx, "id");
+        guards.requireOwnedCatalog(ctx, id);
+        ctx.json(statisticsService.catalogStatistics(id));
     }
 
     @OpenApi(

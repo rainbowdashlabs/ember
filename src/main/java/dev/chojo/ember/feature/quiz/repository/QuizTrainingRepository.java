@@ -22,13 +22,20 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
 /** The training progress of members, one row per member and question. */
 @Singleton
 public class QuizTrainingRepository {
-    private static final String COLUMNS =
-            "member_id, question_id, box, right_count, partly_count, wrong_count, last_answered_at, due_at";
-
+    /**
+     * The progress of a member on one question. The counts start again at zero when the question's content changed
+     * after the last answer, so its statistics hold only answers to what it asks now; the box stays.
+     */
     public Optional<TrainingProgress> find(int memberId, int questionId) {
-        return query(
-                        "SELECT %s FROM quiz_training_progress WHERE member_id = :member_id AND question_id = :question_id;",
-                        COLUMNS)
+        return query("""
+                SELECT p.member_id, p.question_id, p.box,
+                       CASE WHEN p.last_answered_at < q.content_changed_at THEN 0 ELSE p.right_count END AS right_count,
+                       CASE WHEN p.last_answered_at < q.content_changed_at THEN 0 ELSE p.partly_count END AS partly_count,
+                       CASE WHEN p.last_answered_at < q.content_changed_at THEN 0 ELSE p.wrong_count END AS wrong_count,
+                       p.last_answered_at, p.due_at
+                FROM quiz_training_progress p
+                JOIN quiz_question q ON q.id = p.question_id
+                WHERE p.member_id = :member_id AND p.question_id = :question_id;""")
                 .single(call().bind("member_id", memberId).bind("question_id", questionId))
                 .map(TrainingProgress.map())
                 .first();

@@ -51720,6 +51720,35 @@
         }
       }
     },
+    "/api/v1/quiz/catalogs/{id}/statistics" : {
+      "get" : {
+        "summary" : "How the questions of a catalog fare in tests and training since their content last changed",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/QuestionStatistics"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/quiz/categories" : {
       "post" : {
         "responses" : {
@@ -65751,6 +65780,19 @@
           }
         },
         "required" : [ "type", "selected" ]
+      },
+      "ChoiceCount" : {
+        "type" : "object",
+        "properties" : {
+          "choice" : {
+            "type" : "string"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "choice", "count" ]
       },
       "ChoiceOption" : {
         "type" : "object",
@@ -89476,6 +89518,49 @@
         },
         "required" : [ "questionId", "difficulty", "failure" ]
       },
+      "QuestionStatistics" : {
+        "type" : "object",
+        "properties" : {
+          "questionId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "since" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "answers" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "gradedAnswers" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "shareRight" : {
+            "type" : [ "number", "null" ]
+          },
+          "choices" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ChoiceCount"
+            }
+          },
+          "wrongEntries" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WrongEntry"
+            }
+          },
+          "training" : {
+            "$ref" : "#/components/schemas/TrainingTally"
+          }
+        },
+        "required" : [ "questionId", "since", "answers", "gradedAnswers", "shareRight", "choices", "wrongEntries", "training" ]
+      },
       "QueueOrder" : {
         "type" : "string",
         "enum" : [ "TIME", "FAIRNESS" ]
@@ -100784,6 +100869,24 @@
         "type" : "string",
         "enum" : [ "RIGHT", "PARTLY", "WRONG" ]
       },
+      "TrainingTally" : {
+        "type" : "object",
+        "properties" : {
+          "right" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "partly" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "wrong" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "right", "partly", "wrong" ]
+      },
       "TrainingVerdict" : {
         "type" : "object",
         "properties" : {
@@ -103081,6 +103184,22 @@
             "type" : [ "string", "null" ]
           }
         }
+      },
+      "WrongEntry" : {
+        "type" : "object",
+        "properties" : {
+          "slot" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "slot", "text", "count" ]
       },
       "YoutubeFileRequest" : {
         "type" : "object",

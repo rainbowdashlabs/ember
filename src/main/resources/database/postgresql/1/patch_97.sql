@@ -268,3 +268,18 @@ ALTER TABLE ember_schema.quiz_question
 
 COMMENT ON COLUMN ember_schema.quiz_question.explanation IS
     'Why the answer of the question is right, shown in training, in the teaser and in the test review once the question is answered. Empty when the question has none.';
+
+-- A quiz question records when what it asks last changed, so its statistics count only answers to that content.
+
+ALTER TABLE ember_schema.quiz_question
+    ADD COLUMN content_changed_at TIMESTAMPTZ NULL;
+
+UPDATE ember_schema.quiz_question
+SET content_changed_at = created_at;
+
+ALTER TABLE ember_schema.quiz_question
+    ALTER COLUMN content_changed_at SET NOT NULL,
+    ALTER COLUMN content_changed_at SET DEFAULT now();
+
+COMMENT ON COLUMN ember_schema.quiz_question.content_changed_at IS
+    'When the text, the answers, the type or the picture of the question last changed. Its statistics count only test answers handed in and training answers given since. Points and category do not count as content.';

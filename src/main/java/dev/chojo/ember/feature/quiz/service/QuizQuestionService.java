@@ -229,6 +229,11 @@ public class QuizQuestionService {
         catalogRepository.updateSource(id, QuizQuestionSource.AI_GENERATED);
     }
 
+    /** Records that the main picture of a question changed, so its statistics start again. */
+    public void markContentChanged(int questionId) {
+        catalogRepository.markContentChanged(questionId);
+    }
+
     /** Sets why the answer of a question is right, shown once it is answered; empty for none. */
     public void setExplanation(int questionId, String explanation) {
         catalogRepository.setQuestionExplanation(questionId, explanation.strip());

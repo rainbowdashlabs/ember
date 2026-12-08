@@ -12214,6 +12214,18 @@ export default {
             picturesQuestions: 'Fragen mit Bild',
         },
         aiMenu: 'KI',
+        statistics: {
+            title: 'Statistik',
+            since: 'seit der letzten Änderung am {date}',
+            answers: 'Antworten in Tests: {count}',
+            shareTitle: '{percent} % der Punkte erreicht, aus {count} bewerteten Antworten',
+            nearlyAlwaysRight: 'Fast alle beantworten sie richtig',
+            unpicked: 'Rot markierte falsche Antworten wählt niemand. Eine stärkere Ablenkung macht die Frage aussagekräftiger.',
+            gap: 'Lücke {number}',
+            training: 'Im Training',
+            true: 'Wahr',
+            false: 'Falsch',
+        },
         explain: {
             action: 'Erklärung mit KI',
             running: 'Die KI schreibt eine Erklärung. Das dauert einen Moment.',

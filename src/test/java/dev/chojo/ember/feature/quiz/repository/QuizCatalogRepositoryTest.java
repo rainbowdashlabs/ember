@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 
+import java.time.Instant;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -278,6 +279,46 @@ class QuizCatalogRepositoryTest extends RepositoryTestBase {
                 null,
                 "Sand ist nicht brennbar.");
         assertEquals("Sand ist nicht brennbar.", created.explanation());
+    }
+
+    @Test
+    @Order(35)
+    void onlyTheTextTheAnswersTheTypeAndThePictureRestartTheStatistics() throws InterruptedException {
+        var statistics = new QuizStatisticsRepository();
+        int question = orderedQuestion(catalogId, null, 50);
+        int category =
+                quizCatalogRepo.createCategory(station.id(), "Statistik", "", 9).id();
+        var created = sinceOf(statistics, question);
+
+        Thread.sleep(5);
+        quizCatalogRepo.updateQuestion(
+                question, category, "Question at 50", "Neuer Hinweis", null, 3.0, false, "{\"correctAnswer\":true}", 7);
+        assertEquals(created, sinceOf(statistics, question));
+
+        Thread.sleep(5);
+        quizCatalogRepo.updateQuestion(
+                question, category, "Neuer Text", "Neuer Hinweis", null, 3.0, false, "{\"correctAnswer\":true}", 7);
+        var retitled = sinceOf(statistics, question);
+        assertTrue(retitled.isAfter(created));
+
+        Thread.sleep(5);
+        quizCatalogRepo.updateQuestion(
+                question, category, "Neuer Text", "Neuer Hinweis", null, 3.0, false, "{\"correctAnswer\":false}", 7);
+        var reanswered = sinceOf(statistics, question);
+        assertTrue(reanswered.isAfter(retitled));
+
+        Thread.sleep(5);
+        quizCatalogRepo.changeType(
+                question, QuizQuestionType.FREE_ANSWER, "Neuer Text", "{\"answers\":[\"x\"],\"lines\":1}");
+        assertTrue(sinceOf(statistics, question).isAfter(reanswered));
+    }
+
+    private static Instant sinceOf(QuizStatisticsRepository statistics, int question) {
+        return statistics.contentSince(catalogId).stream()
+                .filter(entry -> entry.questionId() == question)
+                .findFirst()
+                .orElseThrow()
+                .since();
     }
 
     private static int orderedQuestion(int catalog, Integer category, int position) {

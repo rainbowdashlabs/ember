@@ -65062,6 +65062,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/catalogs/{id}/statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How the questions of a catalog fare in tests and training since their content last changed */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuestionStatistics"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/catalogs/csv-draft": {
         parameters: {
             query?: never;
@@ -78894,6 +78932,11 @@ export interface components {
              */
             type: "CHOICE";
         };
+        ChoiceCount: {
+            choice: string;
+            /** Format: int32 */
+            count: number;
+        };
         ChoiceOption: {
             correct: boolean;
             text: string;
@@ -87006,6 +87049,19 @@ export interface components {
             /** Format: int32 */
             questionId: number;
         };
+        QuestionStatistics: {
+            /** Format: int32 */
+            answers: number;
+            choices: components["schemas"]["ChoiceCount"][];
+            /** Format: int32 */
+            gradedAnswers: number;
+            /** Format: int32 */
+            questionId: number;
+            shareRight: number | null;
+            since: components["schemas"]["Instant"] | null;
+            training: components["schemas"]["TrainingTally"];
+            wrongEntries: components["schemas"]["WrongEntry"][];
+        };
         /** @enum {string} */
         QueueOrder: "TIME" | "FAIRNESS";
         QueueOrderRequest: {
@@ -90902,6 +90958,14 @@ export interface components {
         };
         /** @enum {string} */
         TrainingOutcome: "RIGHT" | "PARTLY" | "WRONG";
+        TrainingTally: {
+            /** Format: int32 */
+            partly: number;
+            /** Format: int32 */
+            right: number;
+            /** Format: int32 */
+            wrong: number;
+        };
         TrainingVerdict: {
             /** Format: int32 */
             boxAfter: number;
@@ -91689,6 +91753,12 @@ export interface components {
             ticked?: number[] | null;
             value?: boolean | null;
         };
+        WrongEntry: {
+            /** Format: int32 */
+            count: number;
+            slot: string;
+            text: string;
+        };
         YoutubeFileRequest: {
             description?: string;
             /** Format: int32 */
@@ -91946,6 +92016,7 @@ export type CheckoutView = components['schemas']['CheckoutView'];
 export type CheckResult = components['schemas']['CheckResult'];
 export type Choice = components['schemas']['Choice'];
 export type ChoiceAnswer = components['schemas']['ChoiceAnswer'];
+export type ChoiceCount = components['schemas']['ChoiceCount'];
 export type ChoiceOption = components['schemas']['ChoiceOption'];
 export type ChoiceOptionView = components['schemas']['ChoiceOptionView'];
 export type ChosenLanding = components['schemas']['ChosenLanding'];
@@ -93065,6 +93136,7 @@ export type QuestionConfigByType = components['schemas']['QuestionConfigByType']
 export type QuestionLimits = components['schemas']['QuestionLimits'];
 export type QuestionOrder = components['schemas']['QuestionOrder'];
 export type QuestionRating = components['schemas']['QuestionRating'];
+export type QuestionStatistics = components['schemas']['QuestionStatistics'];
 export type QueueOrder = components['schemas']['QueueOrder'];
 export type QueueOrderRequest = components['schemas']['QueueOrderRequest'];
 export type QueuePositionRequest = components['schemas']['QueuePositionRequest'];
@@ -93603,6 +93675,7 @@ export type TrackingStatus = components['schemas']['TrackingStatus'];
 export type TrainingAnswerRequest = components['schemas']['TrainingAnswerRequest'];
 export type TrainingCategory = components['schemas']['TrainingCategory'];
 export type TrainingOutcome = components['schemas']['TrainingOutcome'];
+export type TrainingTally = components['schemas']['TrainingTally'];
 export type TrainingVerdict = components['schemas']['TrainingVerdict'];
 export type TransferBackendDescriptor = components['schemas']['TransferBackendDescriptor'];
 export type TransferContext = components['schemas']['TransferContext'];
@@ -93716,6 +93789,7 @@ export type WordFormImport = components['schemas']['WordFormImport'];
 export type WriteMessageRequest = components['schemas']['WriteMessageRequest'];
 export type WriterAttempt = components['schemas']['WriterAttempt'];
 export type Written = components['schemas']['Written'];
+export type WrongEntry = components['schemas']['WrongEntry'];
 export type YoutubeFileRequest = components['schemas']['YoutubeFileRequest'];
 export type $defs = Record<string, never>;
 export type operations = Record<string, never>;

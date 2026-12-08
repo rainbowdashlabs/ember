@@ -11,6 +11,7 @@ import {documentFrom, type DocumentFile} from '@/util/documentFile'
 import {prepareImageUpload} from '@/util/imageUpload'
 import {QuizQuestionType} from './generated/schema'
 import type {
+    QuestionStatistics,
     QuizTestLink,
     CatalogListResponse,
     CatalogSharing,
@@ -611,6 +612,12 @@ export async function reportQuestion(questionId: number, note: string): Promise<
 }
 
 /** Every open note on the questions of one catalog. */
+/** How the questions of a catalog fare in tests and training, each since its content last changed. */
+export async function getCatalogStatistics(catalogId: number): Promise<QuestionStatistics[]> {
+    const res = await client.get<QuestionStatistics[]>(`/quiz/catalogs/${catalogId}/statistics`)
+    return res.data
+}
+
 export async function listCatalogReports(catalogId: number): Promise<QuizQuestionReport[]> {
     const res = await client.get<QuizQuestionReport[]>(`/quiz/catalogs/${catalogId}/reports`)
     return res.data

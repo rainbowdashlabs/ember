@@ -410,6 +410,7 @@ public class QuizQuestionRoutes implements Routes {
         byte[] data = readUploadedPicture(ctx);
         try {
             imageService.store(session.stationId(), id, data, apiConfig.maxImageSizeBytes());
+            questionService.markContentChanged(id);
             ctx.json(new QuizSuccessResponse(true));
         } catch (IllegalArgumentException e) {
             log.warn("Invalid argument storing question image for question {}", id, e);
@@ -429,6 +430,7 @@ public class QuizQuestionRoutes implements Routes {
         int id = pathInt(ctx, "id");
         guards.requireOwnedQuestion(ctx, id);
         imageService.delete(session.stationId(), id);
+        questionService.markContentChanged(id);
         ctx.status(HttpStatus.NO_CONTENT);
     }
 

@@ -132,6 +132,16 @@ public class QuizCatalogRepository {
                 .bind("license", resolved.license());
     }
 
+    /**
+     * Records that what a question asks changed in a way its other columns do not show, such as a new main picture,
+     * so its statistics start again.
+     */
+    public void markContentChanged(int questionId) {
+        query("UPDATE quiz_question SET content_changed_at = now(), updated_at = now() WHERE id = :id;")
+                .single(call().bind("id", questionId))
+                .update();
+    }
+
     /** Sets why the answer of a question is right, shown once it is answered; empty for none. */
     public boolean setQuestionExplanation(int questionId, String explanation) {
         return query("UPDATE quiz_question SET explanation = :explanation, updated_at = now() WHERE id = :id;")
@@ -435,7 +445,13 @@ public class QuizCatalogRepository {
                 UPDATE quiz_question
                 SET category_id = :category_id, title = :title, description = :description,
                     image_url = :image_url, points = :points, auto_points = :auto_points,
-                    config = :config::JSONB, position = :position, updated_at = now()
+                    config = :config::JSONB, position = :position, updated_at = now(),
+                    content_changed_at = CASE
+                        WHEN title IS DISTINCT FROM :title
+                            OR config IS DISTINCT FROM :config::JSONB
+                            OR image_url IS DISTINCT FROM :image_url
+                        THEN now()
+                        ELSE content_changed_at END
                 WHERE id = :id;""")
                 .single(call().bind("id", id)
                         .bind("category_id", categoryId)
@@ -479,7 +495,7 @@ public class QuizCatalogRepository {
         return query("""
                 UPDATE quiz_question
                 SET question_type = :question_type, title = :title, config = :config::JSONB, image_url = NULL,
-                    updated_at = now()
+                    updated_at = now(), content_changed_at = now()
                 WHERE id = :id;""")
                 .single(call().bind("id", id)
                         .bind("question_type", type.name())

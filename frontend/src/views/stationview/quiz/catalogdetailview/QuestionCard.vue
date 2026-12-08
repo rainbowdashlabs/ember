@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import QuestionStatisticsPanel from './QuestionStatisticsPanel.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import QuestionCardCollapsedMobile from './QuestionCardCollapsedMobile.vue'
 import QuestionCardCollapsedDesktop from './QuestionCardCollapsedDesktop.vue'
@@ -115,6 +116,7 @@ const { isMobile } = useBreakpoint()
       @save="emit('save')"
       @cancel="emit('cancel')"
     />
+    <QuestionStatisticsPanel v-if="expanded" :question="question" />
 
     <QuestionReportList
       class="mt-3"

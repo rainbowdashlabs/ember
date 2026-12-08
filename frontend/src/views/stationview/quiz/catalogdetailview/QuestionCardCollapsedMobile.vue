@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import QuestionShareBadge from '@/components/quiz/QuestionShareBadge.vue'
 import QuestionAiMenu from '@/components/quiz/QuestionAiMenu.vue'
 import type { QuestionAiAction } from '@/components/quiz/questionAiAction'
 import QuestionHeadline from '@/components/quiz/QuestionHeadline.vue'
@@ -47,6 +48,7 @@ const { t } = useI18n()
           <SecondaryBadge>{{ categoryName }}</SecondaryBadge>
           <QuestionSourceBadge :source="question.source"/>
           <DifficultyBadge v-if="question.difficulty" :difficulty="question.difficulty"/>
+          <QuestionShareBadge :question-id="question.id"/>
           <span class="text-xs text-(--text-muted)">{{ question.points }} {{ t('quiz.questions.points') }}</span>
         </div>
         <QuestionHeadline :question="question"/>
