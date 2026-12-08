@@ -144,14 +144,31 @@ export function pointOf(answer: LabelAnswer, termId: string): LabelPoint | null 
     return {x: placement.x, y: placement.y}
 }
 
+/** How close another point has to be, up or down, to share a chip's row and so limit its width. */
+const SAME_ROW = 0.12
+
+/** The widest a chip gets, as a share of the picture, when nothing stands beside it. */
+const WIDEST_CHIP = 0.45
+
+/** The narrowest a chip gets, so a term stays readable however close its neighbours are. */
+const NARROWEST_CHIP = 0.14
+
 /**
- * Where a term's chip sits beside its marker or pin: to the right, or to the left once the point is in
- * the right part of the picture, so the chip stays on the picture rather than running off its edge.
+ * Where a term's chip sits: centred under its marker or pin, so it covers neither the number nor a marker
+ * beside it. Near the left or right edge it lines up with the point instead of running off the picture,
+ * and near the bottom it goes above. It is never wider than the gap to the nearest other point in its
+ * row, so two chips side by side do not cover each other; a longer term wraps onto a second line.
  */
-export function chipStyle(point: LabelPoint): Record<string, string> {
-    const toLeft = point.x > 0.6
+export function chipStyle(point: LabelPoint, neighbours: readonly LabelPoint[] = []): Record<string, string> {
+    const horizontal = point.x < 0.15 ? '-0.9rem' : point.x > 0.85 ? 'calc(-100% + 0.9rem)' : '-50%'
+    const vertical = point.y > 0.85 ? 'calc(-100% - 1.1rem)' : '1.1rem'
+    const gaps = neighbours
+        .filter(other => other !== point && Math.abs(other.y - point.y) < SAME_ROW && other.x !== point.x)
+        .map(other => Math.abs(other.x - point.x))
+    const nearest = Math.min(WIDEST_CHIP, ...gaps.map(gap => gap - 0.02))
     return {
         ...positionStyle(point),
-        transform: toLeft ? 'translate(calc(-100% - 1rem), -50%)' : 'translate(1rem, -50%)',
+        transform: `translate(${horizontal}, ${vertical})`,
+        maxWidth: `${Math.round(Math.max(nearest, NARROWEST_CHIP) * 100)}%`,
     }
 }

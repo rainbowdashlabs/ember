@@ -12038,6 +12038,12 @@ export default {
                 WRONG: 'Falsch',
             },
             boxMove: 'Fach {from} → {to}',
+            gain: '+{points}',
+            streakMilestone: '{count} richtig in Folge!',
+            streakTitle: 'Richtige Antworten in Folge',
+            pointsTitle: 'Punkte in dieser Runde',
+            pointsTotal: '{points} Punkte',
+            bestStreak: 'Beste Serie: {count}',
             missing: 'Es fehlten',
             filter: {
                 categories: 'Nur diese Kategorien. Ohne Auswahl kommen alle Fragen, auch die ohne Kategorie.',

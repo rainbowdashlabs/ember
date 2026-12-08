@@ -9,6 +9,8 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import ErrorButton from '@/components/button/ErrorButton.vue'
 import SuccessButton from '@/components/button/SuccessButton.vue'
 import type { TrainingGrading } from './trainingAnswer'
+import type { SessionScore } from './trainingScore'
+import TrainingScoreBadges from './TrainingScoreBadges.vue'
 import type { LabelAnswer } from '@/components/quiz/questioncard/questioninputcard/imagelabelinput/imageLabel'
 import type { MatchAnswer } from '@/components/quiz/questioncard/questioninputcard/imagematchinput/imageMatch'
 import { ref } from 'vue'
@@ -40,6 +42,7 @@ defineProps<{
   connectRightOrder: number[]
   connectLeftOrder: number[]
   grading: TrainingGrading
+  score: SessionScore
 }>()
 
 defineEmits<{
@@ -60,7 +63,10 @@ const showReport = ref(false)
   <div class="space-y-1">
     <div class="flex justify-between text-sm text-(--text-muted)">
       <span>{{ t('quiz.training.progress', { current: currentIndex + 1, total: questionsTotal }) }}</span>
-      <span>{{ progress }}</span>
+      <span class="flex items-center gap-3">
+        <TrainingScoreBadges :score="score" />
+        <span>{{ progress }}</span>
+      </span>
     </div>
     <div class="w-full h-2 rounded-full bg-bg-light-accent dark:bg-bg-dark-accent overflow-hidden">
       <div class="h-full rounded-full bg-primary transition-all duration-300" :style="{ width: `${progressPercent}%` }" />
@@ -87,7 +93,7 @@ const showReport = ref(false)
     @set-fill-gap="(gap: number, value: string) => $emit('setFillGap', gap, value)"
   />
 
-  <TrainingVerdictBanner v-if="showAnswer && grading.verdict" :verdict="grading.verdict" />
+  <TrainingVerdictBanner v-if="showAnswer && grading.verdict" :verdict="grading.verdict" :score="score" />
   <FailureAlert :failure="grading.failure" />
 
   <ButtonRow v-if="showAnswer && grading.selfGraded && !grading.verdict" align="end">

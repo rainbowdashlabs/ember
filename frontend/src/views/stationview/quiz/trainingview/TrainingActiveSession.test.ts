@@ -25,6 +25,7 @@ function session(props: Record<string, unknown>) {
             currentQuestion: question, currentIndex: 0, questionsTotal: 2, progress: '1 / 2', progressPercent: 50,
             userMcSelections: new Set<number>(), userOrderItems: [], userConnectPairs: {}, userFillGaps: {},
             mcDisplayOrder: [], connectRightOrder: [], connectLeftOrder: [],
+            score: {points: 0, streak: 0, bestStreak: 0, lastGain: 0},
             ...props,
         } as unknown as InstanceType<typeof TrainingActiveSession>['$props']),
     })

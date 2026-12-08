@@ -69,6 +69,7 @@ const chips = computed(() => review.value.flatMap(entry => {
           :key="chip.id"
           :text="chip.text"
           :point="chip.point"
+          :neighbours="chips.map(other => other.point)"
           :correct="chip.correct"
           :pin="chip.pin"
         />

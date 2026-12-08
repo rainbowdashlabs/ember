@@ -22,6 +22,7 @@ import { quiz } from '@/api'
 import { useConfigPanel } from '@/composables/useConfigPanel'
 import { moveWithin } from '@/util/reorder'
 import { describeFailure, type Failure } from '@/util/failure'
+import { sessionScore } from './trainingview/trainingScore'
 
 const { t } = useI18n()
 
@@ -47,6 +48,8 @@ const verdict = ref<TrainingVerdict | null>(null)
 /** How every answer of this session went, for the summary at the end. */
 const verdicts = ref<TrainingVerdict[]>([])
 const gradingFailure = ref<Failure | null>(null)
+/** The session's points and its run of right answers. */
+const score = computed(() => sessionScore(verdicts.value))
 /** An answer is on its way to be graded, so the buttons that send one wait for it. */
 const judging = ref(false)
 const questions = ref<QuizQuestion[]>([])
@@ -272,6 +275,7 @@ function restart() {
         v-model:user-image-match="userImageMatch"
         :current-question="currentQuestion"
         :grading="{verdict, failure: gradingFailure, selfGraded, judging}"
+        :score="score"
         :current-index="currentIndex"
         :questions-total="questions.length"
         :progress="progress"

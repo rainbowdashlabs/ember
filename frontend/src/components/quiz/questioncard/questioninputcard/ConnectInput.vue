@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import { computed, ref, watch, nextTick, onMounted } from 'vue'
+import { computed, ref, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import ConnectLeftColumn from './ConnectLeftColumn.vue'
 import ConnectRightColumn from './ConnectRightColumn.vue'
 import {leftEntriesOf, orderedPlaces, rightEntriesOf} from '../../connectEntries'
@@ -147,7 +147,15 @@ interface ConnectLine {
   y2: number
   key: string
   mark: Mark | null
+  /** When a marked line starts drawing itself, so the right pairs fill one after another. */
+  delay: number
 }
+
+/** The pause between two marked lines drawing themselves. */
+const REVEAL_STEP_MS = 80
+
+/** Right lines draw first, then the wrong ones, then the missing right ones. */
+const REVEAL_RANK: Readonly<Record<Mark, number>> = {right: 0, wrong: 1, missed: 2}
 
 /** A line to draw: from the left entry at a shown position to a right term, with the mark it carries. */
 interface WantedLine {
@@ -182,34 +190,72 @@ function lineClass(mark: Mark | null): string {
   return 'stroke-primary'
 }
 
+/**
+ * Where an entry rests inside the container. Offsets ignore transforms, so a tile still scaled down from being
+ * pressed is measured at the size it springs back to, and the line ends at its border rather than inside it.
+ */
+function restingBox(element: HTMLElement, container: HTMLElement): {left: number; right: number; middle: number} {
+  let left = 0
+  let top = 0
+  let current: HTMLElement | null = element
+  while (current && current !== container) {
+    left += current.offsetLeft
+    top += current.offsetTop
+    current = current.offsetParent as HTMLElement | null
+  }
+  return {left, right: left + element.offsetWidth, middle: top + element.offsetHeight / 2}
+}
+
 function getLinePoints(): ConnectLine[] {
-  if (!connectContainer.value) return []
   const container = connectContainer.value
-  const containerRect = container.getBoundingClientRect()
+  if (!container) return []
   const lines: ConnectLine[] = []
 
-  for (const {position: leftIdx, right: rightVal, mark} of wantedLines.value) {
+  wantedLines.value.forEach(({position: leftIdx, right: rightVal, mark}) => {
     const rightIdx = connectRightItems.value.indexOf(rightVal)
-    if (rightIdx < 0) continue
+    if (rightIdx < 0) return
 
-    const leftEl = container.querySelector(`[data-connect-left="${leftIdx}"]`)
-    const rightEl = container.querySelector(`[data-connect-right="${rightIdx}"]`)
-    if (!leftEl || !rightEl) continue
+    const leftEl = container.querySelector<HTMLElement>(`[data-connect-left="${leftIdx}"]`)
+    const rightEl = container.querySelector<HTMLElement>(`[data-connect-right="${rightIdx}"]`)
+    if (!leftEl || !rightEl) return
 
-    const leftRect = leftEl.getBoundingClientRect()
-    const rightRect = rightEl.getBoundingClientRect()
+    const from = restingBox(leftEl, container)
+    const to = restingBox(rightEl, container)
 
     lines.push({
-      x1: leftRect.right - containerRect.left,
-      y1: leftRect.top + leftRect.height / 2 - containerRect.top,
-      x2: rightRect.left - containerRect.left,
-      y2: rightRect.top + rightRect.height / 2 - containerRect.top,
+      x1: from.right,
+      y1: from.middle,
+      x2: to.left,
+      y2: to.middle,
       key: `${leftIdx}-${rightIdx}-${mark ?? 'open'}`,
       mark,
+      delay: 0,
     })
-  }
+  })
+  return withRevealDelays(lines)
+}
+
+/** Orders the marked lines for revealing them: by their mark, then from the top down. */
+function withRevealDelays(lines: ConnectLine[]): ConnectLine[] {
+  const ranked = lines
+    .filter(line => line.mark)
+    .sort((a, b) => (REVEAL_RANK[a.mark as Mark] - REVEAL_RANK[b.mark as Mark]) || a.y1 - b.y1)
+  ranked.forEach((line, index) => { line.delay = index * REVEAL_STEP_MS })
   return lines
 }
+
+/** When each tile of a right pair fills, by the position it is shown at, matching its line. */
+const fillDelays = computed(() => {
+  const left: Record<number, number> = {}
+  const right: Record<number, number> = {}
+  for (const line of connectLines.value) {
+    if (line.mark !== 'right') continue
+    const [leftIdx, rightIdx] = line.key.split('-').map(Number)
+    left[leftIdx as number] = line.delay
+    right[rightIdx as number] = line.delay
+  }
+  return {left, right}
+})
 
 const connectLines = ref<ConnectLine[]>([])
 
@@ -220,7 +266,16 @@ function updateConnectLines() {
 }
 
 watch(wantedLines, () => nextTick(updateConnectLines), { deep: true })
-onMounted(() => nextTick(updateConnectLines))
+/** Redraws the lines whenever the tiles change size, such as a long term wrapping onto another line. */
+let resizeObserver: ResizeObserver | null = null
+
+onMounted(() => {
+  nextTick(updateConnectLines)
+  if (typeof ResizeObserver === 'undefined' || !connectContainer.value) return
+  resizeObserver = new ResizeObserver(updateConnectLines)
+  resizeObserver.observe(connectContainer.value)
+})
+onUnmounted(() => resizeObserver?.disconnect())
 </script>
 
 <template>
@@ -230,20 +285,23 @@ onMounted(() => nextTick(updateConnectLines))
         v-for="line in connectLines"
         :key="line.key"
         :x1="line.x1" :y1="line.y1" :x2="line.x2" :y2="line.y2"
-        :class="lineClass(line.mark)"
-        :stroke-dasharray="line.mark === 'missed' ? '6 4' : undefined"
+        :class="[lineClass(line.mark), line.mark === 'missed' ? 'connect-line-fade' : line.mark ? 'connect-line-draw' : '']"
+        :stroke-dasharray="line.mark === 'missed' ? '6 4' : line.mark ? '1' : undefined"
+        :path-length="line.mark && line.mark !== 'missed' ? 1 : undefined"
+        :style="line.mark ? { animationDelay: `${line.delay}ms` } : undefined"
         :data-mark="line.mark ?? undefined"
         stroke-width="2"
         stroke-linecap="round"
       />
     </svg>
 
-    <div class="flex items-center justify-between gap-12">
+    <div class="flex items-center justify-between gap-6 sm:gap-12">
       <ConnectLeftColumn
         :items="connectLeftItems"
         :disabled="disabled"
         :selected-left-idx="selectedLeftIdx"
         :connect-pairs="shownPairs"
+        :fill-delays="marked ? fillDelays.left : undefined"
         @left-click="onLeftClick"
         @drag-start="onConnectDragStart"
         @drag-end="onConnectDragEnd"
@@ -255,6 +313,7 @@ onMounted(() => nextTick(updateConnectLines))
         :selected-left-idx="selectedLeftIdx"
         :connect-drag-over="connectDragOver"
         :is-right-connected="isRightConnected"
+        :fill-delays="marked ? fillDelays.right : undefined"
         @right-click="onRightClick"
         @drag-over="onConnectDragOverRight"
         @drop="onConnectDropRight"
@@ -262,3 +321,32 @@ onMounted(() => nextTick(updateConnectLines))
     </div>
   </div>
 </template>
+
+<style scoped>
+.connect-line-draw {
+  stroke-dashoffset: 1;
+  animation: connect-draw 0.22s ease-out forwards;
+}
+
+.connect-line-fade {
+  opacity: 0;
+  animation: connect-fade 0.2s ease-out forwards;
+}
+
+@keyframes connect-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes connect-fade {
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .connect-line-draw,
+  .connect-line-fade {
+    animation: none;
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+</style>

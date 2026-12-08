@@ -19,6 +19,8 @@ defineProps<{
   term: LabelTerm
   point: LabelPoint
   disabled: boolean
+  /** The other points on the picture, which limit how wide the chip may get. */
+  neighbours?: LabelPoint[]
 }>()
 
 const emit = defineEmits<{
@@ -40,13 +42,13 @@ const {t} = useI18n()
     :data-label-pin="term.id"
     :disabled="disabled"
     :aria-label="t('quiz.labelInput.pin', {term: term.text})"
-    :style="chipStyle(point)"
-    class="absolute z-20 max-w-[45%] !py-0.5 !px-2 text-xs border border-primary bg-bg-light dark:bg-bg-dark text-(--text) shadow select-none"
+    :style="chipStyle(point, neighbours)"
+    class="absolute z-20 !py-0.5 !px-2 text-xs !whitespace-normal leading-tight text-center border border-primary bg-bg-light dark:bg-bg-dark text-(--text) shadow select-none"
     @click="emit('takeBack')"
     @keydown="emit('move', $event)"
     @pointerdown="emit('dragStart', $event)"
     @keydown.esc="emit('cancel')"
   >
-    <span class="truncate">{{ term.text }}</span>
+    <span class="line-clamp-2 break-words">{{ term.text }}</span>
   </BaseButton>
 </template>

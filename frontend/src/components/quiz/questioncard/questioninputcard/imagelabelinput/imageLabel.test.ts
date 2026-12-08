@@ -99,9 +99,19 @@ describe('parseLabelAnswer', () => {
 })
 
 describe('chipStyle', () => {
-    it('puts the chip to the right of a point on the left and to the left of one on the right', () => {
-        expect(chipStyle({x: 0.2, y: 0.5}).transform).toBe('translate(1rem, -50%)')
-        expect(chipStyle({x: 0.8, y: 0.5}).transform).toBe('translate(calc(-100% - 1rem), -50%)')
+    it('puts the chip under its point, lined up with it near an edge and above it near the bottom', () => {
+        expect(chipStyle({x: 0.5, y: 0.5}).transform).toBe('translate(-50%, 1.1rem)')
+        expect(chipStyle({x: 0.1, y: 0.5}).transform).toBe('translate(-0.9rem, 1.1rem)')
+        expect(chipStyle({x: 0.9, y: 0.9}).transform).toBe('translate(calc(-100% + 0.9rem), calc(-100% - 1.1rem))')
         expect(chipStyle({x: 0.25, y: 0.5}).left).toBe('25%')
+    })
+
+    it('keeps a chip narrower than the gap to the next point in its row', () => {
+        const left = {x: 0.4, y: 0.3}
+        const right = {x: 0.58, y: 0.31}
+        const below = {x: 0.41, y: 0.6}
+        expect(chipStyle(left, [left, right, below]).maxWidth).toBe('16%')
+        expect(chipStyle(below, [left, right, below]).maxWidth).toBe('45%')
+        expect(chipStyle(left, [left, {x: 0.42, y: 0.3}]).maxWidth).toBe('14%')
     })
 })

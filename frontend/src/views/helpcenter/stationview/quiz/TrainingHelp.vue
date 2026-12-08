@@ -11,6 +11,7 @@ import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import TrainingCatalogSelect from '@/views/stationview/quiz/trainingview/TrainingCatalogSelect.vue'
 import TrainingProgressBar from '@/views/stationview/quiz/trainingview/TrainingProgressBar.vue'
 import TrainingActiveSession from '@/views/stationview/quiz/trainingview/TrainingActiveSession.vue'
+import {sessionScore} from '@/views/stationview/quiz/trainingview/trainingScore'
 import TrainingFinished from '@/views/stationview/quiz/trainingview/TrainingFinished.vue'
 import { emptyLabelAnswer } from '@/components/quiz/questioncard/questioninputcard/imagelabelinput/imageLabel'
 import { emptyMatchAnswer } from '@/components/quiz/questioncard/questioninputcard/imagematchinput/imageMatch'
@@ -80,6 +81,7 @@ const QUESTION_TOTAL = 12
           :user-image-match="emptyMatchAnswer()"
           :current-question="sampleTrainingQuestion"
           :grading="{verdict: null, failure: null, selfGraded: false, judging: false}"
+          :score="sessionScore([])"
           :current-index="2"
           :questions-total="QUESTION_TOTAL"
           :progress="`3 / ${QUESTION_TOTAL}`"
@@ -107,6 +109,7 @@ const QUESTION_TOTAL = 12
           :user-image-match="emptyMatchAnswer()"
           :current-question="sampleTrainingQuestion"
           :grading="{verdict: sampleTrainingVerdict, failure: null, selfGraded: false, judging: false}"
+          :score="sessionScore([sampleTrainingVerdict])"
           :current-index="2"
           :questions-total="QUESTION_TOTAL"
           :progress="`3 / ${QUESTION_TOTAL}`"
@@ -134,6 +137,7 @@ const QUESTION_TOTAL = 12
           :user-image-match="emptyMatchAnswer()"
           :current-question="sampleExplainedFreeQuestion"
           :grading="{verdict: null, failure: null, selfGraded: true, judging: false}"
+          :score="sessionScore([])"
           :current-index="3"
           :questions-total="QUESTION_TOTAL"
           :progress="`4 / ${QUESTION_TOTAL}`"
