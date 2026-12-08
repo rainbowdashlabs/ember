@@ -93,8 +93,8 @@ class QuestionConfigTest {
                 {"answers":["red","green","blue"],"requiredCount":2,"orderedRequired":false,"pointsPerCorrect":1}
                 """);
         assertInstanceOf(QuestionConfig.Enumeration.class, config);
-        assertEquals(3, config.gradableItemCount());
-        assertEquals(3.0, config.autoPoints());
+        assertEquals(2, config.gradableItemCount());
+        assertEquals(2.0, config.autoPoints());
     }
 
     @Test
@@ -184,5 +184,14 @@ class QuestionConfigTest {
         assertEquals(1, free.pointsPerCorrect());
         assertTrue(free.withAnswers(List.of("A", "B")).toString().contains("pointsPerCorrect=0.0"));
         assertEquals(2, new QuestionConfig.FreeAnswer(List.of("A"), 1, 2).gradingStep());
+    }
+
+    @Test
+    void anEnumerationEarnsPointsForTheItemsItExpectsAndTakesFurtherAnswersAsAlternatives() {
+        var answers = List.of("Wasser", "Schaum", "Pulver", "Kohlendioxid", "Sand");
+
+        assertEquals(1.5, new QuestionConfig.Enumeration(answers, 3, false, 0.5).autoPoints());
+        assertEquals(2.5, new QuestionConfig.Enumeration(answers, 0, false, 0.5).autoPoints());
+        assertEquals(2.5, new QuestionConfig.Enumeration(answers, 9, false, 0.5).autoPoints());
     }
 }

@@ -46,6 +46,7 @@ Inventare, ihre Arten und ihre Stücke tragen Dokumente aus der Mediathek, etwa 
 - **Ganz richtige Antworten zählten nur halb.** Zuordnungs- und Reihenfolgefragen, die vor Einführung der halben Punkte je richtigem Teil angelegt wurden, brachten auch ganz richtig nur die Hälfte ihrer Punkte. Im Training erschien eine solche Antwort als teilweise richtig. Diese Fragen behalten jetzt ihre Punkte je Teil, und eine Antwort mit allen Teilen richtig bringt immer alle Punkte.
 - **Von KI geänderte Fragen blieben als geprüft markiert.** Falsche Antworten, Ablenker beim Zuordnen und Erklärungen, die eine KI in eine Frage schrieb, ließen sie als Frage einer Person oder als geprüfte KI-Frage stehen. Eine solche Frage wird jetzt als ungeprüfte KI-Frage gespeichert und muss erneut geprüft werden. Das gilt auch für importierte Fragen, die falsche Antworten von einer KI erhalten haben.
 - **Lösung bei Bildfragen fehlte in der Testauswertung.** In der Auswertung eines Tests zeigte eine „Bild & Text“-Frage die gegebene Antwort, aber nicht die Lösung der Frage. Die Lösung steht jetzt unter der Antwort.
+- **Aufzählungen zählten Punkte für jede erlaubte Antwort.** Eine Aufzählung, die drei Antworten erwartet, aber zehn gelten lässt, brachte Punkte für alle zehn, mehr als je erreichbar war. Die automatischen Punkte zählen jetzt nur die erwarteten Antworten, weitere Antworten gelten als richtige Alternativen. Im Frageneditor lassen sich die Zahl der erwarteten Antworten und die Reihenfolge einstellen.
 
 ## v26.27.5
 

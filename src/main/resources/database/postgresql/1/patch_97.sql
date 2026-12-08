@@ -327,3 +327,16 @@ WHERE question_type IN ('CONNECT', 'ORDERING')
   AND points > 0
   AND jsonb_typeof(config -> CASE question_type WHEN 'CONNECT' THEN 'pairs' ELSE 'items' END) = 'array'
   AND jsonb_array_length(config -> CASE question_type WHEN 'CONNECT' THEN 'pairs' ELSE 'items' END) > 0;
+
+-- An enumeration that expects fewer items than it accepts earned points for every accepted answer, more than a
+-- member can reach by naming the expected number. Its automatic points now count the expected items only.
+UPDATE ember_schema.quiz_question
+SET points = (config ->> 'requiredCount')::INTEGER
+                 * CASE WHEN COALESCE((config ->> 'pointsPerCorrect')::NUMERIC, 0) > 0
+                            THEN (config ->> 'pointsPerCorrect')::NUMERIC
+                        ELSE 0.5 END
+WHERE question_type = 'ENUMERATION'
+  AND auto_points
+  AND jsonb_typeof(config -> 'answers') = 'array'
+  AND COALESCE((config ->> 'requiredCount')::INTEGER, 0) > 0
+  AND (config ->> 'requiredCount')::INTEGER < jsonb_array_length(config -> 'answers');

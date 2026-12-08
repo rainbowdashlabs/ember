@@ -202,9 +202,14 @@ public sealed interface QuestionConfig {
             return pointsPerCorrect > 0 ? pointsPerCorrect : PARTIAL_POINTS_PER_CORRECT;
         }
 
+        /**
+         * The items a member names and earns points for: the expected number when one is set, every answer otherwise.
+         * Answers beyond the expected number are alternatives that count as right, not further points.
+         */
         @Override
         public int gradableItemCount() {
-            return answers == null ? 0 : answers.size();
+            int all = answers == null ? 0 : answers.size();
+            return requiredCount > 0 ? Math.min(requiredCount, all) : all;
         }
     }
 
