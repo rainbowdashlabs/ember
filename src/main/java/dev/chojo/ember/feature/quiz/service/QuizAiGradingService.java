@@ -20,6 +20,7 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tools.jackson.databind.JsonNode;
 
 import java.util.List;
 
@@ -75,7 +76,7 @@ public class QuizAiGradingService {
     }
 
     private String start(int stationId, int accountId, List<Integer> attemptIds, GradeRequest request) {
-        var answers = testRepository.findOpenFreeAnswers(attemptIds);
+        var answers = testRepository.findAnswersForAiGrading(attemptIds);
         return jobs.start(stationId, proposal -> {
             for (var answer : answers) {
                 var made = proposeOne(stationId, accountId, request, answer);
@@ -86,15 +87,19 @@ public class QuizAiGradingService {
 
     private @Nullable GradeProposal proposeOne(
             int stationId, int accountId, GradeRequest request, QuizTestAnswer answer) {
-        String text = answerText(answer.answer());
-        if (text.isBlank()) return null;
         try {
             var question = questionService
                     .findQuestion(answer.questionId())
                     .orElseThrow(QuizRefusal.QUIZ_QUESTION_NOT_HERE::raise);
-            double step = question.config() instanceof QuestionConfig.FreeAnswer free
-                    ? free.gradingStep()
-                    : QuestionConfig.FreeAnswer.HALF;
+            var gapText = question.config() instanceof QuestionConfig.FillInTheBlank fill ? fill : null;
+            String text = gapText != null ? filledGaps(gapText, answer.answer()) : answerText(answer.answer());
+            if (text.isBlank()) return null;
+            double step =
+                    switch (question.config()) {
+                        case QuestionConfig.FreeAnswer free -> free.gradingStep();
+                        case QuestionConfig.FillInTheBlank fill -> fill.pointsPerCorrect();
+                        default -> QuestionConfig.FreeAnswer.HALF;
+                    };
             var grade = aiService.gradeAnswer(
                     stationId,
                     accountId,
@@ -105,18 +110,46 @@ public class QuizAiGradingService {
                     step,
                     text,
                     QuizAiSupport.catalogContextOf(catalogService, question));
+            boolean beyondSamples = gapText == null && grade.beyondSamples();
             if (!testRepository.proposeGrade(
-                    answer.id(), answer.answer(), grade.points(), grade.reason(), grade.beyondSamples())) {
+                    answer.id(), answer.answer(), grade.points(), grade.reason(), beyondSamples)) {
                 return null;
             }
             return new GradeProposal(
-                    answer.id(), answer.attemptId(), grade.points(), grade.reason(), grade.beyondSamples(), null);
+                    answer.id(), answer.attemptId(), grade.points(), grade.reason(), beyondSamples, null);
         } catch (RefusalResponse e) {
             return new GradeProposal(answer.id(), answer.attemptId(), null, null, false, e.getMessage());
         } catch (RuntimeException e) {
             log.warn("AI grading of answer {} failed: {}", answer.id(), e.getMessage());
             return new GradeProposal(answer.id(), answer.attemptId(), null, null, false, e.getMessage());
         }
+    }
+
+    /**
+     * The gap text with the words the member typed in its gaps, each in brackets, empty when no gap was filled or the
+     * answer is unreadable.
+     */
+    static String filledGaps(QuestionConfig.FillInTheBlank config, @Nullable String answer) {
+        if (answer == null) return "";
+        JsonNode gaps;
+        try {
+            gaps = Json.MAPPER.readTree(answer).path("gaps");
+        } catch (RuntimeException e) {
+            return "";
+        }
+        var filled = new StringBuilder();
+        boolean any = false;
+        int index = 0;
+        for (var part : QuizGapText.parse(config.text())) {
+            if (!part.gap()) {
+                filled.append(part.text());
+                continue;
+            }
+            String given = gaps.path(String.valueOf(index++)).asString("").strip();
+            any |= !given.isEmpty();
+            filled.append('[').append(given).append(']');
+        }
+        return any ? filled.toString().strip() : "";
     }
 
     /** The text of a free answer or a picture answer, empty for one left blank or unreadable. */

@@ -6,10 +6,16 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
-import IconButton from '@/components/button/IconButton.vue'
 import type {QuizQuestion, QuizTestAnswer} from '@/api/generated/schema'
-import {gapMarks, markClass, type Mark} from '@/components/quiz/answerMarks'
+import {gapMarks, type Mark} from '@/components/quiz/answerMarks'
+import {parseGapText} from '@/components/quiz/gapText'
+import BareButton from '@/components/button/BareButton.vue'
 
+/**
+ * A gap answer as the sentence it fills: every gap holds the word typed or chosen, green when it counts as right and
+ * red with the expected word beside it otherwise. A click on a gap marks it right or takes the mark back, which
+ * sets the points.
+ */
 const props = defineProps<{
   question: QuizQuestion
   answer: QuizTestAnswer | undefined
@@ -24,7 +30,7 @@ const {t} = useI18n()
 
 const config = computed<Record<string, unknown>>(() => (props.question.config ?? {}) as Record<string, unknown>)
 
-const promptText = computed<string>(() => (config.value.text as string) ?? '')
+const parts = computed(() => parseGapText((config.value.text as string) ?? ''))
 
 const correctAnswers = computed<string[]>(() => (config.value.answers as string[]) ?? [])
 
@@ -38,43 +44,36 @@ const gaps = computed<Record<string, string>>(() => {
   }
 })
 
-function studentGap(idx: number): string {
-  return gaps.value[String(idx)] ?? ''
-}
-
 /** The marks the grader's rules give each gap; the reviewer's tick decides the points and marks a gap right. */
 const marks = computed(() => gapMarks(correctAnswers.value, gaps.value))
 
-function gapMark(gapIdx: number): Mark | null {
+function gapMark(gapIdx: number): Mark {
   if (props.answer && props.isGapCorrect(props.answer.id, gapIdx)) return 'right'
-  return marks.value[gapIdx]?.mark ?? null
+  return marks.value[gapIdx]?.mark === 'right' ? 'right' : 'wrong'
+}
+
+function toggle(gapIdx: number) {
+  if (props.answer) emit('toggle-gap', props.answer.id, gapIdx, props.question.id)
 }
 </script>
 
 <template>
-  <div v-if="promptText" class="text-sm text-(--text-muted) whitespace-pre-wrap mb-2">
-    {{ promptText }}
-  </div>
-  <div class="space-y-2">
-    <div
-      v-for="(correctAns, gapIdx) in correctAnswers"
-      :key="gapIdx"
-      class="flex items-center gap-2 px-3 py-2 rounded border text-sm"
-      :class="markClass(gapMark(gapIdx)) || 'border-bg-light-accent dark:border-bg-dark-accent'"
-      :data-mark="gapMark(gapIdx) ?? undefined"
-    >
-      <span class="text-xs text-(--text-muted) w-5 shrink-0">{{ gapIdx + 1 }}.</span>
-      <span class="flex-1">
-        {{ studentGap(gapIdx) || '-' }}
+  <p class="text-sm leading-8" data-testid="gap-review">
+    <template v-for="(part, index) in parts" :key="index">
+      <span v-if="!part.gap" class="whitespace-pre-wrap">{{ part.text }}</span>
+      <span v-else class="inline-flex items-baseline gap-1 mx-0.5">
+        <BareButton
+          class="rounded border px-1.5 py-0.5 font-medium"
+          :class="gapMark(part.number - 1) === 'right' ? 'border-success bg-success/10 text-success' : 'border-error bg-error/10 text-error'"
+          :disabled="!answer"
+          :aria-pressed="gapMark(part.number - 1) === 'right'"
+          :title="t('quiz.evaluate.correct')"
+          :data-mark="gapMark(part.number - 1)"
+          data-testid="gap-review-gap"
+          @click="toggle(part.number - 1)"
+        >{{ gaps[String(part.number - 1)] || '-' }}</BareButton>
+        <span v-if="gapMark(part.number - 1) !== 'right'" class="text-xs text-success" data-testid="gap-review-expected">{{ correctAnswers[part.number - 1] ?? part.answer }}</span>
       </span>
-      <span class="text-xs text-success shrink-0">{{ correctAns }}</span>
-      <IconButton
-        v-if="props.answer"
-        :icon="['fas', props.isGapCorrect(props.answer.id, gapIdx) ? 'check-circle' : 'circle']"
-        :label="t('quiz.evaluate.correct')"
-        :class="props.isGapCorrect(props.answer.id, gapIdx) ? 'text-success' : 'text-(--text-muted) hover:text-success'"
-        @click="emit('toggle-gap', props.answer.id, gapIdx, props.question.id)"
-      />
-    </div>
-  </div>
+    </template>
+  </p>
 </template>

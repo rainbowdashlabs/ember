@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizAnswerValue;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
+import dev.chojo.ember.feature.quiz.entity.QuizTestAnswer;
 import dev.chojo.ember.feature.quiz.service.QuizAnswerGrader;
 import dev.chojo.ember.feature.quiz.service.QuizAttemptService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionService;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -88,7 +90,7 @@ class QuizAiGradingRepositoryTest extends RepositoryTestBase {
         quizTestRepo.saveAnswer(attempt.id(), freeId, new QuizAnswerValue.FreeAnswer("Schutzkleidung"));
         quizTestRepo.saveAnswer(attempt.id(), choiceId, new QuizAnswerValue.TrueFalse(true));
 
-        var open = quizTestRepo.findOpenFreeAnswers(List.of(attempt.id()));
+        var open = quizTestRepo.findAnswersForAiGrading(List.of(attempt.id()));
         assertEquals(1, open.size());
         int answerId = open.getFirst().id();
 
@@ -118,7 +120,35 @@ class QuizAiGradingRepositoryTest extends RepositoryTestBase {
         assertNull(quizTestRepo.findAnswerById(answerId).orElseThrow().aiPoints());
 
         quizTestRepo.gradeAnswer(answerId, 2);
-        assertTrue(quizTestRepo.findOpenFreeAnswers(List.of(attempt.id())).isEmpty());
+        assertTrue(quizTestRepo.findAnswersForAiGrading(List.of(attempt.id())).isEmpty());
+    }
+
+    @Test
+    void typedGapsNotFullyRightAreOfferedOnceAndGapsFromAWordListNever() {
+        int typed = gapQuestion("{\"text\":\"Die Feuerwehr löscht [Brände] und rettet [Menschen].\"}");
+        int listed = gapQuestion(
+                "{\"text\":\"Die Feuerwehr löscht [Brände] und rettet [Menschen].\",\"distractors\":[\"Tiere\"]}");
+        var test = quizTestRepo.create(station.id(), "Lücken", "", null, false, false, member.id());
+        var attempt = quizTestRepo.createAttempt(test.id(), member.id(), 2);
+        var given = new QuizAnswerValue.FillInTheBlank(Map.of("0", "Feuer", "1", "Menschen"), null);
+        quizTestRepo.saveAnswer(attempt.id(), typed, given);
+        quizTestRepo.saveAnswer(attempt.id(), listed, given);
+        for (var answer : quizTestRepo.findAnswers(attempt.id())) quizTestRepo.gradeAnswer(answer.id(), 1);
+
+        var open = quizTestRepo.findAnswersForAiGrading(List.of(attempt.id()));
+        assertEquals(
+                List.of(typed), open.stream().map(QuizTestAnswer::questionId).toList());
+
+        assertTrue(
+                quizTestRepo.proposeGrade(open.getFirst().id(), open.getFirst().answer(), 2, "Synonym.", false));
+        assertTrue(quizTestRepo.findAnswersForAiGrading(List.of(attempt.id())).isEmpty());
+    }
+
+    private static int gapQuestion(String config) {
+        return quizCatalogRepo
+                .createQuestion(
+                        catalogId, null, QuizQuestionType.FILL_IN_THE_BLANK, "Lücken", "", null, 2.0, true, config, 2)
+                .id();
     }
 
     @Test

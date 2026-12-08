@@ -95,7 +95,7 @@ class QuizAiGradingServiceTest {
 
     @Test
     void aProposalIsKeptBesideTheAnswerAndABlankAnswerGetsNone() {
-        when(tests.findOpenFreeAnswers(List.of(3)))
+        when(tests.findAnswersForAiGrading(List.of(3)))
                 .thenReturn(List.of(answer(11, "{\"text\":\"Schutzkleidung\"}"), answer(12, "{\"text\":\" \"}")));
         when(ai.gradeAnswer(
                         eq(STATION),
@@ -125,11 +125,56 @@ class QuizAiGradingServiceTest {
     }
 
     @Test
+    void typedGapsAreReadInTheirTextAndNeverOfferedAsSamples() {
+        when(questions.findQuestion(8))
+                .thenReturn(Optional.of(new QuizQuestion(
+                        8,
+                        CATALOG,
+                        null,
+                        QuizQuestionType.FILL_IN_THE_BLANK,
+                        "Ergänze den Lückentext.",
+                        "",
+                        null,
+                        2,
+                        true,
+                        new QuestionConfig.FillInTheBlank(
+                                "Die Feuerwehr löscht [Brände] und rettet [Menschen].",
+                                List.of("Brände", "Menschen"),
+                                List.of(),
+                                0),
+                        0,
+                        Instant.EPOCH,
+                        Instant.EPOCH,
+                        QuizQuestionSource.HUMAN,
+                        null)));
+        String given = "{\"gaps\":{\"0\":\"Feuer\",\"1\":\"Leben\"}}";
+        when(tests.findAnswersForAiGrading(List.of(3)))
+                .thenReturn(List.of(new QuizTestAnswer(13, 3, 8, null, given, 0.0, true, 0, null, null, false, null)));
+        when(ai.gradeAnswer(
+                        eq(STATION),
+                        eq(ACCOUNT),
+                        any(),
+                        any(),
+                        anyString(),
+                        eq(2.0),
+                        eq(1.0),
+                        eq("Die Feuerwehr löscht [Feuer] und rettet [Leben]."),
+                        eq(context)))
+                .thenReturn(new AiService.AiGrade(2, "Beides richtig gemeint.", true));
+        when(tests.proposeGrade(13, given, 2, "Beides richtig gemeint.", false)).thenReturn(true);
+
+        var polled = service.poll(
+                STATION, service.startForAttempt(STATION, ACCOUNT, attempt(), new GradeRequest(null, null)));
+
+        assertEquals(List.of(new GradeProposal(13, 3, 2.0, "Beides richtig gemeint.", false, null)), polled.results());
+    }
+
+    @Test
     void aTestGradesOnlyHandedInAttemptsAndAFailureIsNamed() {
         var running = new QuizTestAttempt(
                 4, 1, 6, AttemptStatus.IN_PROGRESS, Instant.EPOCH, null, null, null, 0, 2, false, 0, false);
         when(tests.findAttempts(1)).thenReturn(List.of(attempt(), running));
-        when(tests.findOpenFreeAnswers(List.of(3))).thenReturn(List.of(answer(11, "{\"text\":\"Schutz\"}")));
+        when(tests.findAnswersForAiGrading(List.of(3))).thenReturn(List.of(answer(11, "{\"text\":\"Schutz\"}")));
         when(ai.gradeAnswer(
                         any(Integer.class),
                         any(Integer.class),
@@ -146,12 +191,12 @@ class QuizAiGradingServiceTest {
 
         var result = service.poll(STATION, job).results().getFirst();
         assertNotNull(result.failure());
-        verify(tests).findOpenFreeAnswers(List.of(3));
+        verify(tests).findAnswersForAiGrading(List.of(3));
     }
 
     @Test
     void aProposalForAnAnswerChangedMeanwhileIsNotReported() {
-        when(tests.findOpenFreeAnswers(List.of(3))).thenReturn(List.of(answer(11, "{\"text\":\"Schutz\"}")));
+        when(tests.findAnswersForAiGrading(List.of(3))).thenReturn(List.of(answer(11, "{\"text\":\"Schutz\"}")));
         when(ai.gradeAnswer(
                         any(Integer.class),
                         any(Integer.class),
