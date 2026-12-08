@@ -7,7 +7,7 @@ import {ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {ai} from '@/api'
 import type {QuizQuestion} from '@/api/generated/schema'
-import {loadAiCredentials, type AiCredentials} from '@/util/aiCredentials'
+import {ensureAiCredentials, type AiCredentials} from '@/util/aiCredentials'
 import {showToast} from '@/util/toast'
 import {describeFailure, FailureKind, type Failure} from '@/util/failure'
 
@@ -38,7 +38,7 @@ export function useSingleQuestionAi(hooks: SingleQuestionAiHooks) {
         if (working.value !== null) return
         working.value = question.id
         try {
-            const credentials = await loadAiCredentials()
+            const credentials = await ensureAiCredentials()
             if (!credentials.available) {
                 hooks.onFailed({kind: FailureKind.REJECTED, message: t('quiz.ai.noKeyConfigured'), guidance: '', reportable: false})
                 return

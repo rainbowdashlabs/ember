@@ -6,7 +6,7 @@
 import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {ai, quiz, util} from '@/api'
-import {loadAiCredentials} from '@/util/aiCredentials'
+import {ensureAiCredentials, loadAiCredentials} from '@/util/aiCredentials'
 import {
     QuizQuestionSource,
     QuizQuestionType,
@@ -176,7 +176,7 @@ export function useCatalogImport(catalogId: () => number | null) {
      */
     async function generateMissingAnswers() {
         if (!generateWrongAnswers.value) return
-        const {provider, model, available} = await loadAiCredentials()
+        const {provider, model, available} = await ensureAiCredentials()
         if (!available) return
         const catalogContext = t('quiz.csv.aiCatalogContext', {name: catalogName.value})
         const context = aiPrompt.value ? `${aiPrompt.value}\n${catalogContext}` : catalogContext

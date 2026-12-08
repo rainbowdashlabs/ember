@@ -28,6 +28,7 @@ Inventare, ihre Arten und ihre Stücke tragen Dokumente aus der Mediathek, etwa 
 - **Tests ziehen Fragen nach Schwierigkeit.** Jede Fragenquelle eines Tests lässt sich auf einen Bereich der Schwierigkeit beschränken, und der Testeditor zeigt, wie viele Fragen passen.
 - **Quizfragen verschieben und kopieren.** Ausgewählte Fragen lassen sich in einen anderen Katalog der Organisation verschieben oder kopieren. Verschobene Fragen behalten ihre Tests, Antworten, Meldungen und Statistik. Eine Frage, aus der ein laufender Test zieht, bleibt, wo sie ist, und der Dialog zeigt, welcher Test aus ihr zieht. Kopien nehmen die Bilder mit.
 - **Kategorien eines Quizkatalogs.** Ein Katalog listet nur die Kategorien, die seine Fragen haben, jeweils mit der Zahl ihrer Fragen. Beim Bearbeiten einer Frage stehen diese Kategorien mit derselben Zahl oben in der Auswahl, darunter alle weiteren Kategorien der Organisation.
+- **KI-Einstellungen öffnen sich bei Bedarf.** Eine KI-Aktion ohne hinterlegten Schlüssel öffnet die KI-Einstellungen in einem Dialog. Sobald dort ein Schlüssel gespeichert ist, läuft die Aktion weiter.
 
 ### Änderungen
 

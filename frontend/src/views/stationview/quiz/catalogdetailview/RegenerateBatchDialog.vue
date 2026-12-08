@@ -19,7 +19,7 @@ import MutedText from '@/components/typography/MutedText.vue'
 import {ai} from '@/api'
 import type {QuizQuestion, RegenerationResult} from '@/api/generated/schema'
 import {useAsyncAction} from '@/composables/useAsyncAction'
-import {loadAiCredentials} from '@/util/aiCredentials'
+import {ensureAiCredentials} from '@/util/aiCredentials'
 import {pollAiJob} from '@/components/quiz/pollAiJob'
 import {describeFailure, FailureKind, type Failure} from '@/util/failure'
 
@@ -55,7 +55,7 @@ const {running, failure, clearError, run} = useAsyncAction(async () => {
   const questions = [...props.questions]
   const notes = props.notes ?? null
   const reportIds = props.reportIds ?? new Map<number, number[]>()
-  const credentials = await loadAiCredentials()
+  const credentials = await ensureAiCredentials()
   if (!credentials.available) {
     noKey.value = {kind: FailureKind.REJECTED, message: t('quiz.ai.noKeyConfigured'), guidance: '', reportable: false}
     return false

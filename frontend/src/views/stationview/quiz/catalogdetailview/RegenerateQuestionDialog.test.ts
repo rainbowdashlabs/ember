@@ -10,7 +10,7 @@ import RegenerateQuestionDialog from './RegenerateQuestionDialog.vue'
 import {AiVendor, QuizQuestionSource, QuizQuestionType, type QuizQuestion} from '@/api/generated/schema'
 
 const api = vi.hoisted(() => ({regenerateQuestion: vi.fn()}))
-const credentials = vi.hoisted(() => ({loadAiCredentials: vi.fn()}))
+const credentials = vi.hoisted(() => ({ensureAiCredentials: vi.fn()}))
 
 vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key})}))
 vi.mock('@/api', () => ({ai: api}))
@@ -54,7 +54,7 @@ async function start() {
 /** One question is written again by the AI as its own type, with an optional correction, and handed on unsaved. */
 describe('RegenerateQuestionDialog', () => {
     it('hands on the rewritten question with the correction asked for', async () => {
-        credentials.loadAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
+        credentials.ensureAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
         const proposal = {questionId: 7, quizQuestionType: QuizQuestionType.FREE_ANSWER, title: 'Was heißt PSA?', config: '{}'}
         api.regenerateQuestion.mockResolvedValue(proposal)
         const dialog = await open('Gemeint ist die Schutzausrüstung')
@@ -70,7 +70,7 @@ describe('RegenerateQuestionDialog', () => {
     })
 
     it('sends no note when none is written and drops a rewrite that arrives after closing', async () => {
-        credentials.loadAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
+        credentials.ensureAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
         let answer: (value: unknown) => void = () => {}
         api.regenerateQuestion.mockReturnValue(new Promise(resolve => { answer = resolve }))
         const dialog = await open()

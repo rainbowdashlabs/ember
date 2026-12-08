@@ -14,7 +14,7 @@ import ToggleSwitch from '@/components/input/toggle/ToggleSwitch.vue'
 import {AiVendor} from '@/api/generated/schema'
 
 const api = vi.hoisted(() => ({connectDistractors: vi.fn()}))
-const credentials = vi.hoisted(() => ({loadAiCredentials: vi.fn()}))
+const credentials = vi.hoisted(() => ({ensureAiCredentials: vi.fn()}))
 
 vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key})}))
 vi.mock('@/api', () => ({ai: api}))
@@ -37,7 +37,7 @@ describe('ConnectConfigEditor', () => {
     })
 
     it('adds the suggested distractors after the ones already there', async () => {
-        credentials.loadAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
+        credentials.ensureAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
         api.connectDistractors.mockResolvedValue(['ELW'])
         const view = editor({pairs, distractors: ['RW'], distractorSide: 'RIGHT'})
 
@@ -52,7 +52,7 @@ describe('ConnectConfigEditor', () => {
     })
 
     it('sends the catalog of the surrounding page along', async () => {
-        credentials.loadAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
+        credentials.ensureAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
         api.connectDistractors.mockResolvedValue([])
         const page = defineComponent({
             setup() {
@@ -68,7 +68,7 @@ describe('ConnectConfigEditor', () => {
         expect(api.connectDistractors).toHaveBeenLastCalledWith(expect.objectContaining({catalogId: 12}))
     })
     it('notes that an AI filled part of the question once it adds distractors', async () => {
-        credentials.loadAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
+        credentials.ensureAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
         api.connectDistractors.mockResolvedValue(['ELW'])
         const mark = vi.fn()
         const page = defineComponent({

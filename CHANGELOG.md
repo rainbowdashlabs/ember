@@ -28,6 +28,7 @@ Inventories, their kinds and their pieces carry documents from the media library
 - **Tests draw questions by difficulty.** Each question source of a test can be limited to a range of difficulty, and the test builder shows how many questions match.
 - **Moving and copying quiz questions.** Selected questions move or copy into another catalog of the organisation. Moved questions keep their tests, answers, reports and statistics. A question a running test draws from stays where it is, and the dialog shows which test draws from it. Copies take the pictures along.
 - **Categories of a quiz catalog.** A catalog lists only the categories its questions carry, each with the number of its questions. When editing a question, the category choice shows these first with the same number, and all other categories of the organisation below them.
+- **AI settings open where they are needed.** An AI action started without a key opens the AI settings in a dialog. Once a key is saved there, the action carries on.
 
 ### Changes
 

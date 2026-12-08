@@ -10,7 +10,7 @@ import AiBatchDialog from './AiBatchDialog.vue'
 import {AiVendor, type QuizQuestion} from '@/api/generated/schema'
 
 const api = vi.hoisted(() => ({startCheck: vi.fn(), pollCheck: vi.fn(), startRating: vi.fn(), pollRating: vi.fn()}))
-const credentials = vi.hoisted(() => ({loadAiCredentials: vi.fn()}))
+const credentials = vi.hoisted(() => ({ensureAiCredentials: vi.fn()}))
 
 vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string, values?: Record<string, unknown>) => (values ? `${key} ${JSON.stringify(values)}` : key)})}))
 vi.mock('@/api', () => ({ai: api}))
@@ -29,7 +29,7 @@ afterEach(() => {
 /** The selected questions are checked in one job, and the dialog sums up the findings and names what failed. */
 describe('AiBatchDialog', () => {
     it('checks the selection and sums up what came of it', async () => {
-        credentials.loadAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
+        credentials.ensureAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
         api.startCheck.mockResolvedValue('check-1')
         api.pollCheck
             .mockResolvedValueOnce({results: [{questionId: 7, findings: 2, failure: null}], done: false})
@@ -48,7 +48,7 @@ describe('AiBatchDialog', () => {
     })
 
     it('rates the selection when asked to and sums up the ratings', async () => {
-        credentials.loadAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
+        credentials.ensureAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
         api.startRating.mockResolvedValue('rate-1')
         api.pollRating.mockResolvedValueOnce({results: [{questionId: 7, difficulty: 4, failure: null}, {questionId: 8, difficulty: 6, failure: null}], done: true})
         view = mount(AiBatchDialog, {attachTo: document.body, props: {show: false, mode: 'rate', questions, pollMillis: 0}})

@@ -33,7 +33,7 @@ const api = vi.hoisted(() => ({
 }))
 
 const aiApi = vi.hoisted(() => ({checkQuestion: vi.fn()}))
-const aiCredentials = vi.hoisted(() => ({loadAiCredentials: vi.fn()}))
+const aiCredentials = vi.hoisted(() => ({ensureAiCredentials: vi.fn()}))
 
 vi.mock('@/api', () => ({
     quiz: api,
@@ -549,7 +549,7 @@ describe('QuestionSection regeneration from reports', () => {
 describe('QuestionSection check', () => {
     it('checks a question from its menu and has the catalog read again', async () => {
         aiApi.checkQuestion.mockResolvedValue({questionId: 7, findings: 2, failure: null})
-        aiCredentials.loadAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
+        aiCredentials.ensureAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
         const section = await mountSection([psa])
 
         section.findComponent(QuestionCard).vm.$emit('ai', 'check')

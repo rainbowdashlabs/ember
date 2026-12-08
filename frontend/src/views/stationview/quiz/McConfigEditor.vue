@@ -18,7 +18,7 @@ import Spinner from '@/components/feedback/Spinner.vue'
 import ToggleSwitch from '@/components/input/toggle/ToggleSwitch.vue'
 import FieldHint from '@/components/typography/FieldHint.vue'
 import {ai} from '@/api'
-import {loadAiCredentials} from '@/util/aiCredentials'
+import {ensureAiCredentials} from '@/util/aiCredentials'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 
@@ -64,7 +64,7 @@ const {running: aiGenerating, failure: aiFailure, run: generateWrongAnswers} = u
   const correctAnswer = options.filter(o => o.correct).map(o => o.text).join(', ')
   if (!correctAnswer || !props.questionTitle) return
 
-  const {provider, model, available} = await loadAiCredentials()
+  const {provider, model, available} = await ensureAiCredentials()
   if (!available) {
     noKey.value = true
     return

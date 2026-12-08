@@ -25,7 +25,7 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import {describeFailure} from '@/util/failure'
 import AiSettingsPanel from './cataloggenerateview/AiSettingsPanel.vue'
 import {quiz, ai} from '@/api'
-import {type AiCredentials, loadAiCredentials} from '@/util/aiCredentials'
+import {type AiCredentials, ensureAiCredentials} from '@/util/aiCredentials'
 import {useSession} from '@/composables/useSession'
 import {useConfigPanel} from '@/composables/useConfigPanel'
 import {isQuizQuestionOf, type QuizQuestionOf} from '@/api/quiz'
@@ -130,7 +130,7 @@ async function generate() {
   reviewItems.value = []
 
   try {
-    const credentials = await loadAiCredentials()
+    const credentials = await ensureAiCredentials()
     if (!credentials.available) {
       noKey.value = true
       return

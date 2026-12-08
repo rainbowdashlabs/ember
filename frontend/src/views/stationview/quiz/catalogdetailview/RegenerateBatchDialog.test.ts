@@ -10,7 +10,7 @@ import RegenerateBatchDialog from './RegenerateBatchDialog.vue'
 import {AiVendor, type QuizQuestion} from '@/api/generated/schema'
 
 const api = vi.hoisted(() => ({startRegeneration: vi.fn(), pollRegeneration: vi.fn()}))
-const credentials = vi.hoisted(() => ({loadAiCredentials: vi.fn()}))
+const credentials = vi.hoisted(() => ({ensureAiCredentials: vi.fn()}))
 
 vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key})}))
 vi.mock('@/api', () => ({ai: api}))
@@ -29,7 +29,7 @@ afterEach(() => {
 /** The selected questions are written again in one job, polled until done, and handed on for review. */
 describe('RegenerateBatchDialog', () => {
     it('starts one job for the selection with the note and hands on every result', async () => {
-        credentials.loadAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
+        credentials.ensureAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
         api.startRegeneration.mockResolvedValue('job-1')
         const first = {questionId: 7, proposal: null, failure: 'offline'}
         const second = {questionId: 8, proposal: null, failure: 'offline'}
@@ -50,7 +50,7 @@ describe('RegenerateBatchDialog', () => {
     })
 
     it('hands on a run finished after the dialog was closed, and what came before polls kept failing', async () => {
-        credentials.loadAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
+        credentials.ensureAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
         api.startRegeneration.mockResolvedValue('job-2')
         const first = {questionId: 7, proposal: null, failure: 'offline'}
         api.pollRegeneration.mockReset()
@@ -71,7 +71,7 @@ describe('RegenerateBatchDialog', () => {
 
     it('shows that no key is set instead of starting', async () => {
         api.startRegeneration.mockClear()
-        credentials.loadAiCredentials.mockResolvedValue({provider: AiVendor.OPENAI, model: '', available: false})
+        credentials.ensureAiCredentials.mockResolvedValue({provider: AiVendor.OPENAI, model: '', available: false})
         view = mount(RegenerateBatchDialog, {attachTo: document.body, props: {show: false, questions, pollMillis: 0}})
         await view.setProps({show: true})
         await flushPromises()

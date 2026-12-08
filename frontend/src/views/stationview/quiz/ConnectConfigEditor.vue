@@ -13,7 +13,7 @@ import ToggleSwitch from '@/components/input/toggle/ToggleSwitch.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import { ai } from '@/api'
-import { loadAiCredentials } from '@/util/aiCredentials'
+import { ensureAiCredentials } from '@/util/aiCredentials'
 import { useAsyncAction } from '@/composables/useAsyncAction'
 import { distractorSideOf, distractorsOf, type ConnectPair, type ConnectSide } from '@/components/quiz/connectEntries'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
@@ -60,7 +60,7 @@ const {running: suggesting, failure: suggestFailure, run: suggestDistractors} = 
   noKey.value = false
   const pairs = ((config.value.pairs as ConnectPair[]) ?? []).filter(pair => pair.left.trim() && pair.right.trim())
   if (pairs.length === 0) return
-  const {provider, model, available} = await loadAiCredentials()
+  const {provider, model, available} = await ensureAiCredentials()
   if (!available) {
     noKey.value = true
     return

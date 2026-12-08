@@ -18,7 +18,7 @@ import SubHeader from '@/components/typography/SubHeader.vue'
 import {ai} from '@/api'
 import type {ConvertedQuestion, QuizQuestion, QuizQuestionType} from '@/api/generated/schema'
 import {useAsyncAction} from '@/composables/useAsyncAction'
-import {loadAiCredentials} from '@/util/aiCredentials'
+import {ensureAiCredentials} from '@/util/aiCredentials'
 import {FailureKind, type Failure} from '@/util/failure'
 import Alert from '@/components/feedback/Alert.vue'
 import {convertTargetsFor, PICTURE_TYPES} from './convertTargets'
@@ -49,7 +49,7 @@ const noKey = ref<Failure | null>(null)
 const {running, failure, clearError, run} = useAsyncAction(async () => {
   const question = props.question
   if (!question || !target.value) return false
-  const credentials = await loadAiCredentials()
+  const credentials = await ensureAiCredentials()
   if (!credentials.available) {
     noKey.value = {kind: FailureKind.REJECTED, message: t('quiz.ai.noKeyConfigured'), guidance: '', reportable: false}
     return false

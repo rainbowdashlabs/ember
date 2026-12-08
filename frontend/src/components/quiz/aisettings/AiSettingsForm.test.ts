@@ -7,9 +7,8 @@
 import {flushPromises, shallowMount} from '@vue/test-utils'
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest'
 import ErrorButton from '@/components/button/ErrorButton.vue'
-import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import {followModifierKeys} from '@/util/modifierKeys'
-import AiSettingsPanel from './AiSettingsPanel.vue'
+import AiSettingsForm from './AiSettingsForm.vue'
 
 const deleteAiCredential = vi.fn()
 vi.mock('@/api', () => ({
@@ -21,10 +20,8 @@ vi.mock('@/api', () => ({
 }))
 
 async function panelOpened() {
-    const wrapper = shallowMount(AiSettingsPanel, {global: {renderStubDefaultSlot: true}})
+    const wrapper = shallowMount(AiSettingsForm, {global: {renderStubDefaultSlot: true}})
     await flushPromises()
-    wrapper.findComponent(SecondaryButton).vm.$emit('click')
-    await wrapper.vm.$nextTick()
     return wrapper
 }
 
@@ -33,7 +30,7 @@ function holdShift(held: boolean) {
 }
 
 /** Removing the stored key asks first, and shift skips the question. */
-describe('AiSettingsPanel', () => {
+describe('AiSettingsForm', () => {
     beforeAll(() => followModifierKeys())
     beforeEach(() => {
         deleteAiCredential.mockReset().mockResolvedValue(undefined)

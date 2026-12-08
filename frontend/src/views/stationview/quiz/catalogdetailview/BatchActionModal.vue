@@ -17,7 +17,7 @@ import BatchActionFields from '@/views/stationview/quiz/catalogdetailview/batcha
 import {QuizQuestionType, type QuizCategory, type QuizQuestion} from '@/api/generated/schema'
 import {quiz, ai} from '@/api'
 import {useAsyncAction} from '@/composables/useAsyncAction'
-import {loadAiCredentials} from '@/util/aiCredentials'
+import {ensureAiCredentials} from '@/util/aiCredentials'
 import {reportCaughtError} from '@/util/devErrorReporter'
 import {describeFailure, FailureKind, type Failure} from '@/util/failure'
 import SelectInput from '@/components/input/select/SelectInput.vue'
@@ -140,7 +140,7 @@ const convertsPictures = computed(() => props.questions.some(q => PICTURE_TYPES.
 async function batchConvert(targets: QuizQuestion[]): Promise<string[]> {
   const target = convertTarget.value
   if (!target) return []
-  const credentials = await loadAiCredentials()
+  const credentials = await ensureAiCredentials()
   if (!credentials.available) {
     convertWithoutKey.value = true
     return []
