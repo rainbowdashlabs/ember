@@ -107,14 +107,14 @@ const showReport = ref(false)
     </SuccessButton>
   </ButtonRow>
 
-  <ButtonRow v-else align="end">
-    <SecondaryButton :icon="['fas', 'arrow-left']" :disabled="currentIndex === 0" data-testid="training-previous" @click="$emit('previous')">
+  <ButtonRow v-else pair align="end">
+    <SecondaryButton :icon="['fas', 'arrow-left']" :disabled="currentIndex === 0" :class="{ 'max-sm:col-span-2': showAnswer }" data-testid="training-previous" @click="$emit('previous')">
       {{ t('quiz.training.previous') }}
     </SecondaryButton>
     <SecondaryButton v-if="!showAnswer" :icon="['fas', 'angles-right']" data-testid="training-skip" @click="$emit('skip')">
       {{ t('quiz.training.skip') }}
     </SecondaryButton>
-    <PrimaryButton :key="`${currentIndex}-${showAnswer}`" data-testid="training-next" @click="$emit('revealAndNext')">
+    <PrimaryButton :key="`${currentIndex}-${showAnswer}`" class="max-sm:col-span-2" data-testid="training-next" @click="$emit('revealAndNext')">
       <template v-if="!showAnswer">
         <font-awesome-icon :icon="['fas', 'eye']" class="mr-1" />
         {{ t('quiz.training.showAnswer') }}
@@ -128,7 +128,7 @@ const showReport = ref(false)
         <font-awesome-icon :icon="['fas', 'check']" class="ml-1" />
       </template>
     </PrimaryButton>
-    <SecondaryButton :icon="['fas', 'flag']" class="sm:order-first sm:mr-auto" @click="showReport = true">
+    <SecondaryButton :icon="['fas', 'flag']" class="max-sm:col-span-2 sm:order-first sm:mr-auto" @click="showReport = true">
       {{ t('quiz.report.action') }}
     </SecondaryButton>
   </ButtonRow>
