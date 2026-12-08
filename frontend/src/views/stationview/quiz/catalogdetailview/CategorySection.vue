@@ -93,7 +93,7 @@ async function updateCategory() {
     </div>
     <EmptyState v-if="categories.length === 0" compact>{{ t('quiz.categories.noneUsed') }}</EmptyState>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-      <NeutralContainer v-for="{category, count} in categories" :key="category.id" class="!p-2">
+      <NeutralContainer v-for="{category, count} in categories" :key="category.id" class="!p-2" data-testid="catalog-category">
         <div class="flex items-center gap-2">
           <SecondaryBadge>{{ count }}</SecondaryBadge>
           <div class="flex-1 min-w-0">
