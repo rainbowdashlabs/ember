@@ -33,11 +33,11 @@ import static dev.chojo.ember.util.sql.SqlSupport.insertReturning;
 public class QuizCatalogRepository {
     private static final String QUIZ_CATALOG_COLUMNS = """
             id, station_id, name, description, training_enabled, public_render, \
-            language, source, author, license, created_at, updated_at""";
+            language, source, author, license, ai_difficulty, created_at, updated_at""";
     private static final String QUIZ_CATEGORY_COLUMNS = "id, station_id, name, description, position";
     private static final String QUIZ_QUESTION_COLUMNS = """
             id, catalog_id, category_id, question_type, title, description, image_url, points, \
-            auto_points, config, position, created_at, updated_at, source""";
+            auto_points, config, position, created_at, updated_at, source, difficulty, explanation""";
 
     public List<QuizCatalog> findByStation(int stationId) {
         return query("SELECT %s FROM quiz_catalog WHERE station_id = :station_id ORDER BY name;", QUIZ_CATALOG_COLUMNS)
@@ -76,33 +76,49 @@ public class QuizCatalogRepository {
     }
 
     public QuizCatalog create(
-            int stationId, String name, String description, boolean trainingEnabled, CatalogMetadata metadata) {
+            int stationId,
+            String name,
+            String description,
+            boolean trainingEnabled,
+            CatalogMetadata metadata,
+            @Nullable Integer aiDifficulty) {
         return insertReturning(
                 """
-                INSERT INTO quiz_catalog(station_id, name, description, training_enabled, language, source, author, license)
-                VALUES (:station_id, :name, :description, :training_enabled, :language, :source, :author, :license)
+                INSERT INTO quiz_catalog(station_id, name, description, training_enabled, language, source, author, license,
+                                         ai_difficulty)
+                VALUES (:station_id, :name, :description, :training_enabled, :language, :source, :author, :license,
+                        :ai_difficulty)
                 RETURNING %s;""",
                 bindMetadata(
                         call().bind("station_id", stationId)
                                 .bind("name", name)
                                 .bind("description", description)
-                                .bind("training_enabled", trainingEnabled),
+                                .bind("training_enabled", trainingEnabled)
+                                .bind("ai_difficulty", aiDifficulty),
                         metadata),
                 QuizCatalog.map(),
                 QUIZ_CATALOG_COLUMNS);
     }
 
-    public boolean update(int id, String name, String description, boolean trainingEnabled, CatalogMetadata metadata) {
+    public boolean update(
+            int id,
+            String name,
+            String description,
+            boolean trainingEnabled,
+            CatalogMetadata metadata,
+            @Nullable Integer aiDifficulty) {
         return query("""
                 UPDATE quiz_catalog
                 SET name = :name, description = :description, training_enabled = :training_enabled,
-                    language = :language, source = :source, author = :author, license = :license, updated_at = now()
+                    language = :language, source = :source, author = :author, license = :license,
+                    ai_difficulty = :ai_difficulty, updated_at = now()
                 WHERE id = :id;""")
                 .single(bindMetadata(
                         call().bind("id", id)
                                 .bind("name", name)
                                 .bind("description", description)
-                                .bind("training_enabled", trainingEnabled),
+                                .bind("training_enabled", trainingEnabled)
+                                .bind("ai_difficulty", aiDifficulty),
                         metadata))
                 .update()
                 .changed();
@@ -114,6 +130,47 @@ public class QuizCatalogRepository {
                 .bind("source", resolved.source())
                 .bind("author", resolved.author())
                 .bind("license", resolved.license());
+    }
+
+    /**
+     * Records that what a question asks changed in a way its other columns do not show, such as a new main picture,
+     * so its statistics start again.
+     */
+    public void markContentChanged(int questionId) {
+        query("UPDATE quiz_question SET content_changed_at = now(), updated_at = now() WHERE id = :id;")
+                .single(call().bind("id", questionId))
+                .update();
+    }
+
+    /**
+     * Sets the config of a question and nothing else, for a change that does not alter what it asks, such as one
+     * more accepted sample answer.
+     */
+    public boolean setQuestionConfig(int questionId, String config) {
+        return query("UPDATE quiz_question SET config = :config::JSONB, updated_at = now() WHERE id = :id;")
+                .single(call().bind("id", questionId).bind("config", config))
+                .update()
+                .changed();
+    }
+
+    /** Sets why the answer of a question is right, shown once it is answered; empty for none. */
+    public boolean setQuestionExplanation(int questionId, String explanation) {
+        return query("UPDATE quiz_question SET explanation = :explanation, updated_at = now() WHERE id = :id;")
+                .single(call().bind("id", questionId).bind("explanation", explanation))
+                .update()
+                .changed();
+    }
+
+    /**
+     * Sets how hard a question is, as an AI rated it or a person set it.
+     *
+     * @param difficulty 1 to 10, or {@code null} for not rated
+     */
+    public boolean setQuestionDifficulty(int questionId, @Nullable Integer difficulty) {
+        return query("UPDATE quiz_question SET difficulty = :difficulty, updated_at = now() WHERE id = :id;")
+                .single(call().bind("id", questionId).bind("difficulty", difficulty))
+                .update()
+                .changed();
     }
 
     public boolean delete(int id) {
@@ -294,10 +351,79 @@ public class QuizCatalogRepository {
             String config,
             int position,
             QuizQuestionSource source) {
+        return createQuestion(
+                catalogId,
+                categoryId,
+                quizQuestionType,
+                title,
+                description,
+                imageUrl,
+                points,
+                autoPoints,
+                config,
+                position,
+                source,
+                null);
+    }
+
+    /**
+     * Creates a question with how hard it is.
+     *
+     * @param difficulty 1 to 10, or {@code null} for not rated
+     */
+    public QuizQuestion createQuestion(
+            int catalogId,
+            @Nullable Integer categoryId,
+            QuizQuestionType quizQuestionType,
+            String title,
+            String description,
+            @Nullable String imageUrl,
+            double points,
+            boolean autoPoints,
+            String config,
+            int position,
+            QuizQuestionSource source,
+            @Nullable Integer difficulty) {
+        return createQuestion(
+                catalogId,
+                categoryId,
+                quizQuestionType,
+                title,
+                description,
+                imageUrl,
+                points,
+                autoPoints,
+                config,
+                position,
+                source,
+                difficulty,
+                "");
+    }
+
+    /**
+     * Creates a question with how hard it is and why its answer is right.
+     *
+     * @param difficulty  1 to 10, or {@code null} for not rated
+     * @param explanation why the answer is right, empty for none
+     */
+    public QuizQuestion createQuestion(
+            int catalogId,
+            @Nullable Integer categoryId,
+            QuizQuestionType quizQuestionType,
+            String title,
+            String description,
+            @Nullable String imageUrl,
+            double points,
+            boolean autoPoints,
+            String config,
+            int position,
+            QuizQuestionSource source,
+            @Nullable Integer difficulty,
+            String explanation) {
         return insertReturning(
                 """
-                INSERT INTO quiz_question(catalog_id, category_id, question_type, title, description, image_url, points, auto_points, config, position, source)
-                VALUES (:catalog_id, :category_id, :question_type, :title, :description, :image_url, :points, :auto_points, :config::JSONB, :position, :source)
+                INSERT INTO quiz_question(catalog_id, category_id, question_type, title, description, image_url, points, auto_points, config, position, source, difficulty, explanation)
+                VALUES (:catalog_id, :category_id, :question_type, :title, :description, :image_url, :points, :auto_points, :config::JSONB, :position, :source, :difficulty, :explanation)
                 RETURNING %s;""",
                 call().bind("catalog_id", catalogId)
                         .bind("category_id", categoryId)
@@ -309,7 +435,9 @@ public class QuizCatalogRepository {
                         .bind("auto_points", autoPoints)
                         .bind("config", config)
                         .bind("position", position)
-                        .bind("source", source.name()),
+                        .bind("source", source.name())
+                        .bind("difficulty", difficulty)
+                        .bind("explanation", explanation),
                 QuizQuestion.map(),
                 QUIZ_QUESTION_COLUMNS);
     }
@@ -328,7 +456,13 @@ public class QuizCatalogRepository {
                 UPDATE quiz_question
                 SET category_id = :category_id, title = :title, description = :description,
                     image_url = :image_url, points = :points, auto_points = :auto_points,
-                    config = :config::JSONB, position = :position, updated_at = now()
+                    config = :config::JSONB, position = :position, updated_at = now(),
+                    content_changed_at = CASE
+                        WHEN title IS DISTINCT FROM :title
+                            OR config IS DISTINCT FROM :config::JSONB
+                            OR image_url IS DISTINCT FROM :image_url
+                        THEN now()
+                        ELSE content_changed_at END
                 WHERE id = :id;""")
                 .single(call().bind("id", id)
                         .bind("category_id", categoryId)
@@ -372,7 +506,7 @@ public class QuizCatalogRepository {
         return query("""
                 UPDATE quiz_question
                 SET question_type = :question_type, title = :title, config = :config::JSONB, image_url = NULL,
-                    updated_at = now()
+                    updated_at = now(), content_changed_at = now()
                 WHERE id = :id;""")
                 .single(call().bind("id", id)
                         .bind("question_type", type.name())
@@ -406,6 +540,24 @@ public class QuizCatalogRepository {
                 UPDATE quiz_question SET source = 'AI_GENERATED_VERIFIED', updated_at = now()
                 WHERE catalog_id = :catalog_id AND source = 'AI_GENERATED' AND id = ANY(:ids);""")
                 .single(call().bind("catalog_id", catalogId).bind("ids", questionIds, PostgreSqlTypes.INTEGER))
+                .update()
+                .rows();
+    }
+
+    /**
+     * Moves the given questions of one catalog into another, keeping their ids. Questions of another catalog are
+     * left alone.
+     *
+     * @return how many questions moved
+     */
+    public int moveQuestions(int sourceCatalogId, int targetCatalogId, List<Integer> questionIds) {
+        if (questionIds.isEmpty()) return 0;
+        return query("""
+                UPDATE quiz_question SET catalog_id = :target_id, updated_at = now()
+                WHERE catalog_id = :source_id AND id = ANY(:ids);""")
+                .single(call().bind("source_id", sourceCatalogId)
+                        .bind("target_id", targetCatalogId)
+                        .bind("ids", questionIds, PostgreSqlTypes.INTEGER))
                 .update()
                 .rows();
     }

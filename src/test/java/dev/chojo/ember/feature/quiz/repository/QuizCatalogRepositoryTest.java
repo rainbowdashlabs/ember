@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.quiz.repository;
 
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionSource;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 
+import java.time.Instant;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -41,7 +43,7 @@ class QuizCatalogRepositoryTest extends RepositoryTestBase {
     @Order(1)
     void createCatalog() {
         var catalog = quizCatalogRepo.create(
-                station.id(), "Safety Catalog", "Safety questions", true, CatalogMetadata.none());
+                station.id(), "Safety Catalog", "Safety questions", true, CatalogMetadata.none(), null);
         assertNotNull(catalog);
         assertEquals("Safety Catalog", catalog.name());
         assertTrue(catalog.trainingEnabled());
@@ -76,8 +78,8 @@ class QuizCatalogRepositoryTest extends RepositoryTestBase {
     @Test
     @Order(5)
     void updateCatalog() {
-        boolean updated =
-                quizCatalogRepo.update(catalogId, "Updated Catalog", "Updated desc", false, CatalogMetadata.none());
+        boolean updated = quizCatalogRepo.update(
+                catalogId, "Updated Catalog", "Updated desc", false, CatalogMetadata.none(), null);
         assertTrue(updated);
         var found = quizCatalogRepo.findById(catalogId).orElseThrow();
         assertEquals("Updated Catalog", found.name());
@@ -230,7 +232,7 @@ class QuizCatalogRepositoryTest extends RepositoryTestBase {
     @Order(33)
     void findQuestionsListsByCategoryThenCreation() {
         int catalog = quizCatalogRepo
-                .create(station.id(), "Ordered Catalog", "", false, CatalogMetadata.none())
+                .create(station.id(), "Ordered Catalog", "", false, CatalogMetadata.none(), null)
                 .id();
         int first = quizCatalogRepo.createCategory(station.id(), "First", "", 0).id();
         int second =
@@ -248,6 +250,75 @@ class QuizCatalogRepositoryTest extends RepositoryTestBase {
 
         assertEquals(List.of(earlyInFirst, lateInFirst, inSecond, uncategorized), listed);
         assertEquals(List.of(earlyInFirst, lateInFirst), listedInFirst);
+    }
+
+    @Test
+    @Order(34)
+    void aQuestionStartsWithoutExplanationAndKeepsTheOneSet() {
+        int question = orderedQuestion(catalogId, null, 40);
+        assertEquals(
+                "", quizCatalogRepo.findQuestionById(question).orElseThrow().explanation());
+
+        assertTrue(quizCatalogRepo.setQuestionExplanation(question, "Wasser leitet Strom."));
+
+        assertEquals(
+                "Wasser leitet Strom.",
+                quizCatalogRepo.findQuestionById(question).orElseThrow().explanation());
+        var created = quizCatalogRepo.createQuestion(
+                catalogId,
+                null,
+                QuizQuestionType.TRUE_FALSE,
+                "Brennt Sand?",
+                "",
+                null,
+                1.0,
+                true,
+                "{\"correctAnswer\":false}",
+                41,
+                QuizQuestionSource.HUMAN,
+                null,
+                "Sand ist nicht brennbar.");
+        assertEquals("Sand ist nicht brennbar.", created.explanation());
+    }
+
+    @Test
+    @Order(35)
+    void onlyTheTextTheAnswersTheTypeAndThePictureRestartTheStatistics() throws InterruptedException {
+        var statistics = new QuizStatisticsRepository();
+        int question = orderedQuestion(catalogId, null, 50);
+        int category =
+                quizCatalogRepo.createCategory(station.id(), "Statistik", "", 9).id();
+        var created = sinceOf(statistics, question);
+
+        Thread.sleep(5);
+        quizCatalogRepo.updateQuestion(
+                question, category, "Question at 50", "Neuer Hinweis", null, 3.0, false, "{\"correctAnswer\":true}", 7);
+        assertEquals(created, sinceOf(statistics, question));
+
+        Thread.sleep(5);
+        quizCatalogRepo.updateQuestion(
+                question, category, "Neuer Text", "Neuer Hinweis", null, 3.0, false, "{\"correctAnswer\":true}", 7);
+        var retitled = sinceOf(statistics, question);
+        assertTrue(retitled.isAfter(created));
+
+        Thread.sleep(5);
+        quizCatalogRepo.updateQuestion(
+                question, category, "Neuer Text", "Neuer Hinweis", null, 3.0, false, "{\"correctAnswer\":false}", 7);
+        var reanswered = sinceOf(statistics, question);
+        assertTrue(reanswered.isAfter(retitled));
+
+        Thread.sleep(5);
+        quizCatalogRepo.changeType(
+                question, QuizQuestionType.FREE_ANSWER, "Neuer Text", "{\"answers\":[\"x\"],\"lines\":1}");
+        assertTrue(sinceOf(statistics, question).isAfter(reanswered));
+    }
+
+    private static Instant sinceOf(QuizStatisticsRepository statistics, int question) {
+        return statistics.contentSince(catalogId).stream()
+                .filter(entry -> entry.questionId() == question)
+                .findFirst()
+                .orElseThrow()
+                .since();
     }
 
     private static int orderedQuestion(int catalog, Integer category, int position) {

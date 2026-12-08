@@ -67,7 +67,7 @@ class QuizGenerationServiceTest {
     void runBackgroundWorkAtOnce() {
         doAnswer(call -> {
                     call.<Runnable>getArgument(1).run();
-                    return null;
+                    return true;
                 })
                 .when(scheduler)
                 .background(anyString(), any());
@@ -90,11 +90,12 @@ class QuizGenerationServiceTest {
                         eq(QuizQuestionType.FREE_ANSWER),
                         isNull(),
                         eq("de"),
+                        any(),
                         eq("Knots"),
                         eq("Ropes"),
                         any()))
                 .thenAnswer(call -> {
-                    titlesSeen.addAll(call.getArgument(9));
+                    titlesSeen.addAll(call.getArgument(10));
                     return chat;
                 });
         when(ai.generateNextQuestion(chat, QuizQuestionType.FREE_ANSWER))
@@ -128,7 +129,8 @@ class QuizGenerationServiceTest {
 
         assertTrue(service.poll(STATION, jobId).questions().isEmpty());
         verify(ai, never())
-                .createQuestionSession(anyInt(), anyInt(), any(), any(), any(), any(), any(), any(), any(), any());
+                .createQuestionSession(
+                        anyInt(), anyInt(), any(), any(), any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -185,9 +187,11 @@ class QuizGenerationServiceTest {
                 new QuestionConfig.MultipleChoice(List.of(new ChoiceOption("Yes", true)), 1));
         when(failing.title()).thenReturn("Broken?");
         when(questions.findQuestions(CATALOG)).thenReturn(List.of(shortOfOptions, full, noRightAnswer, free, failing));
-        when(ai.generate(STATION, ACCOUNT, AiVendor.CLAUDE, null, "Colour?", "Red", 1))
+        var context = new AiCatalogContext("Farben", "", 7, "de");
+        when(catalogs.aiContextOf(any())).thenReturn(context);
+        when(ai.generate(STATION, ACCOUNT, AiVendor.CLAUDE, null, "Colour?", "Red", 1, context))
                 .thenReturn(List.of("Green"));
-        when(ai.generate(STATION, ACCOUNT, AiVendor.CLAUDE, null, "Broken?", "Yes", 2))
+        when(ai.generate(STATION, ACCOUNT, AiVendor.CLAUDE, null, "Broken?", "Yes", 2, context))
                 .thenThrow(new IllegalStateException("offline"));
 
         var result =
@@ -216,7 +220,7 @@ class QuizGenerationServiceTest {
                 new QuestionConfig.Connect(pairs, List.of("ELW"), QuestionConfig.Connect.Side.RIGHT, 1));
         when(with.id()).thenReturn(52);
         when(questions.findQuestions(CATALOG)).thenReturn(List.of(without, with));
-        when(ai.connectDistractors(STATION, ACCOUNT, AiVendor.CLAUDE, null, "Ordne zu", bare, 2))
+        when(ai.connectDistractors(STATION, ACCOUNT, AiVendor.CLAUDE, null, "Ordne zu", bare, 2, null))
                 .thenReturn(List.of("HLF", "TLF"));
 
         var result =
@@ -247,7 +251,7 @@ class QuizGenerationServiceTest {
         when(question.title()).thenReturn("Ordne zu");
         when(question.id()).thenReturn(53);
         when(questions.findQuestions(CATALOG)).thenReturn(List.of(question));
-        when(ai.connectDistractors(STATION, ACCOUNT, AiVendor.CLAUDE, null, "Ordne zu", bare, 2))
+        when(ai.connectDistractors(STATION, ACCOUNT, AiVendor.CLAUDE, null, "Ordne zu", bare, 2, null))
                 .thenReturn(List.of("HLF"));
 
         service.fillDistractors(STATION, ACCOUNT, CATALOG, new BatchGenerateRequest(AiVendor.CLAUDE, null, 3));

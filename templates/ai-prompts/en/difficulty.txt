@@ -1,0 +1,10 @@
+Difficulty: general knowledge. The question can be answered with common sense and no fire service training.
+Difficulty: getting started. Terms and things one knows after a few drills in the children's or youth fire brigade.
+Difficulty: youth fire brigade, first year. Basic terms, vehicles and equipment at a glance.
+Difficulty: youth fire brigade, advanced. Knowledge at the level of the youth fire brigade badges.
+Difficulty: basic firefighter training, part 1. The fundamentals of operations as the basic training teaches them.
+Difficulty: firefighter with about one year of operations. Equipment in detail, working in a team, typical operational procedures.
+Difficulty: team leader. Leading a team, hazards at the scene, the important service regulations.
+Difficulty: specialist courses such as pump operator, breathing apparatus and radio. Exact values, procedures and regulations of the field.
+Difficulty: section leader. Operational tactics, the command process, standards and regulations in detail.
+Difficulty: expert with five years of experience. Rare special cases, exact standard values and connections only experienced firefighters know.

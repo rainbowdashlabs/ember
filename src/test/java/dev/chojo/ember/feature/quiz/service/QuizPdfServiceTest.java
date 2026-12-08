@@ -65,7 +65,7 @@ class QuizPdfServiceTest extends RepositoryTestBase {
     private int testWithEveryQuestionType(String locale) {
         var station = stationRepo.create("Quiz PDF " + locale);
         stationRepo.updateLocale(station.id(), locale);
-        var catalog = quizCatalogRepo.create(station.id(), TRICKY, "", false, CatalogMetadata.none());
+        var catalog = quizCatalogRepo.create(station.id(), TRICKY, "", false, CatalogMetadata.none(), null);
         var category = quizCatalogRepo.createCategory(station.id(), "General", "", 0);
         var questions = List.of(
                 Map.entry(
@@ -188,7 +188,7 @@ class QuizPdfServiceTest extends RepositoryTestBase {
     @Test
     void picturesToLabelAndToMatchArePrinted() throws Exception {
         var station = stationRepo.create("Quiz PDF pictures");
-        var catalog = quizCatalogRepo.create(station.id(), "Bilder", "", false, CatalogMetadata.none());
+        var catalog = quizCatalogRepo.create(station.id(), "Bilder", "", false, CatalogMetadata.none(), null);
         var category = quizCatalogRepo.createCategory(station.id(), "Bilder", "", 0);
         byte[] picture = MediaLayoutFixtures.picture("picture.webp");
         String terms = "\"terms\":[{\"id\":\"t1\",\"text\":\"Strahlrohr\"},{\"id\":\"t2\",\"text\":\"Kupplung\"}]";

@@ -12,6 +12,7 @@ import dev.chojo.ember.api.auth.StationFree;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
+import dev.chojo.ember.feature.quiz.entity.CatalogProgress;
 import dev.chojo.ember.feature.quiz.entity.CatalogTransfer;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalogTemplate;
@@ -29,6 +30,13 @@ import dev.chojo.ember.feature.quiz.service.QuizImportService.CsvDraft;
 import dev.chojo.ember.feature.quiz.service.QuizImportService.CsvMappings;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionService;
 import dev.chojo.ember.feature.quiz.service.QuizRouteGuards;
+import dev.chojo.ember.feature.quiz.service.QuizStatisticsService;
+import dev.chojo.ember.feature.quiz.service.QuizStatisticsService.QuestionStatistics;
+import dev.chojo.ember.feature.quiz.service.QuizTrainingService;
+import dev.chojo.ember.feature.quiz.service.QuizTrainingService.TrainingAnswerRequest;
+import dev.chojo.ember.feature.quiz.service.QuizTrainingService.TrainingFilter;
+import dev.chojo.ember.feature.quiz.service.QuizTrainingService.TrainingMode;
+import dev.chojo.ember.feature.quiz.service.QuizTrainingService.TrainingVerdict;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import dev.chojo.ember.util.SafeContentDisposition;
 import io.javalin.http.Context;
@@ -47,10 +55,12 @@ import tools.jackson.databind.JsonNode;
 
 import java.io.IOException;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
@@ -71,6 +81,8 @@ public class QuizCatalogRoutes implements Routes {
     private final QuizCatalogTransferService transferService;
     private final QuizCatalogArchiveService archiveService;
     private final QuizRouteGuards guards;
+    private final QuizTrainingService trainingService;
+    private final QuizStatisticsService statisticsService;
 
     @Inject
     public QuizCatalogRoutes(
@@ -80,7 +92,9 @@ public class QuizCatalogRoutes implements Routes {
             QuizImportService importService,
             QuizCatalogTransferService transferService,
             QuizCatalogArchiveService archiveService,
-            QuizRouteGuards guards) {
+            QuizRouteGuards guards,
+            QuizTrainingService trainingService,
+            QuizStatisticsService statisticsService) {
         this.catalogService = catalogService;
         this.questionService = questionService;
         this.federationService = federationService;
@@ -88,6 +102,8 @@ public class QuizCatalogRoutes implements Routes {
         this.transferService = transferService;
         this.archiveService = archiveService;
         this.guards = guards;
+        this.trainingService = trainingService;
+        this.statisticsService = statisticsService;
     }
 
     @Override
@@ -118,6 +134,11 @@ public class QuizCatalogRoutes implements Routes {
                 this::getCatalog,
                 StationPermission.TEST_CATALOG_VIEW,
                 StationPermission.TEST_RESULT_READ,
+                StationModule.QUIZ);
+        routes.get(
+                prefix + "/quiz/catalogs/{id}/statistics",
+                this::catalogStatistics,
+                StationPermission.TEST_CATALOG_VIEW,
                 StationModule.QUIZ);
         routes.put(
                 prefix + "/quiz/catalogs/{id}",
@@ -159,6 +180,16 @@ public class QuizCatalogRoutes implements Routes {
         routes.get(
                 prefix + "/quiz/training/catalogs/{id}/questions",
                 this::getTrainingQuestions,
+                StationPermission.USER,
+                StationModule.QUIZ);
+        routes.post(
+                prefix + "/quiz/training/questions/{id}/answer",
+                this::answerInTraining,
+                StationPermission.USER,
+                StationModule.QUIZ);
+        routes.get(
+                prefix + "/quiz/training/progress",
+                this::getTrainingProgress,
                 StationPermission.USER,
                 StationModule.QUIZ);
 
@@ -212,6 +243,18 @@ public class QuizCatalogRoutes implements Routes {
         var session = StationSession.from(ctx);
         var catalogs = catalogService.findCatalogs(session.stationId());
         ctx.json(new CatalogListResponse(catalogs, federationService.browseSharedCatalogs(session.stationId())));
+    }
+
+    @OpenApi(
+            path = "/api/v1/quiz/catalogs/{id}/statistics",
+            methods = HttpMethod.GET,
+            summary = "How the questions of a catalog fare in tests and training since their content last changed",
+            pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = QuestionStatistics[].class)))
+    private void catalogStatistics(Context ctx) {
+        int id = pathInt(ctx, "id");
+        guards.requireOwnedCatalog(ctx, id);
+        ctx.json(statisticsService.catalogStatistics(id));
     }
 
     @OpenApi(
@@ -276,12 +319,26 @@ public class QuizCatalogRoutes implements Routes {
                 catalog.description(),
                 catalog.trainingEnabled(),
                 catalog.metadata(),
+                catalog.aiDifficulty(),
                 questions.size(),
                 typeCounts,
                 categoryCounts,
+                questionLevels(questions),
                 categories,
                 catalog.createdAt(),
                 catalog.updatedAt()));
+    }
+
+    /** How many of the questions share each pair of category and difficulty. */
+    static List<QuestionLevelCount> questionLevels(List<QuizQuestion> questions) {
+        var counts = new LinkedHashMap<QuestionLevelCount, Integer>();
+        for (var question : questions) {
+            counts.merge(new QuestionLevelCount(question.categoryId(), question.difficulty(), 0), 1, Integer::sum);
+        }
+        return counts.entrySet().stream()
+                .map(entry -> new QuestionLevelCount(
+                        entry.getKey().categoryId(), entry.getKey().difficulty(), entry.getValue()))
+                .toList();
     }
 
     /**
@@ -310,7 +367,8 @@ public class QuizCatalogRoutes implements Routes {
                 req.name(),
                 Objects.requireNonNullElse(req.description(), ""),
                 Boolean.TRUE.equals(req.trainingEnabled()),
-                CatalogMetadata.orNone(req.metadata()));
+                CatalogMetadata.orNone(req.metadata()),
+                req.aiDifficulty());
         ctx.status(HttpStatus.CREATED).json(catalog);
     }
 
@@ -328,7 +386,8 @@ public class QuizCatalogRoutes implements Routes {
                 req.name(),
                 Objects.requireNonNullElse(req.description(), ""),
                 Boolean.TRUE.equals(req.trainingEnabled()),
-                CatalogMetadata.orNone(req.metadata()))) {
+                CatalogMetadata.orNone(req.metadata()),
+                req.aiDifficulty())) {
             throw QuizRefusal.QUIZ_CATALOG_NOT_CHANGED.raise();
         }
         catalogService.findCatalog(id).ifPresentOrElse(ctx::json, () -> {
@@ -421,12 +480,66 @@ public class QuizCatalogRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/quiz/training/catalogs/{id}/questions",
             methods = HttpMethod.GET,
+            queryParams = {
+                @OpenApiParam(name = "mode", description = "DUE (default), WEAK or ALL"),
+                @OpenApiParam(name = "categoryIds", description = "Comma-separated categories, all when absent"),
+                @OpenApiParam(name = "minDifficulty", type = Integer.class),
+                @OpenApiParam(name = "maxDifficulty", type = Integer.class),
+                @OpenApiParam(name = "ratedOnly", type = Boolean.class)
+            },
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = QuizQuestion[].class)))
     private void getTrainingQuestions(Context ctx) {
         int catalogId = pathInt(ctx, "id");
-        var catalog = guards.requireOwnedCatalog(ctx, catalogId);
-        if (!catalog.trainingEnabled()) throw QuizRefusal.QUIZ_CATALOG_NOT_FOR_TRAINING.raise();
-        ctx.json(questionService.findQuestions(catalogId));
+        guards.requireOwnedCatalog(ctx, catalogId);
+        var session = StationSession.from(ctx);
+        var mode = TrainingMode.of(ctx.queryParam("mode"));
+        var filter = new TrainingFilter(
+                intsOf(ctx.queryParam("categoryIds")),
+                intOrNull(ctx.queryParam("minDifficulty")),
+                intOrNull(ctx.queryParam("maxDifficulty")),
+                Boolean.parseBoolean(ctx.queryParam("ratedOnly")));
+        ctx.json(trainingService.questions(session.stationId(), session.member().id(), catalogId, mode, filter));
+    }
+
+    private static Set<Integer> intsOf(@Nullable String list) {
+        if (list == null || list.isBlank()) return Set.of();
+        var ids = new HashSet<Integer>();
+        for (String part : list.split(",")) {
+            Integer id = intOrNull(part);
+            if (id != null) ids.add(id);
+        }
+        return ids;
+    }
+
+    private static @Nullable Integer intOrNull(@Nullable String value) {
+        if (value == null || value.isBlank()) return null;
+        try {
+            return Integer.parseInt(value.strip());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /** Grades an answer given in training and moves the question through the reader's own boxes. */
+    @OpenApi(
+            path = "/api/v1/quiz/training/questions/{id}/answer",
+            methods = HttpMethod.POST,
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = TrainingAnswerRequest.class)),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = TrainingVerdict.class)))
+    private void answerInTraining(Context ctx) {
+        var session = StationSession.from(ctx);
+        var request = ctx.bodyAsClass(TrainingAnswerRequest.class);
+        ctx.json(trainingService.answer(session.stationId(), session.member().id(), pathInt(ctx, "id"), request));
+    }
+
+    /** How far the reader has got in each training catalog, for their eyes only. */
+    @OpenApi(
+            path = "/api/v1/quiz/training/progress",
+            methods = HttpMethod.GET,
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = CatalogProgress[].class)))
+    private void getTrainingProgress(Context ctx) {
+        var session = StationSession.from(ctx);
+        ctx.json(trainingService.progress(session.stationId(), session.member().id()));
     }
 
     @OpenApi(
@@ -575,11 +688,16 @@ public class QuizCatalogRoutes implements Routes {
                 .result(template.read());
     }
 
+    /**
+     * @param metadata     where the questions came from; absent clears it, so an editor sends what it read
+     * @param aiDifficulty how hard the questions are meant to be, 1 to 10, absent for none
+     */
     public record QuizCatalogRequest(
             String name,
             @Nullable String description,
             @Nullable Boolean trainingEnabled,
-            @Nullable CatalogMetadata metadata) {}
+            @Nullable CatalogMetadata metadata,
+            @Nullable Integer aiDifficulty) {}
 
     /**
      * @param problems every reason the uploaded file was refused
@@ -604,12 +722,25 @@ public class QuizCatalogRoutes implements Routes {
             String description,
             boolean trainingEnabled,
             CatalogMetadata metadata,
+            @Nullable Integer aiDifficulty,
             int questionCount,
             Map<String, Integer> questionTypeCounts,
             Map<String, Integer> categoryQuestionCounts,
+            List<QuestionLevelCount> questionLevels,
             List<QuizCategory> categories,
             Instant createdAt,
             Instant updatedAt) {}
+
+    /**
+     * How many questions of a catalog share a category and a difficulty, so a test source can count what a range
+     * of difficulty leaves it.
+     *
+     * @param categoryId the category, none when absent
+     * @param difficulty the difficulty, unrated when absent
+     * @param count      how many questions
+     */
+    public record QuestionLevelCount(
+            @Nullable Integer categoryId, @Nullable Integer difficulty, int count) {}
 
     public record CatalogListResponse(List<QuizCatalog> catalogs, List<SharedQuizCatalog> sharedCatalogs) {}
 }

@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.quiz.repository;
 
 import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
+import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
 import dev.chojo.ember.feature.quiz.entity.QuizAnswerValue;
 import dev.chojo.ember.feature.quiz.entity.QuizTest;
 import dev.chojo.ember.feature.quiz.entity.QuizTestAnswer;
@@ -48,7 +49,7 @@ public class QuizTestRepository {
             RestrictionSql.visibleFor(RestrictionType.QUIZ_TEST, "t.id", ":member_id", ":is_manager");
     private static final String QUIZ_TEST_SECTION_COLUMNS = "id, test_id, title, description, position";
     private static final String QUIZ_TEST_SECTION_SOURCE_COLUMNS =
-            "id, section_id, catalog_id, question_count, ARRAY(SELECT c.category_id FROM quiz_test_section_source_category c"
+            "id, section_id, catalog_id, question_count, min_difficulty, max_difficulty, ARRAY(SELECT c.category_id FROM quiz_test_section_source_category c"
                     + " WHERE c.source_id = quiz_test_section_source.id ORDER BY c.category_id) AS category_ids";
     private static final String QUIZ_TEST_ATTEMPT_COLUMNS =
             "id, test_id, member_id, status, started_at, submitted_at, graded_at, graded_by, total_points, max_points,"
@@ -57,7 +58,7 @@ public class QuizTestRepository {
     private static final String QUIZ_TEST_ATTEMPT_QUESTION_COLUMNS =
             "id, attempt_id, question_id, section_id, position";
     private static final String QUIZ_TEST_ANSWER_COLUMNS =
-            "id, attempt_id, question_id, section_id, answer, points, graded, position";
+            "id, attempt_id, question_id, section_id, answer, points, graded, position, ai_points, ai_reason, ai_beyond_samples, ai_proposed_at";
     private static final String QUIZ_TEST_FROZEN_QUESTION_COLUMNS = "id, test_id, question_id, section_id, position";
 
     public List<QuizTest> findByStation(int stationId) {
@@ -265,14 +266,25 @@ public class QuizTestRepository {
      */
     public QuizTestSectionSource createSource(
             int sectionId, int catalogId, List<Integer> categoryIds, int questionCount) {
+        return createSource(sectionId, catalogId, categoryIds, questionCount, DifficultyRange.ANY);
+    }
+
+    /**
+     * Creates a question source drawing from the given categories of its catalog, or from the whole catalog when
+     * none are given, and only questions inside the range of difficulty.
+     */
+    public QuizTestSectionSource createSource(
+            int sectionId, int catalogId, List<Integer> categoryIds, int questionCount, DifficultyRange range) {
         var source = insertReturning(
                 """
-                INSERT INTO quiz_test_section_source(section_id, catalog_id, question_count)
-                VALUES (:section_id, :catalog_id, :question_count)
+                INSERT INTO quiz_test_section_source(section_id, catalog_id, question_count, min_difficulty, max_difficulty)
+                VALUES (:section_id, :catalog_id, :question_count, :min_difficulty, :max_difficulty)
                 RETURNING %s;""",
                 call().bind("section_id", sectionId)
                         .bind("catalog_id", catalogId)
-                        .bind("question_count", questionCount),
+                        .bind("question_count", questionCount)
+                        .bind("min_difficulty", range.min())
+                        .bind("max_difficulty", range.max()),
                 QuizTestSectionSource.map(),
                 QUIZ_TEST_SECTION_SOURCE_COLUMNS);
         if (categoryIds.isEmpty()) return source;
@@ -288,6 +300,29 @@ public class QuizTestRepository {
                         source.id(),
                         QuizTestSectionSource.map())
                 .orElse(source);
+    }
+
+    /**
+     * The titles of the active tests with a source drawing from the catalog that could draw a question of the given
+     * category: a source naming no category draws from all of them.
+     *
+     * @param categoryId the question's category, none when absent
+     */
+    public List<String> activeTestsDrawing(int catalogId, @Nullable Integer categoryId) {
+        return query("""
+                SELECT DISTINCT t.title
+                FROM quiz_test t
+                JOIN quiz_test_section s ON s.test_id = t.id
+                JOIN quiz_test_section_source src ON src.section_id = s.id
+                WHERE t.status = 'ACTIVE'
+                  AND src.catalog_id = :catalog_id
+                  AND (NOT EXISTS (SELECT 1 FROM quiz_test_section_source_category c WHERE c.source_id = src.id)
+                       OR EXISTS (SELECT 1 FROM quiz_test_section_source_category c
+                                  WHERE c.source_id = src.id AND c.category_id = :category_id))
+                ORDER BY t.title;""")
+                .single(call().bind("catalog_id", catalogId).bind("category_id", categoryId))
+                .map(row -> row.getString("title"))
+                .all();
     }
 
     public boolean deleteSource(int id) {
@@ -488,7 +523,11 @@ public class QuizTestRepository {
         query("""
                 INSERT INTO quiz_test_answer(attempt_id, question_id, answer, position)
                 VALUES (:attempt_id, :question_id, :answer::JSONB, :position)
-                ON CONFLICT (attempt_id, question_id) DO UPDATE SET answer = excluded.answer, position = excluded.position;""")
+                ON CONFLICT (attempt_id, question_id) DO UPDATE SET answer = excluded.answer, position = excluded.position,
+                    ai_points = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_points END,
+                    ai_reason = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_reason END,
+                    ai_beyond_samples = quiz_test_answer.ai_beyond_samples AND quiz_test_answer.answer IS NOT DISTINCT FROM excluded.answer,
+                    ai_proposed_at = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_proposed_at END;""")
                 .single(call().bind("attempt_id", attemptId)
                         .bind("question_id", questionId)
                         .bind("answer", answer)
@@ -500,7 +539,11 @@ public class QuizTestRepository {
         query("""
                 INSERT INTO quiz_test_answer(attempt_id, question_id, section_id, answer, position)
                 VALUES (:attempt_id, :question_id, :section_id, :answer::JSONB, :position)
-                ON CONFLICT (attempt_id, question_id) DO UPDATE SET answer = excluded.answer, section_id = excluded.section_id, position = excluded.position;""")
+                ON CONFLICT (attempt_id, question_id) DO UPDATE SET answer = excluded.answer, section_id = excluded.section_id, position = excluded.position,
+                    ai_points = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_points END,
+                    ai_reason = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_reason END,
+                    ai_beyond_samples = quiz_test_answer.ai_beyond_samples AND quiz_test_answer.answer IS NOT DISTINCT FROM excluded.answer,
+                    ai_proposed_at = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_proposed_at END;""")
                 .single(call().bind("attempt_id", attemptId)
                         .bind("question_id", questionId)
                         .bind("section_id", sectionId)
@@ -513,11 +556,54 @@ public class QuizTestRepository {
         query("""
                 INSERT INTO quiz_test_answer(attempt_id, question_id, answer)
                 VALUES (:attempt_id, :question_id, :answer::jsonb)
-                ON CONFLICT (attempt_id, question_id) DO UPDATE SET answer = EXCLUDED.answer;""")
+                ON CONFLICT (attempt_id, question_id) DO UPDATE SET answer = EXCLUDED.answer,
+                    ai_points = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_points END,
+                    ai_reason = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_reason END,
+                    ai_beyond_samples = quiz_test_answer.ai_beyond_samples AND quiz_test_answer.answer IS NOT DISTINCT FROM excluded.answer,
+                    ai_proposed_at = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_proposed_at END;""")
                 .single(call().bind("attempt_id", attemptId)
                         .bind("question_id", questionId)
                         .bind("answer", answer == null ? null : answer.toJson()))
                 .insert();
+    }
+
+    /**
+     * Keeps what an AI proposed for an answer, beside the answer and without grading it, as long as the answer is
+     * still the one the AI read and no person has graded it meanwhile.
+     *
+     * @param read the answer as the AI read it
+     * @return whether the proposal was kept
+     */
+    public boolean proposeGrade(int answerId, String read, double points, String reason, boolean beyondSamples) {
+        return query("""
+                UPDATE quiz_test_answer
+                SET ai_points = :points, ai_reason = :reason, ai_beyond_samples = :beyond, ai_proposed_at = now()
+                WHERE id = :id AND answer = :read::JSONB AND NOT graded;""")
+                .single(call().bind("id", answerId)
+                        .bind("read", read)
+                        .bind("points", points)
+                        .bind("reason", reason)
+                        .bind("beyond", beyondSamples))
+                .update()
+                .changed();
+    }
+
+    /**
+     * The answers of the given attempts still to be graded by a person whose question the grader cannot grade: free
+     * answers and pictures with text.
+     */
+    public List<QuizTestAnswer> findOpenFreeAnswers(List<Integer> attemptIds) {
+        if (attemptIds.isEmpty()) return List.of();
+        return query("""
+                SELECT a.id, a.attempt_id, a.question_id, a.section_id, a.answer, a.points, a.graded, a.position,
+                       a.ai_points, a.ai_reason, a.ai_beyond_samples, a.ai_proposed_at
+                FROM quiz_test_answer a
+                JOIN quiz_question q ON q.id = a.question_id
+                WHERE a.attempt_id = ANY(:ids) AND NOT a.graded AND q.question_type IN ('FREE_ANSWER', 'IMAGE_TEXT')
+                ORDER BY a.attempt_id, a.position;""")
+                .single(call().bind("ids", attemptIds, PostgreSqlTypes.INTEGER))
+                .map(QuizTestAnswer.map())
+                .all();
     }
 
     public boolean gradeAnswer(int answerId, double points) {

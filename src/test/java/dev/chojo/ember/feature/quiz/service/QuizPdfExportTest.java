@@ -131,7 +131,7 @@ class QuizPdfExportTest {
 
         var station = stationRepo.create("PDF Test Station");
 
-        var catalog = catalogRepo.create(station.id(), "Showcase Catalog", "", false, CatalogMetadata.none());
+        var catalog = catalogRepo.create(station.id(), "Showcase Catalog", "", false, CatalogMetadata.none(), null);
         var category = catalogRepo.createCategory(station.id(), "Allgemein", "", 0);
 
         catalogRepo.createQuestion(

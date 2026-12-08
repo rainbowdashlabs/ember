@@ -17,8 +17,24 @@ import type {
     BatchConvertRequest,
     BatchGenerateRequest,
     BatchResult,
+    QuestionCheckBatchRequest,
+    QuestionCheckPollResponse,
+    QuestionCheckRequest,
+    QuestionCheckResult,
     ConvertedQuestion,
     ConvertQuestionRequest,
+    ExplainBatchRequest,
+    ExplainQuestionRequest,
+    ExplanationDraft,
+    ExplanationPollResponse,
+    QuestionRating,
+    RateBatchRequest,
+    RateQuestionRequest,
+    RatingPollResponse,
+    RegeneratedQuestion,
+    RegenerateBatchRequest,
+    RegenerationPollResponse,
+    RegenerateQuestionRequest,
     GeneratedQuestionWithMeta,
     GenerateQuestionsRequest,
     GenerationPollResponse,
@@ -126,6 +142,78 @@ export async function batchGenerate(catalogId: number, data: BatchGenerateReques
 /** Has the AI rewrite one question as another type and hands back the proposal, which is not saved yet. */
 export async function convertQuestion(data: ConvertQuestionRequest): Promise<ConvertedQuestion> {
     const res = await client.post<ConvertedQuestion>('/ai/convert', data)
+    return res.data
+}
+
+/** Has the AI write one question again as its own type, keeping its meaning, and hands back the unsaved proposal. */
+export async function regenerateQuestion(data: RegenerateQuestionRequest): Promise<RegeneratedQuestion> {
+    const res = await client.post<RegeneratedQuestion>('/ai/regenerate', data)
+    return res.data
+}
+
+/** Starts writing several questions again; the proposals are collected with {@link pollRegeneration}. */
+export async function startRegeneration(data: RegenerateBatchRequest): Promise<string> {
+    const res = await client.post<JobIdResponse>('/ai/regenerate-batch', data)
+    return res.data.jobId
+}
+
+/** What a batch regeneration has written since the last poll, and whether it is done. */
+export async function pollRegeneration(jobId: string): Promise<RegenerationPollResponse> {
+    const res = await client.get<RegenerationPollResponse>(`/ai/regenerate-batch/${jobId}`)
+    return res.data
+}
+
+/** Has the AI check one question for flaws, which it files as notes on the question. */
+export async function checkQuestion(data: QuestionCheckRequest): Promise<QuestionCheckResult> {
+    const res = await client.post<QuestionCheckResult>('/ai/check', data)
+    return res.data
+}
+
+/** Starts checking several questions; the results are collected with {@link pollCheck}. */
+export async function startCheck(data: QuestionCheckBatchRequest): Promise<string> {
+    const res = await client.post<JobIdResponse>('/ai/check-batch', data)
+    return res.data.jobId
+}
+
+/** What a batch check has done since the last poll, and whether it is done. */
+export async function pollCheck(jobId: string): Promise<QuestionCheckPollResponse> {
+    const res = await client.get<QuestionCheckPollResponse>(`/ai/check-batch/${jobId}`)
+    return res.data
+}
+
+/** Has the AI rate how hard one question is; the level is kept at once. */
+export async function rateQuestion(data: RateQuestionRequest): Promise<QuestionRating> {
+    const res = await client.post<QuestionRating>('/ai/rate', data)
+    return res.data
+}
+
+/** Starts rating several questions; the ratings are collected with {@link pollRating}. */
+export async function startRating(data: RateBatchRequest): Promise<string> {
+    const res = await client.post<JobIdResponse>('/ai/rate-batch', data)
+    return res.data.jobId
+}
+
+/** What a batch rating has done since the last poll, and whether it is done. */
+export async function pollRating(jobId: string): Promise<RatingPollResponse> {
+    const res = await client.get<RatingPollResponse>(`/ai/rate-batch/${jobId}`)
+    return res.data
+}
+
+/** Has the AI draft why the answer of one question is right, without saving it. */
+export async function draftExplanation(data: ExplainQuestionRequest): Promise<ExplanationDraft> {
+    const res = await client.post<ExplanationDraft>('/ai/explain', data)
+    return res.data
+}
+
+/** Starts drafting the explanations of several questions; the drafts are collected with {@link pollExplaining}. */
+export async function startExplaining(data: ExplainBatchRequest): Promise<string> {
+    const res = await client.post<JobIdResponse>('/ai/explain-batch', data)
+    return res.data.jobId
+}
+
+/** The explanation drafts written since the last poll, and whether the batch is done. */
+export async function pollExplaining(jobId: string): Promise<ExplanationPollResponse> {
+    const res = await client.get<ExplanationPollResponse>(`/ai/explain-batch/${jobId}`)
     return res.data
 }
 

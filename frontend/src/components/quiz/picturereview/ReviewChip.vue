@@ -18,6 +18,8 @@ defineProps<{
   point: LabelPoint
   correct: boolean
   pin?: boolean
+  /** The other points on the picture, which limit how wide the chip may get. */
+  neighbours?: LabelPoint[]
 }>()
 </script>
 
@@ -29,11 +31,11 @@ defineProps<{
     :style="centredStyle(point)"
   />
   <span
-    :style="chipStyle(point)"
-    class="absolute z-20 flex max-w-[45%] items-center gap-1 rounded border bg-bg-light px-2 py-0.5 text-xs text-(--text) shadow dark:bg-bg-dark"
+    :style="chipStyle(point, neighbours)"
+    class="absolute z-20 flex items-center gap-1 rounded border bg-bg-light px-2 py-0.5 text-xs text-(--text) shadow dark:bg-bg-dark"
     :class="correct ? 'border-success' : 'border-error'"
   >
     <AppIcon :icon="['fas', correct ? 'check' : 'xmark']" :class="correct ? 'text-success' : 'text-error'"/>
-    <span class="truncate">{{ text }}</span>
+    <span class="line-clamp-2 break-words">{{ text }}</span>
   </span>
 </template>

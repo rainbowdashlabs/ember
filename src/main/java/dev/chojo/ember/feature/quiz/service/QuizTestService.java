@@ -259,7 +259,10 @@ public class QuizTestService {
         for (var entry : sections) {
             for (var source : entry.sources()) {
                 int available = questionSelector
-                        .poolOf(source.catalogId(), source.categoryIds())
+                        .poolOf(
+                                source.catalogId(),
+                                source.categoryIds(),
+                                source.difficultyRange().checked())
                         .size();
                 if (source.questionCount() > available) throw QuizRefusal.QUIZ_SOURCE_ASKS_FOR_TOO_MANY.raise();
             }
@@ -270,7 +273,11 @@ public class QuizTestService {
             var section = testRepository.createSection(testId, entry.title(), entry.description(), i);
             for (var source : entry.sources()) {
                 testRepository.createSource(
-                        section.id(), source.catalogId(), source.categoryIds(), source.questionCount());
+                        section.id(),
+                        source.catalogId(),
+                        source.categoryIds(),
+                        source.questionCount(),
+                        source.difficultyRange());
             }
         }
         log.info("Replaced sections on quiz test {} with {} sections", testId, sections.size());

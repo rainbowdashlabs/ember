@@ -8251,6 +8251,133 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check one question for flaws and file each as a note on it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["QuestionCheckRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuestionCheckResult"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/check-batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start checking several questions for flaws */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["QuestionCheckBatchRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JobIdResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/check-batch/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Collect the questions checked since the last poll */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    jobId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuestionCheckPollResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/connect-distractors": {
         parameters: {
             query?: never;
@@ -8343,6 +8470,133 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/explain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draft why the answer of one question is right, without saving it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ExplainQuestionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExplanationDraft"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/explain-batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start drafting why the answers of several questions are right */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ExplainBatchRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JobIdResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/explain-batch/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Collect the explanation drafts since the last poll */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    jobId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExplanationPollResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8610,6 +8864,260 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rate how hard one question is and keep the level */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RateQuestionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuestionRating"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/rate-batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start rating how hard several questions are */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RateBatchRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JobIdResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/rate-batch/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Collect the ratings since the last poll */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    jobId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RatingPollResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write one question again as the same type, keeping its meaning, without saving it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RegenerateQuestionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RegeneratedQuestion"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/regenerate-batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start writing several questions again, each as its own type, without saving them */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RegenerateBatchRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JobIdResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/regenerate-batch/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Collect the questions written again since the last poll */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    jobId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RegenerationPollResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -63896,6 +64404,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/ai-grade/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Collect the proposed points since the last poll */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    jobId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GradePollResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/answers/{id}/grade": {
         parameters: {
             query?: never;
@@ -63964,6 +64510,48 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/attempts/{id}/ai-grade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start proposing points for the open free answers of an attempt */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["GradeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JobIdResponse"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -64440,6 +65028,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/catalogs/{id}/questions/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["QuizQuestionTransferRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizCopyResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/catalogs/{id}/questions/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["QuizQuestionTransferRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MoveResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/catalogs/{id}/questions/verify": {
         parameters: {
             query?: never;
@@ -64547,6 +65213,44 @@ export interface paths {
                 };
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/catalogs/{id}/statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How the questions of a catalog fare in tests and training since their content last changed */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuestionStatistics"][];
+                    };
+                };
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -65157,6 +65861,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/questions/{id}/explanation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save why the answer of a question is right, leaving the rest of it as it is */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["QuizExplanationRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizQuestion"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/questions/{id}/image": {
         parameters: {
             query?: never;
@@ -65310,6 +66054,46 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["QuizQuestionReport"];
                     };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/questions/{id}/sample-answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an answer found right to the sample answers of a free answer question */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SampleAnswerRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
             };
         };
@@ -65584,6 +66368,48 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["QuizTest"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/tests/{id}/ai-grade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start proposing points for the open free answers of every attempt of a test */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["GradeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JobIdResponse"];
                     };
                 };
             };
@@ -66546,7 +67372,13 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    categoryIds?: string;
+                    maxDifficulty?: number;
+                    minDifficulty?: number;
+                    mode?: string;
+                    ratedOnly?: boolean;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -66566,6 +67398,80 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/training/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CatalogProgress"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/training/questions/{id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["TrainingAnswerRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrainingVerdict"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -76803,6 +77709,8 @@ export interface components {
             usable: boolean;
         };
         AiGenerateRequest: {
+            /** Format: int32 */
+            catalogId?: number | null;
             correctAnswer?: string;
             /** Format: int32 */
             count?: number | null;
@@ -77996,6 +78904,17 @@ export interface components {
             license: string | null;
             source: string | null;
         };
+        CatalogProgress: {
+            boxes: number[];
+            /** Format: int32 */
+            catalogId: number;
+            categories: components["schemas"]["TrainingCategory"][];
+            /** Format: int32 */
+            due: number;
+            levels: number[];
+            /** Format: int32 */
+            unseen: number;
+        };
         CatalogSharing: {
             catalogIds: number[];
         };
@@ -78017,6 +78936,8 @@ export interface components {
             position: number;
         };
         CatalogTransferInfo: {
+            /** Format: int32 */
+            aiDifficulty: number | null;
             description: string;
             metadata: components["schemas"]["CatalogMetadata"];
             name: string;
@@ -78035,6 +78956,9 @@ export interface components {
             categoryKey: string | null;
             config: unknown;
             description: string;
+            /** Format: int32 */
+            difficulty: number | null;
+            explanation: string | null;
             image: string | null;
             imageUrl: string | null;
             pictures: components["schemas"]["CatalogTransferPicture"][] | null;
@@ -78248,6 +79172,11 @@ export interface components {
              * @enum {string}
              */
             type: "CHOICE";
+        };
+        ChoiceCount: {
+            choice: string;
+            /** Format: int32 */
+            count: number;
         };
         ChoiceOption: {
             correct: boolean;
@@ -78647,6 +79576,8 @@ export interface components {
             pointsPerCorrect: number;
         };
         ConnectDistractorRequest: {
+            /** Format: int32 */
+            catalogId?: number | null;
             /** Format: int32 */
             count?: number | null;
             distractors?: string[] | null;
@@ -80646,6 +81577,27 @@ export interface components {
         Expected: "ITS_OWN" | "THE_CLUSTERS" | "INSTANCE_DEFAULT" | "WHEREVER_IT_IS";
         /** @enum {string} */
         ExpiryState: "VALID" | "EXPIRING" | "EXPIRED" | "EMPTY";
+        ExplainBatchRequest: {
+            model?: string | null;
+            provider?: components["schemas"]["AiVendor"] | null;
+            questionIds?: number[] | null;
+        };
+        ExplainQuestionRequest: {
+            model?: string | null;
+            provider?: components["schemas"]["AiVendor"] | null;
+            /** Format: int32 */
+            questionId?: number;
+        };
+        ExplanationDraft: {
+            explanation: string | null;
+            failure: string | null;
+            /** Format: int32 */
+            questionId: number;
+        };
+        ExplanationPollResponse: {
+            done: boolean;
+            results: components["schemas"]["ExplanationDraft"][];
+        };
         ExportColumnRequest: {
             fieldName?: string;
             key?: string;
@@ -81658,6 +82610,24 @@ export interface components {
         };
         /** @enum {string} */
         GeocodingProvider: "NONE" | "PHOTON";
+        GradePollResponse: {
+            done: boolean;
+            results: components["schemas"]["GradeProposal"][];
+        };
+        GradeProposal: {
+            /** Format: int32 */
+            answerId: number;
+            /** Format: int32 */
+            attemptId: number;
+            beyondSamples: boolean;
+            failure: string | null;
+            points: number | null;
+            reason: string | null;
+        };
+        GradeRequest: {
+            model?: string | null;
+            provider?: components["schemas"]["AiVendor"] | null;
+        };
         GradingScope: {
             mayGrade: boolean;
             restricted: boolean;
@@ -81759,6 +82729,12 @@ export interface components {
             held: boolean;
             sealedAt: components["schemas"]["Instant"] | null;
             sealLevel: components["schemas"]["SealLevel"] | null;
+        };
+        HeldQuestion: {
+            /** Format: int32 */
+            questionId: number;
+            tests: string[];
+            title: string;
         };
         HeldReportRequest: {
             /** Format: int32 */
@@ -84350,6 +85326,11 @@ export interface components {
             name: string | null;
             reason: components["schemas"]["KbRefusalReason"] | null;
         };
+        MoveResult: {
+            held: components["schemas"]["HeldQuestion"][];
+            /** Format: int32 */
+            moved: number;
+        };
         MoveTicketRequest: {
             /** Format: int32 */
             position?: number;
@@ -86180,6 +87161,7 @@ export interface components {
         PublicQuizQuestion: {
             config: components["schemas"]["QuestionConfig"];
             description: string;
+            explanation: string;
             /** Format: int32 */
             id: number;
             imageUrl: string | null;
@@ -86269,6 +87251,28 @@ export interface components {
         QuestionBranch: {
             [key: string]: components["schemas"]["PageTarget"];
         };
+        QuestionCheckBatchRequest: {
+            model?: string | null;
+            provider?: components["schemas"]["AiVendor"] | null;
+            questionIds?: number[] | null;
+        };
+        QuestionCheckPollResponse: {
+            done: boolean;
+            results: components["schemas"]["QuestionCheckResult"][];
+        };
+        QuestionCheckRequest: {
+            model?: string | null;
+            provider?: components["schemas"]["AiVendor"] | null;
+            /** Format: int32 */
+            questionId?: number;
+        };
+        QuestionCheckResult: {
+            failure: string | null;
+            /** Format: int32 */
+            findings: number;
+            /** Format: int32 */
+            questionId: number;
+        };
         QuestionColumn: {
             /** Format: int32 */
             fieldId: number;
@@ -86287,6 +87291,14 @@ export interface components {
             MULTIPLE_CHOICE: components["schemas"]["MultipleChoice"];
             ORDERING: components["schemas"]["Ordering"];
             TRUE_FALSE: components["schemas"]["TrueFalse"];
+        };
+        QuestionLevelCount: {
+            /** Format: int32 */
+            categoryId: number | null;
+            /** Format: int32 */
+            count: number;
+            /** Format: int32 */
+            difficulty: number | null;
         };
         QuestionLimits: {
             choices: string[];
@@ -86307,6 +87319,26 @@ export interface components {
             questionId: number;
             terms: string[];
             words: string[];
+        };
+        QuestionRating: {
+            /** Format: int32 */
+            difficulty: number | null;
+            failure: string | null;
+            /** Format: int32 */
+            questionId: number;
+        };
+        QuestionStatistics: {
+            /** Format: int32 */
+            answers: number;
+            choices: components["schemas"]["ChoiceCount"][];
+            /** Format: int32 */
+            gradedAnswers: number;
+            /** Format: int32 */
+            questionId: number;
+            shareRight: number | null;
+            since: components["schemas"]["Instant"] | null;
+            training: components["schemas"]["TrainingTally"];
+            wrongEntries: components["schemas"]["WrongEntry"][];
         };
         /** @enum {string} */
         QueueOrder: "TIME" | "FAIRNESS";
@@ -86346,6 +87378,8 @@ export interface components {
             test: components["schemas"]["QuizTest"];
         };
         QuizCatalog: {
+            /** Format: int32 */
+            aiDifficulty: number | null;
             createdAt: components["schemas"]["Instant"];
             description: string;
             /** Format: int32 */
@@ -86359,6 +87393,8 @@ export interface components {
             updatedAt: components["schemas"]["Instant"];
         };
         QuizCatalogDetail: {
+            /** Format: int32 */
+            aiDifficulty: number | null;
             categories: components["schemas"]["QuizCategory"][];
             categoryQuestionCounts: {
                 [key: string]: number;
@@ -86371,6 +87407,7 @@ export interface components {
             name: string;
             /** Format: int32 */
             questionCount: number;
+            questionLevels: components["schemas"]["QuestionLevelCount"][];
             questionTypeCounts: {
                 [key: string]: number;
             };
@@ -86380,6 +87417,8 @@ export interface components {
             updatedAt: components["schemas"]["Instant"];
         };
         QuizCatalogRequest: {
+            /** Format: int32 */
+            aiDifficulty?: number | null;
             description?: string | null;
             metadata?: components["schemas"]["CatalogMetadata"] | null;
             name?: string;
@@ -86400,6 +87439,13 @@ export interface components {
             name?: string;
             /** Format: int32 */
             position?: number | null;
+        };
+        QuizCopyResponse: {
+            /** Format: int32 */
+            copied: number;
+        };
+        QuizExplanationRequest: {
+            explanation?: string | null;
         };
         QuizGradeRequest: {
             points?: number;
@@ -86440,6 +87486,9 @@ export interface components {
             createdAt: components["schemas"]["Instant"];
             description: string;
             /** Format: int32 */
+            difficulty: number | null;
+            explanation: string;
+            /** Format: int32 */
             id: number;
             imageUrl: string | null;
             points: number;
@@ -86469,24 +87518,35 @@ export interface components {
             /** Format: int32 */
             questionId: number;
             reporterName: string;
+            source: components["schemas"]["QuizReportSource"];
         };
         QuizQuestionRequest: {
             autoPoints?: boolean | null;
             /** Format: int32 */
             categoryId?: number | null;
+            clearDifficulty?: boolean | null;
             config?: unknown;
             description?: string | null;
+            /** Format: int32 */
+            difficulty?: number | null;
+            explanation?: string | null;
             imageUrl?: string | null;
             points?: number | null;
             /** Format: int32 */
             position?: number | null;
             quizQuestionType?: components["schemas"]["QuizQuestionType"];
+            resolvesReports?: number[] | null;
             rewrittenByAi?: boolean | null;
             source?: components["schemas"]["QuizQuestionSource"] | null;
             title?: string;
         };
         /** @enum {string} */
         QuizQuestionSource: "HUMAN" | "AI_GENERATED" | "AI_GENERATED_VERIFIED";
+        QuizQuestionTransferRequest: {
+            questionIds?: number[] | null;
+            /** Format: int32 */
+            targetCatalogId?: number;
+        };
         /** @enum {string} */
         QuizQuestionType: "MULTIPLE_CHOICE" | "FILL_IN_THE_BLANK" | "FREE_ANSWER" | "CONNECT" | "IMAGE_TEXT" | "TRUE_FALSE" | "ORDERING" | "ENUMERATION" | "IMAGE_LABEL" | "IMAGE_MATCH";
         QuizQuestionView: {
@@ -86508,6 +87568,8 @@ export interface components {
         QuizReportRequest: {
             note?: string;
         };
+        /** @enum {string} */
+        QuizReportSource: "MEMBER" | "AI";
         QuizSectionDetail: {
             description: string;
             /** Format: int32 */
@@ -86529,6 +87591,10 @@ export interface components {
             /** Format: int32 */
             catalogId?: number;
             categoryIds?: number[] | null;
+            /** Format: int32 */
+            maxDifficulty?: number | null;
+            /** Format: int32 */
+            minDifficulty?: number | null;
             /** Format: int32 */
             questionCount?: number;
         };
@@ -86562,6 +87628,10 @@ export interface components {
             updatedAt: components["schemas"]["Instant"];
         };
         QuizTestAnswer: {
+            aiBeyondSamples: boolean;
+            aiPoints: number | null;
+            aiProposedAt: components["schemas"]["Instant"] | null;
+            aiReason: string | null;
             answer: string;
             /** Format: int32 */
             attemptId: number;
@@ -86658,6 +87728,10 @@ export interface components {
             /** Format: int32 */
             id: number;
             /** Format: int32 */
+            maxDifficulty: number | null;
+            /** Format: int32 */
+            minDifficulty: number | null;
+            /** Format: int32 */
             questionCount: number;
             /** Format: int32 */
             sectionId: number;
@@ -86723,6 +87797,17 @@ export interface components {
              */
             type: "RANKING";
         };
+        RateBatchRequest: {
+            model?: string | null;
+            provider?: components["schemas"]["AiVendor"] | null;
+            questionIds?: number[] | null;
+        };
+        RateQuestionRequest: {
+            model?: string | null;
+            provider?: components["schemas"]["AiVendor"] | null;
+            /** Format: int32 */
+            questionId?: number;
+        };
         Rating: {
             icon?: components["schemas"]["RatingIcon"];
             /**
@@ -86744,6 +87829,10 @@ export interface components {
         };
         /** @enum {string} */
         RatingIcon: "HEART" | "STAR" | "THUMB_UP" | "NUMBER";
+        RatingPollResponse: {
+            done: boolean;
+            results: components["schemas"]["QuestionRating"][];
+        };
         Reach: {
             federated: number[];
             narrowly: number[];
@@ -86859,6 +87948,40 @@ export interface components {
         };
         RefuseRowRequest: {
             reason?: string | null;
+        };
+        RegenerateBatchRequest: {
+            model?: string | null;
+            note?: string | null;
+            notes?: {
+                [key: string]: string;
+            } | null;
+            provider?: components["schemas"]["AiVendor"] | null;
+            questionIds?: number[] | null;
+        };
+        RegeneratedQuestion: {
+            config: string;
+            explanation: string | null;
+            /** Format: int32 */
+            questionId: number;
+            quizQuestionType: components["schemas"]["QuizQuestionType"];
+            title: string;
+        };
+        RegenerateQuestionRequest: {
+            model?: string | null;
+            note?: string | null;
+            provider?: components["schemas"]["AiVendor"] | null;
+            /** Format: int32 */
+            questionId?: number;
+        };
+        RegenerationPollResponse: {
+            done: boolean;
+            results: components["schemas"]["RegenerationResult"][];
+        };
+        RegenerationResult: {
+            failure: string | null;
+            proposal: components["schemas"]["RegeneratedQuestion"] | null;
+            /** Format: int32 */
+            questionId: number;
         };
         RegisterRequest: {
             email?: string;
@@ -87786,6 +88909,9 @@ export interface components {
              * @enum {string}
              */
             type: "S3";
+        };
+        SampleAnswerRequest: {
+            answer?: string | null;
         };
         SaveBlocksRequest: {
             rows?: components["schemas"]["BlockRowRequest"][];
@@ -90122,6 +91248,35 @@ export interface components {
         };
         /** @enum {string} */
         TrackingStatus: "TRACKED" | "IGNORED" | "UNVERIFIED";
+        TrainingAnswerRequest: {
+            answer?: string | null;
+            known?: boolean | null;
+        };
+        TrainingCategory: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            /** Format: int32 */
+            questions: number;
+        };
+        /** @enum {string} */
+        TrainingOutcome: "RIGHT" | "PARTLY" | "WRONG";
+        TrainingTally: {
+            /** Format: int32 */
+            partly: number;
+            /** Format: int32 */
+            right: number;
+            /** Format: int32 */
+            wrong: number;
+        };
+        TrainingVerdict: {
+            /** Format: int32 */
+            boxAfter: number;
+            /** Format: int32 */
+            boxBefore: number;
+            outcome: components["schemas"]["TrainingOutcome"];
+            share: number;
+        };
         TransferBackendDescriptor: components["schemas"]["Local"] | components["schemas"]["S3"] | components["schemas"]["Sftp"] | components["schemas"]["Smb"];
         TransferContext: {
             ignoredColumns?: string[];
@@ -90901,6 +92056,12 @@ export interface components {
             ticked?: number[] | null;
             value?: boolean | null;
         };
+        WrongEntry: {
+            /** Format: int32 */
+            count: number;
+            slot: string;
+            text: string;
+        };
         YoutubeFileRequest: {
             description?: string;
             /** Format: int32 */
@@ -91123,6 +92284,7 @@ export type CartView = components['schemas']['CartView'];
 export type CatalogImportRejected = components['schemas']['CatalogImportRejected'];
 export type CatalogListResponse = components['schemas']['CatalogListResponse'];
 export type CatalogMetadata = components['schemas']['CatalogMetadata'];
+export type CatalogProgress = components['schemas']['CatalogProgress'];
 export type CatalogSharing = components['schemas']['CatalogSharing'];
 export type CatalogSharingRequest = components['schemas']['CatalogSharingRequest'];
 export type CatalogTransfer = components['schemas']['CatalogTransfer'];
@@ -91157,6 +92319,7 @@ export type CheckoutView = components['schemas']['CheckoutView'];
 export type CheckResult = components['schemas']['CheckResult'];
 export type Choice = components['schemas']['Choice'];
 export type ChoiceAnswer = components['schemas']['ChoiceAnswer'];
+export type ChoiceCount = components['schemas']['ChoiceCount'];
 export type ChoiceOption = components['schemas']['ChoiceOption'];
 export type ChoiceOptionView = components['schemas']['ChoiceOptionView'];
 export type ChosenLanding = components['schemas']['ChosenLanding'];
@@ -91480,6 +92643,10 @@ export type EvidenceSummary = components['schemas']['EvidenceSummary'];
 export type ExaminerCandidate = components['schemas']['ExaminerCandidate'];
 export type Expected = components['schemas']['Expected'];
 export type ExpiryState = components['schemas']['ExpiryState'];
+export type ExplainBatchRequest = components['schemas']['ExplainBatchRequest'];
+export type ExplainQuestionRequest = components['schemas']['ExplainQuestionRequest'];
+export type ExplanationDraft = components['schemas']['ExplanationDraft'];
+export type ExplanationPollResponse = components['schemas']['ExplanationPollResponse'];
 export type ExportColumnRequest = components['schemas']['ExportColumnRequest'];
 export type ExportMovementsRequest = components['schemas']['ExportMovementsRequest'];
 export type ExternalLinkCardConfig = components['schemas']['ExternalLinkCardConfig'];
@@ -91632,6 +92799,9 @@ export type GeocodeAnswer = components['schemas']['GeocodeAnswer'];
 export type GeocodePrecision = components['schemas']['GeocodePrecision'];
 export type GeocodeResult = components['schemas']['GeocodeResult'];
 export type GeocodingProvider = components['schemas']['GeocodingProvider'];
+export type GradePollResponse = components['schemas']['GradePollResponse'];
+export type GradeProposal = components['schemas']['GradeProposal'];
+export type GradeRequest = components['schemas']['GradeRequest'];
 export type GradingScope = components['schemas']['GradingScope'];
 export type GrantRequest = components['schemas']['GrantRequest'];
 export type GroupConflict = components['schemas']['GroupConflict'];
@@ -91649,6 +92819,7 @@ export type HandOutRequest = components['schemas']['HandOutRequest'];
 export type HandOutSelfChecksRequest = components['schemas']['HandOutSelfChecksRequest'];
 export type HandoverRequest = components['schemas']['HandoverRequest'];
 export type HeldCopy = components['schemas']['HeldCopy'];
+export type HeldQuestion = components['schemas']['HeldQuestion'];
 export type HeldReportRequest = components['schemas']['HeldReportRequest'];
 export type HeroBannerConfig = components['schemas']['HeroBannerConfig'];
 export type HibpConfigRequest = components['schemas']['HibpConfigRequest'];
@@ -91994,6 +93165,7 @@ export type MovementState = components['schemas']['MovementState'];
 export type MovementStepResponse = components['schemas']['MovementStepResponse'];
 export type MovePreview = components['schemas']['MovePreview'];
 export type MoveResponse = components['schemas']['MoveResponse'];
+export type MoveResult = components['schemas']['MoveResult'];
 export type MoveTicketRequest = components['schemas']['MoveTicketRequest'];
 export type MultiLimitType = components['schemas']['MultiLimitType'];
 export type MultipleChoice = components['schemas']['MultipleChoice'];
@@ -92262,11 +93434,18 @@ export type PushKey = components['schemas']['PushKey'];
 export type QuantityBody = components['schemas']['QuantityBody'];
 export type QuestionAnswerCount = components['schemas']['QuestionAnswerCount'];
 export type QuestionBranch = components['schemas']['QuestionBranch'];
+export type QuestionCheckBatchRequest = components['schemas']['QuestionCheckBatchRequest'];
+export type QuestionCheckPollResponse = components['schemas']['QuestionCheckPollResponse'];
+export type QuestionCheckRequest = components['schemas']['QuestionCheckRequest'];
+export type QuestionCheckResult = components['schemas']['QuestionCheckResult'];
 export type QuestionColumn = components['schemas']['QuestionColumn'];
 export type QuestionConfig = components['schemas']['QuestionConfig'];
 export type QuestionConfigByType = components['schemas']['QuestionConfigByType'];
+export type QuestionLevelCount = components['schemas']['QuestionLevelCount'];
 export type QuestionLimits = components['schemas']['QuestionLimits'];
 export type QuestionOrder = components['schemas']['QuestionOrder'];
+export type QuestionRating = components['schemas']['QuestionRating'];
+export type QuestionStatistics = components['schemas']['QuestionStatistics'];
 export type QueueOrder = components['schemas']['QueueOrder'];
 export type QueueOrderRequest = components['schemas']['QueueOrderRequest'];
 export type QueuePositionRequest = components['schemas']['QueuePositionRequest'];
@@ -92280,6 +93459,8 @@ export type QuizCatalogDetail = components['schemas']['QuizCatalogDetail'];
 export type QuizCatalogRequest = components['schemas']['QuizCatalogRequest'];
 export type QuizCategory = components['schemas']['QuizCategory'];
 export type QuizCategoryRequest = components['schemas']['QuizCategoryRequest'];
+export type QuizCopyResponse = components['schemas']['QuizCopyResponse'];
+export type QuizExplanationRequest = components['schemas']['QuizExplanationRequest'];
 export type QuizGradeRequest = components['schemas']['QuizGradeRequest'];
 export type QuizLinkAttempt = components['schemas']['QuizLinkAttempt'];
 export type QuizLinkClaim = components['schemas']['QuizLinkClaim'];
@@ -92292,9 +93473,11 @@ export type QuizQuestionRead = components['schemas']['QuizQuestionRead'];
 export type QuizQuestionReport = components['schemas']['QuizQuestionReport'];
 export type QuizQuestionRequest = components['schemas']['QuizQuestionRequest'];
 export type QuizQuestionSource = components['schemas']['QuizQuestionSource'];
+export type QuizQuestionTransferRequest = components['schemas']['QuizQuestionTransferRequest'];
 export type QuizQuestionType = components['schemas']['QuizQuestionType'];
 export type QuizQuestionView = components['schemas']['QuizQuestionView'];
 export type QuizReportRequest = components['schemas']['QuizReportRequest'];
+export type QuizReportSource = components['schemas']['QuizReportSource'];
 export type QuizSectionDetail = components['schemas']['QuizSectionDetail'];
 export type QuizSectionRequest = components['schemas']['QuizSectionRequest'];
 export type QuizSheetBody = components['schemas']['QuizSheetBody'];
@@ -92321,9 +93504,12 @@ export type QuoteConfig = components['schemas']['QuoteConfig'];
 export type RangeDetail = components['schemas']['RangeDetail'];
 export type Ranking = components['schemas']['Ranking'];
 export type RankingAnswer = components['schemas']['RankingAnswer'];
+export type RateBatchRequest = components['schemas']['RateBatchRequest'];
+export type RateQuestionRequest = components['schemas']['RateQuestionRequest'];
 export type Rating = components['schemas']['Rating'];
 export type RatingAnswer = components['schemas']['RatingAnswer'];
 export type RatingIcon = components['schemas']['RatingIcon'];
+export type RatingPollResponse = components['schemas']['RatingPollResponse'];
 export type Reach = components['schemas']['Reach'];
 export type ReachablePersonResponse = components['schemas']['ReachablePersonResponse'];
 export type ReactionGroupResponse = components['schemas']['ReactionGroupResponse'];
@@ -92343,6 +93529,11 @@ export type RefreshResponse = components['schemas']['RefreshResponse'];
 export type RefusalDetail = components['schemas']['RefusalDetail'];
 export type RefusedEntry = components['schemas']['RefusedEntry'];
 export type RefuseRowRequest = components['schemas']['RefuseRowRequest'];
+export type RegenerateBatchRequest = components['schemas']['RegenerateBatchRequest'];
+export type RegeneratedQuestion = components['schemas']['RegeneratedQuestion'];
+export type RegenerateQuestionRequest = components['schemas']['RegenerateQuestionRequest'];
+export type RegenerationPollResponse = components['schemas']['RegenerationPollResponse'];
+export type RegenerationResult = components['schemas']['RegenerationResult'];
 export type RegisterRequest = components['schemas']['RegisterRequest'];
 export type RegisterResponse = components['schemas']['RegisterResponse'];
 export type RegistrationCode = components['schemas']['RegistrationCode'];
@@ -92466,6 +93657,7 @@ export type RunStatus = components['schemas']['RunStatus'];
 export type S3 = components['schemas']['S3'];
 export type S3Request = components['schemas']['S3Request'];
 export type S3Summary = components['schemas']['S3Summary'];
+export type SampleAnswerRequest = components['schemas']['SampleAnswerRequest'];
 export type SaveBlocksRequest = components['schemas']['SaveBlocksRequest'];
 export type SavedFilter = components['schemas']['SavedFilter'];
 export type SavePageRequest = components['schemas']['SavePageRequest'];
@@ -92792,6 +93984,11 @@ export type TotpBeginResponse = components['schemas']['TotpBeginResponse'];
 export type TotpConfig = components['schemas']['TotpConfig'];
 export type TotpConfirmRequest = components['schemas']['TotpConfirmRequest'];
 export type TrackingStatus = components['schemas']['TrackingStatus'];
+export type TrainingAnswerRequest = components['schemas']['TrainingAnswerRequest'];
+export type TrainingCategory = components['schemas']['TrainingCategory'];
+export type TrainingOutcome = components['schemas']['TrainingOutcome'];
+export type TrainingTally = components['schemas']['TrainingTally'];
+export type TrainingVerdict = components['schemas']['TrainingVerdict'];
 export type TransferBackendDescriptor = components['schemas']['TransferBackendDescriptor'];
 export type TransferContext = components['schemas']['TransferContext'];
 export type TransferImportRequest = components['schemas']['TransferImportRequest'];
@@ -92904,6 +94101,7 @@ export type WordFormImport = components['schemas']['WordFormImport'];
 export type WriteMessageRequest = components['schemas']['WriteMessageRequest'];
 export type WriterAttempt = components['schemas']['WriterAttempt'];
 export type Written = components['schemas']['Written'];
+export type WrongEntry = components['schemas']['WrongEntry'];
 export type YoutubeFileRequest = components['schemas']['YoutubeFileRequest'];
 export type $defs = Record<string, never>;
 export type operations = Record<string, never>;
@@ -94099,6 +95297,11 @@ export const QuizQuestionType = {
     TRUE_FALSE: "TRUE_FALSE",
 } as const;
 
+export const QuizReportSource = {
+    AI: "AI",
+    MEMBER: "MEMBER",
+} as const;
+
 export const QuotaOrigin = {
     CLUSTER_DEFAULT: "CLUSTER_DEFAULT",
     CLUSTER_GRANT: "CLUSTER_GRANT",
@@ -94789,6 +95992,12 @@ export const TrackingStatus = {
     IGNORED: "IGNORED",
     TRACKED: "TRACKED",
     UNVERIFIED: "UNVERIFIED",
+} as const;
+
+export const TrainingOutcome = {
+    PARTLY: "PARTLY",
+    RIGHT: "RIGHT",
+    WRONG: "WRONG",
 } as const;
 
 export const TrialOutcome = {

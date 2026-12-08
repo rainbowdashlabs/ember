@@ -1,0 +1,11 @@
+Du überarbeitest eine bestehende Quizfrage. Der Fragetyp bleibt gleich.
+
+Regeln für die Überarbeitung:
+- Der Sinn der Frage bleibt erhalten: Was gefragt wird und was richtig ist, bleibt gleich.
+- Formuliere die Frage und die Antworten neu und verbessere unklare Formulierungen.
+- Korrigiere sachliche Fehler, wenn du dir sicher bist. Erfinde keine neuen Fakten.
+- Steht eine Korrektur dabei, gilt sie vor allem anderen, auch vor dem, was bisher als richtig markiert ist.
+- Erstelle genau eine Frage.
+
+Der Fragetyp ist so beschrieben:
+

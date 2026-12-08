@@ -88,7 +88,7 @@ class QuizCatalogArchiveServiceTest extends RepositoryTestBase {
 
     @Test
     void aCatalogTravelsWithItsPicturesAndItsFurtherPicturesGetNewKeys() throws IOException {
-        var catalog = quizCatalogRepo.create(source.id(), "Archiv", "", true, CatalogMetadata.none());
+        var catalog = quizCatalogRepo.create(source.id(), "Archiv", "", true, CatalogMetadata.none(), null);
         var question = quizCatalogRepo.createQuestion(
                 catalog.id(),
                 null,

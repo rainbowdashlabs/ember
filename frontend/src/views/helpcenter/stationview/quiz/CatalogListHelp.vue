@@ -71,6 +71,7 @@ const { t } = useI18n()
         <li>{{ t('helpCenter.quiz.createCatalogName') }}</li>
         <li>{{ t('helpCenter.quiz.createCatalogDesc') }}</li>
         <li>{{ t('helpCenter.quiz.createCatalogTraining') }}</li>
+        <li>{{ t('helpCenter.quiz.createCatalogDifficulty') }}</li>
       </BulletList>
     </HelpSection>
 

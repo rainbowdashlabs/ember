@@ -19,11 +19,14 @@ import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import TextAreaInput from '@/components/input/text/TextAreaInput.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
+import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import type { QuizCategory } from '@/api/generated/schema'
 import { quiz } from '@/api'
+import type { UsedCategory } from './catalogCategories'
 
 defineProps<{
-  categories: QuizCategory[]
+  /** The categories the catalog's questions carry; the others are offered when editing a question. */
+  categories: UsedCategory[]
 }>()
 
 const emit = defineEmits<{
@@ -88,10 +91,11 @@ async function updateCategory() {
         {{ t('quiz.categories.create') }}
       </SecondaryButton>
     </div>
-    <EmptyState v-if="categories.length === 0" compact>{{ t('quiz.categories.noCategories') }}</EmptyState>
+    <EmptyState v-if="categories.length === 0" compact>{{ t('quiz.categories.noneUsed') }}</EmptyState>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-      <NeutralContainer v-for="category in categories" :key="category.id" class="!p-2">
+      <NeutralContainer v-for="{category, count} in categories" :key="category.id" class="!p-2" data-testid="catalog-category">
         <div class="flex items-center gap-2">
+          <SecondaryBadge>{{ count }}</SecondaryBadge>
           <div class="flex-1 min-w-0">
             <span class="text-sm">{{ category.name }}</span>
             <p v-if="category.description" class="text-xs text-(--text-muted)">{{ category.description }}</p>

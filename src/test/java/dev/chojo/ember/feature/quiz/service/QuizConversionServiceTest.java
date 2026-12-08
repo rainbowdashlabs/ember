@@ -81,7 +81,8 @@ class QuizConversionServiceTest {
                 0,
                 Instant.EPOCH,
                 Instant.EPOCH,
-                QuizQuestionSource.HUMAN);
+                QuizQuestionSource.HUMAN,
+                null);
     }
 
     @Test
@@ -183,11 +184,13 @@ class QuizConversionServiceTest {
                 0,
                 Instant.EPOCH,
                 Instant.EPOCH,
-                QuizQuestionSource.HUMAN);
+                QuizQuestionSource.HUMAN,
+                null);
         when(questions.findQuestions(CATALOG))
                 .thenReturn(List.of(withPicture, failing, notChosen, inUse, alreadyChoice));
         when(questions.isInUse(10)).thenReturn(true);
-        when(questions.languageOf(CATALOG)).thenReturn("en");
+        var context = new AiCatalogContext("Grundwissen", "", 4, "en");
+        when(catalogs.aiContextOf(any())).thenReturn(context);
 
         var result = service.convertAll(
                 STATION,
@@ -212,7 +215,7 @@ class QuizConversionServiceTest {
                         any(),
                         contains("PSA"),
                         eq(QuizQuestionType.MULTIPLE_CHOICE),
-                        eq("en"));
+                        eq(context));
         verify(questions)
                 .updateQuestion(eq(7), any(), any(), any(), eq(null), anyDouble(), eq(true), anyString(), anyInt());
     }

@@ -32,6 +32,11 @@ public enum QuizQuestionType {
     private final Class<? extends QuestionConfig> configClass;
     private final Class<? extends QuizAnswerValue> answerClass;
 
+    /** Whether a question of this type offers wrong answers beside the right ones, which the AI writes too. */
+    public boolean carriesWrongAnswers() {
+        return this == MULTIPLE_CHOICE || this == FILL_IN_THE_BLANK || this == CONNECT;
+    }
+
     /**
      * Whether an AI provider can write questions of this type. A type built around a picture cannot be
      * written from text alone.

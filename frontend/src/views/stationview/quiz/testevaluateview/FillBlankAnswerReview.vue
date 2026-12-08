@@ -8,6 +8,7 @@ import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import IconButton from '@/components/button/IconButton.vue'
 import type {QuizQuestion, QuizTestAnswer} from '@/api/generated/schema'
+import {gapMarks, markClass, type Mark} from '@/components/quiz/answerMarks'
 
 const props = defineProps<{
   question: QuizQuestion
@@ -40,6 +41,14 @@ const gaps = computed<Record<string, string>>(() => {
 function studentGap(idx: number): string {
   return gaps.value[String(idx)] ?? ''
 }
+
+/** The marks the grader's rules give each gap; the reviewer's tick decides the points and marks a gap right. */
+const marks = computed(() => gapMarks(correctAnswers.value, gaps.value))
+
+function gapMark(gapIdx: number): Mark | null {
+  if (props.answer && props.isGapCorrect(props.answer.id, gapIdx)) return 'right'
+  return marks.value[gapIdx]?.mark ?? null
+}
 </script>
 
 <template>
@@ -51,9 +60,8 @@ function studentGap(idx: number): string {
       v-for="(correctAns, gapIdx) in correctAnswers"
       :key="gapIdx"
       class="flex items-center gap-2 px-3 py-2 rounded border text-sm"
-      :class="props.answer && props.isGapCorrect(props.answer.id, gapIdx)
-        ? 'border-success/30 bg-success/10'
-        : 'border-bg-light-accent dark:border-bg-dark-accent'"
+      :class="markClass(gapMark(gapIdx)) || 'border-bg-light-accent dark:border-bg-dark-accent'"
+      :data-mark="gapMark(gapIdx) ?? undefined"
     >
       <span class="text-xs text-(--text-muted) w-5 shrink-0">{{ gapIdx + 1 }}.</span>
       <span class="flex-1">

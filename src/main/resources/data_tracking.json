@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:d64a49c91684b625725f0307701d5234b6fd396d030012baa026aa545dfa8084",
-  "generatedAt": "2026-12-07T14:41:54Z",
+  "schemaHash": "sha256:86e5a98ae208c94c7c2e8869962d46f6a17fe86f6c63b969a9c1d2ccacf76ae7",
+  "generatedAt": "2026-12-08T05:03:42Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -28898,7 +28898,7 @@
     "quiz_catalog": {
       "feature": "quiz",
       "scope": "STATION",
-      "tableHash": "sha256:0324ff00f0953b134c307f451f1867af3af97ddff2c28659614ebf743d99db12",
+      "tableHash": "sha256:2805a31f52a32b1f5d3076d1796d3e73cc35296267f9b2826c6859b5a2d775ee",
       "columns": [
         {
           "name": "id",
@@ -28983,6 +28983,13 @@
           "nullable": true,
           "verified": true,
           "description": "The terms the questions may be used under, in free text. Null when nobody said."
+        },
+        {
+          "name": "ai_difficulty",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "How hard the questions are meant to be, from 1 (close to general knowledge) to 10 (an expert with five years of experience), as the AI is told when it writes or changes questions of the catalog. NULL when nothing is given."
         }
       ],
       "foreignKeys": [
@@ -29202,7 +29209,7 @@
     "quiz_question": {
       "feature": "quiz",
       "scope": "STATION",
-      "tableHash": "sha256:809b451f0b20dc44af675738372f01c7d3384a3d632834b3cfa2152f583ebae8",
+      "tableHash": "sha256:36b6a3250ffaab0af31142315472c081a6d1e1531964f2d7ca692a12c2ce90d6",
       "columns": [
         {
           "name": "id",
@@ -29301,6 +29308,27 @@
           "nullable": false,
           "verified": true,
           "description": "Where the question comes from: HUMAN when a person wrote it, AI_GENERATED when an AI wrote or rewrote it and nobody has checked it yet, AI_GENERATED_VERIFIED once a person checked it. An AI question never becomes HUMAN; a HUMAN question becomes AI_GENERATED when an AI rewrites it."
+        },
+        {
+          "name": "difficulty",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "How hard the question is, from 1 (close to general knowledge) to 10 (an expert with five years of experience), as an AI rated it or a person set it. NULL when it is not rated."
+        },
+        {
+          "name": "explanation",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Why the answer of the question is right, shown in training, in the teaser and in the test review once the question is answered. Empty when the question has none."
+        },
+        {
+          "name": "content_changed_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the text, the answers, the type or the picture of the question last changed. Its statistics count only test answers handed in and training answers given since. Points and category do not count as content."
         }
       ],
       "foreignKeys": [
@@ -29390,7 +29418,7 @@
     "quiz_question_report": {
       "feature": "quiz",
       "scope": "STATION",
-      "tableHash": "sha256:6aca8821881c3073ce418a8b3c2d6e176c1b4d907b0bd185bd0e8dfd04719a24",
+      "tableHash": "sha256:f053dca2889902ba000c62c7ebe4ac01bffe18f327ac3091387db02a2e1ef51f",
       "columns": [
         {
           "name": "id",
@@ -29426,6 +29454,13 @@
           "nullable": false,
           "verified": true,
           "description": "When the note was written."
+        },
+        {
+          "name": "source",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Who wrote the note: MEMBER for a member while training, AI for a finding of an AI check of the question. A new check replaces the open AI notes of its question."
         }
       ],
       "foreignKeys": [
@@ -29623,7 +29658,7 @@
     "quiz_test_answer": {
       "feature": "quiz",
       "scope": "STATION",
-      "tableHash": "sha256:971f6db0f58fd6d9e30f1be53cfda5ef830e3b95ad364f2d3b5496084f773c7e",
+      "tableHash": "sha256:611351aa532aa9be3b4c596ab7f4ba8985e2a0c9b5cc6b84e03ceef18b109e73",
       "columns": [
         {
           "name": "id",
@@ -29680,6 +29715,34 @@
           "nullable": false,
           "verified": true,
           "description": "Display order position."
+        },
+        {
+          "name": "ai_points",
+          "type": "numeric",
+          "nullable": true,
+          "verified": true,
+          "description": "The points an AI proposed for the answer. They count only once a person takes them into the points. NULL without a proposal, and dropped when the answer changes."
+        },
+        {
+          "name": "ai_reason",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The one sentence the AI gave for its proposal. NULL without a proposal."
+        },
+        {
+          "name": "ai_beyond_samples",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether the AI found the answer right in substance though it is not among the sample answers, so a person can add it to them."
+        },
+        {
+          "name": "ai_proposed_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "verified": true,
+          "description": "When the AI made its proposal. NULL without a proposal."
         }
       ],
       "foreignKeys": [
@@ -30234,7 +30297,7 @@
     "quiz_test_section_source": {
       "feature": "quiz",
       "scope": "STATION",
-      "tableHash": "sha256:cc891b79e170affcc6cc6c4971f676bc84134cdf95d82c725c456978f983740f",
+      "tableHash": "sha256:7fc0f91bda177378fb399c063a58b8571fb31e76a48907168f504e255581280b",
       "columns": [
         {
           "name": "id",
@@ -30263,6 +30326,20 @@
           "nullable": false,
           "verified": true,
           "description": "Number of questions to pull from this source."
+        },
+        {
+          "name": "min_difficulty",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The lowest difficulty, 1 to 10, of the questions the source draws. NULL for no lower bound. With a bound set, questions without a difficulty are not drawn."
+        },
+        {
+          "name": "max_difficulty",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The highest difficulty, 1 to 10, of the questions the source draws. NULL for no upper bound. With a bound set, questions without a difficulty are not drawn."
         }
       ],
       "foreignKeys": [
@@ -30340,6 +30417,101 @@
         "reason": "Quiz structure data, pending detailed review"
       },
       "description": "The categories a question source of a test section draws from. A source without any draws from its whole catalog."
+    },
+    "quiz_training_progress": {
+      "feature": "quiz",
+      "scope": "STATION",
+      "tableHash": "sha256:5c2943f0a019aea03e51a1456fadd8b24938122a7909a401826e3548a32a5eb9",
+      "columns": [
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The member who trains."
+        },
+        {
+          "name": "question_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The question trained on."
+        },
+        {
+          "name": "box",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The box the question is in, 1 for not known yet to 5 for well known."
+        },
+        {
+          "name": "right_count",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "How often the member answered the question right."
+        },
+        {
+          "name": "partly_count",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "How often the member answered the question partly right."
+        },
+        {
+          "name": "wrong_count",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "How often the member answered the question wrong."
+        },
+        {
+          "name": "last_answered_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the member last answered the question."
+        },
+        {
+          "name": "due_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "From when the question is due again, set by its box."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "question_id",
+          "refTable": "quiz_question",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "rationale": "Belongs in station transfer; handler in StationExportService/StationImportService not yet implemented"
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "member_id"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Removed with the member: member_id cascades on delete"
+      },
+      "description": "What a member has shown they know of a quiz question while training, in the boxes of a learning card box. Only the member sees it; the question statistics count it without names."
     },
     "registration_code": {
       "feature": "members",

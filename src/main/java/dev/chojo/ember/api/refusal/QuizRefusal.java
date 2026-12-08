@@ -427,7 +427,29 @@ public enum QuizRefusal implements Refusal {
     QUIZ_LINK_ALREADY_HANDED_IN(116, HttpStatus.CONFLICT, "This name has handed in the test already"),
 
     /** A phone's attempt token that belongs to no running attempt of the test. */
-    QUIZ_LINK_ATTEMPT_NOT_HERE(117, HttpStatus.NOT_FOUND, "This device holds no attempt at this test");
+    QUIZ_LINK_ATTEMPT_NOT_HERE(117, HttpStatus.NOT_FOUND, "This device holds no attempt at this test"),
+
+    /** A difficulty for a catalog or a question outside the scale of 1 to 10. */
+    QUIZ_DIFFICULTY_OUT_OF_RANGE(118, HttpStatus.BAD_REQUEST, "The difficulty runs from 1 to 10, so nothing was saved"),
+
+    /** A batch for the AI to work through that names no question. */
+    AI_BATCH_NEEDS_QUESTIONS(119, HttpStatus.BAD_REQUEST, "Choose at least one question, so nothing was started"),
+
+    /** A free answer in training sent without the member saying whether they knew it. */
+    QUIZ_TRAINING_NEEDS_OWN_WORD(
+            120, HttpStatus.BAD_REQUEST, "Say whether you knew the answer, so nothing was counted"),
+
+    /** A range of difficulty for a test source whose lower bound lies above its upper one. */
+    QUIZ_DIFFICULTY_RANGE_REVERSED(
+            121, HttpStatus.BAD_REQUEST, "The lowest difficulty lies above the highest, so nothing was saved"),
+
+    /** Questions to move or copy into the catalog they are in already. */
+    QUIZ_QUESTIONS_SAME_CATALOG(
+            122, HttpStatus.BAD_REQUEST, "Choose another catalog than the one the questions are in"),
+
+    /** A sample answer to add to a question that keeps none, since only a free answer lists them. */
+    QUIZ_SAMPLE_ANSWER_NOT_TAKEN(
+            123, HttpStatus.BAD_REQUEST, "Only a free answer question takes sample answers, so nothing was added");
 
     private final Definition definition;
 

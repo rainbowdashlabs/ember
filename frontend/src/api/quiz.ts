@@ -11,6 +11,13 @@ import {documentFrom, type DocumentFile} from '@/util/documentFile'
 import {prepareImageUpload} from '@/util/imageUpload'
 import {QuizQuestionType} from './generated/schema'
 import type {
+    GradePollResponse,
+    GradeRequest,
+    JobIdResponse,
+    MoveResult,
+    QuizCopyResponse,
+    QuizQuestionTransferRequest,
+    QuestionStatistics,
     QuizTestLink,
     CatalogListResponse,
     CatalogSharing,
@@ -66,6 +73,9 @@ import type {
     RemoteCatalogDetail,
     ReplaceQuestionRequest,
     StagedCatalog,
+    CatalogProgress,
+    TrainingAnswerRequest,
+    TrainingVerdict,
 } from './generated/schema'
 
 /** Whether a value names a kind of question, as a picker or a file may hand over any text. */
@@ -199,6 +209,12 @@ export const listQuestions = catalogQuestions.list
 export const createQuestion = catalogQuestions.create
 export const getQuestion = questions.get
 export const updateQuestion = questions.update
+
+/** Saves why the answer of a question is right and leaves the rest of the question as it is. */
+export async function saveExplanation(questionId: number, explanation: string): Promise<QuizQuestion> {
+    const res = await client.put<QuizQuestion>(`/quiz/questions/${questionId}/explanation`, {explanation})
+    return res.data
+}
 export const deleteQuestion = questions.remove
 
 /** Marks the unchecked AI questions among the given ones of a catalog as checked and returns how many were marked. */
@@ -363,8 +379,49 @@ export async function listTrainingCatalogs(): Promise<QuizCatalog[]> {
     return res.data
 }
 
-export async function getTrainingQuestions(catalogId: number): Promise<QuizQuestion[]> {
-    const res = await client.get<QuizQuestion[]>(`/quiz/training/catalogs/${catalogId}/questions`)
+/** The questions of a training catalog in the order the way of training asks for, the due ones by default. */
+export async function getTrainingQuestions(
+    catalogId: number,
+    mode: TrainingMode = 'DUE',
+    filter: TrainingFilter = NO_TRAINING_FILTER,
+): Promise<QuizQuestion[]> {
+    const params = {
+        mode,
+        categoryIds: filter.categoryIds.length > 0 ? filter.categoryIds.join(',') : undefined,
+        minDifficulty: filter.minDifficulty ?? undefined,
+        maxDifficulty: filter.maxDifficulty ?? undefined,
+        ratedOnly: filter.ratedOnly || undefined,
+    }
+    const res = await client.get<QuizQuestion[]>(`/quiz/training/catalogs/${catalogId}/questions`, {params})
+    return res.data
+}
+
+/**
+ * Which questions a training session takes: those of the chosen categories, all when none is chosen, and those whose
+ * level lies in the range; questions not rated are left out only on request.
+ */
+export interface TrainingFilter {
+    categoryIds: number[]
+    minDifficulty: number | null
+    maxDifficulty: number | null
+    ratedOnly: boolean
+}
+
+/** A filter that keeps every question. */
+export const NO_TRAINING_FILTER: Readonly<TrainingFilter> = Object.freeze({categoryIds: [], minDifficulty: null, maxDifficulty: null, ratedOnly: false})
+
+/** The ways to train a catalog: the due questions, only the weak ones, or all of them. */
+export type TrainingMode = 'DUE' | 'WEAK' | 'ALL'
+
+/** Grades an answer given in training and moves the question through the reader's boxes. */
+export async function answerInTraining(questionId: number, data: TrainingAnswerRequest): Promise<TrainingVerdict> {
+    const res = await client.post<TrainingVerdict>(`/quiz/training/questions/${questionId}/answer`, data)
+    return res.data
+}
+
+/** How far the reader has got in each training catalog. */
+export async function getTrainingProgress(): Promise<CatalogProgress[]> {
+    const res = await client.get<CatalogProgress[]>('/quiz/training/progress')
     return res.data
 }
 
@@ -561,6 +618,47 @@ export async function reportQuestion(questionId: number, note: string): Promise<
 }
 
 /** Every open note on the questions of one catalog. */
+/** Moves questions of a catalog into another catalog of the station; those an active test draws from stay. */
+export async function moveQuestions(catalogId: number, data: QuizQuestionTransferRequest): Promise<MoveResult> {
+    const res = await client.post<MoveResult>(`/quiz/catalogs/${catalogId}/questions/move`, data)
+    return res.data
+}
+
+/** Copies questions of a catalog into another catalog of the station, pictures included. */
+export async function copyQuestions(catalogId: number, data: QuizQuestionTransferRequest): Promise<QuizCopyResponse> {
+    const res = await client.post<QuizCopyResponse>(`/quiz/catalogs/${catalogId}/questions/copy`, data)
+    return res.data
+}
+
+/** Starts proposing points for the open free answers of one attempt; collected with {@link pollAiGrading}. */
+export async function startAttemptAiGrading(attemptId: number, data: GradeRequest): Promise<string> {
+    const res = await client.post<JobIdResponse>(`/quiz/attempts/${attemptId}/ai-grade`, data)
+    return res.data.jobId
+}
+
+/** Starts proposing points for the open free answers of every handed-in attempt of a test. */
+export async function startTestAiGrading(testId: number, data: GradeRequest): Promise<string> {
+    const res = await client.post<JobIdResponse>(`/quiz/tests/${testId}/ai-grade`, data)
+    return res.data.jobId
+}
+
+/** The proposals made since the last poll, and whether the run is done. */
+export async function pollAiGrading(jobId: string): Promise<GradePollResponse> {
+    const res = await client.get<GradePollResponse>(`/quiz/ai-grade/${jobId}`)
+    return res.data
+}
+
+/** Adds an answer found right to the sample answers of a free answer question. */
+export async function addSampleAnswer(questionId: number, answer: string): Promise<void> {
+    await client.post(`/quiz/questions/${questionId}/sample-answers`, {answer})
+}
+
+/** How the questions of a catalog fare in tests and training, each since its content last changed. */
+export async function getCatalogStatistics(catalogId: number): Promise<QuestionStatistics[]> {
+    const res = await client.get<QuestionStatistics[]>(`/quiz/catalogs/${catalogId}/statistics`)
+    return res.data
+}
+
 export async function listCatalogReports(catalogId: number): Promise<QuizQuestionReport[]> {
     const res = await client.get<QuizQuestionReport[]>(`/quiz/catalogs/${catalogId}/reports`)
     return res.data

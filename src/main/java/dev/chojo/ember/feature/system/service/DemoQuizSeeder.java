@@ -78,7 +78,8 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                 "Anfänger-Wissen",
                 "Grundlagenwissen für neue Mitglieder der Jugendfeuerwehr",
                 true,
-                CatalogMetadata.none());
+                CatalogMetadata.none(),
+                3);
         quizCatalogRepository.setPublicRender(anfaengerCatalog.id(), true);
         var catGrundlagen =
                 quizCatalogRepository.createCategory(stationId, "Grundlagen", "Allgemeine Grundlagen der Feuerwehr", 0);
@@ -390,7 +391,8 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                 "Fortgeschrittenen-Wissen",
                 "Vertiefendes Wissen für erfahrene Jugendfeuerwehr-Mitglieder",
                 true,
-                CatalogMetadata.none());
+                CatalogMetadata.none(),
+                5);
         var catBrandlehre = quizCatalogRepository.createCategory(
                 stationId, "Brandlehre", "Verbrennungsdreieck, Brandklassen und Löschmittel", 4);
         var catTaktik = quizCatalogRepository.createCategory(
@@ -610,7 +612,12 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
         quizTestRepository.createSource(draftSection2.id(), fortCatalog.id(), List.of(catTaktik.id()), 5);
 
         var showcaseCatalog = quizCatalogRepository.create(
-                stationId, "Showcase-Katalog", "Ein Katalog mit je einer Frage pro Typ", true, CatalogMetadata.none());
+                stationId,
+                "Showcase-Katalog",
+                "Ein Katalog mit je einer Frage pro Typ",
+                true,
+                CatalogMetadata.none(),
+                null);
         var catShowcase = quizCatalogRepository.createCategory(stationId, "Showcase", "Demo aller Fragetypen", 7);
 
         createMcQuestion(

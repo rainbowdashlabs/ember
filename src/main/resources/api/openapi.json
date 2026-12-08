@@ -5866,6 +5866,96 @@
         }
       }
     },
+    "/api/v1/ai/check" : {
+      "post" : {
+        "summary" : "Check one question for flaws and file each as a note on it",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuestionCheckResult"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuestionCheckRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/check-batch" : {
+      "post" : {
+        "summary" : "Start checking several questions for flaws",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JobIdResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuestionCheckBatchRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/check-batch/{jobId}" : {
+      "get" : {
+        "summary" : "Collect the questions checked since the last poll",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuestionCheckPollResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "jobId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
     "/api/v1/ai/connect-distractors" : {
       "post" : {
         "summary" : "Suggest entries for a matching question that pair with nothing",
@@ -5938,6 +6028,96 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/ai/explain" : {
+      "post" : {
+        "summary" : "Draft why the answer of one question is right, without saving it",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExplanationDraft"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ExplainQuestionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/explain-batch" : {
+      "post" : {
+        "summary" : "Start drafting why the answers of several questions are right",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JobIdResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ExplainBatchRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/explain-batch/{jobId}" : {
+      "get" : {
+        "summary" : "Collect the explanation drafts since the last poll",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExplanationPollResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "jobId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
       }
     },
     "/api/v1/ai/generate" : {
@@ -6158,6 +6338,186 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/ai/rate" : {
+      "post" : {
+        "summary" : "Rate how hard one question is and keep the level",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuestionRating"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RateQuestionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/rate-batch" : {
+      "post" : {
+        "summary" : "Start rating how hard several questions are",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JobIdResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RateBatchRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/rate-batch/{jobId}" : {
+      "get" : {
+        "summary" : "Collect the ratings since the last poll",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RatingPollResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "jobId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/ai/regenerate" : {
+      "post" : {
+        "summary" : "Write one question again as the same type, keeping its meaning, without saving it",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RegeneratedQuestion"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RegenerateQuestionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/regenerate-batch" : {
+      "post" : {
+        "summary" : "Start writing several questions again, each as its own type, without saving them",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JobIdResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RegenerateBatchRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/regenerate-batch/{jobId}" : {
+      "get" : {
+        "summary" : "Collect the questions written again since the last poll",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RegenerationPollResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "jobId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
       }
     },
     "/api/v1/ai/settings" : {
@@ -50863,6 +51223,32 @@
         } ]
       }
     },
+    "/api/v1/quiz/ai-grade/{jobId}" : {
+      "get" : {
+        "summary" : "Collect the proposed points since the last poll",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GradePollResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "jobId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
     "/api/v1/quiz/answers/{id}/grade" : {
       "post" : {
         "responses" : {
@@ -50898,6 +51284,42 @@
                 "schema" : {
                   "$ref" : "#/components/schemas/QuizAttemptDetail"
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz/attempts/{id}/ai-grade" : {
+      "post" : {
+        "summary" : "Start proposing points for the open free answers of an attempt",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JobIdResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GradeRequest"
               }
             }
           }
@@ -51288,6 +51710,56 @@
         }
       }
     },
+    "/api/v1/quiz/catalogs/{id}/questions/copy" : {
+      "post" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuizCopyResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuizQuestionTransferRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz/catalogs/{id}/questions/move" : {
+      "post" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MoveResult"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuizQuestionTransferRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quiz/catalogs/{id}/questions/verify" : {
       "post" : {
         "responses" : {
@@ -51358,6 +51830,35 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/quiz/catalogs/{id}/statistics" : {
+      "get" : {
+        "summary" : "How the questions of a catalog fare in tests and training since their content last changed",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/QuestionStatistics"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
       }
     },
     "/api/v1/quiz/categories" : {
@@ -51565,6 +52066,32 @@
         }
       }
     },
+    "/api/v1/quiz/questions/{id}/explanation" : {
+      "put" : {
+        "summary" : "Save why the answer of a question is right, leaving the rest of it as it is",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuizQuestion"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuizExplanationRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quiz/questions/{id}/image" : {
       "post" : {
         "responses" : {
@@ -51647,6 +52174,35 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/QuizReportRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz/questions/{id}/sample-answers" : {
+      "post" : {
+        "summary" : "Add an answer found right to the sample answers of a free answer question",
+        "tags" : [ "Quiz" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SampleAnswerRequest"
               }
             }
           }
@@ -51823,6 +52379,42 @@
                 "schema" : {
                   "$ref" : "#/components/schemas/QuizTest"
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz/tests/{id}/ai-grade" : {
+      "post" : {
+        "summary" : "Start proposing points for the open free answers of every attempt of a test",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JobIdResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GradeRequest"
               }
             }
           }
@@ -52330,6 +52922,83 @@
                     "$ref" : "#/components/schemas/QuizQuestion"
                   }
                 }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "mode",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "categoryIds",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "minDifficulty",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "maxDifficulty",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "ratedOnly",
+          "in" : "query",
+          "schema" : {
+            "type" : "boolean"
+          }
+        } ]
+      }
+    },
+    "/api/v1/quiz/training/progress" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CatalogProgress"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz/training/questions/{id}/answer" : {
+      "post" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TrainingVerdict"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TrainingAnswerRequest"
               }
             }
           }
@@ -60919,6 +61588,10 @@
           "count" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "catalogId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -64443,6 +65116,44 @@
         },
         "required" : [ "language", "source", "author", "license" ]
       },
+      "CatalogProgress" : {
+        "type" : "object",
+        "properties" : {
+          "catalogId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "unseen" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "boxes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "due" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "levels" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "categories" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TrainingCategory"
+            }
+          }
+        },
+        "required" : [ "catalogId", "unseen", "boxes", "due", "levels", "categories" ]
+      },
       "CatalogSharing" : {
         "type" : "object",
         "properties" : {
@@ -64522,9 +65233,13 @@
           },
           "metadata" : {
             "$ref" : "#/components/schemas/CatalogMetadata"
+          },
+          "aiDifficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "name", "description", "trainingEnabled", "metadata" ]
+        "required" : [ "name", "description", "trainingEnabled", "metadata", "aiDifficulty" ]
       },
       "CatalogTransferPicture" : {
         "type" : "object",
@@ -64590,9 +65305,16 @@
           },
           "source" : {
             "type" : [ "string", "null" ]
+          },
+          "difficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "explanation" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "categoryKey", "quizQuestionType", "title", "description", "imageUrl", "points", "autoPoints", "config", "position", "image", "pictures", "source" ]
+        "required" : [ "categoryKey", "quizQuestionType", "title", "description", "imageUrl", "points", "autoPoints", "config", "position", "image", "pictures", "source", "difficulty", "explanation" ]
       },
       "CategoryManagers" : {
         "type" : "object",
@@ -65242,6 +65964,19 @@
           }
         },
         "required" : [ "type", "selected" ]
+      },
+      "ChoiceCount" : {
+        "type" : "object",
+        "properties" : {
+          "choice" : {
+            "type" : "string"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "choice", "count" ]
       },
       "ChoiceOption" : {
         "type" : "object",
@@ -66371,6 +67106,10 @@
             } ]
           },
           "count" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "catalogId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
           }
@@ -72329,6 +73068,78 @@
         "type" : "string",
         "enum" : [ "VALID", "EXPIRING", "EXPIRED", "EMPTY" ]
       },
+      "ExplainBatchRequest" : {
+        "type" : "object",
+        "properties" : {
+          "questionIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "provider" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AiVendor"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "ExplainQuestionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "questionId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "provider" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AiVendor"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "ExplanationDraft" : {
+        "type" : "object",
+        "properties" : {
+          "questionId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "explanation" : {
+            "type" : [ "string", "null" ]
+          },
+          "failure" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "questionId", "explanation", "failure" ]
+      },
+      "ExplanationPollResponse" : {
+        "type" : "object",
+        "properties" : {
+          "results" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ExplanationDraft"
+            }
+          },
+          "done" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "results", "done" ]
+      },
       "ExportColumnRequest" : {
         "type" : "object",
         "properties" : {
@@ -75402,6 +76213,62 @@
         "type" : "string",
         "enum" : [ "NONE", "PHOTON" ]
       },
+      "GradePollResponse" : {
+        "type" : "object",
+        "properties" : {
+          "results" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GradeProposal"
+            }
+          },
+          "done" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "results", "done" ]
+      },
+      "GradeProposal" : {
+        "type" : "object",
+        "properties" : {
+          "answerId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "attemptId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "points" : {
+            "type" : [ "number", "null" ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          },
+          "beyondSamples" : {
+            "type" : "boolean"
+          },
+          "failure" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "answerId", "attemptId", "points", "reason", "beyondSamples", "failure" ]
+      },
+      "GradeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "provider" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AiVendor"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
       "GradingScope" : {
         "type" : "object",
         "properties" : {
@@ -75700,6 +76567,25 @@
           }
         },
         "required" : [ "held", "sealedAt", "sealLevel" ]
+      },
+      "HeldQuestion" : {
+        "type" : "object",
+        "properties" : {
+          "questionId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "tests" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "questionId", "title", "tests" ]
       },
       "HeldReportRequest" : {
         "type" : "object",
@@ -82694,6 +83580,22 @@
         },
         "required" : [ "moved", "name", "reason" ]
       },
+      "MoveResult" : {
+        "type" : "object",
+        "properties" : {
+          "moved" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "held" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HeldQuestion"
+            }
+          }
+        },
+        "required" : [ "moved", "held" ]
+      },
       "MoveTicketRequest" : {
         "type" : "object",
         "properties" : {
@@ -88390,9 +89292,12 @@
           },
           "config" : {
             "$ref" : "#/components/schemas/QuestionConfig"
+          },
+          "explanation" : {
+            "type" : "string"
           }
         },
-        "required" : [ "id", "questionType", "title", "description", "imageUrl", "config" ]
+        "required" : [ "id", "questionType", "title", "description", "imageUrl", "config", "explanation" ]
       },
       "PublicStationInfo" : {
         "type" : "object",
@@ -88633,6 +89538,79 @@
           "$ref" : "#/components/schemas/PageTarget"
         }
       },
+      "QuestionCheckBatchRequest" : {
+        "type" : "object",
+        "properties" : {
+          "questionIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "provider" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AiVendor"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "QuestionCheckPollResponse" : {
+        "type" : "object",
+        "properties" : {
+          "results" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuestionCheckResult"
+            }
+          },
+          "done" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "results", "done" ]
+      },
+      "QuestionCheckRequest" : {
+        "type" : "object",
+        "properties" : {
+          "questionId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "provider" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AiVendor"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "QuestionCheckResult" : {
+        "type" : "object",
+        "properties" : {
+          "questionId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "findings" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "failure" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "questionId", "findings", "failure" ]
+      },
       "QuestionColumn" : {
         "type" : "object",
         "properties" : {
@@ -88709,6 +89687,24 @@
           }
         },
         "required" : [ "MULTIPLE_CHOICE", "FILL_IN_THE_BLANK", "FREE_ANSWER", "CONNECT", "IMAGE_TEXT", "TRUE_FALSE", "ORDERING", "ENUMERATION", "IMAGE_LABEL", "IMAGE_MATCH" ]
+      },
+      "QuestionLevelCount" : {
+        "type" : "object",
+        "properties" : {
+          "categoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "difficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "categoryId", "difficulty", "count" ]
       },
       "QuestionLimits" : {
         "type" : "object",
@@ -88797,6 +89793,66 @@
           }
         },
         "required" : [ "questionId", "indices", "terms", "items", "words", "left" ]
+      },
+      "QuestionRating" : {
+        "type" : "object",
+        "properties" : {
+          "questionId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "difficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "failure" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "questionId", "difficulty", "failure" ]
+      },
+      "QuestionStatistics" : {
+        "type" : "object",
+        "properties" : {
+          "questionId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "since" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "answers" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "gradedAnswers" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "shareRight" : {
+            "type" : [ "number", "null" ]
+          },
+          "choices" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ChoiceCount"
+            }
+          },
+          "wrongEntries" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WrongEntry"
+            }
+          },
+          "training" : {
+            "$ref" : "#/components/schemas/TrainingTally"
+          }
+        },
+        "required" : [ "questionId", "since", "answers", "gradedAnswers", "shareRight", "choices", "wrongEntries", "training" ]
       },
       "QueueOrder" : {
         "type" : "string",
@@ -88962,6 +90018,10 @@
           "metadata" : {
             "$ref" : "#/components/schemas/CatalogMetadata"
           },
+          "aiDifficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
           "createdAt" : {
             "$ref" : "#/components/schemas/Instant"
           },
@@ -88969,7 +90029,7 @@
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "stationId", "name", "description", "trainingEnabled", "publicRender", "metadata", "createdAt", "updatedAt" ]
+        "required" : [ "id", "stationId", "name", "description", "trainingEnabled", "publicRender", "metadata", "aiDifficulty", "createdAt", "updatedAt" ]
       },
       "QuizCatalogDetail" : {
         "type" : "object",
@@ -88994,6 +90054,10 @@
           "metadata" : {
             "$ref" : "#/components/schemas/CatalogMetadata"
           },
+          "aiDifficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
           "questionCount" : {
             "type" : "integer",
             "format" : "int32"
@@ -89012,6 +90076,12 @@
               "format" : "int32"
             }
           },
+          "questionLevels" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuestionLevelCount"
+            }
+          },
           "categories" : {
             "type" : "array",
             "items" : {
@@ -89025,7 +90095,7 @@
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "stationId", "name", "description", "trainingEnabled", "metadata", "questionCount", "questionTypeCounts", "categoryQuestionCounts", "categories", "createdAt", "updatedAt" ]
+        "required" : [ "id", "stationId", "name", "description", "trainingEnabled", "metadata", "aiDifficulty", "questionCount", "questionTypeCounts", "categoryQuestionCounts", "questionLevels", "categories", "createdAt", "updatedAt" ]
       },
       "QuizCatalogRequest" : {
         "type" : "object",
@@ -89045,6 +90115,10 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "aiDifficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -89084,6 +90158,24 @@
           "position" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          }
+        }
+      },
+      "QuizCopyResponse" : {
+        "type" : "object",
+        "properties" : {
+          "copied" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "copied" ]
+      },
+      "QuizExplanationRequest" : {
+        "type" : "object",
+        "properties" : {
+          "explanation" : {
+            "type" : [ "string", "null" ]
           }
         }
       },
@@ -89233,9 +90325,16 @@
           },
           "source" : {
             "$ref" : "#/components/schemas/QuizQuestionSource"
+          },
+          "difficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "explanation" : {
+            "type" : "string"
           }
         },
-        "required" : [ "id", "catalogId", "categoryId", "quizQuestionType", "title", "description", "imageUrl", "points", "autoPoints", "config", "position", "createdAt", "updatedAt", "source" ]
+        "required" : [ "id", "catalogId", "categoryId", "quizQuestionType", "title", "description", "imageUrl", "points", "autoPoints", "config", "position", "createdAt", "updatedAt", "source", "difficulty", "explanation" ]
       },
       "QuizQuestionConfigView" : {
         "oneOf" : [ {
@@ -89305,9 +90404,12 @@
           },
           "createdAt" : {
             "$ref" : "#/components/schemas/Instant"
+          },
+          "source" : {
+            "$ref" : "#/components/schemas/QuizReportSource"
           }
         },
-        "required" : [ "id", "questionId", "reporterName", "note", "createdAt" ]
+        "required" : [ "id", "questionId", "reporterName", "note", "createdAt", "source" ]
       },
       "QuizQuestionRequest" : {
         "type" : "object",
@@ -89348,12 +90450,45 @@
           },
           "rewrittenByAi" : {
             "type" : [ "boolean", "null" ]
+          },
+          "resolvesReports" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "difficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "clearDifficulty" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "explanation" : {
+            "type" : [ "string", "null" ]
           }
         }
       },
       "QuizQuestionSource" : {
         "type" : "string",
         "enum" : [ "HUMAN", "AI_GENERATED", "AI_GENERATED_VERIFIED" ]
+      },
+      "QuizQuestionTransferRequest" : {
+        "type" : "object",
+        "properties" : {
+          "questionIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "targetCatalogId" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
       },
       "QuizQuestionType" : {
         "type" : "string",
@@ -89406,6 +90541,10 @@
             "type" : "string"
           }
         }
+      },
+      "QuizReportSource" : {
+        "type" : "string",
+        "enum" : [ "MEMBER", "AI" ]
       },
       "QuizSectionDetail" : {
         "type" : "object",
@@ -89511,6 +90650,14 @@
           },
           "questionCount" : {
             "type" : "integer",
+            "format" : "int32"
+          },
+          "minDifficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "maxDifficulty" : {
+            "type" : [ "integer", "null" ],
             "format" : "int32"
           }
         }
@@ -89636,9 +90783,25 @@
           "position" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "aiPoints" : {
+            "type" : [ "number", "null" ]
+          },
+          "aiReason" : {
+            "type" : [ "string", "null" ]
+          },
+          "aiBeyondSamples" : {
+            "type" : "boolean"
+          },
+          "aiProposedAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "id", "attemptId", "questionId", "sectionId", "answer", "points", "graded", "position" ]
+        "required" : [ "id", "attemptId", "questionId", "sectionId", "answer", "points", "graded", "position", "aiPoints", "aiReason", "aiBeyondSamples", "aiProposedAt" ]
       },
       "QuizTestAttempt" : {
         "type" : "object",
@@ -89911,9 +91074,17 @@
           "questionCount" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "minDifficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "maxDifficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "id", "sectionId", "catalogId", "categoryIds", "questionCount" ]
+        "required" : [ "id", "sectionId", "catalogId", "categoryIds", "questionCount", "minDifficulty", "maxDifficulty" ]
       },
       "QuizTestSummary" : {
         "type" : "object",
@@ -90048,6 +91219,47 @@
         },
         "required" : [ "type", "order" ]
       },
+      "RateBatchRequest" : {
+        "type" : "object",
+        "properties" : {
+          "questionIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "provider" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AiVendor"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "RateQuestionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "questionId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "provider" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AiVendor"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
       "Rating" : {
         "type" : "object",
         "properties" : {
@@ -90082,6 +91294,21 @@
       "RatingIcon" : {
         "type" : "string",
         "enum" : [ "HEART", "STAR", "THUMB_UP", "NUMBER" ]
+      },
+      "RatingPollResponse" : {
+        "type" : "object",
+        "properties" : {
+          "results" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuestionRating"
+            }
+          },
+          "done" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "results", "done" ]
       },
       "Reach" : {
         "type" : "object",
@@ -90431,6 +91658,116 @@
           }
         },
         "required" : [ "name", "reason" ]
+      },
+      "RegenerateBatchRequest" : {
+        "type" : "object",
+        "properties" : {
+          "questionIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "provider" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AiVendor"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          },
+          "notes" : {
+            "type" : [ "object", "null" ],
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "RegenerateQuestionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "questionId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "provider" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AiVendor"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "RegeneratedQuestion" : {
+        "type" : "object",
+        "properties" : {
+          "questionId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "quizQuestionType" : {
+            "$ref" : "#/components/schemas/QuizQuestionType"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "config" : {
+            "type" : "string"
+          },
+          "explanation" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "questionId", "quizQuestionType", "title", "config", "explanation" ]
+      },
+      "RegenerationPollResponse" : {
+        "type" : "object",
+        "properties" : {
+          "results" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RegenerationResult"
+            }
+          },
+          "done" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "results", "done" ]
+      },
+      "RegenerationResult" : {
+        "type" : "object",
+        "properties" : {
+          "questionId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "proposal" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RegeneratedQuestion"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "failure" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "questionId", "proposal", "failure" ]
       },
       "RegisterRequest" : {
         "type" : "object",
@@ -93237,6 +94574,14 @@
           }
         },
         "required" : [ "type", "endpoint", "region", "bucket", "pathStyle", "sseAlgorithm", "basePath", "credentialFingerprint" ]
+      },
+      "SampleAnswerRequest" : {
+        "type" : "object",
+        "properties" : {
+          "answer" : {
+            "type" : [ "string", "null" ]
+          }
+        }
       },
       "SaveBlocksRequest" : {
         "type" : "object",
@@ -99857,6 +101202,76 @@
         "type" : "string",
         "enum" : [ "TRACKED", "IGNORED", "UNVERIFIED" ]
       },
+      "TrainingAnswerRequest" : {
+        "type" : "object",
+        "properties" : {
+          "answer" : {
+            "type" : [ "string", "null" ]
+          },
+          "known" : {
+            "type" : [ "boolean", "null" ]
+          }
+        }
+      },
+      "TrainingCategory" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "questions" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "id", "name", "questions" ]
+      },
+      "TrainingOutcome" : {
+        "type" : "string",
+        "enum" : [ "RIGHT", "PARTLY", "WRONG" ]
+      },
+      "TrainingTally" : {
+        "type" : "object",
+        "properties" : {
+          "right" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "partly" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "wrong" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "right", "partly", "wrong" ]
+      },
+      "TrainingVerdict" : {
+        "type" : "object",
+        "properties" : {
+          "outcome" : {
+            "$ref" : "#/components/schemas/TrainingOutcome"
+          },
+          "share" : {
+            "type" : "number"
+          },
+          "boxBefore" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "boxAfter" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "outcome", "share", "boxBefore", "boxAfter" ]
+      },
       "TransferBackendDescriptor" : {
         "oneOf" : [ {
           "$ref" : "#/components/schemas/Local"
@@ -102134,6 +103549,22 @@
             "type" : [ "string", "null" ]
           }
         }
+      },
+      "WrongEntry" : {
+        "type" : "object",
+        "properties" : {
+          "slot" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "slot", "text", "count" ]
       },
       "YoutubeFileRequest" : {
         "type" : "object",

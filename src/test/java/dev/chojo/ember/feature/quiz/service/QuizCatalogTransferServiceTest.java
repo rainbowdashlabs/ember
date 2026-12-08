@@ -19,6 +19,7 @@ import dev.chojo.ember.feature.quiz.entity.QuizQuestionSource;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.storage.service.StorageQuotaService;
 import dev.chojo.ember.util.Json;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -79,18 +80,30 @@ class QuizCatalogTransferServiceTest {
                         invocation.getArgument(1),
                         invocation.getArgument(2),
                         invocation.getArgument(3)));
-        when(catalogService.createCatalog(anyInt(), anyString(), anyString(), anyBoolean(), any()))
+        when(catalogService.createCatalog(anyInt(), anyString(), anyString(), anyBoolean(), any(), any()))
                 .thenAnswer(invocation -> catalog(
                         55,
                         invocation.getArgument(0),
                         invocation.getArgument(1),
                         invocation.getArgument(2),
-                        invocation.getArgument(4)));
+                        invocation.getArgument(4),
+                        invocation.getArgument(5)));
     }
 
     private static QuizCatalog catalog(
             int id, int stationId, String name, String description, CatalogMetadata metadata) {
-        return new QuizCatalog(id, stationId, name, description, false, false, metadata, Instant.EPOCH, Instant.EPOCH);
+        return catalog(id, stationId, name, description, metadata, null);
+    }
+
+    private static QuizCatalog catalog(
+            int id,
+            int stationId,
+            String name,
+            String description,
+            CatalogMetadata metadata,
+            @Nullable Integer aiDifficulty) {
+        return new QuizCatalog(
+                id, stationId, name, description, false, false, metadata, aiDifficulty, Instant.EPOCH, Instant.EPOCH);
     }
 
     private static QuizQuestion question(int id, QuizQuestionType type, String title, int position) {
@@ -108,7 +121,8 @@ class QuizCatalogTransferServiceTest {
                 position,
                 Instant.EPOCH,
                 Instant.EPOCH,
-                QuizQuestionSource.HUMAN);
+                QuizQuestionSource.HUMAN,
+                null);
     }
 
     private static JsonNode json(String raw) {
@@ -295,7 +309,7 @@ class QuizCatalogTransferServiceTest {
         assertEquals(5, commands.getFirst().catalogId());
         assertEquals(5, commands.getFirst().position());
         assertEquals(6, commands.get(1).position());
-        verify(catalogService, never()).createCatalog(anyInt(), anyString(), anyString(), anyBoolean(), any());
+        verify(catalogService, never()).createCatalog(anyInt(), anyString(), anyString(), anyBoolean(), any(), any());
     }
 
     /** A file added to a catalog contributes questions; what the catalog is stays the catalog's. */
@@ -346,7 +360,7 @@ class QuizCatalogTransferServiceTest {
                         .map(QuizCatalogTransferService.CatalogTransferProblem::location)
                         .sorted()
                         .toList());
-        verify(catalogService, never()).createCatalog(anyInt(), anyString(), anyString(), anyBoolean(), any());
+        verify(catalogService, never()).createCatalog(anyInt(), anyString(), anyString(), anyBoolean(), any(), any());
         verify(questionService, never()).createQuestion(any());
     }
 
@@ -354,7 +368,7 @@ class QuizCatalogTransferServiceTest {
     void refusesAFileWrittenForALaterVersion() {
         var transfer = new CatalogTransfer(
                 CatalogTransfer.FORMAT_VERSION + 1,
-                new CatalogTransfer.CatalogTransferInfo("Zukunft", "", false, CatalogMetadata.none()),
+                new CatalogTransfer.CatalogTransferInfo("Zukunft", "", false, CatalogMetadata.none(), null),
                 List.of(),
                 List.of());
 
@@ -362,6 +376,20 @@ class QuizCatalogTransferServiceTest {
 
         assertNull(outcome.catalog());
         assertEquals("formatVersion", outcome.problems().getFirst().location());
+    }
+
+    @Test
+    void listsADifficultyOffTheScaleAmongTheProblems() {
+        var transfer = new CatalogTransfer(
+                CatalogTransfer.FORMAT_VERSION,
+                new CatalogTransfer.CatalogTransferInfo("Zu schwer", "", false, CatalogMetadata.none(), 11),
+                List.of(),
+                List.of());
+
+        var outcome = service.importInto(STATION_ID, transfer);
+
+        assertNull(outcome.catalog());
+        assertEquals("catalog.aiDifficulty", outcome.problems().getFirst().location());
     }
 
     @Test
@@ -398,7 +426,8 @@ class QuizCatalogTransferServiceTest {
                         0,
                         Instant.EPOCH,
                         Instant.EPOCH,
-                        QuizQuestionSource.HUMAN)));
+                        QuizQuestionSource.HUMAN,
+                        null)));
 
         var transfer = service.export(source);
 
@@ -415,7 +444,7 @@ class QuizCatalogTransferServiceTest {
 
     @Test
     void roundTripsThroughTheFileItWrote() {
-        var source = catalog(5, STATION_ID, "Grundwissen", "Basis", new CatalogMetadata("de", "Sheet", null, null));
+        var source = catalog(5, STATION_ID, "Grundwissen", "Basis", new CatalogMetadata("de", "Sheet", null, null), 6);
         when(catalogService.findCategories(STATION_ID))
                 .thenReturn(List.of(new QuizCategory(1, STATION_ID, "Leitern", "Steigen", 0)));
         when(questionService.findQuestions(5))
@@ -433,17 +462,35 @@ class QuizCatalogTransferServiceTest {
                         0,
                         Instant.EPOCH,
                         Instant.EPOCH,
-                        QuizQuestionSource.AI_GENERATED_VERIFIED)));
+                        QuizQuestionSource.AI_GENERATED_VERIFIED,
+                        7,
+                        "Alle drei halten unter Zug.")));
 
         JsonNode written = Json.MAPPER.valueToTree(service.export(source));
         var outcome = service.importInto(STATION_ID, service.read(written));
 
         assertTrue(outcome.problems().isEmpty());
+        assertEquals(6, written.path("catalog").path("aiDifficulty").asInt());
+        assertEquals(6, outcome.catalog().aiDifficulty());
         var command = captureCommands(1).getFirst();
         assertEquals(QuizQuestionType.ENUMERATION, command.questionType());
         var config = assertInstanceOf(QuestionConfig.Enumeration.class, command.config());
         assertEquals(List.of("Mastwurf", "Ankerstich", "Achterknoten"), config.answers());
         assertEquals(3, config.requiredCount());
         assertEquals(QuizQuestionSource.AI_GENERATED_VERIFIED, command.source());
+        assertEquals(7, written.path("questions").get(0).path("difficulty").asInt());
+        assertEquals(7, command.difficulty());
+        assertEquals("Alle drei halten unter Zug.", command.explanation());
+    }
+
+    @Test
+    void listsAQuestionDifficultyOffTheScaleAmongTheProblems() {
+        var outcome = service.importInto(STATION_ID, service.read(json("""
+                        {"formatVersion": 2, "catalog": {"name": "K"}, "categories": [],
+                         "questions": [{"quizQuestionType": "TRUE_FALSE", "title": "Wasser ist nass",
+                                        "config": {"correctAnswer": true}, "difficulty": 12}]}""")));
+
+        assertNull(outcome.catalog());
+        assertEquals("questions[0]", outcome.problems().getFirst().location());
     }
 }

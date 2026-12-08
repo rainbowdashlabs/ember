@@ -49,7 +49,7 @@ class QuizAttemptServiceTest extends RepositoryTestBase {
         account = accountRepo.create("quiz-attempt-svc@test.com", "Quiz", "Tester");
         member = stationMemberRepo.create(station.id(), account.id());
         catalogId = quizCatalogRepo
-                .create(station.id(), "Attempt Catalog", "Questions", false, CatalogMetadata.none())
+                .create(station.id(), "Attempt Catalog", "Questions", false, CatalogMetadata.none(), null)
                 .id();
         questionId =
                 createQuestion(QuizQuestionType.TRUE_FALSE, "Is the sky blue?", "{\"correctAnswer\":true}", 2.0, 0);

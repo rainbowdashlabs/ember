@@ -278,7 +278,12 @@ public class QuizFederationService implements FederationServer {
     private QuizCatalog copyInto(RemoteCatalogDetail detail, CopiedPictures pictures, int targetStationId) {
         var source = detail.catalog();
         var newCatalog = catalogService.createCatalog(
-                targetStationId, source.name(), source.description(), source.trainingEnabled(), source.metadata());
+                targetStationId,
+                source.name(),
+                source.description(),
+                source.trainingEnabled(),
+                source.metadata(),
+                source.aiDifficulty());
 
         var questions = detail.questions();
         var referenced = questions.stream()
@@ -328,6 +333,8 @@ public class QuizFederationService implements FederationServer {
                         .config(QuizPictureKeys.rename(question.quizQuestionType(), question.config(), renamed))
                         .position(question.position())
                         .source(question.source())
+                        .difficulty(question.difficulty())
+                        .explanation(question.explanation())
                         .build());
         var further = new HashMap<UUID, byte[]>();
         renamed.forEach(

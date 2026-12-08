@@ -3,6 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
+import {inDifficultyBand} from '@/components/quiz/difficultySpread'
 import { computed, ref, type Ref } from 'vue'
 import {QuizQuestionSource, QuizQuestionType, type QuizQuestion} from '@/api/generated/schema'
 
@@ -17,11 +18,13 @@ export function useQuestionListState(
   const filterType = ref<string>('')
   const filterCategory = ref<string>('')
   const filterSource = ref<string>('')
+  const filterDifficulty = ref<string>('')
 
   const filteredQuestions = computed(() => {
     return questions.value.filter(q => {
       if (filterType.value && q.quizQuestionType !== filterType.value) return false
       if (filterSource.value && q.source !== filterSource.value) return false
+      if (!inDifficultyBand(q.difficulty, filterDifficulty.value)) return false
       if (filterCategory.value === 'none' && q.categoryId !== null) return false
       if (filterCategory.value && filterCategory.value !== 'none' && q.categoryId !== Number(filterCategory.value)) return false
       return true
@@ -58,6 +61,7 @@ export function useQuestionListState(
     filterType,
     filterCategory,
     filterSource,
+    filterDifficulty,
     filteredQuestions,
     questionTypeOptions,
     selectedIds,

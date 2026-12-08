@@ -382,6 +382,7 @@ import dev.chojo.ember.feature.quiz.route.AiRoutes;
 import dev.chojo.ember.feature.quiz.route.FederatedQuizRoutes;
 import dev.chojo.ember.feature.quiz.route.PublicQuizLinkRoutes;
 import dev.chojo.ember.feature.quiz.route.PublicQuizRoutes;
+import dev.chojo.ember.feature.quiz.route.QuizAiGradingRoutes;
 import dev.chojo.ember.feature.quiz.route.QuizAttemptRoutes;
 import dev.chojo.ember.feature.quiz.route.QuizCatalogRoutes;
 import dev.chojo.ember.feature.quiz.route.QuizPaperSheetRoutes;
@@ -745,6 +746,7 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(PublicQuizLinkRoutes.class);
         routesBinder.addBinding().to(QuizTestLinkRoutes.class);
         routesBinder.addBinding().to(AiRoutes.class);
+        routesBinder.addBinding().to(QuizAiGradingRoutes.class);
         routesBinder.addBinding().to(AccountAiCredentialRoutes.class);
         routesBinder.addBinding().to(KnowledgeBaseRoutes.class);
         routesBinder.addBinding().to(KnowledgeBaseAccessRoutes.class);

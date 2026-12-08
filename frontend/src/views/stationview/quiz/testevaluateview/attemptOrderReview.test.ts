@@ -17,13 +17,14 @@ function question(quizQuestionType: QuizQuestionType, config: Record<string, unk
     return {
         id: 7, catalogId: 1, categoryId: null, description: '', imageUrl: null, points: 1, position: 0, autoPoints: true,
         quizQuestionType, title: 'Frage', config: config as QuizQuestion['config'],
-        createdAt: '2026-03-02T18:00:00Z', updatedAt: '2026-03-02T18:00:00Z', source: QuizQuestionSource.HUMAN,
+        createdAt: '2026-03-02T18:00:00Z', updatedAt: '2026-03-02T18:00:00Z', source: QuizQuestionSource.HUMAN, difficulty: null, explanation: '',
     }
 }
 
 function answer(value: unknown): QuizTestAnswer {
     return {
         id: 1, attemptId: 1, questionId: 7, answer: JSON.stringify(value), points: null, graded: false, position: 0, sectionId: null,
+        aiPoints: null, aiReason: null, aiBeyondSamples: false, aiProposedAt: null,
     }
 }
 

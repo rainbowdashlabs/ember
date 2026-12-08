@@ -44,6 +44,14 @@ const { t } = useI18n()
       </div>
     </NeutralContainer>
 
+    <HelpSection :title="t('helpCenter.quiz.ai.difficultyTitle')">
+      <p>{{ t('helpCenter.quiz.ai.difficultyText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.quiz.ai.moreTitle')">
+      <p>{{ t('helpCenter.quiz.ai.moreText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.quiz.ai.providers')">
       <p>{{ t('helpCenter.quiz.ai.providersText') }}</p>
     </HelpSection>

@@ -14,9 +14,13 @@ import QuestionBatchBar from './questionsection/QuestionBatchBar.vue'
 import QuestionInlineEditor from './QuestionInlineEditor.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import ConvertQuestionDialog from './ConvertQuestionDialog.vue'
+import RegenerateQuestionDialog from './RegenerateQuestionDialog.vue'
+import RegenerateBatchDialog from './RegenerateBatchDialog.vue'
+import RegenerationReviewDialog from './RegenerationReviewDialog.vue'
+import QuestionCard from './QuestionCard.vue'
 import ReadonlyQuestionAnswers from './ReadonlyQuestionAnswers.vue'
 import {useQuestionForm} from './questionsection/useQuestionForm'
-import {QuizQuestionSource, QuizQuestionType, type QuizQuestion} from '@/api/generated/schema'
+import {AiVendor, QuizQuestionSource, QuizQuestionType, type QuizQuestion, type QuizQuestionReport} from '@/api/generated/schema'
 import {acceptStorage, StorageNecessity} from '@/api/storage'
 
 vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key})}))
@@ -28,10 +32,15 @@ const api = vi.hoisted(() => ({
     verifyQuestions: vi.fn(),
 }))
 
+const aiApi = vi.hoisted(() => ({checkQuestion: vi.fn()}))
+const aiCredentials = vi.hoisted(() => ({loadAiCredentials: vi.fn()}))
+
 vi.mock('@/api', () => ({
     quiz: api,
-    ai: {generatedConfig: (config: string) => JSON.parse(config) as Record<string, unknown>},
+    ai: {generatedConfig: (config: string) => JSON.parse(config) as Record<string, unknown>, checkQuestion: aiApi.checkQuestion},
 }))
+vi.mock('@/util/aiCredentials', () => aiCredentials)
+vi.mock('@/util/toast', () => ({showToast: vi.fn()}))
 
 const STORAGE_KEY = 'quizCatalog.showAnswers'
 
@@ -49,6 +58,7 @@ function choiceQuestion(id: number, title: string, wrong: string,
         autoPoints: true,
         position: id,
         source,
+        explanation: '',
         config: {
             options: [
                 {text: `${title} richtig`, correct: true},
@@ -73,10 +83,10 @@ afterEach(() => {
     document.body.innerHTML = ''
 })
 
-async function mountSection(questions: QuizQuestion[] = [psa, uvv]): Promise<VueWrapper> {
+async function mountSection(questions: QuizQuestion[] = [psa, uvv], reports: QuizQuestionReport[] = []): Promise<VueWrapper> {
     view = mount(QuestionSection, {
         attachTo: document.body,
-        props: {catalogId: 2, questions, reports: [], categories: [], isFederated: false},
+        props: {catalogId: 2, questions, reports, categories: [], isFederated: false},
     })
     await flushPromises()
     return view
@@ -405,5 +415,171 @@ describe('ReadonlyQuestionAnswers', () => {
         const text = answers.text()
         expect(text).toContain('quiz.questions.config.distractors:')
         expect(text.indexOf('quiz.questions.config.distractors:')).toBeLessThan(text.indexOf('Freiheit'))
+    })
+})
+
+/** A question an AI wrote again opens unsaved with its changes marked and is saved as rewritten by an AI. */
+describe('QuestionSection regeneration', () => {
+    const proposal = {
+        questionId: 7,
+        quizQuestionType: QuizQuestionType.MULTIPLE_CHOICE,
+        title: 'Wofür steht die Abkürzung PSA?',
+        config: '{"options":[{"text":"Wofür steht PSA? richtig","correct":true},{"text":"Pflichtschutz","correct":false}],"pointsPerCorrect":1}',
+    }
+
+    async function openProposal(): Promise<VueWrapper> {
+        const section = await mountSection([psa])
+        section.findComponent(RegenerateQuestionDialog).vm.$emit('proposed', psa, proposal)
+        await flushPromises()
+        return section
+    }
+
+    it('sends the menu choice to the dialog it names', async () => {
+        const section = await mountSection([psa])
+
+        section.findComponent(QuestionCard).vm.$emit('ai', 'regenerate')
+        await flushPromises()
+        expect(section.findComponent(RegenerateQuestionDialog).props('show')).toBe(true)
+        expect(section.findComponent(ConvertQuestionDialog).props('show')).toBe(false)
+    })
+
+    it('opens the proposal with its changes marked instead of the conversion hint', async () => {
+        const section = await openProposal()
+
+        expect(section.find('[data-testid="question-regenerated-hint"]').exists()).toBe(true)
+        expect(section.find('[data-testid="question-converted-hint"]').exists()).toBe(false)
+        expect(section.find('[data-testid="question-rewrite-diff"] [data-kind="added"]').text()).toContain('Abkürzung')
+    })
+
+    it('saves it as rewritten by an AI with its own type, and a later plain edit without the mark or the diff', async () => {
+        api.updateQuestion.mockResolvedValue(psa)
+        const section = await openProposal()
+
+        section.findComponent(QuestionInlineEditor).vm.$emit('save')
+        await flushPromises()
+        expect(api.updateQuestion).toHaveBeenLastCalledWith(7, expect.objectContaining({
+            quizQuestionType: QuizQuestionType.MULTIPLE_CHOICE,
+            rewrittenByAi: true,
+            source: null,
+        }))
+
+        await openEditor(section)
+        expect(section.find('[data-testid="question-rewrite-diff"]').exists()).toBe(false)
+        section.findComponent(QuestionInlineEditor).vm.$emit('save')
+        await flushPromises()
+        expect(api.updateQuestion).toHaveBeenLastCalledWith(7, expect.objectContaining({rewrittenByAi: null}))
+    })
+})
+
+/** A batch the AI wrote again goes to a review, which can be closed and opened again before anything is saved. */
+describe('QuestionSection batch regeneration', () => {
+    const results = [{
+        questionId: 7,
+        proposal: {questionId: 7, quizQuestionType: QuizQuestionType.MULTIPLE_CHOICE, title: 'Wofür steht die Abkürzung PSA?', config: '{}'},
+        failure: null,
+    }]
+
+    it('opens the batch dialog from the bar and the review once it is done', async () => {
+        const section = await mountSection([psa])
+        section.findComponent(QuestionCard).vm.$emit('toggleSelect')
+        await flushPromises()
+
+        section.findComponent(QuestionBatchBar).vm.$emit('action', 'regenerate')
+        await flushPromises()
+        expect(section.findComponent(RegenerateBatchDialog).props('show')).toBe(true)
+
+        section.findComponent(RegenerateBatchDialog).vm.$emit('finished', results, new Map())
+        await flushPromises()
+        expect(section.findComponent(RegenerationReviewDialog).props('show')).toBe(true)
+        expect(section.findComponent(RegenerationReviewDialog).props('items')).toHaveLength(1)
+    })
+
+    it('keeps the review when it is closed and offers to open it again', async () => {
+        const section = await mountSection([psa])
+        section.findComponent(RegenerateBatchDialog).vm.$emit('finished', results, new Map())
+        await flushPromises()
+
+        section.findComponent(RegenerationReviewDialog).vm.$emit('update:show', false)
+        await flushPromises()
+        expect(section.find('[data-testid="regeneration-pending"]').exists()).toBe(true)
+
+        await section.find('[data-testid="regeneration-pending-open"]').trigger('click')
+        expect(section.findComponent(RegenerationReviewDialog).props('show')).toBe(true)
+    })
+})
+
+/** A reported question is written again with the report as its correction, and saving it closes the report. */
+describe('QuestionSection regeneration from reports', () => {
+    const report = {id: 31, questionId: 7, note: 'Die Abkürzung fehlt', reporterName: 'Mia', createdAt: '2026-12-01T10:00:00Z'} as unknown as QuizQuestionReport
+    const proposal = {questionId: 7, quizQuestionType: QuizQuestionType.MULTIPLE_CHOICE, title: 'Wofür steht die Abkürzung PSA?', config: '{}'}
+
+    it('opens the dialog with the report as the note and closes the report when the proposal is saved', async () => {
+        api.updateQuestion.mockResolvedValue(psa)
+        const section = await mountSection([psa], [report])
+
+        section.findComponent(QuestionCard).vm.$emit('regenerateFromReport', report)
+        await flushPromises()
+        const dialog = section.findComponent(RegenerateQuestionDialog)
+        expect(dialog.props('show')).toBe(true)
+        expect(dialog.props('initialNote')).toBe('Die Abkürzung fehlt')
+
+        dialog.vm.$emit('proposed', psa, proposal)
+        await flushPromises()
+        section.findComponent(QuestionInlineEditor).vm.$emit('save')
+        await flushPromises()
+
+        expect(api.updateQuestion).toHaveBeenLastCalledWith(7, expect.objectContaining({rewrittenByAi: true, resolvesReports: [31]}))
+    })
+
+    it('writes all reported questions again in one batch, each with its reports as the note', async () => {
+        const section = await mountSection([psa, uvv], [report])
+
+        await section.find('[data-testid="reported-regenerate-all"]').trigger('click')
+        await flushPromises()
+
+        const batch = section.findComponent(RegenerateBatchDialog)
+        expect(batch.props('show')).toBe(true)
+        expect(batch.props('questions')).toEqual([psa])
+        expect(batch.props('notes')).toEqual({7: 'Die Abkürzung fehlt'})
+        expect(batch.props('reportIds')).toEqual(new Map([[7, [31]]]))
+    })
+})
+
+/** One question is checked from its menu, and its findings show once the catalog is read again. */
+describe('QuestionSection check', () => {
+    it('checks a question from its menu and has the catalog read again', async () => {
+        aiApi.checkQuestion.mockResolvedValue({questionId: 7, findings: 2, failure: null})
+        aiCredentials.loadAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
+        const section = await mountSection([psa])
+
+        section.findComponent(QuestionCard).vm.$emit('ai', 'check')
+        await flushPromises()
+
+        expect(aiApi.checkQuestion).toHaveBeenCalledWith({questionId: 7, provider: AiVendor.CLAUDE, model: null})
+        expect(section.emitted('updated')).toBeDefined()
+    })
+})
+
+/** The difficulty is edited with the question and every save keeps it. */
+describe('QuestionSection difficulty', () => {
+    it('sends the level picked in the editor when the question is saved', async () => {
+        api.updateQuestion.mockResolvedValue(psa)
+        const section = await mountSection([{...psa, difficulty: 6}])
+
+        await openEditor(section)
+        await section.find('[data-testid="ai-difficulty-select"]').setValue('9')
+        section.findComponent(QuestionInlineEditor).vm.$emit('save')
+        await flushPromises()
+
+        expect(api.updateQuestion).toHaveBeenLastCalledWith(7, expect.objectContaining({difficulty: 9}))
+    })
+
+    it('filters the list by a band of difficulty', async () => {
+        const section = await mountSection([{...psa, difficulty: 2}, {...uvv, difficulty: 8}])
+
+        await section.find('[data-testid="quiz-difficulty-filter"]').setValue('high')
+
+        expect(section.findAllComponents(QuestionCard)).toHaveLength(1)
+        expect(section.find('[data-testid="question-difficulty"]').text()).toContain('8')
     })
 })

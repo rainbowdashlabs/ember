@@ -38,6 +38,25 @@ final class QuizAiSupport {
     }
 
     /**
+     * The question when its catalog belongs to the station, refused the same way when it is missing or foreign.
+     */
+    static QuizQuestion ownedQuestion(
+            QuizCatalogService catalogService, QuizQuestionService questionService, int stationId, int questionId) {
+        var question =
+                questionService.findQuestion(questionId).orElseThrow(QuizRefusal.AI_GENERATION_CATALOG_NOT_HERE::raise);
+        ownedCatalog(catalogService, stationId, question.catalogId());
+        return question;
+    }
+
+    /** What the AI is told about the catalog a question belongs to, nothing when the catalog is gone. */
+    static @Nullable AiCatalogContext catalogContextOf(QuizCatalogService catalogService, QuizQuestion question) {
+        return catalogService
+                .findCatalog(question.catalogId())
+                .map(catalogService::aiContextOf)
+                .orElse(null);
+    }
+
+    /**
      * How a question is called in a list of results: its title, or the text of a gap question, whose title is the
      * same fixed one for every gap question.
      */

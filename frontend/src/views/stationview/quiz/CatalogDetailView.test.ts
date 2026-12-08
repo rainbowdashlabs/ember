@@ -14,6 +14,7 @@ const api = vi.hoisted(() => ({
     getCatalog: vi.fn(),
     listQuestions: vi.fn(),
     listCatalogReports: vi.fn(),
+    getCatalogStatistics: vi.fn(),
 }))
 
 vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key})}))
@@ -28,6 +29,7 @@ describe('CatalogDetailView', () => {
         api.getCatalog.mockResolvedValue({id: 2, stationId: 1, name: 'Katalog', categories: []})
         api.listQuestions.mockResolvedValue([])
         api.listCatalogReports.mockResolvedValue([])
+        api.getCatalogStatistics.mockResolvedValue([])
         const view = mount(CatalogDetailView, {
             global: {
                 stubs: {

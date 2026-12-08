@@ -14,12 +14,15 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import CatalogHeader from './catalogdetailview/CatalogHeader.vue'
 import CategorySection from './catalogdetailview/CategorySection.vue'
 import QuestionSection from './catalogdetailview/QuestionSection.vue'
-import { StationPermission, type QuizCatalogDetail, type QuizQuestion, type QuizQuestionReport } from '@/api/generated/schema'
+import { StationPermission, type QuizCatalogDetail, type QuizCatalogRequest, type QuizQuestion, type QuizQuestionReport, type QuestionStatistics } from '@/api/generated/schema'
 import { quiz } from '@/api'
 import { tabStationId } from '@/util/tabPlace'
 import { useSession } from '@/composables/useSession'
 import { useAsyncLoader } from '@/composables/useAsyncLoader'
 import { describeFailure, type Failure } from '@/util/failure'
+import { provideQuizCatalog } from '@/components/quiz/quizCatalogScope'
+import { provideQuestionStatistics } from '@/components/quiz/questionStatistics'
+import { provideCatalogCategories, splitCategories } from './catalogdetailview/catalogCategories'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -27,7 +30,9 @@ const router = useRouter()
 const { hasPermission, loaded } = useSession()
 
 const catalogId = computed(() => Number(route.params.id))
+provideQuizCatalog(catalogId, computed(() => catalog.value?.aiDifficulty ?? null))
 const canEdit = computed(() => hasPermission(StationPermission.TEST_CATALOG_EDIT))
+const canViewCatalog = computed(() => hasPermission(StationPermission.TEST_CATALOG_VIEW))
 
 const currentStationId = computed(() => {
   return tabStationId()
@@ -43,8 +48,25 @@ const readonly = computed(() => isFederated.value || !canEdit.value)
 const catalog = ref<QuizCatalogDetail | null>(null)
 const questions = ref<QuizQuestion[]>([])
 const reports = ref<QuizQuestionReport[]>([])
+const statistics = ref<QuestionStatistics[]>([])
+provideQuestionStatistics(computed(() => new Map(statistics.value.map(entry => [entry.questionId, entry]))))
+const catalogCategories = computed(() => splitCategories(catalog.value?.categories ?? [], questions.value))
+provideCatalogCategories(catalogCategories)
 
 const catalogHeaderRef = ref<InstanceType<typeof CatalogHeader> | null>(null)
+
+/** Reads how the questions fare; the page stands without them, so a refusal leaves them out. */
+async function loadStatistics() {
+  if (isFederated.value || !canViewCatalog.value) {
+    statistics.value = []
+    return
+  }
+  try {
+    statistics.value = await quiz.getCatalogStatistics(catalogId.value)
+  } catch {
+    statistics.value = []
+  }
+}
 
 const { loading, failure, reload: loadData } = useAsyncLoader(async () => {
   const [catalogData, questionsData] = await Promise.all([
@@ -54,6 +76,7 @@ const { loading, failure, reload: loadData } = useAsyncLoader(async () => {
   catalog.value = catalogData
   questions.value = questionsData
   reports.value = isFederated.value ? [] : await quiz.listCatalogReports(catalogId.value)
+  void loadStatistics()
   catalogHeaderRef.value?.resetForm()
 }, { autoLoad: false })
 
@@ -63,7 +86,7 @@ const { loading, failure, reload: loadData } = useAsyncLoader(async () => {
  * <p>Answered for separately: a name the server had already taken, followed by a page that would
  * not refresh, used to show that the name had been refused, over a field still showing the new one.
  */
-async function saveCatalog(payload: { name: string; description: string; trainingEnabled: boolean }) {
+async function saveCatalog(payload: QuizCatalogRequest) {
   failure.value = null
   try {
     await quiz.updateCatalog(catalogId.value, payload)
@@ -104,12 +127,13 @@ watch(loaded, (v) => { if (v) loadData() }, { immediate: true })
           :catalog="catalog"
           :is-federated="isFederated"
           :readonly="readonly"
+          :difficulties="questions.map(question => question.difficulty)"
           @save="saveCatalog"
         />
 
         <CategorySection
           v-if="!readonly"
-          :categories="catalog.categories"
+          :categories="catalogCategories.used"
           @updated="loadData"
         />
 

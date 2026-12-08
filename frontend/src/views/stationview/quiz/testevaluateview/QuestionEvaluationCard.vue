@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import QuestionExplanation from '@/components/quiz/QuestionExplanation.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import type {QuestionOrder, QuizQuestion, QuizTestAnswer} from '@/api/generated/schema'
 import QuestionHeader from './QuestionHeader.vue'
@@ -38,6 +39,7 @@ const emit = defineEmits<{
         :index="props.index"
         :points="props.points"
       />
+      <QuestionExplanation :explanation="props.question.explanation" />
       <AnswerReviewSwitch
         :question="props.question"
         :answer="props.answer"

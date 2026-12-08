@@ -23,8 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -43,11 +42,10 @@ public class QuizGenerationService {
     private static final int DEFAULT_TOTAL_OPTIONS = 5;
     private static final int CONNECT_DISTRACTORS = 2;
 
-    private final ConcurrentHashMap<String, GenerationJob> jobs = new ConcurrentHashMap<>();
     private final AiService aiService;
     private final QuizCatalogService catalogService;
     private final QuizQuestionService questionService;
-    private final TaskScheduler scheduler;
+    private final AiJobs<GeneratedQuestionWithMeta> jobs;
 
     @Inject
     public QuizGenerationService(
@@ -58,7 +56,7 @@ public class QuizGenerationService {
         this.aiService = aiService;
         this.catalogService = catalogService;
         this.questionService = questionService;
-        this.scheduler = scheduler;
+        this.jobs = new AiJobs<>(scheduler, "ai-question-generation");
     }
 
     /**
@@ -75,24 +73,17 @@ public class QuizGenerationService {
                 .anyMatch(entry ->
                         entry.asksForQuestions() && !entry.quizQuestionType().writtenByAi());
         if (unwritable) throw QuizRefusal.AI_GENERATION_TYPE_NOT_WRITTEN.raise();
-        List<String> existingTitles = new ArrayList<>(existingTitles(stationId, request.catalogId()));
+        var catalog = catalogContext(stationId, request.catalogId());
+        List<String> existingTitles = new ArrayList<>(existingTitles(request.catalogId()));
         Map<Integer, QuizCategory> categories = catalogService.findCategories(stationId).stream()
                 .collect(Collectors.toMap(QuizCategory::id, Function.identity()));
-        String jobId = UUID.randomUUID().toString();
-        var job = new GenerationJob(stationId);
-        jobs.put(jobId, job);
-        scheduler.background("ai-question-generation", () -> {
-            try {
-                for (var entry : request.entries()) {
-                    if (!entry.asksForQuestions()) continue;
-                    var turn = new Turn(stationId, accountId, request, entry, categories.get(entry.categoryId()));
-                    writeQuestions(turn, existingTitles, job);
-                }
-            } finally {
-                job.setDone();
+        return jobs.start(stationId, answer -> {
+            for (var entry : request.entries()) {
+                if (!entry.asksForQuestions()) continue;
+                var turn = new Turn(stationId, accountId, request, entry, categories.get(entry.categoryId()), catalog);
+                writeQuestions(turn, existingTitles, answer);
             }
         });
-        return jobId;
     }
 
     /**
@@ -100,12 +91,18 @@ public class QuizGenerationService {
      * A job is only ever handed to the station that started it.
      */
     public GenerationPollResponse poll(int stationId, String jobId) {
-        var job = jobs.get(jobId);
-        if (job == null || job.stationId() != stationId) throw QuizRefusal.AI_GENERATION_NOT_HERE.raise();
-        var results = job.drainResults();
-        boolean done = job.isDone();
-        if (done) jobs.remove(jobId);
-        return new GenerationPollResponse(results, done);
+        var collected = jobs.poll(stationId, jobId);
+        return new GenerationPollResponse(collected.items(), collected.done());
+    }
+
+    /**
+     * What the AI is told about the named catalog, or nothing when no catalog is named.
+     *
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the catalog belongs to another station
+     */
+    public @Nullable AiCatalogContext catalogContext(int stationId, @Nullable Integer catalogId) {
+        if (catalogId == null) return null;
+        return catalogService.aiContextOf(QuizAiSupport.ownedCatalog(catalogService, stationId, catalogId));
     }
 
     /**
@@ -114,13 +111,13 @@ public class QuizGenerationService {
      * with nothing, on its distractor side. A question that fails is named in the result and the rest carry on.
      */
     public BatchResult fillDistractors(int stationId, int accountId, int catalogId, BatchGenerateRequest request) {
-        QuizAiSupport.ownedCatalog(catalogService, stationId, catalogId);
+        var catalog = catalogContext(stationId, catalogId);
         int targetTotal = Objects.requireNonNullElse(request.targetTotalOptions(), DEFAULT_TOTAL_OPTIONS);
         int generated = 0;
         var errors = new ArrayList<String>();
         for (var question : questionService.findQuestions(catalogId)) {
             try {
-                if (fillDistractors(stationId, accountId, question, targetTotal, request)) generated++;
+                if (fillDistractors(stationId, accountId, question, targetTotal, request, catalog)) generated++;
             } catch (Exception e) {
                 errors.add(QuizAiSupport.nameOf(question) + ": " + e.getMessage());
             }
@@ -129,9 +126,14 @@ public class QuizGenerationService {
     }
 
     private boolean fillDistractors(
-            int stationId, int accountId, QuizQuestion question, int targetTotal, BatchGenerateRequest request) {
+            int stationId,
+            int accountId,
+            QuizQuestion question,
+            int targetTotal,
+            BatchGenerateRequest request,
+            @Nullable AiCatalogContext catalog) {
         if (question.config() instanceof QuestionConfig.Connect connect) {
-            return fillConnectDistractors(stationId, accountId, question, connect, request);
+            return fillConnectDistractors(stationId, accountId, question, connect, request, catalog);
         }
         if (!(question.config() instanceof QuestionConfig.MultipleChoice choice)) return false;
         var options = choice.options();
@@ -148,7 +150,8 @@ public class QuizGenerationService {
                 request.model(),
                 question.title(),
                 String.join(", ", correctParts),
-                targetTotal - options.size());
+                targetTotal - options.size(),
+                catalog);
         var updatedOptions = new ArrayList<>(options);
         newAnswers.forEach(answer -> updatedOptions.add(new QuestionConfig.MultipleChoice.ChoiceOption(answer, false)));
         String config = Json.CONFIG_MAPPER.writeValueAsString(choice.withOptions(updatedOptions));
@@ -171,7 +174,8 @@ public class QuizGenerationService {
             int accountId,
             QuizQuestion question,
             QuestionConfig.Connect connect,
-            BatchGenerateRequest request) {
+            BatchGenerateRequest request,
+            @Nullable AiCatalogContext catalog) {
         if (!connect.distractors().isEmpty() || connect.gradableItemCount() == 0) return false;
         var suggested = aiService.connectDistractors(
                 stationId,
@@ -180,7 +184,8 @@ public class QuizGenerationService {
                 request.model(),
                 question.title(),
                 connect,
-                CONNECT_DISTRACTORS);
+                CONNECT_DISTRACTORS,
+                catalog);
         if (suggested.isEmpty()) return false;
         var config = connect.withDistractors(suggested);
         questionService.updateQuestion(
@@ -197,7 +202,7 @@ public class QuizGenerationService {
         return true;
     }
 
-    private void writeQuestions(Turn turn, List<String> existingTitles, GenerationJob job) {
+    private void writeQuestions(Turn turn, List<String> existingTitles, Consumer<GeneratedQuestionWithMeta> answer) {
         var entry = turn.entry();
         var category = turn.category();
         var chat = aiService.createQuestionSession(
@@ -208,6 +213,7 @@ public class QuizGenerationService {
                 entry.quizQuestionType(),
                 turn.request().userPrompt(),
                 turn.request().locale(),
+                turn.catalog(),
                 category == null ? null : category.name(),
                 category == null ? null : category.description(),
                 existingTitles);
@@ -215,7 +221,7 @@ public class QuizGenerationService {
         for (int i = 0; i < count; i++) {
             try {
                 for (var question : aiService.generateNextQuestion(chat, entry.quizQuestionType())) {
-                    job.addResult(new GeneratedQuestionWithMeta(
+                    answer.accept(new GeneratedQuestionWithMeta(
                             question.title(), question.config(), entry.quizQuestionType(), entry.categoryId()));
                     existingTitles.add(QuizGapText.nameOf(question.title(), question.config()));
                 }
@@ -225,9 +231,9 @@ public class QuizGenerationService {
         }
     }
 
-    private List<String> existingTitles(int stationId, @Nullable Integer catalogId) {
+    /** The names of the questions already in a catalog whose ownership was checked, none without a catalog. */
+    private List<String> existingTitles(@Nullable Integer catalogId) {
         if (catalogId == null) return List.of();
-        QuizAiSupport.ownedCatalog(catalogService, stationId, catalogId);
         return questionService.findQuestions(catalogId).stream()
                 .map(QuizAiSupport::nameOf)
                 .toList();
@@ -238,7 +244,8 @@ public class QuizGenerationService {
             int accountId,
             GenerateQuestionsRequest request,
             GenerateEntry entry,
-            @Nullable QuizCategory category) {}
+            @Nullable QuizCategory category,
+            @Nullable AiCatalogContext catalog) {}
 
     public record GenerateQuestionsRequest(
             @Nullable AiVendor provider,
@@ -279,35 +286,4 @@ public class QuizGenerationService {
      * polling both reads the questions and clears the job, so whoever polls has to be from the
      * station that asked for them.
      */
-    private static final class GenerationJob {
-        private final int stationId;
-        private final List<GeneratedQuestionWithMeta> results = new ArrayList<>();
-        private volatile boolean done = false;
-
-        GenerationJob(int stationId) {
-            this.stationId = stationId;
-        }
-
-        int stationId() {
-            return stationId;
-        }
-
-        synchronized void addResult(GeneratedQuestionWithMeta result) {
-            results.add(result);
-        }
-
-        synchronized List<GeneratedQuestionWithMeta> drainResults() {
-            var drained = new ArrayList<>(results);
-            results.clear();
-            return drained;
-        }
-
-        void setDone() {
-            this.done = true;
-        }
-
-        boolean isDone() {
-            return done;
-        }
-    }
 }

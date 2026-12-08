@@ -6,6 +6,8 @@
 /** @vitest-environment happy-dom */
 import {describe, expect, it, vi} from 'vitest'
 import {flushPromises, mount} from '@vue/test-utils'
+import {computed, defineComponent, h} from 'vue'
+import {provideQuizCatalog} from '@/components/quiz/quizCatalogScope'
 import ConnectConfigEditor from './ConnectConfigEditor.vue'
 import ToggleSwitch from '@/components/input/toggle/ToggleSwitch.vue'
 import {AiVendor} from '@/api/generated/schema'
@@ -43,8 +45,25 @@ describe('ConnectConfigEditor', () => {
 
         expect(api.connectDistractors).toHaveBeenCalledWith({
             provider: AiVendor.CLAUDE, model: null, title: 'Ordne zu', pairs: [pairs[0]],
-            distractors: ['RW'], distractorSide: 'RIGHT', count: 2,
+            distractors: ['RW'], distractorSide: 'RIGHT', count: 2, catalogId: null,
         })
         expect(view.emitted('update:config')?.at(-1)).toEqual([{pairs, distractors: ['RW', 'ELW'], distractorSide: 'RIGHT'}])
+    })
+
+    it('sends the catalog of the surrounding page along', async () => {
+        credentials.loadAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
+        api.connectDistractors.mockResolvedValue([])
+        const page = defineComponent({
+            setup() {
+                provideQuizCatalog(computed(() => 12))
+                return () => h(ConnectConfigEditor, {config: {pairs, distractors: []}, questionTitle: 'Ordne zu'})
+            },
+        })
+        const view = mount(page)
+
+        await view.find('[data-testid="connect-distractors-ai"]').trigger('click')
+        await flushPromises()
+
+        expect(api.connectDistractors).toHaveBeenLastCalledWith(expect.objectContaining({catalogId: 12}))
     })
 })

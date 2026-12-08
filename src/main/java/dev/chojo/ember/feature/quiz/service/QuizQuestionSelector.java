@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.quiz.service;
 
+import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
 import dev.chojo.ember.feature.quiz.entity.QuizTestSection;
 import dev.chojo.ember.feature.quiz.repository.QuizCatalogRepository;
@@ -48,7 +49,9 @@ public class QuizQuestionSelector {
         List<SelectedQuestion> selected = new ArrayList<>();
         for (var section : sections) {
             for (var source : testRepository.findSources(section.id())) {
-                var picked = pickBalanced(poolOf(source.catalogId(), source.categoryIds()), source.questionCount());
+                var picked = pickBalanced(
+                        poolOf(source.catalogId(), source.categoryIds(), source.difficultyRange()),
+                        source.questionCount());
                 for (var question : picked) {
                     selected.add(new SelectedQuestion(question.id(), section.id()));
                 }
@@ -69,7 +72,7 @@ public class QuizQuestionSelector {
         List<QuizQuestion> candidates = new ArrayList<>();
         for (var section : testRepository.findSections(testId)) {
             for (var source : testRepository.findSources(section.id())) {
-                for (var question : poolOf(source.catalogId(), source.categoryIds())) {
+                for (var question : poolOf(source.catalogId(), source.categoryIds(), source.difficultyRange())) {
                     if (!usedQuestionIds.contains(question.id())) {
                         candidates.add(question);
                     }
@@ -87,6 +90,13 @@ public class QuizQuestionSelector {
         return categoryIds.isEmpty()
                 ? catalogRepository.findQuestions(catalogId)
                 : catalogRepository.findQuestionsByCategories(catalogId, categoryIds);
+    }
+
+    /** The questions a source draws from, further narrowed to its range of difficulty. */
+    public List<QuizQuestion> poolOf(int catalogId, List<Integer> categoryIds, DifficultyRange range) {
+        return poolOf(catalogId, categoryIds).stream()
+                .filter(question -> range.admits(question.difficulty()))
+                .toList();
     }
 
     /**

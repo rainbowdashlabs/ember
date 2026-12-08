@@ -512,7 +512,8 @@ class FederationServiceTest extends RepositoryTestBase {
     @Test
     @Order(104)
     void quizShareCreateAndDelete() {
-        var catalog = quizCatalogRepo.create(stationA.id(), "Test Quiz Catalog", "desc", false, CatalogMetadata.none());
+        var catalog =
+                quizCatalogRepo.create(stationA.id(), "Test Quiz Catalog", "desc", false, CatalogMetadata.none(), null);
         var share = service.createQuizShare(stationA.id(), catalog.id(), ShareScope.ALL_PARTNERS);
         assertNotNull(share);
         assertTrue(service.deleteQuizShare(share.id(), stationA.id()));

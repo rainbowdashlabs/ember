@@ -16,16 +16,20 @@ import InfoBadge from '@/components/badge/InfoBadge.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import StationBadge from '@/components/badge/StationBadge.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
-import type { QuizCatalogDetail } from '@/api/generated/schema'
+import AiDifficultySelect from '@/components/quiz/AiDifficultySelect.vue'
+import DifficultySpread from '@/components/quiz/DifficultySpread.vue'
+import type { QuizCatalogDetail, QuizCatalogRequest } from '@/api/generated/schema'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   catalog: QuizCatalogDetail
   isFederated: boolean
   readonly?: boolean
-}>()
+  /** How hard each question of the catalog is, for the spread around the catalog's difficulty. */
+  difficulties?: (number | null | undefined)[]
+}>(), {readonly: false, difficulties: () => []})
 
 const emit = defineEmits<{
-  save: [payload: { name: string; description: string; trainingEnabled: boolean }]
+  save: [payload: QuizCatalogRequest]
 }>()
 
 const { t } = useI18n()
@@ -33,6 +37,7 @@ const { t } = useI18n()
 const editName = ref(props.catalog.name)
 const editDescription = ref(props.catalog.description)
 const editTrainingEnabled = ref(props.catalog.trainingEnabled)
+const editAiDifficulty = ref<number | null>(props.catalog.aiDifficulty ?? null)
 const catalogDirty = ref(false)
 
 function markCatalogDirty() {
@@ -45,6 +50,8 @@ function saveCatalog() {
     name: editName.value.trim(),
     description: editDescription.value.trim(),
     trainingEnabled: editTrainingEnabled.value,
+    metadata: props.catalog.metadata,
+    aiDifficulty: editAiDifficulty.value,
   })
   catalogDirty.value = false
 }
@@ -53,6 +60,7 @@ function resetForm() {
   editName.value = props.catalog.name
   editDescription.value = props.catalog.description
   editTrainingEnabled.value = props.catalog.trainingEnabled
+  editAiDifficulty.value = props.catalog.aiDifficulty ?? null
   catalogDirty.value = false
 }
 
@@ -93,6 +101,8 @@ defineExpose({ resetForm })
           <ToggleInput v-model="editTrainingEnabled" @update:model-value="markCatalogDirty" />
           {{ t('quiz.catalogs.trainingEnabled') }}
         </FieldLabel>
+        <AiDifficultySelect v-model="editAiDifficulty" @update:model-value="markCatalogDirty" />
+        <DifficultySpread v-if="catalog.aiDifficulty" :catalog-difficulty="catalog.aiDifficulty" :difficulties="difficulties" />
         <div v-if="catalogDirty" class="flex justify-end">
           <SaveButton :action="saveCatalog"/>
         </div>

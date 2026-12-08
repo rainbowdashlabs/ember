@@ -8,6 +8,7 @@ import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import type {QuizQuestion, QuizTestAnswer} from '@/api/generated/schema'
 import {distractorSideOf, distractorsOf} from '@/components/quiz/connectEntries'
+import {connectMarks, markClass} from '@/components/quiz/answerMarks'
 
 const props = defineProps<{
   question: QuizQuestion
@@ -33,6 +34,8 @@ function givenFor(index: number): string {
   return givenPairs.value[String(index)] ?? ''
 }
 
+const marks = computed(() => connectMarks(pairs.value, givenPairs.value))
+
 const {t} = useI18n()
 
 const config = computed(() => (props.question.config ?? {}) as Record<string, unknown>)
@@ -48,20 +51,17 @@ const rightDistractors = computed(() => distractorSideOf(config.value) === 'RIGH
       v-for="(pair, pi) in pairs"
       :key="pi"
       class="flex items-center gap-2 px-3 py-1.5 rounded text-xs border"
-      :class="givenFor(pi) === pair.right
-        ? 'border-success/30 bg-success/10'
-        : 'border-error/30 bg-error/10'"
+      :class="markClass(marks[pi]?.mark === 'right' ? 'right' : 'wrong')"
+      :data-mark="marks[pi]?.mark"
     >
       <span class="font-medium">{{ pair.left }}</span>
       <font-awesome-icon :icon="['fas', 'arrow-right']" class="text-(--text-muted)" />
       <span
-        :class="givenFor(pi) === pair.right
-          ? 'text-success'
-          : 'text-error'"
+        :class="marks[pi]?.mark === 'right' ? 'text-success' : 'text-error'"
       >
         {{ givenFor(pi) || '-' }}
       </span>
-      <template v-if="givenFor(pi) !== pair.right">
+      <template v-if="marks[pi]?.mark !== 'right'">
         <span class="text-xs text-(--text-muted)">→</span>
         <span class="text-success text-xs">{{ pair.right }}</span>
       </template>

@@ -48,7 +48,8 @@ class QuizAttemptOrderTest {
                 0,
                 Instant.EPOCH,
                 Instant.EPOCH,
-                QuizQuestionSource.HUMAN);
+                QuizQuestionSource.HUMAN,
+                null);
     }
 
     /** The order on screen is the order a sheet printed with the same seed shows under the same number. */

@@ -482,7 +482,7 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
         var wikiFile = knowledgeBaseRepo.createFile(
                 source.id(), folder.id(), "Lageplan", "", KbFileType.IMAGE, "image/png", png.length, null, member.id());
         wikiFiles.store(source.id(), wikiFile.id(), png, "image/png");
-        var catalog = quizCatalogRepo.create(source.id(), "Geräte", "", false, CatalogMetadata.none());
+        var catalog = quizCatalogRepo.create(source.id(), "Geräte", "", false, CatalogMetadata.none(), null);
         var question = quizCatalogRepo.createQuestion(
                 catalog.id(),
                 null,
@@ -853,7 +853,7 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
         boardTicketRepo.createAttachment(ticket.id(), attachment, "bericht.txt", "text/plain", report.length, creator);
         boardAttachments.store(source.id(), ticket.id(), attachment, report, "text/plain");
 
-        var catalog = quizCatalogRepo.create(source.id(), "Grundlagen", "", false, CatalogMetadata.none());
+        var catalog = quizCatalogRepo.create(source.id(), "Grundlagen", "", false, CatalogMetadata.none(), null);
         var question = quizCatalogRepo.createQuestion(
                 catalog.id(),
                 null,

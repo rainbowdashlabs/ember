@@ -25,6 +25,7 @@ import java.util.Objects;
  * @param autoPoints   whether the point value is derived from the config
  * @param config       the typed question config, never {@code null}
  * @param position     the sort position inside the catalog
+ * @param explanation  why the answer is right, shown once the question is answered; never {@code null}
  */
 public record CreateQuestionCommand(
         int catalogId,
@@ -37,9 +38,12 @@ public record CreateQuestionCommand(
         boolean autoPoints,
         QuestionConfig config,
         int position,
-        QuizQuestionSource source) {
+        QuizQuestionSource source,
+        @Nullable Integer difficulty,
+        String explanation) {
 
     public CreateQuestionCommand {
+        explanation = explanation != null ? explanation : "";
         description = description != null ? description : "";
         config = config != null ? config : new QuestionConfig.Unknown();
         source = source != null ? source : QuizQuestionSource.HUMAN;
@@ -71,6 +75,7 @@ public record CreateQuestionCommand(
         private QuestionConfig config = new QuestionConfig.Unknown();
         private int position;
         private QuizQuestionSource source = QuizQuestionSource.HUMAN;
+        private @Nullable Integer difficulty;
 
         private Builder(int catalogId, QuizQuestionType questionType, String title) {
             this.catalogId = catalogId;
@@ -129,6 +134,20 @@ public record CreateQuestionCommand(
             return this;
         }
 
+        private String explanation = "";
+
+        /** Sets why the answer is right; null leaves the question without an explanation. */
+        public Builder explanation(@Nullable String explanation) {
+            this.explanation = Objects.requireNonNullElse(explanation, "");
+            return this;
+        }
+
+        /** Sets how hard the question is, 1 to 10; null leaves it unrated. */
+        public Builder difficulty(@Nullable Integer difficulty) {
+            this.difficulty = difficulty;
+            return this;
+        }
+
         public CreateQuestionCommand build() {
             return new CreateQuestionCommand(
                     catalogId,
@@ -141,7 +160,9 @@ public record CreateQuestionCommand(
                     autoPoints,
                     config,
                     position,
-                    source);
+                    source,
+                    difficulty,
+                    explanation);
         }
     }
 }

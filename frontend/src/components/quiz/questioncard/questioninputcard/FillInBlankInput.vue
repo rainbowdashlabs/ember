@@ -6,6 +6,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import FillGapField from './FillGapField.vue'
+import MarkedGap from './MarkedGap.vue'
+import { gapMarks } from '@/components/quiz/answerMarks'
 import { usedWordFlags, wordListOf } from './fillWords'
 import { GAP_MARKER, gapTextWithoutAnswers } from '@/components/quiz/gapText'
 
@@ -22,6 +24,8 @@ const props = defineProps<{
   config: Record<string, unknown>
   disabled: boolean
   fillGaps: Record<string, string>
+  /** Whether the solution is shown, which marks each gap right or wrong in place. */
+  marked?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -36,6 +40,7 @@ const textPieces = computed(() => shownText.value.split(GAP_MARKER))
 const inline = computed(() => fillGapCount.value > 0 && textPieces.value.length - 1 === fillGapCount.value)
 const chosen = computed(() => Array.from({ length: fillGapCount.value }, (_, index) => props.fillGaps[String(index)] ?? ''))
 const used = computed(() => usedWordFlags(words.value, chosen.value))
+const marks = computed(() => gapMarks(fillAnswers.value, props.fillGaps))
 </script>
 
 <template>
@@ -55,7 +60,15 @@ const used = computed(() => usedWordFlags(words.value, chosen.value))
     <template v-for="(piece, gapIndex) in textPieces" :key="gapIndex">
       <span class="whitespace-pre-wrap">{{ piece }}</span>
       <span v-if="gapIndex < fillGapCount" class="mx-0.5">
+        <MarkedGap
+          v-if="marked && marks[gapIndex]"
+          :number="gapIndex + 1"
+          :value="chosen[gapIndex] ?? ''"
+          :mark="marks[gapIndex].mark"
+          :expected="marks[gapIndex].expected"
+        />
         <FillGapField
+          v-else
           :number="gapIndex + 1"
           :value="chosen[gapIndex] ?? ''"
           :words="words"
@@ -72,7 +85,15 @@ const used = computed(() => usedWordFlags(words.value, chosen.value))
       <div v-for="(value, gapIndex) in chosen" :key="gapIndex" class="flex items-center gap-2">
         <span class="text-sm text-(--text-muted) w-6">{{ gapIndex + 1 }}.</span>
         <div class="flex-1">
+          <MarkedGap
+            v-if="marked && marks[gapIndex]"
+            :number="gapIndex + 1"
+            :value="value"
+            :mark="marks[gapIndex].mark"
+            :expected="marks[gapIndex].expected"
+          />
           <FillGapField
+            v-else
             :number="gapIndex + 1"
             :value="value"
             :words="words"

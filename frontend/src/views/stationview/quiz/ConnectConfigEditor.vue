@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import { useQuizCatalog } from '@/components/quiz/quizCatalogScope'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import QuestionOptionsEditor from '@/components/input/QuestionOptionsEditor.vue'
@@ -35,6 +36,8 @@ const props = defineProps<{
   questionTitle?: string
 }>()
 
+const catalogId = useQuizCatalog()
+
 const distractors = computed<string[]>({
   get: () => distractorsOf(config.value),
   set: (values: string[]) => updateConfig({ distractors: values }),
@@ -63,6 +66,7 @@ const {running: suggesting, failure: suggestFailure, run: suggestDistractors} = 
   const suggested = await ai.connectDistractors({
     provider, model: model || null,
     title: props.questionTitle ?? '', pairs, distractors: distractors.value, distractorSide: side.value, count: 2,
+    catalogId: catalogId.value,
   })
   if (suggested.length > 0) distractors.value = [...distractors.value, ...suggested]
 })

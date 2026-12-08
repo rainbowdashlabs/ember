@@ -10,10 +10,12 @@ import SelectInput from '@/components/input/select/SelectInput.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import { QuizQuestionSource, type QuizCategory } from '@/api/generated/schema'
+import { DIFFICULTY_BANDS } from '@/components/quiz/difficultySpread'
 
 const type = defineModel<string>('type', {required: true})
 const category = defineModel<string>('category', {required: true})
 const source = defineModel<string>('source', {required: true})
+const difficulty = defineModel<string>('difficulty', {default: ''})
 const showAnswers = defineModel<boolean>('showAnswers', {required: true})
 
 defineProps<{
@@ -40,6 +42,10 @@ const { t } = useI18n()
     <SelectInput v-model="source" class="w-auto text-sm" data-testid="quiz-source-filter">
       <option value="">{{ t('quiz.questions.allSources') }}</option>
       <option v-for="value in Object.values(QuizQuestionSource)" :key="value" :value="value">{{ t(`quiz.questions.source.${value}`) }}</option>
+    </SelectInput>
+    <SelectInput v-model="difficulty" class="w-auto text-sm" data-testid="quiz-difficulty-filter">
+      <option value="">{{ t('quiz.difficulty.filter.all') }}</option>
+      <option v-for="band in [...Object.keys(DIFFICULTY_BANDS), 'none']" :key="band" :value="band">{{ t(`quiz.difficulty.filter.${band}`) }}</option>
     </SelectInput>
     <MutedText size="sm">{{ filteredCount }}/{{ totalCount }}</MutedText>
     <FieldLabel inline class="col-span-2 sm:col-span-1 sm:ml-auto">

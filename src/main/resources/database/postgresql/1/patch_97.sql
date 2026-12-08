@@ -206,3 +206,110 @@ COMMENT ON COLUMN ember_schema.event_category_restriction.group_id IS 'Required 
 COMMENT ON COLUMN ember_schema.event_category_restriction.tag_id IS 'Required tag.';
 COMMENT ON COLUMN ember_schema.event_category_restriction.member_id IS
     'Specific member (always OR-connected, bypasses AND/OR mode).';
+
+-- A quiz catalog holds how hard its questions are meant to be, which the AI receives whenever it writes or changes questions of it.
+
+ALTER TABLE ember_schema.quiz_catalog
+    ADD COLUMN ai_difficulty INTEGER NULL CHECK (ai_difficulty BETWEEN 1 AND 10);
+
+COMMENT ON COLUMN ember_schema.quiz_catalog.ai_difficulty IS
+    'How hard the questions are meant to be, from 1 (close to general knowledge) to 10 (an expert with five years of experience), as the AI is told when it writes or changes questions of the catalog. NULL when nothing is given.';
+
+-- A note on a quiz question holds who wrote it: a member while training, or the AI when it checked the question.
+
+ALTER TABLE ember_schema.quiz_question_report
+    ADD COLUMN source TEXT NOT NULL DEFAULT 'MEMBER' CHECK (source IN ('MEMBER', 'AI'));
+
+COMMENT ON COLUMN ember_schema.quiz_question_report.source IS
+    'Who wrote the note: MEMBER for a member while training, AI for a finding of an AI check of the question. A new check replaces the open AI notes of its question.';
+
+-- A quiz question holds how hard it is, rated by the AI or set by a person, on the scale of the catalog difficulty.
+
+ALTER TABLE ember_schema.quiz_question
+    ADD COLUMN difficulty INTEGER NULL CHECK (difficulty BETWEEN 1 AND 10);
+
+COMMENT ON COLUMN ember_schema.quiz_question.difficulty IS
+    'How hard the question is, from 1 (close to general knowledge) to 10 (an expert with five years of experience), as an AI rated it or a person set it. NULL when it is not rated.';
+
+-- What a member has shown they know of the quiz questions they train on, one row per member and question, in the
+-- boxes of a learning card box: a question answered right climbs a box and comes back later, one answered wrong
+-- falls back to the first box.
+
+CREATE TABLE ember_schema.quiz_training_progress
+(
+    member_id        INTEGER     NOT NULL REFERENCES ember_schema.station_member (id) ON DELETE CASCADE,
+    question_id      INTEGER     NOT NULL REFERENCES ember_schema.quiz_question (id) ON DELETE CASCADE,
+    box              INTEGER     NOT NULL DEFAULT 1 CHECK (box BETWEEN 1 AND 5),
+    right_count      INTEGER     NOT NULL DEFAULT 0,
+    partly_count     INTEGER     NOT NULL DEFAULT 0,
+    wrong_count      INTEGER     NOT NULL DEFAULT 0,
+    last_answered_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    due_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (member_id, question_id)
+);
+
+CREATE INDEX idx_quiz_training_progress_question ON ember_schema.quiz_training_progress (question_id);
+
+COMMENT ON TABLE ember_schema.quiz_training_progress IS
+    'What a member has shown they know of a quiz question while training, in the boxes of a learning card box. Only the member sees it; the question statistics count it without names.';
+COMMENT ON COLUMN ember_schema.quiz_training_progress.member_id IS 'The member who trains.';
+COMMENT ON COLUMN ember_schema.quiz_training_progress.question_id IS 'The question trained on.';
+COMMENT ON COLUMN ember_schema.quiz_training_progress.box IS 'The box the question is in, 1 for not known yet to 5 for well known.';
+COMMENT ON COLUMN ember_schema.quiz_training_progress.right_count IS 'How often the member answered the question right.';
+COMMENT ON COLUMN ember_schema.quiz_training_progress.partly_count IS 'How often the member answered the question partly right.';
+COMMENT ON COLUMN ember_schema.quiz_training_progress.wrong_count IS 'How often the member answered the question wrong.';
+COMMENT ON COLUMN ember_schema.quiz_training_progress.last_answered_at IS 'When the member last answered the question.';
+COMMENT ON COLUMN ember_schema.quiz_training_progress.due_at IS 'From when the question is due again, set by its box.';
+
+-- A quiz question explains why its answer is right, shown only once it is answered.
+
+ALTER TABLE ember_schema.quiz_question
+    ADD COLUMN explanation TEXT NOT NULL DEFAULT '';
+
+COMMENT ON COLUMN ember_schema.quiz_question.explanation IS
+    'Why the answer of the question is right, shown in training, in the teaser and in the test review once the question is answered. Empty when the question has none.';
+
+-- A quiz question records when what it asks last changed, so its statistics count only answers to that content.
+
+ALTER TABLE ember_schema.quiz_question
+    ADD COLUMN content_changed_at TIMESTAMPTZ NULL;
+
+UPDATE ember_schema.quiz_question
+SET content_changed_at = created_at;
+
+ALTER TABLE ember_schema.quiz_question
+    ALTER COLUMN content_changed_at SET NOT NULL,
+    ALTER COLUMN content_changed_at SET DEFAULT now();
+
+COMMENT ON COLUMN ember_schema.quiz_question.content_changed_at IS
+    'When the text, the answers, the type or the picture of the question last changed. Its statistics count only test answers handed in and training answers given since. Points and category do not count as content.';
+
+-- A question source of a test section can draw only questions of a range of difficulty.
+
+ALTER TABLE ember_schema.quiz_test_section_source
+    ADD COLUMN min_difficulty INTEGER NULL CHECK (min_difficulty BETWEEN 1 AND 10),
+    ADD COLUMN max_difficulty INTEGER NULL CHECK (max_difficulty BETWEEN 1 AND 10),
+    ADD CONSTRAINT quiz_test_section_source_difficulty_range
+        CHECK (min_difficulty IS NULL OR max_difficulty IS NULL OR min_difficulty <= max_difficulty);
+
+COMMENT ON COLUMN ember_schema.quiz_test_section_source.min_difficulty IS
+    'The lowest difficulty, 1 to 10, of the questions the source draws. NULL for no lower bound. With a bound set, questions without a difficulty are not drawn.';
+COMMENT ON COLUMN ember_schema.quiz_test_section_source.max_difficulty IS
+    'The highest difficulty, 1 to 10, of the questions the source draws. NULL for no upper bound. With a bound set, questions without a difficulty are not drawn.';
+
+-- An AI can propose points for a free test answer; a person decides whether they count.
+
+ALTER TABLE ember_schema.quiz_test_answer
+    ADD COLUMN ai_points NUMERIC NULL,
+    ADD COLUMN ai_reason TEXT NULL,
+    ADD COLUMN ai_beyond_samples BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN ai_proposed_at TIMESTAMPTZ NULL;
+
+COMMENT ON COLUMN ember_schema.quiz_test_answer.ai_points IS
+    'The points an AI proposed for the answer. They count only once a person takes them into the points. NULL without a proposal, and dropped when the answer changes.';
+COMMENT ON COLUMN ember_schema.quiz_test_answer.ai_reason IS
+    'The one sentence the AI gave for its proposal. NULL without a proposal.';
+COMMENT ON COLUMN ember_schema.quiz_test_answer.ai_beyond_samples IS
+    'Whether the AI found the answer right in substance though it is not among the sample answers, so a person can add it to them.';
+COMMENT ON COLUMN ember_schema.quiz_test_answer.ai_proposed_at IS
+    'When the AI made its proposal. NULL without a proposal.';

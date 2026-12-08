@@ -10,7 +10,8 @@ import AppIcon from '@/components/display/AppIcon.vue'
 import Alert from '@/components/feedback/Alert.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import QuestionEditor from '../QuestionEditor.vue'
-import type { QuizCategory, QuizQuestionSource, QuizQuestionType } from '@/api/generated/schema'
+import QuestionRewriteDiff from '@/components/quiz/QuestionRewriteDiff.vue'
+import type { QuizCategory, QuizQuestion, QuizQuestionSource, QuizQuestionType } from '@/api/generated/schema'
 
 const title = defineModel<string>('title', {required: true})
 const description = defineModel<string>('description', {required: true})
@@ -20,16 +21,20 @@ const points = defineModel<number>('points', {required: true})
 const autoPoints = defineModel<boolean>('autoPoints', {required: true})
 const config = defineModel<Record<string, unknown>>('config', {required: true})
 const source = defineModel<QuizQuestionSource>('source', {required: true})
+const difficulty = defineModel<number | null>('difficulty', {required: true})
+const explanation = defineModel<string>('explanation', {default: ''})
 
 withDefaults(defineProps<{
   isEditing: boolean
   /** Whether the question shows what an AI rewrote it as, not saved yet. */
   converted?: boolean
+  /** The question as it was before an AI wrote it again as its own type, so the changes can be marked. */
+  rewrittenFrom?: QuizQuestion | null
   imagePreview: string | null
   authImageSrc: string | null
   hasImage: boolean
   categories: QuizCategory[]
-}>(), {converted: false})
+}>(), {converted: false, rewrittenFrom: null})
 
 const emit = defineEmits<{
   'select-image': [event: Event]
@@ -54,7 +59,17 @@ const { t } = useI18n()
         <AppIcon :icon="['fas', 'xmark']" class="text-(--text-muted) group-hover:text-error" aria-hidden="true" />
       </BareButton>
     </SubHeader>
-    <Alert v-if="converted" variant="info" data-testid="question-converted-hint">{{ t('quiz.convert.editorHint') }}</Alert>
+    <template v-if="converted && rewrittenFrom && rewrittenFrom.quizQuestionType === questionType">
+      <Alert variant="info" data-testid="question-regenerated-hint">{{ t('quiz.regenerate.editorHint') }}</Alert>
+      <QuestionRewriteDiff
+        :type="rewrittenFrom.quizQuestionType"
+        :before-title="rewrittenFrom.title"
+        :before-config="rewrittenFrom.config ?? {}"
+        :after-title="title"
+        :after-config="config"
+      />
+    </template>
+    <Alert v-else-if="converted" variant="info" data-testid="question-converted-hint">{{ t('quiz.convert.editorHint') }}</Alert>
     <QuestionEditor
       v-model:title="title"
       v-model:description="description"
@@ -64,6 +79,8 @@ const { t } = useI18n()
       v-model:auto-points="autoPoints"
       v-model:config="config"
       v-model:source="source"
+      v-model:difficulty="difficulty"
+      v-model:explanation="explanation"
       :image-preview="imagePreview"
       :auth-image-src="authImageSrc"
       :has-image="hasImage"

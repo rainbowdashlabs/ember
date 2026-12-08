@@ -116,7 +116,7 @@ class QuizPaperSheetServiceTest extends RepositoryTestBase {
     }
 
     private static QuizTest activeTest(Station station, boolean withQuestions) {
-        var catalog = quizCatalogRepo.create(station.id(), "Papier", "", false, CatalogMetadata.none());
+        var catalog = quizCatalogRepo.create(station.id(), "Papier", "", false, CatalogMetadata.none(), null);
         var category = quizCatalogRepo.createCategory(station.id(), "Papier", "", 0);
         if (withQuestions) {
             quizCatalogRepo.createQuestion(

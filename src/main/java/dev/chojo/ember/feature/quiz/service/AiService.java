@@ -14,6 +14,7 @@ import com.google.genai.types.GenerateContentConfig;
 import com.google.genai.types.Part;
 import com.openai.client.OpenAIClient;
 import com.openai.models.chat.completions.ChatCompletionCreateParams;
+import dev.chojo.ember.feature.quiz.entity.AiDifficulty;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
@@ -34,6 +35,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
@@ -47,6 +49,7 @@ import java.util.stream.Stream;
 public class AiService {
     private static final Logger log = LoggerFactory.getLogger(AiService.class);
     private static final ConcurrentHashMap<String, String> PROMPT_CACHE = new ConcurrentHashMap<>();
+    private static final Pattern LEVEL_NUMBER = Pattern.compile("\\b\\d{1,2}\\b");
     private static final Path PROMPTS_DIR = Path.of("templates", "ai-prompts");
 
     private final AiProviderRepository providerRepository;
@@ -136,24 +139,25 @@ public class AiService {
             QuizQuestionType quizQuestionType,
             @Nullable String userPrompt,
             @Nullable String locale,
+            @Nullable AiCatalogContext catalog,
             @Nullable String categoryName,
             @Nullable String categoryDescription,
             List<String> existingTitles) {
         String apiKey = storedKey(stationId, accountId, vendor);
         if (apiKey == null || apiKey.isBlank()) throw new IllegalArgumentException("No API key available");
         String resolvedModel = resolveModel(stationId, vendor, model);
-        String effectiveLocale = locale != null ? locale : "de";
+        String effectiveLocale = localeOf(catalog, locale);
 
-        String systemPrompt =
-                loadPromptFile(quizQuestionType.promptFile(), effectiveLocale).replace("{count}", "1");
-        systemPrompt +=
-                "\n\nWICHTIG: Erstelle KEINE Fragen die identisch oder ähnlich zu bereits genannten Fragen sind.";
+        String systemPrompt = typePrompt(quizQuestionType, effectiveLocale)
+                + difficultyOf(catalog, effectiveLocale)
+                + loadPromptFile("no_repeats", effectiveLocale).stripTrailing();
 
         var session = new ChatSession(vendor, apiKey, resolvedModel, systemPrompt);
 
         var context = new StringBuilder();
         String effectiveUserPrompt = (userPrompt != null && !userPrompt.isBlank()) ? userPrompt : getPrompt(stationId);
         context.append(effectiveUserPrompt);
+        context.append(catalogLines(catalog));
         if (categoryName != null && !categoryName.isBlank()) {
             context.append("\n\nKategorie: ").append(categoryName);
             if (categoryDescription != null && !categoryDescription.isBlank()) {
@@ -196,7 +200,7 @@ public class AiService {
      *
      * @param question the existing question, written out as text with its type and answers
      * @param target   the type to write it as
-     * @param locale   the language of the prompt templates, German when null
+     * @param catalog  the catalog the question belongs to, whose language the prompts are written in
      * @return the rewritten question
      * @throws IllegalArgumentException when no API key is available
      * @throws IllegalStateException    when the provider answered nothing that fits the target type
@@ -208,25 +212,291 @@ public class AiService {
             @Nullable String model,
             String question,
             QuizQuestionType target,
-            @Nullable String locale) {
-        String apiKey = storedKey(stationId, accountId, vendor);
-        if (apiKey == null || apiKey.isBlank()) throw new IllegalArgumentException("No API key available");
-        String resolvedModel = resolveModel(stationId, vendor, model);
-        String effectiveLocale = locale != null ? locale : "de";
-        String systemPrompt = loadPromptFile("convert", effectiveLocale)
-                + loadPromptFile(target.promptFile(), effectiveLocale).replace("{count}", "1");
-        String userMessage = getPrompt(stationId) + "\n\n" + question;
+            @Nullable AiCatalogContext catalog) {
+        String effectiveLocale = localeOf(catalog, null);
+        String systemPrompt = loadPromptFile("convert", effectiveLocale) + typePrompt(target, effectiveLocale);
+        String userMessage = getPrompt(stationId) + catalogLines(catalog) + "\n\n" + question;
+        return writeOne(stationId, accountId, vendor, model, systemPrompt, userMessage, target, "conversion");
+    }
+
+    /**
+     * Writes a question again as the same type, keeping its meaning: the wording of the question and its answers
+     * may change, what is asked and what is right stays, unless a correction says otherwise.
+     *
+     * @param question   the existing question, written out as text with its type and answers
+     * @param type       the question's type, which the rewrite keeps
+     * @param correction what a person wants corrected, or {@code null}
+     * @param catalog    the catalog the question belongs to
+     * @return the rewritten question
+     * @throws IllegalArgumentException when no API key is available
+     * @throws IllegalStateException    when the provider answered nothing that fits the type
+     */
+    public GeneratedQuestion regenerateQuestion(
+            int stationId,
+            int accountId,
+            AiVendor vendor,
+            @Nullable String model,
+            String question,
+            QuizQuestionType type,
+            @Nullable String correction,
+            @Nullable AiCatalogContext catalog) {
+        String locale = localeOf(catalog, null);
+        String systemPrompt =
+                loadPromptFile("regenerate", locale) + typePrompt(type, locale) + difficultyOf(catalog, locale);
+        var userMessage = new StringBuilder(getPrompt(stationId))
+                .append(catalogLines(catalog))
+                .append("\n\n")
+                .append(question);
+        if (correction != null && !correction.isBlank()) {
+            userMessage
+                    .append("\n\n")
+                    .append("en".equals(locale) ? "Correction: " : "Korrektur: ")
+                    .append(correction.strip());
+        }
+        return writeOne(
+                stationId, accountId, vendor, model, systemPrompt, userMessage.toString(), type, "regeneration");
+    }
+
+    /**
+     * Asks the provider for exactly one question of a type and reads it.
+     *
+     * @param purpose what the question is written for, named in the log and the failure
+     * @throws IllegalArgumentException when no API key is available
+     * @throws IllegalStateException    when the provider failed or answered nothing that fits the type
+     */
+    private GeneratedQuestion writeOne(
+            int stationId,
+            int accountId,
+            AiVendor vendor,
+            @Nullable String model,
+            String systemPrompt,
+            String userMessage,
+            QuizQuestionType type,
+            String purpose) {
+        String answer = askOnce(stationId, accountId, vendor, model, systemPrompt, userMessage, purpose);
         List<GeneratedQuestion> parsed;
         try {
-            parsed = parseAndValidate(chat(vendor, apiKey, resolvedModel, systemPrompt, userMessage), target);
-        } catch (IllegalArgumentException e) {
-            throw e;
+            parsed = parseAndValidate(answer, type);
         } catch (Exception e) {
-            log.warn("AI conversion failed for provider {}: {}", vendor, e.getMessage());
-            throw new IllegalStateException("AI conversion failed: " + e.getMessage(), e);
+            log.warn("AI {} answered nothing readable for provider {}: {}", purpose, vendor, e.getMessage());
+            throw new IllegalStateException("AI " + purpose + " failed: " + e.getMessage(), e);
         }
         if (parsed.isEmpty()) throw new IllegalStateException("The AI answered no question of the type asked for");
         return parsed.getFirst();
+    }
+
+    /**
+     * Asks the provider once and hands back its answer as text.
+     *
+     * @param purpose what is asked for, named in the log and the failure
+     * @throws IllegalArgumentException when no API key is available
+     * @throws IllegalStateException    when the provider failed
+     */
+    private String askOnce(
+            int stationId,
+            int accountId,
+            AiVendor vendor,
+            @Nullable String model,
+            String systemPrompt,
+            String userMessage,
+            String purpose) {
+        String apiKey = storedKey(stationId, accountId, vendor);
+        if (apiKey == null || apiKey.isBlank()) throw new IllegalArgumentException("No API key available");
+        String resolvedModel = resolveModel(stationId, vendor, model);
+        try {
+            return chat(vendor, apiKey, resolvedModel, systemPrompt, userMessage);
+        } catch (IllegalArgumentException e) {
+            throw e;
+        } catch (Exception e) {
+            log.warn("AI {} failed for provider {}: {}", purpose, vendor, e.getMessage());
+            throw new IllegalStateException("AI " + purpose + " failed: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Checks a question for flaws without changing it: unclear wording, several right answers, factual errors, an
+     * answer the wording gives away, a level far off the catalog's, or anything else that makes it misleading.
+     *
+     * @param question the question, written out as text with its type and answers
+     * @param catalog  the catalog it belongs to, whose difficulty the level is measured against
+     * @return the flaws found, none for a good question
+     * @throws IllegalArgumentException when no API key is available
+     * @throws IllegalStateException    when the provider failed or answered nothing readable
+     */
+    public List<QuizFinding> checkQuestion(
+            int stationId,
+            int accountId,
+            AiVendor vendor,
+            @Nullable String model,
+            String question,
+            @Nullable AiCatalogContext catalog) {
+        String locale = localeOf(catalog, null);
+        String systemPrompt = loadPromptFile("check", locale) + difficultyOf(catalog, locale);
+        String userMessage = getPrompt(stationId) + catalogLines(catalog) + "\n\n" + question;
+        String answer = askOnce(stationId, accountId, vendor, model, systemPrompt, userMessage, "check");
+        try {
+            return parseFindings(answer);
+        } catch (Exception e) {
+            log.warn("AI check answered nothing readable for provider {}: {}", vendor, e.getMessage());
+            throw new IllegalStateException("AI check failed: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Proposes points for a member's answer to a question the grader cannot grade. The proposal counts only once a
+     * person takes it; the member's name never reaches the AI.
+     *
+     * @param question  the question, written out as text with its sample answers
+     * @param maxPoints the most the answer can earn
+     * @param step      the step the points move in
+     * @param answer    the member's answer
+     * @param catalog   the catalog the question belongs to, whose language and difficulty the grading follows
+     * @return the proposal, its points on the step and inside 0 to the most the answer can earn
+     * @throws IllegalArgumentException when no API key is available
+     * @throws IllegalStateException    when the provider failed or answered nothing readable
+     */
+    public AiGrade gradeAnswer(
+            int stationId,
+            int accountId,
+            AiVendor vendor,
+            @Nullable String model,
+            String question,
+            double maxPoints,
+            double step,
+            String answer,
+            @Nullable AiCatalogContext catalog) {
+        String locale = localeOf(catalog, null);
+        String systemPrompt = loadPromptFile("grade", locale) + difficultyOf(catalog, locale);
+        String userMessage = catalogLines(catalog).strip()
+                + "\n\n" + question
+                + "\n\nMax: " + maxPoints
+                + "\nStep: " + step
+                + "\n\nAnswer:\n" + answer;
+        String reply = askOnce(stationId, accountId, vendor, model, systemPrompt, userMessage.strip(), "grading");
+        try {
+            return parseGrade(reply, maxPoints, step);
+        } catch (RuntimeException e) {
+            log.warn("AI grading answered nothing readable for provider {}: {}", vendor, e.getMessage());
+            throw new IllegalStateException("AI grading failed: " + e.getMessage(), e);
+        }
+    }
+
+    /** Reads a grading proposal and puts its points on the step, inside 0 to the most the answer can earn. */
+    static AiGrade parseGrade(String reply, double maxPoints, double step) {
+        var node = Json.MAPPER.readTree(withoutFence(reply));
+        if (!node.has("points")) throw new IllegalStateException("The AI answered no points");
+        double raw = node.path("points").asDouble();
+        double stepped = step > 0 ? Math.round(raw / step) * step : raw;
+        return new AiGrade(
+                Math.clamp(stepped, 0, maxPoints),
+                node.path("reason").asString("").strip(),
+                node.path("beyondSamples").asBoolean(false));
+    }
+
+    /**
+     * @param points        the proposed points
+     * @param reason        one sentence on why
+     * @param beyondSamples whether the answer is right in substance but not among the sample answers
+     */
+    public record AiGrade(double points, String reason, boolean beyondSamples) {}
+
+    /**
+     * Writes why the answer of a question is right, to be shown once it is answered.
+     *
+     * @param question the question, written out as text with its type and answers
+     * @param catalog  the catalog it belongs to, whose language and difficulty the explanation follows
+     * @return the explanation, never blank
+     * @throws IllegalArgumentException when no API key is available
+     * @throws IllegalStateException    when the provider failed or answered nothing
+     */
+    public String draftExplanation(
+            int stationId,
+            int accountId,
+            AiVendor vendor,
+            @Nullable String model,
+            String question,
+            @Nullable AiCatalogContext catalog) {
+        String locale = localeOf(catalog, null);
+        String systemPrompt = loadPromptFile("explanation", locale) + difficultyOf(catalog, locale);
+        String userMessage = catalogLines(catalog).strip() + "\n\n" + question;
+        String answer = withoutFence(
+                        askOnce(stationId, accountId, vendor, model, systemPrompt, userMessage.strip(), "explanation"))
+                .strip();
+        if (answer.isEmpty()) throw new IllegalStateException("The AI answered no explanation");
+        return answer;
+    }
+
+    /**
+     * Rates how hard a question is on the scale of 1 to 10, handing the AI the whole scale, since it has to pick one.
+     *
+     * @param question the question, written out as text with its type and answers
+     * @param catalog  the catalog it belongs to, whose language the prompts are written in
+     * @return the level the AI picked
+     * @throws IllegalArgumentException when no API key is available
+     * @throws IllegalStateException    when the provider failed or answered no level of the scale
+     */
+    public int rateDifficulty(
+            int stationId,
+            int accountId,
+            AiVendor vendor,
+            @Nullable String model,
+            String question,
+            @Nullable AiCatalogContext catalog) {
+        String locale = localeOf(catalog, null);
+        String systemPrompt = loadPromptFile("rate_difficulty", locale).replace("{scale}", scale(locale));
+        String userMessage = catalogLines(catalog).strip() + "\n\n" + question;
+        String answer = askOnce(stationId, accountId, vendor, model, systemPrompt, userMessage.strip(), "rating");
+        return parseLevel(answer);
+    }
+
+    /**
+     * The whole scale as the rating prompt shows it, one numbered line per level, built from the same descriptions
+     * the other prompts name a single level by.
+     */
+    String scale(String locale) {
+        var levels = loadPromptFile("difficulty", locale).strip().lines().toList();
+        var scale = new StringBuilder();
+        for (int i = 0; i < levels.size(); i++) {
+            String line = levels.get(i);
+            int label = line.indexOf(": ");
+            scale.append(i + 1)
+                    .append(": ")
+                    .append(label < 0 ? line : line.substring(label + 2))
+                    .append('\n');
+        }
+        return scale.toString().strip();
+    }
+
+    /** The first number in the answer, refused when it lies outside the scale. */
+    static int parseLevel(String answer) {
+        var matcher = LEVEL_NUMBER.matcher(answer);
+        if (!matcher.find()) throw new IllegalStateException("The AI answered no level");
+        int level = Integer.parseInt(matcher.group());
+        if (level < AiDifficulty.LOWEST || level > AiDifficulty.HIGHEST) {
+            throw new IllegalStateException("The AI answered a level outside the scale: " + level);
+        }
+        return level;
+    }
+
+    /** Reads the findings of a check; an unknown kind counts as another flaw, a finding without text is dropped. */
+    static List<QuizFinding> parseFindings(String text) {
+        var array = Json.MAPPER.readTree(withoutFence(text));
+        if (!array.isArray()) throw new IllegalStateException("AI did not return a JSON array");
+        var findings = new ArrayList<QuizFinding>();
+        for (var item : array) {
+            String found = item.path("text").asString("").strip();
+            if (found.isEmpty()) continue;
+            findings.add(new QuizFinding(QuizFinding.Kind.of(item.path("kind").asString("")), found));
+        }
+        return findings;
+    }
+
+    private static String withoutFence(String text) {
+        String trimmed = text.trim();
+        if (!trimmed.startsWith("```")) return trimmed;
+        int start = trimmed.indexOf('\n') + 1;
+        int end = trimmed.lastIndexOf("```");
+        return end > start ? trimmed.substring(start, end).trim() : trimmed;
     }
 
     /**
@@ -242,12 +512,17 @@ public class AiService {
             @Nullable String model,
             String title,
             QuestionConfig.Connect connect,
-            int count) {
+            int count,
+            @Nullable AiCatalogContext catalog) {
         boolean left = connect.sideOrDefault() == QuestionConfig.Connect.Side.LEFT;
-        String systemPrompt = loadPromptFile("connect_distractors", "de")
-                .replace("{count}", String.valueOf(count))
-                .replace("{side}", left ? "linke" : "rechte");
+        String locale = localeOf(catalog, null);
+        String systemPrompt = loadPromptFile("connect_distractors", locale)
+                        .replace("{count}", String.valueOf(count))
+                        .replace("{side}", sideName(left, locale))
+                + loadPromptFile("distractor_rules", locale)
+                + difficultyOf(catalog, locale);
         var message = new StringBuilder(getPrompt(stationId))
+                .append(catalogLines(catalog))
                 .append("\n\nFrage: ")
                 .append(title)
                 .append("\nPaare:");
@@ -279,10 +554,18 @@ public class AiService {
             @Nullable String model,
             String question,
             String correctAnswer,
-            int count) {
-        String systemPrompt = loadPromptFile("wrong_answers", "de").replace("{count}", String.valueOf(count));
-        String fullUserMessage =
-                getPrompt(stationId) + "\n\nFrage: " + question + "\nRichtige Antwort: " + correctAnswer;
+            int count,
+            @Nullable AiCatalogContext catalog) {
+        String locale = localeOf(catalog, null);
+        String systemPrompt = loadPromptFile("wrong_answers", locale).replace("{count}", String.valueOf(count))
+                + loadPromptFile("distractor_rules", locale)
+                + difficultyOf(catalog, locale);
+        String fullUserMessage = getPrompt(stationId)
+                + catalogLines(catalog)
+                + "\n\nFrage: "
+                + question
+                + "\nRichtige Antwort: "
+                + correctAnswer;
         return suggestLines(stationId, accountId, vendor, model, systemPrompt, fullUserMessage).stream()
                 .limit(count)
                 .toList();
@@ -338,6 +621,46 @@ public class AiService {
             log.error("Failed to fetch models for provider {}", vendor, e);
             throw new RuntimeException("Failed to fetch models: " + e.getMessage());
         }
+    }
+
+    /**
+     * The prompt describing a question type, with the rules for wrong answers where the type carries any, so that
+     * they are hard to tell from the right ones.
+     */
+    String typePrompt(QuizQuestionType type, String locale) {
+        String prompt = loadPromptFile(type.promptFile(), locale).replace("{count}", "1");
+        return type.carriesWrongAnswers() ? prompt + loadPromptFile("distractor_rules", locale) : prompt;
+    }
+
+    /**
+     * The sentence telling the AI how hard the questions are meant to be: only the catalog's own level, never the
+     * scale around it. Empty when the catalog has no difficulty.
+     */
+    String difficultyOf(@Nullable AiCatalogContext catalog, String locale) {
+        Integer difficulty = catalog == null ? null : catalog.difficulty();
+        if (difficulty == null) return "";
+        var levels = loadPromptFile("difficulty", locale).lines().toList();
+        int level = difficulty;
+        if (level < 1 || level > levels.size()) return "";
+        return "\n\n" + levels.get(level - 1);
+    }
+
+    /** The catalog's name and description as context for the user message, empty without a catalog. */
+    static String catalogLines(@Nullable AiCatalogContext catalog) {
+        if (catalog == null) return "";
+        var lines = new StringBuilder("\n\nKatalog: ").append(catalog.name());
+        if (!catalog.description().isBlank()) lines.append("\nBeschreibung: ").append(catalog.description());
+        return lines.toString();
+    }
+
+    private static String localeOf(@Nullable AiCatalogContext catalog, @Nullable String fallback) {
+        if (catalog != null) return catalog.locale();
+        return fallback != null ? fallback : "de";
+    }
+
+    private static String sideName(boolean left, String locale) {
+        if ("en".equals(locale)) return left ? "left" : "right";
+        return left ? "linke" : "rechte";
     }
 
     private String loadPromptFile(String name, String locale) {
@@ -455,12 +778,7 @@ public class AiService {
      * first, and keeps the questions whose config maps onto the typed config of the question type.
      */
     private List<GeneratedQuestion> parseAndValidate(String text, QuizQuestionType quizQuestionType) throws Exception {
-        text = text.trim();
-        if (text.startsWith("```")) {
-            int start = text.indexOf('\n') + 1;
-            int end = text.lastIndexOf("```");
-            if (end > start) text = text.substring(start, end).trim();
-        }
+        text = withoutFence(text);
 
         var array = Json.MAPPER.readTree(text);
         if (!array.isArray()) throw new RuntimeException("AI did not return a JSON array");

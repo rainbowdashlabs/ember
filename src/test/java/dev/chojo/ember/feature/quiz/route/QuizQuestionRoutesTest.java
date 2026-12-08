@@ -8,6 +8,8 @@ package dev.chojo.ember.feature.quiz.route;
 import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.api.refusal.GeneralRefusal;
+import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
@@ -15,6 +17,7 @@ import dev.chojo.ember.feature.quiz.entity.QuizQuestionSource;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.service.QuizConversionService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionImageService;
+import dev.chojo.ember.feature.quiz.service.QuizQuestionMoveService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionPictureService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionReportService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionSanitizer;
@@ -29,6 +32,8 @@ import java.util.Optional;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
 import static dev.chojo.ember.api.RouteHarness.body;
+import static dev.chojo.ember.api.RouteHarness.json;
+import static dev.chojo.ember.api.RouteHarness.refusalOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -39,6 +44,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -52,15 +58,19 @@ class QuizQuestionRoutesTest {
 
     private final QuizQuestionService questions = mock(QuizQuestionService.class);
     private final QuizConversionService conversion = mock(QuizConversionService.class);
+    private final QuizQuestionReportService reports = mock(QuizQuestionReportService.class);
+    private final QuizRouteGuards guards = mock(QuizRouteGuards.class);
+    private final QuizQuestionMoveService move = mock(QuizQuestionMoveService.class);
     private final RouteHarness harness = RouteHarness.serving(new QuizQuestionRoutes(
             questions,
             mock(QuizQuestionSanitizer.class),
             mock(QuizQuestionImageService.class),
             mock(QuizQuestionPictureService.class),
-            mock(QuizQuestionReportService.class),
-            mock(QuizRouteGuards.class),
+            reports,
+            guards,
             conversion,
-            mock(Api.class)));
+            mock(Api.class),
+            move));
 
     private final QuizQuestion stored = new QuizQuestion(
             QUESTION,
@@ -76,7 +86,8 @@ class QuizQuestionRoutesTest {
             0,
             Instant.EPOCH,
             Instant.EPOCH,
-            QuizQuestionSource.HUMAN);
+            QuizQuestionSource.HUMAN,
+            null);
 
     @BeforeEach
     void storedQuestion() {
@@ -118,6 +129,76 @@ class QuizQuestionRoutesTest {
     }
 
     @Test
+    void anExplanationIsSavedOnlyWhenSent() {
+        save("""
+                {"quizQuestionType":"FREE_ANSWER","title":"Wofür steht PSA?",
+                 "config":{"answers":["Persönliche Schutzausrüstung"],"lines":1},"explanation":"Weil."}""");
+        verify(questions).setExplanation(QUESTION, "Weil.");
+
+        save("""
+                {"quizQuestionType":"FREE_ANSWER","title":"Wofür steht PSA?",
+                 "config":{"answers":["Persönliche Schutzausrüstung"],"lines":1}}""");
+        verify(questions, times(1)).setExplanation(anyInt(), any());
+    }
+
+    @Test
+    void anExplanationAloneIsSavedByAnEditor() {
+        harness.run((server, client) -> {
+            var editor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            assertEquals(
+                    200,
+                    client.put(
+                                    PREFIX + "/quiz/questions/" + QUESTION + "/explanation",
+                                    body("{\"explanation\":\"Weil.\"}"),
+                                    editor)
+                            .code());
+            var member = harness.as(TestSessions.member(STATION));
+            assertEquals(
+                    403,
+                    client.put(
+                                    PREFIX + "/quiz/questions/" + QUESTION + "/explanation",
+                                    body("{\"explanation\":\"Nein.\"}"),
+                                    member)
+                            .code());
+        });
+        verify(questions).setExplanation(QUESTION, "Weil.");
+        verify(questions, never()).setExplanation(QUESTION, "Nein.");
+    }
+
+    @Test
+    void questionsMoveOnlyIntoAnOwnCatalogAndOnlyForEditors() {
+        when(move.move(5, 6, List.of(7)))
+                .thenReturn(new QuizQuestionMoveService.MoveResult(
+                        0, List.of(new QuizQuestionMoveService.HeldQuestion(7, "Frage", List.of("Grundtest")))));
+        when(guards.requireOwnedCatalog(any(), eq(9))).thenThrow(GeneralRefusal.NOT_HERE_OR_NOT_YOURS.raise());
+
+        harness.run((server, client) -> {
+            var editor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            var moved = json(client.post(
+                    PREFIX + "/quiz/catalogs/5/questions/move",
+                    body("{\"questionIds\":[7],\"targetCatalogId\":6}"),
+                    editor));
+            assertEquals(
+                    "Grundtest", moved.path("held").get(0).path("tests").get(0).asString());
+            assertEquals(
+                    GeneralRefusal.NOT_HERE_OR_NOT_YOURS,
+                    refusalOf(client.post(
+                            PREFIX + "/quiz/catalogs/5/questions/copy",
+                            body("{\"questionIds\":[7],\"targetCatalogId\":9}"),
+                            editor)));
+            var viewer = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_VIEW));
+            assertEquals(
+                    403,
+                    client.post(
+                                    PREFIX + "/quiz/catalogs/5/questions/move",
+                                    body("{\"questionIds\":[7],\"targetCatalogId\":6}"),
+                                    viewer)
+                            .code());
+        });
+        verify(move, never()).copy(anyInt(), anyInt(), eq(9), any());
+    }
+
+    @Test
     void anotherTypeWithoutARewriteKeepsTheStoredType() {
         save("""
                 {"quizQuestionType":"TRUE_FALSE","title":"Wofür steht PSA?","imageUrl":"uploaded",
@@ -135,5 +216,51 @@ class QuizQuestionRoutesTest {
                         anyBoolean(),
                         anyString(),
                         anyInt());
+    }
+
+    @Test
+    void savingAnswersTheReportsItNames() {
+        save("""
+                {"quizQuestionType":"FREE_ANSWER","title":"Was heißt PSA?","imageUrl":"uploaded",
+                 "config":{"answers":["Persönliche Schutzausrüstung"],"lines":1},"rewrittenByAi":true,
+                 "resolvesReports":[11,12]}""");
+
+        verify(reports).resolve(QUESTION, List.of(11, 12));
+    }
+
+    @Test
+    void savingKeepsTheDifficultyItSends() {
+        save("""
+                {"quizQuestionType":"FREE_ANSWER","title":"Wofür steht PSA?","imageUrl":"uploaded",
+                 "config":{"answers":["Persönliche Schutzausrüstung"],"lines":1},"difficulty":4}""");
+
+        verify(questions).setDifficulty(QUESTION, 4);
+    }
+
+    @Test
+    void savingWithoutADifficultyKeepsTheOneTheQuestionHasAndAClearTakesItAway() {
+        save("""
+                {"quizQuestionType":"FREE_ANSWER","title":"Wofür steht PSA?","imageUrl":"uploaded",
+                 "config":{"answers":["Persönliche Schutzausrüstung"],"lines":1}}""");
+        verify(questions, never()).setDifficulty(anyInt(), any());
+
+        save("""
+                {"quizQuestionType":"FREE_ANSWER","title":"Wofür steht PSA?","imageUrl":"uploaded",
+                 "config":{"answers":["Persönliche Schutzausrüstung"],"lines":1},"clearDifficulty":true}""");
+        verify(questions).setDifficulty(QUESTION, null);
+    }
+
+    @Test
+    void aDifficultyOffTheScaleIsRefusedBeforeAnythingIsWritten() {
+        harness.run((server, client) -> {
+            var editor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            assertEquals(
+                    QuizRefusal.QUIZ_DIFFICULTY_OUT_OF_RANGE,
+                    refusalOf(client.put(PREFIX + "/quiz/questions/" + QUESTION, body("""
+                            {"quizQuestionType":"FREE_ANSWER","title":"Wofür steht PSA?",
+                             "config":{"answers":["x"],"lines":1},"difficulty":11}"""), editor)));
+        });
+        verify(questions, never())
+                .updateQuestion(anyInt(), any(), any(), any(), any(), anyDouble(), anyBoolean(), anyString(), anyInt());
     }
 }

@@ -63,9 +63,13 @@ test.describe('Quiz', () => {
         await expect(page.getByTestId('app-shell')).toBeVisible()
     })
 
-    /** A catalogue holds its questions in categories, so a fresh one starts by getting one. */
+    /**
+     * A catalogue holds its questions in categories. A new category is offered when writing a question, and once a
+     * question carries it the catalogue lists it with the number of its questions.
+     */
     test('a category is added to a catalogue', async ({managerPage: page}) => {
         const category = unique('Kategorie')
+        const question = unique('Frage')
 
         await openCatalogue(page, await createCatalogue(page))
 
@@ -73,7 +77,15 @@ test.describe('Quiz', () => {
         await page.getByPlaceholder('Kategoriename').fill(category)
         await page.getByRole('button', {name: /Speichern|Erstellen|Anlegen|Neue Kategorie/}).last().click()
 
-        await expect(page.getByText(category).first()).toBeVisible()
+        await page.getByRole('button', {name: 'Neue Frage'}).click()
+        await page.getByPlaceholder('Fragetext').fill(question)
+        await page.locator('select').filter({has: page.locator('option', {hasText: category})}).selectOption({label: category})
+        await page.getByRole('button', {name: 'Speichern'}).last().click()
+
+        await expect(page.getByText(question).first()).toBeVisible()
+        const listed = page.getByTestId('catalog-category').filter({hasText: category})
+        await expect(listed).toBeVisible()
+        await expect(listed).toContainText('1')
     })
 
     /**

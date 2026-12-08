@@ -5,17 +5,21 @@
  */
 package dev.chojo.ember.feature.quiz.service;
 
+import dev.chojo.ember.feature.quiz.entity.AiDifficulty;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizCategory;
 import dev.chojo.ember.feature.quiz.repository.QuizCatalogRepository;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Question catalogs and the station-wide categories they draw from, plus the subset of
@@ -23,6 +27,7 @@ import java.util.Optional;
  */
 @Singleton
 public class QuizCatalogService {
+    private static final Set<String> PROMPT_LANGUAGES = Set.of("de", "en");
     private static final Logger log = LoggerFactory.getLogger(QuizCatalogService.class);
 
     private final QuizCatalogRepository catalogRepository;
@@ -40,16 +45,51 @@ public class QuizCatalogService {
         return catalogRepository.findById(id);
     }
 
+    /**
+     * What the AI is told about a catalog. Its prompts are written in the catalog's language when that is one
+     * with prompts of its own, and in the station's language otherwise.
+     */
+    public AiCatalogContext aiContextOf(QuizCatalog catalog) {
+        String language = catalog.metadata().language();
+        String locale = language != null && PROMPT_LANGUAGES.contains(baseLanguage(language))
+                ? baseLanguage(language)
+                : catalogRepository.findLanguage(catalog.id());
+        return new AiCatalogContext(catalog.name(), catalog.description(), catalog.aiDifficulty(), locale);
+    }
+
+    private static String baseLanguage(String tag) {
+        int separator = tag.indexOf('-');
+        return (separator < 0 ? tag : tag.substring(0, separator)).toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * @param aiDifficulty how hard the questions are meant to be, 1 to 10, or {@code null} for no difficulty
+     */
     public QuizCatalog createCatalog(
-            int stationId, String name, String description, boolean trainingEnabled, CatalogMetadata metadata) {
-        var catalog = catalogRepository.create(stationId, name, description, trainingEnabled, metadata);
+            int stationId,
+            String name,
+            String description,
+            boolean trainingEnabled,
+            CatalogMetadata metadata,
+            @Nullable Integer aiDifficulty) {
+        var catalog = catalogRepository.create(
+                stationId, name, description, trainingEnabled, metadata, AiDifficulty.checked(aiDifficulty));
         log.info("Created quiz catalog {} for station {}", catalog.id(), stationId);
         return catalog;
     }
 
+    /**
+     * @param aiDifficulty how hard the questions are meant to be, 1 to 10, or {@code null} for no difficulty
+     */
     public boolean updateCatalog(
-            int id, String name, String description, boolean trainingEnabled, CatalogMetadata metadata) {
-        boolean updated = catalogRepository.update(id, name, description, trainingEnabled, metadata);
+            int id,
+            String name,
+            String description,
+            boolean trainingEnabled,
+            CatalogMetadata metadata,
+            @Nullable Integer aiDifficulty) {
+        boolean updated = catalogRepository.update(
+                id, name, description, trainingEnabled, metadata, AiDifficulty.checked(aiDifficulty));
         if (updated) {
             log.info("Updated quiz catalog {}", id);
         } else {

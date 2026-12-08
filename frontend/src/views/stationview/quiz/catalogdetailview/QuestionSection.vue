@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import { onMounted, ref, toRef, watch } from 'vue'
+import { computed, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useConfirmAction } from '@/composables/useConfirmAction'
 import { useAsyncAction } from '@/composables/useAsyncAction'
@@ -16,11 +16,24 @@ import QuestionFilterBar from './questionsection/QuestionFilterBar.vue'
 import QuestionBatchBar from './questionsection/QuestionBatchBar.vue'
 import { useQuestionForm } from './questionsection/useQuestionForm'
 import { useQuestionListState } from './questionsection/useQuestionListState'
+import { useSingleQuestionAi } from './questionsection/useSingleQuestionAi'
 import EmptyState from '@/components/feedback/EmptyState.vue'
+import SecondaryButton from '@/components/button/SecondaryButton.vue'
+import Alert from '@/components/feedback/Alert.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import BatchActionModal from './BatchActionModal.vue'
 import ConvertQuestionDialog from './ConvertQuestionDialog.vue'
+import RegenerateQuestionDialog from './RegenerateQuestionDialog.vue'
+import RegenerateBatchDialog from './RegenerateBatchDialog.vue'
+import AiBatchDialog from './AiBatchDialog.vue'
+import ExplainBatchDialog from './ExplainBatchDialog.vue'
+import MoveQuestionsDialog from './MoveQuestionsDialog.vue'
+import RegenerationReviewDialog from './RegenerationReviewDialog.vue'
+import { useRegenerationReview } from './questionsection/useRegenerationReview'
+import type { ReviewedProposal } from './regenerationreview/regenerationReview'
+import type { QuestionAiAction } from '@/components/quiz/questionAiAction'
+import { useQuizCatalogDifficulty } from '@/components/quiz/quizCatalogScope'
 import type { QuizCategory, QuizQuestion, QuizQuestionReport } from '@/api/generated/schema'
 import { quiz } from '@/api'
 import { getItem, setItem } from '@/api/storage'
@@ -47,6 +60,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
+const catalogDifficulty = useQuizCatalogDifficulty()
+
 const {
   expandedQuestion,
   questionTitle,
@@ -60,10 +75,15 @@ const {
   questionHasImage,
   questionConfig,
   questionSource,
+  questionDifficulty,
+  questionExplanation,
+  expandWithExplanation,
   questionExists,
   questionDirty,
   questionConverted,
+  questionRewrittenFrom,
   expandConvertedQuestion,
+  expandRegeneratedQuestion,
   expandNewQuestion,
   expandEditQuestion,
   onQuestionTypeChange,
@@ -71,12 +91,13 @@ const {
   onImageSelected,
   removeImage,
   saveQuestion,
-} = useQuestionForm(toRef(props, 'catalogId'), () => emit('updated'), refused => emit('error', refused))
+} = useQuestionForm(toRef(props, 'catalogId'), () => emit('updated'), refused => emit('error', refused), catalogDifficulty)
 
 const {
   filterType,
   filterCategory,
   filterSource,
+  filterDifficulty,
   filteredQuestions,
   questionTypeOptions,
   selectedIds,
@@ -129,6 +150,69 @@ function openConversion(question: QuizQuestion) {
   })
 }
 
+const showRegenerateDialog = ref(false)
+const regeneratingQuestion = ref<QuizQuestion | null>(null)
+const regeneratingNote = ref('')
+const regeneratingReports = ref<number[]>([])
+
+/** Asks what the AI is to correct when it writes a question again, once the open editor has nothing left unsaved. */
+function openRegeneration(question: QuizQuestion) {
+  leaveEditor(() => {
+    regeneratingQuestion.value = question
+    regeneratingNote.value = ''
+    regeneratingReports.value = []
+    showRegenerateDialog.value = true
+  })
+}
+
+/** Writes a reported question again with the report's note as the correction; saving it closes the report. */
+function regenerateFromReport(question: QuizQuestion, report: QuizQuestionReport) {
+  leaveEditor(() => {
+    regeneratingQuestion.value = question
+    regeneratingNote.value = report.note
+    regeneratingReports.value = [report.id]
+    showRegenerateDialog.value = true
+  })
+}
+
+const reportedQuestions = computed(() => props.questions.filter(question => reportsFor(question.id).length > 0))
+const batchQuestions = ref<QuizQuestion[]>([])
+const batchNotes = ref<Record<number, string> | undefined>(undefined)
+const batchReports = ref<Map<number, number[]>>(new Map())
+
+function openBatchRegeneration(questions: QuizQuestion[], fromReports: boolean) {
+  batchQuestions.value = questions
+  batchNotes.value = fromReports
+    ? Object.fromEntries(questions.map(question => [question.id, reportsFor(question.id).map(report => report.note).join('\n')]))
+    : undefined
+  batchReports.value = fromReports
+    ? new Map(questions.map(question => [question.id, reportsFor(question.id).map(report => report.id)]))
+    : new Map()
+  showRegenerateBatch.value = true
+}
+
+const {askAbout, draftExplanation} = useSingleQuestionAi({
+  onUpdated: () => emit('updated'),
+  onFailed: failure => emit('error', failure),
+  onExplanation: ({question, explanation}) => {
+    if (expandedQuestion.value === question.id) expandWithExplanation(question, explanation)
+    else leaveEditor(() => expandWithExplanation(question, explanation))
+  },
+})
+
+function onAiAction(question: QuizQuestion, action: QuestionAiAction) {
+  if (action === 'convert') openConversion(question)
+  else if (action === 'check' || action === 'rate') void askAbout(question, action)
+  else if (action === 'explain') void draftExplanation(question)
+  else openRegeneration(question)
+}
+
+const showAiBatch = ref(false)
+const aiBatchMode = ref<'check' | 'rate'>('check')
+const showExplainBatch = ref(false)
+const showMove = ref(false)
+const moveMode = ref<'move' | 'copy'>('move')
+
 const deleteFailure = ref<Failure | null>(null)
 
 const {
@@ -171,9 +255,45 @@ async function verifySelected() {
   if (!verified && verifyFailure.value) emit('error', verifyFailure.value)
 }
 
+const showRegenerateBatch = ref(false)
+const review = useRegenerationReview(toRef(props, 'questions'), () => emit('updated'), t('quiz.regenerate.gone'), catalogDifficulty)
+const {items: reviewItems, failures: reviewFailures, showReview, saving: reviewSaving} = review
+
+/** Takes the accepted proposals; a proposal that could not be saved stays in the review and the refusal shows. */
+async function applyReview() {
+  const applied = await review.apply()
+  if (!applied && review.failure.value) emit('error', review.failure.value)
+}
+
+/** Opens one proposal of the review in the editor, once the open editor has nothing left unsaved. */
+function editReviewed(item: ReviewedProposal) {
+  leaveEditor(() => {
+    const current = review.takeOut(item)
+    if (current) expandRegeneratedQuestion(current.question, current.proposal)
+  })
+}
+
 function openBatchAction(action: string) {
   if (action === 'verify') {
     void verifySelected()
+    return
+  }
+  if (action === 'regenerate') {
+    openBatchRegeneration(selectedQuestions.value, false)
+    return
+  }
+  if (action === 'explain') {
+    showExplainBatch.value = true
+    return
+  }
+  if (action === 'move' || action === 'copy') {
+    moveMode.value = action
+    showMove.value = true
+    return
+  }
+  if (action === 'check' || action === 'rate') {
+    if (!showAiBatch.value) aiBatchMode.value = action
+    showAiBatch.value = true
     return
   }
   batchAction.value = action
@@ -198,6 +318,8 @@ function onBatchDone() {
         v-model:auto-points="questionAutoPoints"
         v-model:config="questionConfig"
         v-model:source="questionSource"
+        v-model:difficulty="questionDifficulty"
+        v-model:explanation="questionExplanation"
         :is-editing="questionExists"
         :question-type="questionType"
         :image-preview="questionImagePreview"
@@ -217,12 +339,29 @@ function onBatchDone() {
       v-model:type="filterType"
       v-model:category="filterCategory"
       v-model:source="filterSource"
+      v-model:difficulty="filterDifficulty"
       v-model:show-answers="showAnswers"
       :categories="categories"
       :type-options="questionTypeOptions"
       :filtered-count="filteredQuestions.length"
       :total-count="questions.length"
     />
+
+    <Alert v-if="reportedQuestions.length > 0" variant="info" data-testid="reported-questions">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span>{{ t('quiz.regenerate.reported', {count: reportedQuestions.length}) }}</span>
+        <SecondaryButton compact :icon="['fas', 'rotate']" data-testid="reported-regenerate-all" @click="openBatchRegeneration(reportedQuestions, true)">
+          {{ t('quiz.regenerate.allReported') }}
+        </SecondaryButton>
+      </div>
+    </Alert>
+
+    <Alert v-if="reviewItems.length > 0 && !showReview" variant="info" data-testid="regeneration-pending">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span>{{ t('quiz.regenerate.pending', {count: reviewItems.length}) }}</span>
+        <SecondaryButton compact data-testid="regeneration-pending-open" @click="showReview = true">{{ t('quiz.regenerate.reviewAction') }}</SecondaryButton>
+      </div>
+    </Alert>
 
     <QuestionBatchBar
       v-if="hasSelection"
@@ -247,6 +386,8 @@ function onBatchDone() {
         v-model:editor-auto-points="questionAutoPoints"
         v-model:editor-config="questionConfig"
         v-model:editor-source="questionSource"
+        v-model:editor-difficulty="questionDifficulty"
+        v-model:editor-explanation="questionExplanation"
         :question="q"
         :expanded="expandedQuestion === q.id"
         :show-answers="showAnswers"
@@ -259,9 +400,11 @@ function onBatchDone() {
         :editor-auth-image-src="questionAuthImageSrc"
         :editor-has-image="questionHasImage"
         :editor-converted="questionConverted"
+        :editor-rewritten-from="questionRewrittenFrom"
         @toggle-select="toggleSelect(q.id)"
         @edit="leaveEditor(() => expandEditQuestion(q))"
-        @convert="openConversion(q)"
+        @ai="action => onAiAction(q, action)"
+        @regenerate-from-report="report => regenerateFromReport(q, report)"
         @delete="confirmDeleteQuestion(q)"
         @update:editor-question-type="onQuestionTypeChange"
         @select-image="onImageSelected"
@@ -290,6 +433,35 @@ function onBatchDone() {
       :confirm-label="t('quiz.questions.discardConfirm')"
       confirm-test-id="question-discard-confirm"
       @confirm="discardChanges"
+  />
+
+  <AiBatchDialog v-model:show="showAiBatch" :mode="aiBatchMode" :questions="selectedQuestions" @finished="emit('updated')" />
+  <ExplainBatchDialog v-model:show="showExplainBatch" :questions="selectedQuestions" @saved="emit('updated')" />
+  <MoveQuestionsDialog v-model:show="showMove" :mode="moveMode" :catalog-id="catalogId" :questions="selectedQuestions" @done="emit('updated')" />
+
+  <RegenerateBatchDialog
+      v-model:show="showRegenerateBatch"
+      :questions="batchQuestions"
+      :notes="batchNotes"
+      :report-ids="batchReports"
+      @finished="(results, reportIds) => review.receive(results, reportIds)"
+  />
+
+  <RegenerationReviewDialog
+      v-model:show="showReview"
+      v-model:items="reviewItems"
+      :failures="reviewFailures"
+      :saving="reviewSaving"
+      @apply="applyReview"
+      @discard="review.discard"
+      @edit="editReviewed"
+  />
+
+  <RegenerateQuestionDialog
+      v-model:show="showRegenerateDialog"
+      :question="regeneratingQuestion"
+      :initial-note="regeneratingNote"
+      @proposed="(question, proposal) => leaveEditor(() => expandRegeneratedQuestion(question, proposal, regeneratingReports))"
   />
 
   <ConvertQuestionDialog

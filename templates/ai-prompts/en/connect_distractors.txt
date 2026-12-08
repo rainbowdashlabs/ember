@@ -2,7 +2,7 @@ You create distractors for matching questions: extra entries for one side that m
 
 RULES:
 - Create exactly {count} entries for the {side} side
-- They must fit the topic and the kind of the existing entries of that side and sound plausible
+- They must fit the topic and the kind of the existing entries of that side and be impossible to tell from a fitting entry without exact knowledge of the subject
 - None may match an entry of the other side, and none may repeat an existing entry
 - Answer ONLY with the entries, one per line
 - No numbering, no bullet points, no explanations, no empty lines

@@ -175,4 +175,14 @@ class QuestionConfigTest {
         assertEquals(QuestionConfig.Connect.Side.LEFT, none.distractorSide());
         assertEquals(List.of(), none.distractors());
     }
+
+    @Test
+    void aFreeAnswerWithoutPointsPerItemIsGradedInHalvesAndKeepsItsStoredValue() {
+        var free = new QuestionConfig.FreeAnswer(List.of("A"), 1, 0);
+
+        assertEquals(0.5, free.gradingStep());
+        assertEquals(1, free.pointsPerCorrect());
+        assertTrue(free.withAnswers(List.of("A", "B")).toString().contains("pointsPerCorrect=0.0"));
+        assertEquals(2, new QuestionConfig.FreeAnswer(List.of("A"), 1, 2).gradingStep());
+    }
 }

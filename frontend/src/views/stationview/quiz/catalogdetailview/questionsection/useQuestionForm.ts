@@ -5,7 +5,7 @@
  */
 import { computed, nextTick, ref, type Ref } from 'vue'
 import { useAsyncAction } from '@/composables/useAsyncAction'
-import {QuizQuestionSource, QuizQuestionType, type ConvertedQuestion, type QuizQuestion} from '@/api/generated/schema'
+import {QuizQuestionSource, QuizQuestionType, type ConvertedQuestion, type QuizQuestion, type RegeneratedQuestion} from '@/api/generated/schema'
 import { ai, quiz } from '@/api'
 import { defaultConfigFor } from './questionDefaultConfig'
 import { useQuestionImage } from './useQuestionImage'
@@ -32,6 +32,7 @@ export function useQuestionForm(
     catalogId: Ref<number>,
     onUpdated: () => void,
     onSaveFailed: (failure: Failure) => void,
+    catalogDifficulty: Ref<number | null> = ref(null),
 ) {
   const image = useQuestionImage()
   const matchPictures = useMatchPictures()
@@ -47,9 +48,13 @@ export function useQuestionForm(
   const questionAutoPoints = ref(true)
   const questionConfig = ref<Record<string, unknown>>({})
   const questionSource = ref<QuizQuestionSource>(QuizQuestionSource.HUMAN)
+  const questionDifficulty = ref<number | null>(null)
+  const questionExplanation = ref('')
   const questionExists = computed(() => editingQuestion.value !== null)
   const pristine = ref<string | null>(null)
   const questionConverted = ref(false)
+  const questionRewrittenFrom = ref<QuizQuestion | null>(null)
+  const questionResolvesReports = ref<number[]>([])
   const questionDirty = computed(() => expandedQuestion.value !== null
       && (questionConverted.value || pristine.value !== null && pristine.value !== editorState()))
 
@@ -64,6 +69,8 @@ export function useQuestionForm(
       questionAutoPoints.value,
       questionConfig.value,
       questionSource.value,
+      questionDifficulty.value,
+      questionExplanation.value,
       image.hasImage.value,
       image.preview.value,
       Object.keys(matchPictures.pending.value).sort(),
@@ -93,10 +100,14 @@ export function useQuestionForm(
     questionPoints.value = 1
     questionAutoPoints.value = true
     questionSource.value = QuizQuestionSource.HUMAN
+    questionDifficulty.value = null
+    questionExplanation.value = ''
     image.reset()
     matchPictures.reset()
     questionConfig.value = defaultConfigFor(QuizQuestionType.MULTIPLE_CHOICE)
     questionConverted.value = false
+    questionRewrittenFrom.value = null
+    questionResolvesReports.value = []
     expandedQuestion.value = 'new'
     void rememberPristine()
   }
@@ -114,10 +125,14 @@ export function useQuestionForm(
     questionPoints.value = q.points
     questionAutoPoints.value = q.autoPoints
     questionSource.value = q.source
+    questionDifficulty.value = q.difficulty ?? null
+    questionExplanation.value = q.explanation
     image.hydrate(q)
     matchPictures.reset()
     questionConfig.value = JSON.parse(JSON.stringify(q.config ?? defaultConfigFor(q.quizQuestionType)))
     questionConverted.value = false
+    questionRewrittenFrom.value = null
+    questionResolvesReports.value = []
     expandedQuestion.value = q.id
     void rememberPristine()
   }
@@ -137,6 +152,27 @@ export function useQuestionForm(
     questionConverted.value = true
   }
 
+  /**
+   * Opens a question with what an AI wrote it again as: the same type with new text and answers, unsaved, beside
+   * the question as it was, so its changes can be marked. Saving it carries the mark that an AI wrote it.
+   */
+  function expandRegeneratedQuestion(q: QuizQuestion, proposal: RegeneratedQuestion, reportIds: number[] = []) {
+    expandConvertedQuestion(q, {quizQuestionType: proposal.quizQuestionType, title: proposal.title, config: proposal.config})
+    questionRewrittenFrom.value = q
+    questionResolvesReports.value = reportIds
+    questionDifficulty.value = catalogDifficulty.value ?? q.difficulty ?? null
+    if (proposal.explanation) questionExplanation.value = proposal.explanation
+  }
+
+  /**
+   * Opens a question with an explanation an AI drafted for it, unsaved, so a person reads it before it is kept.
+   * Opening a question that is open already keeps what its editor holds and only puts the draft in.
+   */
+  function expandWithExplanation(q: QuizQuestion, explanation: string) {
+    if (expandedQuestion.value !== q.id) expandEditQuestion(q)
+    questionExplanation.value = explanation
+  }
+
   function onQuestionTypeChange(val: QuizQuestionType) {
     questionType.value = val
     questionConfig.value = defaultConfigFor(val)
@@ -146,6 +182,8 @@ export function useQuestionForm(
   function collapseQuestion() {
     expandedQuestion.value = null
     questionConverted.value = false
+    questionRewrittenFrom.value = null
+    questionResolvesReports.value = []
   }
 
   /**
@@ -156,6 +194,28 @@ export function useQuestionForm(
     const stored = editingQuestion.value
     if (!stored) return questionSource.value
     return questionSource.value !== stored.source ? questionSource.value : null
+  }
+
+  /**
+   * The level a save sends: none when the editor left it as it was loaded, so a rating made elsewhere while the
+   * editor was open stays, and the level itself when it was changed; taking it away is sent as clearing it.
+   */
+  function difficultyToSend(): {difficulty: number | null; clearDifficulty: boolean | null} {
+    const stored = editingQuestion.value
+    if (stored && (stored.difficulty ?? null) === questionDifficulty.value) return {difficulty: null, clearDifficulty: null}
+    if (questionDifficulty.value === null) return {difficulty: null, clearDifficulty: stored ? true : null}
+    return {difficulty: questionDifficulty.value, clearDifficulty: null}
+  }
+
+  /**
+   * The explanation a save sends: none when the editor left it as it was loaded, so one saved elsewhere while the
+   * editor was open stays.
+   */
+  function explanationToSend(): string | null {
+    const stored = editingQuestion.value
+    const written = questionExplanation.value.trim()
+    if (stored && stored.explanation === written) return null
+    return written
   }
 
   function removeImage() {
@@ -182,6 +242,9 @@ export function useQuestionForm(
       config: questionConfig.value,
       source: questionConverted.value ? null : sourceToSend(),
       rewrittenByAi: questionConverted.value || null,
+      resolvesReports: questionResolvesReports.value.length > 0 ? questionResolvesReports.value : null,
+      ...difficultyToSend(),
+      explanation: explanationToSend(),
     }
     let questionId: number
     if (editingQuestion.value) {
@@ -196,6 +259,8 @@ export function useQuestionForm(
     await storeMatchPictures(questionId, data)
     expandedQuestion.value = null
     questionConverted.value = false
+    questionRewrittenFrom.value = null
+    questionResolvesReports.value = []
     onUpdated()
     return true
   })
@@ -210,6 +275,8 @@ export function useQuestionForm(
     expandedQuestion,
     questionTitle,
     questionDescription,
+    questionExplanation,
+    expandWithExplanation,
     questionType,
     questionCategoryId,
     questionPoints,
@@ -219,10 +286,13 @@ export function useQuestionForm(
     questionHasImage: image.hasImage,
     questionConfig,
     questionSource,
+    questionDifficulty,
     questionExists,
     questionDirty,
     questionConverted,
+    questionRewrittenFrom,
     expandConvertedQuestion,
+    expandRegeneratedQuestion,
     expandNewQuestion,
     expandEditQuestion,
     onQuestionTypeChange,

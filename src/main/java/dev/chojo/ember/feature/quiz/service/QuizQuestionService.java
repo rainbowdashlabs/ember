@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
+import dev.chojo.ember.feature.quiz.entity.AiDifficulty;
 import dev.chojo.ember.feature.quiz.entity.CreateQuestionCommand;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
@@ -22,7 +23,9 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -96,7 +99,9 @@ public class QuizQuestionService {
                 command.autoPoints(),
                 configStr,
                 command.position(),
-                command.source());
+                command.source(),
+                AiDifficulty.checked(command.difficulty()),
+                command.explanation().strip());
         log.info(
                 "Created quiz question {} in catalog {} (type {})",
                 question.id(),
@@ -227,6 +232,44 @@ public class QuizQuestionService {
     }
 
     /**
+     * Adds an answer a person found right to the sample answers of a free answer question. Its points and its
+     * statistics stay as they are, since what it asks does not change.
+     *
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the question is no free answer question
+     */
+    public void addSampleAnswer(QuizQuestion question, String answer) {
+        if (!(question.config() instanceof QuestionConfig.FreeAnswer free)) {
+            throw QuizRefusal.QUIZ_SAMPLE_ANSWER_NOT_TAKEN.raise();
+        }
+        String added = answer.strip();
+        if (added.isEmpty()) return;
+        var answers = new ArrayList<>(Objects.requireNonNullElse(free.answers(), List.<String>of()));
+        if (answers.stream().anyMatch(known -> known.strip().equalsIgnoreCase(added))) return;
+        answers.add(added);
+        catalogRepository.setQuestionConfig(question.id(), serializeConfig(free.withAnswers(answers)));
+    }
+
+    /** Records that the main picture of a question changed, so its statistics start again. */
+    public void markContentChanged(int questionId) {
+        catalogRepository.markContentChanged(questionId);
+    }
+
+    /** Sets why the answer of a question is right, shown once it is answered; empty for none. */
+    public void setExplanation(int questionId, String explanation) {
+        catalogRepository.setQuestionExplanation(questionId, explanation.strip());
+    }
+
+    /**
+     * Sets how hard a question is, as an AI rated it or a person set it.
+     *
+     * @param difficulty 1 to 10, or {@code null} for not rated
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the level lies outside the scale
+     */
+    public void setDifficulty(int questionId, @Nullable Integer difficulty) {
+        catalogRepository.setQuestionDifficulty(questionId, AiDifficulty.checked(difficulty));
+    }
+
+    /**
      * Marks the unchecked AI questions among the given ones of a catalog as checked.
      *
      * @return how many questions were marked
@@ -275,7 +318,9 @@ public class QuizQuestionService {
                 command.autoPoints(),
                 QuizGapText.normalized(fill, command.title()),
                 command.position(),
-                command.source());
+                command.source(),
+                command.difficulty(),
+                command.explanation());
     }
 
     /**

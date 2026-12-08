@@ -216,7 +216,7 @@ public class QuizAttemptRoutes implements Routes {
         return new QuizAttemptDetail(
                 attempt,
                 view.places(),
-                attemptService.findAnswers(attempt.id()),
+                withQuestions ? attemptService.findAnswers(attempt.id()) : attemptService.findOwnAnswers(attempt.id()),
                 withQuestions ? view.questions() : null,
                 memberIdentity,
                 view.orders());

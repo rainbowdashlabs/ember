@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import QuestionExplanation from '@/components/quiz/QuestionExplanation.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
@@ -44,5 +45,6 @@ const categoryName = computed(() => {
       <MutedText size="sm" class="shrink-0">{{ question.points }} {{ t('quiz.questions.points') }}</MutedText>
     </div>
     <ReadonlyQuestionAnswers :question="question" :show-pictures="showPictures" />
+    <QuestionExplanation :explanation="question.explanation" />
   </NeutralContainer>
 </template>

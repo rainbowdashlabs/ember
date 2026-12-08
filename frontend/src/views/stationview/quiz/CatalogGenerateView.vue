@@ -77,7 +77,7 @@ async function generateQuestions(entries: GenEntry[], userPrompt: string) {
     const jobId = await aiApi.startGenerateQuestions({
       ...ai,
       userPrompt: userPrompt || null,
-      locale: 'de',
+      locale: null,
       catalogId: catalogId.value,
       entries: entries.filter(e => e.count > 0).map(e => ({
         quizQuestionType: e.quizQuestionType,
@@ -112,7 +112,8 @@ async function regenerateQuestion(index: number) {
     const generated = await aiApi.generateQuestions({
       ...ai,
       userPrompt: null,
-      locale: 'de',
+      locale: null,
+      catalogId: catalogId.value,
       entries: [{ quizQuestionType: prev.quizQuestionType, count: 1, categoryId: prev.categoryId }],
     })
     const first = generated[0]
@@ -147,6 +148,7 @@ async function saveGeneratedQuestions() {
         config: aiApi.generatedConfig(q.config),
         categoryId: q.categoryId,
         source: QuizQuestionSource.AI_GENERATED,
+        difficulty: catalog.value?.aiDifficulty ?? null,
       })
     }
     router.push({ name: 'quiz-catalog-detail', params: { id: catalogId.value } })

@@ -140,4 +140,10 @@ export default {
     'Q-115': 'Mit diesem Namen wird der Test schon auf einem anderen Gerät geschrieben',
     'Q-116': 'Mit diesem Namen wurde der Test schon abgegeben',
     'Q-117': 'Auf diesem Gerät läuft kein Versuch für diesen Test',
+    'Q-118': 'Die Schwierigkeit reicht von 1 bis 10, deshalb wurde nichts gespeichert.',
+    'Q-119': 'Wähle mindestens eine Frage aus, deshalb wurde nichts gestartet.',
+    'Q-120': 'Gib an, ob du die Antwort wusstest, deshalb wurde nichts gezählt.',
+    'Q-121': 'Die niedrigste Schwierigkeit liegt über der höchsten, deshalb wurde nichts gespeichert.',
+    'Q-122': 'Wähle einen anderen Katalog als den, in dem die Fragen schon sind.',
+    'Q-123': 'Nur eine Frage mit freier Antwort nimmt Musterantworten auf, deshalb wurde nichts ergänzt.',
 }

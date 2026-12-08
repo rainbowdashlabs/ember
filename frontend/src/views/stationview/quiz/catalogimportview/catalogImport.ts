@@ -40,7 +40,7 @@ export function usedCategories(
  * renumbered over the questions actually going in, so leaving one out closes the gap it left.
  */
 export function toTransfer(
-    catalog: {name: string; description: string; trainingEnabled: boolean; metadata: CatalogMetadata},
+    catalog: {name: string; description: string; trainingEnabled: boolean; metadata: CatalogMetadata; aiDifficulty: number | null},
     categories: CatalogTransferCategory[],
     drafts: ImportDraft[],
 ): CatalogTransfer {

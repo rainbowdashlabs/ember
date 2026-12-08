@@ -23,8 +23,10 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param reporterName who wrote it, empty when that member is gone
  * @param note         what they said, in their own words
  * @param createdAt    when they said it
+ * @param source       whether a member wrote it or an AI check found it
  */
-public record QuizQuestionReport(int id, int questionId, String reporterName, String note, Instant createdAt) {
+public record QuizQuestionReport(
+        int id, int questionId, String reporterName, String note, Instant createdAt, QuizReportSource source) {
 
     public static RowMapping<QuizQuestionReport> map() {
         return row -> new QuizQuestionReport(
@@ -32,6 +34,7 @@ public record QuizQuestionReport(int id, int questionId, String reporterName, St
                 row.getInt("question_id"),
                 row.getString("reporter_name") != null ? row.getString("reporter_name") : "",
                 row.getString("note"),
-                row.get("created_at", INSTANT_TIMESTAMP));
+                row.get("created_at", INSTANT_TIMESTAMP),
+                QuizReportSource.valueOf(row.getString("source")));
     }
 }

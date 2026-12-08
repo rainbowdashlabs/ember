@@ -17,4 +17,5 @@ JSON Schema:
 Rules:
 - The items list must be in the CORRECT order
 - Each question must have at least 3 elements
-- Use the same language as the user prompt- Do not create duplicate or nearly identical questions. Each question must be clearly different in content.
+- Use the same language as the user prompt
+- Do not create duplicate or nearly identical questions. Each question must be clearly different in content.

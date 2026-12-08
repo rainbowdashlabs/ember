@@ -15,15 +15,35 @@ import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.StationAiProvider;
 import dev.chojo.ember.feature.quiz.service.AiService;
 import dev.chojo.ember.feature.quiz.service.AiService.ModelInfo;
+import dev.chojo.ember.feature.quiz.service.QuizCheckService;
+import dev.chojo.ember.feature.quiz.service.QuizCheckService.QuestionCheckBatchRequest;
+import dev.chojo.ember.feature.quiz.service.QuizCheckService.QuestionCheckPollResponse;
+import dev.chojo.ember.feature.quiz.service.QuizCheckService.QuestionCheckRequest;
+import dev.chojo.ember.feature.quiz.service.QuizCheckService.QuestionCheckResult;
 import dev.chojo.ember.feature.quiz.service.QuizConversionService;
 import dev.chojo.ember.feature.quiz.service.QuizConversionService.BatchConvertRequest;
 import dev.chojo.ember.feature.quiz.service.QuizConversionService.ConvertQuestionRequest;
 import dev.chojo.ember.feature.quiz.service.QuizConversionService.ConvertedQuestion;
+import dev.chojo.ember.feature.quiz.service.QuizExplanationService;
+import dev.chojo.ember.feature.quiz.service.QuizExplanationService.ExplainBatchRequest;
+import dev.chojo.ember.feature.quiz.service.QuizExplanationService.ExplainQuestionRequest;
+import dev.chojo.ember.feature.quiz.service.QuizExplanationService.ExplanationDraft;
+import dev.chojo.ember.feature.quiz.service.QuizExplanationService.ExplanationPollResponse;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.BatchGenerateRequest;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.BatchResult;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.GenerateQuestionsRequest;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.GenerationPollResponse;
+import dev.chojo.ember.feature.quiz.service.QuizRatingService;
+import dev.chojo.ember.feature.quiz.service.QuizRatingService.QuestionRating;
+import dev.chojo.ember.feature.quiz.service.QuizRatingService.RateBatchRequest;
+import dev.chojo.ember.feature.quiz.service.QuizRatingService.RateQuestionRequest;
+import dev.chojo.ember.feature.quiz.service.QuizRatingService.RatingPollResponse;
+import dev.chojo.ember.feature.quiz.service.QuizRegenerationService;
+import dev.chojo.ember.feature.quiz.service.QuizRegenerationService.RegenerateBatchRequest;
+import dev.chojo.ember.feature.quiz.service.QuizRegenerationService.RegenerateQuestionRequest;
+import dev.chojo.ember.feature.quiz.service.QuizRegenerationService.RegeneratedQuestion;
+import dev.chojo.ember.feature.quiz.service.QuizRegenerationService.RegenerationPollResponse;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.openapi.HttpMethod;
@@ -52,13 +72,27 @@ public class AiRoutes implements Routes {
     private final AiService aiService;
     private final QuizGenerationService generationService;
     private final QuizConversionService conversionService;
+    private final QuizRegenerationService regenerationService;
+    private final QuizCheckService checkService;
+    private final QuizRatingService ratingService;
+    private final QuizExplanationService explanationService;
 
     @Inject
     public AiRoutes(
-            AiService aiService, QuizGenerationService generationService, QuizConversionService conversionService) {
+            AiService aiService,
+            QuizGenerationService generationService,
+            QuizConversionService conversionService,
+            QuizRegenerationService regenerationService,
+            QuizCheckService checkService,
+            QuizRatingService ratingService,
+            QuizExplanationService explanationService) {
         this.aiService = aiService;
         this.generationService = generationService;
         this.conversionService = conversionService;
+        this.regenerationService = regenerationService;
+        this.checkService = checkService;
+        this.ratingService = ratingService;
+        this.explanationService = explanationService;
     }
 
     @Override
@@ -77,6 +111,19 @@ public class AiRoutes implements Routes {
                 prefix + "/ai/batch-generate/{catalogId}", this::batchGenerate, StationPermission.TEST_CATALOG_EDIT);
         routes.post(prefix + "/ai/convert", this::convertQuestion, StationPermission.TEST_CATALOG_EDIT);
         routes.post(prefix + "/ai/batch-convert/{catalogId}", this::batchConvert, StationPermission.TEST_CATALOG_EDIT);
+        routes.post(prefix + "/ai/regenerate", this::regenerateQuestion, StationPermission.TEST_CATALOG_EDIT);
+        routes.post(prefix + "/ai/regenerate-batch", this::startRegeneration, StationPermission.TEST_CATALOG_EDIT);
+        routes.get(
+                prefix + "/ai/regenerate-batch/{jobId}", this::pollRegeneration, StationPermission.TEST_CATALOG_EDIT);
+        routes.post(prefix + "/ai/check", this::checkQuestion, StationPermission.TEST_CATALOG_EDIT);
+        routes.post(prefix + "/ai/check-batch", this::startCheck, StationPermission.TEST_CATALOG_EDIT);
+        routes.get(prefix + "/ai/check-batch/{jobId}", this::pollCheck, StationPermission.TEST_CATALOG_EDIT);
+        routes.post(prefix + "/ai/explain", this::explainQuestion, StationPermission.TEST_CATALOG_EDIT);
+        routes.post(prefix + "/ai/explain-batch", this::startExplaining, StationPermission.TEST_CATALOG_EDIT);
+        routes.get(prefix + "/ai/explain-batch/{jobId}", this::pollExplaining, StationPermission.TEST_CATALOG_EDIT);
+        routes.post(prefix + "/ai/rate", this::rateQuestion, StationPermission.TEST_CATALOG_EDIT);
+        routes.post(prefix + "/ai/rate-batch", this::startRating, StationPermission.TEST_CATALOG_EDIT);
+        routes.get(prefix + "/ai/rate-batch/{jobId}", this::pollRating, StationPermission.TEST_CATALOG_EDIT);
     }
 
     @OpenApi(
@@ -190,6 +237,7 @@ public class AiRoutes implements Routes {
         if (req.correctAnswer() == null || req.correctAnswer().isBlank()) {
             throw QuizRefusal.AI_GENERATION_NEEDS_THE_RIGHT_ANSWER.raise();
         }
+        var catalog = generationService.catalogContext(session.stationId(), req.catalogId());
         try {
             var results = aiService.generate(
                     session.stationId(),
@@ -198,7 +246,8 @@ public class AiRoutes implements Routes {
                     req.model(),
                     req.question(),
                     req.correctAnswer(),
-                    Objects.requireNonNullElse(req.count(), 3));
+                    Objects.requireNonNullElse(req.count(), 3),
+                    catalog);
             ctx.json(new AiGenerateResponse(results));
         } catch (IllegalArgumentException e) {
             log.warn("Invalid argument during AI generation", e);
@@ -230,6 +279,7 @@ public class AiRoutes implements Routes {
         if (pairs.isEmpty()) throw QuizRefusal.AI_GENERATION_NEEDS_THE_RIGHT_ANSWER.raise();
         var connect = new QuestionConfig.Connect(
                 pairs, Objects.requireNonNullElse(req.distractors(), List.of()), req.distractorSide(), 0);
+        var catalog = generationService.catalogContext(session.stationId(), req.catalogId());
         try {
             ctx.json(new AiGenerateResponse(aiService.connectDistractors(
                     session.stationId(),
@@ -238,7 +288,8 @@ public class AiRoutes implements Routes {
                     req.model(),
                     Objects.requireNonNullElse(req.title(), ""),
                     connect,
-                    Math.clamp(Objects.requireNonNullElse(req.count(), 2), 1, 5))));
+                    Math.clamp(Objects.requireNonNullElse(req.count(), 2), 1, 5),
+                    catalog)));
         } catch (IllegalArgumentException e) {
             log.warn("Invalid argument during AI distractor generation", e);
             throw QuizRefusal.AI_GENERATION_REFUSED.raise();
@@ -333,6 +384,205 @@ public class AiRoutes implements Routes {
                 session.stationId(), session.accountId(), pathInt(ctx, "catalogId"), request));
     }
 
+    @OpenApi(
+            path = "/api/v1/ai/regenerate",
+            methods = HttpMethod.POST,
+            summary = "Write one question again as the same type, keeping its meaning, without saving it",
+            tags = {"Quiz AI"},
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = RegenerateQuestionRequest.class)),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = RegeneratedQuestion.class)),
+                @OpenApiResponse(status = "400", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void regenerateQuestion(Context ctx) {
+        var session = StationSession.from(ctx);
+        var request = ctx.bodyAsClass(RegenerateQuestionRequest.class);
+        try {
+            ctx.json(regenerationService.propose(session.stationId(), session.accountId(), request));
+        } catch (IllegalArgumentException e) {
+            log.warn("AI regeneration was refused", e);
+            throw QuizRefusal.AI_GENERATION_REFUSED.raise();
+        } catch (IllegalStateException e) {
+            log.warn("AI regeneration failed", e);
+            throw QuizRefusal.AI_GENERATION_FAILED.raise();
+        }
+    }
+
+    @OpenApi(
+            path = "/api/v1/ai/regenerate-batch",
+            methods = HttpMethod.POST,
+            summary = "Start writing several questions again, each as its own type, without saving them",
+            tags = {"Quiz AI"},
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = RegenerateBatchRequest.class)),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = JobIdResponse.class)))
+    private void startRegeneration(Context ctx) {
+        var session = StationSession.from(ctx);
+        var request = ctx.bodyAsClass(RegenerateBatchRequest.class);
+        ctx.json(new JobIdResponse(regenerationService.startBatch(session.stationId(), session.accountId(), request)));
+    }
+
+    @OpenApi(
+            path = "/api/v1/ai/regenerate-batch/{jobId}",
+            methods = HttpMethod.GET,
+            summary = "Collect the questions written again since the last poll",
+            tags = {"Quiz AI"},
+            pathParams = @OpenApiParam(name = "jobId", type = String.class, required = true),
+            responses =
+                    @OpenApiResponse(status = "200", content = @OpenApiContent(from = RegenerationPollResponse.class)))
+    private void pollRegeneration(Context ctx) {
+        var session = StationSession.from(ctx);
+        ctx.json(regenerationService.poll(session.stationId(), ctx.pathParam("jobId")));
+    }
+
+    @OpenApi(
+            path = "/api/v1/ai/check",
+            methods = HttpMethod.POST,
+            summary = "Check one question for flaws and file each as a note on it",
+            tags = {"Quiz AI"},
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = QuestionCheckRequest.class)),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = QuestionCheckResult.class)),
+                @OpenApiResponse(status = "400", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void checkQuestion(Context ctx) {
+        var session = StationSession.from(ctx);
+        var request = ctx.bodyAsClass(QuestionCheckRequest.class);
+        try {
+            ctx.json(checkService.check(session.stationId(), session.accountId(), request));
+        } catch (IllegalArgumentException e) {
+            log.warn("AI check was refused", e);
+            throw QuizRefusal.AI_GENERATION_REFUSED.raise();
+        } catch (IllegalStateException e) {
+            log.warn("AI check failed", e);
+            throw QuizRefusal.AI_GENERATION_FAILED.raise();
+        }
+    }
+
+    @OpenApi(
+            path = "/api/v1/ai/check-batch",
+            methods = HttpMethod.POST,
+            summary = "Start checking several questions for flaws",
+            tags = {"Quiz AI"},
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = QuestionCheckBatchRequest.class)),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = JobIdResponse.class)))
+    private void startCheck(Context ctx) {
+        var session = StationSession.from(ctx);
+        var request = ctx.bodyAsClass(QuestionCheckBatchRequest.class);
+        ctx.json(new JobIdResponse(checkService.startBatch(session.stationId(), session.accountId(), request)));
+    }
+
+    @OpenApi(
+            path = "/api/v1/ai/check-batch/{jobId}",
+            methods = HttpMethod.GET,
+            summary = "Collect the questions checked since the last poll",
+            tags = {"Quiz AI"},
+            pathParams = @OpenApiParam(name = "jobId", type = String.class, required = true),
+            responses =
+                    @OpenApiResponse(status = "200", content = @OpenApiContent(from = QuestionCheckPollResponse.class)))
+    private void pollCheck(Context ctx) {
+        var session = StationSession.from(ctx);
+        ctx.json(checkService.poll(session.stationId(), ctx.pathParam("jobId")));
+    }
+
+    @OpenApi(
+            path = "/api/v1/ai/rate",
+            methods = HttpMethod.POST,
+            summary = "Rate how hard one question is and keep the level",
+            tags = {"Quiz AI"},
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = RateQuestionRequest.class)),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = QuestionRating.class)),
+                @OpenApiResponse(status = "400", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void rateQuestion(Context ctx) {
+        var session = StationSession.from(ctx);
+        var request = ctx.bodyAsClass(RateQuestionRequest.class);
+        try {
+            ctx.json(ratingService.rate(session.stationId(), session.accountId(), request));
+        } catch (IllegalArgumentException e) {
+            log.warn("AI rating was refused", e);
+            throw QuizRefusal.AI_GENERATION_REFUSED.raise();
+        } catch (IllegalStateException e) {
+            log.warn("AI rating failed", e);
+            throw QuizRefusal.AI_GENERATION_FAILED.raise();
+        }
+    }
+
+    @OpenApi(
+            path = "/api/v1/ai/rate-batch",
+            methods = HttpMethod.POST,
+            summary = "Start rating how hard several questions are",
+            tags = {"Quiz AI"},
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = RateBatchRequest.class)),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = JobIdResponse.class)))
+    private void startRating(Context ctx) {
+        var session = StationSession.from(ctx);
+        var request = ctx.bodyAsClass(RateBatchRequest.class);
+        ctx.json(new JobIdResponse(ratingService.startBatch(session.stationId(), session.accountId(), request)));
+    }
+
+    @OpenApi(
+            path = "/api/v1/ai/rate-batch/{jobId}",
+            methods = HttpMethod.GET,
+            summary = "Collect the ratings since the last poll",
+            tags = {"Quiz AI"},
+            pathParams = @OpenApiParam(name = "jobId", type = String.class, required = true),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = RatingPollResponse.class)))
+    private void pollRating(Context ctx) {
+        var session = StationSession.from(ctx);
+        ctx.json(ratingService.poll(session.stationId(), ctx.pathParam("jobId")));
+    }
+
+    @OpenApi(
+            path = "/api/v1/ai/explain",
+            methods = HttpMethod.POST,
+            summary = "Draft why the answer of one question is right, without saving it",
+            tags = {"Quiz AI"},
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = ExplainQuestionRequest.class)),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = ExplanationDraft.class)),
+                @OpenApiResponse(status = "400", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void explainQuestion(Context ctx) {
+        var session = StationSession.from(ctx);
+        var request = ctx.bodyAsClass(ExplainQuestionRequest.class);
+        try {
+            ctx.json(explanationService.draft(session.stationId(), session.accountId(), request));
+        } catch (IllegalArgumentException e) {
+            log.warn("AI explanation was refused", e);
+            throw QuizRefusal.AI_GENERATION_REFUSED.raise();
+        } catch (IllegalStateException e) {
+            log.warn("AI explanation failed", e);
+            throw QuizRefusal.AI_GENERATION_FAILED.raise();
+        }
+    }
+
+    @OpenApi(
+            path = "/api/v1/ai/explain-batch",
+            methods = HttpMethod.POST,
+            summary = "Start drafting why the answers of several questions are right",
+            tags = {"Quiz AI"},
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = ExplainBatchRequest.class)),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = JobIdResponse.class)))
+    private void startExplaining(Context ctx) {
+        var session = StationSession.from(ctx);
+        var request = ctx.bodyAsClass(ExplainBatchRequest.class);
+        ctx.json(new JobIdResponse(explanationService.startBatch(session.stationId(), session.accountId(), request)));
+    }
+
+    @OpenApi(
+            path = "/api/v1/ai/explain-batch/{jobId}",
+            methods = HttpMethod.GET,
+            summary = "Collect the explanation drafts since the last poll",
+            tags = {"Quiz AI"},
+            pathParams = @OpenApiParam(name = "jobId", type = String.class, required = true),
+            responses =
+                    @OpenApiResponse(status = "200", content = @OpenApiContent(from = ExplanationPollResponse.class)))
+    private void pollExplaining(Context ctx) {
+        var session = StationSession.from(ctx);
+        ctx.json(explanationService.poll(session.stationId(), ctx.pathParam("jobId")));
+    }
+
     /** The provider the address names, refused by name when it is none this instance can call. */
     private static AiVendor vendorOf(Context ctx) {
         return AiVendor.fromName(ctx.pathParam("provider")).orElseThrow(QuizRefusal.AI_KEY_PROVIDER_UNKNOWN::raise);
@@ -355,7 +605,8 @@ public class AiRoutes implements Routes {
             @Nullable String model,
             String question,
             String correctAnswer,
-            @Nullable Integer count) {}
+            @Nullable Integer count,
+            @Nullable Integer catalogId) {}
 
     public record AiGenerateResponse(List<String> answers) {}
 
@@ -373,5 +624,6 @@ public class AiRoutes implements Routes {
             @Nullable List<QuestionConfig.Connect.Pair> pairs,
             @Nullable List<String> distractors,
             QuestionConfig.Connect.@Nullable Side distractorSide,
-            @Nullable Integer count) {}
+            @Nullable Integer count,
+            @Nullable Integer catalogId) {}
 }

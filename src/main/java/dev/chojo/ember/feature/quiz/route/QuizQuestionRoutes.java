@@ -11,6 +11,7 @@ import dev.chojo.ember.api.UserSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.conf.file.elements.Api;
+import dev.chojo.ember.feature.quiz.entity.AiDifficulty;
 import dev.chojo.ember.feature.quiz.entity.CreateQuestionCommand;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionPicture;
@@ -20,6 +21,8 @@ import dev.chojo.ember.feature.quiz.entity.QuizQuestionSource;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.service.QuizConversionService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionImageService;
+import dev.chojo.ember.feature.quiz.service.QuizQuestionMoveService;
+import dev.chojo.ember.feature.quiz.service.QuizQuestionMoveService.MoveResult;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionPictureService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionReportService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionSanitizer;
@@ -66,6 +69,7 @@ public class QuizQuestionRoutes implements Routes {
     private final QuizRouteGuards guards;
     private final QuizConversionService conversionService;
     private final Api apiConfig;
+    private final QuizQuestionMoveService moveService;
 
     @Inject
     public QuizQuestionRoutes(
@@ -76,7 +80,8 @@ public class QuizQuestionRoutes implements Routes {
             QuizQuestionReportService reportService,
             QuizRouteGuards guards,
             QuizConversionService conversionService,
-            Api apiConfig) {
+            Api apiConfig,
+            QuizQuestionMoveService moveService) {
         this.questionService = questionService;
         this.sanitizer = sanitizer;
         this.imageService = imageService;
@@ -85,6 +90,7 @@ public class QuizQuestionRoutes implements Routes {
         this.guards = guards;
         this.conversionService = conversionService;
         this.apiConfig = apiConfig;
+        this.moveService = moveService;
     }
 
     @Override
@@ -100,6 +106,16 @@ public class QuizQuestionRoutes implements Routes {
                 StationPermission.TEST_CATALOG_EDIT,
                 StationModule.QUIZ);
         routes.post(
+                prefix + "/quiz/catalogs/{id}/questions/move",
+                this::moveQuestions,
+                StationPermission.TEST_CATALOG_EDIT,
+                StationModule.QUIZ);
+        routes.post(
+                prefix + "/quiz/catalogs/{id}/questions/copy",
+                this::copyQuestions,
+                StationPermission.TEST_CATALOG_EDIT,
+                StationModule.QUIZ);
+        routes.post(
                 prefix + "/quiz/catalogs/{id}/questions/verify",
                 this::verifyQuestions,
                 StationPermission.TEST_CATALOG_EDIT,
@@ -108,6 +124,11 @@ public class QuizQuestionRoutes implements Routes {
         routes.put(
                 prefix + "/quiz/questions/{id}",
                 this::updateQuestion,
+                StationPermission.TEST_CATALOG_EDIT,
+                StationModule.QUIZ);
+        routes.put(
+                prefix + "/quiz/questions/{id}/explanation",
+                this::saveExplanation,
                 StationPermission.TEST_CATALOG_EDIT,
                 StationModule.QUIZ);
         routes.delete(
@@ -268,6 +289,7 @@ public class QuizQuestionRoutes implements Routes {
         guards.requireOwnedCatalog(ctx, catalogId);
         var req = ctx.bodyAsClass(QuizQuestionRequest.class);
         if (req.quizQuestionType() == null) throw QuizRefusal.QUIZ_QUESTION_NEEDS_A_KIND.raise();
+        AiDifficulty.checked(req.difficulty());
         if (needsTitle(req.quizQuestionType())
                 && (req.title() == null || req.title().isBlank())) {
             throw QuizRefusal.QUIZ_QUESTION_NEEDS_A_TITLE.raise();
@@ -282,8 +304,43 @@ public class QuizQuestionRoutes implements Routes {
                 .configJson(req.configString())
                 .position(req.position())
                 .source(QuizQuestionSource.forCreation(req.source()))
+                .difficulty(req.difficulty())
+                .explanation(req.explanation())
                 .build());
         ctx.status(HttpStatus.CREATED).json(question);
+    }
+
+    /**
+     * Moves questions of a catalog into another catalog of the station; both must be the station's own, so nothing
+     * moves into or out of a partner's catalog.
+     */
+    @OpenApi(
+            path = "/api/v1/quiz/catalogs/{id}/questions/move",
+            methods = HttpMethod.POST,
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = QuizQuestionTransferRequest.class)),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = MoveResult.class)))
+    private void moveQuestions(Context ctx) {
+        int sourceId = pathInt(ctx, "id");
+        var req = ctx.bodyAsClass(QuizQuestionTransferRequest.class);
+        guards.requireOwnedCatalog(ctx, sourceId);
+        guards.requireOwnedCatalog(ctx, req.targetCatalogId());
+        ctx.json(moveService.move(sourceId, req.targetCatalogId(), req.questionIdsOrNone()));
+    }
+
+    /** Copies questions of a catalog into another catalog of the station, pictures included. */
+    @OpenApi(
+            path = "/api/v1/quiz/catalogs/{id}/questions/copy",
+            methods = HttpMethod.POST,
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = QuizQuestionTransferRequest.class)),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = QuizCopyResponse.class)))
+    private void copyQuestions(Context ctx) {
+        int sourceId = pathInt(ctx, "id");
+        var req = ctx.bodyAsClass(QuizQuestionTransferRequest.class);
+        guards.requireOwnedCatalog(ctx, sourceId);
+        guards.requireOwnedCatalog(ctx, req.targetCatalogId());
+        int copied = moveService.copy(
+                StationSession.from(ctx).stationId(), sourceId, req.targetCatalogId(), req.questionIdsOrNone());
+        ctx.json(new QuizCopyResponse(copied));
     }
 
     @OpenApi(
@@ -300,6 +357,22 @@ public class QuizQuestionRoutes implements Routes {
     }
 
     @OpenApi(
+            path = "/api/v1/quiz/questions/{id}/explanation",
+            methods = HttpMethod.PUT,
+            summary = "Save why the answer of a question is right, leaving the rest of it as it is",
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = QuizExplanationRequest.class)),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = QuizQuestion.class)))
+    private void saveExplanation(Context ctx) {
+        int id = pathInt(ctx, "id");
+        guards.requireOwnedQuestion(ctx, id);
+        var req = ctx.bodyAsClass(QuizExplanationRequest.class);
+        questionService.setExplanation(id, Objects.requireNonNullElse(req.explanation(), ""));
+        questionService.findQuestion(id).ifPresentOrElse(ctx::json, () -> {
+            throw QuizRefusal.QUIZ_QUESTION_NOT_HERE_AFTER_CHANGE.raise();
+        });
+    }
+
+    @OpenApi(
             path = "/api/v1/quiz/questions/{id}",
             methods = HttpMethod.PUT,
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = QuizQuestionRequest.class)),
@@ -308,6 +381,7 @@ public class QuizQuestionRoutes implements Routes {
         int id = pathInt(ctx, "id");
         guards.requireOwnedQuestion(ctx, id);
         var req = ctx.bodyAsClass(QuizQuestionRequest.class);
+        AiDifficulty.checked(req.difficulty());
         boolean rewrittenByAi = Boolean.TRUE.equals(req.rewrittenByAi());
         var source = req.source();
         if (source != null && !rewrittenByAi) questionService.requireSourceChange(id, source);
@@ -325,6 +399,15 @@ public class QuizQuestionRoutes implements Routes {
             throw QuizRefusal.QUIZ_QUESTION_NOT_CHANGED.raise();
         }
         questionService.applyEditedSource(id, source, rewrittenByAi);
+        reportService.resolve(id, req.resolvesReports());
+        Integer difficulty = req.difficulty();
+        if (Boolean.TRUE.equals(req.clearDifficulty())) {
+            questionService.setDifficulty(id, null);
+        } else if (difficulty != null) {
+            questionService.setDifficulty(id, difficulty);
+        }
+        String explanation = req.explanation();
+        if (explanation != null) questionService.setExplanation(id, explanation);
         questionService.findQuestion(id).ifPresentOrElse(ctx::json, () -> {
             throw QuizRefusal.QUIZ_QUESTION_NOT_HERE_AFTER_CHANGE.raise();
         });
@@ -377,6 +460,7 @@ public class QuizQuestionRoutes implements Routes {
         byte[] data = readUploadedPicture(ctx);
         try {
             imageService.store(session.stationId(), id, data, apiConfig.maxImageSizeBytes());
+            questionService.markContentChanged(id);
             ctx.json(new QuizSuccessResponse(true));
         } catch (IllegalArgumentException e) {
             log.warn("Invalid argument storing question image for question {}", id, e);
@@ -396,6 +480,7 @@ public class QuizQuestionRoutes implements Routes {
         int id = pathInt(ctx, "id");
         guards.requireOwnedQuestion(ctx, id);
         imageService.delete(session.stationId(), id);
+        questionService.markContentChanged(id);
         ctx.status(HttpStatus.NO_CONTENT);
     }
 
@@ -485,6 +570,13 @@ public class QuizQuestionRoutes implements Routes {
      *                      update an AI question checked or unchecked; absent keeps what is stored
      * @param rewrittenByAi set when an AI wrote the answers sent, which makes the question an unchecked AI
      *                      question whatever it was; it can only lower the trust in a question, never raise it
+     * @param resolvesReports the reports of the question the saved version answers, acknowledged with the save;
+     *                        reports of other questions named here stay open
+     * @param difficulty      how hard the question is, 1 to 10; a save without it keeps the level the question has,
+     *                        so a rating made while an editor was open is not undone by it
+     * @param clearDifficulty set to take the level away and leave the question unrated
+     * @param explanation     why the answer is right, shown once the question is answered; a save without it keeps
+     *                        the explanation the question has, an empty one takes it away
      */
     public record QuizQuestionRequest(
             QuizQuestionType quizQuestionType,
@@ -497,7 +589,11 @@ public class QuizQuestionRoutes implements Routes {
             @Nullable JsonNode config,
             @Nullable Integer position,
             @Nullable QuizQuestionSource source,
-            @Nullable Boolean rewrittenByAi) {
+            @Nullable Boolean rewrittenByAi,
+            @Nullable List<Integer> resolvesReports,
+            @Nullable Integer difficulty,
+            @Nullable Boolean clearDifficulty,
+            @Nullable String explanation) {
 
         public String configString() {
             return config != null ? config.toString() : "{}";
@@ -519,4 +615,20 @@ public class QuizQuestionRoutes implements Routes {
      * @param note what the member says is wrong with the question, in their own words
      */
     public record QuizReportRequest(String note) {}
+
+    /**
+     * @param questionIds     the questions of the catalog in the address to move or copy
+     * @param targetCatalogId the station's catalog they go to
+     */
+    public record QuizQuestionTransferRequest(@Nullable List<Integer> questionIds, int targetCatalogId) {
+        public List<Integer> questionIdsOrNone() {
+            return questionIds == null ? List.of() : List.copyOf(questionIds);
+        }
+    }
+
+    /** @param copied how many questions were copied */
+    public record QuizCopyResponse(int copied) {}
+
+    /** @param explanation why the answer is right; empty or absent takes the explanation away */
+    public record QuizExplanationRequest(@Nullable String explanation) {}
 }

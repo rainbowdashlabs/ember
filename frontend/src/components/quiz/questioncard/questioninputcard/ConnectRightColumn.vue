@@ -12,6 +12,8 @@ defineProps<{
   selectedLeftIdx: number | null
   connectDragOver: number | null
   isRightConnected: (right: string) => boolean
+  /** Once the solution is shown, when the tile of each right pair fills, by its position. */
+  fillDelays?: Record<number, number>
 }>()
 
 const emit = defineEmits<{
@@ -22,12 +24,12 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="flex flex-col gap-2 flex-1">
+  <div class="flex flex-col gap-2 flex-1 min-w-0">
     <BaseButton
       v-for="(right, rightIdx) in items"
       :key="rightIdx"
       :data-connect-right="rightIdx"
-      class="!py-2 !rounded-lg border-2 justify-center text-center cursor-pointer"
+      class="relative overflow-hidden !py-2 !px-2 sm:!px-4 !rounded-lg border-2 justify-center text-center cursor-pointer !whitespace-normal break-words hyphens-auto min-w-0"
       :class="[
         connectDragOver === rightIdx
           ? 'border-primary bg-primary/10'
@@ -42,7 +44,27 @@ const emit = defineEmits<{
       @dragover="emit('dragOver', $event, rightIdx)"
       @drop="emit('drop', $event, rightIdx)"
     >
-      {{ right }}
+      <span v-if="fillDelays?.[rightIdx] !== undefined" class="connect-fill absolute inset-0 bg-success/25" :style="{ animationDelay: `${fillDelays[rightIdx]}ms` }" aria-hidden="true" />
+      <span class="relative">{{ right }}</span>
     </BaseButton>
   </div>
 </template>
+
+<style scoped>
+.connect-fill {
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: connect-fill 0.22s ease-out forwards;
+}
+
+@keyframes connect-fill {
+  to { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .connect-fill {
+    animation: none;
+    transform: scaleX(1);
+  }
+}
+</style>

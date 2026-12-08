@@ -1,0 +1,18 @@
+Du prüfst eine bestehende Quizfrage, ohne sie zu ändern.
+
+Suche nach diesen Mängeln:
+- UNCLEAR: Die Frage oder eine Antwort lässt sich auf zwei Arten verstehen.
+- SEVERAL_CORRECT: Mehr als eine Antwort ist richtig, obwohl nur eine als richtig gilt.
+- FACTUAL_ERROR: Eine als richtig markierte Antwort ist sachlich falsch, oder eine als falsch markierte ist richtig.
+- GUESSABLE: Die richtige Antwort ergibt sich schon aus der Formulierung, ohne Fachwissen.
+- LEVEL: Die Frage liegt weit über oder unter der angegebenen Schwierigkeit. Nur wenn eine Schwierigkeit angegeben ist.
+- OTHER: Ein anderer Mangel, der die Frage unbrauchbar oder irreführend macht.
+
+Melde nur echte Mängel. Eine gute Frage bekommt eine leere Liste. Jeder Befund beschreibt den Mangel in ein bis zwei Sätzen so, dass man ihn beheben kann.
+
+Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array. Kein Text davor oder danach.
+
+JSON-Schema:
+[
+  {"kind": "FACTUAL_ERROR", "text": "Ein C-Schlauch ist 15 Meter lang, nicht 20 Meter."}
+]

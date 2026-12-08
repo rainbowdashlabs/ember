@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import AiDifficultySelect from '@/components/quiz/AiDifficultySelect.vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
@@ -33,6 +34,7 @@ import {imageLabelPoints} from './imagelabelconfigeditor/imageLabelConfig'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import {gapAnswersOf} from '@/components/quiz/gapText'
 import {takesTitle} from '@/components/quiz/questionTitle'
+import {useCatalogCategories} from './catalogdetailview/catalogCategories'
 
 const { t } = useI18n()
 
@@ -44,6 +46,8 @@ const points = defineModel<number>('points', {required: true})
 const autoPoints = defineModel<boolean>('autoPoints', {required: true})
 const config = defineModel<Record<string, unknown>>('config', {required: true})
 const source = defineModel<QuizQuestionSource>('source', {default: QuizQuestionSource.HUMAN})
+const difficulty = defineModel<number | null>('difficulty', {default: null})
+const explanation = defineModel<string>('explanation', {default: ''})
 
 const writtenByAi = computed(() => props.verifiable && source.value !== QuizQuestionSource.HUMAN)
 const verified = computed({
@@ -82,6 +86,12 @@ const allQuestionTypes: QuizQuestionType[] = [
   QuizQuestionType.TRUE_FALSE,
   QuizQuestionType.ORDERING,
 ]
+
+const catalogCategories = useCatalogCategories()
+const usedCategories = computed(() => catalogCategories.value.used)
+const otherCategories = computed(() => usedCategories.value.length > 0 || catalogCategories.value.unused.length > 0
+  ? catalogCategories.value.unused
+  : props.categories)
 
 const categoryIdStr = computed({
   get: () => categoryId.value === null ? '' : String(categoryId.value),
@@ -156,6 +166,13 @@ function onTypeChange(val: string | number | null | undefined) {
   <div class="space-y-3">
     <TextInput v-if="titled" :model-value="title" :placeholder="t('quiz.questions.questionTitle')" @update:model-value="(v: string | undefined) => title = v ?? ''" />
     <TextAreaInput :model-value="description" :placeholder="t('quiz.questions.description')" @update:model-value="(v: string | undefined) => description = v ?? ''" />
+    <TextAreaInput
+      :model-value="explanation"
+      :placeholder="t('quiz.questions.explanation')"
+      :aria-label="t('quiz.questions.explanation')"
+      data-testid="question-explanation"
+      @update:model-value="(v: string | undefined) => explanation = v ?? ''"
+    />
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div>
         <FieldLabel hint class="mb-1">{{ t('quiz.questions.type') }}</FieldLabel>
@@ -167,7 +184,17 @@ function onTypeChange(val: string | number | null | undefined) {
         <FieldLabel hint class="mb-1">{{ t('quiz.questions.category') }}</FieldLabel>
         <SelectInput v-model="categoryIdStr" class="w-full">
           <option value="">{{ t('quiz.questions.noCategory') }}</option>
-          <option v-for="cat in categories" :key="cat.id" :value="String(cat.id)">{{ cat.name }}</option>
+          <template v-if="usedCategories.length > 0">
+            <optgroup :label="t('quiz.questions.categoriesInCatalog')">
+              <option v-for="entry in usedCategories" :key="entry.category.id" :value="String(entry.category.id)">({{ entry.count }}) {{ entry.category.name }}</option>
+            </optgroup>
+            <optgroup v-if="otherCategories.length > 0" :label="t('quiz.questions.otherCategories')">
+              <option v-for="cat in otherCategories" :key="cat.id" :value="String(cat.id)">{{ cat.name }}</option>
+            </optgroup>
+          </template>
+          <template v-else>
+            <option v-for="cat in otherCategories" :key="cat.id" :value="String(cat.id)">{{ cat.name }}</option>
+          </template>
         </SelectInput>
       </div>
     </div>
@@ -181,6 +208,9 @@ function onTypeChange(val: string | number | null | undefined) {
         <FieldHint>{{ t('quiz.questions.points') }}</FieldHint>
         <NumberInput :model-value="points" class="w-20" @update:model-value="(v: number | undefined) => points = v ?? 1" />
       </div>
+    </div>
+    <div class="space-y-1">
+      <AiDifficultySelect v-model="difficulty" :label="t('quiz.difficulty.questionLabel')" :hint="t('quiz.difficulty.questionHint')" />
     </div>
     <div v-if="writtenByAi" class="space-y-1">
       <FieldLabel inline>

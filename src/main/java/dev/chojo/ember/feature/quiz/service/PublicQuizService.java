@@ -138,7 +138,8 @@ public class PublicQuizService {
                 picked.title(),
                 picked.description(),
                 picked.imageUrl(),
-                picked.config());
+                picked.config(),
+                picked.explanation());
     }
 
     /**
@@ -158,5 +159,6 @@ public class PublicQuizService {
             String title,
             String description,
             @Nullable String imageUrl,
-            QuestionConfig config) {}
+            QuestionConfig config,
+            String explanation) {}
 }

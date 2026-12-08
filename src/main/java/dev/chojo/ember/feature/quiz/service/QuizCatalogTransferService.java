@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.api.refusal.QuizRefusal;
+import dev.chojo.ember.feature.quiz.entity.AiDifficulty;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
 import dev.chojo.ember.feature.quiz.entity.CatalogTransfer;
 import dev.chojo.ember.feature.quiz.entity.CatalogTransfer.CatalogTransferCategory;
@@ -113,11 +114,17 @@ public class QuizCatalogTransferService {
                         question.position(),
                         null,
                         null,
-                        question.source().name()))
+                        question.source().name(),
+                        question.difficulty(),
+                        question.explanation().isEmpty() ? null : question.explanation()))
                 .toList();
 
         var info = new CatalogTransferInfo(
-                catalog.name(), catalog.description(), catalog.trainingEnabled(), catalog.metadata());
+                catalog.name(),
+                catalog.description(),
+                catalog.trainingEnabled(),
+                catalog.metadata(),
+                catalog.aiDifficulty());
         return new CatalogTransfer(CatalogTransfer.FORMAT_VERSION, info, categories, entries);
     }
 
@@ -158,7 +165,12 @@ public class QuizCatalogTransferService {
 
         var info = transfer.catalog();
         var catalog = catalogService.createCatalog(
-                stationId, info.name().trim(), info.description(), info.trainingEnabled(), info.metadata());
+                stationId,
+                info.name().trim(),
+                info.description(),
+                info.trainingEnabled(),
+                info.metadata(),
+                info.aiDifficulty());
         int written = write(catalog, plan, 0, stagingId);
         log.info("Imported quiz catalog {} into station {} with {} questions", catalog.id(), stationId, written);
         return new ImportOutcome(catalog, List.of());
@@ -212,6 +224,10 @@ public class QuizCatalogTransferService {
             problems.add(
                     new CatalogTransferProblem("catalog.name", "The file does not say what the catalog is called"));
         }
+        if (catalogNameRequired && info != null && !AiDifficulty.fits(info.aiDifficulty())) {
+            problems.add(new CatalogTransferProblem(
+                    "catalog.aiDifficulty", "The difficulty of the catalog lies outside 1 to 10"));
+        }
         return new ImportPlan(List.copyOf(problems), categoriesByKey, planned);
     }
 
@@ -241,6 +257,8 @@ public class QuizCatalogTransferService {
                     .config(attached.config())
                     .position(positionOffset + question.position())
                     .source(entry.sourceOrHuman())
+                    .difficulty(entry.difficulty())
+                    .explanation(entry.explanation())
                     .build());
             archivePictures.store(catalog.stationId(), created.id(), attached);
         }
@@ -266,7 +284,8 @@ public class QuizCatalogTransferService {
                 body.path("name").asString(null),
                 body.path("description").asString(""),
                 body.path("trainingEnabled").asBoolean(false),
-                CatalogMetadata.none());
+                CatalogMetadata.none(),
+                null);
 
         var categories = new ArrayList<CatalogTransferCategory>();
         for (var node : body.path("categories")) {
@@ -291,7 +310,8 @@ public class QuizCatalogTransferService {
                     node.has("position") ? node.path("position").asInt() : null,
                     null,
                     null,
-                    node.path("source").asString(null)));
+                    node.path("source").asString(null),
+                    null));
         }
         return new CatalogTransfer(CatalogTransfer.FORMAT_VERSION, info, categories, questions);
     }
@@ -344,6 +364,11 @@ public class QuizCatalogTransferService {
             if (config.isEmpty()) {
                 problems.add(new CatalogTransferProblem(
                         location, "The answers do not fit a question of type %s".formatted(type.name())));
+                continue;
+            }
+            if (!AiDifficulty.fits(entry.difficulty())) {
+                problems.add(
+                        new CatalogTransferProblem(location, "The difficulty of the question lies outside 1 to 10"));
                 continue;
             }
             if (entry.categoryKey() != null && !categoryKeys.contains(entry.categoryKey())) {

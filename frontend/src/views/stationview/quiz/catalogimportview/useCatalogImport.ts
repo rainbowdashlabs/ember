@@ -65,6 +65,7 @@ export function useCatalogImport(catalogId: () => number | null) {
     const catalogDescription = ref('')
     const trainingEnabled = ref(false)
     const catalogMetadata = ref<CatalogMetadata>(NO_METADATA)
+    const catalogAiDifficulty = ref<number | null>(null)
 
     const generateWrongAnswers = ref(false)
     const wrongAnswerCount = ref(3)
@@ -117,6 +118,7 @@ export function useCatalogImport(catalogId: () => number | null) {
         catalogDescription.value = transfer.catalog?.description ?? ''
         trainingEnabled.value = transfer.catalog?.trainingEnabled ?? false
         catalogMetadata.value = transfer.catalog?.metadata ?? NO_METADATA
+        catalogAiDifficulty.value = transfer.catalog?.aiDifficulty ?? null
     }
 
     async function advanceFromSource() {
@@ -224,6 +226,7 @@ export function useCatalogImport(catalogId: () => number | null) {
                     description: catalogDescription.value,
                     trainingEnabled: trainingEnabled.value,
                     metadata: catalogMetadata.value,
+                    aiDifficulty: catalogAiDifficulty.value,
                 },
                 usedCategories(categories.value, included),
                 included,

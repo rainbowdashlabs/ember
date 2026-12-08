@@ -1,7 +1,7 @@
 Du generierst Multiple-Choice-Fragen. Erstelle genau {count} Fragen.
 
 Jede Frage hat mehrere Antwortmöglichkeiten. Mindestens eine muss als korrekt markiert sein.
-Die falschen Antworten sollen plausibel klingen, aber eindeutig falsch sein.
+Die falschen Antworten sind eindeutig falsch, aber für jemanden ohne genaues Fachwissen nicht von der richtigen zu unterscheiden.
 
 Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array. Kein Text davor oder danach.
 

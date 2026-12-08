@@ -49,14 +49,29 @@ const { t } = useI18n()
       <DropdownMenuItem :icon="['fas', 'tag']" @click="emit('action', 'setCategory')">
         {{ t('quiz.batch.setCategory') }}
       </DropdownMenuItem>
+      <DropdownMenuItem :icon="['fas', 'arrow-right-arrow-left']" data-testid="question-batch-move" @click="emit('action', 'move')">
+        {{ t('quiz.batch.move') }}
+      </DropdownMenuItem>
+      <DropdownMenuItem :icon="['fas', 'copy']" data-testid="question-batch-copy" @click="emit('action', 'copy')">
+        {{ t('quiz.batch.copy') }}
+      </DropdownMenuItem>
       <DropdownMenuItem v-if="hasUncheckedAi" :icon="['fas', 'circle-check']" @click="emit('action', 'verify')">
         {{ t('quiz.batch.verify') }}
       </DropdownMenuItem>
       <DropdownMenuItem :icon="['fas', 'wand-magic-sparkles']" @click="emit('action', 'convert')">
         {{ t('quiz.batch.convert') }}
       </DropdownMenuItem>
-      <DropdownMenuItem :icon="['fas', 'brain']" @click="emit('action', 'generate')">
-        {{ t('quiz.batch.generate') }}
+      <DropdownMenuItem :icon="['fas', 'magnifying-glass']" data-testid="question-batch-check" @click="emit('action', 'check')">
+        {{ t('quiz.batch.check') }}
+      </DropdownMenuItem>
+      <DropdownMenuItem :icon="['fas', 'gauge']" data-testid="question-batch-rate" @click="emit('action', 'rate')">
+        {{ t('quiz.batch.rate') }}
+      </DropdownMenuItem>
+      <DropdownMenuItem :icon="['fas', 'lightbulb']" data-testid="question-batch-explain" @click="emit('action', 'explain')">
+        {{ t('quiz.batch.explain') }}
+      </DropdownMenuItem>
+      <DropdownMenuItem :icon="['fas', 'rotate']" data-testid="question-batch-regenerate" @click="emit('action', 'regenerate')">
+        {{ t('quiz.batch.regenerate') }}
       </DropdownMenuItem>
     </ActionsMenu>
   </ButtonRow>

@@ -12,13 +12,19 @@ import dev.chojo.ember.api.refusal.BodyRefusal;
 import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.entity.StationAiProvider;
+import dev.chojo.ember.feature.quiz.service.AiCatalogContext;
 import dev.chojo.ember.feature.quiz.service.AiService;
+import dev.chojo.ember.feature.quiz.service.QuizCheckService;
 import dev.chojo.ember.feature.quiz.service.QuizConversionService;
+import dev.chojo.ember.feature.quiz.service.QuizExplanationService;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.BatchGenerateRequest;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.BatchResult;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.GenerationPollResponse;
+import dev.chojo.ember.feature.quiz.service.QuizRatingService;
+import dev.chojo.ember.feature.quiz.service.QuizRegenerationService;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -47,7 +53,12 @@ class AiRoutesTest {
     private final AiService ai = mock(AiService.class);
     private final QuizGenerationService generation = mock(QuizGenerationService.class);
     private final QuizConversionService conversion = mock(QuizConversionService.class);
-    private final RouteHarness harness = RouteHarness.serving(new AiRoutes(ai, generation, conversion));
+    private final QuizRegenerationService regeneration = mock(QuizRegenerationService.class);
+    private final QuizCheckService check = mock(QuizCheckService.class);
+    private final QuizRatingService rating = mock(QuizRatingService.class);
+    private final QuizExplanationService explanation = mock(QuizExplanationService.class);
+    private final RouteHarness harness =
+            RouteHarness.serving(new AiRoutes(ai, generation, conversion, regeneration, check, rating, explanation));
 
     @Test
     void aProviderIsNamedAndAnsweredByItsConstant() {
@@ -147,10 +158,18 @@ class AiRoutesTest {
     void matchingDistractorsAreSuggestedForTheWrittenPairs() {
         var pairs = List.of(new QuestionConfig.Connect.Pair("LF", "Löschfahrzeug"));
         var written = new QuestionConfig.Connect(pairs, List.of("ELW"), QuestionConfig.Connect.Side.LEFT, 0);
-        when(ai.connectDistractors(STATION, TestSessions.ACCOUNT_ID, AiVendor.CLAUDE, null, "Ordne zu", written, 5))
+        when(ai.connectDistractors(
+                        STATION, TestSessions.ACCOUNT_ID, AiVendor.CLAUDE, null, "Ordne zu", written, 5, null))
                 .thenReturn(List.of("HLF"));
         when(ai.connectDistractors(
-                        eq(STATION), eq(TestSessions.ACCOUNT_ID), eq(AiVendor.OPENAI), isNull(), eq(""), any(), eq(2)))
+                        eq(STATION),
+                        eq(TestSessions.ACCOUNT_ID),
+                        eq(AiVendor.OPENAI),
+                        isNull(),
+                        eq(""),
+                        any(),
+                        eq(2),
+                        any()))
                 .thenThrow(new IllegalStateException("offline"));
 
         harness.run((server, client) -> {
@@ -172,6 +191,181 @@ class AiRoutesTest {
                     client.post(PREFIX + "/ai/connect-distractors", body("""
                             {"pairs":[{"left":"LF","right":"Löschfahrzeug"}]}"""), member)
                             .code());
+        });
+    }
+
+    /** A question written again is handed back unsaved; a provider failure reads as one. */
+    @Test
+    void aRegenerationIsProposedForTheReadersStation() {
+        var request = new QuizRegenerationService.RegenerateQuestionRequest(7, AiVendor.CLAUDE, null, "15 Meter");
+        when(regeneration.propose(STATION, TestSessions.ACCOUNT_ID, request))
+                .thenReturn(new QuizRegenerationService.RegeneratedQuestion(
+                        7, QuizQuestionType.FREE_ANSWER, "Wie lang?", "{}", null));
+        when(regeneration.propose(
+                        STATION,
+                        TestSessions.ACCOUNT_ID,
+                        new QuizRegenerationService.RegenerateQuestionRequest(8, null, null, null)))
+                .thenThrow(new IllegalStateException("offline"));
+        when(regeneration.propose(
+                        STATION,
+                        TestSessions.ACCOUNT_ID,
+                        new QuizRegenerationService.RegenerateQuestionRequest(9, null, null, null)))
+                .thenThrow(new IllegalArgumentException("No API key available"));
+
+        harness.run((server, client) -> {
+            var editor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            assertEquals(
+                    QuizRefusal.AI_GENERATION_REFUSED,
+                    refusalOf(client.post(PREFIX + "/ai/regenerate", body("{\"questionId\":9}"), editor)));
+            var proposed = client.post(PREFIX + "/ai/regenerate", body("""
+                    {"questionId":7,"provider":"CLAUDE","note":"15 Meter"}"""), editor);
+            assertEquals("Wie lang?", json(proposed).get("title").asString());
+            assertEquals(
+                    QuizRefusal.AI_GENERATION_FAILED,
+                    refusalOf(client.post(PREFIX + "/ai/regenerate", body("{\"questionId\":8}"), editor)));
+            var member = harness.as(TestSessions.member(STATION));
+            assertEquals(
+                    403,
+                    client.post(PREFIX + "/ai/regenerate", body("{\"questionId\":7}"), member)
+                            .code());
+        });
+    }
+
+    /** A batch is started and collected only by editors of the station, and another station's job is unknown. */
+    @Test
+    void aBatchRegenerationIsStartedAndCollectedForTheReadersStationOnly() {
+        var request = new QuizRegenerationService.RegenerateBatchRequest(List.of(7), null, null, null, null);
+        when(regeneration.startBatch(STATION, TestSessions.ACCOUNT_ID, request)).thenReturn("job-9");
+        when(regeneration.poll(STATION, "job-9"))
+                .thenReturn(new QuizRegenerationService.RegenerationPollResponse(List.of(), true));
+        when(regeneration.poll(STATION, "job-foreign")).thenThrow(QuizRefusal.AI_GENERATION_NOT_HERE.raise());
+
+        harness.run((server, client) -> {
+            var editor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            var started = client.post(PREFIX + "/ai/regenerate-batch", body("{\"questionIds\":[7]}"), editor);
+            assertEquals("job-9", json(started).get("jobId").asString());
+            assertTrue(json(client.get(PREFIX + "/ai/regenerate-batch/job-9", editor))
+                    .get("done")
+                    .asBoolean());
+            assertEquals(
+                    QuizRefusal.AI_GENERATION_NOT_HERE,
+                    refusalOf(client.get(PREFIX + "/ai/regenerate-batch/job-foreign", editor)));
+            var member = harness.as(TestSessions.member(STATION));
+            assertEquals(
+                    403,
+                    client.post(PREFIX + "/ai/regenerate-batch", body("{\"questionIds\":[7]}"), member)
+                            .code());
+            assertEquals(
+                    403,
+                    client.get(PREFIX + "/ai/regenerate-batch/job-9", member).code());
+        });
+    }
+
+    /** A check runs for editors of the station, one question or a batch collected by the station that started it. */
+    @Test
+    void checksRunForEditorsOfTheStation() {
+        when(check.check(STATION, TestSessions.ACCOUNT_ID, new QuizCheckService.QuestionCheckRequest(7, null, null)))
+                .thenReturn(new QuizCheckService.QuestionCheckResult(7, 2, null));
+        when(check.check(STATION, TestSessions.ACCOUNT_ID, new QuizCheckService.QuestionCheckRequest(8, null, null)))
+                .thenThrow(new IllegalArgumentException("No API key available"));
+        when(check.check(STATION, TestSessions.ACCOUNT_ID, new QuizCheckService.QuestionCheckRequest(9, null, null)))
+                .thenThrow(new IllegalStateException("offline"));
+        when(check.startBatch(
+                        STATION,
+                        TestSessions.ACCOUNT_ID,
+                        new QuizCheckService.QuestionCheckBatchRequest(List.of(7), null, null)))
+                .thenReturn("check-1");
+        when(check.poll(STATION, "check-1"))
+                .thenReturn(new QuizCheckService.QuestionCheckPollResponse(List.of(), true));
+
+        harness.run((server, client) -> {
+            var editor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            assertEquals(
+                    2,
+                    json(client.post(PREFIX + "/ai/check", body("{\"questionId\":7}"), editor))
+                            .get("findings")
+                            .asInt());
+            assertEquals(
+                    "check-1",
+                    json(client.post(PREFIX + "/ai/check-batch", body("{\"questionIds\":[7]}"), editor))
+                            .get("jobId")
+                            .asString());
+            assertTrue(json(client.get(PREFIX + "/ai/check-batch/check-1", editor))
+                    .get("done")
+                    .asBoolean());
+            var member = harness.as(TestSessions.member(STATION));
+            assertEquals(
+                    403,
+                    client.post(PREFIX + "/ai/check", body("{\"questionId\":7}"), member)
+                            .code());
+            assertEquals(
+                    403,
+                    client.post(PREFIX + "/ai/check-batch", body("{\"questionIds\":[7]}"), member)
+                            .code());
+        });
+    }
+
+    /** A rating runs for editors of the station, one question or a batch collected by the station that started it. */
+    @Test
+    void ratingsRunForEditorsOfTheStation() {
+        when(rating.rate(STATION, TestSessions.ACCOUNT_ID, new QuizRatingService.RateQuestionRequest(7, null, null)))
+                .thenReturn(new QuizRatingService.QuestionRating(7, 4, null));
+        when(rating.startBatch(
+                        STATION,
+                        TestSessions.ACCOUNT_ID,
+                        new QuizRatingService.RateBatchRequest(List.of(7), null, null)))
+                .thenReturn("rate-1");
+        when(rating.poll(STATION, "rate-1")).thenReturn(new QuizRatingService.RatingPollResponse(List.of(), true));
+
+        harness.run((server, client) -> {
+            var editor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            assertEquals(
+                    4,
+                    json(client.post(PREFIX + "/ai/rate", body("{\"questionId\":7}"), editor))
+                            .get("difficulty")
+                            .asInt());
+            assertEquals(
+                    "rate-1",
+                    json(client.post(PREFIX + "/ai/rate-batch", body("{\"questionIds\":[7]}"), editor))
+                            .get("jobId")
+                            .asString());
+            assertTrue(json(client.get(PREFIX + "/ai/rate-batch/rate-1", editor))
+                    .get("done")
+                    .asBoolean());
+            var member = harness.as(TestSessions.member(STATION));
+            assertEquals(
+                    403,
+                    client.post(PREFIX + "/ai/rate", body("{\"questionId\":7}"), member)
+                            .code());
+            assertEquals(
+                    403,
+                    client.post(PREFIX + "/ai/rate-batch", body("{\"questionIds\":[7]}"), member)
+                            .code());
+        });
+    }
+
+    /** Wrong answers take the named catalog along as context, and a catalog of another station is refused as such. */
+    @Test
+    void wrongAnswersTakeTheirCatalogAlongAndRefuseAForeignOne() {
+        var context = new AiCatalogContext("Brandlehre", "", 4, "de");
+        when(generation.catalogContext(STATION, 30)).thenReturn(context);
+        when(generation.catalogContext(STATION, 99)).thenThrow(QuizRefusal.AI_GENERATION_CATALOG_NOT_HERE.raise());
+        when(ai.generate(STATION, TestSessions.ACCOUNT_ID, AiVendor.CLAUDE, null, "Q", "A", 3, context))
+                .thenReturn(List.of("B"));
+
+        harness.run((server, client) -> {
+            var editor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            var answered = client.post(PREFIX + "/ai/generate", body("""
+                    {"provider":"CLAUDE","question":"Q","correctAnswer":"A","catalogId":30}"""), editor);
+            assertEquals("B", json(answered).get("answers").get(0).asString());
+            assertEquals(
+                    QuizRefusal.AI_GENERATION_CATALOG_NOT_HERE,
+                    refusalOf(client.post(PREFIX + "/ai/generate", body("""
+                            {"provider":"CLAUDE","question":"Q","correctAnswer":"A","catalogId":99}"""), editor)));
+            assertEquals(
+                    QuizRefusal.AI_GENERATION_CATALOG_NOT_HERE,
+                    refusalOf(client.post(PREFIX + "/ai/connect-distractors", body("""
+                            {"pairs":[{"left":"LF","right":"Löschfahrzeug"}],"catalogId":99}"""), editor)));
         });
     }
 
@@ -221,6 +415,24 @@ class AiRoutesTest {
             var result = json(client.post(PREFIX + "/ai/batch-convert/30", body("""
                     {"questionIds":[7,8],"targetType":"MULTIPLE_CHOICE"}"""), editor));
             assertEquals(2, result.get("generatedCount").asInt());
+        });
+    }
+
+    @Test
+    void anExplanationIsDraftedForTheEditorsStationOnly() {
+        var request = new QuizExplanationService.ExplainQuestionRequest(7, null, null);
+        when(explanation.draft(STATION, TestSessions.ACCOUNT_ID, request))
+                .thenReturn(new QuizExplanationService.ExplanationDraft(7, "Weil.", null));
+
+        harness.run((server, client) -> {
+            var editor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            var drafted = client.post(PREFIX + "/ai/explain", body("{\"questionId\":7}"), editor);
+            assertEquals("Weil.", json(drafted).get("explanation").asString());
+            var member = harness.as(TestSessions.member(STATION));
+            assertEquals(
+                    403,
+                    client.post(PREFIX + "/ai/explain", body("{\"questionId\":7}"), member)
+                            .code());
         });
     }
 }

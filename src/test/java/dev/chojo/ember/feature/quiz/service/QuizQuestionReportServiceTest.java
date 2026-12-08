@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.quiz.service;
 import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionReport;
+import dev.chojo.ember.feature.quiz.entity.QuizReportSource;
 import dev.chojo.ember.feature.quiz.repository.QuizQuestionReportRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,8 +40,13 @@ class QuizQuestionReportServiceTest {
         repository = mock(QuizQuestionReportRepository.class);
         service = new QuizQuestionReportService(repository);
         when(repository.create(anyInt(), any(), anyString()))
-                .thenAnswer(i ->
-                        new QuizQuestionReport(1, i.getArgument(0), "Wer auch immer", i.getArgument(2), Instant.EPOCH));
+                .thenAnswer(i -> new QuizQuestionReport(
+                        1,
+                        i.getArgument(0),
+                        "Wer auch immer",
+                        i.getArgument(2),
+                        Instant.EPOCH,
+                        QuizReportSource.MEMBER));
     }
 
     @Test
@@ -111,7 +117,7 @@ class QuizQuestionReportServiceTest {
 
     @Test
     void listsTheOpenNotesOfACatalog() {
-        var open = List.of(new QuizQuestionReport(1, 42, "Nora", "Veraltet", Instant.EPOCH));
+        var open = List.of(new QuizQuestionReport(1, 42, "Nora", "Veraltet", Instant.EPOCH, QuizReportSource.MEMBER));
         when(repository.findByCatalog(5)).thenReturn(open);
 
         assertEquals(open, service.findByCatalog(5));

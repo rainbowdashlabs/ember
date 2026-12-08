@@ -39,7 +39,7 @@ class QuizQuestionTypeChangeTest extends RepositoryTestBase {
         service = new QuizQuestionService(quizCatalogRepo, quizQuestionPictureRepo);
         station = stationRepo.create("QuizQuestionTypeChangeStation");
         catalogId = quizCatalogRepo
-                .create(station.id(), "Type Change Catalog", "", false, CatalogMetadata.none())
+                .create(station.id(), "Type Change Catalog", "", false, CatalogMetadata.none(), null)
                 .id();
     }
 

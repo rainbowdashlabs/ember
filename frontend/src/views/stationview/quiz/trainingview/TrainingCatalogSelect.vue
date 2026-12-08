@@ -4,15 +4,68 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import MutedText from '@/components/typography/MutedText.vue'
-import type { QuizCatalog } from '@/api/generated/schema'
+import BareButton from '@/components/button/BareButton.vue'
+import type { CatalogProgress, QuizCatalog, TrainingCategory } from '@/api/generated/schema'
+import { NO_TRAINING_FILTER, type TrainingFilter, type TrainingMode } from '@/api/quiz'
+import TrainingProgressBar from './TrainingProgressBar.vue'
+import TrainingFilterPanel from './TrainingFilterPanel.vue'
 
-defineProps<{
+const mode = defineModel<TrainingMode>('mode', {default: 'DUE'})
+const filter = defineModel<TrainingFilter>('filter', {default: () => ({...NO_TRAINING_FILTER})})
+
+const props = withDefaults(defineProps<{
   catalogs: QuizCatalog[]
   selectedCatalogIds: ReadonlySet<number>
-}>()
+  /** How far the learner has got in each catalog, none on a page that only shows the choice. */
+  progress?: CatalogProgress[]
+  /** Whether the way of training is offered, which only the training page itself does. */
+  choosesMode?: boolean
+}>(), {progress: () => [], choosesMode: false})
+
+const MODES: readonly TrainingMode[] = ['DUE', 'WEAK', 'ALL']
+
+/** The categories of the chosen catalogs, one entry per category with the questions of all of them added up. */
+const offeredCategories = computed(() => {
+  const byId = new Map<number, TrainingCategory>()
+  for (const entry of props.progress) {
+    if (!props.selectedCatalogIds.has(entry.catalogId)) continue
+    for (const category of entry.categories) {
+      const known = byId.get(category.id)
+      byId.set(category.id, known ? {...known, questions: known.questions + category.questions} : category)
+    }
+  }
+  return [...byId.values()]
+})
+
+/** The difficulties the questions of the chosen catalogs carry, lowest first. */
+const offeredLevels = computed(() => {
+  const levels = new Set<number>()
+  for (const entry of props.progress) {
+    if (props.selectedCatalogIds.has(entry.catalogId)) entry.levels.forEach(level => levels.add(level))
+  }
+  return [...levels].sort((a, b) => a - b)
+})
+
+watch(offeredLevels, offered => {
+  const {minDifficulty: min, maxDifficulty: max} = filter.value
+  if (min === null || max === null) return
+  if (!offered.some(level => level >= min && level <= max)) {
+    filter.value = {...filter.value, minDifficulty: null, maxDifficulty: null, ratedOnly: false}
+  }
+})
+
+watch(offeredCategories, offered => {
+  const kept = filter.value.categoryIds.filter(id => offered.some(category => category.id === id))
+  if (kept.length !== filter.value.categoryIds.length) filter.value = {...filter.value, categoryIds: kept}
+})
+
+function progressOf(catalogId: number): CatalogProgress | undefined {
+  return props.progress.find(entry => entry.catalogId === catalogId)
+}
 
 defineEmits<{
   toggle: [id: number]
@@ -55,10 +108,27 @@ const { t } = useI18n()
           </MutedText>
         </div>
       </div>
+      <TrainingProgressBar v-if="progressOf(catalog.id)" class="mt-3" :progress="progressOf(catalog.id)!" />
     </div>
   </div>
 
-  <div class="flex justify-end">
+  <TrainingFilterPanel v-if="choosesMode && selectedCatalogIds.size > 0" v-model="filter" :categories="offeredCategories" :levels="offeredLevels" />
+
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div v-if="choosesMode" class="flex flex-wrap gap-1" role="radiogroup" :aria-label="t('quiz.training.mode.label')">
+      <BareButton
+        v-for="option in MODES"
+        :key="option"
+        class="rounded-full border px-3 py-1 text-sm transition-colors"
+        :class="mode === option ? 'border-primary bg-primary/10 text-primary' : 'border-(--border) hover:border-primary'"
+        role="radio"
+        :aria-checked="mode === option"
+        :data-testid="`training-mode-${option}`"
+        @click="mode = option"
+      >
+        {{ t(`quiz.training.mode.${option}`) }}
+      </BareButton>
+    </div>
     <PrimaryButton data-onboarding="quiz.start" :disabled="selectedCatalogIds.size === 0" @click="$emit('start')">
       {{ t('quiz.training.start') }}
     </PrimaryButton>

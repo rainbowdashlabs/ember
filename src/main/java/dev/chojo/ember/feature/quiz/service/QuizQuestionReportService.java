@@ -27,7 +27,8 @@ import java.util.Optional;
 @Singleton
 public class QuizQuestionReportService {
     private static final Logger log = LoggerFactory.getLogger(QuizQuestionReportService.class);
-    private static final int MAX_NOTE_LENGTH = 2000;
+    /** The longest a note is kept, from a member or an AI check; anything beyond is cut off. */
+    public static final int MAX_NOTE_LENGTH = 2000;
 
     private final QuizQuestionReportRepository reportRepository;
 
@@ -59,6 +60,16 @@ public class QuizQuestionReportService {
 
     public Optional<Integer> findCatalogOfReport(int reportId) {
         return reportRepository.findCatalogOfReport(reportId);
+    }
+
+    /**
+     * Acknowledges the named notes of a question at once, as saving a question that answers them does. A named note
+     * of another question is left alone.
+     */
+    public void resolve(int questionId, @Nullable List<Integer> reportIds) {
+        if (reportIds == null || reportIds.isEmpty()) return;
+        int removed = reportRepository.deleteOfQuestion(questionId, List.copyOf(reportIds));
+        log.info("Saving question {} acknowledged {} of its reports", questionId, removed);
     }
 
     /** Acknowledges a note, which is what removes it. */
