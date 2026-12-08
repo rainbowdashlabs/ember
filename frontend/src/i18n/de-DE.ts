@@ -5852,8 +5852,8 @@ export default {
         fieldRequired: 'Pflichtfeld',
         fieldRequiredHint: 'Gilt für alle, die gefragt werden. Einzelne Zielgruppen können es anders halten.',
         fieldReadonly: 'Nur lesen',
-        fieldReadonlyHint: 'Nur Nutzer mit Mitgliederverwaltung können dieses Feld bearbeiten. '
-            + 'Gilt für alle, die gefragt werden.',
+        fieldReadonlyHint: 'Nur Nutzer mit Mitgliederverwaltung und Gruppen, die das Feld mit Bearbeiten betreuen, '
+            + 'können dieses Feld bearbeiten. Gilt für alle, die gefragt werden.',
         writability: {
             column: 'Antwort änderbar von',
             hint: 'Wer die Antwort auf diese Frage ändern darf',
@@ -5862,7 +5862,7 @@ export default {
             OWNER_ONLY: 'Nur Verband',
             station: {
                 EVERYONE: 'Dieser Zielgruppe selbst',
-                NOT_MEMBER: 'Nur der Mitgliederverwaltung',
+                NOT_MEMBER: 'Mitgliederverwaltung und betreuende Gruppen',
             },
         },
         fieldNotifyOnChange: 'Bei Änderung benachrichtigen',

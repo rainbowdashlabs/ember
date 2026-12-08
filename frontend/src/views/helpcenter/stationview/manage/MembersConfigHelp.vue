@@ -19,8 +19,13 @@ import TemplateButtons from '@/views/stationview/manage/membersconfig/TemplateBu
 import FieldSetsPanel from '@/views/stationview/manage/membersconfig/FieldSetsPanel.vue'
 import ExpiryDateFields from '@/views/stationview/manage/membersconfig/fieldmodal/ExpiryDateFields.vue'
 import {STATION_ROLES} from '@/composables/useFieldsConfig'
-import {FieldType} from '@/api/generated/schema'
+import {FieldCareAccess, FieldType} from '@/api/generated/schema'
 import {expirySettingsOf, type ExpirySettings} from '@/util/expiry'
+import LabelledField from '@/components/input/LabelledField.vue'
+import SelectInput from '@/components/input/select/SelectInput.vue'
+import IconButton from '@/components/button/IconButton.vue'
+import Alert from '@/components/feedback/Alert.vue'
+import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import {DEMO_AUDIENCE_COUNT, DEMO_FIELDS, DEMO_SETS, demoAudiences, demoExpiryDates} from './fixtures'
 
 const {t} = useI18n()
@@ -34,6 +39,11 @@ const unaskedRoles = STATION_ROLES.filter(role => !audiences.some(audience => au
 const noneChecked = new Set<number>()
 const expirySettings = ref<ExpirySettings>(expirySettingsOf({warnFromDays: 90, reminderDays: [90, 30]}))
 const expiryDates = demoExpiryDates()
+/** Two groups looking after the Juleica date: one writing it, one only reading it and not yet allowed to list members. */
+const caretakerRows = [
+  {group: t('helpCenter.membersConfig.caretakersGroupA'), access: FieldCareAccess.EDIT, unlisted: false},
+  {group: t('helpCenter.membersConfig.caretakersGroupB'), access: FieldCareAccess.READ, unlisted: true},
+]
 </script>
 
 <template>
@@ -120,8 +130,41 @@ const expiryDates = demoExpiryDates()
       <p>{{ t('helpCenter.membersConfig.shownIfRules') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.membersConfig.caretakersTitle')">
+      <p>{{ t('helpCenter.membersConfig.caretakersText') }}</p>
+      <p>{{ t('helpCenter.membersConfig.caretakersPrivacy') }}</p>
+      <p>{{ t('helpCenter.membersConfig.caretakersLimit') }}</p>
+      <NeutralContainer>
+        <LabelledField :label="t('membersConfig.caretakers.label')" :help="t('membersConfig.caretakers.hint')"
+                       help-as-hint>
+          <div class="space-y-2">
+            <div v-for="row in caretakerRows" :key="row.group" class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="min-w-0 flex-1 truncate">{{ row.group }}</span>
+                <SelectInput :model-value="row.access"
+                             :aria-label="t('membersConfig.caretakers.accessOf', {group: row.group})">
+                  <option :value="FieldCareAccess.READ">{{ t('membersConfig.caretakers.read') }}</option>
+                  <option :value="FieldCareAccess.EDIT">{{ t('membersConfig.caretakers.edit') }}</option>
+                </SelectInput>
+                <IconButton :icon="['fas', 'trash']" :label="t('membersConfig.caretakers.remove', {group: row.group})"/>
+              </div>
+              <Alert v-if="row.unlisted" variant="info">
+                <div class="space-y-2">
+                  <p>{{ t('membersConfig.caretakers.unlisted') }}</p>
+                  <SecondaryButton :icon="['fas', 'plus']">{{ t('membersConfig.caretakers.grantList') }}</SecondaryButton>
+                </div>
+              </Alert>
+            </div>
+            <SelectInput model-value="" class="w-full" :aria-label="t('membersConfig.caretakers.add')">
+              <option value="">{{ t('membersConfig.caretakers.add') }}</option>
+            </SelectInput>
+          </div>
+        </LabelledField>
+      </NeutralContainer>
+    </HelpSection>
+
     <NeutralContainer class="space-y-4">
-      <ExpiryDateFields v-model="expirySettings"/>
+      <ExpiryDateFields v-model="expirySettings" caretakers/>
       <div class="space-y-1">
         <FieldLabel>{{ t('fieldTypes.label.EXPIRY_DATE') }}</FieldLabel>
         <p v-for="date in expiryDates" :key="date" class="text-sm">

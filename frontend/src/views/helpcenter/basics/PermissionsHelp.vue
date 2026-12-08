@@ -105,6 +105,10 @@ const managerPermissions = [
       <p>{{ t('helpCenter.basics.permissions.categoryManagersExample') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.basics.permissions.memberList')">
+      <p>{{ t('helpCenter.basics.permissions.memberListText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.basics.permissions.owner')">
       <p>{{ t('helpCenter.basics.permissions.ownerText') }}</p>
       <BulletList>
