@@ -666,6 +666,22 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                 7,
                 List.of("Notruf wählen", "Lage schildern", "Rückfragen abwarten", "Auflegen"));
         createPictureQuestions(stationId, showcaseCatalog.id(), catShowcase.id(), 8);
+        createEnumerationQuestion(
+                showcaseCatalog.id(),
+                catShowcase.id(),
+                "Nenne drei Löschmittel.",
+                10,
+                List.of("Wasser", "Schaum", "Pulver", "Kohlendioxid"),
+                3,
+                false);
+        createEnumerationQuestion(
+                showcaseCatalog.id(),
+                catShowcase.id(),
+                "Zähle die Glieder der Rettungskette in ihrer Reihenfolge auf.",
+                11,
+                List.of("Sofortmaßnahmen", "Notruf", "Erste Hilfe", "Rettungsdienst", "Krankenhaus"),
+                5,
+                true);
 
         var showcaseTest = quizTestRepository.create(
                 stationId,
@@ -1098,6 +1114,32 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                 points,
                 true,
                 config.toString(),
+                position);
+    }
+
+    /**
+     * An enumeration whose answers are listed one per line: the first {@code requiredCount} lines count, each in
+     * any order or, with {@code ordered}, only in its own place.
+     */
+    private void createEnumerationQuestion(
+            int catalogId,
+            int categoryId,
+            String title,
+            int position,
+            List<String> answers,
+            int requiredCount,
+            boolean ordered) {
+        var config = new QuestionConfig.Enumeration(answers, requiredCount, ordered, 1);
+        quizCatalogRepository.createQuestion(
+                catalogId,
+                categoryId,
+                QuizQuestionType.ENUMERATION,
+                title,
+                "",
+                null,
+                requiredCount,
+                true,
+                Json.MAPPER.writeValueAsString(config),
                 position);
     }
 
