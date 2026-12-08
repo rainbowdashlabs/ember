@@ -91,7 +91,7 @@ public class QuizQuestionSanitizer {
         var wordBank = new ArrayList<String>();
         if (fill.offersWordList()) {
             wordBank.addAll(Objects.requireNonNullElse(fill.answers(), List.<String>of()));
-            wordBank.addAll(fill.distractors());
+            wordBank.addAll(Objects.requireNonNullElse(fill.distractors(), List.<String>of()));
             Collections.shuffle(wordBank);
         }
         return new QuizQuestionConfigView.FillInTheBlankView(
