@@ -169,8 +169,7 @@ public class QuizImportService {
             case MULTIPLE_CHOICE -> multipleChoice(parts, distractors, pointsPerCorrect);
             case TRUE_FALSE -> new QuestionConfig.TrueFalse(isAffirmative(answer));
             case FREE_ANSWER -> new QuestionConfig.FreeAnswer(parts, FREE_ANSWER_LINES, pointsPerCorrect);
-            case FILL_IN_THE_BLANK ->
-                new QuestionConfig.FillInTheBlank("", parts, distractors, !distractors.isEmpty(), pointsPerCorrect);
+            case FILL_IN_THE_BLANK -> new QuestionConfig.FillInTheBlank("", parts, distractors, pointsPerCorrect);
             case CONNECT -> connect(parts, distractors, pointsPerCorrect);
             case ORDERING -> new QuestionConfig.Ordering(parts, pointsPerCorrect);
             case IMAGE_TEXT -> new QuestionConfig.ImageText(null, answer.isEmpty() ? null : answer);

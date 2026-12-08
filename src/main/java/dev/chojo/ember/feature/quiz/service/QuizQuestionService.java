@@ -254,7 +254,7 @@ public class QuizQuestionService {
         var fill = QuizQuestionType.FILL_IN_THE_BLANK.readConfig(config).orElse(null)
                         instanceof QuestionConfig.FillInTheBlank given
                 ? given
-                : new QuestionConfig.FillInTheBlank(null, null, null, false, 0);
+                : new QuestionConfig.FillInTheBlank(null, null, null, 0);
         return serializeConfig(QuizGapText.normalized(fill, title));
     }
 

@@ -104,7 +104,7 @@ export const QUESTION_TYPE_FORMATS: QuestionTypeFormat[] = [
         type: QuizQuestionType.FILL_IN_THE_BLANK,
         spellings: 'Lückentext, fill_blank',
         csvAnswer: '15 Meter',
-        config: '{"text": "Ein C-Schlauch ist [15 Meter] lang.", "distractors": ["20 Meter"], "useDropdown": true}',
+        config: '{"text": "Ein C-Schlauch ist [15 Meter] lang.", "distractors": ["20 Meter"]}',
     },
     {
         type: QuizQuestionType.CONNECT,

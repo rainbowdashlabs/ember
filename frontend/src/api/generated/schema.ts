@@ -79473,13 +79473,11 @@ export interface components {
             distractors: string[] | null;
             pointsPerCorrect: number;
             text: string | null;
-            useDropdown: boolean;
         };
         FillInTheBlankView: {
             /** Format: int32 */
             gapCount: number;
             text: string;
-            useDropdown: boolean;
             wordBank: string[];
         };
         /** @enum {string} */

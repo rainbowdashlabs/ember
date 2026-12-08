@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  */
 class QuizGapTextTest {
     private static QuestionConfig.FillInTheBlank fill(String text, List<String> answers) {
-        return new QuestionConfig.FillInTheBlank(text, answers, List.of("Rom"), true, 1);
+        return new QuestionConfig.FillInTheBlank(text, answers, List.of("Rom"), 1);
     }
 
     @Test

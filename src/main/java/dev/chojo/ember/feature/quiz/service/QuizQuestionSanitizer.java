@@ -86,17 +86,16 @@ public class QuizQuestionSanitizer {
 
     private QuizQuestionConfigView fillInTheBlank(QuestionConfig config) {
         if (!(config instanceof QuestionConfig.FillInTheBlank fill)) {
-            return new QuizQuestionConfigView.FillInTheBlankView("", List.of(), 0, false);
+            return new QuizQuestionConfigView.FillInTheBlankView("", List.of(), 0);
         }
-        var answers = Objects.requireNonNullElse(fill.answers(), List.<String>of());
-        var wordBank = new ArrayList<>(answers);
-        wordBank.addAll(Objects.requireNonNullElse(fill.distractors(), List.<String>of()));
-        Collections.shuffle(wordBank);
+        var wordBank = new ArrayList<String>();
+        if (fill.offersWordList()) {
+            wordBank.addAll(Objects.requireNonNullElse(fill.answers(), List.<String>of()));
+            wordBank.addAll(fill.distractors());
+            Collections.shuffle(wordBank);
+        }
         return new QuizQuestionConfigView.FillInTheBlankView(
-                QuizGapText.withoutAnswers(fill.text()),
-                wordBank,
-                QuizGapText.gapCount(fill.text()),
-                fill.useDropdown());
+                QuizGapText.withoutAnswers(fill.text()), wordBank, QuizGapText.gapCount(fill.text()));
     }
 
     private QuizQuestionConfigView connect(QuestionConfig config) {

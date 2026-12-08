@@ -1192,8 +1192,7 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
             int position,
             List<String> answers,
             List<String> distractors) {
-        var config =
-                QuizGapText.normalized(new QuestionConfig.FillInTheBlank(text, answers, distractors, false, 0), title);
+        var config = QuizGapText.normalized(new QuestionConfig.FillInTheBlank(text, answers, distractors, 0), title);
         quizCatalogRepository.createQuestion(
                 catalogId,
                 categoryId,

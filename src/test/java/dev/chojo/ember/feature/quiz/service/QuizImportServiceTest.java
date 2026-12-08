@@ -305,7 +305,7 @@ class QuizImportServiceTest {
 
         assertEquals(List.of("15 Meter"), config.answers());
         assertEquals(List.of("20 Meter", "30 Meter"), config.distractors());
-        assertTrue(config.useDropdown());
+        assertTrue(config.offersWordList());
     }
 
     @Test
@@ -316,7 +316,7 @@ class QuizImportServiceTest {
         assertEquals("", config.text());
         assertEquals(List.of("Paris", "Berlin"), config.answers());
         assertEquals(List.of(), config.distractors());
-        assertFalse(config.useDropdown());
+        assertFalse(config.offersWordList());
     }
 
     @Test

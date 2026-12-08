@@ -4248,7 +4248,7 @@ volumes:
             questionTypesTitle: 'Fragetypen',
             questionTypesIntro: 'Es gibt verschiedene Fragetypen:',
             typeMultipleChoiceText: 'Multiple Choice - eine oder mehrere richtige Antworten aus einer Liste. Die Antwortmöglichkeiten trägst du einzeln ein, eine pro Zeile; das Kästchen daneben markiert die richtige, und mit den Pfeilen änderst du die Reihenfolge.',
-            typeFillBlankText: 'Lückentext - Du schreibst den ganzen Satz und setzt jedes Lückenwort in eckige Klammern, z. B. Ein C-Schlauch ist [15 Meter] lang.',
+            typeFillBlankText: 'Lückentext - Du schreibst den ganzen Satz und setzt jedes Lückenwort in eckige Klammern, z. B. Ein C-Schlauch ist [15 Meter] lang. Gibst du falsche Wörter an, wählt man die Wörter direkt in den Lücken aus einer Liste; ohne falsche Wörter werden sie eingetippt.',
             typeFreeAnswerText: 'Freitext - eigene Antwort in einem Textfeld',
             typeConnectText: 'Zuordnung - Paare aus linker und rechter Seite verbinden. Unter „Passt zu nichts“ kannst du einer Seite Einträge geben, die zu keinem Eintrag der anderen Seite passen. Diese Seite ist dann länger, und wer einen solchen Eintrag verbindet, bekommt dafür keinen Punkt. Die KI kann dir passende Einträge vorschlagen.',
             typeImageTextText: 'Bild & Text - ein Bild wird gezeigt, dazu eine Textantwort',

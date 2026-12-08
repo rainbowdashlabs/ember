@@ -167,7 +167,7 @@ class QuizSheetBodyTest {
                 QuizSheetBody.PictureFiles.NONE,
                 QuizPdfService.shuffleOf(42, 5));
         var gaps = (QuizSheetBody.SheetGaps) QuizSheetBody.of(
-                new QuestionConfig.FillInTheBlank("_ _ _", List.of("x", "y", "z"), List.of("w"), true, 1),
+                new QuestionConfig.FillInTheBlank("_ _ _", List.of("x", "y", "z"), List.of("w"), 1),
                 false,
                 QuizSheetBody.PictureFiles.NONE,
                 QuizPdfService.shuffleOf(42, 6));

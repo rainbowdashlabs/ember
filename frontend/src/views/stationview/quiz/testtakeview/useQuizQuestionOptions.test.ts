@@ -59,7 +59,7 @@ describe('useQuizQuestionOptions', () => {
     })
 
     it('offers the words of a gap question in the attempt order', () => {
-        const detail = question(QuizQuestionType.FILL_IN_THE_BLANK, {useDropdown: true, wordBank: ['B', 'A', 'C'], gapCount: 1})
+        const detail = question(QuizQuestionType.FILL_IN_THE_BLANK, {wordBank: ['B', 'A', 'C'], gapCount: 1})
 
         expect(optionsFor(detail, [order({words: ['C', 'B', 'A']})]).currentConfig.value.wordBank).toEqual(['C', 'B', 'A'])
         expect(optionsFor(detail, []).currentConfig.value.wordBank).toEqual(['B', 'A', 'C'])

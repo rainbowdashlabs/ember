@@ -33,7 +33,7 @@ export function defaultConfigFor(type: QuizQuestionType): Record<string, unknown
     case QuizQuestionType.MULTIPLE_CHOICE:
       return { options: [{ text: '', correct: false }], pointsPerCorrect: 1 }
     case QuizQuestionType.FILL_IN_THE_BLANK:
-      return { text: '', distractors: [], useDropdown: false, pointsPerCorrect: 1 }
+      return { text: '', distractors: [], pointsPerCorrect: 1 }
     case QuizQuestionType.FREE_ANSWER:
       return { lines: 3, answers: [], pointsPerCorrect: 1 }
     case QuizQuestionType.ENUMERATION:

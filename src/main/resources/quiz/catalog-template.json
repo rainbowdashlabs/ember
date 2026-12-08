@@ -115,7 +115,6 @@
     "config" : {
       "text" : "Ein C-Schlauch ist [15 Meter] lang.",
       "distractors" : [ "20 Meter", "30 Meter" ],
-      "useDropdown" : true,
       "pointsPerCorrect" : 1
     }
   }, {

@@ -2,6 +2,16 @@
 
 ## v26.27.4
 
+Lückentexte werden direkt in den Lücken des Textes ausgefüllt.
+
+### Verbesserungen
+
+- **Wörter direkt in den Lücken wählen.** Lückentexte im Training, in Tests und im Quiz-Teaser zeigen ihre Felder direkt in den Lücken des Textes. Eine Lücke öffnet eine schmale Liste der Wörter, bereits eingesetzte Wörter sind dort und in der Wortliste über dem Text durchgestrichen. Ein kleines Kreuz hinter einer gefüllten Lücke leert sie wieder.
+
+### Änderungen
+
+- **Wortauswahl richtet sich nach den falschen Wörtern.** Ein Lückentext bietet seine Wörter genau dann zur Auswahl an, wenn falsche Wörter angegeben sind, auch in Tests und auf dem Papierbogen. Der eigene Dropdown-Schalter im Frageneditor entfällt.
+
 ### Fehlerbehebungen
 
 - **Sichtbare Antworten im Lückentext-Training.** Das Training und der Quiz-Teaser auf Seiten zeigten den Text einer Lückentextfrage mit den Antworten in eckigen Klammern. Die Lücken sind jetzt leer, wie in einem Test.

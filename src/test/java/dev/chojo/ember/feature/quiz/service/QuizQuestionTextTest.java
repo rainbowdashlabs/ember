@@ -94,7 +94,7 @@ class QuizQuestionTextTest {
                 "Ergänze den Lückentext.",
                 "",
                 new QuestionConfig.FillInTheBlank(
-                        "Die [Würde] des Menschen ist unantastbar.", List.of("Würde"), List.of("Freiheit"), true, 1)));
+                        "Die [Würde] des Menschen ist unantastbar.", List.of("Würde"), List.of("Freiheit"), 1)));
 
         assertTrue(connect.contains("- TMO gehört zu über das Netz"));
         assertTrue(connect.contains("- passt zu nichts (rechts): über Funkmeldeempfänger"));

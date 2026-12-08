@@ -95,7 +95,7 @@ describe('useQuestionForm saving a gap question', () => {
         form.expandNewQuestion()
         form.onQuestionTypeChange(QuizQuestionType.FILL_IN_THE_BLANK)
         form.questionTitle.value = ''
-        form.questionConfig.value = {text: 'Ein C-Schlauch ist [15 Meter] lang.', distractors: [], useDropdown: false}
+        form.questionConfig.value = {text: 'Ein C-Schlauch ist [15 Meter] lang.', distractors: []}
         api.createQuestion.mockResolvedValue({id: 43})
 
         await form.saveQuestion()
