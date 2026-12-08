@@ -29,6 +29,7 @@ Inventories, their kinds and their pieces carry documents from the media library
 - **Moving and copying quiz questions.** Selected questions move or copy into another catalog of the organisation. Moved questions keep their tests, answers, reports and statistics. A question a running test draws from stays where it is, and the dialog shows which test draws from it. Copies take the pictures along.
 - **Categories of a quiz catalog.** A catalog lists only the categories its questions carry, each with the number of its questions. When editing a question, the category choice shows these first with the same number, and all other categories of the organisation below them.
 - **AI settings open where they are needed.** An AI action started without a key opens the AI settings in a dialog. Once a key is saved there, the action carries on.
+- **Generating wrong answers for a whole catalog.** The page that generates wrong answers for all multiple-choice questions of a catalog also adds distractors to matching questions. Besides adding a number or filling up to a number of answers in all, it can fill up to a number of wrong answers. The same choice is offered when generating wrong answers for one question.
 
 ### Changes
 

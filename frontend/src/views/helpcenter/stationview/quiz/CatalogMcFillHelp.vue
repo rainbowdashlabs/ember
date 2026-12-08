@@ -19,8 +19,7 @@ import SaveButton from '@/components/button/SaveButton.vue'
 import DeleteButton from '@/components/button/DeleteButton.vue'
 import MutedIconButton from '@/components/button/MutedIconButton.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
-import NumberInput from '@/components/input/number/NumberInput.vue'
-import ToggleSwitch from '@/components/input/toggle/ToggleSwitch.vue'
+import WrongAnswerCountPicker from '@/components/quiz/WrongAnswerCountPicker.vue'
 
 const {t} = useI18n()
 
@@ -52,11 +51,7 @@ const noop = () => undefined
       </div>
       <NeutralContainer class="space-y-4 max-w-md">
         <MutedText tag="p">{{ t('quiz.ai.fillMcHint') }}</MutedText>
-        <div class="flex items-center gap-3">
-          <ToggleSwitch model-value="fillTo" option-a="add" option-b="fillTo"
-                        :label-a="t('quiz.ai.modeAdd')" :label-b="t('quiz.ai.modeFillTo')"/>
-          <NumberInput :model-value="6" class="w-16"/>
-        </div>
+        <WrongAnswerCountPicker mode="fillWrongTo" :count="3" />
         <PrimaryButton :icon="['fas', 'brain']">{{ t('quiz.ai.generate') }}</PrimaryButton>
       </NeutralContainer>
     </HelpSection>
