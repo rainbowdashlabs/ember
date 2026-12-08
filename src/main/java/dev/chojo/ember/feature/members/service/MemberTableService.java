@@ -76,6 +76,7 @@ public class MemberTableService {
     public List<MemberTable.MemberTableHeader> offerableColumns(FieldReader reader) {
         var offered = new ArrayList<MemberTable.MemberTableHeader>();
         for (var builtin : Builtin.values()) {
+            if (!builtin.shownTo(reader)) continue;
             offered.add(new MemberTable.MemberTableHeader(
                     builtin.label, MemberTableColumnKind.BUILTIN, builtin.key, null, builtin.type));
         }
@@ -113,7 +114,7 @@ public class MemberTableService {
         var headers = new ArrayList<MemberTable.MemberTableHeader>();
         for (var column : requested) {
             if (!column.isWellFormed()) continue;
-            var header = headerOf(column, readable, questions);
+            var header = headerOf(column, reader, readable, questions);
             if (header == null) continue;
             kept.add(column);
             headers.add(header);
@@ -131,7 +132,7 @@ public class MemberTableService {
         var rows = new ArrayList<MemberTable.MemberTableRow>();
         for (var memberId : people.memberIds()) {
             var member = members.get(memberId);
-            if (member == null) continue;
+            if (member == null || (member.former() && listsOnly(reader))) continue;
             var cells = new ArrayList<String>(kept.size());
             for (var column : kept) {
                 cells.add(cellsOf.valueOf(column, member));
@@ -139,6 +140,14 @@ public class MemberTableService {
             rows.add(new MemberTable.MemberTableRow(memberId, cells));
         }
         return new MemberTable(headers, rows);
+    }
+
+    /**
+     * Whether the reader reads the member screens with the right to list members alone: who is a member today,
+     * by name and kind, and the fields their groups look after.
+     */
+    private static boolean listsOnly(FieldReader reader) {
+        return reader.memberScreens() && !reader.holds(StationPermission.MEMBER_READ);
     }
 
     /**
@@ -159,12 +168,15 @@ public class MemberTableService {
     /** The header a requested column is drawn under, or null where this reader may not have it. */
     private MemberTable.@Nullable MemberTableHeader headerOf(
             MemberTableColumn column,
+            FieldReader reader,
             Map<Integer, ProfileField> readable,
             Map<Integer, MemberTableQuestion> questions) {
         return switch (column.kind()) {
             case BUILTIN -> {
                 var builtin = Builtin.of(column.key());
-                yield builtin == null ? null : headerOf(column, builtin.label, builtin.type);
+                yield builtin == null || !builtin.shownTo(reader)
+                        ? null
+                        : headerOf(column, builtin.label, builtin.type);
             }
             case PROFILE_FIELD -> {
                 var field = readable.get(column.fieldId());
@@ -348,22 +360,32 @@ public class MemberTableService {
      * door in front of the table is what decides whether they may see the person.
      */
     private enum Builtin {
-        NAME("name", "Name", MemberTableCellType.TEXT),
-        MEMBER_TYPE("memberType", "Benutzertyp", MemberTableCellType.ENUM),
-        GROUPS("groups", "Gruppen", MemberTableCellType.TEXT),
-        TAGS("tags", "Tags", MemberTableCellType.TEXT),
-        EMAIL("email", "E-Mail", MemberTableCellType.TEXT),
-        JOIN_DATE("joinDate", "Eintritt", MemberTableCellType.DATE),
-        REGISTRATION_STATUS("registrationStatus", "Anmeldung", MemberTableCellType.ENUM);
+        NAME("name", "Name", MemberTableCellType.TEXT, true),
+        MEMBER_TYPE("memberType", "Benutzertyp", MemberTableCellType.ENUM, true),
+        GROUPS("groups", "Gruppen", MemberTableCellType.TEXT, false),
+        TAGS("tags", "Tags", MemberTableCellType.TEXT, false),
+        EMAIL("email", "E-Mail", MemberTableCellType.TEXT, false),
+        JOIN_DATE("joinDate", "Eintritt", MemberTableCellType.DATE, false),
+        REGISTRATION_STATUS("registrationStatus", "Anmeldung", MemberTableCellType.ENUM, false);
 
         private final String key;
         private final String label;
         private final MemberTableCellType type;
+        private final boolean listed;
 
-        Builtin(String key, String label, MemberTableCellType type) {
+        Builtin(String key, String label, MemberTableCellType type, boolean listed) {
             this.key = key;
             this.label = label;
             this.type = type;
+            this.listed = listed;
+        }
+
+        /**
+         * Whether the reader may have this column. On the member screens, a reader who may only list members
+         * has the name and the kind of member, and nothing of the register.
+         */
+        boolean shownTo(FieldReader reader) {
+            return listed || !listsOnly(reader);
         }
 
         static @Nullable Builtin of(String key) {
@@ -397,7 +419,10 @@ public class MemberTableService {
                                 .reduce((a, b) -> a + ", " + b)
                                 .orElse("");
                     case EMAIL -> member.email() == null ? "" : member.email();
-                    case JOIN_DATE -> member.joinDate().format(DAY);
+                    case JOIN_DATE -> {
+                        var joined = member.joinDate();
+                        yield joined == null ? "" : joined.format(DAY);
+                    }
                     case REGISTRATION_STATUS -> people.registrationStatus().getOrDefault(member.id(), "");
                 };
             }

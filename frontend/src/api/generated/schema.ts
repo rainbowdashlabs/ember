@@ -100688,7 +100688,7 @@ export interface components {
             /** Format: int32 */
             id: number;
             identity: components["schemas"]["MemberIdentity"];
-            joinDate: components["schemas"]["LocalDate"];
+            joinDate: components["schemas"]["LocalDate"] | null;
             lastName: string;
             mailReaches: components["schemas"]["MailReaches"] | null;
             name: string;

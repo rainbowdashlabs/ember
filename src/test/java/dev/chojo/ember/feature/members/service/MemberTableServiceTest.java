@@ -213,6 +213,52 @@ class MemberTableServiceTest extends RepositoryTestBase {
         memberGroupRepo.delete(keepers.id());
     }
 
+    /**
+     * On the member screens a reader who may only list members is offered and drawn the name and the kind of
+     * member, never the register's other columns, and nobody who has left.
+     */
+    @Test
+    void aListerHasNameAndTypeOfTodaysMembersOnly() {
+        var left = stationMemberRepo.create(
+                station.id(),
+                accountRepo
+                        .create("table-lister-left@test.com", "Left", "Member")
+                        .id());
+        stationMemberRepo.setFormer(left.id(), true);
+        var lister = new FieldReader(station.id(), member.id(), Set.of(StationPermission.MEMBER_LIST), true);
+
+        var offered = service.offerableColumns(lister).stream()
+                .filter(column -> column.kind() == MemberTableColumnKind.BUILTIN)
+                .map(MemberTable.MemberTableHeader::key)
+                .toList();
+        assertEquals(List.of("name", "memberType"), offered);
+
+        var table = service.build(
+                station,
+                MemberTablePeople.of(List.of(member.id(), left.id())),
+                List.of(MemberTableColumn.builtin("name"), MemberTableColumn.builtin("email")),
+                lister,
+                Map.of());
+        assertEquals(1, table.columns().size(), "the email is not theirs");
+        assertEquals(
+                List.of(member.id()),
+                table.rows().stream().map(MemberTable.MemberTableRow::memberId).toList());
+
+        var reader = new FieldReader(
+                station.id(), member.id(), Set.of(StationPermission.MEMBER_LIST, StationPermission.MEMBER_READ), true);
+        assertEquals(
+                2,
+                service.build(
+                                station,
+                                MemberTablePeople.of(List.of(member.id(), left.id())),
+                                List.of(MemberTableColumn.builtin("name"), MemberTableColumn.builtin("email")),
+                                reader,
+                                Map.of())
+                        .rows()
+                        .size(),
+                "a reader of the register keeps everybody and every column");
+    }
+
     /** Every column shows what it holds, so a screen never has to guess a date from how its cells read. */
     @Test
     void everyColumnSaysWhatItHolds() {

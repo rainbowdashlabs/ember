@@ -109093,7 +109093,11 @@
             "$ref" : "#/components/schemas/StationUserType"
           },
           "joinDate" : {
-            "$ref" : "#/components/schemas/LocalDate"
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
           },
           "roles" : {
             "type" : "array",

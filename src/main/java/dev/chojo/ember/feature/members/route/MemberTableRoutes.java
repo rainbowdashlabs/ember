@@ -76,11 +76,11 @@ public class MemberTableRoutes implements Routes {
 
     @Override
     public void register(JavalinDefaultRoutingApi routes, String prefix) {
-        routes.get(prefix + "/member-table/columns", this::offerableColumns, StationPermission.MEMBER_READ);
-        routes.get(prefix + "/member-table/presets", this::listPresets, StationPermission.MEMBER_READ);
+        routes.get(prefix + "/member-table/columns", this::offerableColumns, StationPermission.MEMBER_LIST);
+        routes.get(prefix + "/member-table/presets", this::listPresets, StationPermission.MEMBER_LIST);
         routes.put(prefix + "/member-table/presets", this::savePreset, StationPermission.MEMBER_FIELDS);
         routes.delete(prefix + "/member-table/presets/{id}", this::deletePreset, StationPermission.MEMBER_FIELDS);
-        routes.post(prefix + "/member-table", this::draw, StationPermission.MEMBER_READ);
+        routes.post(prefix + "/member-table", this::draw, StationPermission.MEMBER_LIST);
         routes.post(prefix + "/member-table/export.csv", this::exportCsv, StationPermission.MEMBER_EXPORT);
         routes.post(prefix + "/member-table/export.pdf", this::exportPdf, StationPermission.MEMBER_EXPORT);
     }

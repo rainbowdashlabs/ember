@@ -31,7 +31,9 @@ import static dev.chojo.ember.api.RouteHarness.json;
 import static dev.chojo.ember.api.RouteHarness.refusalOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -57,7 +59,11 @@ class MemberTableRoutesTest {
         stations = mock(StationService.class);
         harness =
                 RouteHarness.serving(new MemberTableRoutes(tables, mock(MemberTableRenderer.class), presets, stations));
-        reader = TestSessions.member(STATION_ID, StationPermission.MEMBER_READ, StationPermission.MEMBER_FIELDS);
+        reader = TestSessions.member(
+                STATION_ID,
+                StationPermission.MEMBER_LIST,
+                StationPermission.MEMBER_READ,
+                StationPermission.MEMBER_FIELDS);
         when(presets.findById(4))
                 .thenReturn(Optional.of(new MemberTablePreset(4, STATION_ID, "Jugend", List.of(NAME))));
         when(presets.findById(5)).thenReturn(Optional.of(new MemberTablePreset(5, 99, "Fremd", List.of(NAME))));
@@ -112,5 +118,42 @@ class MemberTableRoutesTest {
                 client -> client.post(PREFIX + "/member-table", body("{\"memberIds\": []}"), harness.as(reader)));
 
         assertEquals(MemberRefusal.STATION_NOT_HERE_FOR_MEMBER_TABLE, refusalOf(refused));
+    }
+
+    /**
+     * A reader who may only list members draws tables of the register, as the screen they read it on, and is
+     * still refused the export.
+     */
+    @Test
+    void aListerDrawsTablesButExportsNothing() {
+        var lister = harness.as(TestSessions.member(STATION_ID, StationPermission.MEMBER_LIST));
+        var station = mock(Station.class);
+        when(stations.findById(STATION_ID)).thenReturn(Optional.of(station));
+        when(tables.offerableColumns(any())).thenReturn(List.of());
+        when(presets.list(STATION_ID)).thenReturn(List.of());
+        when(tables.build(eq(station), any(), anyList(), any(), anyMap()))
+                .thenReturn(new MemberTable(List.of(), List.of()));
+        var request = body("{\"memberIds\": [7], \"columns\": [{\"kind\": \"BUILTIN\", \"key\": \"name\"}]}");
+
+        harness.run((server, client) -> {
+            assertEquals(
+                    200, client.get(PREFIX + "/member-table/columns", lister).code());
+            assertEquals(
+                    200, client.get(PREFIX + "/member-table/presets", lister).code());
+            assertEquals(
+                    200, client.post(PREFIX + "/member-table", request, lister).code());
+            assertEquals(
+                    403,
+                    client.post(PREFIX + "/member-table/export.csv", request, lister)
+                            .code());
+        });
+
+        verify(tables)
+                .build(
+                        eq(station),
+                        any(),
+                        anyList(),
+                        argThat(reader -> reader.memberScreens() && !reader.holds(StationPermission.MEMBER_READ)),
+                        anyMap());
     }
 }

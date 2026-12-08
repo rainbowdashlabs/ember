@@ -4692,6 +4692,10 @@ export default {
         },
     },
     memberDetail: {
+        tabCared: 'Betreute Felder',
+        caredHint: 'Hier stehen die Felder, die eine deiner Gruppen betreut. Vom übrigen Profil siehst du nichts.',
+        caredWriteHint: 'Diese Felder pflegt eine deiner Gruppen, du kannst sie hier ändern.',
+        noCaredFields: 'Keine deiner Gruppen betreut ein Feld, das diesem Mitglied gestellt wird.',
         back: 'Zurück',
         edit: 'Bearbeiten',
         tabProfile: 'Profil',

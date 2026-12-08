@@ -69,7 +69,7 @@ public record RichMember(
         @Nullable MailReaches mailReaches,
         boolean former,
         StationUserType userType,
-        LocalDate joinDate,
+        @Nullable LocalDate joinDate,
         List<String> roles,
         List<GroupEntry> groups,
         List<TagEntry> tags,
@@ -204,7 +204,8 @@ public record RichMember(
      * <p>The answers are left as they are, because which of them a reader reaches is decided with the
      * fields, by {@link #withReadableValues(Set)}.
      *
-     * @return this member without email, account state, whom mail reaches, permissions and private tags
+     * @return this member without email, account state, whom mail reaches, join date, permissions, private tags
+     *         and whether their profile is complete, which hints at answers the reader does not reach
      */
     public RichMember listedOnly() {
         return new RichMember(
@@ -222,12 +223,12 @@ public record RichMember(
                 null,
                 former,
                 userType,
-                joinDate,
+                null,
                 List.of(),
                 groups,
                 tags.stream().filter(tag -> !tag.visibility().restricted()).toList(),
                 profileValues,
-                profileComplete,
+                true,
                 identity);
     }
 

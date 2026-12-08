@@ -145,6 +145,8 @@ class MemberViewServiceTest {
         assertEquals("Mara Nager", row.name());
         assertNull(row.email());
         assertNull(row.mailReaches());
+        assertNull(row.joinDate());
+        assertTrue(row.profileComplete(), "no mark hinting at answers they do not reach");
         assertEquals(List.of(), row.roles());
         assertEquals(List.of(new RichMember.GroupEntry(2, "Jugend")), row.groups());
         assertEquals(List.of(new RichMember.TagEntry(3, "Öffentlich", TagVisibility.BADGE)), row.tags());
