@@ -111,6 +111,11 @@ public class QuizQuestionRoutes implements Routes {
                 this::updateQuestion,
                 StationPermission.TEST_CATALOG_EDIT,
                 StationModule.QUIZ);
+        routes.put(
+                prefix + "/quiz/questions/{id}/explanation",
+                this::saveExplanation,
+                StationPermission.TEST_CATALOG_EDIT,
+                StationModule.QUIZ);
         routes.delete(
                 prefix + "/quiz/questions/{id}",
                 this::deleteQuestion,
@@ -285,6 +290,7 @@ public class QuizQuestionRoutes implements Routes {
                 .position(req.position())
                 .source(QuizQuestionSource.forCreation(req.source()))
                 .difficulty(req.difficulty())
+                .explanation(req.explanation())
                 .build());
         ctx.status(HttpStatus.CREATED).json(question);
     }
@@ -300,6 +306,22 @@ public class QuizQuestionRoutes implements Routes {
         var req = ctx.bodyAsClass(QuizVerifyRequest.class);
         List<Integer> ids = Objects.requireNonNullElse(req.questionIds(), List.of());
         ctx.json(new QuizVerifyResponse(questionService.verifyQuestions(catalogId, ids)));
+    }
+
+    @OpenApi(
+            path = "/api/v1/quiz/questions/{id}/explanation",
+            methods = HttpMethod.PUT,
+            summary = "Save why the answer of a question is right, leaving the rest of it as it is",
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = QuizExplanationRequest.class)),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = QuizQuestion.class)))
+    private void saveExplanation(Context ctx) {
+        int id = pathInt(ctx, "id");
+        guards.requireOwnedQuestion(ctx, id);
+        var req = ctx.bodyAsClass(QuizExplanationRequest.class);
+        questionService.setExplanation(id, Objects.requireNonNullElse(req.explanation(), ""));
+        questionService.findQuestion(id).ifPresentOrElse(ctx::json, () -> {
+            throw QuizRefusal.QUIZ_QUESTION_NOT_HERE_AFTER_CHANGE.raise();
+        });
     }
 
     @OpenApi(
@@ -335,6 +357,7 @@ public class QuizQuestionRoutes implements Routes {
         } else if (req.difficulty() != null) {
             questionService.setDifficulty(id, req.difficulty());
         }
+        if (req.explanation() != null) questionService.setExplanation(id, req.explanation());
         questionService.findQuestion(id).ifPresentOrElse(ctx::json, () -> {
             throw QuizRefusal.QUIZ_QUESTION_NOT_HERE_AFTER_CHANGE.raise();
         });
@@ -500,6 +523,8 @@ public class QuizQuestionRoutes implements Routes {
      * @param difficulty      how hard the question is, 1 to 10; a save without it keeps the level the question has,
      *                        so a rating made while an editor was open is not undone by it
      * @param clearDifficulty set to take the level away and leave the question unrated
+     * @param explanation     why the answer is right, shown once the question is answered; a save without it keeps
+     *                        the explanation the question has, an empty one takes it away
      */
     public record QuizQuestionRequest(
             QuizQuestionType quizQuestionType,
@@ -515,7 +540,8 @@ public class QuizQuestionRoutes implements Routes {
             @Nullable Boolean rewrittenByAi,
             @Nullable List<Integer> resolvesReports,
             @Nullable Integer difficulty,
-            @Nullable Boolean clearDifficulty) {
+            @Nullable Boolean clearDifficulty,
+            @Nullable String explanation) {
 
         public String configString() {
             return config != null ? config.toString() : "{}";
@@ -537,4 +563,7 @@ public class QuizQuestionRoutes implements Routes {
      * @param note what the member says is wrong with the question, in their own words
      */
     public record QuizReportRequest(String note) {}
+
+    /** @param explanation why the answer is right; empty or absent takes the explanation away */
+    public record QuizExplanationRequest(@Nullable String explanation) {}
 }

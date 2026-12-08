@@ -49,6 +49,7 @@ export function useQuestionForm(
   const questionConfig = ref<Record<string, unknown>>({})
   const questionSource = ref<QuizQuestionSource>(QuizQuestionSource.HUMAN)
   const questionDifficulty = ref<number | null>(null)
+  const questionExplanation = ref('')
   const questionExists = computed(() => editingQuestion.value !== null)
   const pristine = ref<string | null>(null)
   const questionConverted = ref(false)
@@ -69,6 +70,7 @@ export function useQuestionForm(
       questionConfig.value,
       questionSource.value,
       questionDifficulty.value,
+      questionExplanation.value,
       image.hasImage.value,
       image.preview.value,
       Object.keys(matchPictures.pending.value).sort(),
@@ -99,6 +101,7 @@ export function useQuestionForm(
     questionAutoPoints.value = true
     questionSource.value = QuizQuestionSource.HUMAN
     questionDifficulty.value = null
+    questionExplanation.value = ''
     image.reset()
     matchPictures.reset()
     questionConfig.value = defaultConfigFor(QuizQuestionType.MULTIPLE_CHOICE)
@@ -123,6 +126,7 @@ export function useQuestionForm(
     questionAutoPoints.value = q.autoPoints
     questionSource.value = q.source
     questionDifficulty.value = q.difficulty ?? null
+    questionExplanation.value = q.explanation
     image.hydrate(q)
     matchPictures.reset()
     questionConfig.value = JSON.parse(JSON.stringify(q.config ?? defaultConfigFor(q.quizQuestionType)))
@@ -157,6 +161,16 @@ export function useQuestionForm(
     questionRewrittenFrom.value = q
     questionResolvesReports.value = reportIds
     questionDifficulty.value = catalogDifficulty.value ?? q.difficulty ?? null
+    if (proposal.explanation) questionExplanation.value = proposal.explanation
+  }
+
+  /**
+   * Opens a question with an explanation an AI drafted for it, unsaved, so a person reads it before it is kept.
+   * Opening a question that is open already keeps what its editor holds and only puts the draft in.
+   */
+  function expandWithExplanation(q: QuizQuestion, explanation: string) {
+    if (expandedQuestion.value !== q.id) expandEditQuestion(q)
+    questionExplanation.value = explanation
   }
 
   function onQuestionTypeChange(val: QuizQuestionType) {
@@ -193,6 +207,17 @@ export function useQuestionForm(
     return {difficulty: questionDifficulty.value, clearDifficulty: null}
   }
 
+  /**
+   * The explanation a save sends: none when the editor left it as it was loaded, so one saved elsewhere while the
+   * editor was open stays.
+   */
+  function explanationToSend(): string | null {
+    const stored = editingQuestion.value
+    const written = questionExplanation.value.trim()
+    if (stored && stored.explanation === written) return null
+    return written
+  }
+
   function removeImage() {
     return image.remove(editingQuestion.value?.id ?? null)
   }
@@ -219,6 +244,7 @@ export function useQuestionForm(
       rewrittenByAi: questionConverted.value || null,
       resolvesReports: questionResolvesReports.value.length > 0 ? questionResolvesReports.value : null,
       ...difficultyToSend(),
+      explanation: explanationToSend(),
     }
     let questionId: number
     if (editingQuestion.value) {
@@ -249,6 +275,8 @@ export function useQuestionForm(
     expandedQuestion,
     questionTitle,
     questionDescription,
+    questionExplanation,
+    expandWithExplanation,
     questionType,
     questionCategoryId,
     questionPoints,

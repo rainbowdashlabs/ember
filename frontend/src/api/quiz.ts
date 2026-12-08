@@ -202,6 +202,12 @@ export const listQuestions = catalogQuestions.list
 export const createQuestion = catalogQuestions.create
 export const getQuestion = questions.get
 export const updateQuestion = questions.update
+
+/** Saves why the answer of a question is right and leaves the rest of the question as it is. */
+export async function saveExplanation(questionId: number, explanation: string): Promise<QuizQuestion> {
+    const res = await client.put<QuizQuestion>(`/quiz/questions/${questionId}/explanation`, {explanation})
+    return res.data
+}
 export const deleteQuestion = questions.remove
 
 /** Marks the unchecked AI questions among the given ones of a catalog as checked and returns how many were marked. */

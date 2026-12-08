@@ -47,6 +47,7 @@ function question(id: number, title: string, quizQuestionType: QuizQuestion['qui
         points,
         config,
         description: '',
+        explanation: '',
         catalogId: 1,
         categoryId: null,
         position: id,

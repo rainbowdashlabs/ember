@@ -260,3 +260,11 @@ COMMENT ON COLUMN ember_schema.quiz_training_progress.partly_count IS 'How often
 COMMENT ON COLUMN ember_schema.quiz_training_progress.wrong_count IS 'How often the member answered the question wrong.';
 COMMENT ON COLUMN ember_schema.quiz_training_progress.last_answered_at IS 'When the member last answered the question.';
 COMMENT ON COLUMN ember_schema.quiz_training_progress.due_at IS 'From when the question is due again, set by its box.';
+
+-- A quiz question explains why its answer is right, shown only once it is answered.
+
+ALTER TABLE ember_schema.quiz_question
+    ADD COLUMN explanation TEXT NOT NULL DEFAULT '';
+
+COMMENT ON COLUMN ember_schema.quiz_question.explanation IS
+    'Why the answer of the question is right, shown in training, in the teaser and in the test review once the question is answered. Empty when the question has none.';

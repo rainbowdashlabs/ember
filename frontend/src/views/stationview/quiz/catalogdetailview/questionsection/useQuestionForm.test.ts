@@ -123,7 +123,7 @@ function storedQuestion(difficulty: number | null): QuizQuestion {
     return {
         id: 7, catalogId: 3, categoryId: null, quizQuestionType: QuizQuestionType.TRUE_FALSE, title: 'Wasser ist nass',
         description: '', imageUrl: null, points: 1, autoPoints: true, position: 0, source: QuizQuestionSource.HUMAN,
-        config: {correctAnswer: true}, difficulty,
+        config: {correctAnswer: true}, difficulty, explanation: '',
     } as unknown as QuizQuestion
 }
 
@@ -156,8 +156,33 @@ describe('useQuestionForm saving the difficulty', () => {
     it('gives a question written again the catalog difficulty', () => {
         const {form} = mountForm(6)
 
-        form.expandRegeneratedQuestion(storedQuestion(2), {questionId: 7, quizQuestionType: QuizQuestionType.TRUE_FALSE, title: 'Neu', config: '{"correctAnswer":true}'})
+        form.expandRegeneratedQuestion(storedQuestion(2), {questionId: 7, quizQuestionType: QuizQuestionType.TRUE_FALSE, title: 'Neu', config: '{"correctAnswer":true}', explanation: null})
 
         expect(form.questionDifficulty.value).toBe(6)
+    })
+})
+
+/** A save sends the explanation only when it was changed, and a question written again takes its new one. */
+describe('useQuestionForm saving the explanation', () => {
+    it('sends no explanation when the editor left it as loaded and the written one when changed', async () => {
+        const {form} = mountForm()
+        api.updateQuestion.mockResolvedValue({id: 7})
+        form.expandEditQuestion({...storedQuestion(null), explanation: 'Weil.'})
+        await form.saveQuestion()
+        expect(api.updateQuestion.mock.calls.at(-1)?.[1]).toMatchObject({explanation: null})
+
+        form.expandEditQuestion({...storedQuestion(null), explanation: 'Weil.'})
+        form.questionExplanation.value = ' Darum. '
+        await form.saveQuestion()
+        expect(api.updateQuestion.mock.calls.at(-1)?.[1]).toMatchObject({explanation: 'Darum.'})
+    })
+
+    it('puts a drafted explanation into the editor unsaved', () => {
+        const {form} = mountForm()
+
+        form.expandWithExplanation(storedQuestion(null), 'Entwurf')
+        expect(form.questionExplanation.value).toBe('Entwurf')
+        form.expandRegeneratedQuestion(storedQuestion(null), {questionId: 7, quizQuestionType: QuizQuestionType.TRUE_FALSE, title: 'Neu', config: '{"correctAnswer":true}', explanation: 'Neue Erklärung'})
+        expect(form.questionExplanation.value).toBe('Neue Erklärung')
     })
 })

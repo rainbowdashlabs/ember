@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import QuestionExplanation from '@/components/quiz/QuestionExplanation.vue'
 import {distractorsOf} from '@/components/quiz/connectEntries'
 import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -184,5 +185,6 @@ const correctPairs = computed<{ left: string; right: string }[]>(() => {
       :answer="imageMatchAnswer"
       :picture-src-of="pictureSrcOf"
     />
+    <QuestionExplanation v-if="showAnswer" :explanation="question.explanation" />
   </QuestionInputCard>
 </template>

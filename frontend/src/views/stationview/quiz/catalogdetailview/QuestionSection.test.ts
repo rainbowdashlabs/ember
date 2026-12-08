@@ -58,6 +58,7 @@ function choiceQuestion(id: number, title: string, wrong: string,
         autoPoints: true,
         position: id,
         source,
+        explanation: '',
         config: {
             options: [
                 {text: `${title} richtig`, correct: true},

@@ -17,7 +17,7 @@ function question(quizQuestionType: QuizQuestionType, config: Record<string, unk
     return {
         id: 7, catalogId: 1, categoryId: null, description: '', imageUrl: null, points: 1, position: 0, autoPoints: true,
         quizQuestionType, title: 'Frage', config: config as QuizQuestion['config'],
-        createdAt: '2026-03-02T18:00:00Z', updatedAt: '2026-03-02T18:00:00Z', source: QuizQuestionSource.HUMAN, difficulty: null,
+        createdAt: '2026-03-02T18:00:00Z', updatedAt: '2026-03-02T18:00:00Z', source: QuizQuestionSource.HUMAN, difficulty: null, explanation: '',
     }
 }
 

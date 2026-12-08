@@ -24,6 +24,11 @@ import dev.chojo.ember.feature.quiz.service.QuizConversionService;
 import dev.chojo.ember.feature.quiz.service.QuizConversionService.BatchConvertRequest;
 import dev.chojo.ember.feature.quiz.service.QuizConversionService.ConvertQuestionRequest;
 import dev.chojo.ember.feature.quiz.service.QuizConversionService.ConvertedQuestion;
+import dev.chojo.ember.feature.quiz.service.QuizExplanationService;
+import dev.chojo.ember.feature.quiz.service.QuizExplanationService.ExplainBatchRequest;
+import dev.chojo.ember.feature.quiz.service.QuizExplanationService.ExplainQuestionRequest;
+import dev.chojo.ember.feature.quiz.service.QuizExplanationService.ExplanationDraft;
+import dev.chojo.ember.feature.quiz.service.QuizExplanationService.ExplanationPollResponse;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.BatchGenerateRequest;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.BatchResult;
@@ -70,6 +75,7 @@ public class AiRoutes implements Routes {
     private final QuizRegenerationService regenerationService;
     private final QuizCheckService checkService;
     private final QuizRatingService ratingService;
+    private final QuizExplanationService explanationService;
 
     @Inject
     public AiRoutes(
@@ -78,13 +84,15 @@ public class AiRoutes implements Routes {
             QuizConversionService conversionService,
             QuizRegenerationService regenerationService,
             QuizCheckService checkService,
-            QuizRatingService ratingService) {
+            QuizRatingService ratingService,
+            QuizExplanationService explanationService) {
         this.aiService = aiService;
         this.generationService = generationService;
         this.conversionService = conversionService;
         this.regenerationService = regenerationService;
         this.checkService = checkService;
         this.ratingService = ratingService;
+        this.explanationService = explanationService;
     }
 
     @Override
@@ -110,6 +118,9 @@ public class AiRoutes implements Routes {
         routes.post(prefix + "/ai/check", this::checkQuestion, StationPermission.TEST_CATALOG_EDIT);
         routes.post(prefix + "/ai/check-batch", this::startCheck, StationPermission.TEST_CATALOG_EDIT);
         routes.get(prefix + "/ai/check-batch/{jobId}", this::pollCheck, StationPermission.TEST_CATALOG_EDIT);
+        routes.post(prefix + "/ai/explain", this::explainQuestion, StationPermission.TEST_CATALOG_EDIT);
+        routes.post(prefix + "/ai/explain-batch", this::startExplaining, StationPermission.TEST_CATALOG_EDIT);
+        routes.get(prefix + "/ai/explain-batch/{jobId}", this::pollExplaining, StationPermission.TEST_CATALOG_EDIT);
         routes.post(prefix + "/ai/rate", this::rateQuestion, StationPermission.TEST_CATALOG_EDIT);
         routes.post(prefix + "/ai/rate-batch", this::startRating, StationPermission.TEST_CATALOG_EDIT);
         routes.get(prefix + "/ai/rate-batch/{jobId}", this::pollRating, StationPermission.TEST_CATALOG_EDIT);
@@ -520,6 +531,56 @@ public class AiRoutes implements Routes {
     private void pollRating(Context ctx) {
         var session = StationSession.from(ctx);
         ctx.json(ratingService.poll(session.stationId(), ctx.pathParam("jobId")));
+    }
+
+    @OpenApi(
+            path = "/api/v1/ai/explain",
+            methods = HttpMethod.POST,
+            summary = "Draft why the answer of one question is right, without saving it",
+            tags = {"Quiz AI"},
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = ExplainQuestionRequest.class)),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = ExplanationDraft.class)),
+                @OpenApiResponse(status = "400", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void explainQuestion(Context ctx) {
+        var session = StationSession.from(ctx);
+        var request = ctx.bodyAsClass(ExplainQuestionRequest.class);
+        try {
+            ctx.json(explanationService.draft(session.stationId(), session.accountId(), request));
+        } catch (IllegalArgumentException e) {
+            log.warn("AI explanation was refused", e);
+            throw QuizRefusal.AI_GENERATION_REFUSED.raise();
+        } catch (IllegalStateException e) {
+            log.warn("AI explanation failed", e);
+            throw QuizRefusal.AI_GENERATION_FAILED.raise();
+        }
+    }
+
+    @OpenApi(
+            path = "/api/v1/ai/explain-batch",
+            methods = HttpMethod.POST,
+            summary = "Start drafting why the answers of several questions are right",
+            tags = {"Quiz AI"},
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = ExplainBatchRequest.class)),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = JobIdResponse.class)))
+    private void startExplaining(Context ctx) {
+        var session = StationSession.from(ctx);
+        var request = ctx.bodyAsClass(ExplainBatchRequest.class);
+        ctx.json(new JobIdResponse(explanationService.startBatch(session.stationId(), session.accountId(), request)));
+    }
+
+    @OpenApi(
+            path = "/api/v1/ai/explain-batch/{jobId}",
+            methods = HttpMethod.GET,
+            summary = "Collect the explanation drafts since the last poll",
+            tags = {"Quiz AI"},
+            pathParams = @OpenApiParam(name = "jobId", type = String.class, required = true),
+            responses =
+                    @OpenApiResponse(status = "200", content = @OpenApiContent(from = ExplanationPollResponse.class)))
+    private void pollExplaining(Context ctx) {
+        var session = StationSession.from(ctx);
+        ctx.json(explanationService.poll(session.stationId(), ctx.pathParam("jobId")));
     }
 
     /** The provider the address names, refused by name when it is none this instance can call. */

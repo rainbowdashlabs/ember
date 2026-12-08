@@ -57,7 +57,8 @@ class QuizRegenerationServiceTest {
     private final QuizCatalogService catalogs = mock(QuizCatalogService.class);
     private final QuizQuestionService questions = mock(QuizQuestionService.class);
     private final TaskScheduler scheduler = mock(TaskScheduler.class);
-    private final QuizRegenerationService service = new QuizRegenerationService(ai, catalogs, questions, scheduler);
+    private final QuizRegenerationService service = new QuizRegenerationService(
+            ai, catalogs, questions, new QuizExplanationService(ai, catalogs, questions, scheduler), scheduler);
     private final AiCatalogContext context = new AiCatalogContext("Grundwissen", "", 5, "de");
 
     @BeforeEach
@@ -117,10 +118,24 @@ class QuizRegenerationServiceTest {
                 ACCOUNT,
                 new RegenerateQuestionRequest(7, AiVendor.CLAUDE, null, "Gemeint ist die Ausrüstung"));
 
-        assertEquals(new RegeneratedQuestion(7, QuizQuestionType.FREE_ANSWER, "Was heißt PSA?", "{}"), proposal);
+        assertEquals(new RegeneratedQuestion(7, QuizQuestionType.FREE_ANSWER, "Was heißt PSA?", "{}", null), proposal);
         verify(questions, never())
                 .updateQuestion(
                         anyInt(), any(), any(), any(), any(), any(Double.class), any(Boolean.class), any(), anyInt());
+    }
+
+    @Test
+    void aQuestionWithAnExplanationGetsOneForItsNewWording() {
+        var explained = question(7, CATALOG, QuizQuestionType.FREE_ANSWER).withExplanation("Alte Erklärung");
+        when(questions.findQuestion(7)).thenReturn(Optional.of(explained));
+        when(ai.regenerateQuestion(anyInt(), anyInt(), any(), any(), anyString(), any(), any(), any()))
+                .thenReturn(new AiService.GeneratedQuestion("Was heißt PSA?", "{}"));
+        when(ai.draftExplanation(anyInt(), anyInt(), any(), any(), contains("Was heißt PSA?"), eq(context)))
+                .thenReturn("Neue Erklärung");
+
+        var proposal = service.propose(STATION, ACCOUNT, new RegenerateQuestionRequest(7, null, null, null));
+
+        assertEquals("Neue Erklärung", proposal.explanation());
     }
 
     @Test
@@ -174,7 +189,7 @@ class QuizRegenerationServiceTest {
         assertTrue(polled.done());
         assertEquals(3, polled.results().size());
         assertEquals(
-                new RegeneratedQuestion(7, QuizQuestionType.FREE_ANSWER, "Was heißt PSA?", "{}"),
+                new RegeneratedQuestion(7, QuizQuestionType.FREE_ANSWER, "Was heißt PSA?", "{}", null),
                 polled.results().getFirst().proposal());
         assertNull(polled.results().get(1).proposal());
         assertNotNull(polled.results().get(1).failure());

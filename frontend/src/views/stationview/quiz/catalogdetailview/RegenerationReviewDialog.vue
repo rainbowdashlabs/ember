@@ -37,8 +37,8 @@ const {t} = useI18n()
 
 const acceptedCount = computed(() => items.value.filter(item => item.accepted).length)
 
-function setAccepted(index: number, accepted: boolean) {
-  items.value = items.value.map((item, at) => (at === index ? {...item, accepted} : item))
+function change(index: number, changed: Partial<Pick<ReviewedProposal, 'accepted' | 'explanation' | 'takeExplanation'>>) {
+  items.value = items.value.map((item, at) => (at === index ? {...item, ...changed} : item))
 }
 </script>
 
@@ -52,7 +52,11 @@ function setAccepted(index: number, accepted: boolean) {
           :key="item.question.id"
           :item="item"
           :accepted="item.accepted"
-          @update:accepted="accepted => setAccepted(index, accepted)"
+          :explanation="item.explanation"
+          :take-explanation="item.takeExplanation"
+          @update:accepted="accepted => change(index, {accepted})"
+          @update:explanation="explanation => change(index, {explanation})"
+          @update:take-explanation="takeExplanation => change(index, {takeExplanation})"
           @edit="emit('edit', item)"
         />
       </ul>

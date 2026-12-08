@@ -98,7 +98,8 @@ public class QuizQuestionService {
                 configStr,
                 command.position(),
                 command.source(),
-                AiDifficulty.checked(command.difficulty()));
+                AiDifficulty.checked(command.difficulty()),
+                command.explanation().strip());
         log.info(
                 "Created quiz question {} in catalog {} (type {})",
                 question.id(),
@@ -228,6 +229,11 @@ public class QuizQuestionService {
         catalogRepository.updateSource(id, QuizQuestionSource.AI_GENERATED);
     }
 
+    /** Sets why the answer of a question is right, shown once it is answered; empty for none. */
+    public void setExplanation(int questionId, String explanation) {
+        catalogRepository.setQuestionExplanation(questionId, explanation.strip());
+    }
+
     /**
      * Sets how hard a question is, as an AI rated it or a person set it.
      *
@@ -288,7 +294,8 @@ public class QuizQuestionService {
                 QuizGapText.normalized(fill, command.title()),
                 command.position(),
                 command.source(),
-                command.difficulty());
+                command.difficulty(),
+                command.explanation());
     }
 
     /**

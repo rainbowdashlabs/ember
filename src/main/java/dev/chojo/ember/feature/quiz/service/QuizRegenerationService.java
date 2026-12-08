@@ -31,6 +31,7 @@ public class QuizRegenerationService {
     private final AiService aiService;
     private final QuizCatalogService catalogService;
     private final QuizQuestionService questionService;
+    private final QuizExplanationService explanationService;
     private final AiJobs<RegenerationResult> jobs;
 
     @Inject
@@ -38,10 +39,12 @@ public class QuizRegenerationService {
             AiService aiService,
             QuizCatalogService catalogService,
             QuizQuestionService questionService,
+            QuizExplanationService explanationService,
             TaskScheduler scheduler) {
         this.aiService = aiService;
         this.catalogService = catalogService;
         this.questionService = questionService;
+        this.explanationService = explanationService;
         this.jobs = new AiJobs<>(scheduler, "ai-question-regeneration");
     }
 
@@ -117,7 +120,17 @@ public class QuizRegenerationService {
                 question.quizQuestionType(),
                 note,
                 catalog);
-        return new RegeneratedQuestion(question.id(), question.quizQuestionType(), written.title(), written.config());
+        String explanation = question.explanation().isBlank()
+                ? null
+                : explanationService.draftFor(
+                        stationId,
+                        accountId,
+                        provider,
+                        model,
+                        question.withContent(
+                                written.title(), question.quizQuestionType().parseConfig(written.config())));
+        return new RegeneratedQuestion(
+                question.id(), question.quizQuestionType(), written.title(), written.config(), explanation);
     }
 
     /**
@@ -139,8 +152,15 @@ public class QuizRegenerationService {
      * @param quizQuestionType the question's type, unchanged
      * @param title            the question text
      * @param config           the config of that type, as JSON
+     * @param explanation      why the answer of the rewritten question is right, drafted only when the question had
+     *                         an explanation; absent otherwise
      */
-    public record RegeneratedQuestion(int questionId, QuizQuestionType quizQuestionType, String title, String config) {}
+    public record RegeneratedQuestion(
+            int questionId,
+            QuizQuestionType quizQuestionType,
+            String title,
+            String config,
+            @Nullable String explanation) {}
 
     /**
      * @param questionIds the questions to write again

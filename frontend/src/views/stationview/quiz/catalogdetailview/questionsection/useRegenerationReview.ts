@@ -53,7 +53,14 @@ export function useRegenerationReview(
             failures.value = failures.value.filter(failed => failed.questionId !== question.id)
             items.value = [
                 ...items.value.filter(item => item.question.id !== question.id),
-                {question, proposal, accepted: true, reportIds: reportIds.get(question.id) ?? []},
+                {
+                    question,
+                    proposal,
+                    accepted: true,
+                    reportIds: reportIds.get(question.id) ?? [],
+                    explanation: proposal.explanation ?? '',
+                    takeExplanation: Boolean(proposal.explanation),
+                },
             ]
         }
         showReview.value = items.value.length > 0 || failures.value.length > 0
@@ -95,6 +102,7 @@ export function useRegenerationReview(
             rewrittenByAi: true,
             resolvesReports: item.reportIds.length > 0 ? item.reportIds : null,
             difficulty: catalogDifficulty.value,
+            explanation: item.takeExplanation && item.explanation.trim() ? item.explanation.trim() : null,
         })
     }
 

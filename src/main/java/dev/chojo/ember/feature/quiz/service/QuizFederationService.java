@@ -334,6 +334,7 @@ public class QuizFederationService implements FederationServer {
                         .position(question.position())
                         .source(question.source())
                         .difficulty(question.difficulty())
+                        .explanation(question.explanation())
                         .build());
         var further = new HashMap<UUID, byte[]>();
         renamed.forEach(

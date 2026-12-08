@@ -12,9 +12,12 @@ import FieldLabel from '@/components/typography/FieldLabel.vue'
 import QuestionRewriteDiff from '@/components/quiz/QuestionRewriteDiff.vue'
 import {ai} from '@/api'
 import type {ReviewedProposal} from './regenerationReview'
+import ExplanationReview from './ExplanationReview.vue'
 
 /** One rewritten question of a batch: what changed, whether it is taken, and a way to open it in the editor. */
 const accepted = defineModel<boolean>('accepted', {required: true})
+const take = defineModel<boolean>('takeExplanation', {default: false})
+const explanation = defineModel<string>('explanation', {default: ''})
 
 const props = defineProps<{
   item: ReviewedProposal
@@ -46,6 +49,13 @@ const afterConfig = computed(() => ai.generatedConfig(props.item.proposal.config
       :before-config="item.question.config ?? {}"
       :after-title="item.proposal.title"
       :after-config="afterConfig"
+    />
+    <ExplanationReview
+      v-if="item.proposal.explanation"
+      v-model:take="take"
+      v-model:explanation="explanation"
+      :current="item.question.explanation"
+      :proposed="item.proposal.explanation"
     />
   </li>
 </template>

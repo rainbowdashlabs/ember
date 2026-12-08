@@ -49,3 +49,10 @@ export function wordDiff(before: string, after: string): DiffPart[] {
     while (j < b.length) push(b[j++]!, 'added')
     return parts
 }
+
+/** The classes a part of a word diff is drawn with: added words green, removed ones red and struck through. */
+export function diffPartClass(part: DiffPart): string {
+    if (part.kind === 'added') return 'rounded-sm bg-success/20 text-success'
+    if (part.kind === 'removed') return 'text-error line-through'
+    return ''
+}

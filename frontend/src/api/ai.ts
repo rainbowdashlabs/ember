@@ -23,6 +23,10 @@ import type {
     QuestionCheckResult,
     ConvertedQuestion,
     ConvertQuestionRequest,
+    ExplainBatchRequest,
+    ExplainQuestionRequest,
+    ExplanationDraft,
+    ExplanationPollResponse,
     QuestionRating,
     RateBatchRequest,
     RateQuestionRequest,
@@ -192,6 +196,24 @@ export async function startRating(data: RateBatchRequest): Promise<string> {
 /** What a batch rating has done since the last poll, and whether it is done. */
 export async function pollRating(jobId: string): Promise<RatingPollResponse> {
     const res = await client.get<RatingPollResponse>(`/ai/rate-batch/${jobId}`)
+    return res.data
+}
+
+/** Has the AI draft why the answer of one question is right, without saving it. */
+export async function draftExplanation(data: ExplainQuestionRequest): Promise<ExplanationDraft> {
+    const res = await client.post<ExplanationDraft>('/ai/explain', data)
+    return res.data
+}
+
+/** Starts drafting the explanations of several questions; the drafts are collected with {@link pollExplaining}. */
+export async function startExplaining(data: ExplainBatchRequest): Promise<string> {
+    const res = await client.post<JobIdResponse>('/ai/explain-batch', data)
+    return res.data.jobId
+}
+
+/** The explanation drafts written since the last poll, and whether the batch is done. */
+export async function pollExplaining(jobId: string): Promise<ExplanationPollResponse> {
+    const res = await client.get<ExplanationPollResponse>(`/ai/explain-batch/${jobId}`)
     return res.data
 }
 

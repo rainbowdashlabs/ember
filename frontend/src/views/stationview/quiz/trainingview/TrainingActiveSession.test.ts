@@ -50,4 +50,12 @@ describe('TrainingActiveSession', () => {
         expect(view.get('[data-testid="training-verdict"]').attributes('data-outcome')).toBe('WRONG')
         expect(view.find('[data-testid="training-next"]').exists()).toBe(true)
     })
+
+    it('shows the explanation only once the answer is revealed', () => {
+        const explained = {...question, explanation: 'PSA schützt die Einsatzkraft.'} as QuizQuestion
+        const grading = {selfGraded: false, verdict: null, failure: null, judging: false}
+
+        expect(session({currentQuestion: explained, showAnswer: false, grading}).find('[data-testid="question-explanation-shown"]').exists()).toBe(false)
+        expect(session({currentQuestion: explained, showAnswer: true, grading}).text()).toContain('PSA schützt die Einsatzkraft.')
+    })
 })

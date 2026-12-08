@@ -463,7 +463,8 @@ class QuizCatalogTransferServiceTest {
                         Instant.EPOCH,
                         Instant.EPOCH,
                         QuizQuestionSource.AI_GENERATED_VERIFIED,
-                        7)));
+                        7,
+                        "Alle drei halten unter Zug.")));
 
         JsonNode written = Json.MAPPER.valueToTree(service.export(source));
         var outcome = service.importInto(STATION_ID, service.read(written));
@@ -479,6 +480,7 @@ class QuizCatalogTransferServiceTest {
         assertEquals(QuizQuestionSource.AI_GENERATED_VERIFIED, command.source());
         assertEquals(7, written.path("questions").get(0).path("difficulty").asInt());
         assertEquals(7, command.difficulty());
+        assertEquals("Alle drei halten unter Zug.", command.explanation());
     }
 
     @Test

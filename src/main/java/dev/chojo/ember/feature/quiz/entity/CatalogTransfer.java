@@ -90,6 +90,7 @@ public record CatalogTransfer(
      *                         a catalog archive; absent in a plain catalog file
      * @param source           the {@link QuizQuestionSource} name, a person's question when absent or unknown
      * @param difficulty       how hard the question is, 1 to 10, absent when it is not rated
+     * @param explanation      why the answer is right, absent when the question has none
      */
     public record CatalogTransferQuestion(
             @Nullable String categoryKey,
@@ -104,7 +105,40 @@ public record CatalogTransfer(
             @Nullable String image,
             @Nullable List<CatalogTransferPicture> pictures,
             @Nullable String source,
-            @Nullable Integer difficulty) {
+            @Nullable Integer difficulty,
+            @Nullable String explanation) {
+
+        /** A question of a file written before questions carried an explanation. */
+        public CatalogTransferQuestion(
+                @Nullable String categoryKey,
+                String quizQuestionType,
+                String title,
+                String description,
+                @Nullable String imageUrl,
+                @Nullable Double points,
+                @Nullable Boolean autoPoints,
+                JsonNode config,
+                @Nullable Integer position,
+                @Nullable String image,
+                @Nullable List<CatalogTransferPicture> pictures,
+                @Nullable String source,
+                @Nullable Integer difficulty) {
+            this(
+                    categoryKey,
+                    quizQuestionType,
+                    title,
+                    description,
+                    imageUrl,
+                    points,
+                    autoPoints,
+                    config,
+                    position,
+                    image,
+                    pictures,
+                    source,
+                    difficulty,
+                    null);
+        }
 
         public List<CatalogTransferPicture> picturesOrNone() {
             return pictures != null ? pictures : List.of();

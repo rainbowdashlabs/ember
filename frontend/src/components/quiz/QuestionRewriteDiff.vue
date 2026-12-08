@@ -7,7 +7,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { QuizQuestionType } from '@/api/generated/schema'
-import { wordDiff, type DiffPart } from '@/util/wordDiff'
+import { diffPartClass, wordDiff, type DiffPart } from '@/util/wordDiff'
 import { answerLinesOf } from './answerLines'
 
 /**
@@ -38,11 +38,6 @@ const answerRows = computed<DiffPart[][]>(() => {
 })
 const unchanged = computed(() => [titleParts.value, ...answerRows.value].every(row => row.every(part => part.kind === 'same')))
 
-function partClass(part: DiffPart): string {
-  if (part.kind === 'added') return 'rounded-sm bg-success/20 text-success'
-  if (part.kind === 'removed') return 'text-error line-through'
-  return ''
-}
 </script>
 
 <template>
@@ -51,11 +46,11 @@ function partClass(part: DiffPart): string {
     <p v-if="unchanged" class="text-(--text-muted)">{{ t('quiz.regenerate.unchanged') }}</p>
     <template v-else>
       <p class="font-medium whitespace-pre-wrap" data-testid="question-rewrite-title">
-        <span v-for="(part, index) in titleParts" :key="index" :class="partClass(part)" :data-kind="part.kind">{{ part.text }}</span>
+        <span v-for="(part, index) in titleParts" :key="index" :class="diffPartClass(part)" :data-kind="part.kind">{{ part.text }}</span>
       </p>
       <ul class="space-y-0.5">
         <li v-for="(row, rowIndex) in answerRows" :key="rowIndex" class="whitespace-pre-wrap" data-testid="question-rewrite-answer">
-          <span v-for="(part, index) in row" :key="index" :class="partClass(part)" :data-kind="part.kind">{{ part.text }}</span>
+          <span v-for="(part, index) in row" :key="index" :class="diffPartClass(part)" :data-kind="part.kind">{{ part.text }}</span>
         </li>
       </ul>
     </template>

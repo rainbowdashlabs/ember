@@ -46,6 +46,7 @@ const autoPoints = defineModel<boolean>('autoPoints', {required: true})
 const config = defineModel<Record<string, unknown>>('config', {required: true})
 const source = defineModel<QuizQuestionSource>('source', {default: QuizQuestionSource.HUMAN})
 const difficulty = defineModel<number | null>('difficulty', {default: null})
+const explanation = defineModel<string>('explanation', {default: ''})
 
 const writtenByAi = computed(() => props.verifiable && source.value !== QuizQuestionSource.HUMAN)
 const verified = computed({
@@ -158,6 +159,13 @@ function onTypeChange(val: string | number | null | undefined) {
   <div class="space-y-3">
     <TextInput v-if="titled" :model-value="title" :placeholder="t('quiz.questions.questionTitle')" @update:model-value="(v: string | undefined) => title = v ?? ''" />
     <TextAreaInput :model-value="description" :placeholder="t('quiz.questions.description')" @update:model-value="(v: string | undefined) => description = v ?? ''" />
+    <TextAreaInput
+      :model-value="explanation"
+      :placeholder="t('quiz.questions.explanation')"
+      :aria-label="t('quiz.questions.explanation')"
+      data-testid="question-explanation"
+      @update:model-value="(v: string | undefined) => explanation = v ?? ''"
+    />
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div>
         <FieldLabel hint class="mb-1">{{ t('quiz.questions.type') }}</FieldLabel>

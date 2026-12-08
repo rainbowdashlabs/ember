@@ -41,6 +41,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -119,6 +120,43 @@ class QuizQuestionRoutesTest {
                         anyString(),
                         anyInt());
         verify(questions).applyEditedSource(QUESTION, null, true);
+    }
+
+    @Test
+    void anExplanationIsSavedOnlyWhenSent() {
+        save("""
+                {"quizQuestionType":"FREE_ANSWER","title":"Wofür steht PSA?",
+                 "config":{"answers":["Persönliche Schutzausrüstung"],"lines":1},"explanation":"Weil."}""");
+        verify(questions).setExplanation(QUESTION, "Weil.");
+
+        save("""
+                {"quizQuestionType":"FREE_ANSWER","title":"Wofür steht PSA?",
+                 "config":{"answers":["Persönliche Schutzausrüstung"],"lines":1}}""");
+        verify(questions, times(1)).setExplanation(anyInt(), any());
+    }
+
+    @Test
+    void anExplanationAloneIsSavedByAnEditor() {
+        harness.run((server, client) -> {
+            var editor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            assertEquals(
+                    200,
+                    client.put(
+                                    PREFIX + "/quiz/questions/" + QUESTION + "/explanation",
+                                    body("{\"explanation\":\"Weil.\"}"),
+                                    editor)
+                            .code());
+            var member = harness.as(TestSessions.member(STATION));
+            assertEquals(
+                    403,
+                    client.put(
+                                    PREFIX + "/quiz/questions/" + QUESTION + "/explanation",
+                                    body("{\"explanation\":\"Nein.\"}"),
+                                    member)
+                            .code());
+        });
+        verify(questions).setExplanation(QUESTION, "Weil.");
+        verify(questions, never()).setExplanation(QUESTION, "Nein.");
     }
 
     @Test

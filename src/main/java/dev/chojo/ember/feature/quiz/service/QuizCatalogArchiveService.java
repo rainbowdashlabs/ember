@@ -264,7 +264,8 @@ public class QuizCatalogArchiveService {
                 image,
                 pictures.isEmpty() ? null : List.copyOf(pictures),
                 entry.source(),
-                entry.difficulty());
+                entry.difficulty(),
+                entry.explanation());
     }
 
     private static boolean isArchive(byte[] upload) {

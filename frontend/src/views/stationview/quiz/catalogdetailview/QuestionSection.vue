@@ -16,6 +16,7 @@ import QuestionFilterBar from './questionsection/QuestionFilterBar.vue'
 import QuestionBatchBar from './questionsection/QuestionBatchBar.vue'
 import { useQuestionForm } from './questionsection/useQuestionForm'
 import { useQuestionListState } from './questionsection/useQuestionListState'
+import { useSingleQuestionAi } from './questionsection/useSingleQuestionAi'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import Alert from '@/components/feedback/Alert.vue'
@@ -26,17 +27,16 @@ import ConvertQuestionDialog from './ConvertQuestionDialog.vue'
 import RegenerateQuestionDialog from './RegenerateQuestionDialog.vue'
 import RegenerateBatchDialog from './RegenerateBatchDialog.vue'
 import AiBatchDialog from './AiBatchDialog.vue'
-import { loadAiCredentials } from '@/util/aiCredentials'
-import { showToast } from '@/util/toast'
+import ExplainBatchDialog from './ExplainBatchDialog.vue'
 import RegenerationReviewDialog from './RegenerationReviewDialog.vue'
 import { useRegenerationReview } from './questionsection/useRegenerationReview'
 import type { ReviewedProposal } from './regenerationreview/regenerationReview'
 import type { QuestionAiAction } from '@/components/quiz/questionAiAction'
 import { useQuizCatalogDifficulty } from '@/components/quiz/quizCatalogScope'
 import type { QuizCategory, QuizQuestion, QuizQuestionReport } from '@/api/generated/schema'
-import { ai, quiz } from '@/api'
+import { quiz } from '@/api'
 import { getItem, setItem } from '@/api/storage'
-import { describeFailure, FailureKind, type Failure } from '@/util/failure'
+import type { Failure } from '@/util/failure'
 
 const props = defineProps<{
   catalogId: number
@@ -75,6 +75,8 @@ const {
   questionConfig,
   questionSource,
   questionDifficulty,
+  questionExplanation,
+  expandWithExplanation,
   questionExists,
   questionDirty,
   questionConverted,
@@ -188,46 +190,25 @@ function openBatchRegeneration(questions: QuizQuestion[], fromReports: boolean) 
   showRegenerateBatch.value = true
 }
 
-const working = ref<number | null>(null)
-
-/**
- * Has the AI check or rate one question; findings arrive as notes and the level as the question's difficulty once
- * the catalog is read again.
- */
-async function askAboutQuestion(question: QuizQuestion, action: 'check' | 'rate') {
-  if (working.value !== null) return
-  working.value = question.id
-  try {
-    const credentials = await loadAiCredentials()
-    if (!credentials.available) {
-      emit('error', {kind: FailureKind.REJECTED, message: t('quiz.ai.noKeyConfigured'), guidance: '', reportable: false})
-      return
-    }
-    const request = {questionId: question.id, provider: credentials.provider, model: credentials.model || null}
-    showToast(t(`quiz.${action}.running`), 'info')
-    if (action === 'check') {
-      const result = await ai.checkQuestion(request)
-      showToast(result.findings > 0 ? t('quiz.check.found', {count: result.findings}) : t('quiz.check.clean'), result.findings > 0 ? 'info' : 'success')
-    } else {
-      const result = await ai.rateQuestion(request)
-      showToast(t('quiz.rate.rated', {level: result.difficulty ?? ''}), 'success')
-    }
-    emit('updated')
-  } catch (e) {
-    emit('error', describeFailure(e, t))
-  } finally {
-    working.value = null
-  }
-}
+const {askAbout, draftExplanation} = useSingleQuestionAi({
+  onUpdated: () => emit('updated'),
+  onFailed: failure => emit('error', failure),
+  onExplanation: ({question, explanation}) => {
+    if (expandedQuestion.value === question.id) expandWithExplanation(question, explanation)
+    else leaveEditor(() => expandWithExplanation(question, explanation))
+  },
+})
 
 function onAiAction(question: QuizQuestion, action: QuestionAiAction) {
   if (action === 'convert') openConversion(question)
-  else if (action === 'check' || action === 'rate') void askAboutQuestion(question, action)
+  else if (action === 'check' || action === 'rate') void askAbout(question, action)
+  else if (action === 'explain') void draftExplanation(question)
   else openRegeneration(question)
 }
 
 const showAiBatch = ref(false)
 const aiBatchMode = ref<'check' | 'rate'>('check')
+const showExplainBatch = ref(false)
 
 const deleteFailure = ref<Failure | null>(null)
 
@@ -298,6 +279,10 @@ function openBatchAction(action: string) {
     openBatchRegeneration(selectedQuestions.value, false)
     return
   }
+  if (action === 'explain') {
+    showExplainBatch.value = true
+    return
+  }
   if (action === 'check' || action === 'rate') {
     if (!showAiBatch.value) aiBatchMode.value = action
     showAiBatch.value = true
@@ -326,6 +311,7 @@ function onBatchDone() {
         v-model:config="questionConfig"
         v-model:source="questionSource"
         v-model:difficulty="questionDifficulty"
+        v-model:explanation="questionExplanation"
         :is-editing="questionExists"
         :question-type="questionType"
         :image-preview="questionImagePreview"
@@ -393,6 +379,7 @@ function onBatchDone() {
         v-model:editor-config="questionConfig"
         v-model:editor-source="questionSource"
         v-model:editor-difficulty="questionDifficulty"
+        v-model:editor-explanation="questionExplanation"
         :question="q"
         :expanded="expandedQuestion === q.id"
         :show-answers="showAnswers"
@@ -441,6 +428,7 @@ function onBatchDone() {
   />
 
   <AiBatchDialog v-model:show="showAiBatch" :mode="aiBatchMode" :questions="selectedQuestions" @finished="emit('updated')" />
+  <ExplainBatchDialog v-model:show="showExplainBatch" :questions="selectedQuestions" @saved="emit('updated')" />
 
   <RegenerateBatchDialog
       v-model:show="showRegenerateBatch"

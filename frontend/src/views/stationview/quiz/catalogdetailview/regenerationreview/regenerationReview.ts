@@ -12,6 +12,10 @@ export interface ReviewedProposal {
     accepted: boolean
     /** The reports of the question the proposal answers, closed when it is taken. */
     reportIds: number[]
+    /** The explanation the proposal brings, as corrected in the review; empty when it brings none. */
+    explanation: string
+    /** Whether the new explanation replaces the one the question has. */
+    takeExplanation: boolean
 }
 
 /** A question of a batch the AI wrote nothing for, and why. */

@@ -6030,6 +6030,96 @@
         }
       }
     },
+    "/api/v1/ai/explain" : {
+      "post" : {
+        "summary" : "Draft why the answer of one question is right, without saving it",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExplanationDraft"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ExplainQuestionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/explain-batch" : {
+      "post" : {
+        "summary" : "Start drafting why the answers of several questions are right",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JobIdResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ExplainBatchRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/explain-batch/{jobId}" : {
+      "get" : {
+        "summary" : "Collect the explanation drafts since the last poll",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExplanationPollResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "jobId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
     "/api/v1/ai/generate" : {
       "post" : {
         "summary" : "Generate distractor answers for a question",
@@ -51835,6 +51925,32 @@
         }
       }
     },
+    "/api/v1/quiz/questions/{id}/explanation" : {
+      "put" : {
+        "summary" : "Save why the answer of a question is right, leaving the rest of it as it is",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuizQuestion"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuizExplanationRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quiz/questions/{id}/image" : {
       "post" : {
         "responses" : {
@@ -64980,9 +65096,12 @@
           "difficulty" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "explanation" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "categoryKey", "quizQuestionType", "title", "description", "imageUrl", "points", "autoPoints", "config", "position", "image", "pictures", "source", "difficulty" ]
+        "required" : [ "categoryKey", "quizQuestionType", "title", "description", "imageUrl", "points", "autoPoints", "config", "position", "image", "pictures", "source", "difficulty", "explanation" ]
       },
       "CategoryManagers" : {
         "type" : "object",
@@ -72722,6 +72841,78 @@
       "ExpiryState" : {
         "type" : "string",
         "enum" : [ "VALID", "EXPIRING", "EXPIRED", "EMPTY" ]
+      },
+      "ExplainBatchRequest" : {
+        "type" : "object",
+        "properties" : {
+          "questionIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "provider" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AiVendor"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "ExplainQuestionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "questionId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "provider" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AiVendor"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "ExplanationDraft" : {
+        "type" : "object",
+        "properties" : {
+          "questionId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "explanation" : {
+            "type" : [ "string", "null" ]
+          },
+          "failure" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "questionId", "explanation", "failure" ]
+      },
+      "ExplanationPollResponse" : {
+        "type" : "object",
+        "properties" : {
+          "results" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ExplanationDraft"
+            }
+          },
+          "done" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "results", "done" ]
       },
       "ExportColumnRequest" : {
         "type" : "object",
@@ -88784,9 +88975,12 @@
           },
           "config" : {
             "$ref" : "#/components/schemas/QuestionConfig"
+          },
+          "explanation" : {
+            "type" : "string"
           }
         },
-        "required" : [ "id", "questionType", "title", "description", "imageUrl", "config" ]
+        "required" : [ "id", "questionType", "title", "description", "imageUrl", "config", "explanation" ]
       },
       "PublicStationInfo" : {
         "type" : "object",
@@ -89583,6 +89777,14 @@
           }
         }
       },
+      "QuizExplanationRequest" : {
+        "type" : "object",
+        "properties" : {
+          "explanation" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
       "QuizGradeRequest" : {
         "type" : "object",
         "properties" : {
@@ -89733,9 +89935,12 @@
           "difficulty" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "explanation" : {
+            "type" : "string"
           }
         },
-        "required" : [ "id", "catalogId", "categoryId", "quizQuestionType", "title", "description", "imageUrl", "points", "autoPoints", "config", "position", "createdAt", "updatedAt", "source", "difficulty" ]
+        "required" : [ "id", "catalogId", "categoryId", "quizQuestionType", "title", "description", "imageUrl", "points", "autoPoints", "config", "position", "createdAt", "updatedAt", "source", "difficulty", "explanation" ]
       },
       "QuizQuestionConfigView" : {
         "oneOf" : [ {
@@ -89865,6 +90070,9 @@
           },
           "clearDifficulty" : {
             "type" : [ "boolean", "null" ]
+          },
+          "explanation" : {
+            "type" : [ "string", "null" ]
           }
         }
       },
@@ -91077,9 +91285,12 @@
           },
           "config" : {
             "type" : "string"
+          },
+          "explanation" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "questionId", "quizQuestionType", "title", "config" ]
+        "required" : [ "questionId", "quizQuestionType", "title", "config", "explanation" ]
       },
       "RegenerationPollResponse" : {
         "type" : "object",

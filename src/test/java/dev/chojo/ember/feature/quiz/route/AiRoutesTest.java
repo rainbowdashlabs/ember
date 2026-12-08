@@ -18,6 +18,7 @@ import dev.chojo.ember.feature.quiz.service.AiCatalogContext;
 import dev.chojo.ember.feature.quiz.service.AiService;
 import dev.chojo.ember.feature.quiz.service.QuizCheckService;
 import dev.chojo.ember.feature.quiz.service.QuizConversionService;
+import dev.chojo.ember.feature.quiz.service.QuizExplanationService;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.BatchGenerateRequest;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.BatchResult;
@@ -55,8 +56,9 @@ class AiRoutesTest {
     private final QuizRegenerationService regeneration = mock(QuizRegenerationService.class);
     private final QuizCheckService check = mock(QuizCheckService.class);
     private final QuizRatingService rating = mock(QuizRatingService.class);
+    private final QuizExplanationService explanation = mock(QuizExplanationService.class);
     private final RouteHarness harness =
-            RouteHarness.serving(new AiRoutes(ai, generation, conversion, regeneration, check, rating));
+            RouteHarness.serving(new AiRoutes(ai, generation, conversion, regeneration, check, rating, explanation));
 
     @Test
     void aProviderIsNamedAndAnsweredByItsConstant() {
@@ -198,7 +200,7 @@ class AiRoutesTest {
         var request = new QuizRegenerationService.RegenerateQuestionRequest(7, AiVendor.CLAUDE, null, "15 Meter");
         when(regeneration.propose(STATION, TestSessions.ACCOUNT_ID, request))
                 .thenReturn(new QuizRegenerationService.RegeneratedQuestion(
-                        7, QuizQuestionType.FREE_ANSWER, "Wie lang?", "{}"));
+                        7, QuizQuestionType.FREE_ANSWER, "Wie lang?", "{}", null));
         when(regeneration.propose(
                         STATION,
                         TestSessions.ACCOUNT_ID,
@@ -413,6 +415,24 @@ class AiRoutesTest {
             var result = json(client.post(PREFIX + "/ai/batch-convert/30", body("""
                     {"questionIds":[7,8],"targetType":"MULTIPLE_CHOICE"}"""), editor));
             assertEquals(2, result.get("generatedCount").asInt());
+        });
+    }
+
+    @Test
+    void anExplanationIsDraftedForTheEditorsStationOnly() {
+        var request = new QuizExplanationService.ExplainQuestionRequest(7, null, null);
+        when(explanation.draft(STATION, TestSessions.ACCOUNT_ID, request))
+                .thenReturn(new QuizExplanationService.ExplanationDraft(7, "Weil.", null));
+
+        harness.run((server, client) -> {
+            var editor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            var drafted = client.post(PREFIX + "/ai/explain", body("{\"questionId\":7}"), editor);
+            assertEquals("Weil.", json(drafted).get("explanation").asString());
+            var member = harness.as(TestSessions.member(STATION));
+            assertEquals(
+                    403,
+                    client.post(PREFIX + "/ai/explain", body("{\"questionId\":7}"), member)
+                            .code());
         });
     }
 }

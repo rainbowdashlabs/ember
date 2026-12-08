@@ -108,6 +108,7 @@ function asQuizQuestion(q: PublicQuizQuestion): QuizQuestion {
         createdAt: '',
         updatedAt: '',
         source: QuizQuestionSource.HUMAN, difficulty: null,
+        explanation: q.explanation,
     }
 }
 

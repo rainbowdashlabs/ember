@@ -343,6 +343,32 @@ public class AiService {
     }
 
     /**
+     * Writes why the answer of a question is right, to be shown once it is answered.
+     *
+     * @param question the question, written out as text with its type and answers
+     * @param catalog  the catalog it belongs to, whose language and difficulty the explanation follows
+     * @return the explanation, never blank
+     * @throws IllegalArgumentException when no API key is available
+     * @throws IllegalStateException    when the provider failed or answered nothing
+     */
+    public String draftExplanation(
+            int stationId,
+            int accountId,
+            AiVendor vendor,
+            @Nullable String model,
+            String question,
+            @Nullable AiCatalogContext catalog) {
+        String locale = localeOf(catalog, null);
+        String systemPrompt = loadPromptFile("explanation", locale) + difficultyOf(catalog, locale);
+        String userMessage = catalogLines(catalog).strip() + "\n\n" + question;
+        String answer = withoutFence(
+                        askOnce(stationId, accountId, vendor, model, systemPrompt, userMessage.strip(), "explanation"))
+                .strip();
+        if (answer.isEmpty()) throw new IllegalStateException("The AI answered no explanation");
+        return answer;
+    }
+
+    /**
      * Rates how hard a question is on the scale of 1 to 10, handing the AI the whole scale, since it has to pick one.
      *
      * @param question the question, written out as text with its type and answers

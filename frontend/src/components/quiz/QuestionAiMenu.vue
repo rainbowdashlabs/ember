@@ -37,6 +37,9 @@ const { t } = useI18n()
     <DropdownMenuItem v-if="AI_WRITTEN_TYPES.includes(props.type)" :icon="['fas', 'gauge']" data-testid="question-ai-rate" @click="emit('choose', 'rate')">
       {{ t('quiz.rate.action') }}
     </DropdownMenuItem>
+    <DropdownMenuItem v-if="AI_WRITTEN_TYPES.includes(props.type)" :icon="['fas', 'lightbulb']" data-testid="question-ai-explain" @click="emit('choose', 'explain')">
+      {{ t('quiz.explain.action') }}
+    </DropdownMenuItem>
     <DropdownMenuItem :icon="['fas', 'shuffle']" data-testid="question-ai-convert" @click="emit('choose', 'convert')">
       {{ t('quiz.convert.action') }}
     </DropdownMenuItem>

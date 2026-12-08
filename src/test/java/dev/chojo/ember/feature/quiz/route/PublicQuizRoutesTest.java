@@ -38,7 +38,13 @@ class PublicQuizRoutesTest {
         when(quiz.catalogs(STATION)).thenReturn(List.of(new PublicQuizCatalog(1, "Knoten", "")));
         when(quiz.randomQuestion(STATION, List.of(1, 2)))
                 .thenReturn(new PublicQuizQuestion(
-                        9, QuizQuestionType.TRUE_FALSE, "Welcher?", "", null, new QuestionConfig.TrueFalse(true)));
+                        9,
+                        QuizQuestionType.TRUE_FALSE,
+                        "Welcher?",
+                        "",
+                        null,
+                        new QuestionConfig.TrueFalse(true),
+                        "Sand brennt nicht."));
         var harness = RouteHarness.serving(new PublicQuizRoutes(quiz));
 
         harness.run((server, client) -> {
@@ -47,6 +53,7 @@ class PublicQuizRoutesTest {
                     json(client.get(BASE + "/catalogs")).get(0).path("name").asString());
             var picked = client.get(BASE + "/random?catalogs=1,%202,");
             assertEquals(9, json(picked).path("id").asInt());
+            assertEquals("Sand brennt nicht.", json(picked).path("explanation").asString());
             assertEquals(QuizRefusal.PUBLIC_QUIZ_CATALOGS_NOT_NAMED, refusalOf(client.get(BASE + "/random")));
             assertEquals(
                     QuizRefusal.PUBLIC_QUIZ_CATALOG_NOT_A_NUMBER, refusalOf(client.get(BASE + "/random?catalogs=x")));

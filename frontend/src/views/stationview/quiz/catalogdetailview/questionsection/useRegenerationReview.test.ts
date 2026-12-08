@@ -26,7 +26,7 @@ function question(id: number): QuizQuestion {
 }
 
 function proposal(id: number) {
-    return {questionId: id, quizQuestionType: QuizQuestionType.TRUE_FALSE, title: `Neu ${id}`, config: '{"correctAnswer":false}'}
+    return {questionId: id, quizQuestionType: QuizQuestionType.TRUE_FALSE, title: `Neu ${id}`, config: '{"correctAnswer":false}', explanation: null}
 }
 
 /** A batch the AI wrote again is reviewed, and only what is taken is saved, as written by an AI. */
@@ -53,7 +53,7 @@ describe('useRegenerationReview', () => {
         expect(api.updateQuestion).toHaveBeenCalledTimes(1)
         expect(api.updateQuestion).toHaveBeenCalledWith(1, {
             title: 'Neu 1', description: 'Hinweis', categoryId: 4, imageUrl: 'uploaded', quizQuestionType: QuizQuestionType.TRUE_FALSE,
-            points: 1, autoPoints: true, config: {correctAnswer: false}, rewrittenByAi: true, resolvesReports: null, difficulty: null,
+            points: 1, autoPoints: true, config: {correctAnswer: false}, rewrittenByAi: true, resolvesReports: null, difficulty: null, explanation: null,
         })
         expect(review.items.value).toEqual([])
         expect(saved).toHaveBeenCalled()
@@ -146,5 +146,23 @@ describe('useRegenerationReview', () => {
         await review.apply()
 
         expect(api.updateQuestion).toHaveBeenCalledWith(1, expect.objectContaining({difficulty: 6}))
+    })
+
+    it('saves a new explanation only as corrected and taken, and keeps the old one when it is left out', async () => {
+        api.updateQuestion.mockResolvedValue({})
+        const review = useRegenerationReview(ref([question(1), question(2)]), () => {})
+        review.receive([
+            {questionId: 1, proposal: {...proposal(1), explanation: 'Neu eins'}, failure: null},
+            {questionId: 2, proposal: {...proposal(2), explanation: 'Neu zwei'}, failure: null},
+        ])
+        expect(review.items.value.every(item => item.takeExplanation)).toBe(true)
+        review.items.value = review.items.value.map(item => item.question.id === 1
+            ? {...item, explanation: ' Korrigiert eins '}
+            : {...item, takeExplanation: false})
+
+        await review.apply()
+
+        expect(api.updateQuestion).toHaveBeenCalledWith(1, expect.objectContaining({explanation: 'Korrigiert eins'}))
+        expect(api.updateQuestion).toHaveBeenCalledWith(2, expect.objectContaining({explanation: null}))
     })
 })

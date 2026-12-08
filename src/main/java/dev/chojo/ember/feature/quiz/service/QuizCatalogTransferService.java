@@ -115,7 +115,8 @@ public class QuizCatalogTransferService {
                         null,
                         null,
                         question.source().name(),
-                        question.difficulty()))
+                        question.difficulty(),
+                        question.explanation().isEmpty() ? null : question.explanation()))
                 .toList();
 
         var info = new CatalogTransferInfo(
@@ -257,6 +258,7 @@ public class QuizCatalogTransferService {
                     .position(positionOffset + question.position())
                     .source(entry.sourceOrHuman())
                     .difficulty(entry.difficulty())
+                    .explanation(entry.explanation())
                     .build());
             archivePictures.store(catalog.stationId(), created.id(), attached);
         }

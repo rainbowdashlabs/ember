@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.quiz.repository;
 
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionSource;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
@@ -248,6 +249,35 @@ class QuizCatalogRepositoryTest extends RepositoryTestBase {
 
         assertEquals(List.of(earlyInFirst, lateInFirst, inSecond, uncategorized), listed);
         assertEquals(List.of(earlyInFirst, lateInFirst), listedInFirst);
+    }
+
+    @Test
+    @Order(34)
+    void aQuestionStartsWithoutExplanationAndKeepsTheOneSet() {
+        int question = orderedQuestion(catalogId, null, 40);
+        assertEquals(
+                "", quizCatalogRepo.findQuestionById(question).orElseThrow().explanation());
+
+        assertTrue(quizCatalogRepo.setQuestionExplanation(question, "Wasser leitet Strom."));
+
+        assertEquals(
+                "Wasser leitet Strom.",
+                quizCatalogRepo.findQuestionById(question).orElseThrow().explanation());
+        var created = quizCatalogRepo.createQuestion(
+                catalogId,
+                null,
+                QuizQuestionType.TRUE_FALSE,
+                "Brennt Sand?",
+                "",
+                null,
+                1.0,
+                true,
+                "{\"correctAnswer\":false}",
+                41,
+                QuizQuestionSource.HUMAN,
+                null,
+                "Sand ist nicht brennbar.");
+        assertEquals("Sand ist nicht brennbar.", created.explanation());
     }
 
     private static int orderedQuestion(int catalog, Integer category, int position) {
