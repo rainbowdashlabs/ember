@@ -6197,6 +6197,59 @@
         }
       }
     },
+    "/api/v1/ai/regenerate-batch" : {
+      "post" : {
+        "summary" : "Start writing several questions again, each as its own type, without saving them",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JobIdResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RegenerateBatchRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/regenerate-batch/{jobId}" : {
+      "get" : {
+        "summary" : "Collect the questions written again since the last poll",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RegenerationPollResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "jobId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
     "/api/v1/ai/settings" : {
       "get" : {
         "summary" : "Get AI settings including providers and prompt",
@@ -90493,6 +90546,31 @@
         },
         "required" : [ "name", "reason" ]
       },
+      "RegenerateBatchRequest" : {
+        "type" : "object",
+        "properties" : {
+          "questionIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "provider" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AiVendor"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
       "RegenerateQuestionRequest" : {
         "type" : "object",
         "properties" : {
@@ -90533,6 +90611,41 @@
           }
         },
         "required" : [ "questionId", "quizQuestionType", "title", "config" ]
+      },
+      "RegenerationPollResponse" : {
+        "type" : "object",
+        "properties" : {
+          "results" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RegenerationResult"
+            }
+          },
+          "done" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "results", "done" ]
+      },
+      "RegenerationResult" : {
+        "type" : "object",
+        "properties" : {
+          "questionId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "proposal" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RegeneratedQuestion"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "failure" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "questionId", "proposal", "failure" ]
       },
       "RegisterRequest" : {
         "type" : "object",

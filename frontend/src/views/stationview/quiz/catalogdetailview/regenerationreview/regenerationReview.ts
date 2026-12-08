@@ -1,0 +1,20 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+import type {QuizQuestion, RegeneratedQuestion} from '@/api/generated/schema'
+
+/** One question an AI wrote again in a batch, beside the question as it is, and whether it is to be taken. */
+export interface ReviewedProposal {
+    question: QuizQuestion
+    proposal: RegeneratedQuestion
+    accepted: boolean
+}
+
+/** A question of a batch the AI wrote nothing for, and why. */
+export interface FailedRegeneration {
+    questionId: number
+    title: string
+    reason: string
+}

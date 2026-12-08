@@ -25,8 +25,10 @@ import dev.chojo.ember.feature.quiz.service.QuizGenerationService.BatchResult;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.GenerateQuestionsRequest;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.GenerationPollResponse;
 import dev.chojo.ember.feature.quiz.service.QuizRegenerationService;
+import dev.chojo.ember.feature.quiz.service.QuizRegenerationService.RegenerateBatchRequest;
 import dev.chojo.ember.feature.quiz.service.QuizRegenerationService.RegenerateQuestionRequest;
 import dev.chojo.ember.feature.quiz.service.QuizRegenerationService.RegeneratedQuestion;
+import dev.chojo.ember.feature.quiz.service.QuizRegenerationService.RegenerationPollResponse;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.openapi.HttpMethod;
@@ -86,6 +88,9 @@ public class AiRoutes implements Routes {
         routes.post(prefix + "/ai/convert", this::convertQuestion, StationPermission.TEST_CATALOG_EDIT);
         routes.post(prefix + "/ai/batch-convert/{catalogId}", this::batchConvert, StationPermission.TEST_CATALOG_EDIT);
         routes.post(prefix + "/ai/regenerate", this::regenerateQuestion, StationPermission.TEST_CATALOG_EDIT);
+        routes.post(prefix + "/ai/regenerate-batch", this::startRegeneration, StationPermission.TEST_CATALOG_EDIT);
+        routes.get(
+                prefix + "/ai/regenerate-batch/{jobId}", this::pollRegeneration, StationPermission.TEST_CATALOG_EDIT);
     }
 
     @OpenApi(
@@ -368,6 +373,32 @@ public class AiRoutes implements Routes {
             log.warn("AI regeneration failed", e);
             throw QuizRefusal.AI_GENERATION_FAILED.raise();
         }
+    }
+
+    @OpenApi(
+            path = "/api/v1/ai/regenerate-batch",
+            methods = HttpMethod.POST,
+            summary = "Start writing several questions again, each as its own type, without saving them",
+            tags = {"Quiz AI"},
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = RegenerateBatchRequest.class)),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = JobIdResponse.class)))
+    private void startRegeneration(Context ctx) {
+        var session = StationSession.from(ctx);
+        var request = ctx.bodyAsClass(RegenerateBatchRequest.class);
+        ctx.json(new JobIdResponse(regenerationService.startBatch(session.stationId(), session.accountId(), request)));
+    }
+
+    @OpenApi(
+            path = "/api/v1/ai/regenerate-batch/{jobId}",
+            methods = HttpMethod.GET,
+            summary = "Collect the questions written again since the last poll",
+            tags = {"Quiz AI"},
+            pathParams = @OpenApiParam(name = "jobId", type = String.class, required = true),
+            responses =
+                    @OpenApiResponse(status = "200", content = @OpenApiContent(from = RegenerationPollResponse.class)))
+    private void pollRegeneration(Context ctx) {
+        var session = StationSession.from(ctx);
+        ctx.json(regenerationService.poll(session.stationId(), ctx.pathParam("jobId")));
     }
 
     /** The provider the address names, refused by name when it is none this instance can call. */

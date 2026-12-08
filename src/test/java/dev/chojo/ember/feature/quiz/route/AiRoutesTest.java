@@ -224,6 +224,36 @@ class AiRoutesTest {
         });
     }
 
+    /** A batch is started and collected only by editors of the station, and another station's job is unknown. */
+    @Test
+    void aBatchRegenerationIsStartedAndCollectedForTheReadersStationOnly() {
+        var request = new QuizRegenerationService.RegenerateBatchRequest(List.of(7), null, null, null);
+        when(regeneration.startBatch(STATION, TestSessions.ACCOUNT_ID, request)).thenReturn("job-9");
+        when(regeneration.poll(STATION, "job-9"))
+                .thenReturn(new QuizRegenerationService.RegenerationPollResponse(List.of(), true));
+        when(regeneration.poll(STATION, "job-foreign")).thenThrow(QuizRefusal.AI_GENERATION_NOT_HERE.raise());
+
+        harness.run((server, client) -> {
+            var editor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            var started = client.post(PREFIX + "/ai/regenerate-batch", body("{\"questionIds\":[7]}"), editor);
+            assertEquals("job-9", json(started).get("jobId").asString());
+            assertTrue(json(client.get(PREFIX + "/ai/regenerate-batch/job-9", editor))
+                    .get("done")
+                    .asBoolean());
+            assertEquals(
+                    QuizRefusal.AI_GENERATION_NOT_HERE,
+                    refusalOf(client.get(PREFIX + "/ai/regenerate-batch/job-foreign", editor)));
+            var member = harness.as(TestSessions.member(STATION));
+            assertEquals(
+                    403,
+                    client.post(PREFIX + "/ai/regenerate-batch", body("{\"questionIds\":[7]}"), member)
+                            .code());
+            assertEquals(
+                    403,
+                    client.get(PREFIX + "/ai/regenerate-batch/job-9", member).code());
+        });
+    }
+
     /** Wrong answers take the named catalog along as context, and a catalog of another station is refused as such. */
     @Test
     void wrongAnswersTakeTheirCatalogAlongAndRefuseAForeignOne() {

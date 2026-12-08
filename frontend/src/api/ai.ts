@@ -20,6 +20,8 @@ import type {
     ConvertedQuestion,
     ConvertQuestionRequest,
     RegeneratedQuestion,
+    RegenerateBatchRequest,
+    RegenerationPollResponse,
     RegenerateQuestionRequest,
     GeneratedQuestionWithMeta,
     GenerateQuestionsRequest,
@@ -134,6 +136,18 @@ export async function convertQuestion(data: ConvertQuestionRequest): Promise<Con
 /** Has the AI write one question again as its own type, keeping its meaning, and hands back the unsaved proposal. */
 export async function regenerateQuestion(data: RegenerateQuestionRequest): Promise<RegeneratedQuestion> {
     const res = await client.post<RegeneratedQuestion>('/ai/regenerate', data)
+    return res.data
+}
+
+/** Starts writing several questions again; the proposals are collected with {@link pollRegeneration}. */
+export async function startRegeneration(data: RegenerateBatchRequest): Promise<string> {
+    const res = await client.post<JobIdResponse>('/ai/regenerate-batch', data)
+    return res.data.jobId
+}
+
+/** What a batch regeneration has written since the last poll, and whether it is done. */
+export async function pollRegeneration(jobId: string): Promise<RegenerationPollResponse> {
+    const res = await client.get<RegenerationPollResponse>(`/ai/regenerate-batch/${jobId}`)
     return res.data
 }
 

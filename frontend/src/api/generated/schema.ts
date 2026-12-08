@@ -8665,6 +8665,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/regenerate-batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start writing several questions again, each as its own type, without saving them */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RegenerateBatchRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JobIdResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/regenerate-batch/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Collect the questions written again since the last poll */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    jobId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RegenerationPollResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/settings": {
         parameters: {
             query?: never;
@@ -86921,6 +86999,12 @@ export interface components {
         RefuseRowRequest: {
             reason?: string | null;
         };
+        RegenerateBatchRequest: {
+            model?: string | null;
+            note?: string | null;
+            provider?: components["schemas"]["AiVendor"] | null;
+            questionIds?: number[] | null;
+        };
         RegeneratedQuestion: {
             config: string;
             /** Format: int32 */
@@ -86934,6 +87018,16 @@ export interface components {
             provider?: components["schemas"]["AiVendor"] | null;
             /** Format: int32 */
             questionId?: number;
+        };
+        RegenerationPollResponse: {
+            done: boolean;
+            results: components["schemas"]["RegenerationResult"][];
+        };
+        RegenerationResult: {
+            failure: string | null;
+            proposal: components["schemas"]["RegeneratedQuestion"] | null;
+            /** Format: int32 */
+            questionId: number;
         };
         RegisterRequest: {
             email?: string;
@@ -92418,8 +92512,11 @@ export type RefreshResponse = components['schemas']['RefreshResponse'];
 export type RefusalDetail = components['schemas']['RefusalDetail'];
 export type RefusedEntry = components['schemas']['RefusedEntry'];
 export type RefuseRowRequest = components['schemas']['RefuseRowRequest'];
+export type RegenerateBatchRequest = components['schemas']['RegenerateBatchRequest'];
 export type RegeneratedQuestion = components['schemas']['RegeneratedQuestion'];
 export type RegenerateQuestionRequest = components['schemas']['RegenerateQuestionRequest'];
+export type RegenerationPollResponse = components['schemas']['RegenerationPollResponse'];
+export type RegenerationResult = components['schemas']['RegenerationResult'];
 export type RegisterRequest = components['schemas']['RegisterRequest'];
 export type RegisterResponse = components['schemas']['RegisterResponse'];
 export type RegistrationCode = components['schemas']['RegistrationCode'];

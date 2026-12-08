@@ -430,7 +430,10 @@ public enum QuizRefusal implements Refusal {
     QUIZ_LINK_ATTEMPT_NOT_HERE(117, HttpStatus.NOT_FOUND, "This device holds no attempt at this test"),
 
     /** A difficulty for a catalog or a question outside the scale of 1 to 10. */
-    QUIZ_DIFFICULTY_OUT_OF_RANGE(118, HttpStatus.BAD_REQUEST, "The difficulty runs from 1 to 10, so nothing was saved");
+    QUIZ_DIFFICULTY_OUT_OF_RANGE(118, HttpStatus.BAD_REQUEST, "The difficulty runs from 1 to 10, so nothing was saved"),
+
+    /** A batch for the AI to work through that names no question. */
+    AI_BATCH_NEEDS_QUESTIONS(119, HttpStatus.BAD_REQUEST, "Choose at least one question, so nothing was started");
 
     private final Definition definition;
 

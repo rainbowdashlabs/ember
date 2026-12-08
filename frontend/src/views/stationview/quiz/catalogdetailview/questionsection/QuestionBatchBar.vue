@@ -55,8 +55,8 @@ const { t } = useI18n()
       <DropdownMenuItem :icon="['fas', 'wand-magic-sparkles']" @click="emit('action', 'convert')">
         {{ t('quiz.batch.convert') }}
       </DropdownMenuItem>
-      <DropdownMenuItem :icon="['fas', 'brain']" @click="emit('action', 'generate')">
-        {{ t('quiz.batch.generate') }}
+      <DropdownMenuItem :icon="['fas', 'rotate']" data-testid="question-batch-regenerate" @click="emit('action', 'regenerate')">
+        {{ t('quiz.batch.regenerate') }}
       </DropdownMenuItem>
     </ActionsMenu>
   </ButtonRow>

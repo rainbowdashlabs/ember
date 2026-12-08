@@ -23,8 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -43,11 +42,10 @@ public class QuizGenerationService {
     private static final int DEFAULT_TOTAL_OPTIONS = 5;
     private static final int CONNECT_DISTRACTORS = 2;
 
-    private final ConcurrentHashMap<String, GenerationJob> jobs = new ConcurrentHashMap<>();
     private final AiService aiService;
     private final QuizCatalogService catalogService;
     private final QuizQuestionService questionService;
-    private final TaskScheduler scheduler;
+    private final AiJobs<GeneratedQuestionWithMeta> jobs;
 
     @Inject
     public QuizGenerationService(
@@ -58,7 +56,7 @@ public class QuizGenerationService {
         this.aiService = aiService;
         this.catalogService = catalogService;
         this.questionService = questionService;
-        this.scheduler = scheduler;
+        this.jobs = new AiJobs<>(scheduler, "ai-question-generation");
     }
 
     /**
@@ -79,22 +77,13 @@ public class QuizGenerationService {
         List<String> existingTitles = new ArrayList<>(existingTitles(request.catalogId()));
         Map<Integer, QuizCategory> categories = catalogService.findCategories(stationId).stream()
                 .collect(Collectors.toMap(QuizCategory::id, Function.identity()));
-        String jobId = UUID.randomUUID().toString();
-        var job = new GenerationJob(stationId);
-        jobs.put(jobId, job);
-        scheduler.background("ai-question-generation", () -> {
-            try {
-                for (var entry : request.entries()) {
-                    if (!entry.asksForQuestions()) continue;
-                    var turn =
-                            new Turn(stationId, accountId, request, entry, categories.get(entry.categoryId()), catalog);
-                    writeQuestions(turn, existingTitles, job);
-                }
-            } finally {
-                job.setDone();
+        return jobs.start(stationId, answer -> {
+            for (var entry : request.entries()) {
+                if (!entry.asksForQuestions()) continue;
+                var turn = new Turn(stationId, accountId, request, entry, categories.get(entry.categoryId()), catalog);
+                writeQuestions(turn, existingTitles, answer);
             }
         });
-        return jobId;
     }
 
     /**
@@ -102,12 +91,8 @@ public class QuizGenerationService {
      * A job is only ever handed to the station that started it.
      */
     public GenerationPollResponse poll(int stationId, String jobId) {
-        var job = jobs.get(jobId);
-        if (job == null || job.stationId() != stationId) throw QuizRefusal.AI_GENERATION_NOT_HERE.raise();
-        var results = job.drainResults();
-        boolean done = job.isDone();
-        if (done) jobs.remove(jobId);
-        return new GenerationPollResponse(results, done);
+        var collected = jobs.poll(stationId, jobId);
+        return new GenerationPollResponse(collected.items(), collected.done());
     }
 
     /**
@@ -217,7 +202,7 @@ public class QuizGenerationService {
         return true;
     }
 
-    private void writeQuestions(Turn turn, List<String> existingTitles, GenerationJob job) {
+    private void writeQuestions(Turn turn, List<String> existingTitles, Consumer<GeneratedQuestionWithMeta> answer) {
         var entry = turn.entry();
         var category = turn.category();
         var chat = aiService.createQuestionSession(
@@ -236,7 +221,7 @@ public class QuizGenerationService {
         for (int i = 0; i < count; i++) {
             try {
                 for (var question : aiService.generateNextQuestion(chat, entry.quizQuestionType())) {
-                    job.addResult(new GeneratedQuestionWithMeta(
+                    answer.accept(new GeneratedQuestionWithMeta(
                             question.title(), question.config(), entry.quizQuestionType(), entry.categoryId()));
                     existingTitles.add(QuizGapText.nameOf(question.title(), question.config()));
                 }
@@ -301,35 +286,4 @@ public class QuizGenerationService {
      * polling both reads the questions and clears the job, so whoever polls has to be from the
      * station that asked for them.
      */
-    private static final class GenerationJob {
-        private final int stationId;
-        private final List<GeneratedQuestionWithMeta> results = new ArrayList<>();
-        private volatile boolean done = false;
-
-        GenerationJob(int stationId) {
-            this.stationId = stationId;
-        }
-
-        int stationId() {
-            return stationId;
-        }
-
-        synchronized void addResult(GeneratedQuestionWithMeta result) {
-            results.add(result);
-        }
-
-        synchronized List<GeneratedQuestionWithMeta> drainResults() {
-            var drained = new ArrayList<>(results);
-            results.clear();
-            return drained;
-        }
-
-        void setDone() {
-            this.done = true;
-        }
-
-        boolean isDone() {
-            return done;
-        }
-    }
 }

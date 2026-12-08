@@ -67,7 +67,7 @@ class QuizGenerationServiceTest {
     void runBackgroundWorkAtOnce() {
         doAnswer(call -> {
                     call.<Runnable>getArgument(1).run();
-                    return null;
+                    return true;
                 })
                 .when(scheduler)
                 .background(anyString(), any());

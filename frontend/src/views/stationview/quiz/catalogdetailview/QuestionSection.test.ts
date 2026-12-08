@@ -15,6 +15,8 @@ import QuestionInlineEditor from './QuestionInlineEditor.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import ConvertQuestionDialog from './ConvertQuestionDialog.vue'
 import RegenerateQuestionDialog from './RegenerateQuestionDialog.vue'
+import RegenerateBatchDialog from './RegenerateBatchDialog.vue'
+import RegenerationReviewDialog from './RegenerationReviewDialog.vue'
 import QuestionCard from './QuestionCard.vue'
 import ReadonlyQuestionAnswers from './ReadonlyQuestionAnswers.vue'
 import {useQuestionForm} from './questionsection/useQuestionForm'
@@ -460,5 +462,42 @@ describe('QuestionSection regeneration', () => {
         section.findComponent(QuestionInlineEditor).vm.$emit('save')
         await flushPromises()
         expect(api.updateQuestion).toHaveBeenLastCalledWith(7, expect.objectContaining({rewrittenByAi: null}))
+    })
+})
+
+/** A batch the AI wrote again goes to a review, which can be closed and opened again before anything is saved. */
+describe('QuestionSection batch regeneration', () => {
+    const results = [{
+        questionId: 7,
+        proposal: {questionId: 7, quizQuestionType: QuizQuestionType.MULTIPLE_CHOICE, title: 'Wofür steht die Abkürzung PSA?', config: '{}'},
+        failure: null,
+    }]
+
+    it('opens the batch dialog from the bar and the review once it is done', async () => {
+        const section = await mountSection([psa])
+        section.findComponent(QuestionCard).vm.$emit('toggleSelect')
+        await flushPromises()
+
+        section.findComponent(QuestionBatchBar).vm.$emit('action', 'regenerate')
+        await flushPromises()
+        expect(section.findComponent(RegenerateBatchDialog).props('show')).toBe(true)
+
+        section.findComponent(RegenerateBatchDialog).vm.$emit('finished', results)
+        await flushPromises()
+        expect(section.findComponent(RegenerationReviewDialog).props('show')).toBe(true)
+        expect(section.findComponent(RegenerationReviewDialog).props('items')).toHaveLength(1)
+    })
+
+    it('keeps the review when it is closed and offers to open it again', async () => {
+        const section = await mountSection([psa])
+        section.findComponent(RegenerateBatchDialog).vm.$emit('finished', results)
+        await flushPromises()
+
+        section.findComponent(RegenerationReviewDialog).vm.$emit('update:show', false)
+        await flushPromises()
+        expect(section.find('[data-testid="regeneration-pending"]').exists()).toBe(true)
+
+        await section.find('[data-testid="regeneration-pending-open"]').trigger('click')
+        expect(section.findComponent(RegenerationReviewDialog).props('show')).toBe(true)
     })
 })

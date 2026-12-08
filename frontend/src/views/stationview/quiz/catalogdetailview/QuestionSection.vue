@@ -17,11 +17,17 @@ import QuestionBatchBar from './questionsection/QuestionBatchBar.vue'
 import { useQuestionForm } from './questionsection/useQuestionForm'
 import { useQuestionListState } from './questionsection/useQuestionListState'
 import EmptyState from '@/components/feedback/EmptyState.vue'
+import SecondaryButton from '@/components/button/SecondaryButton.vue'
+import Alert from '@/components/feedback/Alert.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import BatchActionModal from './BatchActionModal.vue'
 import ConvertQuestionDialog from './ConvertQuestionDialog.vue'
 import RegenerateQuestionDialog from './RegenerateQuestionDialog.vue'
+import RegenerateBatchDialog from './RegenerateBatchDialog.vue'
+import RegenerationReviewDialog from './RegenerationReviewDialog.vue'
+import { useRegenerationReview } from './questionsection/useRegenerationReview'
+import type { ReviewedProposal } from './regenerationreview/regenerationReview'
 import type { QuestionAiAction } from '@/components/quiz/questionAiAction'
 import type { QuizCategory, QuizQuestion, QuizQuestionReport } from '@/api/generated/schema'
 import { quiz } from '@/api'
@@ -191,9 +197,31 @@ async function verifySelected() {
   if (!verified && verifyFailure.value) emit('error', verifyFailure.value)
 }
 
+const showRegenerateBatch = ref(false)
+const review = useRegenerationReview(toRef(props, 'questions'), () => emit('updated'), t('quiz.regenerate.gone'))
+const {items: reviewItems, failures: reviewFailures, showReview, saving: reviewSaving} = review
+
+/** Takes the accepted proposals; a proposal that could not be saved stays in the review and the refusal shows. */
+async function applyReview() {
+  const applied = await review.apply()
+  if (!applied && review.failure.value) emit('error', review.failure.value)
+}
+
+/** Opens one proposal of the review in the editor, once the open editor has nothing left unsaved. */
+function editReviewed(item: ReviewedProposal) {
+  leaveEditor(() => {
+    const current = review.takeOut(item)
+    if (current) expandRegeneratedQuestion(current.question, current.proposal)
+  })
+}
+
 function openBatchAction(action: string) {
   if (action === 'verify') {
     void verifySelected()
+    return
+  }
+  if (action === 'regenerate') {
+    showRegenerateBatch.value = true
     return
   }
   batchAction.value = action
@@ -243,6 +271,13 @@ function onBatchDone() {
       :filtered-count="filteredQuestions.length"
       :total-count="questions.length"
     />
+
+    <Alert v-if="reviewItems.length > 0 && !showReview" variant="info" data-testid="regeneration-pending">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span>{{ t('quiz.regenerate.pending', {count: reviewItems.length}) }}</span>
+        <SecondaryButton compact data-testid="regeneration-pending-open" @click="showReview = true">{{ t('quiz.regenerate.reviewAction') }}</SecondaryButton>
+      </div>
+    </Alert>
 
     <QuestionBatchBar
       v-if="hasSelection"
@@ -311,6 +346,18 @@ function onBatchDone() {
       :confirm-label="t('quiz.questions.discardConfirm')"
       confirm-test-id="question-discard-confirm"
       @confirm="discardChanges"
+  />
+
+  <RegenerateBatchDialog v-model:show="showRegenerateBatch" :questions="selectedQuestions" @finished="review.receive" />
+
+  <RegenerationReviewDialog
+      v-model:show="showReview"
+      v-model:items="reviewItems"
+      :failures="reviewFailures"
+      :saving="reviewSaving"
+      @apply="applyReview"
+      @discard="review.discard"
+      @edit="editReviewed"
   />
 
   <RegenerateQuestionDialog
