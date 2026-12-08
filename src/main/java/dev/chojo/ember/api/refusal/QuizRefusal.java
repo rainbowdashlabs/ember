@@ -433,7 +433,11 @@ public enum QuizRefusal implements Refusal {
     QUIZ_DIFFICULTY_OUT_OF_RANGE(118, HttpStatus.BAD_REQUEST, "The difficulty runs from 1 to 10, so nothing was saved"),
 
     /** A batch for the AI to work through that names no question. */
-    AI_BATCH_NEEDS_QUESTIONS(119, HttpStatus.BAD_REQUEST, "Choose at least one question, so nothing was started");
+    AI_BATCH_NEEDS_QUESTIONS(119, HttpStatus.BAD_REQUEST, "Choose at least one question, so nothing was started"),
+
+    /** A free answer in training sent without the member saying whether they knew it. */
+    QUIZ_TRAINING_NEEDS_OWN_WORD(
+            120, HttpStatus.BAD_REQUEST, "Say whether you knew the answer, so nothing was counted");
 
     private final Definition definition;
 

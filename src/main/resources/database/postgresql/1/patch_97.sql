@@ -230,3 +230,33 @@ ALTER TABLE ember_schema.quiz_question
 
 COMMENT ON COLUMN ember_schema.quiz_question.difficulty IS
     'How hard the question is, from 1 (close to general knowledge) to 10 (an expert with five years of experience), as an AI rated it or a person set it. NULL when it is not rated.';
+
+-- What a member has shown they know of the quiz questions they train on, one row per member and question, in the
+-- boxes of a learning card box: a question answered right climbs a box and comes back later, one answered wrong
+-- falls back to the first box.
+
+CREATE TABLE ember_schema.quiz_training_progress
+(
+    member_id        INTEGER     NOT NULL REFERENCES ember_schema.station_member (id) ON DELETE CASCADE,
+    question_id      INTEGER     NOT NULL REFERENCES ember_schema.quiz_question (id) ON DELETE CASCADE,
+    box              INTEGER     NOT NULL DEFAULT 1 CHECK (box BETWEEN 1 AND 5),
+    right_count      INTEGER     NOT NULL DEFAULT 0,
+    partly_count     INTEGER     NOT NULL DEFAULT 0,
+    wrong_count      INTEGER     NOT NULL DEFAULT 0,
+    last_answered_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    due_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (member_id, question_id)
+);
+
+CREATE INDEX idx_quiz_training_progress_question ON ember_schema.quiz_training_progress (question_id);
+
+COMMENT ON TABLE ember_schema.quiz_training_progress IS
+    'What a member has shown they know of a quiz question while training, in the boxes of a learning card box. Only the member sees it; the question statistics count it without names.';
+COMMENT ON COLUMN ember_schema.quiz_training_progress.member_id IS 'The member who trains.';
+COMMENT ON COLUMN ember_schema.quiz_training_progress.question_id IS 'The question trained on.';
+COMMENT ON COLUMN ember_schema.quiz_training_progress.box IS 'The box the question is in, 1 for not known yet to 5 for well known.';
+COMMENT ON COLUMN ember_schema.quiz_training_progress.right_count IS 'How often the member answered the question right.';
+COMMENT ON COLUMN ember_schema.quiz_training_progress.partly_count IS 'How often the member answered the question partly right.';
+COMMENT ON COLUMN ember_schema.quiz_training_progress.wrong_count IS 'How often the member answered the question wrong.';
+COMMENT ON COLUMN ember_schema.quiz_training_progress.last_answered_at IS 'When the member last answered the question.';
+COMMENT ON COLUMN ember_schema.quiz_training_progress.due_at IS 'From when the question is due again, set by its box.';

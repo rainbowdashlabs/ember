@@ -66,6 +66,9 @@ import type {
     RemoteCatalogDetail,
     ReplaceQuestionRequest,
     StagedCatalog,
+    CatalogProgress,
+    TrainingAnswerRequest,
+    TrainingVerdict,
 } from './generated/schema'
 
 /** Whether a value names a kind of question, as a picker or a file may hand over any text. */
@@ -363,8 +366,24 @@ export async function listTrainingCatalogs(): Promise<QuizCatalog[]> {
     return res.data
 }
 
-export async function getTrainingQuestions(catalogId: number): Promise<QuizQuestion[]> {
-    const res = await client.get<QuizQuestion[]>(`/quiz/training/catalogs/${catalogId}/questions`)
+/** The questions of a training catalog in the order the way of training asks for, the due ones by default. */
+export async function getTrainingQuestions(catalogId: number, mode: TrainingMode = 'DUE'): Promise<QuizQuestion[]> {
+    const res = await client.get<QuizQuestion[]>(`/quiz/training/catalogs/${catalogId}/questions`, {params: {mode}})
+    return res.data
+}
+
+/** The ways to train a catalog: the due questions, only the weak ones, or all of them. */
+export type TrainingMode = 'DUE' | 'WEAK' | 'ALL'
+
+/** Grades an answer given in training and moves the question through the reader's boxes. */
+export async function answerInTraining(questionId: number, data: TrainingAnswerRequest): Promise<TrainingVerdict> {
+    const res = await client.post<TrainingVerdict>(`/quiz/training/questions/${questionId}/answer`, data)
+    return res.data
+}
+
+/** How far the reader has got in each training catalog. */
+export async function getTrainingProgress(): Promise<CatalogProgress[]> {
+    const res = await client.get<CatalogProgress[]>('/quiz/training/progress')
     return res.data
 }
 

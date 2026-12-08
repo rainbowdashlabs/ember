@@ -5,7 +5,7 @@
  */
 <script setup lang="ts">
 import {distractorsOf} from '@/components/quiz/connectEntries'
-import { computed, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SuccessContainer from '@/components/container/SuccessContainer.vue'
 import QuestionInputCard from './questioncard/QuestionInputCard.vue'
@@ -46,10 +46,10 @@ const { t } = useI18n()
 
 const config = computed<Record<string, unknown>>(() => props.question.config ?? {})
 
-/** Where the terms of a labelling question were put; held here, since training sends nothing, and cleared with each new question. */
-const imageLabelAnswer = ref<LabelAnswer>(emptyLabelAnswer())
-/** Which term went on which picture of a matching question; held and cleared the same way. */
-const imageMatchAnswer = ref<MatchAnswer>(emptyMatchAnswer())
+/** Where the terms of a labelling question were put, bound by training to grade it; cleared with each new question. */
+const imageLabelAnswer = defineModel<LabelAnswer>('imageLabelAnswer', {default: () => emptyLabelAnswer()})
+/** Which term went on which picture of a matching question; bound and cleared the same way. */
+const imageMatchAnswer = defineModel<MatchAnswer>('imageMatchAnswer', {default: () => emptyMatchAnswer()})
 watch(() => props.question, () => {
   imageLabelAnswer.value = emptyLabelAnswer()
   imageMatchAnswer.value = emptyMatchAnswer()

@@ -1,0 +1,101 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.quiz.repository;
+
+import dev.chojo.ember.feature.quiz.entity.CatalogProgress;
+import dev.chojo.ember.feature.quiz.entity.TrainingProgress;
+import jakarta.inject.Singleton;
+
+import java.util.List;
+import java.util.Optional;
+
+import static de.chojo.sadu.queries.api.call.Call.call;
+import static de.chojo.sadu.queries.api.query.Query.query;
+import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIMESTAMP;
+
+/** The training progress of members, one row per member and question. */
+@Singleton
+public class QuizTrainingRepository {
+    private static final String COLUMNS =
+            "member_id, question_id, box, right_count, partly_count, wrong_count, last_answered_at, due_at";
+
+    public Optional<TrainingProgress> find(int memberId, int questionId) {
+        return query(
+                        "SELECT %s FROM quiz_training_progress WHERE member_id = :member_id AND question_id = :question_id;",
+                        COLUMNS)
+                .single(call().bind("member_id", memberId).bind("question_id", questionId))
+                .map(TrainingProgress.map())
+                .first();
+    }
+
+    /** The progress of a member on the questions of one catalog. */
+    public List<TrainingProgress> findInCatalog(int memberId, int catalogId) {
+        return query("""
+                SELECT p.member_id, p.question_id, p.box, p.right_count, p.partly_count, p.wrong_count,
+                       p.last_answered_at, p.due_at
+                FROM quiz_training_progress p
+                JOIN quiz_question q ON q.id = p.question_id
+                WHERE p.member_id = :member_id AND q.catalog_id = :catalog_id;""")
+                .single(call().bind("member_id", memberId).bind("catalog_id", catalogId))
+                .map(TrainingProgress.map())
+                .all();
+    }
+
+    /**
+     * How far a member has got in each training catalog of a station, counted in one query: the questions never
+     * answered, those in each box, and those due now with the never answered ones among them.
+     */
+    public List<CatalogProgress> countByCatalog(int stationId, int memberId) {
+        return query("""
+                SELECT c.id AS catalog_id,
+                       count(q.id) FILTER (WHERE p.question_id IS NULL) AS unseen,
+                       count(q.id) FILTER (WHERE p.box = 1) AS box1,
+                       count(q.id) FILTER (WHERE p.box = 2) AS box2,
+                       count(q.id) FILTER (WHERE p.box = 3) AS box3,
+                       count(q.id) FILTER (WHERE p.box = 4) AS box4,
+                       count(q.id) FILTER (WHERE p.box = 5) AS box5,
+                       count(q.id) FILTER (WHERE p.question_id IS NULL OR p.due_at <= now()) AS due
+                FROM quiz_catalog c
+                LEFT JOIN quiz_question q ON q.catalog_id = c.id
+                LEFT JOIN quiz_training_progress p ON p.question_id = q.id AND p.member_id = :member_id
+                WHERE c.station_id = :station_id AND c.training_enabled
+                GROUP BY c.id
+                ORDER BY c.id;""")
+                .single(call().bind("station_id", stationId).bind("member_id", memberId))
+                .map(row -> new CatalogProgress(
+                        row.getInt("catalog_id"),
+                        row.getInt("unseen"),
+                        List.of(
+                                row.getInt("box1"),
+                                row.getInt("box2"),
+                                row.getInt("box3"),
+                                row.getInt("box4"),
+                                row.getInt("box5")),
+                        row.getInt("due")))
+                .all();
+    }
+
+    public void save(TrainingProgress progress) {
+        query("""
+                INSERT INTO quiz_training_progress(member_id, question_id, box, right_count, partly_count, wrong_count,
+                                                   last_answered_at, due_at)
+                VALUES (:member_id, :question_id, :box, :right_count, :partly_count, :wrong_count, :last_answered_at,
+                        :due_at)
+                ON CONFLICT (member_id, question_id) DO UPDATE
+                SET box = excluded.box, right_count = excluded.right_count, partly_count = excluded.partly_count,
+                    wrong_count = excluded.wrong_count, last_answered_at = excluded.last_answered_at,
+                    due_at = excluded.due_at;""")
+                .single(call().bind("member_id", progress.memberId())
+                        .bind("question_id", progress.questionId())
+                        .bind("box", progress.box())
+                        .bind("right_count", progress.rightCount())
+                        .bind("partly_count", progress.partlyCount())
+                        .bind("wrong_count", progress.wrongCount())
+                        .bind("last_answered_at", progress.lastAnsweredAt(), INSTANT_TIMESTAMP)
+                        .bind("due_at", progress.dueAt(), INSTANT_TIMESTAMP))
+                .insert();
+    }
+}

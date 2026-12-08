@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:c8e89269052d930fdc8574990288add5f9f38e8b79bfc9224736f5bf1cf45052",
-  "generatedAt": "2026-12-08T02:25:56Z",
+  "schemaHash": "sha256:5c30f2c71b1fc6378f39d6df6cc7f675cbaba691e013217dbc311f5b0246f90d",
+  "generatedAt": "2026-12-08T02:59:44Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -30361,6 +30361,101 @@
         "reason": "Quiz structure data, pending detailed review"
       },
       "description": "The categories a question source of a test section draws from. A source without any draws from its whole catalog."
+    },
+    "quiz_training_progress": {
+      "feature": "quiz",
+      "scope": "STATION",
+      "tableHash": "sha256:5c2943f0a019aea03e51a1456fadd8b24938122a7909a401826e3548a32a5eb9",
+      "columns": [
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The member who trains."
+        },
+        {
+          "name": "question_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The question trained on."
+        },
+        {
+          "name": "box",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The box the question is in, 1 for not known yet to 5 for well known."
+        },
+        {
+          "name": "right_count",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "How often the member answered the question right."
+        },
+        {
+          "name": "partly_count",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "How often the member answered the question partly right."
+        },
+        {
+          "name": "wrong_count",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "How often the member answered the question wrong."
+        },
+        {
+          "name": "last_answered_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the member last answered the question."
+        },
+        {
+          "name": "due_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "From when the question is due again, set by its box."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "question_id",
+          "refTable": "quiz_question",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "rationale": "Belongs in station transfer; handler in StationExportService/StationImportService not yet implemented"
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "member_id"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Removed with the member: member_id cascades on delete"
+      },
+      "description": "What a member has shown they know of a quiz question while training, in the boxes of a learning card box. Only the member sees it; the question statistics count it without names."
     },
     "registration_code": {
       "feature": "members",

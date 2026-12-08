@@ -142,4 +142,5 @@ export default {
     'Q-117': 'Auf diesem Gerät läuft kein Versuch für diesen Test',
     'Q-118': 'Die Schwierigkeit reicht von 1 bis 10, deshalb wurde nichts gespeichert.',
     'Q-119': 'Wähle mindestens eine Frage aus, deshalb wurde nichts gestartet.',
+    'Q-120': 'Gib an, ob du die Antwort wusstest, deshalb wurde nichts gezählt.',
 }

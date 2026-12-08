@@ -7,12 +7,27 @@
 import { useI18n } from 'vue-i18n'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import MutedText from '@/components/typography/MutedText.vue'
-import type { QuizCatalog } from '@/api/generated/schema'
+import BareButton from '@/components/button/BareButton.vue'
+import type { CatalogProgress, QuizCatalog } from '@/api/generated/schema'
+import type { TrainingMode } from '@/api/quiz'
+import TrainingProgressBar from './TrainingProgressBar.vue'
 
-defineProps<{
+const mode = defineModel<TrainingMode>('mode', {default: 'DUE'})
+
+const props = withDefaults(defineProps<{
   catalogs: QuizCatalog[]
   selectedCatalogIds: ReadonlySet<number>
-}>()
+  /** How far the learner has got in each catalog, none on a page that only shows the choice. */
+  progress?: CatalogProgress[]
+  /** Whether the way of training is offered, which only the training page itself does. */
+  choosesMode?: boolean
+}>(), {progress: () => [], choosesMode: false})
+
+const MODES: readonly TrainingMode[] = ['DUE', 'WEAK', 'ALL']
+
+function progressOf(catalogId: number): CatalogProgress | undefined {
+  return props.progress.find(entry => entry.catalogId === catalogId)
+}
 
 defineEmits<{
   toggle: [id: number]
@@ -55,10 +70,25 @@ const { t } = useI18n()
           </MutedText>
         </div>
       </div>
+      <TrainingProgressBar v-if="progressOf(catalog.id)" class="mt-3" :progress="progressOf(catalog.id)!" />
     </div>
   </div>
 
-  <div class="flex justify-end">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div v-if="choosesMode" class="flex flex-wrap gap-1" role="radiogroup" :aria-label="t('quiz.training.mode.label')">
+      <BareButton
+        v-for="option in MODES"
+        :key="option"
+        class="rounded-full border px-3 py-1 text-sm transition-colors"
+        :class="mode === option ? 'border-primary bg-primary/10 text-primary' : 'border-(--border) hover:border-primary'"
+        role="radio"
+        :aria-checked="mode === option"
+        :data-testid="`training-mode-${option}`"
+        @click="mode = option"
+      >
+        {{ t(`quiz.training.mode.${option}`) }}
+      </BareButton>
+    </div>
     <PrimaryButton data-onboarding="quiz.start" :disabled="selectedCatalogIds.size === 0" @click="$emit('start')">
       {{ t('quiz.training.start') }}
     </PrimaryButton>

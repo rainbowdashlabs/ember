@@ -12,6 +12,7 @@ import dev.chojo.ember.api.auth.StationFree;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
+import dev.chojo.ember.feature.quiz.entity.CatalogProgress;
 import dev.chojo.ember.feature.quiz.entity.CatalogTransfer;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalogTemplate;
@@ -29,6 +30,10 @@ import dev.chojo.ember.feature.quiz.service.QuizImportService.CsvDraft;
 import dev.chojo.ember.feature.quiz.service.QuizImportService.CsvMappings;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionService;
 import dev.chojo.ember.feature.quiz.service.QuizRouteGuards;
+import dev.chojo.ember.feature.quiz.service.QuizTrainingService;
+import dev.chojo.ember.feature.quiz.service.QuizTrainingService.TrainingAnswerRequest;
+import dev.chojo.ember.feature.quiz.service.QuizTrainingService.TrainingMode;
+import dev.chojo.ember.feature.quiz.service.QuizTrainingService.TrainingVerdict;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import dev.chojo.ember.util.SafeContentDisposition;
 import io.javalin.http.Context;
@@ -71,6 +76,7 @@ public class QuizCatalogRoutes implements Routes {
     private final QuizCatalogTransferService transferService;
     private final QuizCatalogArchiveService archiveService;
     private final QuizRouteGuards guards;
+    private final QuizTrainingService trainingService;
 
     @Inject
     public QuizCatalogRoutes(
@@ -80,7 +86,8 @@ public class QuizCatalogRoutes implements Routes {
             QuizImportService importService,
             QuizCatalogTransferService transferService,
             QuizCatalogArchiveService archiveService,
-            QuizRouteGuards guards) {
+            QuizRouteGuards guards,
+            QuizTrainingService trainingService) {
         this.catalogService = catalogService;
         this.questionService = questionService;
         this.federationService = federationService;
@@ -88,6 +95,7 @@ public class QuizCatalogRoutes implements Routes {
         this.transferService = transferService;
         this.archiveService = archiveService;
         this.guards = guards;
+        this.trainingService = trainingService;
     }
 
     @Override
@@ -159,6 +167,16 @@ public class QuizCatalogRoutes implements Routes {
         routes.get(
                 prefix + "/quiz/training/catalogs/{id}/questions",
                 this::getTrainingQuestions,
+                StationPermission.USER,
+                StationModule.QUIZ);
+        routes.post(
+                prefix + "/quiz/training/questions/{id}/answer",
+                this::answerInTraining,
+                StationPermission.USER,
+                StationModule.QUIZ);
+        routes.get(
+                prefix + "/quiz/training/progress",
+                this::getTrainingProgress,
                 StationPermission.USER,
                 StationModule.QUIZ);
 
@@ -424,12 +442,36 @@ public class QuizCatalogRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/quiz/training/catalogs/{id}/questions",
             methods = HttpMethod.GET,
+            queryParams = @OpenApiParam(name = "mode", description = "DUE (default), WEAK or ALL"),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = QuizQuestion[].class)))
     private void getTrainingQuestions(Context ctx) {
         int catalogId = pathInt(ctx, "id");
-        var catalog = guards.requireOwnedCatalog(ctx, catalogId);
-        if (!catalog.trainingEnabled()) throw QuizRefusal.QUIZ_CATALOG_NOT_FOR_TRAINING.raise();
-        ctx.json(questionService.findQuestions(catalogId));
+        guards.requireOwnedCatalog(ctx, catalogId);
+        var session = StationSession.from(ctx);
+        var mode = TrainingMode.of(ctx.queryParam("mode"));
+        ctx.json(trainingService.questions(session.stationId(), session.member().id(), catalogId, mode));
+    }
+
+    /** Grades an answer given in training and moves the question through the reader's own boxes. */
+    @OpenApi(
+            path = "/api/v1/quiz/training/questions/{id}/answer",
+            methods = HttpMethod.POST,
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = TrainingAnswerRequest.class)),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = TrainingVerdict.class)))
+    private void answerInTraining(Context ctx) {
+        var session = StationSession.from(ctx);
+        var request = ctx.bodyAsClass(TrainingAnswerRequest.class);
+        ctx.json(trainingService.answer(session.stationId(), session.member().id(), pathInt(ctx, "id"), request));
+    }
+
+    /** How far the reader has got in each training catalog, for their eyes only. */
+    @OpenApi(
+            path = "/api/v1/quiz/training/progress",
+            methods = HttpMethod.GET,
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = CatalogProgress[].class)))
+    private void getTrainingProgress(Context ctx) {
+        var session = StationSession.from(ctx);
+        ctx.json(trainingService.progress(session.stationId(), session.member().id()));
     }
 
     @OpenApi(

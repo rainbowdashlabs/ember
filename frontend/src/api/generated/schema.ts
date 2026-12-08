@@ -66927,7 +66927,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    mode?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -66947,6 +66949,80 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/training/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CatalogProgress"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/training/questions/{id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["TrainingAnswerRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrainingVerdict"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -78378,6 +78454,15 @@ export interface components {
             language: string | null;
             license: string | null;
             source: string | null;
+        };
+        CatalogProgress: {
+            boxes: number[];
+            /** Format: int32 */
+            catalogId: number;
+            /** Format: int32 */
+            due: number;
+            /** Format: int32 */
+            unseen: number;
         };
         CatalogSharing: {
             catalogIds: number[];
@@ -90603,6 +90688,20 @@ export interface components {
         };
         /** @enum {string} */
         TrackingStatus: "TRACKED" | "IGNORED" | "UNVERIFIED";
+        TrainingAnswerRequest: {
+            answer?: string | null;
+            known?: boolean | null;
+        };
+        /** @enum {string} */
+        TrainingOutcome: "RIGHT" | "PARTLY" | "WRONG";
+        TrainingVerdict: {
+            /** Format: int32 */
+            boxAfter: number;
+            /** Format: int32 */
+            boxBefore: number;
+            outcome: components["schemas"]["TrainingOutcome"];
+            share: number;
+        };
         TransferBackendDescriptor: components["schemas"]["Local"] | components["schemas"]["S3"] | components["schemas"]["Sftp"] | components["schemas"]["Smb"];
         TransferContext: {
             ignoredColumns?: string[];
@@ -91604,6 +91703,7 @@ export type CartView = components['schemas']['CartView'];
 export type CatalogImportRejected = components['schemas']['CatalogImportRejected'];
 export type CatalogListResponse = components['schemas']['CatalogListResponse'];
 export type CatalogMetadata = components['schemas']['CatalogMetadata'];
+export type CatalogProgress = components['schemas']['CatalogProgress'];
 export type CatalogSharing = components['schemas']['CatalogSharing'];
 export type CatalogSharingRequest = components['schemas']['CatalogSharingRequest'];
 export type CatalogTransfer = components['schemas']['CatalogTransfer'];
@@ -93287,6 +93387,9 @@ export type TotpBeginResponse = components['schemas']['TotpBeginResponse'];
 export type TotpConfig = components['schemas']['TotpConfig'];
 export type TotpConfirmRequest = components['schemas']['TotpConfirmRequest'];
 export type TrackingStatus = components['schemas']['TrackingStatus'];
+export type TrainingAnswerRequest = components['schemas']['TrainingAnswerRequest'];
+export type TrainingOutcome = components['schemas']['TrainingOutcome'];
+export type TrainingVerdict = components['schemas']['TrainingVerdict'];
 export type TransferBackendDescriptor = components['schemas']['TransferBackendDescriptor'];
 export type TransferContext = components['schemas']['TransferContext'];
 export type TransferImportRequest = components['schemas']['TransferImportRequest'];
@@ -95289,6 +95392,12 @@ export const TrackingStatus = {
     IGNORED: "IGNORED",
     TRACKED: "TRACKED",
     UNVERIFIED: "UNVERIFIED",
+} as const;
+
+export const TrainingOutcome = {
+    PARTLY: "PARTLY",
+    RIGHT: "RIGHT",
+    WRONG: "WRONG",
 } as const;
 
 export const TrialOutcome = {

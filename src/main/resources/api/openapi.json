@@ -52603,6 +52603,57 @@
               }
             }
           }
+        },
+        "parameters" : [ {
+          "name" : "mode",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/quiz/training/progress" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CatalogProgress"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz/training/questions/{id}/answer" : {
+      "post" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TrainingVerdict"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TrainingAnswerRequest"
+              }
+            }
+          }
         }
       }
     },
@@ -64716,6 +64767,31 @@
           }
         },
         "required" : [ "language", "source", "author", "license" ]
+      },
+      "CatalogProgress" : {
+        "type" : "object",
+        "properties" : {
+          "catalogId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "unseen" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "boxes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "due" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "catalogId", "unseen", "boxes", "due" ]
       },
       "CatalogSharing" : {
         "type" : "object",
@@ -100432,6 +100508,41 @@
       "TrackingStatus" : {
         "type" : "string",
         "enum" : [ "TRACKED", "IGNORED", "UNVERIFIED" ]
+      },
+      "TrainingAnswerRequest" : {
+        "type" : "object",
+        "properties" : {
+          "answer" : {
+            "type" : [ "string", "null" ]
+          },
+          "known" : {
+            "type" : [ "boolean", "null" ]
+          }
+        }
+      },
+      "TrainingOutcome" : {
+        "type" : "string",
+        "enum" : [ "RIGHT", "PARTLY", "WRONG" ]
+      },
+      "TrainingVerdict" : {
+        "type" : "object",
+        "properties" : {
+          "outcome" : {
+            "$ref" : "#/components/schemas/TrainingOutcome"
+          },
+          "share" : {
+            "type" : "number"
+          },
+          "boxBefore" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "boxAfter" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "outcome", "share", "boxBefore", "boxAfter" ]
       },
       "TransferBackendDescriptor" : {
         "oneOf" : [ {
