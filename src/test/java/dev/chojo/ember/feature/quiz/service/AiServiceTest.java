@@ -475,4 +475,19 @@ class AiServiceTest {
         assertFalse(scale.contains("Schwierigkeit:"));
         assertThrows(IllegalStateException.class, () -> AiService.parseLevel("12345678901"));
     }
+
+    @Test
+    void aGradeIsPutOnTheStepAndInsideTheQuestionsPoints() {
+        var grade = AiService.parseGrade(
+                "```json\n{\"points\": 1.4, \"reason\": \"Fast richtig.\", \"beyondSamples\": true}\n```", 2, 0.5);
+        assertEquals(1.5, grade.points());
+        assertEquals("Fast richtig.", grade.reason());
+        assertTrue(grade.beyondSamples());
+
+        assertEquals(
+                2,
+                AiService.parseGrade("{\"points\": 9, \"reason\": \"\"}", 2, 1).points());
+        assertEquals(0, AiService.parseGrade("{\"points\": -3}", 2, 1).points());
+        assertThrows(IllegalStateException.class, () -> AiService.parseGrade("{\"reason\": \"x\"}", 2, 1));
+    }
 }

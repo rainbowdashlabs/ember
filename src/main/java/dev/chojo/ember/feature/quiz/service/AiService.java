@@ -343,6 +343,64 @@ public class AiService {
     }
 
     /**
+     * Proposes points for a member's answer to a question the grader cannot grade. The proposal counts only once a
+     * person takes it; the member's name never reaches the AI.
+     *
+     * @param question  the question, written out as text with its sample answers
+     * @param maxPoints the most the answer can earn
+     * @param step      the step the points move in
+     * @param answer    the member's answer
+     * @param catalog   the catalog the question belongs to, whose language and difficulty the grading follows
+     * @return the proposal, its points on the step and inside 0 to the most the answer can earn
+     * @throws IllegalArgumentException when no API key is available
+     * @throws IllegalStateException    when the provider failed or answered nothing readable
+     */
+    public AiGrade gradeAnswer(
+            int stationId,
+            int accountId,
+            AiVendor vendor,
+            @Nullable String model,
+            String question,
+            double maxPoints,
+            double step,
+            String answer,
+            @Nullable AiCatalogContext catalog) {
+        String locale = localeOf(catalog, null);
+        String systemPrompt = loadPromptFile("grade", locale) + difficultyOf(catalog, locale);
+        String userMessage = catalogLines(catalog).strip()
+                + "\n\n" + question
+                + "\n\nMax: " + maxPoints
+                + "\nStep: " + step
+                + "\n\nAnswer:\n" + answer;
+        String reply = askOnce(stationId, accountId, vendor, model, systemPrompt, userMessage.strip(), "grading");
+        try {
+            return parseGrade(reply, maxPoints, step);
+        } catch (RuntimeException e) {
+            log.warn("AI grading answered nothing readable for provider {}: {}", vendor, e.getMessage());
+            throw new IllegalStateException("AI grading failed: " + e.getMessage(), e);
+        }
+    }
+
+    /** Reads a grading proposal and puts its points on the step, inside 0 to the most the answer can earn. */
+    static AiGrade parseGrade(String reply, double maxPoints, double step) {
+        var node = Json.MAPPER.readTree(withoutFence(reply));
+        if (!node.has("points")) throw new IllegalStateException("The AI answered no points");
+        double raw = node.path("points").asDouble();
+        double stepped = step > 0 ? Math.round(raw / step) * step : raw;
+        return new AiGrade(
+                Math.clamp(stepped, 0, maxPoints),
+                node.path("reason").asString("").strip(),
+                node.path("beyondSamples").asBoolean(false));
+    }
+
+    /**
+     * @param points        the proposed points
+     * @param reason        one sentence on why
+     * @param beyondSamples whether the answer is right in substance but not among the sample answers
+     */
+    public record AiGrade(double points, String reason, boolean beyondSamples) {}
+
+    /**
      * Writes why the answer of a question is right, to be shown once it is answered.
      *
      * @param question the question, written out as text with its type and answers

@@ -97,6 +97,13 @@ public class QuizAttemptService {
         return testRepository.findAnswers(attemptId);
     }
 
+    /** The answers of an attempt as the member who gave them sees them, without any AI proposal. */
+    public List<QuizTestAnswer> findOwnAnswers(int attemptId) {
+        return testRepository.findAnswers(attemptId).stream()
+                .map(QuizTestAnswer::withoutProposal)
+                .toList();
+    }
+
     public Optional<QuizTestAnswer> findAnswerById(int answerId) {
         return testRepository.findAnswerById(answerId);
     }

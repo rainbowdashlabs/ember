@@ -1,0 +1,142 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.quiz.repository;
+
+import dev.chojo.ember.api.refusal.RefusalResponse;
+import dev.chojo.ember.feature.account.entity.Account;
+import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
+import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
+import dev.chojo.ember.feature.quiz.entity.QuizAnswerValue;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
+import dev.chojo.ember.feature.quiz.service.QuizAnswerGrader;
+import dev.chojo.ember.feature.quiz.service.QuizAttemptService;
+import dev.chojo.ember.feature.quiz.service.QuizQuestionService;
+import dev.chojo.ember.feature.station.entity.Station;
+import dev.chojo.ember.repository.RepositoryTestBase;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** A proposal is kept beside its answer until the answer changes; an answer found right can join the samples. */
+class QuizAiGradingRepositoryTest extends RepositoryTestBase {
+    private static Station station;
+    private static Account account;
+    private static StationMember member;
+    private static int catalogId;
+    private static int freeId;
+    private static int choiceId;
+
+    @BeforeAll
+    static void setup() {
+        station = stationRepo.create("QuizAiGradingRepoStation");
+        account = accountRepo.create("quizaigrading-repo@test.com", "Quiz", "Grading");
+        member = stationMemberRepo.create(station.id(), account.id());
+        catalogId = quizCatalogRepo
+                .create(station.id(), "Bewertung", "", false, CatalogMetadata.none(), null)
+                .id();
+        freeId = quizCatalogRepo
+                .createQuestion(
+                        catalogId,
+                        null,
+                        QuizQuestionType.FREE_ANSWER,
+                        "Wofür steht PSA?",
+                        "",
+                        null,
+                        2.0,
+                        false,
+                        "{\"answers\":[\"Persönliche Schutzausrüstung\"],\"lines\":1,\"pointsPerCorrect\":1}",
+                        0)
+                .id();
+        choiceId = quizCatalogRepo
+                .createQuestion(
+                        catalogId,
+                        null,
+                        QuizQuestionType.TRUE_FALSE,
+                        "Ist Wasser nass?",
+                        "",
+                        null,
+                        1.0,
+                        true,
+                        "{\"correctAnswer\":true}",
+                        1)
+                .id();
+    }
+
+    @AfterAll
+    static void cleanup() {
+        stationRepo.delete(station.id());
+        accountRepo.delete(account.id());
+    }
+
+    @Test
+    void aProposalStaysUntilTheAnswerChangesAndOnlyOpenFreeAnswersAreOffered() {
+        var test = quizTestRepo.create(station.id(), "Bewertung", "", null, false, false, member.id());
+        var attempt = quizTestRepo.createAttempt(test.id(), member.id(), 3);
+        quizTestRepo.saveAnswer(attempt.id(), freeId, new QuizAnswerValue.FreeAnswer("Schutzkleidung"));
+        quizTestRepo.saveAnswer(attempt.id(), choiceId, new QuizAnswerValue.TrueFalse(true));
+
+        var open = quizTestRepo.findOpenFreeAnswers(List.of(attempt.id()));
+        assertEquals(1, open.size());
+        int answerId = open.getFirst().id();
+
+        String read = open.getFirst().answer();
+        assertTrue(quizTestRepo.proposeGrade(answerId, read, 1.5, "Fast richtig.", true));
+        quizTestRepo.saveAnswer(attempt.id(), freeId, new QuizAnswerValue.FreeAnswer("Schutzkleidung"));
+        var kept = quizTestRepo.findAnswerById(answerId).orElseThrow();
+        assertEquals(1.5, kept.aiPoints());
+        assertTrue(kept.aiBeyondSamples());
+        var attempts = new QuizAttemptService(
+                quizTestRepo,
+                new QuizQuestionService(quizCatalogRepo, quizQuestionPictureRepo),
+                new QuizAnswerGrader());
+        var own = attempts.findOwnAnswers(attempt.id()).stream()
+                .filter(entry -> entry.id() == answerId)
+                .findFirst()
+                .orElseThrow();
+        assertNull(own.aiPoints());
+        assertNull(own.aiReason());
+        assertFalse(own.aiBeyondSamples());
+
+        quizTestRepo.saveAnswer(attempt.id(), freeId, new QuizAnswerValue.FreeAnswer("Schutzausrüstung"));
+        var dropped = quizTestRepo.findAnswerById(answerId).orElseThrow();
+        assertNull(dropped.aiPoints());
+        assertNull(dropped.aiProposedAt());
+        assertFalse(quizTestRepo.proposeGrade(answerId, read, 1.5, "Fast richtig.", true));
+        assertNull(quizTestRepo.findAnswerById(answerId).orElseThrow().aiPoints());
+
+        quizTestRepo.gradeAnswer(answerId, 2);
+        assertTrue(quizTestRepo.findOpenFreeAnswers(List.of(attempt.id())).isEmpty());
+    }
+
+    @Test
+    void anAnswerFoundRightJoinsTheSamplesOnceAndOnlyForAFreeAnswer() {
+        var service = new QuizQuestionService(quizCatalogRepo, quizQuestionPictureRepo);
+        var free = quizCatalogRepo.findQuestionById(freeId).orElseThrow();
+
+        service.addSampleAnswer(free, " Schutzausrüstung ");
+        service.addSampleAnswer(quizCatalogRepo.findQuestionById(freeId).orElseThrow(), "schutzausrüstung");
+
+        var config = assertInstanceOf(
+                QuestionConfig.FreeAnswer.class,
+                quizCatalogRepo.findQuestionById(freeId).orElseThrow().config());
+        assertEquals(List.of("Persönliche Schutzausrüstung", "Schutzausrüstung"), config.answers());
+        assertEquals(2.0, quizCatalogRepo.findQuestionById(freeId).orElseThrow().points());
+        assertThrows(
+                RefusalResponse.class,
+                () -> service.addSampleAnswer(
+                        quizCatalogRepo.findQuestionById(choiceId).orElseThrow(), "Ja"));
+    }
+}

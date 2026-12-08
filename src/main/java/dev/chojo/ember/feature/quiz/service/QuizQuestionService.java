@@ -23,7 +23,9 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -227,6 +229,24 @@ public class QuizQuestionService {
      */
     public void markRewrittenByAi(int id) {
         catalogRepository.updateSource(id, QuizQuestionSource.AI_GENERATED);
+    }
+
+    /**
+     * Adds an answer a person found right to the sample answers of a free answer question. Its points and its
+     * statistics stay as they are, since what it asks does not change.
+     *
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the question is no free answer question
+     */
+    public void addSampleAnswer(QuizQuestion question, String answer) {
+        if (!(question.config() instanceof QuestionConfig.FreeAnswer free)) {
+            throw QuizRefusal.QUIZ_SAMPLE_ANSWER_NOT_TAKEN.raise();
+        }
+        String added = answer.strip();
+        if (added.isEmpty()) return;
+        var answers = new ArrayList<>(Objects.requireNonNullElse(free.answers(), List.<String>of()));
+        if (answers.stream().anyMatch(known -> known.strip().equalsIgnoreCase(added))) return;
+        answers.add(added);
+        catalogRepository.setQuestionConfig(question.id(), serializeConfig(free.withAnswers(answers)));
     }
 
     /** Records that the main picture of a question changed, so its statistics start again. */

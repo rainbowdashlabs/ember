@@ -169,7 +169,7 @@ public class PublicQuizLinkRoutes implements Routes {
                 test.timeLimit(),
                 attempt,
                 view.places(),
-                attempts.findAnswers(attempt.id()),
+                attempts.findOwnAnswers(attempt.id()),
                 view.questions().stream().map(sanitizer::sanitize).toList(),
                 view.orders(),
                 practical.noteFor(test, attempt.memberId()).orElse(null)));

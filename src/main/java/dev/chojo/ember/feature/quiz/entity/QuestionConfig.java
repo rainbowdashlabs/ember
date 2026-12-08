@@ -209,9 +209,22 @@ public sealed interface QuestionConfig {
     }
 
     record FreeAnswer(@Nullable List<String> answers, int lines, double pointsPerCorrect) implements QuestionConfig {
+        /** The step a grader moves points in: the points per correct item when set, halves otherwise. */
+        public static final double HALF = 0.5;
+
         @Override
         public double pointsPerCorrect() {
             return pointsPerCorrect > 0 ? pointsPerCorrect : 1;
+        }
+
+        /** The step a grader moves points in: the points per correct item when the question sets them, else halves. */
+        public double gradingStep() {
+            return pointsPerCorrect > 0 ? pointsPerCorrect : HALF;
+        }
+
+        /** The same question asking for the given items, with its points per item as they are stored. */
+        public FreeAnswer withAnswers(List<String> items) {
+            return new FreeAnswer(List.copyOf(items), lines, pointsPerCorrect);
         }
 
         @Override

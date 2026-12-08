@@ -145,4 +145,5 @@ export default {
     'Q-120': 'Gib an, ob du die Antwort wusstest, deshalb wurde nichts gezählt.',
     'Q-121': 'Die niedrigste Schwierigkeit liegt über der höchsten, deshalb wurde nichts gespeichert.',
     'Q-122': 'Wähle einen anderen Katalog als den, in dem die Fragen schon sind.',
+    'Q-123': 'Nur eine Frage mit freier Antwort nimmt Musterantworten auf, deshalb wurde nichts ergänzt.',
 }

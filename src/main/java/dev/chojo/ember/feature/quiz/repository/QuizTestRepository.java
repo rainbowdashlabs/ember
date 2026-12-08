@@ -58,7 +58,7 @@ public class QuizTestRepository {
     private static final String QUIZ_TEST_ATTEMPT_QUESTION_COLUMNS =
             "id, attempt_id, question_id, section_id, position";
     private static final String QUIZ_TEST_ANSWER_COLUMNS =
-            "id, attempt_id, question_id, section_id, answer, points, graded, position";
+            "id, attempt_id, question_id, section_id, answer, points, graded, position, ai_points, ai_reason, ai_beyond_samples, ai_proposed_at";
     private static final String QUIZ_TEST_FROZEN_QUESTION_COLUMNS = "id, test_id, question_id, section_id, position";
 
     public List<QuizTest> findByStation(int stationId) {
@@ -523,7 +523,11 @@ public class QuizTestRepository {
         query("""
                 INSERT INTO quiz_test_answer(attempt_id, question_id, answer, position)
                 VALUES (:attempt_id, :question_id, :answer::JSONB, :position)
-                ON CONFLICT (attempt_id, question_id) DO UPDATE SET answer = excluded.answer, position = excluded.position;""")
+                ON CONFLICT (attempt_id, question_id) DO UPDATE SET answer = excluded.answer, position = excluded.position,
+                    ai_points = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_points END,
+                    ai_reason = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_reason END,
+                    ai_beyond_samples = quiz_test_answer.ai_beyond_samples AND quiz_test_answer.answer IS NOT DISTINCT FROM excluded.answer,
+                    ai_proposed_at = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_proposed_at END;""")
                 .single(call().bind("attempt_id", attemptId)
                         .bind("question_id", questionId)
                         .bind("answer", answer)
@@ -535,7 +539,11 @@ public class QuizTestRepository {
         query("""
                 INSERT INTO quiz_test_answer(attempt_id, question_id, section_id, answer, position)
                 VALUES (:attempt_id, :question_id, :section_id, :answer::JSONB, :position)
-                ON CONFLICT (attempt_id, question_id) DO UPDATE SET answer = excluded.answer, section_id = excluded.section_id, position = excluded.position;""")
+                ON CONFLICT (attempt_id, question_id) DO UPDATE SET answer = excluded.answer, section_id = excluded.section_id, position = excluded.position,
+                    ai_points = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_points END,
+                    ai_reason = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_reason END,
+                    ai_beyond_samples = quiz_test_answer.ai_beyond_samples AND quiz_test_answer.answer IS NOT DISTINCT FROM excluded.answer,
+                    ai_proposed_at = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_proposed_at END;""")
                 .single(call().bind("attempt_id", attemptId)
                         .bind("question_id", questionId)
                         .bind("section_id", sectionId)
@@ -548,11 +556,54 @@ public class QuizTestRepository {
         query("""
                 INSERT INTO quiz_test_answer(attempt_id, question_id, answer)
                 VALUES (:attempt_id, :question_id, :answer::jsonb)
-                ON CONFLICT (attempt_id, question_id) DO UPDATE SET answer = EXCLUDED.answer;""")
+                ON CONFLICT (attempt_id, question_id) DO UPDATE SET answer = EXCLUDED.answer,
+                    ai_points = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_points END,
+                    ai_reason = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_reason END,
+                    ai_beyond_samples = quiz_test_answer.ai_beyond_samples AND quiz_test_answer.answer IS NOT DISTINCT FROM excluded.answer,
+                    ai_proposed_at = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_proposed_at END;""")
                 .single(call().bind("attempt_id", attemptId)
                         .bind("question_id", questionId)
                         .bind("answer", answer == null ? null : answer.toJson()))
                 .insert();
+    }
+
+    /**
+     * Keeps what an AI proposed for an answer, beside the answer and without grading it, as long as the answer is
+     * still the one the AI read and no person has graded it meanwhile.
+     *
+     * @param read the answer as the AI read it
+     * @return whether the proposal was kept
+     */
+    public boolean proposeGrade(int answerId, String read, double points, String reason, boolean beyondSamples) {
+        return query("""
+                UPDATE quiz_test_answer
+                SET ai_points = :points, ai_reason = :reason, ai_beyond_samples = :beyond, ai_proposed_at = now()
+                WHERE id = :id AND answer = :read::JSONB AND NOT graded;""")
+                .single(call().bind("id", answerId)
+                        .bind("read", read)
+                        .bind("points", points)
+                        .bind("reason", reason)
+                        .bind("beyond", beyondSamples))
+                .update()
+                .changed();
+    }
+
+    /**
+     * The answers of the given attempts still to be graded by a person whose question the grader cannot grade: free
+     * answers and pictures with text.
+     */
+    public List<QuizTestAnswer> findOpenFreeAnswers(List<Integer> attemptIds) {
+        if (attemptIds.isEmpty()) return List.of();
+        return query("""
+                SELECT a.id, a.attempt_id, a.question_id, a.section_id, a.answer, a.points, a.graded, a.position,
+                       a.ai_points, a.ai_reason, a.ai_beyond_samples, a.ai_proposed_at
+                FROM quiz_test_answer a
+                JOIN quiz_question q ON q.id = a.question_id
+                WHERE a.attempt_id = ANY(:ids) AND NOT a.graded AND q.question_type IN ('FREE_ANSWER', 'IMAGE_TEXT')
+                ORDER BY a.attempt_id, a.position;""")
+                .single(call().bind("ids", attemptIds, PostgreSqlTypes.INTEGER))
+                .map(QuizTestAnswer.map())
+                .all();
     }
 
     public boolean gradeAnswer(int answerId, double points) {

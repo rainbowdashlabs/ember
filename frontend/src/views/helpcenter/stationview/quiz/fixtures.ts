@@ -149,6 +149,10 @@ export const sampleAttempts: QuizTestAttempt[] = [
 export const sampleReviewQuestion: QuizQuestion = freeAnswerQuestion
 
 export const sampleReviewAnswer: QuizTestAnswer = {
+    aiPoints: null,
+    aiReason: null,
+    aiBeyondSamples: false,
+    aiProposedAt: null,
     id: 1,
     attemptId: 1,
     questionId: 3,

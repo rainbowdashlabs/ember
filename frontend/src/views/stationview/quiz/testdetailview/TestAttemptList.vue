@@ -13,6 +13,10 @@ import type {AttemptResult, CombinedResult, QuizTestAttempt} from '@/api/generat
 import type {MemberLike} from '@/components/input/select/memberOption'
 import {useBreakpoint} from '@/composables/useBreakpoint'
 import AttemptListGroup from './testattemptlist/AttemptListGroup.vue'
+import AiGradingButton from '@/components/quiz/AiGradingButton.vue'
+import {quiz} from '@/api'
+import {StationPermission} from '@/api/generated/schema'
+import {useSession} from '@/composables/useSession'
 
 const props = defineProps<{
   testId: number
@@ -26,6 +30,8 @@ const props = defineProps<{
 
 const {t} = useI18n()
 const {isMobile} = useBreakpoint()
+const {hasPermission} = useSession()
+const canReview = computed(() => hasPermission(StationPermission.TEST_REVIEW))
 
 const ungradedAttempts = computed(() =>
   props.attempts.filter(a => a.status !== QuizAttemptStatus.GRADED),
@@ -48,6 +54,8 @@ const gradedAttempts = computed(() =>
     <SubHeader>{{ t('quiz.attempt.title') }} ({{ attempts.length }})</SubHeader>
 
     <EmptyState v-if="attempts.length === 0" compact>{{ t('quiz.attempt.noAttempts') }}</EmptyState>
+
+    <AiGradingButton v-if="canReview && ungradedAttempts.length > 0" :start="request => quiz.startTestAiGrading(testId, request)" />
 
     <AttemptListGroup
       v-if="ungradedAttempts.length > 0"

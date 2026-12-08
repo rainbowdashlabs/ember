@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:4fa46c81bc7bd6d1ce30638578e163c3da3798d36366e157d7e2398b5a28fe57",
-  "generatedAt": "2026-12-08T04:36:26Z",
+  "schemaHash": "sha256:86e5a98ae208c94c7c2e8869962d46f6a17fe86f6c63b969a9c1d2ccacf76ae7",
+  "generatedAt": "2026-12-08T05:03:42Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -29658,7 +29658,7 @@
     "quiz_test_answer": {
       "feature": "quiz",
       "scope": "STATION",
-      "tableHash": "sha256:971f6db0f58fd6d9e30f1be53cfda5ef830e3b95ad364f2d3b5496084f773c7e",
+      "tableHash": "sha256:611351aa532aa9be3b4c596ab7f4ba8985e2a0c9b5cc6b84e03ceef18b109e73",
       "columns": [
         {
           "name": "id",
@@ -29715,6 +29715,34 @@
           "nullable": false,
           "verified": true,
           "description": "Display order position."
+        },
+        {
+          "name": "ai_points",
+          "type": "numeric",
+          "nullable": true,
+          "verified": true,
+          "description": "The points an AI proposed for the answer. They count only once a person takes them into the points. NULL without a proposal, and dropped when the answer changes."
+        },
+        {
+          "name": "ai_reason",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The one sentence the AI gave for its proposal. NULL without a proposal."
+        },
+        {
+          "name": "ai_beyond_samples",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether the AI found the answer right in substance though it is not among the sample answers, so a person can add it to them."
+        },
+        {
+          "name": "ai_proposed_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "verified": true,
+          "description": "When the AI made its proposal. NULL without a proposal."
         }
       ],
       "foreignKeys": [

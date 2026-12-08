@@ -64404,6 +64404,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/ai-grade/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Collect the proposed points since the last poll */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    jobId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GradePollResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/answers/{id}/grade": {
         parameters: {
             query?: never;
@@ -64472,6 +64510,48 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/attempts/{id}/ai-grade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start proposing points for the open free answers of an attempt */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["GradeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JobIdResponse"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -65983,6 +66063,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/questions/{id}/sample-answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an answer found right to the sample answers of a free answer question */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SampleAnswerRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/reports/{id}": {
         parameters: {
             query?: never;
@@ -66248,6 +66368,48 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["QuizTest"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/tests/{id}/ai-grade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start proposing points for the open free answers of every attempt of a test */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["GradeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JobIdResponse"];
                     };
                 };
             };
@@ -82447,6 +82609,24 @@ export interface components {
         };
         /** @enum {string} */
         GeocodingProvider: "NONE" | "PHOTON";
+        GradePollResponse: {
+            done: boolean;
+            results: components["schemas"]["GradeProposal"][];
+        };
+        GradeProposal: {
+            /** Format: int32 */
+            answerId: number;
+            /** Format: int32 */
+            attemptId: number;
+            beyondSamples: boolean;
+            failure: string | null;
+            points: number | null;
+            reason: string | null;
+        };
+        GradeRequest: {
+            model?: string | null;
+            provider?: components["schemas"]["AiVendor"] | null;
+        };
         GradingScope: {
             mayGrade: boolean;
             restricted: boolean;
@@ -87447,6 +87627,10 @@ export interface components {
             updatedAt: components["schemas"]["Instant"];
         };
         QuizTestAnswer: {
+            aiBeyondSamples: boolean;
+            aiPoints: number | null;
+            aiProposedAt: components["schemas"]["Instant"] | null;
+            aiReason: string | null;
             answer: string;
             /** Format: int32 */
             attemptId: number;
@@ -88724,6 +88908,9 @@ export interface components {
              * @enum {string}
              */
             type: "S3";
+        };
+        SampleAnswerRequest: {
+            answer?: string | null;
         };
         SaveBlocksRequest: {
             rows?: components["schemas"]["BlockRowRequest"][];
@@ -92611,6 +92798,9 @@ export type GeocodeAnswer = components['schemas']['GeocodeAnswer'];
 export type GeocodePrecision = components['schemas']['GeocodePrecision'];
 export type GeocodeResult = components['schemas']['GeocodeResult'];
 export type GeocodingProvider = components['schemas']['GeocodingProvider'];
+export type GradePollResponse = components['schemas']['GradePollResponse'];
+export type GradeProposal = components['schemas']['GradeProposal'];
+export type GradeRequest = components['schemas']['GradeRequest'];
 export type GradingScope = components['schemas']['GradingScope'];
 export type GrantRequest = components['schemas']['GrantRequest'];
 export type GroupConflict = components['schemas']['GroupConflict'];
@@ -93466,6 +93656,7 @@ export type RunStatus = components['schemas']['RunStatus'];
 export type S3 = components['schemas']['S3'];
 export type S3Request = components['schemas']['S3Request'];
 export type S3Summary = components['schemas']['S3Summary'];
+export type SampleAnswerRequest = components['schemas']['SampleAnswerRequest'];
 export type SaveBlocksRequest = components['schemas']['SaveBlocksRequest'];
 export type SavedFilter = components['schemas']['SavedFilter'];
 export type SavePageRequest = components['schemas']['SavePageRequest'];

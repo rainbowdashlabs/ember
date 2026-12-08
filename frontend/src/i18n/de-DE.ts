@@ -12218,6 +12218,16 @@ export default {
             picturesQuestions: 'Fragen mit Bild',
         },
         aiMenu: 'KI',
+        aiGrade: {
+            start: 'Mit KI bewerten',
+            running: 'Die KI bewertet … ({count} Vorschläge)',
+            proposal: 'KI schlägt {points} von {max} Punkten vor',
+            take: 'Übernehmen',
+            taken: 'KI-Vorschlag übernommen',
+            addSample: 'Als Musterlösung ergänzen',
+            sampleTitle: 'Als Musterlösung ergänzen',
+            sampleHint: 'Die Antwort kommt so, wie sie hier steht, zu den Musterantworten der Frage. Ein Tippfehler lässt sich vorher korrigieren. Die Antwort des Mitglieds bleibt, wie sie gegeben wurde.',
+        },
         move: {
             moveTitle: 'Fragen verschieben',
             copyTitle: 'Fragen kopieren',

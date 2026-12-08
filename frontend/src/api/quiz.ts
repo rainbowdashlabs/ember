@@ -11,6 +11,9 @@ import {documentFrom, type DocumentFile} from '@/util/documentFile'
 import {prepareImageUpload} from '@/util/imageUpload'
 import {QuizQuestionType} from './generated/schema'
 import type {
+    GradePollResponse,
+    GradeRequest,
+    JobIdResponse,
     MoveResult,
     QuizCopyResponse,
     QuizQuestionTransferRequest,
@@ -625,6 +628,29 @@ export async function moveQuestions(catalogId: number, data: QuizQuestionTransfe
 export async function copyQuestions(catalogId: number, data: QuizQuestionTransferRequest): Promise<QuizCopyResponse> {
     const res = await client.post<QuizCopyResponse>(`/quiz/catalogs/${catalogId}/questions/copy`, data)
     return res.data
+}
+
+/** Starts proposing points for the open free answers of one attempt; collected with {@link pollAiGrading}. */
+export async function startAttemptAiGrading(attemptId: number, data: GradeRequest): Promise<string> {
+    const res = await client.post<JobIdResponse>(`/quiz/attempts/${attemptId}/ai-grade`, data)
+    return res.data.jobId
+}
+
+/** Starts proposing points for the open free answers of every handed-in attempt of a test. */
+export async function startTestAiGrading(testId: number, data: GradeRequest): Promise<string> {
+    const res = await client.post<JobIdResponse>(`/quiz/tests/${testId}/ai-grade`, data)
+    return res.data.jobId
+}
+
+/** The proposals made since the last poll, and whether the run is done. */
+export async function pollAiGrading(jobId: string): Promise<GradePollResponse> {
+    const res = await client.get<GradePollResponse>(`/quiz/ai-grade/${jobId}`)
+    return res.data
+}
+
+/** Adds an answer found right to the sample answers of a free answer question. */
+export async function addSampleAnswer(questionId: number, answer: string): Promise<void> {
+    await client.post(`/quiz/questions/${questionId}/sample-answers`, {answer})
 }
 
 /** How the questions of a catalog fare in tests and training, each since its content last changed. */

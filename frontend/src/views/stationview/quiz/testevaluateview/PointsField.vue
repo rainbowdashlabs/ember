@@ -8,6 +8,7 @@ import {useId} from 'vue'
 import {useI18n} from 'vue-i18n'
 import DecimalInput from '@/components/input/number/DecimalInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
+import AiProposal from './AiProposal.vue'
 import type {QuizQuestion, QuizTestAnswer} from '@/api/generated/schema'
 
 const props = defineProps<{
@@ -45,4 +46,12 @@ function onUpdate(value: number | undefined) {
     </div>
     <span v-else class="text-sm font-mono">{{ props.points }} / {{ props.question.points }}</span>
   </div>
+  <AiProposal
+    v-if="props.canReview && props.answer"
+    :question="props.question"
+    :answer="props.answer"
+    :points="props.points"
+    class="mt-2"
+    @take="value => onUpdate(value)"
+  />
 </template>

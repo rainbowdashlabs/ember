@@ -142,6 +142,17 @@ public class QuizCatalogRepository {
                 .update();
     }
 
+    /**
+     * Sets the config of a question and nothing else, for a change that does not alter what it asks, such as one
+     * more accepted sample answer.
+     */
+    public boolean setQuestionConfig(int questionId, String config) {
+        return query("UPDATE quiz_question SET config = :config::JSONB, updated_at = now() WHERE id = :id;")
+                .single(call().bind("id", questionId).bind("config", config))
+                .update()
+                .changed();
+    }
+
     /** Sets why the answer of a question is right, shown once it is answered; empty for none. */
     public boolean setQuestionExplanation(int questionId, String explanation) {
         return query("UPDATE quiz_question SET explanation = :explanation, updated_at = now() WHERE id = :id;")

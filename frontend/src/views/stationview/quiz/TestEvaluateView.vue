@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import AiGradingButton from '@/components/quiz/AiGradingButton.vue'
 import {ref, computed, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRoute, useRouter} from 'vue-router'
@@ -232,6 +233,8 @@ function pointsForQuestion(aq: { questionId: number }): number {
         />
 
         <PracticalResultBlock :attempt-id="attemptId" :refresh-key="graded"/>
+
+        <AiGradingButton v-if="canReview && !graded" :start="request => quiz.startAttemptAiGrading(attemptId, request)" @finished="reload" />
 
         <SuccessContainer v-if="graded">
           <div class="flex items-center gap-2">

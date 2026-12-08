@@ -445,7 +445,11 @@ public enum QuizRefusal implements Refusal {
 
     /** Questions to move or copy into the catalog they are in already. */
     QUIZ_QUESTIONS_SAME_CATALOG(
-            122, HttpStatus.BAD_REQUEST, "Choose another catalog than the one the questions are in");
+            122, HttpStatus.BAD_REQUEST, "Choose another catalog than the one the questions are in"),
+
+    /** A sample answer to add to a question that keeps none, since only a free answer lists them. */
+    QUIZ_SAMPLE_ANSWER_NOT_TAKEN(
+            123, HttpStatus.BAD_REQUEST, "Only a free answer question takes sample answers, so nothing was added");
 
     private final Definition definition;
 
