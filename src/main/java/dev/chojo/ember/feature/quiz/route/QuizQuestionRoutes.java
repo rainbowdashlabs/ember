@@ -325,6 +325,7 @@ public class QuizQuestionRoutes implements Routes {
             throw QuizRefusal.QUIZ_QUESTION_NOT_CHANGED.raise();
         }
         questionService.applyEditedSource(id, source, rewrittenByAi);
+        reportService.resolve(id, req.resolvesReports());
         questionService.findQuestion(id).ifPresentOrElse(ctx::json, () -> {
             throw QuizRefusal.QUIZ_QUESTION_NOT_HERE_AFTER_CHANGE.raise();
         });
@@ -485,6 +486,8 @@ public class QuizQuestionRoutes implements Routes {
      *                      update an AI question checked or unchecked; absent keeps what is stored
      * @param rewrittenByAi set when an AI wrote the answers sent, which makes the question an unchecked AI
      *                      question whatever it was; it can only lower the trust in a question, never raise it
+     * @param resolvesReports the reports of the question the saved version answers, acknowledged with the save;
+     *                        reports of other questions named here stay open
      */
     public record QuizQuestionRequest(
             QuizQuestionType quizQuestionType,
@@ -497,7 +500,8 @@ public class QuizQuestionRoutes implements Routes {
             @Nullable JsonNode config,
             @Nullable Integer position,
             @Nullable QuizQuestionSource source,
-            @Nullable Boolean rewrittenByAi) {
+            @Nullable Boolean rewrittenByAi,
+            @Nullable List<Integer> resolvesReports) {
 
         public String configString() {
             return config != null ? config.toString() : "{}";

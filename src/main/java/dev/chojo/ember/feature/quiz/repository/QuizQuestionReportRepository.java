@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.quiz.repository;
 
+import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionReport;
 import jakarta.inject.Singleton;
 
@@ -71,5 +72,18 @@ public class QuizQuestionReportRepository {
 
     public boolean delete(int id) {
         return deleteById("quiz_question_report", id);
+    }
+
+    /**
+     * Removes the named reports of one question; a named report of another question stays.
+     *
+     * @return how many were removed
+     */
+    public int deleteOfQuestion(int questionId, List<Integer> reportIds) {
+        if (reportIds.isEmpty()) return 0;
+        return query("DELETE FROM quiz_question_report WHERE question_id = :question_id AND id = ANY(:ids);")
+                .single(call().bind("question_id", questionId).bind("ids", reportIds, PostgreSqlTypes.INTEGER))
+                .update()
+                .rows();
     }
 }

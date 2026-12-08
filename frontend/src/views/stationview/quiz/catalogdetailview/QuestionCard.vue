@@ -51,6 +51,7 @@ const emit = defineEmits<{
   cancel: []
   reportAcknowledged: []
   reportError: [failure: Failure]
+  regenerateFromReport: [report: QuizQuestionReport]
 }>()
 
 const { isMobile } = useBreakpoint()
@@ -115,6 +116,7 @@ const { isMobile } = useBreakpoint()
       class="mt-3"
       :reports="reports"
       @acknowledged="emit('reportAcknowledged')"
+      @regenerate="report => emit('regenerateFromReport', report)"
       @error="(refused: Failure) => emit('reportError', refused)"
     />
   </NeutralContainer>

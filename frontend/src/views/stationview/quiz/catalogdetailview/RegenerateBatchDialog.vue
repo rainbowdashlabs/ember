@@ -32,12 +32,16 @@ const show = defineModel<boolean>('show', {required: true})
 
 const props = defineProps<{
   questions: QuizQuestion[]
+  /** What to correct in single questions, by question id, as their reports name it. */
+  notes?: Record<number, string>
+  /** The reports each question's note comes from, handed on with the results, so taking a proposal closes them. */
+  reportIds?: ReadonlyMap<number, number[]>
   /** How long to wait between two polls, shorter in tests. */
   pollMillis?: number
 }>()
 
 const emit = defineEmits<{
-  finished: [results: RegenerationResult[]]
+  finished: [results: RegenerationResult[], reportIds: ReadonlyMap<number, number[]>]
 }>()
 
 const {t} = useI18n()
@@ -60,16 +64,20 @@ async function pollWithRetry(jobId: string) {
 }
 
 const {running, failure, clearError, run} = useAsyncAction(async () => {
+  const questions = [...props.questions]
+  const notes = props.notes ?? null
+  const reportIds = props.reportIds ?? new Map<number, number[]>()
   const credentials = await loadAiCredentials()
   if (!credentials.available) {
     noKey.value = {kind: FailureKind.REJECTED, message: t('quiz.ai.noKeyConfigured'), guidance: '', reportable: false}
     return false
   }
   const jobId = await ai.startRegeneration({
-    questionIds: props.questions.map(question => question.id),
+    questionIds: questions.map(question => question.id),
     provider: credentials.provider,
     model: credentials.model || null,
     note: note.value.trim() || null,
+    notes,
   })
   const results: RegenerationResult[] = []
   try {
@@ -83,10 +91,10 @@ const {running, failure, clearError, run} = useAsyncAction(async () => {
   } catch (e) {
     const answered = new Set(results.map(result => result.questionId))
     const reason = describeFailure(e, t).message
-    results.push(...props.questions.filter(question => !answered.has(question.id)).map(question => ({questionId: question.id, proposal: null, failure: reason})))
+    results.push(...questions.filter(question => !answered.has(question.id)).map(question => ({questionId: question.id, proposal: null, failure: reason})))
     throw e
   } finally {
-    if (results.length > 0) emit('finished', results)
+    if (results.length > 0) emit('finished', results, reportIds)
   }
   show.value = false
   return true
@@ -110,6 +118,7 @@ watch(show, open => {
         <FieldLabel hint class="mb-1">{{ t('quiz.regenerate.noteForAll') }}</FieldLabel>
         <TextAreaInput v-model="note" :placeholder="t('quiz.regenerate.notePlaceholder')" data-testid="regenerate-batch-note" />
         <FieldHint class="mt-1">{{ t('quiz.regenerate.batchHint') }}</FieldHint>
+        <FieldHint v-if="notes" class="mt-1" data-testid="regenerate-batch-report-hint">{{ t('quiz.regenerate.reportNotesHint') }}</FieldHint>
       </div>
       <FailureAlert :failure="noKey ?? failure" />
       <ButtonRow pair align="end">

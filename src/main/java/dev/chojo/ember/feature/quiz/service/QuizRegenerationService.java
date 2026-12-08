@@ -18,6 +18,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
 
 /**
  * Has the AI write questions of the station again as the same type, keeping their meaning, so a person can review
@@ -75,7 +77,8 @@ public class QuizRegenerationService {
             int stationId, int accountId, RegenerateBatchRequest request, int questionId) {
         try {
             var question = QuizAiSupport.ownedQuestion(catalogService, questionService, stationId, questionId);
-            var proposal = rewrite(stationId, accountId, request.provider(), request.model(), question, request.note());
+            var proposal = rewrite(
+                    stationId, accountId, request.provider(), request.model(), question, request.noteFor(questionId));
             return new RegenerationResult(questionId, proposal, null);
         } catch (RefusalResponse e) {
             return new RegenerationResult(questionId, null, e.getMessage());
@@ -144,12 +147,29 @@ public class QuizRegenerationService {
      * @param provider    the AI provider, the default one when absent
      * @param model       the model, the station's choice when absent
      * @param note        what a person wants corrected in every one of them, absent for none
+     * @param notes       what a person wants corrected in single questions, by question id, as reports name it
      */
     public record RegenerateBatchRequest(
             @Nullable List<Integer> questionIds,
             @Nullable AiVendor provider,
             @Nullable String model,
-            @Nullable String note) {}
+            @Nullable String note,
+            @Nullable Map<Integer, String> notes) {
+        private static final int MAX_NOTE_LENGTH = 4000;
+
+        /** What to correct in one question: the note for all of them and the question's own, one after the other. */
+        @Nullable
+        String noteFor(int questionId) {
+            var own = notes == null ? null : notes.get(questionId);
+            var parts = Stream.of(note, own)
+                    .filter(part -> part != null && !part.isBlank())
+                    .map(String::strip)
+                    .toList();
+            if (parts.isEmpty()) return null;
+            String joined = String.join("\n", parts);
+            return joined.length() > MAX_NOTE_LENGTH ? joined.substring(0, MAX_NOTE_LENGTH) : joined;
+        }
+    }
 
     /**
      * What came of one question of a batch: a proposal, or why there is none.

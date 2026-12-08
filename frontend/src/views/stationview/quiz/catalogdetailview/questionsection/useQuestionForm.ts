@@ -51,6 +51,7 @@ export function useQuestionForm(
   const pristine = ref<string | null>(null)
   const questionConverted = ref(false)
   const questionRewrittenFrom = ref<QuizQuestion | null>(null)
+  const questionResolvesReports = ref<number[]>([])
   const questionDirty = computed(() => expandedQuestion.value !== null
       && (questionConverted.value || pristine.value !== null && pristine.value !== editorState()))
 
@@ -99,6 +100,7 @@ export function useQuestionForm(
     questionConfig.value = defaultConfigFor(QuizQuestionType.MULTIPLE_CHOICE)
     questionConverted.value = false
     questionRewrittenFrom.value = null
+    questionResolvesReports.value = []
     expandedQuestion.value = 'new'
     void rememberPristine()
   }
@@ -121,6 +123,7 @@ export function useQuestionForm(
     questionConfig.value = JSON.parse(JSON.stringify(q.config ?? defaultConfigFor(q.quizQuestionType)))
     questionConverted.value = false
     questionRewrittenFrom.value = null
+    questionResolvesReports.value = []
     expandedQuestion.value = q.id
     void rememberPristine()
   }
@@ -144,9 +147,10 @@ export function useQuestionForm(
    * Opens a question with what an AI wrote it again as: the same type with new text and answers, unsaved, beside
    * the question as it was, so its changes can be marked. Saving it carries the mark that an AI wrote it.
    */
-  function expandRegeneratedQuestion(q: QuizQuestion, proposal: RegeneratedQuestion) {
+  function expandRegeneratedQuestion(q: QuizQuestion, proposal: RegeneratedQuestion, reportIds: number[] = []) {
     expandConvertedQuestion(q, {quizQuestionType: proposal.quizQuestionType, title: proposal.title, config: proposal.config})
     questionRewrittenFrom.value = q
+    questionResolvesReports.value = reportIds
   }
 
   function onQuestionTypeChange(val: QuizQuestionType) {
@@ -159,6 +163,7 @@ export function useQuestionForm(
     expandedQuestion.value = null
     questionConverted.value = false
     questionRewrittenFrom.value = null
+    questionResolvesReports.value = []
   }
 
   /**
@@ -195,6 +200,7 @@ export function useQuestionForm(
       config: questionConfig.value,
       source: questionConverted.value ? null : sourceToSend(),
       rewrittenByAi: questionConverted.value || null,
+      resolvesReports: questionResolvesReports.value.length > 0 ? questionResolvesReports.value : null,
     }
     let questionId: number
     if (editingQuestion.value) {
@@ -210,6 +216,7 @@ export function useQuestionForm(
     expandedQuestion.value = null
     questionConverted.value = false
     questionRewrittenFrom.value = null
+    questionResolvesReports.value = []
     onUpdated()
     return true
   })

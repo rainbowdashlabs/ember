@@ -20,7 +20,7 @@ import RegenerationReviewDialog from './RegenerationReviewDialog.vue'
 import QuestionCard from './QuestionCard.vue'
 import ReadonlyQuestionAnswers from './ReadonlyQuestionAnswers.vue'
 import {useQuestionForm} from './questionsection/useQuestionForm'
-import {QuizQuestionSource, QuizQuestionType, type QuizQuestion} from '@/api/generated/schema'
+import {QuizQuestionSource, QuizQuestionType, type QuizQuestion, type QuizQuestionReport} from '@/api/generated/schema'
 import {acceptStorage, StorageNecessity} from '@/api/storage'
 
 vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key})}))
@@ -77,10 +77,10 @@ afterEach(() => {
     document.body.innerHTML = ''
 })
 
-async function mountSection(questions: QuizQuestion[] = [psa, uvv]): Promise<VueWrapper> {
+async function mountSection(questions: QuizQuestion[] = [psa, uvv], reports: QuizQuestionReport[] = []): Promise<VueWrapper> {
     view = mount(QuestionSection, {
         attachTo: document.body,
-        props: {catalogId: 2, questions, reports: [], categories: [], isFederated: false},
+        props: {catalogId: 2, questions, reports, categories: [], isFederated: false},
     })
     await flushPromises()
     return view
@@ -482,7 +482,7 @@ describe('QuestionSection batch regeneration', () => {
         await flushPromises()
         expect(section.findComponent(RegenerateBatchDialog).props('show')).toBe(true)
 
-        section.findComponent(RegenerateBatchDialog).vm.$emit('finished', results)
+        section.findComponent(RegenerateBatchDialog).vm.$emit('finished', results, new Map())
         await flushPromises()
         expect(section.findComponent(RegenerationReviewDialog).props('show')).toBe(true)
         expect(section.findComponent(RegenerationReviewDialog).props('items')).toHaveLength(1)
@@ -490,7 +490,7 @@ describe('QuestionSection batch regeneration', () => {
 
     it('keeps the review when it is closed and offers to open it again', async () => {
         const section = await mountSection([psa])
-        section.findComponent(RegenerateBatchDialog).vm.$emit('finished', results)
+        section.findComponent(RegenerateBatchDialog).vm.$emit('finished', results, new Map())
         await flushPromises()
 
         section.findComponent(RegenerationReviewDialog).vm.$emit('update:show', false)
@@ -499,5 +499,42 @@ describe('QuestionSection batch regeneration', () => {
 
         await section.find('[data-testid="regeneration-pending-open"]').trigger('click')
         expect(section.findComponent(RegenerationReviewDialog).props('show')).toBe(true)
+    })
+})
+
+/** A reported question is written again with the report as its correction, and saving it closes the report. */
+describe('QuestionSection regeneration from reports', () => {
+    const report = {id: 31, questionId: 7, note: 'Die Abkürzung fehlt', reporterName: 'Mia', createdAt: '2026-12-01T10:00:00Z'} as unknown as QuizQuestionReport
+    const proposal = {questionId: 7, quizQuestionType: QuizQuestionType.MULTIPLE_CHOICE, title: 'Wofür steht die Abkürzung PSA?', config: '{}'}
+
+    it('opens the dialog with the report as the note and closes the report when the proposal is saved', async () => {
+        api.updateQuestion.mockResolvedValue(psa)
+        const section = await mountSection([psa], [report])
+
+        section.findComponent(QuestionCard).vm.$emit('regenerateFromReport', report)
+        await flushPromises()
+        const dialog = section.findComponent(RegenerateQuestionDialog)
+        expect(dialog.props('show')).toBe(true)
+        expect(dialog.props('initialNote')).toBe('Die Abkürzung fehlt')
+
+        dialog.vm.$emit('proposed', psa, proposal)
+        await flushPromises()
+        section.findComponent(QuestionInlineEditor).vm.$emit('save')
+        await flushPromises()
+
+        expect(api.updateQuestion).toHaveBeenLastCalledWith(7, expect.objectContaining({rewrittenByAi: true, resolvesReports: [31]}))
+    })
+
+    it('writes all reported questions again in one batch, each with its reports as the note', async () => {
+        const section = await mountSection([psa, uvv], [report])
+
+        await section.find('[data-testid="reported-regenerate-all"]').trigger('click')
+        await flushPromises()
+
+        const batch = section.findComponent(RegenerateBatchDialog)
+        expect(batch.props('show')).toBe(true)
+        expect(batch.props('questions')).toEqual([psa])
+        expect(batch.props('notes')).toEqual({7: 'Die Abkürzung fehlt'})
+        expect(batch.props('reportIds')).toEqual(new Map([[7, [31]]]))
     })
 })

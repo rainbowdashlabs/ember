@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import { onMounted, ref, toRef, watch } from 'vue'
+import { computed, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useConfirmAction } from '@/composables/useConfirmAction'
 import { useAsyncAction } from '@/composables/useAsyncAction'
@@ -141,13 +141,43 @@ function openConversion(question: QuizQuestion) {
 
 const showRegenerateDialog = ref(false)
 const regeneratingQuestion = ref<QuizQuestion | null>(null)
+const regeneratingNote = ref('')
+const regeneratingReports = ref<number[]>([])
 
 /** Asks what the AI is to correct when it writes a question again, once the open editor has nothing left unsaved. */
 function openRegeneration(question: QuizQuestion) {
   leaveEditor(() => {
     regeneratingQuestion.value = question
+    regeneratingNote.value = ''
+    regeneratingReports.value = []
     showRegenerateDialog.value = true
   })
+}
+
+/** Writes a reported question again with the report's note as the correction; saving it closes the report. */
+function regenerateFromReport(question: QuizQuestion, report: QuizQuestionReport) {
+  leaveEditor(() => {
+    regeneratingQuestion.value = question
+    regeneratingNote.value = report.note
+    regeneratingReports.value = [report.id]
+    showRegenerateDialog.value = true
+  })
+}
+
+const reportedQuestions = computed(() => props.questions.filter(question => reportsFor(question.id).length > 0))
+const batchQuestions = ref<QuizQuestion[]>([])
+const batchNotes = ref<Record<number, string> | undefined>(undefined)
+const batchReports = ref<Map<number, number[]>>(new Map())
+
+function openBatchRegeneration(questions: QuizQuestion[], fromReports: boolean) {
+  batchQuestions.value = questions
+  batchNotes.value = fromReports
+    ? Object.fromEntries(questions.map(question => [question.id, reportsFor(question.id).map(report => report.note).join('\n')]))
+    : undefined
+  batchReports.value = fromReports
+    ? new Map(questions.map(question => [question.id, reportsFor(question.id).map(report => report.id)]))
+    : new Map()
+  showRegenerateBatch.value = true
 }
 
 function onAiAction(question: QuizQuestion, action: QuestionAiAction) {
@@ -221,7 +251,7 @@ function openBatchAction(action: string) {
     return
   }
   if (action === 'regenerate') {
-    showRegenerateBatch.value = true
+    openBatchRegeneration(selectedQuestions.value, false)
     return
   }
   batchAction.value = action
@@ -272,6 +302,15 @@ function onBatchDone() {
       :total-count="questions.length"
     />
 
+    <Alert v-if="reportedQuestions.length > 0" variant="info" data-testid="reported-questions">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span>{{ t('quiz.regenerate.reported', {count: reportedQuestions.length}) }}</span>
+        <SecondaryButton compact :icon="['fas', 'rotate']" data-testid="reported-regenerate-all" @click="openBatchRegeneration(reportedQuestions, true)">
+          {{ t('quiz.regenerate.allReported') }}
+        </SecondaryButton>
+      </div>
+    </Alert>
+
     <Alert v-if="reviewItems.length > 0 && !showReview" variant="info" data-testid="regeneration-pending">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <span>{{ t('quiz.regenerate.pending', {count: reviewItems.length}) }}</span>
@@ -318,6 +357,7 @@ function onBatchDone() {
         @toggle-select="toggleSelect(q.id)"
         @edit="leaveEditor(() => expandEditQuestion(q))"
         @ai="action => onAiAction(q, action)"
+        @regenerate-from-report="report => regenerateFromReport(q, report)"
         @delete="confirmDeleteQuestion(q)"
         @update:editor-question-type="onQuestionTypeChange"
         @select-image="onImageSelected"
@@ -348,7 +388,13 @@ function onBatchDone() {
       @confirm="discardChanges"
   />
 
-  <RegenerateBatchDialog v-model:show="showRegenerateBatch" :questions="selectedQuestions" @finished="review.receive" />
+  <RegenerateBatchDialog
+      v-model:show="showRegenerateBatch"
+      :questions="batchQuestions"
+      :notes="batchNotes"
+      :report-ids="batchReports"
+      @finished="(results, reportIds) => review.receive(results, reportIds)"
+  />
 
   <RegenerationReviewDialog
       v-model:show="showReview"
@@ -363,7 +409,8 @@ function onBatchDone() {
   <RegenerateQuestionDialog
       v-model:show="showRegenerateDialog"
       :question="regeneratingQuestion"
-      @proposed="(question, proposal) => leaveEditor(() => expandRegeneratedQuestion(question, proposal))"
+      :initial-note="regeneratingNote"
+      @proposed="(question, proposal) => leaveEditor(() => expandRegeneratedQuestion(question, proposal, regeneratingReports))"
   />
 
   <ConvertQuestionDialog

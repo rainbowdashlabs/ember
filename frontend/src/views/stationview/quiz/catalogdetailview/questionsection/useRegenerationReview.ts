@@ -29,7 +29,12 @@ export function useRegenerationReview(questions: Ref<QuizQuestion[]>, saved: () 
         return questions.value.find(question => question.id === questionId)
     }
 
-    function receive(results: RegenerationResult[]) {
+    /**
+     * Adds what a batch wrote to the review.
+     *
+     * @param reportIds the reports each proposal answers, by question id, for a batch started from reports
+     */
+    function receive(results: RegenerationResult[], reportIds: ReadonlyMap<number, number[]> = new Map()) {
         for (const result of results) {
             const question = current(result.questionId)
             const title = question?.title ?? `#${result.questionId}`
@@ -39,7 +44,10 @@ export function useRegenerationReview(questions: Ref<QuizQuestion[]>, saved: () 
             }
             const proposal = result.proposal
             failures.value = failures.value.filter(failed => failed.questionId !== question.id)
-            items.value = [...items.value.filter(item => item.question.id !== question.id), {question, proposal, accepted: true}]
+            items.value = [
+                ...items.value.filter(item => item.question.id !== question.id),
+                {question, proposal, accepted: true, reportIds: reportIds.get(question.id) ?? []},
+            ]
         }
         showReview.value = items.value.length > 0 || failures.value.length > 0
     }
@@ -78,6 +86,7 @@ export function useRegenerationReview(questions: Ref<QuizQuestion[]>, saved: () 
             autoPoints: question.autoPoints,
             config: ai.generatedConfig(proposal.config),
             rewrittenByAi: true,
+            resolvesReports: item.reportIds.length > 0 ? item.reportIds : null,
         })
     }
 

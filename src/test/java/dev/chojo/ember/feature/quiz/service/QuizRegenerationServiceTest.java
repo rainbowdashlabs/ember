@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -157,12 +158,15 @@ class QuizRegenerationServiceTest {
                         any(),
                         any(),
                         eq(QuizQuestionType.FREE_ANSWER),
-                        eq("kürzer"),
+                        eq("kürzer\nDie Abkürzung fehlt"),
                         eq(context)))
                 .thenReturn(new AiService.GeneratedQuestion("Was heißt PSA?", "{}"));
 
         String job = service.startBatch(
-                STATION, ACCOUNT, new RegenerateBatchRequest(List.of(7, 9, 404), AiVendor.CLAUDE, null, "kürzer"));
+                STATION,
+                ACCOUNT,
+                new RegenerateBatchRequest(
+                        List.of(7, 9, 404), AiVendor.CLAUDE, null, "kürzer", Map.of(7, "Die Abkürzung fehlt")));
 
         assertThrows(RefusalResponse.class, () -> service.poll(STATION + 1, job));
         var polled = service.poll(STATION, job);
@@ -181,7 +185,8 @@ class QuizRegenerationServiceTest {
     void aBatchWithoutQuestionsIsRefused() {
         assertThrows(
                 RefusalResponse.class,
-                () -> service.startBatch(STATION, ACCOUNT, new RegenerateBatchRequest(List.of(), null, null, null)));
+                () -> service.startBatch(
+                        STATION, ACCOUNT, new RegenerateBatchRequest(List.of(), null, null, null, null)));
         verifyNoInteractions(scheduler);
     }
 }

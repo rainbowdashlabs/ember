@@ -61,6 +61,16 @@ public class QuizQuestionReportService {
         return reportRepository.findCatalogOfReport(reportId);
     }
 
+    /**
+     * Acknowledges the named notes of a question at once, as saving a question that answers them does. A named note
+     * of another question is left alone.
+     */
+    public void resolve(int questionId, @Nullable List<Integer> reportIds) {
+        if (reportIds == null || reportIds.isEmpty()) return;
+        int removed = reportRepository.deleteOfQuestion(questionId, List.copyOf(reportIds));
+        log.info("Saving question {} acknowledged {} of its reports", questionId, removed);
+    }
+
     /** Acknowledges a note, which is what removes it. */
     public boolean acknowledge(int reportId) {
         boolean deleted = reportRepository.delete(reportId);

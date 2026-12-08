@@ -45,8 +45,8 @@ describe('RegenerateBatchDialog', () => {
         document.body.querySelector<HTMLElement>('[data-testid="regenerate-batch-start"]')!.click()
         await vi.waitFor(() => expect(view!.emitted('finished')).toBeDefined())
 
-        expect(api.startRegeneration).toHaveBeenCalledWith({questionIds: [7, 8], provider: AiVendor.CLAUDE, model: null, note: 'kürzer'})
-        expect(view.emitted('finished')?.[0]).toEqual([[first, second]])
+        expect(api.startRegeneration).toHaveBeenCalledWith({questionIds: [7, 8], provider: AiVendor.CLAUDE, model: null, note: 'kürzer', notes: null})
+        expect(view.emitted('finished')?.[0]).toEqual([[first, second], new Map()])
     })
 
     it('hands on a run finished after the dialog was closed, and what came before polls kept failing', async () => {
@@ -65,7 +65,7 @@ describe('RegenerateBatchDialog', () => {
         await view.setProps({show: false})
         await vi.waitFor(() => expect(view!.emitted('finished')).toBeDefined())
 
-        expect(view.emitted('finished')?.[0]).toEqual([[first, expect.objectContaining({questionId: 8, proposal: null})]])
+        expect(view.emitted('finished')?.[0]).toEqual([[first, expect.objectContaining({questionId: 8, proposal: null})], new Map()])
         expect(api.pollRegeneration).toHaveBeenCalledTimes(4)
     })
 

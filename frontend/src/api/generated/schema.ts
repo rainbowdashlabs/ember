@@ -86620,6 +86620,7 @@ export interface components {
             /** Format: int32 */
             position?: number | null;
             quizQuestionType?: components["schemas"]["QuizQuestionType"];
+            resolvesReports?: number[] | null;
             rewrittenByAi?: boolean | null;
             source?: components["schemas"]["QuizQuestionSource"] | null;
             title?: string;
@@ -87002,6 +87003,9 @@ export interface components {
         RegenerateBatchRequest: {
             model?: string | null;
             note?: string | null;
+            notes?: {
+                [key: string]: string;
+            } | null;
             provider?: components["schemas"]["AiVendor"] | null;
             questionIds?: number[] | null;
         };

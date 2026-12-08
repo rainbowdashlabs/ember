@@ -227,7 +227,7 @@ class AiRoutesTest {
     /** A batch is started and collected only by editors of the station, and another station's job is unknown. */
     @Test
     void aBatchRegenerationIsStartedAndCollectedForTheReadersStationOnly() {
-        var request = new QuizRegenerationService.RegenerateBatchRequest(List.of(7), null, null, null);
+        var request = new QuizRegenerationService.RegenerateBatchRequest(List.of(7), null, null, null, null);
         when(regeneration.startBatch(STATION, TestSessions.ACCOUNT_ID, request)).thenReturn("job-9");
         when(regeneration.poll(STATION, "job-9"))
                 .thenReturn(new QuizRegenerationService.RegenerationPollResponse(List.of(), true));

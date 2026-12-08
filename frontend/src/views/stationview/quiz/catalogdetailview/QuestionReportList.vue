@@ -8,6 +8,7 @@ import {ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import InfoContainer from '@/components/container/InfoContainer.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
+import ButtonRow from '@/components/button/ButtonRow.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import {formatDateTime} from '@/util/format'
 import {quiz} from '@/api'
@@ -21,6 +22,7 @@ defineProps<{
 
 const emit = defineEmits<{
   acknowledged: []
+  regenerate: [report: QuizQuestionReport]
   error: [failure: Failure]
 }>()
 
@@ -48,22 +50,31 @@ async function acknowledge(report: QuizQuestionReport) {
       <span class="text-sm font-medium">{{ t('quiz.report.openCount', {count: reports.length}) }}</span>
     </div>
 
-    <div v-for="report in reports" :key="report.id" class="flex items-start justify-between gap-3">
+    <div v-for="report in reports" :key="report.id" class="flex flex-wrap items-start justify-between gap-3">
       <div class="min-w-0">
         <p class="text-sm whitespace-pre-line break-words">{{ report.note }}</p>
         <MutedText class="block text-xs">
           {{ report.reporterName || t('quiz.report.unknownReporter') }} &bull; {{ formatDateTime(report.createdAt) }}
         </MutedText>
       </div>
-      <SecondaryButton
-          v-if="!readonly"
-          class="shrink-0 text-xs"
-          :icon="['fas', 'check']"
-          :disabled="working === report.id"
-          @click="acknowledge(report)"
-      >
-        {{ t('quiz.report.acknowledge') }}
-      </SecondaryButton>
+      <ButtonRow v-if="!readonly" class="shrink-0">
+        <SecondaryButton
+            class="shrink-0 text-xs"
+            :icon="['fas', 'rotate']"
+            data-testid="report-regenerate"
+            @click="emit('regenerate', report)"
+        >
+          {{ t('quiz.regenerate.action') }}
+        </SecondaryButton>
+        <SecondaryButton
+            class="shrink-0 text-xs"
+            :icon="['fas', 'check']"
+            :disabled="working === report.id"
+            @click="acknowledge(report)"
+        >
+          {{ t('quiz.report.acknowledge') }}
+        </SecondaryButton>
+      </ButtonRow>
     </div>
   </InfoContainer>
 </template>

@@ -10,6 +10,8 @@ export interface ReviewedProposal {
     question: QuizQuestion
     proposal: RegeneratedQuestion
     accepted: boolean
+    /** The reports of the question the proposal answers, closed when it is taken. */
+    reportIds: number[]
 }
 
 /** A question of a batch the AI wrote nothing for, and why. */

@@ -52,12 +52,13 @@ class QuizQuestionRoutesTest {
 
     private final QuizQuestionService questions = mock(QuizQuestionService.class);
     private final QuizConversionService conversion = mock(QuizConversionService.class);
+    private final QuizQuestionReportService reports = mock(QuizQuestionReportService.class);
     private final RouteHarness harness = RouteHarness.serving(new QuizQuestionRoutes(
             questions,
             mock(QuizQuestionSanitizer.class),
             mock(QuizQuestionImageService.class),
             mock(QuizQuestionPictureService.class),
-            mock(QuizQuestionReportService.class),
+            reports,
             mock(QuizRouteGuards.class),
             conversion,
             mock(Api.class)));
@@ -135,5 +136,15 @@ class QuizQuestionRoutesTest {
                         anyBoolean(),
                         anyString(),
                         anyInt());
+    }
+
+    @Test
+    void savingAnswersTheReportsItNames() {
+        save("""
+                {"quizQuestionType":"FREE_ANSWER","title":"Was heißt PSA?","imageUrl":"uploaded",
+                 "config":{"answers":["Persönliche Schutzausrüstung"],"lines":1},"rewrittenByAi":true,
+                 "resolvesReports":[11,12]}""");
+
+        verify(reports).resolve(QUESTION, List.of(11, 12));
     }
 }

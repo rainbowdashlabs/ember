@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.quiz.repository;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionReport;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
@@ -17,6 +18,8 @@ import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -105,5 +108,35 @@ class QuizQuestionReportRepositoryTest extends RepositoryTestBase {
         assertTrue(quizQuestionReportRepo.delete(reportId));
         assertFalse(quizQuestionReportRepo.delete(reportId));
         assertTrue(quizQuestionReportRepo.findByCatalog(catalogId).isEmpty());
+    }
+
+    /** Saving a question that answers its reports closes those, and a report of another question named with them stays. */
+    @Test
+    @Order(10)
+    void deleteOfQuestionRemovesOnlyThatQuestionsReports() {
+        int otherQuestion = quizCatalogRepo
+                .createQuestion(
+                        catalogId,
+                        null,
+                        QuizQuestionType.TRUE_FALSE,
+                        "Is water wet?",
+                        "",
+                        null,
+                        1.0,
+                        false,
+                        "{\"correctAnswer\":true}",
+                        1)
+                .id();
+        var own = quizQuestionReportRepo.create(questionId, null, "Falsch.");
+        var foreign = quizQuestionReportRepo.create(otherQuestion, null, "Auch falsch.");
+
+        assertEquals(1, quizQuestionReportRepo.deleteOfQuestion(questionId, List.of(own.id(), foreign.id())));
+
+        var left = quizQuestionReportRepo.findByCatalog(catalogId).stream()
+                .map(QuizQuestionReport::id)
+                .toList();
+        assertTrue(left.contains(foreign.id()));
+        assertFalse(left.contains(own.id()));
+        assertEquals(0, quizQuestionReportRepo.deleteOfQuestion(questionId, List.of()));
     }
 }

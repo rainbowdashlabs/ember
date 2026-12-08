@@ -89462,6 +89462,13 @@
           },
           "rewrittenByAi" : {
             "type" : [ "boolean", "null" ]
+          },
+          "resolvesReports" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
           }
         }
       },
@@ -90568,6 +90575,12 @@
           },
           "note" : {
             "type" : [ "string", "null" ]
+          },
+          "notes" : {
+            "type" : [ "object", "null" ],
+            "additionalProperties" : {
+              "type" : "string"
+            }
           }
         }
       },
