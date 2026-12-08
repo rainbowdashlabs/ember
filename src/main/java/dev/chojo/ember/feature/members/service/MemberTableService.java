@@ -418,7 +418,10 @@ public class MemberTableService {
                                 .map(RichMember.TagEntry::name)
                                 .reduce((a, b) -> a + ", " + b)
                                 .orElse("");
-                    case EMAIL -> member.email() == null ? "" : member.email();
+                    case EMAIL -> {
+                        var email = member.email();
+                        yield email == null ? "" : email;
+                    }
                     case JOIN_DATE -> {
                         var joined = member.joinDate();
                         yield joined == null ? "" : joined.format(DAY);
