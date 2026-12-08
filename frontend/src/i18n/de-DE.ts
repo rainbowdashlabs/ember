@@ -5891,6 +5891,8 @@ export default {
             remindManagement: 'Mitgliederverwaltung erinnern',
             remindManagementHint: 'Alle mit dem Recht Mitgliederverwaltung bekommen eine gesammelte Erinnerung '
                 + 'pro Feld.',
+            remindCaretakers: 'Betreuende Gruppen erinnern',
+            remindCaretakersHint: 'Wer in einer Gruppe ist, die dieses Feld bearbeitet, und die Mitgliederliste einsehen darf, bekommt dieselbe gesammelte Erinnerung wie die Mitgliederverwaltung.',
         },
         fieldOverview: 'In Übersicht anzeigen',
         fieldKeepOnArchive: 'Bei Archivierung behalten',

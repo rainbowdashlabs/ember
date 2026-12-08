@@ -98,6 +98,24 @@ public class FieldCareRepository {
     }
 
     /**
+     * The members of the groups looking after one field with writing, each once.
+     *
+     * @param fieldId the field
+     * @return the member ids, in no particular order
+     */
+    public List<Integer> findMembersWriting(int fieldId) {
+        return query("""
+                SELECT DISTINCT e.member_id
+                FROM profile_field_group_access a
+                         JOIN member_group_entry e ON e.group_id = a.group_id
+                WHERE a.field_id = :field_id
+                  AND a.access = 'EDIT';""")
+                .single(call().bind("field_id", fieldId))
+                .map(row -> row.getInt("member_id"))
+                .all();
+    }
+
+    /**
      * Replaces the groups looking after one field in one transaction. A group of another station than
      * the field's is left out; the caller refuses it before.
      *

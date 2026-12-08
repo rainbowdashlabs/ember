@@ -119,6 +119,8 @@ class FieldCareRepositoryTest extends RepositoryTestBase {
         assertEquals(
                 List.of(new FieldCare(field.id(), drivers.id(), FieldCareAccess.EDIT)),
                 fieldCareRepo.findOfMember(member.id()));
+        assertEquals(List.of(member.id()), fieldCareRepo.findMembersWriting(field.id()));
+        assertTrue(fieldCareRepo.findMembersWriting(unrelated.id()).isEmpty(), "a reading group writes nothing");
 
         memberGroupRepo.delete(drivers.id());
         assertTrue(fieldCareRepo.findOfMember(member.id()).isEmpty(), "the rows go with the group");

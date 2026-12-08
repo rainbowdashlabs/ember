@@ -98753,6 +98753,7 @@ export interface components {
                     [key: string]: components["schemas"]["PronounSet"];
                 };
             } | null;
+            remindCaretakers: boolean | null;
             reminderDays: number[] | null;
             remindManagement: boolean | null;
             remindMember: boolean | null;

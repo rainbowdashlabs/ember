@@ -103217,6 +103217,9 @@
           "remindManagement" : {
             "type" : [ "boolean", "null" ]
           },
+          "remindCaretakers" : {
+            "type" : [ "boolean", "null" ]
+          },
           "pronouns" : {
             "type" : [ "object", "null" ],
             "additionalProperties" : {
@@ -103227,7 +103230,7 @@
             }
           }
         },
-        "required" : [ "description", "notifyOnChange", "overview", "options", "defaultValue", "computed", "sourceField", "sourceFieldId", "ageMode", "showAge", "warnFromDays", "reminderDays", "repeatEveryDays", "remindMember", "remindManagement", "pronouns" ]
+        "required" : [ "description", "notifyOnChange", "overview", "options", "defaultValue", "computed", "sourceField", "sourceFieldId", "ageMode", "showAge", "warnFromDays", "reminderDays", "repeatEveryDays", "remindMember", "remindManagement", "remindCaretakers", "pronouns" ]
       },
       "ProfileFieldRequest" : {
         "type" : "object",

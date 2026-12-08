@@ -286,7 +286,8 @@ function submit() {
         <GenderPronounsEditor v-if="fieldType === FieldType.GENDER && pronounOffer" v-model="fieldPronouns"
                               :answers="fieldSettings.options ?? []" :offer="pronounOffer"/>
         <BirthDateFields v-if="fieldType === FieldType.BIRTH_DATE" v-model:show-age="fieldShowAge"/>
-        <ExpiryDateFields v-if="fieldType === FieldType.EXPIRY_DATE" v-model="fieldExpiry"/>
+        <ExpiryDateFields v-if="fieldType === FieldType.EXPIRY_DATE" v-model="fieldExpiry"
+                          :caretakers="caretakersOffered"/>
         <BehaviorToggles
           v-model:required="fieldRequired"
           v-model:readonly="fieldReadonly"
