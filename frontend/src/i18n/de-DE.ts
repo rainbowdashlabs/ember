@@ -6236,6 +6236,10 @@ export default {
             everybody: 'Ohne Auswahl sammeln Zeuginnen und Zeugen von allen Mitgliedern und Probemitgliedern der Organisation.',
             narrowed: 'Zeuginnen und Zeugen sammeln nur von den Mitgliedern und Probemitgliedern, die zu dieser Auswahl passen.',
         },
+        MEMBER_LIST: {
+            label: 'Mitgliederliste einsehen',
+            desc: 'Kann sehen, wer Mitglied ist: Name, Art, Bild, Gruppen und öffentliche Tags. Vom Profil nur die Felder, die eine eigene Gruppe betreut.',
+        },
         MEMBER_READ: {
             label: 'Mitglieder einsehen',
             desc: 'Kann die Daten aller Mitglieder einsehen.',

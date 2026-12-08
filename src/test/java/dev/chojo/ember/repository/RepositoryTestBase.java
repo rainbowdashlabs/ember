@@ -226,6 +226,7 @@ import dev.chojo.ember.feature.media.service.ImageVariants;
 import dev.chojo.ember.feature.media.service.MediaLibraryService;
 import dev.chojo.ember.feature.members.entity.FieldOrigin;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.repository.FieldCareRepository;
 import dev.chojo.ember.feature.members.repository.MemberGroupRepository;
 import dev.chojo.ember.feature.members.repository.MemberRuleRepository;
 import dev.chojo.ember.feature.members.repository.ProfileFieldChangeRepository;
@@ -418,6 +419,7 @@ public abstract class RepositoryTestBase {
     protected static MemberGroupRepository memberGroupRepo;
     protected static MemberRuleRepository memberRuleRepo;
     protected static ProfileFieldRepository profileFieldRepo;
+    protected static FieldCareRepository fieldCareRepo;
     protected static DocumentRepository memberDocumentRepo;
     protected static MailRuleRepository mailRuleRepo;
     protected static RegistrationCodeRepository registrationCodeRepo;
@@ -766,6 +768,7 @@ public abstract class RepositoryTestBase {
         memberGroupRepo = new MemberGroupRepository();
         memberRuleRepo = new MemberRuleRepository();
         profileFieldRepo = new ProfileFieldRepository();
+        fieldCareRepo = new FieldCareRepository();
         memberDocumentRepo = new DocumentRepository();
         mailRuleRepo = new MailRuleRepository();
         registrationCodeRepo = new RegistrationCodeRepository();
