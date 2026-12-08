@@ -22,6 +22,7 @@ import dev.chojo.ember.feature.quiz.service.QuizGenerationService;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.BatchGenerateRequest;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.BatchResult;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.GenerationPollResponse;
+import dev.chojo.ember.feature.quiz.service.QuizRatingService;
 import dev.chojo.ember.feature.quiz.service.QuizRegenerationService;
 import org.junit.jupiter.api.Test;
 
@@ -53,8 +54,9 @@ class AiRoutesTest {
     private final QuizConversionService conversion = mock(QuizConversionService.class);
     private final QuizRegenerationService regeneration = mock(QuizRegenerationService.class);
     private final QuizCheckService check = mock(QuizCheckService.class);
+    private final QuizRatingService rating = mock(QuizRatingService.class);
     private final RouteHarness harness =
-            RouteHarness.serving(new AiRoutes(ai, generation, conversion, regeneration, check));
+            RouteHarness.serving(new AiRoutes(ai, generation, conversion, regeneration, check, rating));
 
     @Test
     void aProviderIsNamedAndAnsweredByItsConstant() {
@@ -297,6 +299,45 @@ class AiRoutesTest {
             assertEquals(
                     403,
                     client.post(PREFIX + "/ai/check-batch", body("{\"questionIds\":[7]}"), member)
+                            .code());
+        });
+    }
+
+    /** A rating runs for editors of the station, one question or a batch collected by the station that started it. */
+    @Test
+    void ratingsRunForEditorsOfTheStation() {
+        when(rating.rate(STATION, TestSessions.ACCOUNT_ID, new QuizRatingService.RateQuestionRequest(7, null, null)))
+                .thenReturn(new QuizRatingService.QuestionRating(7, 4, null));
+        when(rating.startBatch(
+                        STATION,
+                        TestSessions.ACCOUNT_ID,
+                        new QuizRatingService.RateBatchRequest(List.of(7), null, null)))
+                .thenReturn("rate-1");
+        when(rating.poll(STATION, "rate-1")).thenReturn(new QuizRatingService.RatingPollResponse(List.of(), true));
+
+        harness.run((server, client) -> {
+            var editor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            assertEquals(
+                    4,
+                    json(client.post(PREFIX + "/ai/rate", body("{\"questionId\":7}"), editor))
+                            .get("difficulty")
+                            .asInt());
+            assertEquals(
+                    "rate-1",
+                    json(client.post(PREFIX + "/ai/rate-batch", body("{\"questionIds\":[7]}"), editor))
+                            .get("jobId")
+                            .asString());
+            assertTrue(json(client.get(PREFIX + "/ai/rate-batch/rate-1", editor))
+                    .get("done")
+                    .asBoolean());
+            var member = harness.as(TestSessions.member(STATION));
+            assertEquals(
+                    403,
+                    client.post(PREFIX + "/ai/rate", body("{\"questionId\":7}"), member)
+                            .code());
+            assertEquals(
+                    403,
+                    client.post(PREFIX + "/ai/rate-batch", body("{\"questionIds\":[7]}"), member)
                             .code());
         });
     }

@@ -121,7 +121,8 @@ class QuizCatalogTransferServiceTest {
                 position,
                 Instant.EPOCH,
                 Instant.EPOCH,
-                QuizQuestionSource.HUMAN);
+                QuizQuestionSource.HUMAN,
+                null);
     }
 
     private static JsonNode json(String raw) {
@@ -425,7 +426,8 @@ class QuizCatalogTransferServiceTest {
                         0,
                         Instant.EPOCH,
                         Instant.EPOCH,
-                        QuizQuestionSource.HUMAN)));
+                        QuizQuestionSource.HUMAN,
+                        null)));
 
         var transfer = service.export(source);
 
@@ -460,7 +462,8 @@ class QuizCatalogTransferServiceTest {
                         0,
                         Instant.EPOCH,
                         Instant.EPOCH,
-                        QuizQuestionSource.AI_GENERATED_VERIFIED)));
+                        QuizQuestionSource.AI_GENERATED_VERIFIED,
+                        7)));
 
         JsonNode written = Json.MAPPER.valueToTree(service.export(source));
         var outcome = service.importInto(STATION_ID, service.read(written));
@@ -474,5 +477,18 @@ class QuizCatalogTransferServiceTest {
         assertEquals(List.of("Mastwurf", "Ankerstich", "Achterknoten"), config.answers());
         assertEquals(3, config.requiredCount());
         assertEquals(QuizQuestionSource.AI_GENERATED_VERIFIED, command.source());
+        assertEquals(7, written.path("questions").get(0).path("difficulty").asInt());
+        assertEquals(7, command.difficulty());
+    }
+
+    @Test
+    void listsAQuestionDifficultyOffTheScaleAmongTheProblems() {
+        var outcome = service.importInto(STATION_ID, service.read(json("""
+                        {"formatVersion": 2, "catalog": {"name": "K"}, "categories": [],
+                         "questions": [{"quizQuestionType": "TRUE_FALSE", "title": "Wasser ist nass",
+                                        "config": {"correctAnswer": true}, "difficulty": 12}]}""")));
+
+        assertNull(outcome.catalog());
+        assertEquals("questions[0]", outcome.problems().getFirst().location());
     }
 }

@@ -54,7 +54,7 @@ function question(id: number, title: string, quizQuestionType: QuizQuestion['qui
         imageUrl: null,
         createdAt: CREATED_AT,
         updatedAt: CREATED_AT,
-        source: QuizQuestionSource.HUMAN,
+        source: QuizQuestionSource.HUMAN, difficulty: null,
     }
 }
 

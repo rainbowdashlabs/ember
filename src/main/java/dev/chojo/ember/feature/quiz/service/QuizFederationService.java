@@ -333,6 +333,7 @@ public class QuizFederationService implements FederationServer {
                         .config(QuizPictureKeys.rename(question.quizQuestionType(), question.config(), renamed))
                         .position(question.position())
                         .source(question.source())
+                        .difficulty(question.difficulty())
                         .build());
         var further = new HashMap<UUID, byte[]>();
         renamed.forEach(

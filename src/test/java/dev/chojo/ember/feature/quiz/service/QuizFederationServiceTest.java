@@ -321,6 +321,7 @@ class QuizFederationServiceTest extends RepositoryTestBase {
                 0,
                 QuizQuestionSource.AI_GENERATED_VERIFIED);
 
+        quizCatalogRepo.setQuestionDifficulty(question.id(), 6);
         var share = federationRepo.createQuizShare(localPartner.id(), source.id(), ShareScope.ALL_PARTNERS);
 
         var copied = service.copyFederatedCatalog(station.id(), localPartner.uid(), source.id());
@@ -332,6 +333,7 @@ class QuizFederationServiceTest extends RepositoryTestBase {
         var copiedQuestions = questionService.findQuestions(copied.id());
         assertEquals(1, copiedQuestions.size());
         assertEquals("CopyQ1", copiedQuestions.getFirst().title());
+        assertEquals(6, copiedQuestions.getFirst().difficulty());
         assertEquals(
                 QuizQuestionSource.AI_GENERATED_VERIFIED,
                 copiedQuestions.getFirst().source());

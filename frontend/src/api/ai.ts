@@ -23,6 +23,10 @@ import type {
     QuestionCheckResult,
     ConvertedQuestion,
     ConvertQuestionRequest,
+    QuestionRating,
+    RateBatchRequest,
+    RateQuestionRequest,
+    RatingPollResponse,
     RegeneratedQuestion,
     RegenerateBatchRequest,
     RegenerationPollResponse,
@@ -170,6 +174,24 @@ export async function startCheck(data: QuestionCheckBatchRequest): Promise<strin
 /** What a batch check has done since the last poll, and whether it is done. */
 export async function pollCheck(jobId: string): Promise<QuestionCheckPollResponse> {
     const res = await client.get<QuestionCheckPollResponse>(`/ai/check-batch/${jobId}`)
+    return res.data
+}
+
+/** Has the AI rate how hard one question is; the level is kept at once. */
+export async function rateQuestion(data: RateQuestionRequest): Promise<QuestionRating> {
+    const res = await client.post<QuestionRating>('/ai/rate', data)
+    return res.data
+}
+
+/** Starts rating several questions; the ratings are collected with {@link pollRating}. */
+export async function startRating(data: RateBatchRequest): Promise<string> {
+    const res = await client.post<JobIdResponse>('/ai/rate-batch', data)
+    return res.data.jobId
+}
+
+/** What a batch rating has done since the last poll, and whether it is done. */
+export async function pollRating(jobId: string): Promise<RatingPollResponse> {
+    const res = await client.get<RatingPollResponse>(`/ai/rate-batch/${jobId}`)
     return res.data
 }
 

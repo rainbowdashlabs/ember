@@ -455,4 +455,24 @@ class AiServiceTest {
                 findings);
         assertEquals(List.of(), AiService.parseFindings("[]"));
     }
+
+    @Test
+    void aRatingIsTheFirstNumberOnTheScale() {
+        assertEquals(6, AiService.parseLevel("Stufe 6"));
+        assertEquals(10, AiService.parseLevel("10"));
+        assertThrows(IllegalStateException.class, () -> AiService.parseLevel("keine Ahnung"));
+        assertThrows(IllegalStateException.class, () -> AiService.parseLevel("11"));
+        assertThrows(IllegalStateException.class, () -> AiService.parseLevel("0"));
+    }
+
+    @Test
+    void theRatingScaleHoldsEveryLevelOfTheOneDescription() {
+        String scale = service.scale("de");
+
+        assertTrue(scale.startsWith("1: Allgemeinwissen."));
+        assertTrue(scale.contains("\n10: Experte mit fünf Jahren Erfahrung."));
+        assertEquals(10, scale.lines().count());
+        assertFalse(scale.contains("Schwierigkeit:"));
+        assertThrows(IllegalStateException.class, () -> AiService.parseLevel("12345678901"));
+    }
 }

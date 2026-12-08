@@ -53,7 +53,7 @@ describe('useRegenerationReview', () => {
         expect(api.updateQuestion).toHaveBeenCalledTimes(1)
         expect(api.updateQuestion).toHaveBeenCalledWith(1, {
             title: 'Neu 1', description: 'Hinweis', categoryId: 4, imageUrl: 'uploaded', quizQuestionType: QuizQuestionType.TRUE_FALSE,
-            points: 1, autoPoints: true, config: {correctAnswer: false}, rewrittenByAi: true, resolvesReports: null,
+            points: 1, autoPoints: true, config: {correctAnswer: false}, rewrittenByAi: true, resolvesReports: null, difficulty: null,
         })
         expect(review.items.value).toEqual([])
         expect(saved).toHaveBeenCalled()
@@ -135,5 +135,16 @@ describe('useRegenerationReview', () => {
         await review.apply()
 
         expect(api.updateQuestion).toHaveBeenCalledWith(1, expect.objectContaining({resolvesReports: [31, 32]}))
+    })
+
+    it('gives a taken proposal the catalog difficulty it was written for', async () => {
+        api.updateQuestion.mockReset()
+        api.updateQuestion.mockResolvedValue({})
+        const review = useRegenerationReview(ref([question(1)]), () => {}, '', ref(6))
+        review.receive([{questionId: 1, proposal: proposal(1), failure: null}])
+
+        await review.apply()
+
+        expect(api.updateQuestion).toHaveBeenCalledWith(1, expect.objectContaining({difficulty: 6}))
     })
 })

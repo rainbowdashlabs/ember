@@ -28,7 +28,7 @@ const router = useRouter()
 const { hasPermission, loaded } = useSession()
 
 const catalogId = computed(() => Number(route.params.id))
-provideQuizCatalog(catalogId)
+provideQuizCatalog(catalogId, computed(() => catalog.value?.aiDifficulty ?? null))
 const canEdit = computed(() => hasPermission(StationPermission.TEST_CATALOG_EDIT))
 
 const currentStationId = computed(() => {
@@ -106,6 +106,7 @@ watch(loaded, (v) => { if (v) loadData() }, { immediate: true })
           :catalog="catalog"
           :is-federated="isFederated"
           :readonly="readonly"
+          :difficulties="questions.map(question => question.difficulty)"
           @save="saveCatalog"
         />
 

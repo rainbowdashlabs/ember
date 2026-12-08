@@ -18,6 +18,10 @@ const difficulty = defineModel<number | null>({ required: true })
 
 defineProps<{
   disabled?: boolean
+  /** The label above the choice, the catalog's wording when not given. */
+  label?: string
+  /** The hint below the choice, the catalog's when not given. */
+  hint?: string
 }>()
 
 const { t } = useI18n()
@@ -32,7 +36,7 @@ const selected = computed<string>({
 
 <template>
   <FieldLabel>
-    {{ t('quiz.difficulty.label') }}
+    {{ label ?? t('quiz.difficulty.label') }}
     <SelectInput v-model="selected" :disabled="disabled" class="w-full" data-testid="ai-difficulty-select">
       <option value="">{{ t('quiz.difficulty.none') }}</option>
       <option v-for="level in DIFFICULTY_LEVELS" :key="level" :value="String(level)">
@@ -40,5 +44,5 @@ const selected = computed<string>({
       </option>
     </SelectInput>
   </FieldLabel>
-  <p class="text-xs text-(--text-muted)">{{ t('quiz.difficulty.hint') }}</p>
+  <p class="text-xs text-(--text-muted)">{{ hint ?? t('quiz.difficulty.hint') }}</p>
 </template>

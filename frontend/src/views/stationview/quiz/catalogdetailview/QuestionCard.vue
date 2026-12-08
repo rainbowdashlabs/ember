@@ -23,6 +23,7 @@ const editorPoints = defineModel<number>('editorPoints', {required: true})
 const editorAutoPoints = defineModel<boolean>('editorAutoPoints', {required: true})
 const editorConfig = defineModel<Record<string, unknown>>('editorConfig', {required: true})
 const editorSource = defineModel<QuizQuestionSource>('editorSource', {required: true})
+const editorDifficulty = defineModel<number | null>('editorDifficulty', {required: true})
 
 defineProps<{
   question: QuizQuestion
@@ -99,6 +100,7 @@ const { isMobile } = useBreakpoint()
       v-model:auto-points="editorAutoPoints"
       v-model:config="editorConfig"
       v-model:source="editorSource"
+      v-model:difficulty="editorDifficulty"
       :is-editing="true"
       :image-preview="editorImagePreview"
       :auth-image-src="editorAuthImageSrc"

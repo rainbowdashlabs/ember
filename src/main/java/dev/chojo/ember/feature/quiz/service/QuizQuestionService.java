@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
+import dev.chojo.ember.feature.quiz.entity.AiDifficulty;
 import dev.chojo.ember.feature.quiz.entity.CreateQuestionCommand;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
@@ -96,7 +97,8 @@ public class QuizQuestionService {
                 command.autoPoints(),
                 configStr,
                 command.position(),
-                command.source());
+                command.source(),
+                AiDifficulty.checked(command.difficulty()));
         log.info(
                 "Created quiz question {} in catalog {} (type {})",
                 question.id(),
@@ -227,6 +229,16 @@ public class QuizQuestionService {
     }
 
     /**
+     * Sets how hard a question is, as an AI rated it or a person set it.
+     *
+     * @param difficulty 1 to 10, or {@code null} for not rated
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the level lies outside the scale
+     */
+    public void setDifficulty(int questionId, @Nullable Integer difficulty) {
+        catalogRepository.setQuestionDifficulty(questionId, AiDifficulty.checked(difficulty));
+    }
+
+    /**
      * Marks the unchecked AI questions among the given ones of a catalog as checked.
      *
      * @return how many questions were marked
@@ -275,7 +287,8 @@ public class QuizQuestionService {
                 command.autoPoints(),
                 QuizGapText.normalized(fill, command.title()),
                 command.position(),
-                command.source());
+                command.source(),
+                command.difficulty());
     }
 
     /**

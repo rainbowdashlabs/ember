@@ -81,7 +81,8 @@ class QuizConversionServiceTest {
                 0,
                 Instant.EPOCH,
                 Instant.EPOCH,
-                QuizQuestionSource.HUMAN);
+                QuizQuestionSource.HUMAN,
+                null);
     }
 
     @Test
@@ -183,7 +184,8 @@ class QuizConversionServiceTest {
                 0,
                 Instant.EPOCH,
                 Instant.EPOCH,
-                QuizQuestionSource.HUMAN);
+                QuizQuestionSource.HUMAN,
+                null);
         when(questions.findQuestions(CATALOG))
                 .thenReturn(List.of(withPicture, failing, notChosen, inUse, alreadyChoice));
         when(questions.isInUse(10)).thenReturn(true);

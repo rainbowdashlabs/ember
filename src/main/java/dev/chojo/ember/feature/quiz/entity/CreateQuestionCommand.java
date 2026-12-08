@@ -37,7 +37,8 @@ public record CreateQuestionCommand(
         boolean autoPoints,
         QuestionConfig config,
         int position,
-        QuizQuestionSource source) {
+        QuizQuestionSource source,
+        @Nullable Integer difficulty) {
 
     public CreateQuestionCommand {
         description = description != null ? description : "";
@@ -71,6 +72,7 @@ public record CreateQuestionCommand(
         private QuestionConfig config = new QuestionConfig.Unknown();
         private int position;
         private QuizQuestionSource source = QuizQuestionSource.HUMAN;
+        private @Nullable Integer difficulty;
 
         private Builder(int catalogId, QuizQuestionType questionType, String title) {
             this.catalogId = catalogId;
@@ -129,6 +131,12 @@ public record CreateQuestionCommand(
             return this;
         }
 
+        /** Sets how hard the question is, 1 to 10; null leaves it unrated. */
+        public Builder difficulty(@Nullable Integer difficulty) {
+            this.difficulty = difficulty;
+            return this;
+        }
+
         public CreateQuestionCommand build() {
             return new CreateQuestionCommand(
                     catalogId,
@@ -141,7 +149,8 @@ public record CreateQuestionCommand(
                     autoPoints,
                     config,
                     position,
-                    source);
+                    source,
+                    difficulty);
         }
     }
 }

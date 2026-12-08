@@ -13,6 +13,7 @@ import DeleteButton from '@/components/button/DeleteButton.vue'
 import InfoBadge from '@/components/badge/InfoBadge.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import QuestionSourceBadge from '@/components/quiz/QuestionSourceBadge.vue'
+import DifficultyBadge from '@/components/quiz/DifficultyBadge.vue'
 import CheckboxInput from '@/components/input/toggle/CheckboxInput.vue'
 import type { QuizQuestion } from '@/api/generated/schema'
 
@@ -45,6 +46,7 @@ const { t } = useI18n()
           <InfoBadge>{{ t(`quiz.questionTypes.${question.quizQuestionType}`) }}</InfoBadge>
           <SecondaryBadge>{{ categoryName }}</SecondaryBadge>
           <QuestionSourceBadge :source="question.source"/>
+          <DifficultyBadge v-if="question.difficulty" :difficulty="question.difficulty"/>
           <span class="text-xs text-(--text-muted)">{{ question.points }} {{ t('quiz.questions.points') }}</span>
         </div>
         <QuestionHeadline :question="question"/>

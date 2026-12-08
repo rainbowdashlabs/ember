@@ -8743,6 +8743,133 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rate how hard one question is and keep the level */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RateQuestionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuestionRating"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/rate-batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start rating how hard several questions are */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RateBatchRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JobIdResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/rate-batch/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Collect the ratings since the last poll */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    jobId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RatingPollResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/regenerate": {
         parameters: {
             query?: never;
@@ -78293,6 +78420,8 @@ export interface components {
             categoryKey: string | null;
             config: unknown;
             description: string;
+            /** Format: int32 */
+            difficulty: number | null;
             image: string | null;
             imageUrl: string | null;
             pictures: components["schemas"]["CatalogTransferPicture"][] | null;
@@ -86590,6 +86719,13 @@ export interface components {
             terms: string[];
             words: string[];
         };
+        QuestionRating: {
+            /** Format: int32 */
+            difficulty: number | null;
+            failure: string | null;
+            /** Format: int32 */
+            questionId: number;
+        };
         /** @enum {string} */
         QueueOrder: "TIME" | "FAIRNESS";
         QueueOrderRequest: {
@@ -86728,6 +86864,8 @@ export interface components {
             createdAt: components["schemas"]["Instant"];
             description: string;
             /** Format: int32 */
+            difficulty: number | null;
+            /** Format: int32 */
             id: number;
             imageUrl: string | null;
             points: number;
@@ -86763,8 +86901,11 @@ export interface components {
             autoPoints?: boolean | null;
             /** Format: int32 */
             categoryId?: number | null;
+            clearDifficulty?: boolean | null;
             config?: unknown;
             description?: string | null;
+            /** Format: int32 */
+            difficulty?: number | null;
             imageUrl?: string | null;
             points?: number | null;
             /** Format: int32 */
@@ -87015,6 +87156,17 @@ export interface components {
              */
             type: "RANKING";
         };
+        RateBatchRequest: {
+            model?: string | null;
+            provider?: components["schemas"]["AiVendor"] | null;
+            questionIds?: number[] | null;
+        };
+        RateQuestionRequest: {
+            model?: string | null;
+            provider?: components["schemas"]["AiVendor"] | null;
+            /** Format: int32 */
+            questionId?: number;
+        };
         Rating: {
             icon?: components["schemas"]["RatingIcon"];
             /**
@@ -87036,6 +87188,10 @@ export interface components {
         };
         /** @enum {string} */
         RatingIcon: "HEART" | "STAR" | "THUMB_UP" | "NUMBER";
+        RatingPollResponse: {
+            done: boolean;
+            results: components["schemas"]["QuestionRating"][];
+        };
         Reach: {
             federated: number[];
             narrowly: number[];
@@ -92596,6 +92752,7 @@ export type QuestionConfig = components['schemas']['QuestionConfig'];
 export type QuestionConfigByType = components['schemas']['QuestionConfigByType'];
 export type QuestionLimits = components['schemas']['QuestionLimits'];
 export type QuestionOrder = components['schemas']['QuestionOrder'];
+export type QuestionRating = components['schemas']['QuestionRating'];
 export type QueueOrder = components['schemas']['QueueOrder'];
 export type QueueOrderRequest = components['schemas']['QueueOrderRequest'];
 export type QueuePositionRequest = components['schemas']['QueuePositionRequest'];
@@ -92651,9 +92808,12 @@ export type QuoteConfig = components['schemas']['QuoteConfig'];
 export type RangeDetail = components['schemas']['RangeDetail'];
 export type Ranking = components['schemas']['Ranking'];
 export type RankingAnswer = components['schemas']['RankingAnswer'];
+export type RateBatchRequest = components['schemas']['RateBatchRequest'];
+export type RateQuestionRequest = components['schemas']['RateQuestionRequest'];
 export type Rating = components['schemas']['Rating'];
 export type RatingAnswer = components['schemas']['RatingAnswer'];
 export type RatingIcon = components['schemas']['RatingIcon'];
+export type RatingPollResponse = components['schemas']['RatingPollResponse'];
 export type Reach = components['schemas']['Reach'];
 export type ReachablePersonResponse = components['schemas']['ReachablePersonResponse'];
 export type ReactionGroupResponse = components['schemas']['ReactionGroupResponse'];

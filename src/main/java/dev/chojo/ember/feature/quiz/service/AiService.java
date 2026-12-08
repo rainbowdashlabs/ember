@@ -14,6 +14,7 @@ import com.google.genai.types.GenerateContentConfig;
 import com.google.genai.types.Part;
 import com.openai.client.OpenAIClient;
 import com.openai.models.chat.completions.ChatCompletionCreateParams;
+import dev.chojo.ember.feature.quiz.entity.AiDifficulty;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
@@ -34,6 +35,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
@@ -47,6 +49,7 @@ import java.util.stream.Stream;
 public class AiService {
     private static final Logger log = LoggerFactory.getLogger(AiService.class);
     private static final ConcurrentHashMap<String, String> PROMPT_CACHE = new ConcurrentHashMap<>();
+    private static final Pattern LEVEL_NUMBER = Pattern.compile("\\b\\d{1,2}\\b");
     private static final Path PROMPTS_DIR = Path.of("templates", "ai-prompts");
 
     private final AiProviderRepository providerRepository;
@@ -337,6 +340,58 @@ public class AiService {
             log.warn("AI check answered nothing readable for provider {}: {}", vendor, e.getMessage());
             throw new IllegalStateException("AI check failed: " + e.getMessage(), e);
         }
+    }
+
+    /**
+     * Rates how hard a question is on the scale of 1 to 10, handing the AI the whole scale, since it has to pick one.
+     *
+     * @param question the question, written out as text with its type and answers
+     * @param catalog  the catalog it belongs to, whose language the prompts are written in
+     * @return the level the AI picked
+     * @throws IllegalArgumentException when no API key is available
+     * @throws IllegalStateException    when the provider failed or answered no level of the scale
+     */
+    public int rateDifficulty(
+            int stationId,
+            int accountId,
+            AiVendor vendor,
+            @Nullable String model,
+            String question,
+            @Nullable AiCatalogContext catalog) {
+        String locale = localeOf(catalog, null);
+        String systemPrompt = loadPromptFile("rate_difficulty", locale).replace("{scale}", scale(locale));
+        String userMessage = catalogLines(catalog).strip() + "\n\n" + question;
+        String answer = askOnce(stationId, accountId, vendor, model, systemPrompt, userMessage.strip(), "rating");
+        return parseLevel(answer);
+    }
+
+    /**
+     * The whole scale as the rating prompt shows it, one numbered line per level, built from the same descriptions
+     * the other prompts name a single level by.
+     */
+    String scale(String locale) {
+        var levels = loadPromptFile("difficulty", locale).strip().lines().toList();
+        var scale = new StringBuilder();
+        for (int i = 0; i < levels.size(); i++) {
+            String line = levels.get(i);
+            int label = line.indexOf(": ");
+            scale.append(i + 1)
+                    .append(": ")
+                    .append(label < 0 ? line : line.substring(label + 2))
+                    .append('\n');
+        }
+        return scale.toString().strip();
+    }
+
+    /** The first number in the answer, refused when it lies outside the scale. */
+    static int parseLevel(String answer) {
+        var matcher = LEVEL_NUMBER.matcher(answer);
+        if (!matcher.find()) throw new IllegalStateException("The AI answered no level");
+        int level = Integer.parseInt(matcher.group());
+        if (level < AiDifficulty.LOWEST || level > AiDifficulty.HIGHEST) {
+            throw new IllegalStateException("The AI answered a level outside the scale: " + level);
+        }
+        return level;
     }
 
     /** Reads the findings of a check; an unknown kind counts as another flaw, a finding without text is dropped. */

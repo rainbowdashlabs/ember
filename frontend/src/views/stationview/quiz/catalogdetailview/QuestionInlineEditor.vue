@@ -21,6 +21,7 @@ const points = defineModel<number>('points', {required: true})
 const autoPoints = defineModel<boolean>('autoPoints', {required: true})
 const config = defineModel<Record<string, unknown>>('config', {required: true})
 const source = defineModel<QuizQuestionSource>('source', {required: true})
+const difficulty = defineModel<number | null>('difficulty', {required: true})
 
 withDefaults(defineProps<{
   isEditing: boolean
@@ -77,6 +78,7 @@ const { t } = useI18n()
       v-model:auto-points="autoPoints"
       v-model:config="config"
       v-model:source="source"
+      v-model:difficulty="difficulty"
       :image-preview="imagePreview"
       :auth-image-src="authImageSrc"
       :has-image="hasImage"

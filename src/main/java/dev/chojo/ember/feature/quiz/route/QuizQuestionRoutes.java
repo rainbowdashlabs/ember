@@ -11,6 +11,7 @@ import dev.chojo.ember.api.UserSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.conf.file.elements.Api;
+import dev.chojo.ember.feature.quiz.entity.AiDifficulty;
 import dev.chojo.ember.feature.quiz.entity.CreateQuestionCommand;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionPicture;
@@ -268,6 +269,7 @@ public class QuizQuestionRoutes implements Routes {
         guards.requireOwnedCatalog(ctx, catalogId);
         var req = ctx.bodyAsClass(QuizQuestionRequest.class);
         if (req.quizQuestionType() == null) throw QuizRefusal.QUIZ_QUESTION_NEEDS_A_KIND.raise();
+        AiDifficulty.checked(req.difficulty());
         if (needsTitle(req.quizQuestionType())
                 && (req.title() == null || req.title().isBlank())) {
             throw QuizRefusal.QUIZ_QUESTION_NEEDS_A_TITLE.raise();
@@ -282,6 +284,7 @@ public class QuizQuestionRoutes implements Routes {
                 .configJson(req.configString())
                 .position(req.position())
                 .source(QuizQuestionSource.forCreation(req.source()))
+                .difficulty(req.difficulty())
                 .build());
         ctx.status(HttpStatus.CREATED).json(question);
     }
@@ -308,6 +311,7 @@ public class QuizQuestionRoutes implements Routes {
         int id = pathInt(ctx, "id");
         guards.requireOwnedQuestion(ctx, id);
         var req = ctx.bodyAsClass(QuizQuestionRequest.class);
+        AiDifficulty.checked(req.difficulty());
         boolean rewrittenByAi = Boolean.TRUE.equals(req.rewrittenByAi());
         var source = req.source();
         if (source != null && !rewrittenByAi) questionService.requireSourceChange(id, source);
@@ -326,6 +330,11 @@ public class QuizQuestionRoutes implements Routes {
         }
         questionService.applyEditedSource(id, source, rewrittenByAi);
         reportService.resolve(id, req.resolvesReports());
+        if (Boolean.TRUE.equals(req.clearDifficulty())) {
+            questionService.setDifficulty(id, null);
+        } else if (req.difficulty() != null) {
+            questionService.setDifficulty(id, req.difficulty());
+        }
         questionService.findQuestion(id).ifPresentOrElse(ctx::json, () -> {
             throw QuizRefusal.QUIZ_QUESTION_NOT_HERE_AFTER_CHANGE.raise();
         });
@@ -488,6 +497,9 @@ public class QuizQuestionRoutes implements Routes {
      *                      question whatever it was; it can only lower the trust in a question, never raise it
      * @param resolvesReports the reports of the question the saved version answers, acknowledged with the save;
      *                        reports of other questions named here stay open
+     * @param difficulty      how hard the question is, 1 to 10; a save without it keeps the level the question has,
+     *                        so a rating made while an editor was open is not undone by it
+     * @param clearDifficulty set to take the level away and leave the question unrated
      */
     public record QuizQuestionRequest(
             QuizQuestionType quizQuestionType,
@@ -501,7 +513,9 @@ public class QuizQuestionRoutes implements Routes {
             @Nullable Integer position,
             @Nullable QuizQuestionSource source,
             @Nullable Boolean rewrittenByAi,
-            @Nullable List<Integer> resolvesReports) {
+            @Nullable List<Integer> resolvesReports,
+            @Nullable Integer difficulty,
+            @Nullable Boolean clearDifficulty) {
 
         public String configString() {
             return config != null ? config.toString() : "{}";

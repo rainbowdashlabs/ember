@@ -32,6 +32,7 @@ export function useQuestionForm(
     catalogId: Ref<number>,
     onUpdated: () => void,
     onSaveFailed: (failure: Failure) => void,
+    catalogDifficulty: Ref<number | null> = ref(null),
 ) {
   const image = useQuestionImage()
   const matchPictures = useMatchPictures()
@@ -47,6 +48,7 @@ export function useQuestionForm(
   const questionAutoPoints = ref(true)
   const questionConfig = ref<Record<string, unknown>>({})
   const questionSource = ref<QuizQuestionSource>(QuizQuestionSource.HUMAN)
+  const questionDifficulty = ref<number | null>(null)
   const questionExists = computed(() => editingQuestion.value !== null)
   const pristine = ref<string | null>(null)
   const questionConverted = ref(false)
@@ -66,6 +68,7 @@ export function useQuestionForm(
       questionAutoPoints.value,
       questionConfig.value,
       questionSource.value,
+      questionDifficulty.value,
       image.hasImage.value,
       image.preview.value,
       Object.keys(matchPictures.pending.value).sort(),
@@ -95,6 +98,7 @@ export function useQuestionForm(
     questionPoints.value = 1
     questionAutoPoints.value = true
     questionSource.value = QuizQuestionSource.HUMAN
+    questionDifficulty.value = null
     image.reset()
     matchPictures.reset()
     questionConfig.value = defaultConfigFor(QuizQuestionType.MULTIPLE_CHOICE)
@@ -118,6 +122,7 @@ export function useQuestionForm(
     questionPoints.value = q.points
     questionAutoPoints.value = q.autoPoints
     questionSource.value = q.source
+    questionDifficulty.value = q.difficulty ?? null
     image.hydrate(q)
     matchPictures.reset()
     questionConfig.value = JSON.parse(JSON.stringify(q.config ?? defaultConfigFor(q.quizQuestionType)))
@@ -151,6 +156,7 @@ export function useQuestionForm(
     expandConvertedQuestion(q, {quizQuestionType: proposal.quizQuestionType, title: proposal.title, config: proposal.config})
     questionRewrittenFrom.value = q
     questionResolvesReports.value = reportIds
+    questionDifficulty.value = catalogDifficulty.value ?? q.difficulty ?? null
   }
 
   function onQuestionTypeChange(val: QuizQuestionType) {
@@ -174,6 +180,17 @@ export function useQuestionForm(
     const stored = editingQuestion.value
     if (!stored) return questionSource.value
     return questionSource.value !== stored.source ? questionSource.value : null
+  }
+
+  /**
+   * The level a save sends: none when the editor left it as it was loaded, so a rating made elsewhere while the
+   * editor was open stays, and the level itself when it was changed; taking it away is sent as clearing it.
+   */
+  function difficultyToSend(): {difficulty: number | null; clearDifficulty: boolean | null} {
+    const stored = editingQuestion.value
+    if (stored && (stored.difficulty ?? null) === questionDifficulty.value) return {difficulty: null, clearDifficulty: null}
+    if (questionDifficulty.value === null) return {difficulty: null, clearDifficulty: stored ? true : null}
+    return {difficulty: questionDifficulty.value, clearDifficulty: null}
   }
 
   function removeImage() {
@@ -201,6 +218,7 @@ export function useQuestionForm(
       source: questionConverted.value ? null : sourceToSend(),
       rewrittenByAi: questionConverted.value || null,
       resolvesReports: questionResolvesReports.value.length > 0 ? questionResolvesReports.value : null,
+      ...difficultyToSend(),
     }
     let questionId: number
     if (editingQuestion.value) {
@@ -240,6 +258,7 @@ export function useQuestionForm(
     questionHasImage: image.hasImage,
     questionConfig,
     questionSource,
+    questionDifficulty,
     questionExists,
     questionDirty,
     questionConverted,

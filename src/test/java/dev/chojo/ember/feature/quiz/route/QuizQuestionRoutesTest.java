@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.quiz.route;
 import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
@@ -29,6 +30,7 @@ import java.util.Optional;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
 import static dev.chojo.ember.api.RouteHarness.body;
+import static dev.chojo.ember.api.RouteHarness.refusalOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -77,7 +79,8 @@ class QuizQuestionRoutesTest {
             0,
             Instant.EPOCH,
             Instant.EPOCH,
-            QuizQuestionSource.HUMAN);
+            QuizQuestionSource.HUMAN,
+            null);
 
     @BeforeEach
     void storedQuestion() {
@@ -146,5 +149,41 @@ class QuizQuestionRoutesTest {
                  "resolvesReports":[11,12]}""");
 
         verify(reports).resolve(QUESTION, List.of(11, 12));
+    }
+
+    @Test
+    void savingKeepsTheDifficultyItSends() {
+        save("""
+                {"quizQuestionType":"FREE_ANSWER","title":"Wofür steht PSA?","imageUrl":"uploaded",
+                 "config":{"answers":["Persönliche Schutzausrüstung"],"lines":1},"difficulty":4}""");
+
+        verify(questions).setDifficulty(QUESTION, 4);
+    }
+
+    @Test
+    void savingWithoutADifficultyKeepsTheOneTheQuestionHasAndAClearTakesItAway() {
+        save("""
+                {"quizQuestionType":"FREE_ANSWER","title":"Wofür steht PSA?","imageUrl":"uploaded",
+                 "config":{"answers":["Persönliche Schutzausrüstung"],"lines":1}}""");
+        verify(questions, never()).setDifficulty(anyInt(), any());
+
+        save("""
+                {"quizQuestionType":"FREE_ANSWER","title":"Wofür steht PSA?","imageUrl":"uploaded",
+                 "config":{"answers":["Persönliche Schutzausrüstung"],"lines":1},"clearDifficulty":true}""");
+        verify(questions).setDifficulty(QUESTION, null);
+    }
+
+    @Test
+    void aDifficultyOffTheScaleIsRefusedBeforeAnythingIsWritten() {
+        harness.run((server, client) -> {
+            var editor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            assertEquals(
+                    QuizRefusal.QUIZ_DIFFICULTY_OUT_OF_RANGE,
+                    refusalOf(client.put(PREFIX + "/quiz/questions/" + QUESTION, body("""
+                            {"quizQuestionType":"FREE_ANSWER","title":"Wofür steht PSA?",
+                             "config":{"answers":["x"],"lines":1},"difficulty":11}"""), editor)));
+        });
+        verify(questions, never())
+                .updateQuestion(anyInt(), any(), any(), any(), any(), anyDouble(), anyBoolean(), anyString(), anyInt());
     }
 }

@@ -89,6 +89,7 @@ public record CatalogTransfer(
      * @param pictures         the further pictures the question's config names, each with its file inside
      *                         a catalog archive; absent in a plain catalog file
      * @param source           the {@link QuizQuestionSource} name, a person's question when absent or unknown
+     * @param difficulty       how hard the question is, 1 to 10, absent when it is not rated
      */
     public record CatalogTransferQuestion(
             @Nullable String categoryKey,
@@ -102,7 +103,8 @@ public record CatalogTransfer(
             @Nullable Integer position,
             @Nullable String image,
             @Nullable List<CatalogTransferPicture> pictures,
-            @Nullable String source) {
+            @Nullable String source,
+            @Nullable Integer difficulty) {
 
         public List<CatalogTransferPicture> picturesOrNone() {
             return pictures != null ? pictures : List.of();

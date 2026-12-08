@@ -42,7 +42,8 @@ class QuizQuestionSanitizerTest {
                 4,
                 Instant.EPOCH,
                 Instant.EPOCH,
-                QuizQuestionSource.HUMAN);
+                QuizQuestionSource.HUMAN,
+                null);
     }
 
     private String json(QuizQuestionType type, QuestionConfig config) {
@@ -85,7 +86,8 @@ class QuizQuestionSanitizerTest {
                 0,
                 Instant.EPOCH,
                 Instant.EPOCH,
-                QuizQuestionSource.HUMAN);
+                QuizQuestionSource.HUMAN,
+                null);
 
         var view = sanitizer.sanitize(question);
 

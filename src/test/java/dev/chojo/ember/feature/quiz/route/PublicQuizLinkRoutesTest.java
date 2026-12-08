@@ -191,7 +191,8 @@ class PublicQuizLinkRoutesTest {
                 0,
                 Instant.EPOCH,
                 Instant.EPOCH,
-                QuizQuestionSource.HUMAN);
+                QuizQuestionSource.HUMAN,
+                null);
         when(attempts.view(attempt))
                 .thenReturn(new QuizAttemptService.AttemptView(
                         List.of(new QuizTestAttemptQuestion(1, 9, 21, null, 0)), List.of(question), List.of()));

@@ -222,3 +222,11 @@ ALTER TABLE ember_schema.quiz_question_report
 
 COMMENT ON COLUMN ember_schema.quiz_question_report.source IS
     'Who wrote the note: MEMBER for a member while training, AI for a finding of an AI check of the question. A new check replaces the open AI notes of its question.';
+
+-- A quiz question holds how hard it is, rated by the AI or set by a person, on the scale of the catalog difficulty.
+
+ALTER TABLE ember_schema.quiz_question
+    ADD COLUMN difficulty INTEGER NULL CHECK (difficulty BETWEEN 1 AND 10);
+
+COMMENT ON COLUMN ember_schema.quiz_question.difficulty IS
+    'How hard the question is, from 1 (close to general knowledge) to 10 (an expert with five years of experience), as an AI rated it or a person set it. NULL when it is not rated.';

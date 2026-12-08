@@ -69,6 +69,7 @@ interface ReviewQuestion {
   title: string
   description: string
   categoryId: number | null
+  imageUrl: string | null
   points: number
   autoPoints: boolean
   existingOptions: { text: string; correct: boolean }[]
@@ -98,6 +99,7 @@ async function buildReviewItem(q: MultipleChoiceQuestion, credentials: AiCredent
     question: q.title,
     correctAnswer: correctAnswers.join(', '),
     count: needed,
+    catalogId: catalogId.value,
   })
   if (results.length === 0) return null
 
@@ -106,6 +108,7 @@ async function buildReviewItem(q: MultipleChoiceQuestion, credentials: AiCredent
     title: q.title,
     description: q.description,
     categoryId: q.categoryId,
+    imageUrl: q.imageUrl ?? null,
     points: q.points,
     autoPoints: q.autoPoints,
     existingOptions: options,
@@ -200,6 +203,7 @@ async function saveAll() {
         title: item.title,
         description: item.description,
         categoryId: item.categoryId,
+        imageUrl: item.imageUrl,
         quizQuestionType: 'MULTIPLE_CHOICE',
         points,
         autoPoints: item.autoPoints,

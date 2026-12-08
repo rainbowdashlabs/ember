@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:4f83ba09e57dba60ccdf14bb7470074f7404b659e7ad1229054979f5dd9e8296",
-  "generatedAt": "2026-12-08T01:59:59Z",
+  "schemaHash": "sha256:c8e89269052d930fdc8574990288add5f9f38e8b79bfc9224736f5bf1cf45052",
+  "generatedAt": "2026-12-08T02:25:56Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -29209,7 +29209,7 @@
     "quiz_question": {
       "feature": "quiz",
       "scope": "STATION",
-      "tableHash": "sha256:809b451f0b20dc44af675738372f01c7d3384a3d632834b3cfa2152f583ebae8",
+      "tableHash": "sha256:ba3cd72a3018da8191caf396a651b30dadf6ed08d90174e6a6ede24cef5da0fd",
       "columns": [
         {
           "name": "id",
@@ -29308,6 +29308,13 @@
           "nullable": false,
           "verified": true,
           "description": "Where the question comes from: HUMAN when a person wrote it, AI_GENERATED when an AI wrote or rewrote it and nobody has checked it yet, AI_GENERATED_VERIFIED once a person checked it. An AI question never becomes HUMAN; a HUMAN question becomes AI_GENERATED when an AI rewrites it."
+        },
+        {
+          "name": "difficulty",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "How hard the question is, from 1 (close to general knowledge) to 10 (an expert with five years of experience), as an AI rated it or a person set it. NULL when it is not rated."
         }
       ],
       "foreignKeys": [

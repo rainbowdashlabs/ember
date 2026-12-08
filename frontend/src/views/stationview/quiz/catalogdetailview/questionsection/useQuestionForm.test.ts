@@ -7,7 +7,7 @@
 import {mount} from '@vue/test-utils'
 import {defineComponent, ref} from 'vue'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
-import {QuizQuestionType} from '@/api/generated/schema'
+import {QuizQuestionSource, QuizQuestionType, type QuizQuestion} from '@/api/generated/schema'
 import {useQuestionForm} from './useQuestionForm'
 
 const api = vi.hoisted(() => ({
@@ -20,16 +20,16 @@ const api = vi.hoisted(() => ({
     listQuestionPictures: vi.fn(),
     deleteQuestionPicture: vi.fn(),
 }))
-vi.mock('@/api', () => ({quiz: api}))
+vi.mock('@/api', () => ({quiz: api, ai: {generatedConfig: (config: string) => JSON.parse(config) as Record<string, unknown>}}))
 vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key})}))
 
-function mountForm() {
+function mountForm(catalogDifficulty: number | null = null) {
     let questionForm: ReturnType<typeof useQuestionForm> | null = null
     const onUpdated = vi.fn()
     const onSaveFailed = vi.fn()
     mount(defineComponent({
         setup() {
-            questionForm = useQuestionForm(ref(3), onUpdated, onSaveFailed)
+            questionForm = useQuestionForm(ref(3), onUpdated, onSaveFailed, ref(catalogDifficulty))
             return () => null
         },
     }))
@@ -116,5 +116,48 @@ describe('useQuestionForm saving a gap question', () => {
         await form.saveQuestion()
 
         expect(api.createQuestion).not.toHaveBeenCalled()
+    })
+})
+
+function storedQuestion(difficulty: number | null): QuizQuestion {
+    return {
+        id: 7, catalogId: 3, categoryId: null, quizQuestionType: QuizQuestionType.TRUE_FALSE, title: 'Wasser ist nass',
+        description: '', imageUrl: null, points: 1, autoPoints: true, position: 0, source: QuizQuestionSource.HUMAN,
+        config: {correctAnswer: true}, difficulty,
+    } as unknown as QuizQuestion
+}
+
+/** A save sends the level only when it was changed, so a rating made elsewhere meanwhile stays. */
+describe('useQuestionForm saving the difficulty', () => {
+    it('sends no level when the editor left it as loaded', async () => {
+        const {form} = mountForm()
+        form.expandEditQuestion(storedQuestion(4))
+        api.updateQuestion.mockResolvedValue({id: 7})
+
+        await form.saveQuestion()
+
+        expect(api.updateQuestion.mock.calls[0]?.[1]).toMatchObject({difficulty: null, clearDifficulty: null})
+    })
+
+    it('sends a changed level and clears one taken away', async () => {
+        const {form} = mountForm()
+        api.updateQuestion.mockResolvedValue({id: 7})
+        form.expandEditQuestion(storedQuestion(4))
+        form.questionDifficulty.value = 8
+        await form.saveQuestion()
+        expect(api.updateQuestion.mock.calls.at(-1)?.[1]).toMatchObject({difficulty: 8, clearDifficulty: null})
+
+        form.expandEditQuestion(storedQuestion(4))
+        form.questionDifficulty.value = null
+        await form.saveQuestion()
+        expect(api.updateQuestion.mock.calls.at(-1)?.[1]).toMatchObject({difficulty: null, clearDifficulty: true})
+    })
+
+    it('gives a question written again the catalog difficulty', () => {
+        const {form} = mountForm(6)
+
+        form.expandRegeneratedQuestion(storedQuestion(2), {questionId: 7, quizQuestionType: QuizQuestionType.TRUE_FALSE, title: 'Neu', config: '{"correctAnswer":true}'})
+
+        expect(form.questionDifficulty.value).toBe(6)
     })
 })

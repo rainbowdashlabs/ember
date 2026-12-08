@@ -67,6 +67,7 @@ export const JSON_QUESTION_FIELDS: FormatField[] = [
     {key: 'points', i18n: 'points', required: false},
     {key: 'autoPoints', i18n: 'autoPoints', required: false},
     {key: 'position', i18n: 'position', required: false},
+    {key: 'difficulty', i18n: 'questionDifficulty', required: false},
 ]
 
 /**

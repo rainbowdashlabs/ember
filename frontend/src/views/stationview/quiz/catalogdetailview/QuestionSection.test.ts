@@ -558,3 +558,27 @@ describe('QuestionSection check', () => {
         expect(section.emitted('updated')).toBeDefined()
     })
 })
+
+/** The difficulty is edited with the question and every save keeps it. */
+describe('QuestionSection difficulty', () => {
+    it('sends the level picked in the editor when the question is saved', async () => {
+        api.updateQuestion.mockResolvedValue(psa)
+        const section = await mountSection([{...psa, difficulty: 6}])
+
+        await openEditor(section)
+        await section.find('[data-testid="ai-difficulty-select"]').setValue('9')
+        section.findComponent(QuestionInlineEditor).vm.$emit('save')
+        await flushPromises()
+
+        expect(api.updateQuestion).toHaveBeenLastCalledWith(7, expect.objectContaining({difficulty: 9}))
+    })
+
+    it('filters the list by a band of difficulty', async () => {
+        const section = await mountSection([{...psa, difficulty: 2}, {...uvv, difficulty: 8}])
+
+        await section.find('[data-testid="quiz-difficulty-filter"]').setValue('high')
+
+        expect(section.findAllComponents(QuestionCard)).toHaveLength(1)
+        expect(section.find('[data-testid="question-difficulty"]').text()).toContain('8')
+    })
+})

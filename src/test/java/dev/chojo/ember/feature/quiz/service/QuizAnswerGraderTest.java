@@ -32,7 +32,8 @@ class QuizAnswerGraderTest {
                 0,
                 null,
                 null,
-                QuizQuestionSource.HUMAN);
+                QuizQuestionSource.HUMAN,
+                null);
     }
 
     @Test

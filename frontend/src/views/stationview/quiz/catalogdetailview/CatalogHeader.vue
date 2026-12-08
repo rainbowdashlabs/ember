@@ -17,13 +17,16 @@ import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import StationBadge from '@/components/badge/StationBadge.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import AiDifficultySelect from '@/components/quiz/AiDifficultySelect.vue'
+import DifficultySpread from '@/components/quiz/DifficultySpread.vue'
 import type { QuizCatalogDetail, QuizCatalogRequest } from '@/api/generated/schema'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   catalog: QuizCatalogDetail
   isFederated: boolean
   readonly?: boolean
-}>()
+  /** How hard each question of the catalog is, for the spread around the catalog's difficulty. */
+  difficulties?: (number | null | undefined)[]
+}>(), {readonly: false, difficulties: () => []})
 
 const emit = defineEmits<{
   save: [payload: QuizCatalogRequest]
@@ -99,6 +102,7 @@ defineExpose({ resetForm })
           {{ t('quiz.catalogs.trainingEnabled') }}
         </FieldLabel>
         <AiDifficultySelect v-model="editAiDifficulty" @update:model-value="markCatalogDirty" />
+        <DifficultySpread v-if="catalog.aiDifficulty" :catalog-difficulty="catalog.aiDifficulty" :difficulties="difficulties" />
         <div v-if="catalogDirty" class="flex justify-end">
           <SaveButton :action="saveCatalog"/>
         </div>

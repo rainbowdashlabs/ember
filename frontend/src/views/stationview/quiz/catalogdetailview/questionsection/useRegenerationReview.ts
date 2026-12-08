@@ -19,8 +19,15 @@ import type {FailedRegeneration, ReviewedProposal} from '../regenerationreview/r
  * @param questions the catalog's questions as they are now
  * @param saved     called whenever proposals were saved, to read the catalog again
  * @param gone      what a question deleted meanwhile is listed with among the failures
+ * @param catalogDifficulty the level a taken proposal gets, since it was written for the catalog; the question keeps
+ *                  its own when the catalog has none
  */
-export function useRegenerationReview(questions: Ref<QuizQuestion[]>, saved: () => void, gone = '') {
+export function useRegenerationReview(
+    questions: Ref<QuizQuestion[]>,
+    saved: () => void,
+    gone = '',
+    catalogDifficulty: Ref<number | null> = ref(null),
+) {
     const items = ref<ReviewedProposal[]>([])
     const failures = ref<FailedRegeneration[]>([])
     const showReview = ref(false)
@@ -87,6 +94,7 @@ export function useRegenerationReview(questions: Ref<QuizQuestion[]>, saved: () 
             config: ai.generatedConfig(proposal.config),
             rewrittenByAi: true,
             resolvesReports: item.reportIds.length > 0 ? item.reportIds : null,
+            difficulty: catalogDifficulty.value,
         })
     }
 

@@ -37,7 +37,7 @@ public class QuizCatalogRepository {
     private static final String QUIZ_CATEGORY_COLUMNS = "id, station_id, name, description, position";
     private static final String QUIZ_QUESTION_COLUMNS = """
             id, catalog_id, category_id, question_type, title, description, image_url, points, \
-            auto_points, config, position, created_at, updated_at, source""";
+            auto_points, config, position, created_at, updated_at, source, difficulty""";
 
     public List<QuizCatalog> findByStation(int stationId) {
         return query("SELECT %s FROM quiz_catalog WHERE station_id = :station_id ORDER BY name;", QUIZ_CATALOG_COLUMNS)
@@ -130,6 +130,18 @@ public class QuizCatalogRepository {
                 .bind("source", resolved.source())
                 .bind("author", resolved.author())
                 .bind("license", resolved.license());
+    }
+
+    /**
+     * Sets how hard a question is, as an AI rated it or a person set it.
+     *
+     * @param difficulty 1 to 10, or {@code null} for not rated
+     */
+    public boolean setQuestionDifficulty(int questionId, @Nullable Integer difficulty) {
+        return query("UPDATE quiz_question SET difficulty = :difficulty, updated_at = now() WHERE id = :id;")
+                .single(call().bind("id", questionId).bind("difficulty", difficulty))
+                .update()
+                .changed();
     }
 
     public boolean delete(int id) {
@@ -310,10 +322,43 @@ public class QuizCatalogRepository {
             String config,
             int position,
             QuizQuestionSource source) {
+        return createQuestion(
+                catalogId,
+                categoryId,
+                quizQuestionType,
+                title,
+                description,
+                imageUrl,
+                points,
+                autoPoints,
+                config,
+                position,
+                source,
+                null);
+    }
+
+    /**
+     * Creates a question with how hard it is.
+     *
+     * @param difficulty 1 to 10, or {@code null} for not rated
+     */
+    public QuizQuestion createQuestion(
+            int catalogId,
+            @Nullable Integer categoryId,
+            QuizQuestionType quizQuestionType,
+            String title,
+            String description,
+            @Nullable String imageUrl,
+            double points,
+            boolean autoPoints,
+            String config,
+            int position,
+            QuizQuestionSource source,
+            @Nullable Integer difficulty) {
         return insertReturning(
                 """
-                INSERT INTO quiz_question(catalog_id, category_id, question_type, title, description, image_url, points, auto_points, config, position, source)
-                VALUES (:catalog_id, :category_id, :question_type, :title, :description, :image_url, :points, :auto_points, :config::JSONB, :position, :source)
+                INSERT INTO quiz_question(catalog_id, category_id, question_type, title, description, image_url, points, auto_points, config, position, source, difficulty)
+                VALUES (:catalog_id, :category_id, :question_type, :title, :description, :image_url, :points, :auto_points, :config::JSONB, :position, :source, :difficulty)
                 RETURNING %s;""",
                 call().bind("catalog_id", catalogId)
                         .bind("category_id", categoryId)
@@ -325,7 +370,8 @@ public class QuizCatalogRepository {
                         .bind("auto_points", autoPoints)
                         .bind("config", config)
                         .bind("position", position)
-                        .bind("source", source.name()),
+                        .bind("source", source.name())
+                        .bind("difficulty", difficulty),
                 QuizQuestion.map(),
                 QUIZ_QUESTION_COLUMNS);
     }

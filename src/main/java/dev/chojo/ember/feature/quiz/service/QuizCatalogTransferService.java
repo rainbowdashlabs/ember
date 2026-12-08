@@ -114,7 +114,8 @@ public class QuizCatalogTransferService {
                         question.position(),
                         null,
                         null,
-                        question.source().name()))
+                        question.source().name(),
+                        question.difficulty()))
                 .toList();
 
         var info = new CatalogTransferInfo(
@@ -255,6 +256,7 @@ public class QuizCatalogTransferService {
                     .config(attached.config())
                     .position(positionOffset + question.position())
                     .source(entry.sourceOrHuman())
+                    .difficulty(entry.difficulty())
                     .build());
             archivePictures.store(catalog.stationId(), created.id(), attached);
         }
@@ -306,7 +308,8 @@ public class QuizCatalogTransferService {
                     node.has("position") ? node.path("position").asInt() : null,
                     null,
                     null,
-                    node.path("source").asString(null)));
+                    node.path("source").asString(null),
+                    null));
         }
         return new CatalogTransfer(CatalogTransfer.FORMAT_VERSION, info, categories, questions);
     }
@@ -359,6 +362,11 @@ public class QuizCatalogTransferService {
             if (config.isEmpty()) {
                 problems.add(new CatalogTransferProblem(
                         location, "The answers do not fit a question of type %s".formatted(type.name())));
+                continue;
+            }
+            if (!AiDifficulty.fits(entry.difficulty())) {
+                problems.add(
+                        new CatalogTransferProblem(location, "The difficulty of the question lies outside 1 to 10"));
                 continue;
             }
             if (entry.categoryKey() != null && !categoryKeys.contains(entry.categoryKey())) {

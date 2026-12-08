@@ -271,7 +271,8 @@ public class QuizPaperEntryService {
                 question.number(),
                 Instant.EPOCH,
                 Instant.EPOCH,
-                QuizQuestionSource.HUMAN);
+                QuizQuestionSource.HUMAN,
+                null);
     }
 
     /**

@@ -58,6 +58,9 @@ const { t } = useI18n()
       <DropdownMenuItem :icon="['fas', 'magnifying-glass']" data-testid="question-batch-check" @click="emit('action', 'check')">
         {{ t('quiz.batch.check') }}
       </DropdownMenuItem>
+      <DropdownMenuItem :icon="['fas', 'gauge']" data-testid="question-batch-rate" @click="emit('action', 'rate')">
+        {{ t('quiz.batch.rate') }}
+      </DropdownMenuItem>
       <DropdownMenuItem :icon="['fas', 'rotate']" data-testid="question-batch-regenerate" @click="emit('action', 'regenerate')">
         {{ t('quiz.batch.regenerate') }}
       </DropdownMenuItem>

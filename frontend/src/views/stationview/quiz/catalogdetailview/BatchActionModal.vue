@@ -63,7 +63,7 @@ const {running: processing, failure: executeFailure, run: runExecute} = useAsync
       await quiz.updateQuestion(q.id, {
         title: q.title, description: q.description, categoryId: q.categoryId,
         quizQuestionType: q.quizQuestionType, points: q.points,
-        autoPoints: batchAutoPoints.value, config: parseConfig(q),
+        autoPoints: batchAutoPoints.value, config: parseConfig(q), imageUrl: q.imageUrl,
       })
     }
   } else if (props.action === 'setPoints') {
@@ -72,7 +72,7 @@ const {running: processing, failure: executeFailure, run: runExecute} = useAsync
       await quiz.updateQuestion(q.id, {
         title: q.title, description: q.description, categoryId: q.categoryId,
         quizQuestionType: q.quizQuestionType, points: batchPoints.value,
-        autoPoints: false, config: parseConfig(q),
+        autoPoints: false, config: parseConfig(q), imageUrl: q.imageUrl,
       })
     }
   } else if (props.action === 'pointsPerCorrect') {
@@ -85,7 +85,7 @@ const {running: processing, failure: executeFailure, run: runExecute} = useAsync
       await quiz.updateQuestion(q.id, {
         title: q.title, description: q.description, categoryId: q.categoryId,
         quizQuestionType: q.quizQuestionType, points: correctCount * batchPointsPerCorrect.value,
-        autoPoints: true, config,
+        autoPoints: true, config, imageUrl: q.imageUrl,
       })
     }
   } else if (props.action === 'setCategory') {
@@ -95,7 +95,7 @@ const {running: processing, failure: executeFailure, run: runExecute} = useAsync
       await quiz.updateQuestion(q.id, {
         title: q.title, description: q.description, categoryId: catId,
         quizQuestionType: q.quizQuestionType, points: q.points,
-        autoPoints: q.autoPoints, config: parseConfig(q),
+        autoPoints: q.autoPoints, config: parseConfig(q), imageUrl: q.imageUrl,
       })
     }
   } else if (props.action === 'convert') {

@@ -148,6 +148,7 @@ async function saveGeneratedQuestions() {
         config: aiApi.generatedConfig(q.config),
         categoryId: q.categoryId,
         source: QuizQuestionSource.AI_GENERATED,
+        difficulty: catalog.value?.aiDifficulty ?? null,
       })
     }
     router.push({ name: 'quiz-catalog-detail', params: { id: catalogId.value } })

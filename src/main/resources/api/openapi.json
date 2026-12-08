@@ -6250,6 +6250,96 @@
         }
       }
     },
+    "/api/v1/ai/rate" : {
+      "post" : {
+        "summary" : "Rate how hard one question is and keep the level",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuestionRating"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RateQuestionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/rate-batch" : {
+      "post" : {
+        "summary" : "Start rating how hard several questions are",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JobIdResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RateBatchRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/rate-batch/{jobId}" : {
+      "get" : {
+        "summary" : "Collect the ratings since the last poll",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RatingPollResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "jobId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
     "/api/v1/ai/regenerate" : {
       "post" : {
         "summary" : "Write one question again as the same type, keeping its meaning, without saving it",
@@ -64778,9 +64868,13 @@
           },
           "source" : {
             "type" : [ "string", "null" ]
+          },
+          "difficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "categoryKey", "quizQuestionType", "title", "description", "imageUrl", "points", "autoPoints", "config", "position", "image", "pictures", "source" ]
+        "required" : [ "categoryKey", "quizQuestionType", "title", "description", "imageUrl", "points", "autoPoints", "config", "position", "image", "pictures", "source", "difficulty" ]
       },
       "CategoryManagers" : {
         "type" : "object",
@@ -89063,6 +89157,23 @@
         },
         "required" : [ "questionId", "indices", "terms", "items", "words", "left" ]
       },
+      "QuestionRating" : {
+        "type" : "object",
+        "properties" : {
+          "questionId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "difficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "failure" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "questionId", "difficulty", "failure" ]
+      },
       "QueueOrder" : {
         "type" : "string",
         "enum" : [ "TIME", "FAIRNESS" ]
@@ -89510,9 +89621,13 @@
           },
           "source" : {
             "$ref" : "#/components/schemas/QuizQuestionSource"
+          },
+          "difficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "id", "catalogId", "categoryId", "quizQuestionType", "title", "description", "imageUrl", "points", "autoPoints", "config", "position", "createdAt", "updatedAt", "source" ]
+        "required" : [ "id", "catalogId", "categoryId", "quizQuestionType", "title", "description", "imageUrl", "points", "autoPoints", "config", "position", "createdAt", "updatedAt", "source", "difficulty" ]
       },
       "QuizQuestionConfigView" : {
         "oneOf" : [ {
@@ -89635,6 +89750,13 @@
               "type" : "integer",
               "format" : "int32"
             }
+          },
+          "difficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "clearDifficulty" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },
@@ -90339,6 +90461,47 @@
         },
         "required" : [ "type", "order" ]
       },
+      "RateBatchRequest" : {
+        "type" : "object",
+        "properties" : {
+          "questionIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "provider" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AiVendor"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "RateQuestionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "questionId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "provider" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AiVendor"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
       "Rating" : {
         "type" : "object",
         "properties" : {
@@ -90373,6 +90536,21 @@
       "RatingIcon" : {
         "type" : "string",
         "enum" : [ "HEART", "STAR", "THUMB_UP", "NUMBER" ]
+      },
+      "RatingPollResponse" : {
+        "type" : "object",
+        "properties" : {
+          "results" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuestionRating"
+            }
+          },
+          "done" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "results", "done" ]
       },
       "Reach" : {
         "type" : "object",

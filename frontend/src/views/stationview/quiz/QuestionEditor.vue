@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import AiDifficultySelect from '@/components/quiz/AiDifficultySelect.vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
@@ -44,6 +45,7 @@ const points = defineModel<number>('points', {required: true})
 const autoPoints = defineModel<boolean>('autoPoints', {required: true})
 const config = defineModel<Record<string, unknown>>('config', {required: true})
 const source = defineModel<QuizQuestionSource>('source', {default: QuizQuestionSource.HUMAN})
+const difficulty = defineModel<number | null>('difficulty', {default: null})
 
 const writtenByAi = computed(() => props.verifiable && source.value !== QuizQuestionSource.HUMAN)
 const verified = computed({
@@ -181,6 +183,9 @@ function onTypeChange(val: string | number | null | undefined) {
         <FieldHint>{{ t('quiz.questions.points') }}</FieldHint>
         <NumberInput :model-value="points" class="w-20" @update:model-value="(v: number | undefined) => points = v ?? 1" />
       </div>
+    </div>
+    <div class="space-y-1">
+      <AiDifficultySelect v-model="difficulty" :label="t('quiz.difficulty.questionLabel')" :hint="t('quiz.difficulty.questionHint')" />
     </div>
     <div v-if="writtenByAi" class="space-y-1">
       <FieldLabel inline>

@@ -35,7 +35,8 @@ class QuizCatalogRoutesTest {
                 id,
                 Instant.EPOCH,
                 Instant.EPOCH,
-                QuizQuestionSource.HUMAN);
+                QuizQuestionSource.HUMAN,
+                null);
     }
 
     @Test

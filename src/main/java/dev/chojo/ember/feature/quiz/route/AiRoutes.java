@@ -29,6 +29,11 @@ import dev.chojo.ember.feature.quiz.service.QuizGenerationService.BatchGenerateR
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.BatchResult;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.GenerateQuestionsRequest;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.GenerationPollResponse;
+import dev.chojo.ember.feature.quiz.service.QuizRatingService;
+import dev.chojo.ember.feature.quiz.service.QuizRatingService.QuestionRating;
+import dev.chojo.ember.feature.quiz.service.QuizRatingService.RateBatchRequest;
+import dev.chojo.ember.feature.quiz.service.QuizRatingService.RateQuestionRequest;
+import dev.chojo.ember.feature.quiz.service.QuizRatingService.RatingPollResponse;
 import dev.chojo.ember.feature.quiz.service.QuizRegenerationService;
 import dev.chojo.ember.feature.quiz.service.QuizRegenerationService.RegenerateBatchRequest;
 import dev.chojo.ember.feature.quiz.service.QuizRegenerationService.RegenerateQuestionRequest;
@@ -64,6 +69,7 @@ public class AiRoutes implements Routes {
     private final QuizConversionService conversionService;
     private final QuizRegenerationService regenerationService;
     private final QuizCheckService checkService;
+    private final QuizRatingService ratingService;
 
     @Inject
     public AiRoutes(
@@ -71,12 +77,14 @@ public class AiRoutes implements Routes {
             QuizGenerationService generationService,
             QuizConversionService conversionService,
             QuizRegenerationService regenerationService,
-            QuizCheckService checkService) {
+            QuizCheckService checkService,
+            QuizRatingService ratingService) {
         this.aiService = aiService;
         this.generationService = generationService;
         this.conversionService = conversionService;
         this.regenerationService = regenerationService;
         this.checkService = checkService;
+        this.ratingService = ratingService;
     }
 
     @Override
@@ -102,6 +110,9 @@ public class AiRoutes implements Routes {
         routes.post(prefix + "/ai/check", this::checkQuestion, StationPermission.TEST_CATALOG_EDIT);
         routes.post(prefix + "/ai/check-batch", this::startCheck, StationPermission.TEST_CATALOG_EDIT);
         routes.get(prefix + "/ai/check-batch/{jobId}", this::pollCheck, StationPermission.TEST_CATALOG_EDIT);
+        routes.post(prefix + "/ai/rate", this::rateQuestion, StationPermission.TEST_CATALOG_EDIT);
+        routes.post(prefix + "/ai/rate-batch", this::startRating, StationPermission.TEST_CATALOG_EDIT);
+        routes.get(prefix + "/ai/rate-batch/{jobId}", this::pollRating, StationPermission.TEST_CATALOG_EDIT);
     }
 
     @OpenApi(
@@ -460,6 +471,55 @@ public class AiRoutes implements Routes {
     private void pollCheck(Context ctx) {
         var session = StationSession.from(ctx);
         ctx.json(checkService.poll(session.stationId(), ctx.pathParam("jobId")));
+    }
+
+    @OpenApi(
+            path = "/api/v1/ai/rate",
+            methods = HttpMethod.POST,
+            summary = "Rate how hard one question is and keep the level",
+            tags = {"Quiz AI"},
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = RateQuestionRequest.class)),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = QuestionRating.class)),
+                @OpenApiResponse(status = "400", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void rateQuestion(Context ctx) {
+        var session = StationSession.from(ctx);
+        var request = ctx.bodyAsClass(RateQuestionRequest.class);
+        try {
+            ctx.json(ratingService.rate(session.stationId(), session.accountId(), request));
+        } catch (IllegalArgumentException e) {
+            log.warn("AI rating was refused", e);
+            throw QuizRefusal.AI_GENERATION_REFUSED.raise();
+        } catch (IllegalStateException e) {
+            log.warn("AI rating failed", e);
+            throw QuizRefusal.AI_GENERATION_FAILED.raise();
+        }
+    }
+
+    @OpenApi(
+            path = "/api/v1/ai/rate-batch",
+            methods = HttpMethod.POST,
+            summary = "Start rating how hard several questions are",
+            tags = {"Quiz AI"},
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = RateBatchRequest.class)),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = JobIdResponse.class)))
+    private void startRating(Context ctx) {
+        var session = StationSession.from(ctx);
+        var request = ctx.bodyAsClass(RateBatchRequest.class);
+        ctx.json(new JobIdResponse(ratingService.startBatch(session.stationId(), session.accountId(), request)));
+    }
+
+    @OpenApi(
+            path = "/api/v1/ai/rate-batch/{jobId}",
+            methods = HttpMethod.GET,
+            summary = "Collect the ratings since the last poll",
+            tags = {"Quiz AI"},
+            pathParams = @OpenApiParam(name = "jobId", type = String.class, required = true),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = RatingPollResponse.class)))
+    private void pollRating(Context ctx) {
+        var session = StationSession.from(ctx);
+        ctx.json(ratingService.poll(session.stationId(), ctx.pathParam("jobId")));
     }
 
     /** The provider the address names, refused by name when it is none this instance can call. */
