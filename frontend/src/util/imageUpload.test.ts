@@ -54,7 +54,7 @@ describe('where a picture is redrawn', () => {
             }
 
             getContext() {
-                return {drawImage: () => {}}
+                return {drawImage: () => {}, fillRect: () => {}}
             }
 
             convertToBlob() {
@@ -77,10 +77,16 @@ describe('where a picture is redrawn', () => {
         vi.stubGlobal('OffscreenCanvas', undefined)
         vi.stubGlobal('createImageBitmap', () =>
             Promise.resolve({width: 100, height: 100, close: () => {}}))
+        const painted: string[] = []
+        const context = {
+            fillStyle: '',
+            fillRect: () => painted.push(`fill ${context.fillStyle}`),
+            drawImage: () => painted.push('draw'),
+        }
         const canvas = {
             width: 0,
             height: 0,
-            getContext: () => ({drawImage: () => {}}),
+            getContext: () => context,
             toBlob: (back: (b: Blob) => void) => back(new Blob(['x'], {type: 'image/jpeg'})),
         }
         vi.stubGlobal('document', {createElement: () => canvas})
@@ -88,6 +94,8 @@ describe('where a picture is redrawn', () => {
         const prepared = await prepareImageUpload(new File(['x'], 'photo.png', {type: 'image/png'}))
 
         expect(prepared.type).toBe('image/jpeg')
+        expect(painted, 'a transparent picture lands on white, not on the black a JPEG would give it')
+            .toEqual(['fill #ffffff', 'draw'])
         vi.unstubAllGlobals()
     })
 })

@@ -67,6 +67,24 @@ export function addItem(draft: ImageMatchDraft, random: () => string = randomTok
 }
 
 /** Removes a picture together with the term that belongs to it. */
+/**
+ * The term a picture file suggests: its name without the extension, with dashes and underscores read as spaces,
+ * as people name a file after what it shows.
+ */
+export function termFromFileName(fileName: string): string {
+    return fileName.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim()
+}
+
+/** Adds a pair whose term already carries a text, as a picked file suggests it. */
+export function addNamedItem(draft: ImageMatchDraft, text: string, random: () => string = randomToken): {draft: ImageMatchDraft; itemId: string} {
+    const added = addItem(draft, random)
+    const termId = added.draft.items.find(item => item.id === added.itemId)!.termId
+    return {
+        draft: {...added.draft, terms: added.draft.terms.map(term => (term.id === termId ? {...term, text} : term))},
+        itemId: added.itemId,
+    }
+}
+
 export function removeItem(draft: ImageMatchDraft, itemId: string): ImageMatchDraft {
     const item = draft.items.find(candidate => candidate.id === itemId)
     if (!item) return draft
