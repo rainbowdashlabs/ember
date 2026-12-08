@@ -70,8 +70,8 @@ class FederationRepositoryTest extends RepositoryTestBase {
                 stationA.id(), folder.id(), "FedFile", "Test file", KbFileType.MARKDOWN, null, 0, null, member.id());
         kbFileId = file.id();
 
-        var catalog =
-                quizCatalogRepo.create(stationA.id(), "FedCatalog", "Test catalog", false, CatalogMetadata.none());
+        var catalog = quizCatalogRepo.create(
+                stationA.id(), "FedCatalog", "Test catalog", false, CatalogMetadata.none(), null);
         quizCatalogId = catalog.id();
 
         var protocol = protocolRepo.createProtocol(stationA.id(), "FedProtocol", "Test protocol", 70);

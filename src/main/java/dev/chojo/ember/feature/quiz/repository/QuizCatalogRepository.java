@@ -33,7 +33,7 @@ import static dev.chojo.ember.util.sql.SqlSupport.insertReturning;
 public class QuizCatalogRepository {
     private static final String QUIZ_CATALOG_COLUMNS = """
             id, station_id, name, description, training_enabled, public_render, \
-            language, source, author, license, created_at, updated_at""";
+            language, source, author, license, ai_difficulty, created_at, updated_at""";
     private static final String QUIZ_CATEGORY_COLUMNS = "id, station_id, name, description, position";
     private static final String QUIZ_QUESTION_COLUMNS = """
             id, catalog_id, category_id, question_type, title, description, image_url, points, \
@@ -76,33 +76,49 @@ public class QuizCatalogRepository {
     }
 
     public QuizCatalog create(
-            int stationId, String name, String description, boolean trainingEnabled, CatalogMetadata metadata) {
+            int stationId,
+            String name,
+            String description,
+            boolean trainingEnabled,
+            CatalogMetadata metadata,
+            @Nullable Integer aiDifficulty) {
         return insertReturning(
                 """
-                INSERT INTO quiz_catalog(station_id, name, description, training_enabled, language, source, author, license)
-                VALUES (:station_id, :name, :description, :training_enabled, :language, :source, :author, :license)
+                INSERT INTO quiz_catalog(station_id, name, description, training_enabled, language, source, author, license,
+                                         ai_difficulty)
+                VALUES (:station_id, :name, :description, :training_enabled, :language, :source, :author, :license,
+                        :ai_difficulty)
                 RETURNING %s;""",
                 bindMetadata(
                         call().bind("station_id", stationId)
                                 .bind("name", name)
                                 .bind("description", description)
-                                .bind("training_enabled", trainingEnabled),
+                                .bind("training_enabled", trainingEnabled)
+                                .bind("ai_difficulty", aiDifficulty),
                         metadata),
                 QuizCatalog.map(),
                 QUIZ_CATALOG_COLUMNS);
     }
 
-    public boolean update(int id, String name, String description, boolean trainingEnabled, CatalogMetadata metadata) {
+    public boolean update(
+            int id,
+            String name,
+            String description,
+            boolean trainingEnabled,
+            CatalogMetadata metadata,
+            @Nullable Integer aiDifficulty) {
         return query("""
                 UPDATE quiz_catalog
                 SET name = :name, description = :description, training_enabled = :training_enabled,
-                    language = :language, source = :source, author = :author, license = :license, updated_at = now()
+                    language = :language, source = :source, author = :author, license = :license,
+                    ai_difficulty = :ai_difficulty, updated_at = now()
                 WHERE id = :id;""")
                 .single(bindMetadata(
                         call().bind("id", id)
                                 .bind("name", name)
                                 .bind("description", description)
-                                .bind("training_enabled", trainingEnabled),
+                                .bind("training_enabled", trainingEnabled)
+                                .bind("ai_difficulty", aiDifficulty),
                         metadata))
                 .update()
                 .changed();

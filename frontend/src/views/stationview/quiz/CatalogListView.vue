@@ -85,6 +85,7 @@ const showCreateModal = ref(false)
 const createName = ref('')
 const createDescription = ref('')
 const createTrainingEnabled = ref(false)
+const createAiDifficulty = ref<number | null>(null)
 
 const {
   show: showDeleteModal,
@@ -100,6 +101,7 @@ function openCreateModal() {
   createName.value = ''
   createDescription.value = ''
   createTrainingEnabled.value = false
+  createAiDifficulty.value = null
   showCreateModal.value = true
 }
 
@@ -118,6 +120,7 @@ async function createCatalog() {
       name: createName.value.trim(),
       description: createDescription.value.trim(),
       trainingEnabled: createTrainingEnabled.value,
+      aiDifficulty: createAiDifficulty.value,
     })
     showCreateModal.value = false
   } catch (e) {
@@ -202,6 +205,7 @@ watch(loaded, (v) => {
         v-model:name="createName"
         v-model:description="createDescription"
         v-model:training-enabled="createTrainingEnabled"
+        v-model:ai-difficulty="createAiDifficulty"
         @submit="createCatalog"
       />
 

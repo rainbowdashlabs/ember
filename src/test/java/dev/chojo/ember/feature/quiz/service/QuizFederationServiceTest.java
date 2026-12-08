@@ -146,7 +146,7 @@ class QuizFederationServiceTest extends RepositoryTestBase {
     @Order(2)
     void browseSharedQuizListsPartnerCatalogs() {
         var catalog = quizCatalogRepo.create(
-                localPartner.id(), "FedCatalog", "Federated catalog", false, CatalogMetadata.none());
+                localPartner.id(), "FedCatalog", "Federated catalog", false, CatalogMetadata.none(), null);
         var share = federationRepo.createQuizShare(localPartner.id(), catalog.id(), ShareScope.ALL_PARTNERS);
 
         assertTrue(service.browseSharedQuiz(station.id()).stream().anyMatch(s -> s.id() == catalog.id()));
@@ -159,7 +159,7 @@ class QuizFederationServiceTest extends RepositoryTestBase {
     @Order(3)
     void browseSharedCatalogsResolvesStationName() {
         var catalog = quizCatalogRepo.create(
-                localPartner.id(), "FedNamed", "Federated catalog", false, CatalogMetadata.none());
+                localPartner.id(), "FedNamed", "Federated catalog", false, CatalogMetadata.none(), null);
         var share = federationRepo.createQuizShare(localPartner.id(), catalog.id(), ShareScope.ALL_PARTNERS);
 
         var entry = service.browseSharedCatalogs(station.id()).stream()
@@ -177,7 +177,7 @@ class QuizFederationServiceTest extends RepositoryTestBase {
     @Order(10)
     void getFederatedQuizCatalogFromLocalPartner() {
         var catalog = quizCatalogRepo.create(
-                localPartner.id(), "FedDetail", "Detailed catalog", false, CatalogMetadata.none());
+                localPartner.id(), "FedDetail", "Detailed catalog", false, CatalogMetadata.none(), null);
         var question = quizCatalogRepo.createQuestion(
                 catalog.id(),
                 null,
@@ -214,8 +214,8 @@ class QuizFederationServiceTest extends RepositoryTestBase {
     @Test
     @Order(11)
     void getFederatedQuizCatalogRejectsForeignCatalog() {
-        var catalog =
-                quizCatalogRepo.create(station.id(), "LocalOnly", "Not on the partner", false, CatalogMetadata.none());
+        var catalog = quizCatalogRepo.create(
+                station.id(), "LocalOnly", "Not on the partner", false, CatalogMetadata.none(), null);
         var share = federationRepo.createQuizShare(station.id(), catalog.id(), ShareScope.ALL_PARTNERS);
         var refused = assertThrows(
                 RefusalResponse.class,
@@ -232,8 +232,8 @@ class QuizFederationServiceTest extends RepositoryTestBase {
     @Test
     @Order(12)
     void anUnsharedCatalogOfAPartnerHereIsRefusedLikeOneElsewhere() {
-        var catalog =
-                quizCatalogRepo.create(localPartner.id(), "NotShared", "Never shared", false, CatalogMetadata.none());
+        var catalog = quizCatalogRepo.create(
+                localPartner.id(), "NotShared", "Never shared", false, CatalogMetadata.none(), null);
         var refused = assertThrows(
                 RefusalResponse.class,
                 () -> service.getFederatedQuizCatalog(station.id(), localPartner.uid(), catalog.id()));
@@ -248,8 +248,9 @@ class QuizFederationServiceTest extends RepositoryTestBase {
     @Test
     @Order(12)
     void aPictureIsHandedOutOnlyThroughTheSharedCatalogItBelongsTo() throws IOException {
-        var hidden = quizCatalogRepo.create(localPartner.id(), "HiddenPictures", "", false, CatalogMetadata.none());
-        var shown = quizCatalogRepo.create(localPartner.id(), "ShownPictures", "", false, CatalogMetadata.none());
+        var hidden =
+                quizCatalogRepo.create(localPartner.id(), "HiddenPictures", "", false, CatalogMetadata.none(), null);
+        var shown = quizCatalogRepo.create(localPartner.id(), "ShownPictures", "", false, CatalogMetadata.none(), null);
         var question = quizCatalogRepo.createQuestion(
                 hidden.id(),
                 null,
@@ -288,8 +289,8 @@ class QuizFederationServiceTest extends RepositoryTestBase {
     @Test
     @Order(13)
     void aShareNamingAnotherStationsCatalogShowsNothing() {
-        var foreign =
-                quizCatalogRepo.create(station.id(), "Foreign", "Owned by the asker", false, CatalogMetadata.none());
+        var foreign = quizCatalogRepo.create(
+                station.id(), "Foreign", "Owned by the asker", false, CatalogMetadata.none(), null);
         var share = federationRepo.createQuizShare(localPartner.id(), foreign.id(), ShareScope.ALL_PARTNERS);
 
         assertTrue(service.browseSharedQuiz(station.id()).stream().noneMatch(item -> item.id() == foreign.id()));
@@ -304,8 +305,8 @@ class QuizFederationServiceTest extends RepositoryTestBase {
     @Test
     @Order(20)
     void copyQuizCatalogClonesCategoriesAndQuestions() {
-        var source =
-                quizCatalogRepo.create(localPartner.id(), "CopySrc", "Source for copy", true, CatalogMetadata.none());
+        var source = quizCatalogRepo.create(
+                localPartner.id(), "CopySrc", "Source for copy", true, CatalogMetadata.none(), 4);
         var category = quizCatalogRepo.createCategory(localPartner.id(), "CopyCat", "Category to copy", 0);
         var question = quizCatalogRepo.createQuestion(
                 source.id(),
@@ -325,6 +326,7 @@ class QuizFederationServiceTest extends RepositoryTestBase {
         var copied = service.copyFederatedCatalog(station.id(), localPartner.uid(), source.id());
         federationRepo.deleteQuizShare(share.id(), localPartner.id());
         assertEquals("CopySrc", copied.name());
+        assertEquals(4, copied.aiDifficulty());
         assertNotEquals(source.id(), copied.id());
 
         var copiedQuestions = questionService.findQuestions(copied.id());
@@ -360,7 +362,7 @@ class QuizFederationServiceTest extends RepositoryTestBase {
     @Test
     @Order(19)
     void copyQuizCatalogBringsThePicturesUnderNewKeys() throws IOException {
-        var source = quizCatalogRepo.create(localPartner.id(), "CopyPictures", "", true, CatalogMetadata.none());
+        var source = quizCatalogRepo.create(localPartner.id(), "CopyPictures", "", true, CatalogMetadata.none(), null);
         var question = quizCatalogRepo.createQuestion(
                 source.id(),
                 null,
@@ -401,7 +403,7 @@ class QuizFederationServiceTest extends RepositoryTestBase {
     @Order(21)
     void copyQuizCatalogLeavesUnreferencedCategoriesBehind() {
         var source = quizCatalogRepo.create(
-                localPartner.id(), "CopySrc2", "Source without categories", false, CatalogMetadata.none());
+                localPartner.id(), "CopySrc2", "Source without categories", false, CatalogMetadata.none(), null);
         var unused = quizCatalogRepo.createCategory(localPartner.id(), "UnusedCat", "Never referenced", 0);
 
         var share = federationRepo.createQuizShare(localPartner.id(), source.id(), ShareScope.ALL_PARTNERS);
@@ -420,7 +422,7 @@ class QuizFederationServiceTest extends RepositoryTestBase {
     @Test
     @Order(22)
     void anUnsharedCatalogIsNotCopied() {
-        var source = quizCatalogRepo.create(localPartner.id(), "Privat", "", false, CatalogMetadata.none());
+        var source = quizCatalogRepo.create(localPartner.id(), "Privat", "", false, CatalogMetadata.none(), null);
         int before = catalogService.findCatalogs(station.id()).size();
 
         var refused = assertThrows(
@@ -436,7 +438,7 @@ class QuizFederationServiceTest extends RepositoryTestBase {
     @Test
     @Order(23)
     void sharingACatalogIsAStateNotACount() {
-        var catalog = quizCatalogRepo.create(localPartner.id(), "Geteilt", "", false, CatalogMetadata.none());
+        var catalog = quizCatalogRepo.create(localPartner.id(), "Geteilt", "", false, CatalogMetadata.none(), null);
 
         service.setShared(localPartner.id(), catalog.id(), true);
         service.setShared(localPartner.id(), catalog.id(), true);
@@ -476,7 +478,7 @@ class QuizFederationServiceTest extends RepositoryTestBase {
     @Order(31)
     void getFederatedQuizCatalogFromRemotePartner() {
         var remoteResult = new RemoteQuizRoutes.RemoteCatalogDetail(
-                new QuizCatalog(88, 0, "RemoteCatalog", "desc", false, false, CatalogMetadata.none(), null, null),
+                new QuizCatalog(88, 0, "RemoteCatalog", "desc", false, false, CatalogMetadata.none(), null, null, null),
                 List.of(),
                 List.of(),
                 null);

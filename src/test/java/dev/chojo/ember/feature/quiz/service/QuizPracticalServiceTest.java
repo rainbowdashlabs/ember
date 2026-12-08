@@ -77,7 +77,7 @@ class QuizPracticalServiceTest extends RepositoryTestBase {
                 accountRepo
                         .create(name.replace(' ', '-') + "@test.com", "Pia", "Praxis")
                         .id());
-        var catalog = quizCatalogRepo.create(station.id(), "Theorie", "", false, CatalogMetadata.none());
+        var catalog = quizCatalogRepo.create(station.id(), "Theorie", "", false, CatalogMetadata.none(), null);
         var category = quizCatalogRepo.createCategory(station.id(), "Theorie", "", 0);
         quizCatalogRepo.createQuestion(
                 catalog.id(),

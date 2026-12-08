@@ -39,7 +39,7 @@ class QuizQuestionServiceTest extends RepositoryTestBase {
         service = new QuizQuestionService(quizCatalogRepo, quizQuestionPictureRepo);
         station = stationRepo.create("QuizQuestionSvcStation");
         catalogId = quizCatalogRepo
-                .create(station.id(), "Question Catalog", "Questions", false, CatalogMetadata.none())
+                .create(station.id(), "Question Catalog", "Questions", false, CatalogMetadata.none(), null)
                 .id();
         categoryId = quizCatalogRepo
                 .createCategory(station.id(), "QuestionCat", "", 0)
@@ -268,7 +268,7 @@ class QuizQuestionServiceTest extends RepositoryTestBase {
         var english = stationRepo.create("QuizQuestionSvcStationEn");
         stationRepo.updateLocale(english.id(), "en-GB");
         int catalog = quizCatalogRepo
-                .create(english.id(), "Gaps", "", false, CatalogMetadata.none())
+                .create(english.id(), "Gaps", "", false, CatalogMetadata.none(), null)
                 .id();
 
         var question = gap(catalog, "Own title", "{\"text\":\"A C hose is [15 metres] long.\"}");

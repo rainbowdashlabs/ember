@@ -38,10 +38,10 @@ class QuizQuestionSourceServiceTest extends RepositoryTestBase {
         service = new QuizQuestionService(quizCatalogRepo, quizQuestionPictureRepo);
         station = stationRepo.create("QuizQuestionSourceStation");
         catalogId = quizCatalogRepo
-                .create(station.id(), "Source Catalog", "", false, CatalogMetadata.none())
+                .create(station.id(), "Source Catalog", "", false, CatalogMetadata.none(), null)
                 .id();
         otherCatalogId = quizCatalogRepo
-                .create(station.id(), "Other Source Catalog", "", false, CatalogMetadata.none())
+                .create(station.id(), "Other Source Catalog", "", false, CatalogMetadata.none(), null)
                 .id();
     }
 

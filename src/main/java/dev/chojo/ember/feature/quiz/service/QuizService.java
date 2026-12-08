@@ -52,7 +52,8 @@ public class QuizService {
      * catalog came from is something only an import or a copy from a partner can know.
      */
     public QuizCatalog createCatalog(int stationId, String name, String description, boolean trainingEnabled) {
-        return catalogService.createCatalog(stationId, name, description, trainingEnabled, CatalogMetadata.none());
+        return catalogService.createCatalog(
+                stationId, name, description, trainingEnabled, CatalogMetadata.none(), null);
     }
 
     public QuizCategory createCategory(int stationId, String name, String description, int position) {

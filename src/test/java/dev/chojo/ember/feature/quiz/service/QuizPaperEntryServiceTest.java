@@ -85,7 +85,7 @@ class QuizPaperEntryServiceTest extends RepositoryTestBase {
     }
 
     private static QuizTest testWith(Station station, QuizQuestionType type, String config, double points) {
-        var catalog = quizCatalogRepo.create(station.id(), "Papier", "", false, CatalogMetadata.none());
+        var catalog = quizCatalogRepo.create(station.id(), "Papier", "", false, CatalogMetadata.none(), null);
         var category = quizCatalogRepo.createCategory(station.id(), "Papier", "", 0);
         quizCatalogRepo.createQuestion(catalog.id(), category.id(), type, "Frage", "", null, points, false, config, 0);
         var test = quizTestRepo.create(station.id(), "Papiertest", "", 20, false, false, 0);

@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:d64a49c91684b625725f0307701d5234b6fd396d030012baa026aa545dfa8084",
-  "generatedAt": "2026-12-07T14:41:54Z",
+  "schemaHash": "sha256:a1cd9bdde151654caf6db238aa391fa55e9615c6aa2bb06d7e7b095e5b5dbed7",
+  "generatedAt": "2026-12-08T00:20:09Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -28898,7 +28898,7 @@
     "quiz_catalog": {
       "feature": "quiz",
       "scope": "STATION",
-      "tableHash": "sha256:0324ff00f0953b134c307f451f1867af3af97ddff2c28659614ebf743d99db12",
+      "tableHash": "sha256:2805a31f52a32b1f5d3076d1796d3e73cc35296267f9b2826c6859b5a2d775ee",
       "columns": [
         {
           "name": "id",
@@ -28983,6 +28983,13 @@
           "nullable": true,
           "verified": true,
           "description": "The terms the questions may be used under, in free text. Null when nobody said."
+        },
+        {
+          "name": "ai_difficulty",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "How hard the questions are meant to be, from 1 (close to general knowledge) to 10 (an expert with five years of experience), as the AI is told when it writes or changes questions of the catalog. NULL when nothing is given."
         }
       ],
       "foreignKeys": [

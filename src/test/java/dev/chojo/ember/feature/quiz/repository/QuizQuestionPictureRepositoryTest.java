@@ -33,7 +33,7 @@ class QuizQuestionPictureRepositoryTest extends RepositoryTestBase {
     static void setup() {
         station = stationRepo.create("QuizPictureRepoStation");
         catalogId = quizCatalogRepo
-                .create(station.id(), "PictureRepoCatalog", "", true, CatalogMetadata.none())
+                .create(station.id(), "PictureRepoCatalog", "", true, CatalogMetadata.none(), null)
                 .id();
     }
 

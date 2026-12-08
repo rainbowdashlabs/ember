@@ -41,7 +41,7 @@ class QuizCatalogRepositoryTest extends RepositoryTestBase {
     @Order(1)
     void createCatalog() {
         var catalog = quizCatalogRepo.create(
-                station.id(), "Safety Catalog", "Safety questions", true, CatalogMetadata.none());
+                station.id(), "Safety Catalog", "Safety questions", true, CatalogMetadata.none(), null);
         assertNotNull(catalog);
         assertEquals("Safety Catalog", catalog.name());
         assertTrue(catalog.trainingEnabled());
@@ -76,8 +76,8 @@ class QuizCatalogRepositoryTest extends RepositoryTestBase {
     @Test
     @Order(5)
     void updateCatalog() {
-        boolean updated =
-                quizCatalogRepo.update(catalogId, "Updated Catalog", "Updated desc", false, CatalogMetadata.none());
+        boolean updated = quizCatalogRepo.update(
+                catalogId, "Updated Catalog", "Updated desc", false, CatalogMetadata.none(), null);
         assertTrue(updated);
         var found = quizCatalogRepo.findById(catalogId).orElseThrow();
         assertEquals("Updated Catalog", found.name());
@@ -230,7 +230,7 @@ class QuizCatalogRepositoryTest extends RepositoryTestBase {
     @Order(33)
     void findQuestionsListsByCategoryThenCreation() {
         int catalog = quizCatalogRepo
-                .create(station.id(), "Ordered Catalog", "", false, CatalogMetadata.none())
+                .create(station.id(), "Ordered Catalog", "", false, CatalogMetadata.none(), null)
                 .id();
         int first = quizCatalogRepo.createCategory(station.id(), "First", "", 0).id();
         int second =

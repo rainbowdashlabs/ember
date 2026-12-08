@@ -5,12 +5,14 @@
  */
 package dev.chojo.ember.feature.quiz.service;
 
+import dev.chojo.ember.feature.quiz.entity.AiDifficulty;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizCategory;
 import dev.chojo.ember.feature.quiz.repository.QuizCatalogRepository;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -40,16 +42,34 @@ public class QuizCatalogService {
         return catalogRepository.findById(id);
     }
 
+    /**
+     * @param aiDifficulty how hard the questions are meant to be, 1 to 10, or {@code null} for no difficulty
+     */
     public QuizCatalog createCatalog(
-            int stationId, String name, String description, boolean trainingEnabled, CatalogMetadata metadata) {
-        var catalog = catalogRepository.create(stationId, name, description, trainingEnabled, metadata);
+            int stationId,
+            String name,
+            String description,
+            boolean trainingEnabled,
+            CatalogMetadata metadata,
+            @Nullable Integer aiDifficulty) {
+        var catalog = catalogRepository.create(
+                stationId, name, description, trainingEnabled, metadata, AiDifficulty.checked(aiDifficulty));
         log.info("Created quiz catalog {} for station {}", catalog.id(), stationId);
         return catalog;
     }
 
+    /**
+     * @param aiDifficulty how hard the questions are meant to be, 1 to 10, or {@code null} for no difficulty
+     */
     public boolean updateCatalog(
-            int id, String name, String description, boolean trainingEnabled, CatalogMetadata metadata) {
-        boolean updated = catalogRepository.update(id, name, description, trainingEnabled, metadata);
+            int id,
+            String name,
+            String description,
+            boolean trainingEnabled,
+            CatalogMetadata metadata,
+            @Nullable Integer aiDifficulty) {
+        boolean updated = catalogRepository.update(
+                id, name, description, trainingEnabled, metadata, AiDifficulty.checked(aiDifficulty));
         if (updated) {
             log.info("Updated quiz catalog {}", id);
         } else {

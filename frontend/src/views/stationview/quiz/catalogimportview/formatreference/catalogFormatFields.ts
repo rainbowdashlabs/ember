@@ -39,6 +39,7 @@ export const JSON_CATALOG_FIELDS: FormatField[] = [
     {key: 'name', i18n: 'catalogName', required: true},
     {key: 'description', i18n: 'catalogDescription', required: false},
     {key: 'trainingEnabled', i18n: 'trainingEnabled', required: false},
+    {key: 'aiDifficulty', i18n: 'aiDifficulty', required: false},
     {key: 'metadata.language', i18n: 'language', required: false},
     {key: 'metadata.source', i18n: 'source', required: false},
     {key: 'metadata.author', i18n: 'author', required: false},

@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.quiz.service;
 
+import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
@@ -38,8 +39,8 @@ class QuizCatalogServiceTest extends RepositoryTestBase {
     @Test
     @Order(1)
     void createCatalog() {
-        var catalog =
-                service.createCatalog(station.id(), "Safety Quiz", "Safety questions", true, CatalogMetadata.none());
+        var catalog = service.createCatalog(
+                station.id(), "Safety Quiz", "Safety questions", true, CatalogMetadata.none(), null);
         assertNotNull(catalog);
         assertEquals("Safety Quiz", catalog.name());
         catalogId = catalog.id();
@@ -61,16 +62,39 @@ class QuizCatalogServiceTest extends RepositoryTestBase {
     @Test
     @Order(4)
     void updateCatalog() {
-        assertTrue(service.updateCatalog(catalogId, "Updated Safety", "Updated", false, CatalogMetadata.none()));
-        assertFalse(service.updateCatalog(99999, "Nothing", "", false, CatalogMetadata.none()));
+        assertTrue(service.updateCatalog(catalogId, "Updated Safety", "Updated", false, CatalogMetadata.none(), null));
+        assertFalse(service.updateCatalog(99999, "Nothing", "", false, CatalogMetadata.none(), null));
     }
 
     @Test
     @Order(5)
+    void keepsTheDifficultyAndRefusesOneOffTheScale() {
+        assertTrue(service.updateCatalog(catalogId, "Updated Safety", "Updated", false, CatalogMetadata.none(), 7));
+        assertEquals(7, service.findCatalog(catalogId).orElseThrow().aiDifficulty());
+
+        assertThrows(
+                RefusalResponse.class,
+                () -> service.updateCatalog(catalogId, "Updated Safety", "Updated", false, CatalogMetadata.none(), 11));
+        assertEquals(7, service.findCatalog(catalogId).orElseThrow().aiDifficulty());
+
+        assertTrue(service.updateCatalog(catalogId, "Updated Safety", "Updated", false, CatalogMetadata.none(), 1));
+        assertTrue(service.updateCatalog(catalogId, "Updated Safety", "Updated", false, CatalogMetadata.none(), 10));
+        assertThrows(
+                RefusalResponse.class,
+                () -> service.updateCatalog(catalogId, "Updated Safety", "Updated", false, CatalogMetadata.none(), 0));
+        assertThrows(
+                RefusalResponse.class,
+                () -> service.createCatalog(station.id(), "Too hard", "", false, CatalogMetadata.none(), 11));
+        assertTrue(service.updateCatalog(catalogId, "Updated Safety", "Updated", false, CatalogMetadata.none(), null));
+        assertNull(service.findCatalog(catalogId).orElseThrow().aiDifficulty());
+    }
+
+    @Test
+    @Order(6)
     void findTrainingCatalogs() {
         assertFalse(service.findTrainingCatalogs(station.id()).stream().anyMatch(c -> c.id() == catalogId));
 
-        service.updateCatalog(catalogId, "Updated Safety", "Updated", true, CatalogMetadata.none());
+        service.updateCatalog(catalogId, "Updated Safety", "Updated", true, CatalogMetadata.none(), null);
         assertTrue(service.findTrainingCatalogs(station.id()).stream().anyMatch(c -> c.id() == catalogId));
     }
 

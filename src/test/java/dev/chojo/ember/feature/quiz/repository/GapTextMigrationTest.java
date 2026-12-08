@@ -42,7 +42,7 @@ class GapTextMigrationTest extends RepositoryTestBase {
     static void writeQuestionsAndMigrate() throws IOException, SQLException {
         var station = stationRepo.create("Gap Migration " + UUID.randomUUID());
         int catalog = quizCatalogRepo
-                .create(station.id(), "Lücken", "", false, CatalogMetadata.none())
+                .create(station.id(), "Lücken", "", false, CatalogMetadata.none(), null)
                 .id();
         threeUnderscores =
                 question(catalog, "Ein C-Schlauch ist ___ lang.", "Ein C-Schlauch ist ___ lang.", "[\"15 Meter\"]");
@@ -54,7 +54,7 @@ class GapTextMigrationTest extends RepositoryTestBase {
         var englishStation = stationRepo.create("Gap Migration en " + UUID.randomUUID());
         stationRepo.updateLocale(englishStation.id(), "en-GB");
         int englishCatalog = quizCatalogRepo
-                .create(englishStation.id(), "Gaps", "", false, CatalogMetadata.none())
+                .create(englishStation.id(), "Gaps", "", false, CatalogMetadata.none(), null)
                 .id();
         english = question(englishCatalog, "Hose", "A C hose is ___ long.", "[\"15 metres\"]");
 

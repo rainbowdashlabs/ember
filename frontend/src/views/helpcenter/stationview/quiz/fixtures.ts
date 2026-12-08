@@ -88,6 +88,7 @@ export const sampleCatalogs: QuizCatalog[] = [{
     description: 'Grundlagen des vorbeugenden Brandschutzes',
     stationId: STATION_ID,
     metadata: {author: null, language: 'de', license: null, source: null},
+    aiDifficulty: 4,
     publicRender: false,
     trainingEnabled: true,
     createdAt: CREATED_AT,

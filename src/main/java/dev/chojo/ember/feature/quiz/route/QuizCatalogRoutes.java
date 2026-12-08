@@ -276,6 +276,7 @@ public class QuizCatalogRoutes implements Routes {
                 catalog.description(),
                 catalog.trainingEnabled(),
                 catalog.metadata(),
+                catalog.aiDifficulty(),
                 questions.size(),
                 typeCounts,
                 categoryCounts,
@@ -310,7 +311,8 @@ public class QuizCatalogRoutes implements Routes {
                 req.name(),
                 Objects.requireNonNullElse(req.description(), ""),
                 Boolean.TRUE.equals(req.trainingEnabled()),
-                CatalogMetadata.orNone(req.metadata()));
+                CatalogMetadata.orNone(req.metadata()),
+                req.aiDifficulty());
         ctx.status(HttpStatus.CREATED).json(catalog);
     }
 
@@ -328,7 +330,8 @@ public class QuizCatalogRoutes implements Routes {
                 req.name(),
                 Objects.requireNonNullElse(req.description(), ""),
                 Boolean.TRUE.equals(req.trainingEnabled()),
-                CatalogMetadata.orNone(req.metadata()))) {
+                CatalogMetadata.orNone(req.metadata()),
+                req.aiDifficulty())) {
             throw QuizRefusal.QUIZ_CATALOG_NOT_CHANGED.raise();
         }
         catalogService.findCatalog(id).ifPresentOrElse(ctx::json, () -> {
@@ -575,11 +578,16 @@ public class QuizCatalogRoutes implements Routes {
                 .result(template.read());
     }
 
+    /**
+     * @param metadata     where the questions came from; absent clears it, so an editor sends what it read
+     * @param aiDifficulty how hard the questions are meant to be, 1 to 10, absent for none
+     */
     public record QuizCatalogRequest(
             String name,
             @Nullable String description,
             @Nullable Boolean trainingEnabled,
-            @Nullable CatalogMetadata metadata) {}
+            @Nullable CatalogMetadata metadata,
+            @Nullable Integer aiDifficulty) {}
 
     /**
      * @param problems every reason the uploaded file was refused
@@ -604,6 +612,7 @@ public class QuizCatalogRoutes implements Routes {
             String description,
             boolean trainingEnabled,
             CatalogMetadata metadata,
+            @Nullable Integer aiDifficulty,
             int questionCount,
             Map<String, Integer> questionTypeCounts,
             Map<String, Integer> categoryQuestionCounts,

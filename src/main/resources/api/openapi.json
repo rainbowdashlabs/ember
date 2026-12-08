@@ -64522,9 +64522,13 @@
           },
           "metadata" : {
             "$ref" : "#/components/schemas/CatalogMetadata"
+          },
+          "aiDifficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "name", "description", "trainingEnabled", "metadata" ]
+        "required" : [ "name", "description", "trainingEnabled", "metadata", "aiDifficulty" ]
       },
       "CatalogTransferPicture" : {
         "type" : "object",
@@ -88962,6 +88966,10 @@
           "metadata" : {
             "$ref" : "#/components/schemas/CatalogMetadata"
           },
+          "aiDifficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
           "createdAt" : {
             "$ref" : "#/components/schemas/Instant"
           },
@@ -88969,7 +88977,7 @@
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "stationId", "name", "description", "trainingEnabled", "publicRender", "metadata", "createdAt", "updatedAt" ]
+        "required" : [ "id", "stationId", "name", "description", "trainingEnabled", "publicRender", "metadata", "aiDifficulty", "createdAt", "updatedAt" ]
       },
       "QuizCatalogDetail" : {
         "type" : "object",
@@ -88993,6 +89001,10 @@
           },
           "metadata" : {
             "$ref" : "#/components/schemas/CatalogMetadata"
+          },
+          "aiDifficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           },
           "questionCount" : {
             "type" : "integer",
@@ -89025,7 +89037,7 @@
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "stationId", "name", "description", "trainingEnabled", "metadata", "questionCount", "questionTypeCounts", "categoryQuestionCounts", "categories", "createdAt", "updatedAt" ]
+        "required" : [ "id", "stationId", "name", "description", "trainingEnabled", "metadata", "aiDifficulty", "questionCount", "questionTypeCounts", "categoryQuestionCounts", "categories", "createdAt", "updatedAt" ]
       },
       "QuizCatalogRequest" : {
         "type" : "object",
@@ -89045,6 +89057,10 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "aiDifficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },

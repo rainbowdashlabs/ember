@@ -148,7 +148,7 @@ class StorageReconciliationServiceTest extends RepositoryTestBase {
         try {
             var scope = new StorageScope.Station(station.id(), station.uid());
             int catalogId = quizCatalogRepo
-                    .create(station.id(), "Bilder", "", true, CatalogMetadata.none())
+                    .create(station.id(), "Bilder", "", true, CatalogMetadata.none(), null)
                     .id();
             int questionId = quizCatalogRepo
                     .createQuestion(

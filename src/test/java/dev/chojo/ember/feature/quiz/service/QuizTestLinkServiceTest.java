@@ -82,7 +82,7 @@ class QuizTestLinkServiceTest extends RepositoryTestBase {
         otherStation = stationRepo.create("QuizLinkOtherStation");
         stranger = stationMemberRepo.create(otherStation.id(), accounts.get(4).id());
         catalogId = quizCatalogRepo
-                .create(station.id(), "Link Catalog", "", false, CatalogMetadata.none())
+                .create(station.id(), "Link Catalog", "", false, CatalogMetadata.none(), null)
                 .id();
         quizCatalogRepo.createQuestion(
                 catalogId,

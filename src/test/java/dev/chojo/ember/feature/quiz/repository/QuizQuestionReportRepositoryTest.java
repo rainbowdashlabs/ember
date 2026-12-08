@@ -38,7 +38,7 @@ class QuizQuestionReportRepositoryTest extends RepositoryTestBase {
         member = stationMemberRepo.create(station.id(), account.id());
 
         catalogId = quizCatalogRepo
-                .create(station.id(), "ReportRepoCatalog", "", true, CatalogMetadata.none())
+                .create(station.id(), "ReportRepoCatalog", "", true, CatalogMetadata.none(), null)
                 .id();
         questionId = quizCatalogRepo
                 .createQuestion(

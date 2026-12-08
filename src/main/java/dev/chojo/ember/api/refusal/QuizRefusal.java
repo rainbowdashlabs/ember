@@ -427,7 +427,10 @@ public enum QuizRefusal implements Refusal {
     QUIZ_LINK_ALREADY_HANDED_IN(116, HttpStatus.CONFLICT, "This name has handed in the test already"),
 
     /** A phone's attempt token that belongs to no running attempt of the test. */
-    QUIZ_LINK_ATTEMPT_NOT_HERE(117, HttpStatus.NOT_FOUND, "This device holds no attempt at this test");
+    QUIZ_LINK_ATTEMPT_NOT_HERE(117, HttpStatus.NOT_FOUND, "This device holds no attempt at this test"),
+
+    /** A difficulty for a catalog or a question outside the scale of 1 to 10. */
+    QUIZ_DIFFICULTY_OUT_OF_RANGE(118, HttpStatus.BAD_REQUEST, "The difficulty runs from 1 to 10, so nothing was saved");
 
     private final Definition definition;
 

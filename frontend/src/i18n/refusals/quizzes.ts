@@ -140,4 +140,5 @@ export default {
     'Q-115': 'Mit diesem Namen wird der Test schon auf einem anderen Gerät geschrieben',
     'Q-116': 'Mit diesem Namen wurde der Test schon abgegeben',
     'Q-117': 'Auf diesem Gerät läuft kein Versuch für diesen Test',
+    'Q-118': 'Die Schwierigkeit reicht von 1 bis 10, deshalb wurde nichts gespeichert.',
 }

@@ -14,7 +14,7 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import CatalogHeader from './catalogdetailview/CatalogHeader.vue'
 import CategorySection from './catalogdetailview/CategorySection.vue'
 import QuestionSection from './catalogdetailview/QuestionSection.vue'
-import { StationPermission, type QuizCatalogDetail, type QuizQuestion, type QuizQuestionReport } from '@/api/generated/schema'
+import { StationPermission, type QuizCatalogDetail, type QuizCatalogRequest, type QuizQuestion, type QuizQuestionReport } from '@/api/generated/schema'
 import { quiz } from '@/api'
 import { tabStationId } from '@/util/tabPlace'
 import { useSession } from '@/composables/useSession'
@@ -63,7 +63,7 @@ const { loading, failure, reload: loadData } = useAsyncLoader(async () => {
  * <p>Answered for separately: a name the server had already taken, followed by a page that would
  * not refresh, used to show that the name had been refused, over a field still showing the new one.
  */
-async function saveCatalog(payload: { name: string; description: string; trainingEnabled: boolean }) {
+async function saveCatalog(payload: QuizCatalogRequest) {
   failure.value = null
   try {
     await quiz.updateCatalog(catalogId.value, payload)

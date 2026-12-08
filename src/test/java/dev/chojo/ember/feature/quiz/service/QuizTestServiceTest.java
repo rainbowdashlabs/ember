@@ -51,7 +51,7 @@ class QuizTestServiceTest extends RepositoryTestBase {
         account = accountRepo.create("quiz-test-svc@test.com", "Quiz", "Tester");
         member = stationMemberRepo.create(station.id(), account.id());
         catalogId = quizCatalogRepo
-                .create(station.id(), "Test Catalog", "Questions", false, CatalogMetadata.none())
+                .create(station.id(), "Test Catalog", "Questions", false, CatalogMetadata.none(), null)
                 .id();
         categoryId =
                 quizCatalogRepo.createCategory(station.id(), "TestCat", "", 0).id();

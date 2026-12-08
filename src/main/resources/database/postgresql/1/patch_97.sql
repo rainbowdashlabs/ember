@@ -206,3 +206,11 @@ COMMENT ON COLUMN ember_schema.event_category_restriction.group_id IS 'Required 
 COMMENT ON COLUMN ember_schema.event_category_restriction.tag_id IS 'Required tag.';
 COMMENT ON COLUMN ember_schema.event_category_restriction.member_id IS
     'Specific member (always OR-connected, bypasses AND/OR mode).';
+
+-- A quiz catalog holds how hard its questions are meant to be, which the AI receives whenever it writes or changes questions of it.
+
+ALTER TABLE ember_schema.quiz_catalog
+    ADD COLUMN ai_difficulty INTEGER NULL CHECK (ai_difficulty BETWEEN 1 AND 10);
+
+COMMENT ON COLUMN ember_schema.quiz_catalog.ai_difficulty IS
+    'How hard the questions are meant to be, from 1 (close to general knowledge) to 10 (an expert with five years of experience), as the AI is told when it writes or changes questions of the catalog. NULL when nothing is given.';

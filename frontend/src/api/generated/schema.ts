@@ -78017,6 +78017,8 @@ export interface components {
             position: number;
         };
         CatalogTransferInfo: {
+            /** Format: int32 */
+            aiDifficulty: number | null;
             description: string;
             metadata: components["schemas"]["CatalogMetadata"];
             name: string;
@@ -86346,6 +86348,8 @@ export interface components {
             test: components["schemas"]["QuizTest"];
         };
         QuizCatalog: {
+            /** Format: int32 */
+            aiDifficulty: number | null;
             createdAt: components["schemas"]["Instant"];
             description: string;
             /** Format: int32 */
@@ -86359,6 +86363,8 @@ export interface components {
             updatedAt: components["schemas"]["Instant"];
         };
         QuizCatalogDetail: {
+            /** Format: int32 */
+            aiDifficulty: number | null;
             categories: components["schemas"]["QuizCategory"][];
             categoryQuestionCounts: {
                 [key: string]: number;
@@ -86380,6 +86386,8 @@ export interface components {
             updatedAt: components["schemas"]["Instant"];
         };
         QuizCatalogRequest: {
+            /** Format: int32 */
+            aiDifficulty?: number | null;
             description?: string | null;
             metadata?: components["schemas"]["CatalogMetadata"] | null;
             name?: string;

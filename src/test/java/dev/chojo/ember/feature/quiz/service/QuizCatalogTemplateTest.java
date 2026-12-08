@@ -72,7 +72,7 @@ class QuizCatalogTemplateTest {
         when(catalogService.findCategories(anyInt())).thenReturn(List.of());
         when(catalogService.createCategory(anyInt(), anyString(), anyString(), anyInt()))
                 .thenAnswer(invocation -> new QuizCategory(100, STATION_ID, invocation.getArgument(1), "", 0));
-        when(catalogService.createCatalog(anyInt(), anyString(), anyString(), anyBoolean(), any()))
+        when(catalogService.createCatalog(anyInt(), anyString(), anyString(), anyBoolean(), any(), any()))
                 .thenAnswer(invocation -> new QuizCatalog(
                         55,
                         STATION_ID,
@@ -81,6 +81,7 @@ class QuizCatalogTemplateTest {
                         invocation.getArgument(3),
                         false,
                         invocation.getArgument(4),
+                        invocation.getArgument(5),
                         Instant.EPOCH,
                         Instant.EPOCH));
     }
@@ -131,7 +132,7 @@ class QuizCatalogTemplateTest {
         assertEquals(8, draft.questions().size());
         var transfer = new CatalogTransfer(
                 CatalogTransfer.FORMAT_VERSION,
-                new CatalogTransferInfo("Aus der Vorlage", "", false, CatalogMetadata.none()),
+                new CatalogTransferInfo("Aus der Vorlage", "", false, CatalogMetadata.none(), null),
                 draft.categories(),
                 draft.questions().stream().map(CsvDraftQuestion::question).toList());
 
