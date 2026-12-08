@@ -32,15 +32,18 @@ const studentText = computed<string>(() => {
   }
 })
 
+/** The answers the question was written with: the sample answers of a free answer, the solution of a picture. */
 const sampleAnswers = computed<string>(() => {
   const cfg = (props.question.config ?? {}) as Record<string, unknown>
+  if (props.question.quizQuestionType === QuizQuestionType.IMAGE_TEXT) return ((cfg.answer as string | undefined) ?? '').trim()
   const list = (cfg.answers as string[]) ?? []
   return list.join(', ')
 })
 
 const showSampleAnswers = computed(() =>
   props.question.quizQuestionType === QuizQuestionType.FREE_ANSWER
-    || props.question.quizQuestionType === QuizQuestionType.ENUMERATION,
+    || props.question.quizQuestionType === QuizQuestionType.ENUMERATION
+    || props.question.quizQuestionType === QuizQuestionType.IMAGE_TEXT && sampleAnswers.value !== '',
 )
 </script>
 
@@ -53,8 +56,8 @@ const showSampleAnswers = computed(() =>
       </p>
     </div>
     <div v-if="showSampleAnswers">
-      <span class="text-xs font-semibold text-success block mb-1">{{ t('quiz.evaluate.sampleAnswers') }}</span>
-      <p class="text-sm px-3 py-2 rounded border border-success/30 bg-success/10">
+      <span class="text-xs font-semibold text-success block mb-1">{{ t(props.question.quizQuestionType === QuizQuestionType.IMAGE_TEXT ? 'quiz.evaluate.solution' : 'quiz.evaluate.sampleAnswers') }}</span>
+      <p class="text-sm px-3 py-2 rounded border border-success/30 bg-success/10 whitespace-pre-wrap" data-testid="review-sample">
         {{ sampleAnswers || '-' }}
       </p>
     </div>

@@ -12013,6 +12013,7 @@ export default {
             studentAnswer: 'Antwort des Teilnehmers',
             correctAnswer: 'Richtige Antwort',
             sampleAnswers: 'Beispielantworten',
+            solution: 'Lösung',
             correct: 'richtig',
             points: 'Punkte',
             total: 'Gesamt',

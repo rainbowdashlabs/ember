@@ -45,6 +45,7 @@ Inventories, their kinds and their pieces carry documents from the media library
 - **Terms on a labelled picture covered each other.** When numbers sat close together, a term put on one covered the next number and its term. Terms now sit under their number, no wider than the space beside it, and step aside while another term is being placed.
 - **Fully right answers counted only half.** Matching and ordering questions written before half points per correct part were introduced earned only half of their points, even with every part right. In training such an answer showed as partly right. These questions now keep their points per part, and an answer with every part right always earns all points.
 - **Questions changed by AI kept their checked mark.** Wrong answers, matching distractors and explanations an AI wrote into a question left it as a person's question or as a checked AI question. Such a question is now saved as an unchecked AI question and has to be checked again. The same holds for imported questions that received wrong answers from an AI.
+- **Picture solution missing in the test review.** When a test was reviewed, a "picture and text" question showed the answer given but not the solution written with the question. The solution now shows below the answer.
 
 ## v26.27.5
 
