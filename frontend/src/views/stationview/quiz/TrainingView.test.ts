@@ -80,4 +80,39 @@ describe('TrainingView', () => {
         expect(view.find('[data-testid="training-verdict"]').exists()).toBe(false)
         expect(view.find('[data-testid="training-next"]').exists()).toBe(true)
     })
+    it('skips a question without grading it', async () => {
+        api.answerInTraining.mockResolvedValue({outcome: TrainingOutcome.RIGHT, share: 1, boxBefore: 1, boxAfter: 2})
+        const view = await startWith([
+            question(7, QuizQuestionType.TRUE_FALSE, {correctAnswer: true}),
+            question(9, QuizQuestionType.TRUE_FALSE, {correctAnswer: false}),
+        ])
+
+        await view.get('[data-testid="training-next"]').trigger('click')
+        await flushPromises()
+        await view.get('[data-testid="training-next"]').trigger('click')
+        await flushPromises()
+        await view.get('[data-testid="training-skip"]').trigger('click')
+        await flushPromises()
+        expect(view.find('[data-testid="training-summary"]').exists()).toBe(true)
+        expect(api.answerInTraining).toHaveBeenCalledTimes(1)
+    })
+
+    it('goes back to the revealed question without grading it again', async () => {
+        api.answerInTraining.mockResolvedValue({outcome: TrainingOutcome.RIGHT, share: 1, boxBefore: 1, boxAfter: 2})
+        const view = await startWith([
+            question(7, QuizQuestionType.TRUE_FALSE, {correctAnswer: true}),
+            question(9, QuizQuestionType.TRUE_FALSE, {correctAnswer: false}),
+        ])
+
+        await view.get('[data-testid="training-next"]').trigger('click')
+        await flushPromises()
+        await view.get('[data-testid="training-next"]').trigger('click')
+        await flushPromises()
+        await view.get('[data-testid="training-previous"]').trigger('click')
+        await flushPromises()
+
+        expect(view.get('[data-testid="training-verdict"]').attributes('data-outcome')).toBe('RIGHT')
+        expect(view.find('[data-testid="training-skip"]').exists()).toBe(false)
+        expect(api.answerInTraining).toHaveBeenCalledTimes(1)
+    })
 })

@@ -159,6 +159,7 @@ async function startTraining() {
     }
     const shuffled = mode.value === 'DUE' ? allQuestions : shuffle(allQuestions)
     verdicts.value = []
+    visits.clear()
     questions.value = shuffled
     currentIndex.value = 0
     resetUserInput()
@@ -212,20 +213,99 @@ async function judgeOwnAnswer(known: boolean) {
   }
 }
 
-async function revealAndNext() {
-  if (!showAnswer.value) {
-    showAnswer.value = true
-    if (!selfGraded.value) await grade(null)
-  } else {
-    if (currentIndex.value < questions.value.length - 1) {
-      currentIndex.value++
-      resetUserInput()
-      const next = questions.value[currentIndex.value]
-      if (next) initQuestionState(next)
-    } else {
-      phase.value = 'finished'
-    }
+/** Everything the learner did on one question, kept so going back shows it as it was left. */
+interface QuestionVisit {
+  showAnswer: boolean
+  verdict: TrainingVerdict | null
+  answer: string
+  mcSelections: Set<number>
+  tfAnswer: boolean | null
+  orderItems: number[]
+  connectPairs: Record<string, string>
+  fillGaps: Record<string, string>
+  imageLabel: LabelAnswer
+  imageMatch: MatchAnswer
+  mcOrder: number[]
+  connectRight: number[]
+  connectLeft: number[]
+}
+
+/** The questions of this session already visited, by their place in it. */
+const visits = new Map<number, QuestionVisit>()
+
+function rememberVisit() {
+  visits.set(currentIndex.value, {
+    showAnswer: showAnswer.value,
+    verdict: verdict.value,
+    answer: userAnswer.value,
+    mcSelections: userMcSelections.value,
+    tfAnswer: userTfAnswer.value,
+    orderItems: userOrderItems.value,
+    connectPairs: userConnectPairs.value,
+    fillGaps: userFillGaps.value,
+    imageLabel: userImageLabel.value,
+    imageMatch: userImageMatch.value,
+    mcOrder: mcDisplayOrder.value,
+    connectRight: connectRightOrder.value,
+    connectLeft: connectLeftOrder.value,
+  })
+}
+
+function restoreVisit(visit: QuestionVisit) {
+  showAnswer.value = visit.showAnswer
+  verdict.value = visit.verdict
+  userAnswer.value = visit.answer
+  userMcSelections.value = visit.mcSelections
+  userTfAnswer.value = visit.tfAnswer
+  userOrderItems.value = visit.orderItems
+  userConnectPairs.value = visit.connectPairs
+  userFillGaps.value = visit.fillGaps
+  userImageLabel.value = visit.imageLabel
+  userImageMatch.value = visit.imageMatch
+  mcDisplayOrder.value = visit.mcOrder
+  connectRightOrder.value = visit.connectRight
+  connectLeftOrder.value = visit.connectLeft
+}
+
+/**
+ * Moves to another question of the session. A question visited before comes back as it was left, its
+ * solution still shown once it was revealed, so it is never graded twice; a new one starts afresh.
+ */
+function goTo(index: number) {
+  rememberVisit()
+  currentIndex.value = index
+  resetUserInput()
+  const visit = visits.get(index)
+  if (visit) {
+    restoreVisit(visit)
+    return
   }
+  const question = questions.value[index]
+  if (question) initQuestionState(question)
+}
+
+/** Moves on, or ends the session after its last question. */
+function advance() {
+  if (currentIndex.value < questions.value.length - 1) goTo(currentIndex.value + 1)
+  else phase.value = 'finished'
+}
+
+async function revealAndNext() {
+  if (showAnswer.value) {
+    advance()
+    return
+  }
+  showAnswer.value = true
+  if (!selfGraded.value) await grade(null)
+}
+
+/** Leaves the question unanswered and ungraded, so its box stays as it was. */
+function skip() {
+  if (!showAnswer.value) advance()
+}
+
+function previous() {
+  if (currentIndex.value > 0) goTo(currentIndex.value - 1)
 }
 
 function toggleMcOption(idx: number) {
@@ -239,6 +319,7 @@ function toggleMcOption(idx: number) {
 function restart() {
   phase.value = 'select'
   verdicts.value = []
+  visits.clear()
   void reloadProgress()
   questions.value = []
   currentIndex.value = 0
@@ -294,6 +375,7 @@ function restart() {
         @set-fill-gap="setFillGap"
         @reveal-and-next="revealAndNext"
         @judge="judgeOwnAnswer"
+        @skip="skip" @previous="previous"
       />
 
       <TrainingFinished v-if="phase === 'finished'" :verdicts="verdicts" @restart="restart" />

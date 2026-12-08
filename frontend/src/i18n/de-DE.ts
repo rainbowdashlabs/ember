@@ -12039,6 +12039,8 @@ export default {
             },
             boxMove: 'Fach {from} → {to}',
             gain: '+{points}',
+            previous: 'Zurück',
+            skip: 'Überspringen',
             streakMilestone: '{count} richtig in Folge!',
             streakTitle: 'Richtige Antworten in Folge',
             pointsTitle: 'Punkte in dieser Runde',

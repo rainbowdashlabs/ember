@@ -7,7 +7,7 @@ import {library, config} from '@fortawesome/fontawesome-svg-core'
 import '@fortawesome/fontawesome-svg-core/styles.css'
 import {FontAwesomeIcon} from '@fortawesome/vue-fontawesome'
 import {
-    faAngleDown, faAngleUp, faAnglesDown, faAnglesUp, faArrowDownWideShort, faArrowRight,
+    faAngleDown, faAngleUp, faAnglesDown, faAnglesRight, faAnglesUp, faArrowDownWideShort, faArrowRight,
     faArrowsRotate, faArrowUpWideShort, faEllipsis, faEquals, faAsterisk, faBan, faBars, faBell, faBellSlash, faBold,
     faBoxesStacked, faBoxOpen, faBuilding, faBullhorn, faCalendarDays, faCalendarPlus, faChartLine, faCheck,
     faCheckDouble, faChevronDown, faChevronLeft, faChevronRight, faChevronUp, faCircle,
@@ -66,7 +66,7 @@ library.add(
     faBell, faBellSlash, faPhone, faMobileScreen, faIdCard, faHashtag, faFire, faMedal, faRainbow,
     faCalendarDays, faPenToSquare, faFolderPlus, faClipboardList, faUser, faSort, faSortUp,
     faSortDown, faAsterisk, faEye, faLink, faTableColumns, faTableList, faBan, faBarcode, faComment, faCheckDouble,
-    faMinus, faRotate, faRss, faScissors, faNewspaper, faGear, faPeopleGroup, faArrowRight,
+    faMinus, faRotate, faRss, faScissors, faNewspaper, faGear, faPeopleGroup, faArrowRight, faAnglesRight,
     faFileExport, faGithub, faWindows, faApple, faLinux, faAndroid, faChrome, faFirefoxBrowser,
     faSafari, faEdge, faOpera, faGlobe, faUserSlash, faUserCheck, faCircleQuestion, faFilter,
     faTags, faSquarePollVertical, faStar, faHeart, faThumbsUp, faGripLines, faLocationDot,
