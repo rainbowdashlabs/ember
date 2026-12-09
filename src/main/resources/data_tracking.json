@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:86e5a98ae208c94c7c2e8869962d46f6a17fe86f6c63b969a9c1d2ccacf76ae7",
-  "generatedAt": "2026-12-08T05:03:42Z",
+  "schemaHash": "sha256:cb6aae9ad3363b641985211b89dafd2e32bdcc3f999665f747ddc71446ff0e4f",
+  "generatedAt": "2026-12-09T03:12:37Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -29658,7 +29658,7 @@
     "quiz_test_answer": {
       "feature": "quiz",
       "scope": "STATION",
-      "tableHash": "sha256:611351aa532aa9be3b4c596ab7f4ba8985e2a0c9b5cc6b84e03ceef18b109e73",
+      "tableHash": "sha256:d75b105c8a4da4d12646e04d8e302fb406a71d48d62e7ba551b9e487aa1e8f9f",
       "columns": [
         {
           "name": "id",
@@ -29743,6 +29743,13 @@
           "nullable": true,
           "verified": true,
           "description": "When the AI made its proposal. NULL without a proposal."
+        },
+        {
+          "name": "ai_parts",
+          "type": "jsonb",
+          "nullable": true,
+          "verified": true,
+          "description": "For a gap text or an enumeration, which parts of the answer the AI found right: an array of true and false, by gap or by written line. NULL without such a proposal, and dropped when the answer changes."
         }
       ],
       "foreignKeys": [
