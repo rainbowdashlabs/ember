@@ -7,6 +7,7 @@ package dev.chojo.ember.i18n;
 
 import dev.chojo.ember.feature.events.entity.RegistrationStatus;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
+import dev.chojo.ember.feature.finance.entity.DuesKind;
 import dev.chojo.ember.feature.notifications.entity.NotificationParams;
 import dev.chojo.ember.feature.notifications.entity.NotificationType;
 import dev.chojo.ember.feature.waitinglist.entity.WaitingListAnswer;
@@ -47,6 +48,20 @@ class NotificationMessagesTest {
     private static boolean covered(Map<String, String> messages, String key) {
         return messages.containsKey(key)
                 || (messages.containsKey(key + ".one") && messages.containsKey(key + ".other"));
+    }
+
+    /** Every kind of dues a notice names has its word in every language, and so has the word for an older notice. */
+    @Test
+    void everyDuesKindHasAWordInEveryLanguage() {
+        var localizer = new Localizer();
+        var missing = new ArrayList<String>();
+        for (String locale : LOCALES) {
+            var words = localizer.get("notifications", locale, "duesKind");
+            var names = Stream.concat(Arrays.stream(DuesKind.values()).map(Enum::name), Stream.of("DUES"));
+            names.filter(name -> words.get(name) == null || words.get(name).isBlank())
+                    .forEach(name -> missing.add(locale + ": duesKind." + name));
+        }
+        assertTrue(missing.isEmpty(), "dues kinds without a word: " + missing);
     }
 
     @Test

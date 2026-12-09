@@ -21,7 +21,8 @@ import OwnDuesList from './OwnDuesList.vue'
 import HintIcon from '@/components/typography/HintIcon.vue'
 
 /**
- * The reader's membership dues: what each plan asks of them, what they paid, and for open dues where to pay
+ * The reader's dues of every kind, membership fees, collections and participation fees, open and paid, with those of
+ * the members in their care: what each asks of them, what they paid, and for open dues where to pay
  * them, with a payment code their banking app scans, filled with what is left. Where a plan lets members choose,
  * the member sets what they pay, at least what the plan asks of them. On an appointment's page, only the fees asked
  * for that date are shown, and nothing when there are none.

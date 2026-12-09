@@ -17,9 +17,11 @@ import java.util.List;
  * @param stationId the station
  * @param planId    the plan
  * @param planName  what the plan is called
+ * @param kind      what kind of dues the plan asks, the name of a {@code DuesKind}
  * @param owed      what each member owes and where to pay it
  */
-public record DuesOwed(int stationId, int planId, String planName, List<Owed> owed) implements DomainEvent {
+public record DuesOwed(int stationId, int planId, String planName, String kind, List<Owed> owed)
+        implements DomainEvent {
 
     /**
      * What one member owes and where to pay it.

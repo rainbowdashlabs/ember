@@ -2620,14 +2620,14 @@ volumes:
             title: 'Finanzen',
             subtitle: 'Kontoinhaber, Konten und wer sie nutzt',
             whatIs: 'Was du hier findest',
-            whatIsText: 'Im Bereich Finanzen hält die Wache fest, wo ihr Geld liegt. Das kann das Konto des '
+            whatIsText: 'Im Bereich Finanzen hält die Organisation fest, wo ihr Geld liegt. Das kann das Konto des '
                 + 'Fördervereins sein, die Kasse im Büro oder das Konto der Jugendfeuerwehr.',
-            holdersText: 'Ein Kontoinhaber ist, wem das Geld gehört: die Wache selbst, ihr Förderverein oder die '
+            holdersText: 'Ein Kontoinhaber ist, wem das Geld gehört: die Organisation selbst, ihr Förderverein oder die '
                 + 'Jugendfeuerwehr. Jedes Konto gehört genau einem Kontoinhaber.',
             accountsText: 'Ein Konto ist, wo das Geld liegt: ein Bankkonto, eine Kasse oder ein Verrechnungskonto.',
             ownTitle: 'Meine Finanzen',
             ownText: 'Öffnest du den Bereich Finanzen, landest du bei Meine Finanzen. Hier steht, was die Finanzen '
-                + 'der Wache mit dir zu tun haben.',
+                + 'der Organisation mit dir zu tun haben.',
             overviewText: 'Führst du bei einem Konto die Bücher oder darfst es einsehen, steht oben der Überblick: '
                 + 'jedes deiner Konten mit dem Stand von heute und den Einnahmen und Ausgaben im Geschäftsjahr, die '
                 + 'offenen Rechnungen mit den nächsten fälligen, die Budgets des laufenden Geschäftsjahres mit Ausgaben, Einnahmen und Stand und die '
@@ -2635,25 +2635,25 @@ volumes:
                 + 'offenen, getrennt nach denen, die du sortierst, und denen, die auf deine Freigabe oder Auszahlung '
                 + 'warten: wie viele, was sie zusammen ausmachen und die fünf ältesten. Liest du '
                 + 'ein Konto, auf das Beiträge gezahlt werden, stehen dort auch die offenen Beiträge mit den zuerst '
-                + 'fälligen; jeder führt zu seinem Beitragsplan.',
+                + 'fälligen; jeder führt zu seiner Liste.',
             overviewEmptyText: 'Ein Teil erscheint nur, wenn etwas darin steht. Darfst du kein Konto einsehen, siehst '
                 + 'du hier nur deine eigenen Angaben.',
             duesText: 'Oben stehen deine Mitgliedsbeiträge: was du zahlst, bis wann und was schon bezahlt ist. Bei '
                 + 'einem offenen Beitrag stehen Empfänger, IBAN und Verwendungszweck, und der Zahlcode füllt die '
                 + 'Überweisung in deiner Banking-App aus.',
-            raiseOwnText: 'Erlaubt der Beitragsplan, dass Mitglieder mehr zahlen, legst du mit dem Stift deinen Beitrag selbst '
-                + 'fest. Weniger als der Plan verlangt geht nicht. Gibt es für den Beitrag schon eine Rechnung, bleibt '
+            raiseOwnText: 'Ist erlaubt, dass Mitglieder mehr zahlen, legst du mit dem Stift deinen Beitrag selbst '
+                + 'fest. Weniger, als verlangt wird, geht nicht. Gibt es für den Beitrag schon eine Rechnung, bleibt '
                 + 'er beim Betrag der Rechnung.',
             wardsDuesText: 'Betreust du Kinder oder andere Mitglieder, stehen ihre Beiträge mit ihrem Namen bei deinen. '
-                + 'Du bezahlst sie mit dem Zahlcode und legst ihren Beitrag fest, wo der Plan das erlaubt.',
-            reimbursementText: 'Hast du Geld für die Organisation ausgelegt, reichst du unter Erstattungen den Beleg ein. '
+                + 'Du bezahlst sie mit dem Zahlcode und legst ihren Beitrag fest, wo das erlaubt ist.',
+            reimbursementText: 'Hast du Geld für die Organisation ausgelegt, beantragst du unter Erstattungen die Erstattung mit dem Beleg. '
                 + 'Gib an, wofür und wie viel. Von welchem Konto bezahlt wird, legt fest, wer Erstattungen sortiert. Dafür '
-                + 'brauchst du das Recht „Auslagen einreichen“; was du schon eingereicht hast, siehst du auch ohne es.',
-            reimbursementStepsText: 'Bis die Erstattung freigegeben ist, kannst du sie ändern oder zurückziehen. Wer die '
-                + 'Bücher des zugeordneten Kontos führt, gibt sie frei und zahlt sie aus. Du bekommst jedes Mal eine Benachrichtigung. Wird sie '
+                + 'brauchst du das Recht „Erstattungen beantragen“; was du schon beantragt hast, siehst du auch ohne es.',
+            reimbursementStepsText: 'Bis die Erstattung freigegeben ist, kannst du sie ändern oder zurückziehen. Der '
+                + 'Kassenwart des zugeordneten Kontos gibt sie frei und zahlt sie aus. Du bekommst jedes Mal eine Benachrichtigung. Wird sie '
                 + 'abgelehnt, steht der Grund dabei.',
-            bankText: 'Hast du für die Wache Geld ausgelegt, bekommst du es auf das Konto zurück, das du hier einträgst. '
-                + 'Nur wer bei einem Konto dieser Wache die Bücher führt, sieht es, und nur, um dir Geld zu überweisen.',
+            bankText: 'Hast du für die Organisation Geld ausgelegt, bekommst du es auf das Konto zurück, das du hier einträgst. '
+                + 'Nur wer bei einem Konto dieser Organisation die Bücher führt, sieht es, und nur, um dir Geld zu überweisen.',
             bankChangeText: 'Mit „Bearbeiten“ änderst du die Bankverbindung, mit „Entfernen“ löschst du sie. Vorher '
                 + 'erscheint eine Rückfrage.',
             donationsTitle: 'Zuwendungen',
@@ -2679,25 +2679,25 @@ volumes:
             pagesTitle: 'Die Seiten im Bereich Finanzen',
             pageOwn: 'Der Überblick über deine Konten, offene Rechnungen und Budgets, deine Beiträge, deine '
                 + 'Erstattungen, deine Spenden mit ihren Bestätigungen und deine Bankverbindung.',
-            pageReimbursements: 'Erstattungen der Mitglieder freigeben, auszahlen oder ablehnen. Nur für alle, die Bücher führen.',
+            pageReimbursements: 'Erstattungen der Mitglieder freigeben, auszahlen oder ablehnen. Nur für Kassenwarte.',
             pageDues: 'Mitgliedsbeiträge planen, Zahlungen buchen und sehen, wer noch fehlt. Für alle, die ein Konto lesen, auf das Beiträge gezahlt werden.',
-            pageDocuments: 'Rechnungen schreiben, Zuwendungsbestätigungen ausstellen und beides per E-Mail verschicken. Für alle, die Bücher führen.',
+            pageDocuments: 'Rechnungen schreiben, Zuwendungsbestätigungen ausstellen und beides per E-Mail verschicken. Für Kassenwarte.',
             pageAccounts: 'Die Konten, deren Bücher du führst oder die du einsehen darfst.',
-            pageAddressBook: 'An wen die Wache zahlt, mit Bankverbindung und Zahlcode. Nur für alle, die Bücher führen.',
+            pageAddressBook: 'An wen die Organisation zahlt, mit Bankverbindung und Zahlcode. Nur für Kassenwarte.',
             pageInvoices: 'Erhaltene und gestellte Rechnungen, vom Eingang bis zur Zahlung.',
-            pageBudgets: 'Was die Wache in einem Geschäftsjahr ausgeben will und einzunehmen erwartet, soweit sie es dir zeigt. Hier plant auch die Finanzverwaltung die Budgets.',
+            pageBudgets: 'Was die Organisation in einem Geschäftsjahr ausgeben will und einzunehmen erwartet, soweit sie es dir zeigt. Hier plant auch die Finanzverwaltung die Budgets.',
             pageSetup: 'Kontoinhaber, Konten und Kategorien anlegen, festlegen, wer welches Konto nutzt, wann das '
                 + 'Geschäftsjahr beginnt und wer die Budgets sieht.',
             tip: 'Du siehst nur die Seiten, auf denen es für dich etwas gibt. Die Einrichtung siehst du nur mit dem '
                 + 'Recht, die Finanzen einzurichten. Die Konten siehst du, sobald du bei einem Konto eingetragen bist. '
                 + 'Den Haushaltsplan siehst du, sobald du ein Budget verantwortest oder ein Konto einsiehst, oder mit dem '
-                + 'Recht „Haushaltsplan einsehen“, wenn die Wache ihn für Mitglieder öffnet.',
+                + 'Recht „Haushaltsplan einsehen“, wenn die Organisation ihn für Mitglieder öffnet.',
         },
         financeAccounts: {
             title: 'Konten',
             subtitle: 'Die Konten, die du nutzt',
             whatIs: 'Was zeigt diese Seite?',
-            whatIsText: 'Hier stehen alle Konten, bei denen du eingetragen bist. Andere Konten der Wache siehst du '
+            whatIsText: 'Hier stehen alle Konten, bei denen du eingetragen bist. Andere Konten der Organisation siehst du '
                 + 'hier nicht.',
             accessText: 'Rechts steht, ob du die Bücher eines Kontos führst oder es nur einsehen darfst. Wer die '
                 + 'Bücher führt, bucht später auf dem Konto. Wer es einsehen darf, schaut nur zu.',
@@ -2724,7 +2724,7 @@ volumes:
             subtitle: 'Kontoinhaber, Konten, Kategorien und der Haushaltsplan',
             whatIs: 'Was ist das?',
             whatIsText: 'Hier legst du an, wem das Geld gehört, wo es liegt und wofür es geplant ist. Die Seite hat '
-                + 'fünf Reiter: Konten, Kontoinhaber, Kategorien, Haushaltsplan und Partnerwachen.',
+                + 'fünf Reiter: Konten, Kontoinhaber, Kategorien, Haushaltsplan und Partnerorganisationen.',
             noMoneyText: 'Beträge und Buchungen siehst du hier nicht. Dafür musst du bei einem Konto eingetragen sein.',
             holdersTitle: 'Kontoinhaber',
             holdersText: 'Lege zuerst die Kontoinhaber an, zum Beispiel den Förderverein und die Jugendfeuerwehr. '
@@ -2743,7 +2743,7 @@ volumes:
                 + 'des amtlichen Musters.',
             exemptionText: 'Bei den ersten beiden trägst du unter „Veranlagungszeitraum von / bis“ den letzten '
                 + 'Veranlagungszeitraum aus dem Bescheid ein, zum Beispiel 2022 bis 2024. Für ein einzelnes Jahr steht in '
-                + 'beiden Feldern dasselbe. Ein Feststellungsbescheid hat keinen Zeitraum, deshalb fehlen dort die Felder.',
+                + 'beiden Feldern dasselbe. Ein Feststellungsbescheid nennt keinen Veranlagungszeitraum, deshalb fehlen dort die Felder.',
             exemptionAgeText: 'Ein Freistellungsbescheid und eine Anlage zum Körperschaftsteuerbescheid tragen '
                 + 'Zuwendungsbestätigungen fünf Jahre lang, ein Feststellungsbescheid drei. Ein halbes Jahr vorher zeigt '
                 + 'der Kontoinhaber ein gelbes Abzeichen „Bescheid läuft bald ab“, danach ein rotes „Bescheid zu alt“. '
@@ -2774,7 +2774,7 @@ volumes:
                 + 'Anfangsbestand des Kontos bleibt gleich. Mehr, als der erste Topf hat, lässt sich nicht abgeben. Solange ein '
                 + 'Konto nur einen Topf hat, erscheinen auf den übrigen Seiten keine Töpfe.',
             fundsPeopleText: 'Je Topf trägst du Personen ein, die nur diesen Topf führen oder sehen. Sie sehen Stand und '
-                + 'Buchungen, Beitragspläne, Rechnungen und Budgets ihres Topfs, nie den Rest des Kontos. Kontoauszüge liest '
+                + 'Buchungen, Beiträge, Rechnungen und Budgets ihres Topfs, nie den Rest des Kontos. Kontoauszüge liest '
                 + 'nur ein, wer das ganze Konto führt. Wer das ganze Konto führt oder sieht, sieht alle Töpfe. Den '
                 + 'ersten Topf kannst du weder archivieren noch löschen, einen anderen Topf nur löschen, solange keine '
                 + 'Buchung darin liegt.',
@@ -2811,45 +2811,45 @@ volumes:
                 + 'rotes Abzeichen; nimm es heraus. Ist kein Feld gewählt, können Mitglieder keine Bestätigung selbst erstellen.',
             budgetPlanText: 'Die Budgets selbst legst du im Haushaltsplan an, für jedes Geschäftsjahr. Im Reiter Haushalt '
                 + 'stehen nur der Beginn des Geschäftsjahres, wer die Budgets sieht und die Felder der Anschrift.',
-            openText: 'Mit „Für alle Mitglieder einsehbar“ dürfen alle Mitglieder der Wache das Konto einsehen. '
+            openText: 'Mit „Für alle Mitglieder einsehbar“ dürfen alle Mitglieder der Organisation das Konto einsehen. '
                 + 'Buchen dürfen sie nicht, und öffentlich wird das Konto dadurch nie.',
-            shareTitle: 'Konten mit Partnerwachen teilen',
-            shareText: 'Mit dem Teilen-Symbol in der Kontenliste teilst du ein Konto mit einer Partnerwache. Angeboten werden '
-                + 'nur Partnerwachen, bei denen unter Verwalten das Teilen der Finanzen eingeschaltet ist. Neue '
+            shareTitle: 'Konten mit Partnerorganisationen teilen',
+            shareText: 'Mit dem Teilen-Symbol in der Kontenliste teilst du ein Konto mit einer Partnerorganisation. Angeboten werden '
+                + 'nur Partnerorganisationen, bei denen unter Verwalten das Teilen der Finanzen eingeschaltet ist. Neue '
                 + 'Partnerschaften teilen keine Finanzen, bis das jemand einschaltet.',
-            shareLevelText: 'Mit „Einsehen“ liest die Partnerwache das Konto nur. Mit „Bücher führen“ bucht sie darauf, '
+            shareLevelText: 'Mit „Einsehen“ liest die Partnerorganisation das Konto nur. Mit „Bücher führen“ bucht sie darauf, '
                 + 'lädt Rechnungen hoch und bezahlt sie. Teilst du das ganze Konto, sieht sie dafür auch euer Adressbuch, '
                 + 'die Namen eurer Mitglieder und deren Bankverbindungen. Bei einem einzelnen Topf bekommt sie nichts '
                 + 'davon: Sie trägt Zahlungsempfänger als Namen ein und ruft für die Rechnungen des Topfs den Zahlcode '
                 + 'ab, was hier im Verlauf festgehalten wird. Der Dialog weist darauf hin, bevor du teilst.',
-            shareWhoText: 'Wer bei der Partnerwache das Konto einsieht oder die Bücher führt, legt die Partnerwache selbst '
-                + 'fest. Jede Änderung von dort steht auf der Kontoseite unter „Änderungen“, mit Wache und Person, '
+            shareWhoText: 'Wer bei der Partnerorganisation das Konto einsieht oder die Bücher führt, legt die Partnerorganisation selbst '
+                + 'fest. Jede Änderung von dort steht auf der Kontoseite unter „Änderungen“, mit Organisation und Person, '
                 + 'neben den Änderungen eurer eigenen Leute.',
             shareFundText: 'Hat ein Konto mehrere Töpfe, teilst du auch einen einzelnen Topf: mit dem Teilen-Symbol '
-                + 'beim Topf im Topf-Dialog. Die Partnerwache sieht dann nur diesen Topf, unter dem Namen von Konto und Topf, '
+                + 'beim Topf im Topf-Dialog. Die Partnerorganisation sieht dann nur diesen Topf, unter dem Namen von Konto und Topf, '
                 + 'und bucht nur darauf. Kontoauszüge, Anfangsbestand, Jahresabschluss und die ausgestellten Dokumente '
                 + 'bleiben beim ganzen Konto.',
-            giveText: 'Ein Budget gibst du im Haushaltsplan im Budget-Dialog unter „An Partnerwachen geben“ weiter. Wer dort '
-                + 'verantwortlich ist, spaltet Teile davon ab. Ein Budget der ganzen Wache sieht eine Partnerwache nur, '
+            giveText: 'Ein Budget gibst du im Haushaltsplan im Budget-Dialog unter „An Partnerorganisationen geben“ weiter. Wer dort '
+                + 'verantwortlich ist, spaltet Teile davon ab. Ein Budget der ganzen Organisation sieht eine Partnerorganisation nur, '
                 + 'wenn du es ihr gibst.',
-            partnersTitle: 'Was Partnerwachen mit euch teilen',
-            partnersText: 'Im Reiter Partnerwachen stehen die Konten, die Partnerwachen mit euch teilen, und die Budgets, '
+            partnersTitle: 'Was Partnerorganisationen mit euch teilen',
+            partnersText: 'Im Reiter Partnerorganisationen stehen die Konten, die Partnerorganisationen mit euch teilen, und die Budgets, '
                 + 'die sie euch geben. Wähle bei jedem Konto, wer es einsieht und, wenn es zum Bücherführen geteilt ist, '
                 + 'wer die Bücher führt. Bei jedem Budget wählst du die Verantwortlichen. Ist niemand gewählt, '
                 + 'erreicht es niemand.',
         },
         financeAddressBook: {
             title: 'Adressbuch',
-            subtitle: 'An wen die Wache zahlt und von wem sie Geld bekommt',
+            subtitle: 'An wen die Organisation zahlt und von wem sie Geld bekommt',
             whatIs: 'Was ist das?',
-            whatIsText: 'Im Adressbuch stehen Firmen und Personen, mit denen die Wache Geld austauscht, zum Beispiel '
+            whatIsText: 'Im Adressbuch stehen Firmen und Personen, mit denen die Organisation Geld austauscht, zum Beispiel '
                 + 'der Ausrüster oder die Gemeinde. Zu jedem Eintrag gehören Name, Bankverbindung, Anschrift und E-Mail.',
             whoText: 'Das Adressbuch sehen nur die Personen, die bei einem Konto oder Topf die Bücher führen. Alle '
-                + 'anderen sehen einen Hinweis darauf. Ändern dürfen es nur die Kassenführenden eines ganzen Kontos. Wer '
+                + 'anderen sehen einen Hinweis darauf. Ändern dürfen es nur die Kassenwarte eines ganzen Kontos. Wer '
                 + 'nur die Bücher eines Topfs führt, sieht die Namen und öffnet mit dem Auge Bankverbindung, Anschrift '
                 + 'und Zahlcode der Zahlungsempfänger seines Topfs, also derer, die bei einer Buchung, Rechnung oder '
                 + 'einem Beitrag des Topfs stehen. Jedes solche Öffnen wird im Verlauf festgehalten, den die '
-                + 'Kassenführenden ganzer Konten sehen.',
+                + 'Kassenwarte ganzer Konten sehen.',
             howTo: 'So benutzt du es',
             createText: 'Mit „Eintrag anlegen“ fügst du jemanden hinzu. Nur der Name muss ausgefüllt sein. Die IBAN '
                 + 'darfst du mit Leerzeichen eingeben, sie wird beim Speichern geprüft.',
@@ -2857,12 +2857,12 @@ volumes:
                 + 'Ein archivierter Eintrag rückt nach unten und trägt ein graues Abzeichen. Die Liste hat zwei Reiter: '
                 + 'Einträge und Mitglieder.',
             membersTitle: 'Bankverbindungen der Mitglieder',
-            membersText: 'Im Reiter Mitglieder stehen alle Mitglieder der Wache mit ihrer Bankverbindung. Die meisten '
+            membersText: 'Im Reiter Mitglieder stehen alle Mitglieder der Organisation mit ihrer Bankverbindung. Die meisten '
                 + 'tragen sie selbst unter Meine Finanzen ein. Für Mitglieder ohne Zugang zu Ember trägst du sie hier '
                 + 'mit dem Stift ein, änderst oder entfernst sie. Das Mitglied, sein Haushalt und die anderen '
-                + 'Kassenführenden ganzer Konten bekommen dann eine Benachrichtigung mit der gekürzten neuen IBAN.',
+                + 'Kassenwarte ganzer Konten bekommen dann eine Benachrichtigung mit der gekürzten neuen IBAN.',
             membersCodeText: 'Hat ein Mitglied eine Bankverbindung, zeigst du auch für es einen Zahlcode, zum Beispiel '
-                + 'um eine Auslage zurückzuzahlen.',
+                + 'um eine Erstattung auszuzahlen.',
             codeTitle: 'Zahlcode',
             codeText: 'Ein Zahlcode ist ein Bild, das deine Banking-App scannt. Sie füllt dann Empfänger, IBAN, Betrag '
                 + 'und Verwendungszweck der Überweisung aus. Betrag und Zweck kannst du vorher angeben.',
@@ -2873,53 +2873,53 @@ volumes:
         },
         financePartnerAccount: {
             title: 'Geteiltes Konto',
-            subtitle: 'Ein Konto, das eine Partnerwache mit euch teilt',
+            subtitle: 'Ein Konto, das eine Partnerorganisation mit euch teilt',
             whatIs: 'Was zeigt diese Seite?',
-            whatIsText: 'Dieses Konto gehört einer Partnerwache. Sie hat es mit eurer Wache geteilt, und eure Wache hat '
+            whatIsText: 'Dieses Konto gehört einer Partnerorganisation. Sie hat es mit eurer Organisation geteilt, und eure Organisation hat '
                 + 'dich als Leser oder als Buchführer eingetragen. Die Seite sieht aus wie die eines eigenen Kontos.',
             sameText: 'Buchungen, Kontostand zu Beginn, offene Rechnungen und das Bezahlen funktionieren wie bei einem '
-                + 'eigenen Konto. Kategorien, Adressbuch und Mitglieder sind die der Partnerwache.',
+                + 'eigenen Konto. Kategorien, Adressbuch und Mitglieder sind die der Partnerorganisation.',
             differentTitle: 'Was anders ist',
-            transferText: 'Umbuchungen gibt es hier nicht, weil Geld nur zwischen Konten derselben Wache umgebucht wird.',
-            recordText: 'Was du änderst, hält die Partnerwache mit deinem Namen und eurer Wache fest.',
+            transferText: 'Umbuchungen gibt es hier nicht, weil Geld nur zwischen Konten derselben Organisation umgebucht wird.',
+            recordText: 'Was du änderst, hält die Partnerorganisation mit deinem Namen und eurer Organisation fest.',
             readOnlyText: 'Ist das Konto nur zum Einsehen geteilt, bucht niemand von euch darauf.',
             booksTitle: 'Beiträge, Kontoauszüge und Jahresabschluss',
             duesText: 'Wer die Bücher führt, sieht die offenen Beiträge, die auf dieses Konto gezahlt werden, bucht '
-                + 'Zahlungen und nimmt sie zurück. Die Beitragspläne legt die Partnerwache an.',
+                + 'Zahlungen und nimmt sie zurück. Mitgliedsbeiträge und Sammlungen legt die Partnerorganisation an.',
             statementText: 'Kontoauszüge liest du mit „Kontoauszug einlesen“ ein, wie bei einem eigenen Konto. Die Datei '
-                + 'darf höchstens 10 MB groß sein, weil sie zur Partnerwache geht.',
+                + 'darf höchstens 10 MB groß sein, weil sie zur Partnerorganisation geht.',
             yearText: 'Den Stand des Geschäftsjahres und den Jahresbericht sieht jeder, der das Konto einsehen darf. Die '
                 + 'Belege ausgezahlter Erstattungen und die ausgestellten Dokumente liegen nur im ZIP derer, die die '
-                + 'Bücher führen. Abschließen und wieder öffnen kann ein Jahr nur die Partnerwache.',
-            archiveLimitText: 'Ist das ZIP eines Jahres größer als 10 MB, kommt es nicht über die Partnerwache hierher. Den '
-                + 'Jahresbericht als PDF gibt es trotzdem; das ZIP bekommt, wer bei der Partnerwache die Bücher führt.',
-            documentsText: 'Rechnungen und Zuwendungsbestätigungen, die die Partnerwache auf dieses Konto ausgestellt hat, '
+                + 'Bücher führen. Abschließen und wieder öffnen kann ein Jahr nur die Partnerorganisation.',
+            archiveLimitText: 'Ist das ZIP eines Jahres größer als 10 MB, kommt es nicht über die Partnerorganisation hierher. Den '
+                + 'Jahresbericht als PDF gibt es trotzdem; das ZIP bekommt, wer bei der Partnerorganisation die Bücher führt.',
+            documentsText: 'Rechnungen und Zuwendungsbestätigungen, die die Partnerorganisation auf dieses Konto ausgestellt hat, '
                 + 'lädt herunter, wer die Bücher führt. Wer das Konto nur einsieht, sieht eine ausgestellte Rechnung nur als '
-                + 'Zeile, ohne Datei und Anschrift. Ausstellen kann nur die Partnerwache.',
+                + 'Zeile, ohne Datei und Anschrift. Ausstellen kann nur die Partnerorganisation.',
             receiptText: 'Ein Beleg einer Erstattung, für den noch kein Konto gewählt ist, bleibt im Eingang der '
-                + 'Partnerwache und erscheint hier erst, wenn er diesem Konto zugeordnet ist.',
-            tip: 'Antwortet die Partnerwache gerade nicht, fehlt das Konto in der Liste, bis sie wieder erreichbar ist.',
+                + 'Partnerorganisation und erscheint hier erst, wenn er diesem Konto zugeordnet ist.',
+            tip: 'Antwortet die Partnerorganisation gerade nicht, fehlt das Konto in der Liste, bis sie wieder erreichbar ist.',
         },
         financePartnerStatement: {
             title: 'Kontoauszug eines geteilten Kontos',
-            subtitle: 'Die Zeilen eines Kontoauszugs für ein Konto einer Partnerwache prüfen',
+            subtitle: 'Die Zeilen eines Kontoauszugs für ein Konto einer Partnerorganisation prüfen',
             whatIs: 'Was zeigt diese Seite?',
-            whatIsText: 'Der Kontoauszug liegt bei der Partnerwache, die das Konto führt. Du prüfst seine Zeilen wie bei '
+            whatIsText: 'Der Kontoauszug liegt bei der Partnerorganisation, die das Konto führt. Du prüfst seine Zeilen wie bei '
                 + 'einem eigenen Konto: Rechnung oder Beitrag bezahlen, einer Buchung zuordnen, neu buchen oder auslassen.',
             matchText: 'Vorgeschlagen werden die offenen Rechnungen und Beiträge dieses Kontos, mit Kategorien, Adressbuch '
-                + 'und Mitgliedern der Partnerwache.',
-            recordText: 'Die Partnerwache hält das Einlesen und jedes Bestätigen mit deinem Namen und eurer Wache fest.',
-            tip: 'Ist eine Zeile schon bestätigt, bleibt der Kontoauszug bei der Partnerwache erhalten.',
+                + 'und Mitgliedern der Partnerorganisation.',
+            recordText: 'Die Partnerorganisation hält das Einlesen und jedes Bestätigen mit deinem Namen und eurer Organisation fest.',
+            tip: 'Ist eine Zeile schon bestätigt, bleibt der Kontoauszug bei der Partnerorganisation erhalten.',
         },
         financePartnerInvoice: {
             title: 'Rechnung auf einem geteilten Konto',
-            subtitle: 'Eine Rechnung auf einem Konto, das eine Partnerwache mit euch teilt',
+            subtitle: 'Eine Rechnung auf einem Konto, das eine Partnerorganisation mit euch teilt',
             whatIs: 'Was zeigt diese Seite?',
-            whatIsText: 'Die Rechnung liegt bei der Partnerwache, auf dem Konto, das sie mit euch teilt. Datei, Angaben '
+            whatIsText: 'Die Rechnung liegt bei der Partnerorganisation, auf dem Konto, das sie mit euch teilt. Datei, Angaben '
                 + 'und Zahlung siehst du wie bei einer eigenen Rechnung.',
             handleText: 'Führst du die Bücher des Kontos, ergänzt, gibst frei, bezahlst und stornierst du sie hier. '
-                + 'Empfänger und Kategorien sind die der Partnerwache, und die Zahlung wird auf dem geteilten Konto gebucht.',
-            recordText: 'Die Partnerwache hält jede Änderung mit deinem Namen und eurer Wache fest.',
+                + 'Empfänger und Kategorien sind die der Partnerorganisation, und die Zahlung wird auf dem geteilten Konto gebucht.',
+            recordText: 'Die Partnerorganisation hält jede Änderung mit deinem Namen und eurer Organisation fest.',
             tip: 'Eine Datei über 10 MB lässt sich auf einem geteilten Konto nicht hochladen.',
         },
         financeAccount: {
@@ -2969,28 +2969,28 @@ volumes:
             fundsText: 'Hat das Konto mehrere Töpfe, wählst du oben zwischen dem ganzen Konto und einem Topf. Zahlen '
                 + 'und Buchungen gelten dann für den gewählten Topf. Jede Buchung gehört zu einem Topf; im Buchungsdialog '
                 + 'wählst du ihn, und eine Umbuchung verschiebt Geld auch zwischen zwei Töpfen desselben Kontos.',
-            fundsRecordsText: 'Beitragspläne, Rechnungen, Budgets und Zeilen eines Kontoauszugs gehören zu einem Topf '
+            fundsRecordsText: 'Mitgliedsbeiträge, Sammlungen, Rechnungen, Budgets und Zeilen eines Kontoauszugs gehören zu einem Topf '
                 + 'des Kontos; ihre Zahlungen werden dort gebucht. Spendenbescheinigungen und Rechnungen '
                 + 'stellt der Inhaber des Topfs aus, und der Jahresbericht lässt sich für den gewählten Topf herunterladen.',
             fundsMoveText: 'Wer die Bücher des ganzen Kontos führt, verschiebt eine Buchung mit „In Topf verschieben“ in '
                 + 'einen anderen Topf, solange ihr Jahr offen ist. Wer nur einen Topf führt, bucht nur dort und sieht keine '
                 + 'Kontoauszüge, keinen Jahresabschluss und nicht den Beginn der Bücher.',
             openItemsText: 'Unter „Offene Posten“ steht, was auf diesem Konto noch zu zahlen oder zu bekommen ist: offene '
-                + 'Rechnungen, Beiträge und die Beiträge, die eine Partnerwache hier kassiert. Jede Zeile zeigt Betrag, offenen '
+                + 'Rechnungen, Beiträge und die Beiträge, die eine Partnerorganisation hier kassiert. Jede Zeile zeigt Betrag, offenen '
                 + 'Rest und Fälligkeit. Wer die Bücher führt, bucht dort eine Zahlung, auch in Teilen, und nimmt unter '
                 + '„Zahlungen“ eine einzelne Zahlung zurück. Eine Buchung, die einen offenen Posten bezahlt, nimmt man dort '
                 + 'zurück, nicht in der Buchungsliste.',
-            expectedText: 'Kassiert eine Partnerwache Beiträge auf diesem Konto, werden Zeilen mit ihrem Kürzel beim Einlesen '
-                + 'erkannt, gebucht und an die Partnerwache gemeldet. In der Durchsicht '
-                + 'des Kontoauszugs nimmt zurück, wer die Bücher führt; auch das erfährt die Partnerwache.',
+            expectedText: 'Kassiert eine Partnerorganisation Beiträge auf diesem Konto, werden Zeilen mit ihrem Kürzel beim Einlesen '
+                + 'erkannt, gebucht und an die Partnerorganisation gemeldet. In der Durchsicht '
+                + 'des Kontoauszugs nimmt sie der Kassenwart zurück; auch das erfährt die Partnerorganisation.',
             yearCloseTitle: 'Jahresabschluss und Prüfung',
-            yearCloseText: 'Ist ein Geschäftsjahr vorbei, schließt es ab, wer die Bücher des Kontos führt. Dazu gibst du '
+            yearCloseText: 'Ist ein Geschäftsjahr vorbei, schließt es der Kassenwart des Kontos ab. Dazu gibst du '
                 + 'den Kontostand zum Jahresende ein, wie ihn der Kontoauszug oder die gezählte Kasse zeigt. Passt er zu '
                 + 'den Buchungen, ist das Jahr abgeschlossen: es nimmt keine Buchungen mehr an, und das nächste Jahr '
                 + 'beginnt mit diesem Stand.',
             yearCloseChecksText: 'Abschließen lässt sich ein Jahr erst, wenn es vorbei ist, alle früheren Jahre mit '
                 + 'Buchungen abgeschlossen sind und keine Rechnung dieses Jahres mehr im Eingang liegt, auch kein Beleg '
-                + 'einer eingereichten Erstattung. Offene Beiträge halten den Abschluss nicht auf: sie sind nie gebucht '
+                + 'einer beantragten Erstattung. Offene Beiträge halten den Abschluss nicht auf: sie sind nie gebucht '
                 + 'worden und bleiben als Beiträge offen. Was noch fehlt, steht im Kasten.',
             yearReportText: 'Jeder, der das Konto einsehen darf, lädt den Jahresbericht als PDF: Stand zu Beginn und am '
                 + 'Ende, Einnahmen und Ausgaben nach Kategorie, die Budgets des Kontos gegen das Ist und alle Buchungen. '
@@ -3000,7 +3000,7 @@ volumes:
                 + 'Rechnungen, benannt nach der Buchungsnummer. So brauchen die Kassenprüfer nur Lesezugriff. Die Belege '
                 + 'ausgezahlter Erstattungen sind Unterlagen der Mitglieder und liegen nur im ZIP derer, die die Bücher des '
                 + 'Kontos führen; wer das Konto nur einsieht, bekommt die Buchung ohne den Beleg. Ebenso liegen '
-                + 'Rechnungen und Zuwendungsbestätigungen, die die Wache selbst ausgestellt hat, nur in deren ZIP, weil '
+                + 'Rechnungen und Zuwendungsbestätigungen, die die Organisation selbst ausgestellt hat, nur in deren ZIP, weil '
                 + 'sie die Anschrift des Empfängers enthalten; ihre Nummern stehen für alle in der CSV. Im Bericht ist ein Beleg '
                 + 'nur dort vermerkt, wo er im ZIP liegt. Solange das Jahr offen ist, ist der Bericht als Entwurf '
                 + 'gekennzeichnet.',
@@ -3033,7 +3033,7 @@ volumes:
             payText: 'Rechnung oder Beitrag bezahlen: Eine offene Rechnung oder ein offener Beitrag des Kontos, kurz ein '
                 + 'offener Posten, passt zum Betrag, der noch offen ist, und geht in dieselbe Richtung. In der Zeile '
                 + 'stehen die Rechnungsnummer, der Name oder die IBAN des Zahlungspartners, der Verwendungszweck des '
-                + 'Beitrags oder der Name des Beitragsplans. Bestätigt wird der Posten mit dem Betrag der Zeile bezahlt, '
+                + 'Beitrags oder der Name der Sammlung. Bestätigt wird der Posten mit dem Betrag der Zeile bezahlt, '
                 + 'wie auf seiner eigenen Seite. Ist der Betrag kleiner, bleibt der Rest offen; mehr als offen ist, lässt '
                 + 'sich nicht zahlen. Zwei Zeilen bezahlen denselben Posten nicht in einem Schritt. Eine freigegebene '
                 + 'Erstattung steht auch in der Auswahl. Die eigene Erstattung zahlt eine andere Person aus, deshalb wird '
@@ -3071,7 +3071,7 @@ volumes:
             title: 'Rechnungen',
             subtitle: 'Vom Eingang bis zur Zahlung',
             whatIs: 'Was ist das?',
-            whatIsText: 'Hier liegen die Rechnungen der Wache: die sie erhalten hat und die sie selbst gestellt hat. '
+            whatIsText: 'Hier liegen die Rechnungen der Organisation: die sie erhalten hat und die sie selbst gestellt hat. '
                 + 'Jede Rechnung ist eine Datei, zu der nach und nach Konto, Betrag und Kategorie kommen.',
             whoText: 'Eine Rechnung auf einem Konto sieht, wer das Konto einsehen darf. Rechnungen im Eingang ohne '
                 + 'Konto sehen alle, die Bücher führen oder die Finanzen einrichten.',
@@ -3163,11 +3163,11 @@ volumes:
             title: 'Rechnungen & Bestätigungen',
             subtitle: 'Rechnungen und Zuwendungsbestätigungen ausstellen und verschicken',
             whatIs: 'Was ist das?',
-            whatIsText: 'Hier stehen alle Rechnungen und Zuwendungsbestätigungen, die die Kontoinhaber der Wache ausgestellt '
+            whatIsText: 'Hier stehen alle Rechnungen und Zuwendungsbestätigungen, die die Kontoinhaber der Organisation ausgestellt '
                 + 'haben, mit Nummer, Empfänger, Betrag und wann sie zuletzt verschickt wurden.',
             whoText: 'Ein Dokument sieht, stellt aus und verschickt, wer die Bücher aller Konten oder Töpfe führt, die es '
                 + 'betrifft. Wer nur die Bücher eines Topfs führt, stellt Rechnungen für diesen Topf aus, mit seinem Inhaber '
-                + 'als Aussteller; Zuwendungsbestätigungen stellen nur die Kassenführenden ganzer Konten aus. Wer ein Konto nur '
+                + 'als Aussteller; Zuwendungsbestätigungen stellen nur die Kassenwarte ganzer Konten aus. Wer ein Konto nur '
                 + 'einsieht, sieht eine ausgestellte Rechnung als Zeile bei den Rechnungen, ohne die Datei mit der Anschrift '
                 + 'des Empfängers.',
             templatesTitle: 'Vorlagen und Nummern',
@@ -3194,7 +3194,7 @@ volumes:
                 + 'beim Kontoinhaber ausstellen.',
             totalText: 'Was gezahlt, gebucht und gestempelt wird, ist immer der Gesamtbetrag. Gerundet wird je Position '
                 + 'auf den Cent und die Umsatzsteuer einmal je Steuersatz, genau wie auf der gedruckten Rechnung.',
-            duesText: 'Für einen offenen Beitrag stellst du die Rechnung auf der Seite des Beitragsplans aus. Sie gilt als '
+            duesText: 'Für einen offenen Beitrag stellst du die Rechnung auf der Seite seiner Liste aus. Sie gilt als '
                 + 'bezahlt, sobald der Beitrag ganz bezahlt ist. Wird der Beitrag erlassen, wird die Rechnung storniert; '
                 + 'ist er danach wieder offen, stellst du eine neue aus.',
             receiptsTitle: 'Zuwendungsbestätigungen',
@@ -3211,7 +3211,7 @@ volumes:
                 + 'ausstellt, bekommt deshalb eine Nummer des neuen Jahres. Eine Spende, die erst nach heute gebucht '
                 + 'ist, lässt sich noch nicht bestätigen.',
             mailTitle: 'Verschicken und Aufbewahren',
-            mailText: 'Über das Menü mit den drei Punkten geht ein Dokument als PDF über den E-Mail-Versand der Wache an den Empfänger oder '
+            mailText: 'Über das Menü mit den drei Punkten geht ein Dokument als PDF über den E-Mail-Versand der Organisation an den Empfänger oder '
                 + 'an eine Adresse, die du eingibst. Jeder Versand wird mit Zeit und Adresse festgehalten.',
             keptText: 'Ausgestellte Dokumente bleiben gespeichert und lassen sich weder ändern noch löschen, wie es die '
                 + 'Aufbewahrungsfrist für Buchungsbelege verlangt. Eine ausgestellte Rechnung lässt sich nur endgültig '
@@ -3220,24 +3220,24 @@ volumes:
         },
         financeDues: {
             title: 'Beiträge',
-            subtitle: 'Mitgliedsbeiträge planen und einsammeln',
+            subtitle: 'Mitgliedsbeiträge, Sammlungen und Teilnahmebeiträge planen und einsammeln',
             whatIs: 'Was ist das?',
-            whatIsText: 'Ein Beitragsplan legt fest, was die Mitglieder einmal zahlen, bis wann und auf welches Konto. '
+            whatIsText: 'Eine Sammlung legt fest, was die Mitglieder einmal zahlen, bis wann und auf welches Konto. '
                 + 'Für jedes Mitglied steht darunter ein Beitrag: offen, bezahlt oder erlassen. Ein offener Beitrag nach '
                 + 'dem Fälligkeitsdatum ist überfällig.',
             whoText: 'Die Seite sieht, wer ein Konto liest, auf das Beiträge gezahlt werden. Wer bei dem Konto die Bücher '
-                + 'führt, legt Pläne an und bucht Zahlungen.',
-            planTitle: 'Einen Plan anlegen',
-            planText: 'Gib dem Plan einen Namen, ein Jahr, einen Betrag und ein Fälligkeitsdatum. Wähle das Konto und die '
-                + 'Kategorie, auf die die Zahlungen gebucht werden. Unter „Wer zahlt“ wählst du Gruppen, Merkmale oder '
+                + 'führt, legt Sammlungen an und bucht Zahlungen.',
+            planTitle: 'Eine Sammlung anlegen',
+            planText: 'Gib der Sammlung einen Namen, ein Jahr, einen Betrag und ein Fälligkeitsdatum. Wähle das Konto und die '
+                + 'Kategorie, auf die die Zahlungen gebucht werden. Unter „Wer zahlt“ wählst du Gruppen, Tags oder '
                 + 'einzelne Mitglieder; ohne Auswahl zahlen alle aktuellen Mitglieder.',
             ratesText: 'Mit einem abweichenden Betrag zahlen die Mitglieder einer Gruppe oder mit einem Tag stattdessen einen '
                 + 'anderen Betrag, etwa die Jugend. Wer zu mehreren gehört, zahlt den niedrigsten davon, wer zu keiner den vollen '
-                + 'Betrag. Ein Klick auf den Namen öffnet den Plan.',
-            feeTitle: 'Wiederkehrende Beiträge',
-            feeText: 'Einen Mitgliedsbeitrag legst du einmal als wiederkehrenden Beitrag an. Jedes Jahr am Tag der Anforderung '
-                + 'eröffnet er den Zeitraum des Jahres: alle, die dann zahlen, bekommen ihren Beitrag mit Empfänger, IBAN, '
-                + 'Verwendungszweck und Zahlcode. Frühere Jahre bleiben als ihre Zeiträume lesbar. Bleibt die Eröffnung '
+                + 'Betrag. Ein Klick auf den Namen öffnet die Liste.',
+            feeTitle: 'Mitgliedsbeiträge',
+            feeText: 'Einen Mitgliedsbeitrag legst du einmal an. Jedes Jahr am Tag der Anforderung '
+                + 'eröffnet er das neue Jahr: alle, die dann zahlen, bekommen ihren Beitrag mit Empfänger, IBAN, '
+                + 'Verwendungszweck und Zahlcode. Frühere Jahre bleiben lesbar. Bleibt die Eröffnung '
                 + 'über den Jahreswechsel aus, wird das alte Jahr nachgeholt, mit der Zahlungsaufforderung, aber ohne '
                 + 'Erinnerung.',
             feeDatesText: 'Tag der Anforderung und Fälligkeitstag gibst du als Tag und Monat an; den 29. Februar gibt es nicht. '
@@ -3252,86 +3252,87 @@ volumes:
                 + 'erlassen. Ist schon etwas bezahlt, bleibt der Beitrag stehen und zeigt „Nicht mehr zahlend seit …“ mit dem offenen '
                 + 'Rest, den du erlässt oder einforderst. Kommt das Mitglied zurück, gilt der Beitrag wieder.',
             feeReminderText: 'Am Tag nach dem Fälligkeitstag bekommt jedes Mitglied, das noch etwas schuldet, eine einzige '
-                + 'Erinnerung mit den Zahlungsdaten. Archivierst du einen wiederkehrenden Beitrag, eröffnet er keine Zeiträume '
+                + 'Erinnerung mit den Zahlungsdaten. Archivierst du einen Mitgliedsbeitrag, eröffnet er keine Jahre '
                 + 'mehr; die bisherigen bleiben. Nimmst du ihn wieder in Gebrauch, holt er die Jahre dazwischen nicht nach.',
             missingTitle: 'Wer noch fehlt',
-            missingText: 'Unter „Offene Beiträge“ stehen alle Beiträge aller Pläne, die noch nicht bezahlt sind. Eine '
+            missingText: 'Unter „Offene Beiträge“ stehen alle Beiträge, die noch nicht bezahlt sind. Eine '
                 + 'Zahlung buchst du direkt hier mit dem Geldschein.',
             memberTitle: 'Für die Mitglieder',
             memberText: 'Jedes Mitglied sieht seine Beiträge unter Meine Finanzen, mit Empfänger, IBAN, '
                 + 'Verwendungszweck und einem Zahlcode für die Banking-App.',
             noticeText: 'Ein Mitglied wird benachrichtigt, wenn es einen Beitrag zu zahlen hat, mit den Zahlungsdaten, und '
                 + 'wenn sein Beitrag ganz bezahlt ist.',
-            tip: 'Hat das Konto des Plans eine IBAN, können die Mitglieder mit dem Zahlcode überweisen, ohne etwas '
+            tip: 'Hat das Konto der Beiträge eine IBAN, können die Mitglieder mit dem Zahlcode überweisen, ohne etwas '
                 + 'abzutippen.',
             eventTitle: 'Teilnahmebeiträge',
             eventText: 'Auf der Seite eines Termins verlangt, wer den Termin bearbeiten darf und die Bücher eines Kontos '
                 + 'führt, mit „Teilnahmebeitrag verlangen“ einen Beitrag für dieses Datum. Die Zahlungsaufforderung erscheint '
-                + 'hier als Beitragsplan mit einem Knopf zum Termin.',
+                + 'hier als Teilnahmebeitrag mit einem Knopf zum Termin.',
             eventFollowText: 'Wer für das Datum zusagt, schuldet den Beitrag. Wer sich abmeldet und noch nichts bezahlt hat, '
                 + 'steht auf „Abgemeldet“ und zahlt nichts mehr; Bezahltes bleibt stehen. Wer einen Beitrag von Hand erlässt '
                 + 'oder wieder verlangt, behält die Entscheidung, bis das Mitglied seine Zusage ändert.',
-            partnerTitle: 'Auf dem Konto einer Partnerwache kassieren',
-            partnerText: 'Teilt eine Partnerwache ein Konto oder einen Topf mit euch, damit ihr dort die Bücher führt, steht es '
-                + 'beim Anlegen unter „Konten von Partnerwachen“. Der Plan und die Beiträge bleiben bei euch, mit euren Mitgliedern, '
-                + 'ihren Referenzen und dem Zahlcode. Die Kategorie ist die der Partnerwache.',
-            partnerPaidText: 'Die Partnerwache bucht eine Zahlung mit der Referenz beim Einlesen ihres Kontoauszugs und meldet sie '
+            partnerTitle: 'Auf dem Konto einer Partnerorganisation kassieren',
+            partnerText: 'Teilt eine Partnerorganisation ein Konto oder einen Topf mit euch, damit ihr dort die Bücher führt, steht es '
+                + 'beim Anlegen unter „Konten von Partnerorganisationen“. Die Beiträge bleiben bei euch, mit euren Mitgliedern, '
+                + 'ihren Referenzen und dem Zahlcode. Die Kategorie ist die der Partnerorganisation.',
+            partnerPaidText: 'Die Partnerorganisation bucht eine Zahlung mit der Referenz beim Einlesen ihres Kontoauszugs und meldet sie '
                 + 'hierher zurück, dann steht der Beitrag als bezahlt da. Eine Barzahlung trägst du wie gewohnt ein; sie wird bei '
-                + 'der Partnerwache gebucht. Eine Rechnung zu solchen Beiträgen stellt eure Wache nicht aus.',
+                + 'der Partnerorganisation gebucht. Eine Rechnung zu solchen Beiträgen stellt eure Organisation nicht aus.',
         },
         financeDuesFee: {
-            title: 'Wiederkehrender Beitrag',
+            title: 'Mitgliedsbeitrag',
             subtitle: 'Ein Beitrag, der jedes Jahr verlangt wird',
             whatIs: 'Was zeigt diese Seite?',
             whatIsText: 'Oben stehen Konto, voller Betrag, Tag der Anforderung und Fälligkeitstag des Beitrags und das erste '
                 + 'Jahr. Darunter wählst du ein Jahr; die Seite öffnet mit dem laufenden. Jedes Jahr zeigt seine Beiträge wie '
-                + 'ein Beitragsplan.',
+                + 'eine Sammlung.',
             periodTitle: 'Ein Jahr verwalten',
-            periodText: 'Zahlungen buchst du wie bei einem Plan. Wer in einem Jahr zahlt, legen die Zahlenden des Beitrags '
+            periodText: 'Zahlungen buchst du wie bei einer Sammlung. Wer in einem Jahr zahlt, legen die Zahlenden des Beitrags '
                 + 'fest; Mitglieder fügst du hier nicht von Hand hinzu und entfernst sie nicht. Wer nicht zahlen soll, bekommt '
                 + 'seinen Beitrag erlassen.',
             leftText: 'Ein Beitrag mit „Nicht mehr zahlend seit …“ gehört zu jemandem, der nicht mehr zu den Zahlenden gehört, aber schon '
                 + 'etwas bezahlt hat. Daneben steht, was noch offen ist. „Erinnert am …“ zeigt, wann die Erinnerung nach dem '
                 + 'Fälligkeitstag verschickt wurde.',
             changeTitle: 'Den Beitrag ändern',
-            changeText: 'Im Menü bearbeitest du den Beitrag. Eine Änderung gilt ab dem nächsten Zeitraum, der eröffnet wird; eröffnete Jahre behalten '
+            changeText: 'Im Menü bearbeitest du den Beitrag. Eine Änderung gilt ab dem nächsten Jahr, das eröffnet wird; eröffnete Jahre behalten '
                 + 'Betrag, abweichende Beträge und Fälligkeit. Das Konto bleibt, das erste Jahr nur, bis ein Jahr eröffnet ist. '
                 + 'Archivieren hält den Beitrag an, „Wieder in Gebrauch nehmen“ setzt ihn fort, und löschen lässt er sich, '
                 + 'solange er kein Jahr eröffnet hat.',
-            periodChangeText: 'Eine Änderung am Beitrag erreicht erst den nächsten Zeitraum. Einen Fehler im laufenden Zeitraum '
-                + 'korrigierst du mit „Zeitraum bearbeiten“ am Zeitraum selbst: Betrag, Fälligkeit, abweichende Beträge und ob '
+            periodChangeText: 'Eine Änderung am Beitrag erreicht erst das nächste Jahr. Einen Fehler im laufenden Jahr '
+                + 'korrigierst du mit „Jahr bearbeiten“ am Jahr selbst: Betrag, Fälligkeit, abweichende Beträge und ob '
                 + 'Mitglieder mehr zahlen dürfen; das Jahr bleibt.',
             tip: 'Ein abweichender Betrag gilt für eine Gruppe oder einen Tag. Wer zu mehreren gehört, zahlt den niedrigsten.',
         },
         financeDuesPlan: {
-            title: 'Beitragsplan',
+            title: 'Beiträge',
             subtitle: 'Zahlungen buchen und Beiträge pflegen',
             whatIs: 'Was zeigt diese Seite?',
-            whatIsText: 'Oben stehen Konto, Jahr, Fälligkeit und Betrag des Plans. Darunter steht jedes Mitglied mit dem, '
-                + 'was es zahlt, schon gezahlt hat und noch offen ist.',
+            whatIsText: 'Die Seite zeigt eine Liste von Beiträgen: ein Jahr eines Mitgliedsbeitrags, eine Sammlung oder einen '
+                + 'Teilnahmebeitrag. Oben stehen Konto, Jahr, Fälligkeit und Betrag. Darunter steht jedes Mitglied mit dem, '
+                + 'was es zahlt, schon gezahlt hat, und dem offenen Betrag.',
             payTitle: 'Zahlungen und Erlass',
             payText: 'Mit dem Geldschein buchst du eine Zahlung. Der Betrag steht schon auf dem, was noch offen ist; zahlt '
                 + 'jemand in Teilen, werden die Zahlungen zusammengezählt. Jede Zahlung ist eine Buchung auf dem Konto. '
                 + 'Alles Weitere zu einem Beitrag steht im Menü mit den drei Punkten am Ende der Zeile. Unter „Zahlungen“ '
                 + 'nimmst du dort eine Zahlung zurück, die Buchung wird dabei gelöscht.',
             waiveText: 'Im Menü erlässt du einen Beitrag, etwa für ein Ehrenmitglied; das lässt sich zurücknehmen. '
-                + 'Den Grund sehen nur, wer die Bücher führt, und das Mitglied selbst. Mit „Betrag ändern“ änderst du, was '
+                + 'Den Grund sehen nur die Kassenwarte und das Mitglied selbst. Mit „Betrag ändern“ änderst du, was '
                 + 'ein einzelnes Mitglied zahlt, nie aber auf weniger, als schon gezahlt ist.',
             invoiceText: 'Für einen offenen Beitrag stellst du im Menü eine Rechnung aus. Sie gilt als bezahlt, '
                 + 'sobald der Beitrag ganz bezahlt ist; danach speicherst du sie aus demselben Menü.',
-            changeTitle: 'Den Plan ändern',
+            changeTitle: 'Die Liste ändern',
             changeText: 'Änderst du den Betrag oder die abweichenden Beträge, übernehmen ihn alle Beiträge ohne Zahlung, die '
                 + 'weder erlassen noch einzeln geändert sind. Änderst du nur Name, Jahr oder Fälligkeit, bleiben '
                 + 'alle Beträge, wie sie sind. Neue Mitglieder kommen mit „Mitglieder hinzufügen“ dazu. Bearbeiten und Löschen '
-                + 'des Plans stehen im Menü daneben. Einen Beitrag oder einen ganzen Plan, auf den noch nichts gezahlt wurde, '
+                + 'der Liste stehen im Menü daneben. Einen Beitrag oder eine ganze Liste, auf die noch nichts gezahlt wurde, '
                 + 'kannst du entfernen.',
             referenceText: 'Jeder Beitrag hat ein Kürzel wie B7K3F9Q. Es steht vorn im Verwendungszweck, den Mitglieder unter '
                 + 'Meine Finanzen und im Zahlcode sehen. Steht es in einer Zeile des Kontoauszugs, gehört die Zahlung zu '
                 + 'diesem Beitrag, gleich wer überwiesen hat, auch als Teilbetrag. Ein vertipptes Kürzel passt zu keinem '
                 + 'Beitrag; die Zeile wird dann wie bisher vorgeschlagen.',
             raiseText: 'Mit „Mitglieder dürfen mehr zahlen“ legen Mitglieder ihren Beitrag unter Meine Finanzen selbst fest, '
-                + 'mindestens den Betrag, den der Plan für sie vorsieht oder den die Kasse von Hand gesetzt hat. So zahlt '
-                + 'etwa jemand freiwillig mehr für den Verein. Was noch fehlt, rechnet der Plan nur mit diesem '
+                + 'mindestens den Betrag, den die Liste für sie vorsieht oder den die Organisation von Hand gesetzt hat. So zahlt '
+                + 'etwa jemand freiwillig mehr für den Verein. Was noch fehlt, rechnet die Liste nur mit diesem '
                 + 'Mindestbetrag; was jemand freiwillig mehr zahlt, ist ein Plus.',
             tip: 'Eine Zahlung lässt sich nur hier zurücknehmen, nicht auf der Seite des Kontos.',
         },
@@ -3339,12 +3340,12 @@ volumes:
             title: 'Erstattungen',
             subtitle: 'Ausgelegtes Geld an Mitglieder zurückzahlen',
             whatIs: 'Was ist das?',
-            whatIsText: 'Hier stehen die Erstattungen, die Mitglieder bei der Organisation eingereicht haben: was sie '
-                + 'ausgelegt haben und zurückbekommen. Jede steht eingereicht, zugeordnet, freigegeben oder ausgezahlt da.',
+            whatIsText: 'Hier stehen die Erstattungen, die Mitglieder bei der Organisation beantragt haben: was sie '
+                + 'ausgelegt haben und zurückbekommen. Jede steht beantragt, zugeordnet, freigegeben oder ausgezahlt da.',
             whoText: 'Eine neue Erstattung steht oben unter „Zu sortieren“. Sortieren dürfen alle, die die Finanzen '
                 + 'einrichten oder bei einem ganzen Konto die Bücher führen: Sie ordnen die Erstattung einem Konto und '
-                + 'einem seiner Töpfe zu. Danach steht sie unter „Freizugeben und auszuzahlen“ bei denen, die die Bücher '
-                + 'des Topfs führen, und bei denen, die das ganze Konto führen. Führt dort außer dem Mitglied niemand die '
+                + 'einem seiner Töpfe zu. Danach steht sie unter „Freizugeben und auszuzahlen“ bei den Kassenwarten '
+                + 'des Topfs und bei denen des ganzen Kontos. Führt dort außer dem Mitglied niemand die '
                 + 'Bücher, bearbeiten sie wieder alle, die sortieren. Freigeben kann sie dann nur, wer die Bücher dieses Kontos '
                 + 'führt; alle anderen ordnen sie einem anderen Konto zu oder lehnen sie ab. Wer ein Konto nur einsieht, sieht die Erstattungen '
                 + 'nicht, sondern erst die Buchung nach der Auszahlung.',
@@ -3352,14 +3353,14 @@ volumes:
                 + 'Liste steht bei ihr deshalb ein Hinweis statt der Knöpfe. Das gilt auch für ihren Beleg im Bereich '
                 + 'Rechnungen.',
             howTo: 'So bearbeitest du sie',
-            assignText: 'Mit dem Pfeil ordnest du eine eingereichte Erstattung zu. Wähle das Konto und, wenn es mehrere '
+            assignText: 'Mit dem Pfeil ordnest du eine beantragte Erstattung zu. Wähle das Konto und, wenn es mehrere '
                 + 'hat, den Topf. Solange sie nicht freigegeben ist, ordnest du sie im Menü mit den drei Punkten neu zu '
                 + 'oder schickst sie mit „Zurück zum Sortieren“ zurück.',
             approveText: 'Mit dem Haken gibst du eine zugeordnete Erstattung frei. Sie wird vom zugeordneten Konto bezahlt; '
                 + 'den Topf kannst du unter den Töpfen wechseln, deren Bücher du führst. Wähle die Kategorie. Passt das '
                 + 'Konto nicht, schickst du sie im Menü zurück zum Sortieren. Darunter steht die Bankverbindung des Mitglieds mit einem Zahlcode für die '
                 + 'Banking-App, oder ein Hinweis, dass noch keine eingetragen ist. Bankverbindungen sehen nur '
-                + 'Kassenführende, alle anderen sehen einen Hinweis darauf. Hat das Mitglied den Betrag inzwischen '
+                + 'Kassenwarte, alle anderen sehen einen Hinweis darauf. Hat das Mitglied den Betrag inzwischen '
                 + 'geändert, wird die Freigabe abgelehnt. Lade die Seite dann neu und prüfe den neuen Betrag.',
             payText: 'Ist das Geld überwiesen, zahlst du die Erstattung mit dem Geldschein aus. Wähle den Tag; die Zahlung '
                 + 'wird auf dem Konto gebucht.',
@@ -3384,13 +3385,13 @@ volumes:
         },
         financeBudgets: {
             title: 'Haushaltsplan',
-            subtitle: 'Was die Wache in einem Geschäftsjahr ausgeben will und einzunehmen erwartet',
+            subtitle: 'Was die Organisation in einem Geschäftsjahr ausgeben will und einzunehmen erwartet',
             whatIs: 'Was zeigt diese Seite?',
-            whatIsText: 'Hier siehst du die Budgets der Wache für ein Geschäftsjahr: was sie für eine Kategorie ausgeben will, '
-                + 'welche Einnahmen sie dafür erwartet und was die Wache selbst trägt. Mit den Pfeilen oben wechselst du das Jahr. '
+            whatIsText: 'Hier siehst du die Budgets der Organisation für ein Geschäftsjahr: was sie für eine Kategorie ausgeben will, '
+                + 'welche Einnahmen sie dafür erwartet und was die Organisation selbst trägt. Mit den Pfeilen oben wechselst du das Jahr. '
                 + 'Die Seite öffnet im laufenden Geschäftsjahr.',
-            whoText: 'Welche Budgets du siehst, legt die Wache fest. Oft sind es nur die Budgets der Konten, die du '
-                + 'einsehen darfst. Öffnet die Wache den Plan für Mitglieder, siehst du ihn mit dem Recht „Haushaltsplan einsehen“.',
+            whoText: 'Welche Budgets du siehst, legt die Organisation fest. Oft sind es nur die Budgets der Konten, die du '
+                + 'einsehen darfst. Öffnet die Organisation den Plan für Mitglieder, siehst du ihn mit dem Recht „Haushaltsplan einsehen“.',
             howTo: 'So liest du den Plan',
             cardText: 'Jede Zeile ist ein Budget mit seiner Kategorie und seinem Konto. Ausgaben stehen rot mit Minus, '
                 + 'Einnahmen grün mit Plus. Plant ein Budget beides, etwa ein Zeltlager mit Teilnehmerbeiträgen, steht daneben '
@@ -3408,7 +3409,7 @@ volumes:
             usageHiddenText: 'Den Stand siehst du nur mit Zugang zu dem Geld dahinter: bei einem Budget für ein Konto, wenn '
                 + 'du dieses Konto oder seinen Topf einsehen darfst, und immer nur, wenn du jedes Konto oder jeden Topf '
                 + 'einsehen darfst, auf dem für das Budget oder seine Teile gebucht wurde. Sonst steht beim Budget nur der '
-                + 'Plan. Öffnet die Wache den Plan für Mitglieder, sieht den Stand jeder mit dem Recht „Haushaltsplan einsehen“.',
+                + 'Plan. Öffnet die Organisation den Plan für Mitglieder, sieht den Stand jeder mit dem Recht „Haushaltsplan einsehen“.',
             totalsText: 'Am Ende der Tabelle stehen die Summen des Jahres: Ausgaben, Einnahmen und der Saldo. Teile zählen '
                 + 'nicht mit, weil sie schon im Budget darüber stecken.',
             deviationTitle: 'Soll und Ist vergleichen',
@@ -3424,7 +3425,7 @@ volumes:
                 + 'Einnahmen planen als das Budget.',
             managersTitle: 'Für die Finanzverwaltung',
             managersText: 'Mit „Budget anlegen“ planst du ein Budget für das gezeigte Jahr: die Kategorie, das Konto oder die '
-                + 'ganze Wache, die Ausgaben und die Einnahmen, die sie gegenfinanzieren. Welche Seite du ausfüllen kannst, '
+                + 'ganze Organisation, die Ausgaben und die Einnahmen, die sie gegenfinanzieren. Welche Seite du ausfüllen kannst, '
                 + 'hängt von der Kategorie ab. Beim Tippen siehst du gleich den Saldo.',
             partsText: 'Mit dem Verzweigungssymbol spaltest du einen Teil ab. Ein Teil gehört zum Jahr seines Budgets und nimmt '
                 + 'dessen Kategorie oder eine darunter. Seine Ausgaben und Einnahmen kommen aus dem Budget darüber. Planen die '
@@ -3435,18 +3436,18 @@ volumes:
             ownersManagedText: 'Unter „Verantwortlich“ wählst du, wer sich um ein Budget kümmert, zum Beispiel der Vorstand '
                 + 'für die Ausrüstung. Verantwortliche sehen das Budget mit allem darunter, spalten Teile ab und verteilen das '
                 + 'Geld darin. Das Budget selbst ändern sie nicht.',
-            giveText: 'Unter „An Partnerwachen geben“ gibst du ein Budget einer Partnerwache weiter. Wer dort verantwortlich '
+            giveText: 'Unter „An Partnerorganisationen geben“ gibst du ein Budget einer Partnerorganisation weiter. Wer dort verantwortlich '
                 + 'ist, spaltet Teile davon ab.',
             deleteText: 'Mit dem Papierkorb löschst du ein Budget mit allen Teilen, die davon abgespalten sind. Vorher '
                 + 'erscheint eine Rückfrage.',
             exampleTitle: 'So sieht der Plan aus',
             tip: 'Ein Budget ist kein Kontostand. Es zeigt, was für ein Jahr geplant ist und wie viel davon schon '
                 + 'ausgegeben oder eingenommen ist, nicht wie viel auf einem Konto liegt.',
-            partnersTitle: 'Budgets von Partnerwachen',
-            partnersText: 'Teilt eine Partnerwache ein Konto mit euch, stehen ihre Budgets des Jahres an diesem Konto unter einer '
+            partnersTitle: 'Budgets von Partnerorganisationen',
+            partnersText: 'Teilt eine Partnerorganisation ein Konto mit euch, stehen ihre Budgets des Jahres an diesem Konto unter einer '
                 + 'eigenen Überschrift. Es gelten dieselben Regeln wie bei euren Budgets: Wer das Konto einsieht, sieht sie.',
-            givenText: 'Eine Partnerwache kann euch auch ein Budget geben. Wer bei euch dafür verantwortlich ist, legst du '
-                + 'in der Einrichtung im Reiter Partnerwachen fest. Die Verantwortlichen spalten dort Teile ab, wie bei '
+            givenText: 'Eine Partnerorganisation kann euch auch ein Budget geben. Wer bei euch dafür verantwortlich ist, legst du '
+                + 'in der Einrichtung im Reiter Partnerorganisationen fest. Die Verantwortlichen spalten dort Teile ab, wie bei '
                 + 'einem eigenen Budget, und bleiben dabei im Rahmen des Budgets.',
         },
         documentsOverview: {

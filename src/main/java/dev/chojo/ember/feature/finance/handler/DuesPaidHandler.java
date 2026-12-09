@@ -37,7 +37,9 @@ public class DuesPaidHandler implements DomainEventHandler<DuesPaid> {
         notifier.notify(
                 StationAudience.member(event.memberId()),
                 NotificationType.FINANCE_DUES_PAID,
-                NotificationData.of(new NotificationParams.DuesPaid(event.planName()), NotificationLinks.ownFinances()),
+                NotificationData.of(
+                        new NotificationParams.DuesPaid(event.planName(), event.kind()),
+                        NotificationLinks.ownFinances()),
                 Delivery.EVERY_TIME);
     }
 }

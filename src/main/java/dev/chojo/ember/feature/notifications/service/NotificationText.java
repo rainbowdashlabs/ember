@@ -58,6 +58,9 @@ public class NotificationText {
     /** Param keys that drive pluralisation in {@link #resolveMessage}. */
     private static final List<String> COUNT_PARAMS = List.of("count", "days", "daysBefore", "pendingCount");
 
+    /** The kind a notice of dues from before the kind was carried names, a word that fits every kind. */
+    private static final String OLDER_DUES_KIND = "DUES";
+
     private static final List<String> DATE_PARAMS = List.of("eventDate", "firstEventDate", "nextDate", "expiresOn");
     private static final Pattern ISO_DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
     private static final String AMOUNT_PARAM = "amount";
@@ -204,6 +207,10 @@ public class NotificationText {
         var templates = LOCALIZER.get("notifications", locale, "message");
         String localeKey = n.type().localeKey();
         var params = new LinkedHashMap<>(n.data().paramsAsMap());
+        if (n.data().params() instanceof NotificationParams.DuesOwed
+                || n.data().params() instanceof NotificationParams.DuesPaid) {
+            params.putIfAbsent("kind", OLDER_DUES_KIND);
+        }
         localizeStatusParam(locale, params);
         if (n.data().params() instanceof NotificationParams.EventRegistrationStatus p) {
             params.put("status", registrationStatusWords(locale, p));
@@ -377,8 +384,9 @@ public class NotificationText {
 
     /**
      * Replaces the params that carry a raw enum name with the label for it in the reader's
-     * language: a status (e.g. {@code "ACCEPTED"}, {@code "DONE"}, {@code "APPROVED"}), the
-     * answer somebody gave to a waiting-list invitation and the module a cluster switched off.
+     * language: a status (e.g. {@code "ACCEPTED"}, {@code "DONE"}, {@code "APPROVED"}), the kind of
+     * dues a notice is about, the answer somebody gave to a waiting-list invitation and the module a
+     * cluster switched off.
      *
      * <p>That lets the message templates use a single {@code {status}} or {@code {answer}}
      * placeholder for every type carrying one. No-op when the param is absent or the bundle has no
@@ -386,6 +394,7 @@ public class NotificationText {
      */
     private static void localizeStatusParam(String locale, Map<String, String> params) {
         localizeLabelParam(locale, params, "status", "ical", "status.");
+        localizeLabelParam(locale, params, "kind", "duesKind", "");
         localizeLabelParam(locale, params, "answer", "waitlistAnswer", "");
         localizeModuleParam(locale, params);
     }

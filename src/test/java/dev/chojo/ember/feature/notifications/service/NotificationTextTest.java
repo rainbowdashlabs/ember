@@ -624,30 +624,52 @@ class NotificationTextTest {
     }
 
     /**
-     * Owed dues read with the amount in the reader's money format and where to pay them; without an IBAN the payee
-     * and the purpose remain, and an older notice reads by the plan's name only.
+     * Owed dues read with their kind and the amount in the reader's money format and where to pay them; without an
+     * IBAN the payee and the purpose remain, and an older notice without a kind reads with the plain word for dues.
      */
     @Test
     void owedDuesReadWithWhereToPay() {
         var transfer = notificationWith(
                 NotificationType.FINANCE_DUES_OWED,
                 new NotificationParams.DuesOwed(
-                        "Beitrag 2027", 6000L, "Förderverein", "DE89370400440532013000", "B7K3F9Q Beitrag 2027"),
+                        "Beitrag 2027",
+                        "MEMBERSHIP_FEE",
+                        6000L,
+                        "Förderverein",
+                        "DE89370400440532013000",
+                        "B7K3F9Q Beitrag 2027"),
                 8);
         var cash = notificationWith(
                 NotificationType.FINANCE_DUES_OWED,
-                new NotificationParams.DuesOwed("Zeltlager", 4000L, "Kasse", null, "B4MX2PH Zeltlager"),
+                new NotificationParams.DuesOwed(
+                        "Zeltlager", "PARTICIPATION_FEE", 4000L, "Kasse", null, "B4MX2PH Zeltlager"),
                 9);
         var older = notificationWith(
                 NotificationType.FINANCE_DUES_OWED, new NotificationParams.DuesOwed("Beitrag 2026"), 10);
 
         String german = text.resolveMessage("de", transfer);
+        assertTrue(german.startsWith("Zu zahlen (Mitgliedsbeitrag): Beitrag 2027"), german);
+        assertTrue(text.resolveMessage("en", transfer).startsWith("To pay (membership fee): Beitrag 2027"));
+        assertTrue(text.resolveMessage("de", cash).startsWith("Zu zahlen (Teilnahmebeitrag): Zeltlager"));
         assertTrue(german.contains("60,00"), german);
         assertTrue(german.contains("IBAN DE89370400440532013000"), german);
         assertTrue(german.contains("B7K3F9Q Beitrag 2027"), german);
         assertTrue(text.resolveMessage("en", transfer).contains("60.00"));
         assertFalse(text.resolveMessage("de", cash).contains("IBAN"));
         assertTrue(text.resolveMessage("de", cash).contains("an Kasse"));
-        assertEquals("Du hast einen Beitrag zu zahlen: Beitrag 2026", text.resolveMessage("de", older));
+        assertEquals("Zu zahlen (Beitrag): Beitrag 2026", text.resolveMessage("de", older));
+    }
+
+    /** Paid dues name their kind in both languages, and the feed titles stay neutral about it. */
+    @Test
+    void paidDuesNameTheirKind() {
+        var paid = notificationWith(
+                NotificationType.FINANCE_DUES_PAID,
+                new NotificationParams.DuesPaid("Sammlung Jugend", "COLLECTION"),
+                11);
+
+        assertEquals("Sammlung bezahlt: Sammlung Jugend", text.resolveMessage("de", paid));
+        assertEquals("Paid (collection): Sammlung Jugend", text.resolveMessage("en", paid));
+        assertEquals("Zahlung eingegangen: Sammlung Jugend", text.resolveFeedTitle("de", paid));
     }
 }

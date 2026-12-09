@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.federation.service.FederationService;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
 import dev.chojo.ember.feature.federation.transport.ServingPartner;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
+import dev.chojo.ember.feature.finance.entity.DuesKind;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
@@ -345,8 +346,9 @@ public class FinanceCollectedService implements TaskSource {
         var current = dues.findEntry(stationId, entry.id()).orElse(null);
         Integer memberId = current == null ? null : current.memberId();
         if (current == null || current.status() != DuesStatus.PAID || memberId == null) return;
+        String kind = DuesKind.of(dues.findPlan(stationId, current.planId())).name();
         Transactions.afterCommit(
-                () -> eventBus.publish(new DuesPaid(stationId, current.id(), memberId, current.planName())));
+                () -> eventBus.publish(new DuesPaid(stationId, current.id(), memberId, current.planName(), kind)));
     }
 
     private Target reach(FinanceDuesEntry entry) {

@@ -52,7 +52,7 @@ describe('the open items of an account', () => {
         expect(wrapper.get('[data-testid="finance-claim-open-1"]').text()).toContain('(offen 40,00')
         expect(wrapper.get('[data-testid="finance-claim-kind-2"]').text()).toBe('Rechnung')
         expect(wrapper.get('[data-testid="finance-claim-open-2"]').classes()).toContain('text-error')
-        expect(wrapper.get('[data-testid="finance-claim-kind-3"]').text()).toBe('Partnerwache')
+        expect(wrapper.get('[data-testid="finance-claim-kind-3"]').text()).toBe('Partnerorganisation')
         expect(wrapper.get('[data-testid="finance-claim-1"]').html()).toContain('/station/finance/dues/3')
     })
 

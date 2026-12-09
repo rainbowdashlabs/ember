@@ -312,7 +312,7 @@ test.describe('Finance', () => {
             })
             await filer.getByTestId('finance-reimbursement-submit').click()
             const own = filer.getByTestId('finance-own-reimbursements').locator('li').filter({hasText: description})
-            await expect(own).toContainText('Eingereicht')
+            await expect(own).toContainText('Beantragt')
         })
 
         const filed = must(

@@ -33,6 +33,7 @@ import {localFinanceSource} from '@/components/finance/financeSource'
 import {listChoosableTags} from '@/api/userTags'
 import {listCompletions} from '@/api/stationMembers'
 import type {AudienceChoices} from '@/components/finance/audienceChoices'
+import {duesKindOf} from '@/components/finance/dues'
 import {formatCents} from '@/components/finance/money'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
@@ -146,9 +147,9 @@ const {show: deleteOpen, requestDelete, confirm: confirmDelete, failure: deleteF
         <div v-if="keepsBooks && plan.feeId === null" class="flex items-center gap-2">
           <SecondaryButton :icon="['fas', 'user-plus']" data-testid="finance-dues-plan-add" @click="addOpen = true">{{ t('finance.dues.addMembers') }}</SecondaryButton>
           <ActionsMenu :label="t('finance.dues.planMenu')" test-id="finance-dues-plan-menu">
-            <DropdownMenuItem :icon="['fas', 'pen']" data-testid="finance-dues-plan-edit" @click="editOpen = true">{{ t('finance.dues.editPlan') }}</DropdownMenuItem>
+            <DropdownMenuItem :icon="['fas', 'pen']" data-testid="finance-dues-plan-edit" @click="editOpen = true">{{ t(`finance.dues.editPlan.${duesKindOf(plan)}`) }}</DropdownMenuItem>
             <DropdownMenuItem :icon="['fas', 'trash']" destructive data-testid="finance-dues-plan-delete" @click="requestDelete(plan)">
-              {{ t('finance.dues.deletePlan') }}
+              {{ t(`finance.dues.deletePlan.${duesKindOf(plan)}`) }}
             </DropdownMenuItem>
           </ActionsMenu>
         </div>

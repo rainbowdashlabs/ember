@@ -243,9 +243,9 @@
     "FINANCE_REIMBURSEMENT_APPROVED": "Erstattung freigegeben: {description}",
     "FINANCE_REIMBURSEMENT_PAID": "Erstattung ausgezahlt: {description}",
     "FINANCE_REIMBURSEMENT_REJECTED": "Erstattung abgelehnt: {description}",
-    "FINANCE_DUES_OWED": "Beitrag fällig: {planName}",
-    "FINANCE_DUES_PAID": "Beitrag bezahlt: {planName}",
-    "FINANCE_DUES_OVERDUE": "Beitrag überfällig: {planName}",
+    "FINANCE_DUES_OWED": "Zahlung fällig: {planName}",
+    "FINANCE_DUES_PAID": "Zahlung eingegangen: {planName}",
+    "FINANCE_DUES_OVERDUE": "Zahlung überfällig: {planName}",
     "FINANCE_BANK_CHANGED": "Bankverbindung geändert: {memberName}"
   },
   "digest": {
@@ -336,9 +336,9 @@
     "FINANCE_REIMBURSEMENT_APPROVED": "Erstattung freigegeben",
     "FINANCE_REIMBURSEMENT_PAID": "Erstattung ausgezahlt",
     "FINANCE_REIMBURSEMENT_REJECTED": "Erstattung abgelehnt",
-    "FINANCE_DUES_OWED": "Beitrag fällig",
-    "FINANCE_DUES_PAID": "Beitrag bezahlt",
-    "FINANCE_DUES_OVERDUE": "Beitrag überfällig",
+    "FINANCE_DUES_OWED": "Zahlung fällig",
+    "FINANCE_DUES_PAID": "Zahlung eingegangen",
+    "FINANCE_DUES_OVERDUE": "Zahlung überfällig",
     "FINANCE_BANK_CHANGED": "Bankverbindung geändert"
   },
   "message": {
@@ -448,13 +448,13 @@
     "notification.financeReimbursementApproved": "Deine Erstattung ist freigegeben: {description}",
     "notification.financeReimbursementPaid": "Deine Erstattung ist ausgezahlt: {description}",
     "notification.financeReimbursementRejected": "Deine Erstattung wurde abgelehnt: {description}. Grund: {reason}",
-    "notification.financeDuesOwed": "Du hast einen Beitrag zu zahlen: {planName}",
-    "notification.financeDuesOwed.TRANSFER": "Du hast einen Beitrag zu zahlen: {planName}. Überweise {amount} an {payee}, IBAN {iban}, Verwendungszweck: {purpose}",
-    "notification.financeDuesOwed.PAYEE": "Du hast einen Beitrag zu zahlen: {planName}. Zahle {amount} an {payee}, Verwendungszweck: {purpose}",
-    "notification.financeDuesOverdue": "Dein Beitrag ist überfällig: {planName}",
-    "notification.financeDuesOverdue.TRANSFER": "Dein Beitrag ist überfällig: {planName}. Überweise {amount} an {payee}, IBAN {iban}, Verwendungszweck: {purpose}",
-    "notification.financeDuesOverdue.PAYEE": "Dein Beitrag ist überfällig: {planName}. Zahle {amount} an {payee}, Verwendungszweck: {purpose}",
-    "notification.financeDuesPaid": "Dein Beitrag ist bezahlt: {planName}",
+    "notification.financeDuesOwed": "Zu zahlen ({kind}): {planName}",
+    "notification.financeDuesOwed.TRANSFER": "Zu zahlen ({kind}): {planName}. Überweise {amount} an {payee}, IBAN {iban}, Verwendungszweck: {purpose}",
+    "notification.financeDuesOwed.PAYEE": "Zu zahlen ({kind}): {planName}. Zahle {amount} an {payee}, Verwendungszweck: {purpose}",
+    "notification.financeDuesOverdue": "{kind} überfällig: {planName}",
+    "notification.financeDuesOverdue.TRANSFER": "{kind} überfällig: {planName}. Überweise {amount} an {payee}, IBAN {iban}, Verwendungszweck: {purpose}",
+    "notification.financeDuesOverdue.PAYEE": "{kind} überfällig: {planName}. Zahle {amount} an {payee}, Verwendungszweck: {purpose}",
+    "notification.financeDuesPaid": "{kind} bezahlt: {planName}",
     "notification.financeBankChanged": "{actorName} hat die Bankverbindung von {memberName} geändert, neue IBAN {iban}",
     "notification.financeBankChanged.REMOVED": "{actorName} hat die Bankverbindung von {memberName} entfernt"
   },
@@ -463,5 +463,11 @@
     "testBody": "So sehen Benachrichtigungen aus Ember auf diesem Gerät aus.",
     "summaryTitle": "Neue Benachrichtigungen in Ember",
     "summaryBody": "{count} neue Benachrichtigungen warten in Ember auf dich."
+  },
+  "duesKind": {
+    "MEMBERSHIP_FEE": "Mitgliedsbeitrag",
+    "COLLECTION": "Sammlung",
+    "PARTICIPATION_FEE": "Teilnahmebeitrag",
+    "DUES": "Beitrag"
   }
 }

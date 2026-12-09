@@ -16,7 +16,8 @@ import java.util.List;
  * @param stationId the station
  * @param planId    the period
  * @param planName  what the period is called
+ * @param kind      what kind of dues the period asks, the name of a {@code DuesKind}
  * @param owed      what each member still owes and where to pay it
  */
-public record DuesOverdue(int stationId, int planId, String planName, List<DuesOwed.Owed> owed)
+public record DuesOverdue(int stationId, int planId, String planName, String kind, List<DuesOwed.Owed> owed)
         implements DomainEvent {}

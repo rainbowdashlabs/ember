@@ -40,7 +40,7 @@ public class DuesOverdueHandler implements DomainEventHandler<DuesOverdue> {
     public void handle(DuesOverdue event) {
         for (var owed : event.owed()) {
             var params = new NotificationParams.DuesOwed(
-                    event.planName(), owed.amountCents(), owed.payee(), owed.iban(), owed.purpose());
+                    event.planName(), event.kind(), owed.amountCents(), owed.payee(), owed.iban(), owed.purpose());
             notifier.notify(
                     StationAudience.member(owed.memberId()),
                     NotificationType.FINANCE_DUES_OVERDUE,

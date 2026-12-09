@@ -653,6 +653,7 @@ public sealed interface NotificationParams {
      * carried has the plan's name only.
      *
      * @param planName what the plan is called
+     * @param kind     what kind of dues the plan asks, the name of a {@code DuesKind}, or null on an older notice
      * @param amount   what the member owes in euro cents, or null on an older notice
      * @param payee    who the money goes to, or null where none is known
      * @param iban     the IBAN to transfer to, or null for an account without one
@@ -660,6 +661,7 @@ public sealed interface NotificationParams {
      */
     record DuesOwed(
             String planName,
+            @Nullable String kind,
             @Nullable Long amount,
             @Nullable String payee,
             @Nullable String iban,
@@ -672,7 +674,7 @@ public sealed interface NotificationParams {
          * @param planName what the plan is called
          */
         public DuesOwed(String planName) {
-            this(planName, null, null, null, null);
+            this(planName, null, null, null, null, null);
         }
 
         /** The sentence with a transfer to an IBAN, or with the payee and purpose where there is no IBAN. */
@@ -687,8 +689,9 @@ public sealed interface NotificationParams {
      * A member's dues are paid in full.
      *
      * @param planName what the plan is called
+     * @param kind     what kind of dues the plan asks, the name of a {@code DuesKind}, or null on an older notice
      */
-    record DuesPaid(String planName) implements NotificationParams {}
+    record DuesPaid(String planName, @Nullable String kind) implements NotificationParams {}
 
     /**
      * Somebody who keeps the books changed or removed a member's bank details for them.

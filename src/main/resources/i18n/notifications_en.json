@@ -243,9 +243,9 @@
     "FINANCE_REIMBURSEMENT_APPROVED": "Reimbursement approved: {description}",
     "FINANCE_REIMBURSEMENT_PAID": "Reimbursement paid: {description}",
     "FINANCE_REIMBURSEMENT_REJECTED": "Reimbursement rejected: {description}",
-    "FINANCE_DUES_OWED": "Dues owed: {planName}",
-    "FINANCE_DUES_PAID": "Dues paid: {planName}",
-    "FINANCE_DUES_OVERDUE": "Dues overdue: {planName}",
+    "FINANCE_DUES_OWED": "Payment due: {planName}",
+    "FINANCE_DUES_PAID": "Payment received: {planName}",
+    "FINANCE_DUES_OVERDUE": "Payment overdue: {planName}",
     "FINANCE_BANK_CHANGED": "Bank details changed: {memberName}"
   },
   "digest": {
@@ -336,9 +336,9 @@
     "FINANCE_REIMBURSEMENT_APPROVED": "Reimbursement approved",
     "FINANCE_REIMBURSEMENT_PAID": "Reimbursement paid",
     "FINANCE_REIMBURSEMENT_REJECTED": "Reimbursement rejected",
-    "FINANCE_DUES_OWED": "Dues owed",
-    "FINANCE_DUES_PAID": "Dues paid",
-    "FINANCE_DUES_OVERDUE": "Dues overdue",
+    "FINANCE_DUES_OWED": "Payment due",
+    "FINANCE_DUES_PAID": "Payment received",
+    "FINANCE_DUES_OVERDUE": "Payment overdue",
     "FINANCE_BANK_CHANGED": "Bank details changed"
   },
   "message": {
@@ -448,13 +448,13 @@
     "notification.financeReimbursementApproved": "Your reimbursement is approved: {description}",
     "notification.financeReimbursementPaid": "Your reimbursement is paid: {description}",
     "notification.financeReimbursementRejected": "Your reimbursement was rejected: {description}. Reason: {reason}",
-    "notification.financeDuesOwed": "You owe dues: {planName}",
-    "notification.financeDuesOwed.TRANSFER": "You owe dues: {planName}. Transfer {amount} to {payee}, IBAN {iban}, purpose: {purpose}",
-    "notification.financeDuesOwed.PAYEE": "You owe dues: {planName}. Pay {amount} to {payee}, purpose: {purpose}",
-    "notification.financeDuesOverdue": "Your dues are overdue: {planName}",
-    "notification.financeDuesOverdue.TRANSFER": "Your dues are overdue: {planName}. Transfer {amount} to {payee}, IBAN {iban}, purpose: {purpose}",
-    "notification.financeDuesOverdue.PAYEE": "Your dues are overdue: {planName}. Pay {amount} to {payee}, purpose: {purpose}",
-    "notification.financeDuesPaid": "Your dues are paid: {planName}",
+    "notification.financeDuesOwed": "To pay ({kind}): {planName}",
+    "notification.financeDuesOwed.TRANSFER": "To pay ({kind}): {planName}. Transfer {amount} to {payee}, IBAN {iban}, purpose: {purpose}",
+    "notification.financeDuesOwed.PAYEE": "To pay ({kind}): {planName}. Pay {amount} to {payee}, purpose: {purpose}",
+    "notification.financeDuesOverdue": "Overdue ({kind}): {planName}",
+    "notification.financeDuesOverdue.TRANSFER": "Overdue ({kind}): {planName}. Transfer {amount} to {payee}, IBAN {iban}, purpose: {purpose}",
+    "notification.financeDuesOverdue.PAYEE": "Overdue ({kind}): {planName}. Pay {amount} to {payee}, purpose: {purpose}",
+    "notification.financeDuesPaid": "Paid ({kind}): {planName}",
     "notification.financeBankChanged": "{actorName} changed the bank details of {memberName}, new IBAN {iban}",
     "notification.financeBankChanged.REMOVED": "{actorName} removed the bank details of {memberName}"
   },
@@ -463,5 +463,11 @@
     "testBody": "This is how notifications from Ember look on this device.",
     "summaryTitle": "New notifications in Ember",
     "summaryBody": "{count} new notifications are waiting for you in Ember."
+  },
+  "duesKind": {
+    "MEMBERSHIP_FEE": "membership fee",
+    "COLLECTION": "collection",
+    "PARTICIPATION_FEE": "participation fee",
+    "DUES": "dues"
   }
 }

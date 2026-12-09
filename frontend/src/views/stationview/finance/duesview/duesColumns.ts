@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import type {FinanceDuesEntry, FinanceDuesFee, FinanceDuesPlan} from '@/api/generated/schema'
-import {DUES_STATUS_ORDER, duesLeft} from '@/components/finance/dues'
+import {DUES_STATUS_ORDER, PLAN_KINDS, duesKindOf, duesLeft} from '@/components/finance/dues'
 import {currentPeriod} from '@/components/finance/duesFees'
 import {formatCents} from '@/components/finance/money'
 import {ColumnTypes, enumOptions, type TableColumn} from '@/components/table/tableColumn'
@@ -15,8 +15,8 @@ function money<T>(key: string, label: string, cents: (row: T) => number): TableC
 }
 
 /**
- * The columns of the dues plans: what each is called, for which year and account, when the dues are due,
- * how many members owe under it, how many are still open, and what is missing and paid.
+ * The columns of the dues plans: what each is called and what kind it is, for which year and account, when the dues
+ * are due, how many members owe under it, how many are still open, and what is missing and paid.
  *
  * @param t           translates the labels
  * @param accountName the name of where a plan's dues are paid
@@ -24,6 +24,13 @@ function money<T>(key: string, label: string, cents: (row: T) => number): TableC
 export function duesPlanColumns(t: Translate, accountName: (plan: FinanceDuesPlan) => string): TableColumn<FinanceDuesPlan>[] {
     return [
         {key: 'name', label: t('finance.dues.name'), type: ColumnTypes.TEXT, value: plan => plan.name, pinned: true},
+        {
+            key: 'kind',
+            label: t('finance.dues.kindLabel'),
+            type: ColumnTypes.ENUM,
+            value: plan => duesKindOf(plan),
+            options: enumOptions(PLAN_KINDS, kind => t(`finance.dues.kind.${kind}`)),
+        },
         {key: 'year', label: t('finance.dues.year'), type: ColumnTypes.NUMBER, value: plan => plan.year},
         {key: 'account', label: t('finance.dues.account'), type: ColumnTypes.TEXT, value: plan => accountName(plan)},
         {key: 'dueOn', label: t('finance.dues.dueDate'), type: ColumnTypes.DATE, value: plan => plan.dueOn},

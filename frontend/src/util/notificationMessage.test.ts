@@ -14,6 +14,9 @@ const LABELS: Record<string, string> = {
     'dashboard.registrationStatus.ACCEPTED': 'Bestätigt',
     'notification.registrationMovedUp': 'Nachgerückt',
     'notification.registrationShortNotice': 'kurzfristig',
+    'finance.dues.kind.MEMBERSHIP_FEE': 'Mitgliedsbeitrag',
+    'finance.dues.kind.COLLECTION': 'Sammlung',
+    'finance.dues.kind.DUES': 'Beitrag',
 }
 
 /** Answers a label where one is known and otherwise the key with what it was handed, so a test sees both. */
@@ -99,13 +102,28 @@ describe('notificationMessage', () => {
         expect(removed.startsWith('notification.financeBankChangedRemoved')).toBe(true)
     })
 
-    it('shows an older owed dues notice by the plan only', () => {
+    it('shows an older owed dues notice by the plan only, with the plain word for dues as its kind', () => {
         const message = notificationMessage(t, {
             type: NotificationType.FINANCE_DUES_OWED,
             localeKey: 'notification.financeDuesOwed',
             params: {planName: 'Beitrag 2026'},
         })
-        expect(message.startsWith('notification.financeDuesOwed {')).toBe(true)
+        expect(message).toBe('notification.financeDuesOwed {"planName":"Beitrag 2026","kind":"Beitrag"}')
+    })
+
+    it('writes the kind of owed and paid dues as a word', () => {
+        const owed = notificationMessage(t, {
+            type: NotificationType.FINANCE_DUES_OWED,
+            localeKey: 'notification.financeDuesOwed',
+            params: {planName: 'Mitgliedsbeitrag 2027', kind: 'MEMBERSHIP_FEE'},
+        })
+        const paid = notificationMessage(t, {
+            type: NotificationType.FINANCE_DUES_PAID,
+            localeKey: 'notification.financeDuesPaid',
+            params: {planName: 'Sammlung Jugend', kind: 'COLLECTION'},
+        })
+        expect(owed).toContain('"kind":"Mitgliedsbeitrag"')
+        expect(paid).toContain('"kind":"Sammlung"')
     })
 
     it('leaves the parameters of other types as they arrived', () => {

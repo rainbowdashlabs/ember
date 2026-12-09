@@ -18,6 +18,22 @@ import {centsAsInput, parseEuro} from './money'
 /** The order dues are filtered by: the open ones first. */
 export const DUES_STATUS_ORDER: readonly DuesStatus[] = [DuesStatus.OPEN, DuesStatus.PAID, DuesStatus.WAIVED]
 
+/** What a list of dues is: a year of a membership fee, a collection asked once, or the fee of an event. */
+export type DuesKind = 'MEMBERSHIP_FEE' | 'COLLECTION' | 'PARTICIPATION_FEE'
+
+/** The kinds a list of plans of their own holds, in the order it offers them; membership fees have their own list. */
+export const PLAN_KINDS: readonly DuesKind[] = ['COLLECTION', 'PARTICIPATION_FEE']
+
+/**
+ * The kind of a dues plan: a year of a membership fee where a fee opened it, the fee of an event where an event asks
+ * it, and a collection otherwise.
+ */
+export function duesKindOf(plan: {feeId: number | null, sourceEventId: number | null}): DuesKind {
+    if (plan.feeId !== null) return 'MEMBERSHIP_FEE'
+    if (plan.sourceEventId !== null) return 'PARTICIPATION_FEE'
+    return 'COLLECTION'
+}
+
 /** A different amount for the members of a group or the carriers of a tag, as the dues dialogs edit it. */
 export interface DuesRateDraft {
     groupId: number | null

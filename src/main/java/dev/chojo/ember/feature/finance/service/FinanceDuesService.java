@@ -19,6 +19,7 @@ import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.ChangeEntry;
 import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.ClaimReleaseKind;
+import dev.chojo.ember.feature.finance.entity.DuesKind;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
@@ -1244,8 +1245,9 @@ public class FinanceDuesService {
     private void announcePaid(int stationId, FinanceDuesEntry entry) {
         Integer memberId = entry.memberId();
         if (entry.status() != DuesStatus.PAID || memberId == null) return;
+        String kind = DuesKind.of(dues.findPlan(stationId, entry.planId())).name();
         Transactions.afterCommit(
-                () -> eventBus.publish(new DuesPaid(stationId, entry.id(), memberId, entry.planName())));
+                () -> eventBus.publish(new DuesPaid(stationId, entry.id(), memberId, entry.planName(), kind)));
     }
 
     /** The entries as a reader sees them: why dues were let go only for the books' keepers and the member. */
@@ -1280,7 +1282,8 @@ public class FinanceDuesService {
         var wanted = new HashSet<>(memberIds);
         var owed = owedOf(plan, entry -> wanted.contains(entry.memberId()));
         if (owed.isEmpty()) return;
-        eventBus.publish(new DuesOwed(plan.stationId(), plan.id(), plan.name(), owed));
+        eventBus.publish(new DuesOwed(
+                plan.stationId(), plan.id(), plan.name(), DuesKind.of(plan).name(), owed));
     }
 
     /**
@@ -1394,7 +1397,12 @@ public class FinanceDuesService {
             if (!claimed) return false;
             var owed = owedOf(period, entry -> entry.status() == DuesStatus.OPEN);
             if (!owed.isEmpty()) {
-                eventBus.publish(new DuesOverdue(period.stationId(), period.id(), period.name(), owed));
+                eventBus.publish(new DuesOverdue(
+                        period.stationId(),
+                        period.id(),
+                        period.name(),
+                        DuesKind.of(period).name(),
+                        owed));
             }
             log.info("Reminded {} member(s) still owing under period {}", owed.size(), period.id());
             return true;

@@ -47,6 +47,7 @@ class DuesHandlersTest {
                         STATION,
                         1,
                         "Beitrag 2027",
+                        "MEMBERSHIP_FEE",
                         List.of(
                                 new DuesOwed.Owed(4, 6000, "Förderverein", "DE89370400440532013000", "B7K3F9Q Beitrag"),
                                 new DuesOwed.Owed(9, 2400, "Kasse", null, "B4MX2PH Beitrag"))));
@@ -67,7 +68,12 @@ class DuesHandlersTest {
                         eq(Delivery.EVERY_TIME));
         assertEquals(
                 new NotificationParams.DuesOwed(
-                        "Beitrag 2027", 6000L, "Förderverein", "DE89370400440532013000", "B7K3F9Q Beitrag"),
+                        "Beitrag 2027",
+                        "MEMBERSHIP_FEE",
+                        6000L,
+                        "Förderverein",
+                        "DE89370400440532013000",
+                        "B7K3F9Q Beitrag"),
                 transfer.getValue().params());
         assertEquals("TRANSFER", transfer.getValue().params().variant());
         assertEquals("PAYEE", cash.getValue().params().variant());
@@ -82,6 +88,7 @@ class DuesHandlersTest {
                         STATION,
                         1,
                         "Beitrag 2027",
+                        "MEMBERSHIP_FEE",
                         List.of(new DuesOwed.Owed(4, 3000, "Förderverein", "DE89370400440532013000", "B7K3F9Q"))));
 
         verify(notifier)
@@ -112,13 +119,17 @@ class DuesHandlersTest {
     /** A member whose dues are paid in full is notified. */
     @Test
     void paidDuesGoToTheMember() {
-        new DuesPaidHandler(notifier).handle(new DuesPaid(STATION, 3, 9, "Beitrag 2027"));
+        new DuesPaidHandler(notifier).handle(new DuesPaid(STATION, 3, 9, "Beitrag 2027", "COLLECTION"));
 
+        var paid = ArgumentCaptor.forClass(NotificationData.class);
         verify(notifier)
                 .notify(
                         eq(StationAudience.member(9)),
                         eq(NotificationType.FINANCE_DUES_PAID),
-                        any(NotificationData.class),
+                        paid.capture(),
                         eq(Delivery.EVERY_TIME));
+        assertEquals(
+                new NotificationParams.DuesPaid("Beitrag 2027", "COLLECTION"),
+                paid.getValue().params());
     }
 }

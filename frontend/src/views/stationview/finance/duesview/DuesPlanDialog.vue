@@ -18,7 +18,7 @@ import ToggleSetting from '@/components/input/toggle/ToggleSetting.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import type {AudienceChoices} from '@/components/finance/audienceChoices'
-import {duesPlanChange, duesPlanDraft, duesPlanProblem, duesPlanRequest, duesTargetOf, type DuesPlanDraft} from '@/components/finance/dues'
+import {duesKindOf, duesPlanChange, duesPlanDraft, duesPlanProblem, duesPlanRequest, duesTargetOf, type DuesPlanDraft} from '@/components/finance/dues'
 import {useDialogForm} from '@/composables/useDialogForm'
 import {formatDate} from '@/util/format'
 import DuesRatesField from './DuesRatesField.vue'
@@ -82,7 +82,7 @@ function reset() {
 
 <template>
   <FormDialog v-model="open" size="lg"
-              :title="period ? t('finance.dues.fee.editPeriod') : plan ? t('finance.dues.editPlan') : event ? t('finance.dues.event.ask') : t('finance.dues.createPlan')"
+              :title="period ? t('finance.dues.fee.editPeriod') : plan ? t(`finance.dues.editPlan.${duesKindOf(plan)}`) : event ? t('finance.dues.event.ask') : t('finance.dues.createPlan')"
               :failure="failure" :running="running" :disabled="problem !== null" submit-testid="finance-dues-plan-save" @submit="save">
     <div class="grid gap-4 sm:grid-cols-2">
       <LabelledField v-if="!period" help-as-hint :label="t('finance.dues.name')" :help="t('finance.dues.nameHelp')" class="sm:col-span-2">

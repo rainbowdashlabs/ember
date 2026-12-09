@@ -77,6 +77,18 @@ describe('DuesView', () => {
         expect(wrapper.find('[data-testid="finance-dues-pay-11"]').exists()).toBe(false)
     })
 
+    it('marks each plan with its kind: a collection or the fee of an appointment', async () => {
+        api.listDuesPlans.mockResolvedValue([
+            createFinanceDuesPlan({id: 5, name: 'Spendenlauf'}),
+            createFinanceDuesPlan({id: 7, name: 'Zeltlager', sourceEventId: 40, sourceEventDate: '2026-07-01'}),
+        ])
+        const wrapper = await page([{account: GIRO, access: AccountAccess.VIEWER, fundId: null}])
+
+        const plans = wrapper.get('[data-testid="finance-dues-plans"]').text()
+        expect(plans).toContain('Sammlung')
+        expect(plans).toContain('Teilnahmebeitrag')
+    })
+
     it('books a payment on dues of an account the reader keeps the books of, with what is left as amount', async () => {
         const wrapper = await page([{account: GIRO, access: AccountAccess.BOOKKEEPER, fundId: null}, {account: KASSE, access: AccountAccess.VIEWER, fundId: null}])
 

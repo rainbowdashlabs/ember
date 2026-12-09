@@ -253,7 +253,9 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
         assertEquals(fees.id(), first.categoryId());
         assertEquals(adult.id(), first.memberId());
         assertTrue(published.stream()
-                .anyMatch(event -> event instanceof DuesPaid duesPaid && duesPaid.memberId() == adult.id()));
+                .anyMatch(event -> event instanceof DuesPaid duesPaid
+                        && duesPaid.memberId() == adult.id()
+                        && duesPaid.kind().equals("COLLECTION")));
         assertRefused(FinanceRefusal.DUES_NOT_OPEN, () -> dues.pay(session(keeper), paid, DUE, 100L, null));
         assertRefused(FinanceRefusal.BOOKING_PAYS_DUES, () -> bookingService.delete(session(keeper), first));
         assertRefused(
