@@ -11,6 +11,7 @@ import MutedText from '@/components/typography/MutedText.vue'
 import AppLink from '@/components/navigation/AppLink.vue'
 import ReimbursementStatusBadge from '@/components/finance/ReimbursementStatusBadge.vue'
 import {formatCents} from '@/components/finance/money'
+import {useSession} from '@/composables/useSession'
 import {formatDate} from '@/util/format'
 import type {FinanceOverviewReimbursements} from '@/api/generated/schema'
 
@@ -23,6 +24,7 @@ defineProps<{
 }>()
 
 const {t} = useI18n()
+const {stationTimezone} = useSession()
 const page = '/station/finance/reimbursements'
 </script>
 
@@ -41,7 +43,7 @@ const page = '/station/finance/reimbursements'
               {{ reimbursement.memberName }}: {{ reimbursement.description }}
             </AppLink>
             <MutedText tag="p" size="sm">
-              {{ t('finance.reimbursements.filedOn', {date: formatDate(reimbursement.createdAt)}) }}
+              {{ t('finance.reimbursements.filedOn', {date: formatDate(reimbursement.createdAt, stationTimezone)}) }}
             </MutedText>
           </div>
           <div class="flex items-center gap-2">

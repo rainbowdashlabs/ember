@@ -74,6 +74,7 @@ const {running, failure, run: issue} = useDialogForm(open, () => {
   const [only] = accountChoices.value
   accountId.value = only && accountChoices.value.length === 1 ? only.id : null
   categoryId.value = null
+  fundId.value = null
   recipient.value = emptyRecipient()
   positions.value = [emptyPosition(1)]
   purpose.value = ''

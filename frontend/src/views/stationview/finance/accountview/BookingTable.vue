@@ -15,6 +15,7 @@ import MutedText from '@/components/typography/MutedText.vue'
 import {ChangeSubject, type BookingLine} from '@/api/generated/schema'
 import ChangeHistory from '@/components/finance/ChangeHistory.vue'
 import Popover from '@/components/feedback/Popover.vue'
+import {useSession} from '@/composables/useSession'
 import {formatDate} from '@/util/format'
 import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
 import {formatCents} from '@/components/finance/money'
@@ -69,6 +70,7 @@ const emit = defineEmits<{
 }>()
 
 const {t} = useI18n()
+const {stationTimezone} = useSession()
 const from = computed(() => props.source ?? localFinanceSource())
 
 /**
@@ -127,10 +129,10 @@ function reachable(row: BookingLine): boolean {
                         :data-testid="`finance-booking-statement-${row.booking.id}-trigger`" @click="toggle"/>
           </template>
           <AppLink v-if="statementLink(row)" :href="statementLink(row) ?? ''" :data-testid="`finance-booking-statement-link-${row.booking.id}`">
-            {{ t('finance.statements.fromStatement', {date: formatDate(row.statementAt)}) }}
+            {{ t('finance.statements.fromStatement', {date: formatDate(row.statementAt, stationTimezone)}) }}
           </AppLink>
           <span v-else :data-testid="`finance-booking-statement-text-${row.booking.id}`">
-            {{ t('finance.statements.fromStatement', {date: formatDate(row.statementAt)}) }}
+            {{ t('finance.statements.fromStatement', {date: formatDate(row.statementAt, stationTimezone)}) }}
           </span>
         </Popover>
         <AppLink v-if="row.invoiceId !== null" :href="from.invoiceHref(row.invoiceId)" :icon="['fas', 'file-invoice-dollar']"

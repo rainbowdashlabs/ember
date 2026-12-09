@@ -13,6 +13,7 @@ import IconButton from '@/components/button/IconButton.vue'
 import Popover from '@/components/feedback/Popover.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import ChangeFields from '@/components/finance/ChangeFields.vue'
+import {useSession} from '@/composables/useSession'
 import {useChangeText} from '@/components/finance/changes'
 import {ChangeActorKind, ChangeSubject, type FinanceChange} from '@/api/generated/schema'
 import {listAccountActivity} from '@/api/financeChanges'
@@ -41,7 +42,8 @@ const SUBJECTS: Record<Exclude<Filter, 'ALL' | 'PARTNERS'>, readonly ChangeSubje
 }
 
 const {t} = useI18n()
-const {line, byline} = useChangeText()
+const {stationTimezone} = useSession()
+const {line, byline} = useChangeText(stationTimezone)
 const entries = ref<FinanceChange[]>([])
 const filter = ref<Filter>('ALL')
 

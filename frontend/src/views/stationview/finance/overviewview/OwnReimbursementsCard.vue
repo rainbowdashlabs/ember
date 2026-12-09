@@ -29,6 +29,11 @@ import HintIcon from '@/components/typography/HintIcon.vue'
  * withdrawn. Without the permission the card stays for the reimbursements the reader filed before, and is left
  * out once loading shows there are none.
  */
+defineProps<{
+  /** The station's time zone, which the days of filing are shown in; the reader's own where left out. */
+  timezone?: string | null
+}>()
+
 const {t} = useI18n()
 const {hasPermission} = usePermissions()
 const mayFile = computed(() => hasPermission(StationPermission.FINANCE_REIMBURSE))
@@ -72,7 +77,7 @@ const {show: withdrawOpen, request: requestWithdraw, confirm: confirmWithdraw, f
     <FailureAlert :failure="withdrawFailure ?? receipt.failure.value"/>
     <AsyncSection :loading="loading" :failure="failure" :empty="reimbursements.length === 0" :empty-message="t('finance.reimbursements.ownEmpty')"
                   spinner-size="md">
-      <ReimbursementList :reimbursements="reimbursements" @edit="openDialog" @withdraw="requestWithdraw" @receipt="receipt.run"/>
+      <ReimbursementList :reimbursements="reimbursements" :timezone="timezone" @edit="openDialog" @withdraw="requestWithdraw" @receipt="receipt.run"/>
     </AsyncSection>
     <ReimbursementDialog v-model="dialogOpen" :reimbursement="editing" :accounts="accounts" :on-saved="reload"/>
     <ConfirmDeleteModal v-model="withdrawOpen" :message="t('finance.reimbursements.withdrawConfirm')" :confirm-label="t('finance.reimbursements.withdraw')"

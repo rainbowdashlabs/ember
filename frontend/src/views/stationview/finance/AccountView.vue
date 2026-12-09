@@ -308,7 +308,7 @@ const table = useDataTable<BookingLine>({
                       :donation-categories="keepsWhole && receiptsAllowed ? donationCategories : []" :movable="keepsWhole && severalFunds"
                       :statements-reachable="keepsWhole" :highlighted="highlightedBooking"
                       @edit="edit" @remove="requestDelete" @receipt="askReceipt" @move="askMove"/>
-        <DeletedBookings v-if="!shared && year !== null" :account-id="readable.account.id" :fund-id="selectedFund" :year="year"
+        <DeletedBookings v-if="!shared && year !== null" :account-id="readable.account.id" :fund-id="selectedFund" :year="year" :timezone="stationTimezone"
                          :version="bookings"/>
       </div>
     </AsyncSection>

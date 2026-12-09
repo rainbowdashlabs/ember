@@ -13,6 +13,8 @@ import {formatDate} from '@/util/format'
 /** Stored bank details as they read: the account holder, the IBAN in blocks of four, the BIC and when they last changed. */
 defineProps<{
   details: MemberBankDetails
+  /** The station's time zone, which the days are shown in; the reader's own where left out. */
+  timezone?: string | null
 }>()
 
 const {t} = useI18n()
@@ -30,6 +32,6 @@ const {t} = useI18n()
         <dd class="font-mono">{{ details.bic }}</dd>
       </template>
     </dl>
-    <MutedText tag="p" size="sm">{{ t('finance.ownBank.updated', {date: formatDate(details.updatedAt)}) }}</MutedText>
+    <MutedText tag="p" size="sm">{{ t('finance.ownBank.updated', {date: formatDate(details.updatedAt, timezone)}) }}</MutedText>
   </div>
 </template>

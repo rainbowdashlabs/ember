@@ -12,6 +12,7 @@ import FormDialog from '@/components/feedback/FormDialog.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import {useDialogForm} from '@/composables/useDialogForm'
+import {useSession} from '@/composables/useSession'
 import {formatDateTime} from '@/util/format'
 
 /**
@@ -26,6 +27,7 @@ const props = defineProps<{
 }>()
 
 const {t} = useI18n()
+const {stationTimezone} = useSession()
 const email = ref('')
 const mails = ref<FinanceDocumentMail[]>([])
 
@@ -51,7 +53,7 @@ async function prefill(document: FinanceDocument) {
       <TextInput v-model="email" type="email" maxlength="254" data-testid="finance-document-send-email"/>
     </LabelledField>
     <ul v-if="mails.length > 0" class="space-y-1 text-sm" data-testid="finance-document-mails">
-      <li v-for="mail in mails" :key="mail.sentAt">{{ t('finance.documents.sentTo', {date: formatDateTime(mail.sentAt), email: mail.sentTo}) }}</li>
+      <li v-for="mail in mails" :key="mail.sentAt">{{ t('finance.documents.sentTo', {date: formatDateTime(mail.sentAt, stationTimezone), email: mail.sentTo}) }}</li>
     </ul>
   </FormDialog>
 </template>

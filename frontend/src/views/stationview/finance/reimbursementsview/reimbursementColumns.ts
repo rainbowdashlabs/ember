@@ -7,6 +7,7 @@ import {ReimbursementStatus, type FinanceReimbursement} from '@/api/generated/sc
 import {amountWithOpenRest} from '@/components/finance/money'
 import {ColumnTypes, enumOptions, type TableColumn} from '@/components/table/tableColumn'
 import type {Translate} from '@/util/failure'
+import {stationDayOf} from '@/util/format'
 
 /** The statuses the bookkeepers work through, in the order they come. */
 const HANDLED_STATUSES = [ReimbursementStatus.SUBMITTED, ReimbursementStatus.APPROVED, ReimbursementStatus.PAID]
@@ -15,12 +16,15 @@ const HANDLED_STATUSES = [ReimbursementStatus.SUBMITTED, ReimbursementStatus.APP
  * The columns of the reimbursements to pay out: when filed, by whom, what for, how much, on which account,
  * and where it stands.
  *
+ * The day of filing is the day at the station, so the column shows and filters the same day the station had.
+ *
  * @param t           translates the labels
  * @param accountName the name of an account by its id
+ * @param timezone    the station's time zone, the reader's own where it keeps none
  */
-export function reimbursementColumns(t: Translate, accountName: (id: number) => string): TableColumn<FinanceReimbursement>[] {
+export function reimbursementColumns(t: Translate, accountName: (id: number) => string, timezone?: string | null): TableColumn<FinanceReimbursement>[] {
     return [
-        {key: 'createdAt', label: t('finance.reimbursements.filed'), type: ColumnTypes.DATE, value: entry => entry.createdAt.slice(0, 10)},
+        {key: 'createdAt', label: t('finance.reimbursements.filed'), type: ColumnTypes.DATE, value: entry => stationDayOf(new Date(entry.createdAt), timezone)},
         {key: 'member', label: t('finance.reimbursements.member'), type: ColumnTypes.TEXT, value: entry => entry.memberName, pinned: true},
         {key: 'description', label: t('finance.reimbursements.description'), type: ColumnTypes.TEXT, value: entry => entry.description},
         {

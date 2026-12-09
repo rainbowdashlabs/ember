@@ -11,6 +11,7 @@ import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import type {FinanceDuesFee, FinanceDuesPlan} from '@/api/generated/schema'
 import {formatCents} from '@/components/finance/money'
+import {useSession} from '@/composables/useSession'
 import {formatDate, monthName} from '@/util/format'
 
 /**
@@ -25,6 +26,7 @@ const props = defineProps<{
 }>()
 
 const {t} = useI18n()
+const {stationTimezone} = useSession()
 const requested = computed(() => `${props.fee.requestDay}. ${monthName(props.fee.requestMonth)}`)
 const due = computed(() => `${props.fee.dueDay}. ${monthName(props.fee.dueMonth)}`)
 </script>
@@ -38,7 +40,7 @@ const due = computed(() => `${props.fee.dueDay}. ${monthName(props.fee.dueMonth)
     <div class="flex flex-wrap gap-2">
       <SecondaryBadge v-if="!fee.active" data-testid="finance-dues-fee-archived">{{ t('finance.dues.fee.archived') }}</SecondaryBadge>
       <InfoBadge v-if="period?.overdueSentAt" data-testid="finance-dues-fee-reminded">
-        {{ t('finance.dues.fee.reminded', {date: formatDate(period.overdueSentAt)}) }}
+        {{ t('finance.dues.fee.reminded', {date: formatDate(period.overdueSentAt, stationTimezone)}) }}
       </InfoBadge>
     </div>
   </div>

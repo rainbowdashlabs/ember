@@ -18,6 +18,7 @@ import MutedText from '@/components/typography/MutedText.vue'
 import {formatCents} from '@/components/finance/money'
 import {yearBlockers, yearReportName} from '@/components/finance/yearClose'
 import {useAsyncAction} from '@/composables/useAsyncAction'
+import {useSession} from '@/composables/useSession'
 import {formatDateTime} from '@/util/format'
 import {saveBlob} from '@/util/saveBlob'
 import CloseYearDialog from './CloseYearDialog.vue'
@@ -46,6 +47,7 @@ const props = withDefaults(defineProps<{
 }>(), {source: () => localFinanceSource(), fund: null})
 
 const {t} = useI18n()
+const {stationTimezone} = useSession()
 const closing = ref(false)
 const closes = computed(() => props.keepsBooks && props.source.closeYear !== undefined)
 const reopening = ref(false)
@@ -62,7 +64,7 @@ const download = useAsyncAction(async (kind: 'report' | 'archive') => {
   <NeutralContainer class="space-y-3" data-testid="finance-year-close">
     <SectionHeader class="!mb-0">{{ t('finance.yearClose.title', {year: state.year}) }}</SectionHeader>
     <MutedText v-if="state.closed" tag="p" data-testid="finance-year-closed">
-      {{ t('finance.yearClose.closedOn', {when: formatDateTime(state.closedAt), who: state.closedBy ?? t('finance.yearClose.unknown')}) }}
+      {{ t('finance.yearClose.closedOn', {when: formatDateTime(state.closedAt, stationTimezone), who: state.closedBy ?? t('finance.yearClose.unknown')}) }}
       <template v-if="state.countedCents !== null"> · {{ t('finance.yearClose.countedWas', {amount: formatCents(state.countedCents)}) }}</template>
     </MutedText>
     <ul v-else-if="blockers.length > 0" class="list-disc space-y-1 pl-5 text-sm" data-testid="finance-year-blockers">
@@ -95,7 +97,7 @@ const download = useAsyncAction(async (kind: 'report' | 'archive') => {
     <div v-if="state.reopenings.length > 0" class="space-y-1" data-testid="finance-year-reopenings">
       <MutedText tag="p" size="sm" class="font-medium">{{ t('finance.yearClose.history') }}</MutedText>
       <MutedText v-for="(entry, index) in state.reopenings" :key="index" tag="p" size="sm">
-        {{ t('finance.yearClose.reopened', {when: formatDateTime(entry.reopenedAt), who: entry.reopenedBy ?? t('finance.yearClose.unknown'), reason: entry.reason}) }}
+        {{ t('finance.yearClose.reopened', {when: formatDateTime(entry.reopenedAt, stationTimezone), who: entry.reopenedBy ?? t('finance.yearClose.unknown'), reason: entry.reason}) }}
       </MutedText>
     </div>
     <CloseYearDialog v-if="closes" v-model="closing" :account-id="accountId" :state="state" :on-closed="onChanged" :source="source"/>

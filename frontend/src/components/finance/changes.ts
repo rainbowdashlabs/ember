@@ -3,6 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
+import {toValue, type MaybeRefOrGetter} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {ChangeActorKind, type FinanceChange} from '@/api/generated/schema'
 import {formatCents} from '@/components/finance/money'
@@ -20,9 +21,12 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/
 
 /**
  * How entries of the change log read: the line naming what was changed and what was done, who did it and when, and
- * the fields that changed with their values before and after.
+ * the fields that changed with their values before and after. When is written in the station's time zone where one
+ * is given.
+ *
+ * @param timezone the station's time zone, the reader's own where left out
  */
-export function useChangeText() {
+export function useChangeText(timezone?: MaybeRefOrGetter<string | null | undefined>) {
     const {t, te} = useI18n()
 
     function line(entry: FinanceChange): string {
@@ -34,7 +38,7 @@ export function useChangeText() {
     }
 
     function byline(entry: FinanceChange): string {
-        const when = formatDateTime(entry.happenedAt)
+        const when = formatDateTime(entry.happenedAt, toValue(timezone))
         if (entry.actorKind === ChangeActorKind.PARTNER) {
             return t('finance.changes.byPartner', {person: entry.actorName, station: entry.partnerName, when})
         }

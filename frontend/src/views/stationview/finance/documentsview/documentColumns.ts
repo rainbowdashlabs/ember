@@ -8,14 +8,17 @@ import {FINANCE_DOCUMENT_KINDS} from '@/components/finance/financeDocuments'
 import {formatCents} from '@/components/finance/money'
 import {ColumnTypes, enumOptions, type TableColumn} from '@/components/table/tableColumn'
 import type {Translate} from '@/util/failure'
+import {stationDayOf} from '@/util/format'
 
 /**
  * The columns of issued invoices and donation receipts: the number, what it is, to whom, the amount, the day of
- * issue and when it was last mailed.
+ * issue and when it was last mailed. The day of mailing is the day at the station, so the column shows and filters
+ * the same day the station had.
  *
- * @param t translates the labels
+ * @param t        translates the labels
+ * @param timezone the station's time zone, the reader's own where it keeps none
  */
-export function documentColumns(t: Translate): TableColumn<FinanceDocument>[] {
+export function documentColumns(t: Translate, timezone?: string | null): TableColumn<FinanceDocument>[] {
     return [
         {key: 'reference', label: t('finance.documents.reference'), type: ColumnTypes.TEXT, value: document => document.reference, pinned: true},
         {
@@ -34,6 +37,6 @@ export function documentColumns(t: Translate): TableColumn<FinanceDocument>[] {
             display: document => formatCents(document.amountCents),
         },
         {key: 'issuedOn', label: t('finance.documents.issuedOn'), type: ColumnTypes.DATE, value: document => document.issuedOn},
-        {key: 'sent', label: t('finance.documents.sent'), type: ColumnTypes.DATE, value: document => document.lastSentAt?.slice(0, 10) ?? ''},
+        {key: 'sent', label: t('finance.documents.sent'), type: ColumnTypes.DATE, value: document => document.lastSentAt ? stationDayOf(new Date(document.lastSentAt), timezone) : ''},
     ]
 }

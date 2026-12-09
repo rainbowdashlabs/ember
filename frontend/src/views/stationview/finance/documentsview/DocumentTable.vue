@@ -11,6 +11,7 @@ import EmptyState from '@/components/feedback/EmptyState.vue'
 import InvoiceStatusBadge from '@/components/finance/InvoiceStatusBadge.vue'
 import type {FinanceDocument} from '@/api/generated/schema'
 import type {DataTableApi} from '@/composables/useDataTable'
+import {useSession} from '@/composables/useSession'
 import {formatDate} from '@/util/format'
 import ActionsMenu from '@/components/button/ActionsMenu.vue'
 import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
@@ -31,6 +32,7 @@ const emit = defineEmits<{
 }>()
 
 const {t} = useI18n()
+const {stationTimezone} = useSession()
 </script>
 
 <template>
@@ -42,7 +44,7 @@ const {t} = useI18n()
       </span>
     </template>
     <template #cell-sent="{row}">
-      <span v-if="row.lastSentAt" :title="row.lastSentTo ?? undefined">{{ formatDate(row.lastSentAt) }}</span>
+      <span v-if="row.lastSentAt" :title="row.lastSentTo ?? undefined">{{ formatDate(row.lastSentAt, stationTimezone) }}</span>
     </template>
     <template #actions="{row}">
       <div class="flex items-center gap-1">

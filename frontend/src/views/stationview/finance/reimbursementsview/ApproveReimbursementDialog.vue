@@ -51,6 +51,7 @@ const {running, failure, run: approve} = useDialogForm(open, () => {
   const suggested = props.reimbursement?.accountId ?? null
   accountId.value = choices.value.some(account => account.id === suggested) ? suggested : null
   categoryId.value = null
+  fundId.value = null
 }, async () => {
   if (!props.reimbursement || accountId.value === null || categoryId.value === null) return false
   await approveReimbursement(props.reimbursement.id, {

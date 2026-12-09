@@ -16,6 +16,7 @@ import type {FinanceStatement} from '@/api/generated/schema'
 import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
+import {useSession} from '@/composables/useSession'
 import {formatDate} from '@/util/format'
 
 /**
@@ -32,6 +33,7 @@ const props = withDefaults(defineProps<{
 const PAGE = 10
 
 const {t} = useI18n()
+const {stationTimezone} = useSession()
 const open = ref<FinanceStatement[]>([])
 const done = ref<FinanceStatement[]>([])
 const moreDone = ref(false)
@@ -65,7 +67,7 @@ const {running: loadingMore, failure: moreFailure, run: showMore} = useAsyncActi
           <AppLink :href="source.statementHref(statement.id)" :data-testid="`finance-open-statement-${statement.id}`">
             {{ statement.fileName || t('finance.statements.unnamed') }}
           </AppLink>
-          <MutedText tag="span" size="sm">{{ t('finance.statements.statementOn', {date: formatDate(statement.createdAt)}) }}</MutedText>
+          <MutedText tag="span" size="sm">{{ t('finance.statements.statementOn', {date: formatDate(statement.createdAt, stationTimezone)}) }}</MutedText>
         </li>
       </ul>
     </div>
@@ -76,7 +78,7 @@ const {running: loadingMore, failure: moreFailure, run: showMore} = useAsyncActi
           <AppLink :href="source.statementHref(statement.id)" :data-testid="`finance-done-statement-${statement.id}`">
             {{ statement.fileName || t('finance.statements.unnamed') }}
           </AppLink>
-          <MutedText tag="span" size="sm">{{ t('finance.statements.statementOn', {date: formatDate(statement.completedAt ?? statement.createdAt)}) }}</MutedText>
+          <MutedText tag="span" size="sm">{{ t('finance.statements.statementOn', {date: formatDate(statement.completedAt ?? statement.createdAt, stationTimezone)}) }}</MutedText>
         </li>
       </ul>
       <FailureAlert :failure="moreFailure"/>

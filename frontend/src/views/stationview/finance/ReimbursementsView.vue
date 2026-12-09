@@ -82,7 +82,7 @@ function open(reimbursement: FinanceReimbursement, dialog: 'approve' | 'pay' | '
 const table = useDataTable<FinanceReimbursement>({
   id: 'finance-reimbursements',
   rows: reimbursements,
-  columns: computed(() => reimbursementColumns(t, accountName)),
+  columns: computed(() => reimbursementColumns(t, accountName, stationTimezone.value)),
   rowKey: entry => entry.id,
   sort: {key: 'createdAt', direction: 'desc'},
 })

@@ -76,9 +76,9 @@ const categorySums = computed(() => overview.value ? rollUpCategories(overview.v
         <OverviewCategories v-if="categorySums.length > 0" :sums="categorySums" :year-label="yearLabel"/>
       </template>
       <OwnDuesCard/>
-      <OwnReimbursementsCard/>
+      <OwnReimbursementsCard :timezone="stationTimezone"/>
       <OwnDonationsCard/>
-      <OwnBankCard :name="name"/>
+      <OwnBankCard :name="name" :timezone="stationTimezone"/>
     </div>
   </ViewContent>
 </template>

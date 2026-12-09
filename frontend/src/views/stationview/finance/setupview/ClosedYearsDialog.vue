@@ -17,6 +17,7 @@ import MutedText from '@/components/typography/MutedText.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import {financialYearLabel} from '@/components/finance/financialYear'
 import {useAsyncAction} from '@/composables/useAsyncAction'
+import {useSession} from '@/composables/useSession'
 import {formatDateTime} from '@/util/format'
 import ReopenYearDialog from '../accountview/ReopenYearDialog.vue'
 import HintIcon from '@/components/typography/HintIcon.vue'
@@ -32,6 +33,7 @@ const props = defineProps<{
 }>()
 
 const {t} = useI18n()
+const {stationTimezone} = useSession()
 const years = ref<FinanceClosedYear[]>([])
 const reopening = ref<FinanceClosedYear | null>(null)
 const reopenOpen = ref(false)
@@ -72,7 +74,7 @@ watch(open, isOpen => {
           <div class="min-w-0">
             <p class="font-medium">{{ labelOf(year) }}</p>
             <MutedText tag="p" size="sm">
-              {{ t('finance.yearClose.closedOn', {when: formatDateTime(year.closedAt), who: year.closedBy ?? t('finance.yearClose.unknown')}) }}
+              {{ t('finance.yearClose.closedOn', {when: formatDateTime(year.closedAt, stationTimezone), who: year.closedBy ?? t('finance.yearClose.unknown')}) }}
             </MutedText>
           </div>
           <SecondaryButton v-if="year.latest" :icon="['fas', 'lock-open']" :data-testid="`finance-closed-year-reopen-${year.year}`"

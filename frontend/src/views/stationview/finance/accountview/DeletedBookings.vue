@@ -25,6 +25,8 @@ const props = defineProps<{
   year: number
   /** Changes whenever the bookings were read again, so a booking just removed shows up as a gap. */
   version?: unknown
+  /** The station's time zone, which the days are shown in; the reader's own where left out. */
+  timezone?: string | null
 }>()
 
 const {t} = useI18n()
@@ -50,7 +52,7 @@ watch(() => [props.accountId, props.fundId, props.year, props.version], load, {i
     <li v-for="gap in gaps" :key="gap.id" class="flex flex-wrap items-center justify-between gap-2 py-1.5"
         :data-testid="`finance-booking-gap-${gap.bookingNumber}`">
       <MutedText tag="span" size="sm">
-        {{ t('finance.changes.gap', {number: gap.bookingReference ?? '', when: formatDate(gap.happenedAt), who: who(gap)}) }}
+        {{ t('finance.changes.gap', {number: gap.bookingReference ?? '', when: formatDate(gap.happenedAt, props.timezone), who: who(gap)}) }}
       </MutedText>
       <Popover :label="t('finance.changes.removedContent')" role="dialog" panel-class="p-3 w-72 max-w-[90vw]"
                :test-id="`finance-booking-gap-content-${gap.bookingNumber}`">

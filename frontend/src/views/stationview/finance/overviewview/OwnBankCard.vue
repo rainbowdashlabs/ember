@@ -31,6 +31,8 @@ import HintIcon from '@/components/typography/HintIcon.vue'
 const props = defineProps<{
   /** The reader's name, which a new form takes as the account holder. */
   name: string
+  /** The station's time zone, which the day of the last change is shown in; the reader's own where left out. */
+  timezone?: string | null
 }>()
 
 const {t} = useI18n()
@@ -68,7 +70,7 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
     </div>
     <AsyncSection :loading="loading" :failure="loadFailure" spinner-size="md">
       <div v-if="stored && !editing" class="space-y-3">
-        <OwnBankDetails :details="stored"/>
+        <OwnBankDetails :details="stored" :timezone="timezone"/>
         <FailureAlert :failure="removeFailure"/>
         <ButtonRow>
           <SecondaryButton :icon="['fas', 'pen']" data-testid="finance-own-bank-edit" @click="edit">{{ t('common.edit') }}</SecondaryButton>

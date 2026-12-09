@@ -18,6 +18,8 @@ import {formatDate} from '@/util/format'
  */
 defineProps<{
   reimbursements: readonly FinanceReimbursement[]
+  /** The station's time zone, which the days are shown in; the reader's own where left out. */
+  timezone?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -50,7 +52,7 @@ const {t} = useI18n()
         </div>
       </div>
       <MutedText tag="p" size="sm">
-        {{ reimbursement.paidOn ? t('finance.reimbursements.paidOn', {date: formatDate(reimbursement.paidOn)}) : t('finance.reimbursements.filedOn', {date: formatDate(reimbursement.createdAt)}) }}
+        {{ reimbursement.paidOn ? t('finance.reimbursements.paidOn', {date: formatDate(reimbursement.paidOn)}) : t('finance.reimbursements.filedOn', {date: formatDate(reimbursement.createdAt, timezone)}) }}
       </MutedText>
       <p v-if="reimbursement.status === ReimbursementStatus.REJECTED" class="text-sm text-error" :data-testid="`finance-reimbursement-reason-${reimbursement.id}`">
         {{ t('finance.reimbursements.rejectedBecause', {reason: reimbursement.rejectReason}) }}

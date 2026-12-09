@@ -101,7 +101,7 @@ function send(document: FinanceDocument) {
 const table = useDataTable<FinanceDocument>({
   id: 'finance-documents',
   rows: documents,
-  columns: computed(() => documentColumns(t)),
+  columns: computed(() => documentColumns(t, stationTimezone.value)),
   rowKey: document => document.id,
   sort: {key: 'issuedOn', direction: 'desc'},
 })
