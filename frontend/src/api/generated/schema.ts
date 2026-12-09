@@ -78879,6 +78879,10 @@ export interface components {
             position: number;
         };
         BoardFieldValue: components["schemas"]["BooleanValue"] | components["schemas"]["DateValue"] | components["schemas"]["EnumValue"] | components["schemas"]["LaneAssigneeValue"] | components["schemas"]["NumberValue"] | components["schemas"]["StringValue"];
+        BoardGrant: {
+            requiredUserType: components["schemas"]["StationUserType"];
+            shareMode: components["schemas"]["BoardShareMode"];
+        };
         BoardLabel: {
             /** Format: int32 */
             boardId: number;
@@ -80788,6 +80792,7 @@ export interface components {
         Direction: "IMPORT" | "EXPORT";
         DiscoveredBoard: {
             description: string | null;
+            grants: components["schemas"]["BoardGrant"][];
             name: string;
             /** Format: int32 */
             partnerId: number;
@@ -80798,6 +80803,7 @@ export interface components {
             requiredUserType: components["schemas"]["StationUserType"];
             shareMode: components["schemas"]["BoardShareMode"];
             shortKey: string;
+            viaGroups: string[];
         };
         DiscoveredStationResponse: {
             addressLine: string | null;
@@ -82088,8 +82094,10 @@ export interface components {
         };
         FederatedBoardDetail: {
             board: components["schemas"]["RemoteBoard"];
+            grants: components["schemas"]["BoardGrant"][] | null;
             shareMode: components["schemas"]["BoardShareMode"];
             stationName: string;
+            viaGroups: string[] | null;
         };
         FederatedEventItem: {
             event: components["schemas"]["SharedEvent"];
@@ -82182,10 +82190,12 @@ export interface components {
         };
         FederationConfigRequest: {
             editUserTypes?: components["schemas"]["StationUserType"][];
+            groups?: components["schemas"]["FederationGroupTargetRequest"][] | null;
             targets?: components["schemas"]["FederationTargetRequest"][];
         };
         FederationConfigResponse: {
             editUserTypes: components["schemas"]["StationUserType"][];
+            groups: components["schemas"]["FederationGroupTargetResponse"][];
             targets: components["schemas"]["FederationTargetResponse"][];
         };
         FederationContract: {
@@ -82214,6 +82224,18 @@ export interface components {
             stationsInAssociations: number;
             /** Format: int32 */
             stationsWithPartner: number;
+        };
+        FederationGroupTargetRequest: {
+            /** Format: uuid */
+            groupUid?: string;
+            requiredUserType?: components["schemas"]["StationUserType"] | null;
+            shareMode?: components["schemas"]["BoardShareMode"] | null;
+        };
+        FederationGroupTargetResponse: {
+            /** Format: uuid */
+            groupUid: string;
+            requiredUserType: components["schemas"]["StationUserType"];
+            shareMode: components["schemas"]["BoardShareMode"];
         };
         FederationInfoResponse: {
             contract: components["schemas"]["FederationContract"];
@@ -92849,6 +92871,7 @@ export type BoardComment = components['schemas']['BoardComment'];
 export type BoardFieldConfig = components['schemas']['BoardFieldConfig'];
 export type BoardFieldDefinition = components['schemas']['BoardFieldDefinition'];
 export type BoardFieldValue = components['schemas']['BoardFieldValue'];
+export type BoardGrant = components['schemas']['BoardGrant'];
 export type BoardLabel = components['schemas']['BoardLabel'];
 export type BoardLane = components['schemas']['BoardLane'];
 export type BoardShareMode = components['schemas']['BoardShareMode'];
@@ -93299,6 +93322,8 @@ export type FederationConfigRequest = components['schemas']['FederationConfigReq
 export type FederationConfigResponse = components['schemas']['FederationConfigResponse'];
 export type FederationContract = components['schemas']['FederationContract'];
 export type FederationFigures = components['schemas']['FederationFigures'];
+export type FederationGroupTargetRequest = components['schemas']['FederationGroupTargetRequest'];
+export type FederationGroupTargetResponse = components['schemas']['FederationGroupTargetResponse'];
 export type FederationInfoResponse = components['schemas']['FederationInfoResponse'];
 export type FederationPartner = components['schemas']['FederationPartner'];
 export type FederationRequestBody = components['schemas']['FederationRequestBody'];

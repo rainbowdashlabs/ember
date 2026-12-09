@@ -46,6 +46,7 @@ import tools.jackson.databind.JsonNode;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
+import java.util.UUID;
 
 /**
  * Local board endpoints: board CRUD, lanes, custom fields, access restrictions, labels and the
@@ -557,8 +558,11 @@ public class BoardRoutes implements Routes {
         var targets = federatedBoardService.findShareTargets(id).stream()
                 .map(t -> new FederationTargetResponse(t.partnerId(), t.shareMode(), t.requiredUserType()))
                 .toList();
+        var groups = federatedBoardService.findShareGroupTargets(id).stream()
+                .map(t -> new FederationGroupTargetResponse(t.groupUid(), t.shareMode(), t.requiredUserType()))
+                .toList();
         var editUserTypes = federatedBoardService.findFederatedEditUserTypes(id);
-        ctx.json(new FederationConfigResponse(targets, editUserTypes));
+        ctx.json(new FederationConfigResponse(targets, groups, editUserTypes));
     }
 
     @OpenApi(
@@ -583,7 +587,18 @@ public class BoardRoutes implements Routes {
                                 t.shareMode(),
                                 t.requiredUserType() != null ? t.requiredUserType() : StationUserType.MEMBER))
                         .toList();
-        sharedBoardChanges.configureSharing(id, configs, req.editUserTypes() != null ? req.editUserTypes() : List.of());
+        var groups = req.groups() == null
+                ? null
+                : req.groups().stream()
+                        .map(group -> new FederatedBoardService.GroupShare(
+                                group.groupUid(), group.shareMode(), group.requiredUserType()))
+                        .toList();
+        sharedBoardChanges.configureSharing(
+                session.stationId(),
+                id,
+                configs,
+                groups,
+                req.editUserTypes() != null ? req.editUserTypes() : List.of());
         ctx.status(HttpStatus.OK).json(new OkResponse(true));
     }
 
@@ -624,10 +639,48 @@ public class BoardRoutes implements Routes {
 
     public record FederationTargetResponse(int partnerId, BoardShareMode shareMode, StationUserType requiredUserType) {}
 
-    public record FederationConfigRequest(List<FederationTargetRequest> targets, List<StationUserType> editUserTypes) {}
+    /**
+     * A federation group a board is shared with, with the access its member stations get.
+     *
+     * @param groupUid         the group, one the station is a member of
+     * @param shareMode        whether the group's members read the board or also work on it; absent for reading
+     * @param requiredUserType the user type a member of a group station needs to see the board; absent for every
+     *                         member
+     */
+    public record FederationGroupTargetRequest(
+            UUID groupUid,
+            @Nullable BoardShareMode shareMode,
+            @Nullable StationUserType requiredUserType) {}
 
+    /**
+     * A federation group a board is shared with.
+     *
+     * @param groupUid         the group
+     * @param shareMode        whether the group's members read the board or also work on it
+     * @param requiredUserType the user type a member of a group station needs to see the board
+     */
+    public record FederationGroupTargetResponse(
+            UUID groupUid, BoardShareMode shareMode, StationUserType requiredUserType) {}
+
+    /**
+     * Whom a board is to be shared with.
+     *
+     * @param groups the federation groups, each one the station is a member of; absent for none
+     */
+    public record FederationConfigRequest(
+            List<FederationTargetRequest> targets,
+            @Nullable List<FederationGroupTargetRequest> groups,
+            List<StationUserType> editUserTypes) {}
+
+    /**
+     * Whom a board is shared with.
+     *
+     * @param groups the federation groups it is shared with
+     */
     public record FederationConfigResponse(
-            List<FederationTargetResponse> targets, List<StationUserType> editUserTypes) {}
+            List<FederationTargetResponse> targets,
+            List<FederationGroupTargetResponse> groups,
+            List<StationUserType> editUserTypes) {}
 
     record CanEditResponse(boolean canEdit) {}
 

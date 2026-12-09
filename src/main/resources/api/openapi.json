@@ -64359,6 +64359,18 @@
           "$ref" : "#/components/schemas/StringValue"
         } ]
       },
+      "BoardGrant" : {
+        "type" : "object",
+        "properties" : {
+          "shareMode" : {
+            "$ref" : "#/components/schemas/BoardShareMode"
+          },
+          "requiredUserType" : {
+            "$ref" : "#/components/schemas/StationUserType"
+          }
+        },
+        "required" : [ "shareMode", "requiredUserType" ]
+      },
       "BoardLabel" : {
         "type" : "object",
         "properties" : {
@@ -70044,9 +70056,22 @@
           },
           "requiredUserType" : {
             "$ref" : "#/components/schemas/StationUserType"
+          },
+          "grants" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BoardGrant"
+            }
+          },
+          "viaGroups" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "partnerId", "partnerStationUid", "remoteBoardUid", "name", "shortKey", "description", "shareMode", "partnerStationName", "requiredUserType" ]
+        "required" : [ "partnerId", "partnerStationUid", "remoteBoardUid", "name", "shortKey", "description", "shareMode", "partnerStationName", "requiredUserType", "grants", "viaGroups" ]
       },
       "DiscoveredStationResponse" : {
         "type" : "object",
@@ -73908,9 +73933,22 @@
           },
           "stationName" : {
             "type" : "string"
+          },
+          "grants" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/BoardGrant"
+            }
+          },
+          "viaGroups" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "board", "shareMode", "stationName" ]
+        "required" : [ "board", "shareMode", "stationName", "grants", "viaGroups" ]
       },
       "FederatedEventItem" : {
         "type" : "object",
@@ -74190,6 +74228,12 @@
               "$ref" : "#/components/schemas/FederationTargetRequest"
             }
           },
+          "groups" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/FederationGroupTargetRequest"
+            }
+          },
           "editUserTypes" : {
             "type" : "array",
             "items" : {
@@ -74207,6 +74251,12 @@
               "$ref" : "#/components/schemas/FederationTargetResponse"
             }
           },
+          "groups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FederationGroupTargetResponse"
+            }
+          },
           "editUserTypes" : {
             "type" : "array",
             "items" : {
@@ -74214,7 +74264,7 @@
             }
           }
         },
-        "required" : [ "targets", "editUserTypes" ]
+        "required" : [ "targets", "groups", "editUserTypes" ]
       },
       "FederationContract" : {
         "type" : "object",
@@ -74286,6 +74336,45 @@
           }
         },
         "required" : [ "partnersByStatus", "localPartners", "remotePartners", "stationsWithPartner", "partnerInstances", "sharesByKind", "lendingByMonth", "peersKnown", "peersReachable", "associations", "stationsInAssociations" ]
+      },
+      "FederationGroupTargetRequest" : {
+        "type" : "object",
+        "properties" : {
+          "groupUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "shareMode" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/BoardShareMode"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "requiredUserType" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/StationUserType"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        }
+      },
+      "FederationGroupTargetResponse" : {
+        "type" : "object",
+        "properties" : {
+          "groupUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "shareMode" : {
+            "$ref" : "#/components/schemas/BoardShareMode"
+          },
+          "requiredUserType" : {
+            "$ref" : "#/components/schemas/StationUserType"
+          }
+        },
+        "required" : [ "groupUid", "shareMode", "requiredUserType" ]
       },
       "FederationInfoResponse" : {
         "type" : "object",

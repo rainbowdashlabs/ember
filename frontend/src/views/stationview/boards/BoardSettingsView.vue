@@ -69,6 +69,7 @@ const editTagIds = ref<number[]>([])
 
 const allPartners = ref<PartnerResponse[]>([])
 const federationTargets = ref<FederationTargetResponse[]>([])
+const federationGroupTargets = ref<FederationConfigResponse['groups']>([])
 const federatedEditUserTypes = ref<string[]>([])
 const addPartnerId = ref<number | null>(null)
 
@@ -127,7 +128,7 @@ const {loading, failure: loadFailure} = useAsyncLoader(async () => {
         boards.getViewAccess(boardKey.value),
         boards.getEditAccess(boardKey.value),
     ])
-    let fedConfig: FederationConfigResponse = { targets: [], editUserTypes: [] }
+    let fedConfig: FederationConfigResponse = { targets: [], groups: [], editUserTypes: [] }
     let partners: PartnerResponse[] = []
     try {
         [fedConfig, partners] = await Promise.all([
@@ -154,6 +155,7 @@ const {loading, failure: loadFailure} = useAsyncLoader(async () => {
     editGroupIds.value = ea.groupIds
     editTagIds.value = ea.tagIds
     federationTargets.value = fedConfig.targets
+    federationGroupTargets.value = fedConfig.groups
     federatedEditUserTypes.value = fedConfig.editUserTypes
     allPartners.value = partners
 })
@@ -184,9 +186,11 @@ async function saveNow() {
         await boards.setEditAccess(boardKey.value, {
             userTypes: userTypesOf(editUserTypes.value), groupIds: editGroupIds.value, tagIds: editTagIds.value,
         })
-        if (federationTargets.value.length > 0 || federatedEditUserTypes.value.length > 0) {
+        if (federationTargets.value.length > 0 || federationGroupTargets.value.length > 0
+            || federatedEditUserTypes.value.length > 0) {
             await boards.setBoardFederationConfig(boardKey.value, {
                 targets: federationTargets.value,
+                groups: federationGroupTargets.value,
                 editUserTypes: userTypesOf(federatedEditUserTypes.value),
             })
         }

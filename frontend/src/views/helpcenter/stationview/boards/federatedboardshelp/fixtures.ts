@@ -6,7 +6,7 @@
 import type {DiscoveredBoard} from '@/api/generated/schema'
 
 function partnerBoard(fields: Pick<DiscoveredBoard, 'partnerStationName' | 'partnerStationUid' | 'remoteBoardUid' | 'name' | 'shortKey' | 'description' | 'shareMode'>): DiscoveredBoard {
-    return {partnerId: 1, requiredUserType: 'MEMBER', ...fields}
+    return {partnerId: 1, requiredUserType: 'MEMBER', viaGroups: [], grants: [{shareMode: fields.shareMode, requiredUserType: 'MEMBER'}], ...fields}
 }
 
 /** Partner boards grouped by the partner station that shares them, as the overview groups them. */

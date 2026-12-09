@@ -60,7 +60,16 @@ public enum ShareTargetKind {
             "federation_protocol_share_target",
             "federation_protocol_share_target_group",
             "share_id",
-            "SELECT id FROM federation_protocol_share WHERE station_id = :station_id");
+            "SELECT id FROM federation_protocol_share WHERE station_id = :station_id"),
+    /**
+     * A board. It has no scope: it reaches exactly its targets, and each target carries the access it gets, so
+     * its targets are written by the board feature itself.
+     */
+    BOARD(
+            "federation_board_share_target",
+            "federation_board_share_target_group",
+            "share_id",
+            "SELECT s.id FROM federation_board_share s JOIN board o ON o.id = s.board_id WHERE o.station_id = :station_id");
 
     private final String partnerTable;
     private final String groupTable;

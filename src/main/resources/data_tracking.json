@@ -15005,6 +15005,68 @@
       },
       "description": "Partners a board is shared with, including their access mode."
     },
+    "federation_board_share_target_group": {
+      "feature": "federation",
+      "scope": "STATION",
+      "tableHash": "sha256:6587167dce522624defbb33c98c3574a33983e4d96be592ed0ae18fc81b7b113",
+      "columns": [
+        {
+          "name": "share_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The board share."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "A federation group the station is a member of."
+        },
+        {
+          "name": "share_mode",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "READ_ONLY lets the members of the group read the board, FULL also lets them work on its tickets."
+        },
+        {
+          "name": "required_user_type",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The user type a member of a group station needs to see the board. MEMBER admits everybody."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "group_id",
+          "refTable": "federation_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "share_id",
+          "refTable": "federation_board_share",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Holds federation groups by this instance's own ids, which the destination instance does not share: it rebuilds each group from the roster under new ids. The share moves with its partners, and the station aims its shares at its groups again after a move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "The federation groups a board is shared with, each with the access its member stations get. A partner the board targets directly keeps its own access; between two groups the one granting more decides."
+    },
     "federation_capability": {
       "feature": "federation",
       "scope": "STATION",

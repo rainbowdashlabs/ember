@@ -151,17 +151,16 @@ class FederatedBoardRepositoryTest extends RepositoryTestBase {
 
     @Test
     @Order(12)
-    void findShareMode() {
-        var mode = federatedBoardRepo.findShareMode(boardId, partnerId);
-        assertTrue(mode.isPresent());
-        assertEquals(BoardShareMode.FULL, mode.get());
+    void findReach() {
+        var reach = federatedBoardRepo.findReach(boardId, partnerId);
+        assertTrue(reach.isPresent());
+        assertEquals(BoardShareMode.FULL, reach.get().shareMode());
     }
 
     @Test
     @Order(13)
-    void findShareModeNotFound() {
-        var mode = federatedBoardRepo.findShareMode(boardId, -999);
-        assertFalse(mode.isPresent());
+    void findReachNotFound() {
+        assertFalse(federatedBoardRepo.findReach(boardId, -999).isPresent());
     }
 
     @Test

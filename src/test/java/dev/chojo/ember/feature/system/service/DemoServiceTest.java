@@ -429,7 +429,7 @@ class DemoServiceTest extends RepositoryTestBase {
                         occurrenceCalendar),
                 noOpBus,
                 new InventorySearchService(new InventorySearchRepository(), stationRepo));
-        var federatedBoardService = new FederatedBoardService(federatedBoardRepo, privateTags);
+        var federatedBoardService = new FederatedBoardService(federatedBoardRepo, privateTags, new ShareGroupTargets());
 
         var lostAndFoundService =
                 new LostAndFoundService(lostAndFoundRepo, mock(Notifier.class), mock(LostAndFoundImageService.class));

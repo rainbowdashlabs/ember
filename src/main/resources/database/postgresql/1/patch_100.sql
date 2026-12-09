@@ -392,3 +392,26 @@ COMMENT ON TABLE ember_schema.federation_inventory_share_target_group IS
 COMMENT ON COLUMN ember_schema.federation_inventory_share_target_group.share_id IS 'The lending rule, which fixes the inventory, kind or piece it is about.';
 COMMENT ON COLUMN ember_schema.federation_inventory_share_target_group.group_id IS 'A federation group the station is a member of.';
 COMMENT ON COLUMN ember_schema.federation_inventory_share_target_group.share_grant IS 'GRANT offers the gear to the members of the group, WITHHOLD takes it back out of a wider offer for them.';
+
+-- Boards can be shared with a federation group as well. Each group target carries its own access, like a partner
+-- target; a partner the board targets directly keeps its own access, and between two groups the one granting
+-- more decides.
+
+CREATE TABLE IF NOT EXISTS ember_schema.federation_board_share_target_group
+(
+    share_id           INT  NOT NULL REFERENCES ember_schema.federation_board_share (id) ON DELETE CASCADE,
+    group_id           INT  NOT NULL REFERENCES ember_schema.federation_group (id) ON DELETE CASCADE,
+    share_mode         TEXT NOT NULL DEFAULT 'READ_ONLY' CHECK (share_mode IN ('READ_ONLY', 'FULL')),
+    required_user_type TEXT NOT NULL DEFAULT 'MEMBER',
+    PRIMARY KEY (share_id, group_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_federation_board_share_target_group_group
+    ON ember_schema.federation_board_share_target_group (group_id);
+
+COMMENT ON TABLE ember_schema.federation_board_share_target_group IS
+    'The federation groups a board is shared with, each with the access its member stations get. A partner the board targets directly keeps its own access; between two groups the one granting more decides.';
+COMMENT ON COLUMN ember_schema.federation_board_share_target_group.share_id IS 'The board share.';
+COMMENT ON COLUMN ember_schema.federation_board_share_target_group.group_id IS 'A federation group the station is a member of.';
+COMMENT ON COLUMN ember_schema.federation_board_share_target_group.share_mode IS 'READ_ONLY lets the members of the group read the board, FULL also lets them work on its tickets.';
+COMMENT ON COLUMN ember_schema.federation_board_share_target_group.required_user_type IS 'The user type a member of a group station needs to see the board. MEMBER admits everybody.';
