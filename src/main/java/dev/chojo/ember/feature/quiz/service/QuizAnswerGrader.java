@@ -218,9 +218,7 @@ public class QuizAnswerGrader {
                 var accepted = QuizGapText.acceptedAt(variants, shown, i);
                 if (given != null && accepts(accepted, given.asString())) correct++;
             }
-            if (ppc > 0) return Math.min(correct * ppc, maxPoints);
-            int total = correctAnswers.size();
-            return total == 0 ? 0 : (double) correct / total * maxPoints;
+            return gapPoints(correct, correctAnswers.size(), ppc, maxPoints);
         }
 
         String given = answer.has("text") ? answer.get("text").asString().trim() : "";
@@ -229,6 +227,20 @@ public class QuizAnswerGrader {
         for (var a : correctAnswers) anyVariant.add(a.asString());
         QuizGapText.variantsOf(config.path("text").asString(null)).forEach(anyVariant::addAll);
         return accepts(anyVariant, given) ? (ppc > 0 ? ppc : maxPoints) : 0;
+    }
+
+    /** The points of an enumeration with this many items named right: their share of the expected items. */
+    static double enumerationPoints(int right, int expected, double maxPoints) {
+        return expected == 0 ? 0 : (double) Math.min(right, expected) / expected * maxPoints;
+    }
+
+    /**
+     * The points of a gap text with this many gaps right: the points per gap when the question sets them, up to its
+     * points, otherwise the share of its gaps.
+     */
+    static double gapPoints(int right, int gaps, double perGap, double maxPoints) {
+        if (perGap > 0) return Math.min(right * perGap, maxPoints);
+        return gaps == 0 ? 0 : (double) right / gaps * maxPoints;
     }
 
     private double gradeEnumeration(JsonNode config, JsonNode answer, double maxPoints) {
@@ -261,6 +273,6 @@ public class QuizAnswerGrader {
                 correct++;
             }
         }
-        return requiredCount == 0 ? 0 : (double) correct / requiredCount * maxPoints;
+        return enumerationPoints(correct, requiredCount, maxPoints);
     }
 }

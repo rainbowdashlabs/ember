@@ -87646,6 +87646,7 @@ export interface components {
         };
         QuizTestAnswer: {
             aiBeyondSamples: boolean;
+            aiParts: boolean[] | null;
             aiPoints: number | null;
             aiProposedAt: components["schemas"]["Instant"] | null;
             aiReason: string | null;

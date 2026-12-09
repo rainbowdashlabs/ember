@@ -24,6 +24,7 @@ const emit = defineEmits<{
   'mark-correct': [answerId: number, maxPoints: number]
   'mark-wrong': [answerId: number, maxPoints: number]
   'update-points': [answerId: number, maxPoints: number, value: number | undefined]
+  'take-parts': [answerId: number, right: number[]]
 }>()
 </script>
 
@@ -47,6 +48,7 @@ const emit = defineEmits<{
         @mark-correct="(answerId, maxPoints) => emit('mark-correct', answerId, maxPoints)"
         @mark-wrong="(answerId, maxPoints) => emit('mark-wrong', answerId, maxPoints)"
         @update-points="(answerId, maxPoints, value) => emit('update-points', answerId, maxPoints, value)"
+        @take-parts="(answerId, right) => emit('take-parts', answerId, right)"
       />
     </template>
   </div>

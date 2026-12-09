@@ -12272,6 +12272,7 @@ export default {
             start: 'Mit KI bewerten',
             running: 'Die KI bewertet … ({count} Vorschläge)',
             proposal: 'KI schlägt {points} von {max} Punkten vor',
+            partsRight: '{right} von {total} Teilen richtig',
             take: 'Übernehmen',
             taken: 'KI-Vorschlag übernommen',
             addSample: 'Als Musterlösung ergänzen',

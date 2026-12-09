@@ -120,6 +120,17 @@ function togglePartRight(answerId: number, gapIndex: number, questionId: number)
   setPoints(answerId, q.points, pointsOfParts(q, next.size))
 }
 
+/** The parts an AI proposal found right, when the answer's points are the ones it proposed, so they were taken. */
+function takenAiParts(answer: QuizTestAnswer): Set<number> | null {
+  if (!answer.aiParts || answer.aiPoints === null || answer.points !== answer.aiPoints) return null
+  return new Set(answer.aiParts.flatMap((right, index) => right ? [index] : []))
+}
+
+/** Sets the marks of the parts an AI proposal found right; the points come with the proposal. */
+function takeParts(answerId: number, right: number[]) {
+  partOverrides.value.set(answerId, new Set(right))
+}
+
 function isPartRight(answerId: number, gapIndex: number): boolean {
   return (partOverrides.value.get(answerId) ?? new Set()).has(gapIndex)
 }
@@ -175,8 +186,8 @@ const {loading, failure, reload} = useAsyncLoader(async () => {
     }
 
     const q = questionsMap.value.get(answer.questionId)
-    if (q && marksParts(q) && answer.graded && answer.points !== null) {
-      const right = initialRightParts(q, answer.answer)
+    if (q && marksParts(q) && answer.graded && answer.points !== null && !partOverrides.value.has(answer.id)) {
+      const right = takenAiParts(answer) ?? initialRightParts(q, answer.answer)
       if (right.size > 0) partOverrides.value.set(answer.id, right)
     }
   }
@@ -240,6 +251,7 @@ function pointsForQuestion(aq: { questionId: number }): number {
           @mark-correct="markCorrect"
           @mark-wrong="markWrong"
           @update-points="setPoints"
+          @take-parts="takeParts"
         />
 
         <EvaluationSummary

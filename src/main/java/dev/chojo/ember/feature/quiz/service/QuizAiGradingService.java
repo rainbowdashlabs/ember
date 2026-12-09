@@ -10,6 +10,7 @@ import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
 import dev.chojo.ember.feature.quiz.entity.AttemptStatus;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
 import dev.chojo.ember.feature.quiz.entity.QuizTestAnswer;
 import dev.chojo.ember.feature.quiz.entity.QuizTestAttempt;
 import dev.chojo.ember.feature.quiz.repository.QuizTestRepository;
@@ -22,11 +23,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
- * Has the AI propose points for the free answers of tests, which the grader cannot grade. A proposal is kept beside
- * the answer and counts only once a person takes it into the points; the AI sees the answer text, never who gave it.
+ * Has the AI propose points for test answers: free answers and pictures with text, which the grader cannot grade, and
+ * typed gaps and enumerations the grader did not find fully right, which the AI judges gap by gap and line by line. A
+ * proposal is kept beside the answer and counts only once a person takes it into the points; the AI sees the answer
+ * text, never who gave it.
  */
 @Singleton
 public class QuizAiGradingService {
@@ -91,15 +96,13 @@ public class QuizAiGradingService {
             var question = questionService
                     .findQuestion(answer.questionId())
                     .orElseThrow(QuizRefusal.QUIZ_QUESTION_NOT_HERE::raise);
-            var gapText = question.config() instanceof QuestionConfig.FillInTheBlank fill ? fill : null;
-            String text = gapText != null ? filledGaps(gapText, answer.answer()) : answerText(answer.answer());
+            var parts = partsOf(question.config(), answer.answer());
+            if (parts != null) return proposeParts(stationId, accountId, request, answer, question, parts);
+            String text = answerText(answer.answer());
             if (text.isBlank()) return null;
-            double step =
-                    switch (question.config()) {
-                        case QuestionConfig.FreeAnswer free -> free.gradingStep();
-                        case QuestionConfig.FillInTheBlank fill -> fill.pointsPerCorrect();
-                        default -> QuestionConfig.FreeAnswer.HALF;
-                    };
+            double step = question.config() instanceof QuestionConfig.FreeAnswer free
+                    ? free.gradingStep()
+                    : QuestionConfig.FreeAnswer.HALF;
             var grade = aiService.gradeAnswer(
                     stationId,
                     accountId,
@@ -110,13 +113,12 @@ public class QuizAiGradingService {
                     step,
                     text,
                     QuizAiSupport.catalogContextOf(catalogService, question));
-            boolean beyondSamples = gapText == null && grade.beyondSamples();
             if (!testRepository.proposeGrade(
-                    answer.id(), answer.answer(), grade.points(), grade.reason(), beyondSamples)) {
+                    answer.id(), answer.answer(), grade.points(), grade.reason(), grade.beyondSamples())) {
                 return null;
             }
             return new GradeProposal(
-                    answer.id(), answer.attemptId(), grade.points(), grade.reason(), beyondSamples, null);
+                    answer.id(), answer.attemptId(), grade.points(), grade.reason(), grade.beyondSamples(), null);
         } catch (RefusalResponse e) {
             return new GradeProposal(answer.id(), answer.attemptId(), null, null, false, e.getMessage());
         } catch (RuntimeException e) {
@@ -126,30 +128,83 @@ public class QuizAiGradingService {
     }
 
     /**
-     * The gap text with the words the member typed in its gaps, each in brackets, empty when no gap was filled or the
-     * answer is unreadable.
+     * Has the AI judge a gap text or an enumeration part by part and turns the verdicts into points the way the grader
+     * counts them. An answer with nothing written gets no proposal.
      */
-    static String filledGaps(QuestionConfig.FillInTheBlank config, @Nullable String answer) {
-        if (answer == null) return "";
-        JsonNode gaps;
+    private @Nullable GradeProposal proposeParts(
+            int stationId,
+            int accountId,
+            GradeRequest request,
+            QuizTestAnswer answer,
+            QuizQuestion question,
+            List<String> parts) {
+        if (parts.stream().allMatch(String::isBlank)) return null;
+        var grade = aiService.gradeParts(
+                stationId,
+                accountId,
+                QuizAiSupport.providerOf(request.provider()),
+                request.model(),
+                QuizQuestionText.describe(question),
+                parts,
+                QuizAiSupport.catalogContextOf(catalogService, question));
+        int right = (int) grade.parts().stream().filter(Boolean::booleanValue).count();
+        double points = pointsOfParts(question, right, parts.size());
+        if (!testRepository.proposeGrade(answer.id(), answer.answer(), points, grade.reason(), false, grade.parts())) {
+            return null;
+        }
+        return new GradeProposal(answer.id(), answer.attemptId(), points, grade.reason(), false, null);
+    }
+
+    /**
+     * The parts of an answer judged one by one: the word written in each gap of a gap text, empty where a gap was left
+     * open, or the lines of an enumeration that hold something. Null for an answer taken as a whole.
+     */
+    static @Nullable List<String> partsOf(QuestionConfig config, @Nullable String answer) {
+        JsonNode given;
         try {
-            gaps = Json.MAPPER.readTree(answer).path("gaps");
+            given = Json.MAPPER.readTree(answer == null ? "{}" : answer);
         } catch (RuntimeException e) {
-            return "";
+            given = Json.MAPPER.createObjectNode();
         }
-        var filled = new StringBuilder();
-        boolean any = false;
-        int index = 0;
-        for (var part : QuizGapText.parse(config.text())) {
-            if (!part.gap()) {
-                filled.append(part.text());
-                continue;
+        return switch (config) {
+            case QuestionConfig.FillInTheBlank fill -> {
+                var gaps = given.path("gaps");
+                var parts = new ArrayList<String>();
+                for (int i = 0; i < QuizGapText.gapCount(fill.text()); i++) {
+                    parts.add(gaps.path(String.valueOf(i)).asString("").strip());
+                }
+                yield parts;
             }
-            String given = gaps.path(String.valueOf(index++)).asString("").strip();
-            any |= !given.isEmpty();
-            filled.append('[').append(given).append(']');
-        }
-        return any ? filled.toString().strip() : "";
+            case QuestionConfig.Enumeration _ -> {
+                var parts = new ArrayList<String>();
+                for (var item : given.path("items")) {
+                    String line = item.asString("").strip();
+                    if (!line.isEmpty()) parts.add(line);
+                }
+                yield parts;
+            }
+            default -> null;
+        };
+    }
+
+    /**
+     * The points a number of right parts earns, as the grader counts them: per right gap, or the share of the expected
+     * items of an enumeration, never above the question's points. A right enumeration line counts wherever it stands,
+     * as the marks in the review do, so a reviewer who takes the proposal sees the points the marks give.
+     */
+    static double pointsOfParts(QuizQuestion question, int right, int parts) {
+        double max = question.points();
+        return switch (question.config()) {
+            case QuestionConfig.Enumeration enumeration -> {
+                int all = Objects.requireNonNullElse(enumeration.answers(), List.<String>of())
+                        .size();
+                yield QuizAnswerGrader.enumerationPoints(
+                        right, enumeration.requiredCount() > 0 ? enumeration.requiredCount() : all, max);
+            }
+            case QuestionConfig.FillInTheBlank fill ->
+                QuizAnswerGrader.gapPoints(right, parts, fill.pointsPerCorrect(), max);
+            default -> 0;
+        };
     }
 
     /** The text of a free answer or a picture answer, empty for one left blank or unreadable. */

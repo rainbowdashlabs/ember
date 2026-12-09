@@ -90893,9 +90893,15 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "aiParts" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "boolean"
+            }
           }
         },
-        "required" : [ "id", "attemptId", "questionId", "sectionId", "answer", "points", "graded", "position", "aiPoints", "aiReason", "aiBeyondSamples", "aiProposedAt" ]
+        "required" : [ "id", "attemptId", "questionId", "sectionId", "answer", "points", "graded", "position", "aiPoints", "aiReason", "aiBeyondSamples", "aiProposedAt", "aiParts" ]
       },
       "QuizTestAttempt" : {
         "type" : "object",

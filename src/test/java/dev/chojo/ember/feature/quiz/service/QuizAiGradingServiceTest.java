@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
@@ -85,7 +86,7 @@ class QuizAiGradingServiceTest {
     }
 
     private static QuizTestAnswer answer(int id, String json) {
-        return new QuizTestAnswer(id, 3, 7, null, json, null, false, 0, null, null, false, null);
+        return new QuizTestAnswer(id, 3, 7, null, json, null, false, 0, null, null, false, null, null);
     }
 
     private static QuizTestAttempt attempt() {
@@ -125,7 +126,7 @@ class QuizAiGradingServiceTest {
     }
 
     @Test
-    void typedGapsAreReadInTheirTextAndNeverOfferedAsSamples() {
+    void typedGapsAreJudgedGapByGapAndTheirPointsFollowTheVerdicts() {
         when(questions.findQuestion(8))
                 .thenReturn(Optional.of(new QuizQuestion(
                         8,
@@ -149,24 +150,25 @@ class QuizAiGradingServiceTest {
                         null)));
         String given = "{\"gaps\":{\"0\":\"Feuer\",\"1\":\"Leben\"}}";
         when(tests.findAnswersForAiGrading(List.of(3)))
-                .thenReturn(List.of(new QuizTestAnswer(13, 3, 8, null, given, 0.0, true, 0, null, null, false, null)));
-        when(ai.gradeAnswer(
+                .thenReturn(List.of(
+                        new QuizTestAnswer(13, 3, 8, null, given, 0.0, true, 0, null, null, false, null, null)));
+        when(ai.gradeParts(
                         eq(STATION),
                         eq(ACCOUNT),
                         any(),
                         any(),
                         anyString(),
-                        eq(2.0),
-                        eq(1.0),
-                        eq("Die Feuerwehr löscht [Feuer] und rettet [Leben]."),
+                        eq(List.of("Feuer", "Leben")),
                         eq(context)))
-                .thenReturn(new AiService.AiGrade(2, "Beides richtig gemeint.", true));
-        when(tests.proposeGrade(13, given, 2, "Beides richtig gemeint.", false)).thenReturn(true);
+                .thenReturn(new AiService.AiPartsGrade(List.of(true, false), "Feuer passt, Leben nicht."));
+        when(tests.proposeGrade(13, given, 1.0, "Feuer passt, Leben nicht.", false, List.of(true, false)))
+                .thenReturn(true);
 
         var polled = service.poll(
                 STATION, service.startForAttempt(STATION, ACCOUNT, attempt(), new GradeRequest(null, null)));
 
-        assertEquals(List.of(new GradeProposal(13, 3, 2.0, "Beides richtig gemeint.", false, null)), polled.results());
+        assertEquals(
+                List.of(new GradeProposal(13, 3, 1.0, "Feuer passt, Leben nicht.", false, null)), polled.results());
     }
 
     @Test
@@ -214,5 +216,45 @@ class QuizAiGradingServiceTest {
         String job = service.startForAttempt(STATION, ACCOUNT, attempt(), new GradeRequest(null, null));
 
         assertTrue(service.poll(STATION, job).results().isEmpty());
+    }
+
+    @Test
+    void anEnumerationIsSplitIntoItsWrittenLinesAndEarnsTheShareOfItsExpectedItems() {
+        var enumeration = new QuizQuestion(
+                9,
+                CATALOG,
+                null,
+                QuizQuestionType.ENUMERATION,
+                "Nenne zwei Löschmittel.",
+                "",
+                null,
+                2,
+                true,
+                new QuestionConfig.Enumeration(List.of("Wasser", "Schaum", "Pulver"), 2, false, 0),
+                0,
+                Instant.EPOCH,
+                Instant.EPOCH,
+                QuizQuestionSource.HUMAN,
+                null);
+
+        when(questions.findQuestion(9)).thenReturn(Optional.of(enumeration));
+        String given = "{\"items\":[\"Wasser\",\" \",\"Sand\"]}";
+        when(tests.findAnswersForAiGrading(List.of(3)))
+                .thenReturn(List.of(
+                        new QuizTestAnswer(14, 3, 9, null, given, 1.0, true, 0, null, null, false, null, null)));
+        when(ai.gradeParts(anyInt(), anyInt(), any(), any(), anyString(), eq(List.of("Wasser", "Sand")), any()))
+                .thenReturn(new AiService.AiPartsGrade(List.of(true, true), "Sand löscht auch."));
+        when(tests.proposeGrade(14, given, 2.0, "Sand löscht auch.", false, List.of(true, true)))
+                .thenReturn(true);
+
+        var polled = service.poll(
+                STATION, service.startForAttempt(STATION, ACCOUNT, attempt(), new GradeRequest(null, null)));
+
+        assertEquals(List.of(new GradeProposal(14, 3, 2.0, "Sand löscht auch.", false, null)), polled.results());
+        assertEquals(
+                List.of("Wasser", "Sand"),
+                QuizAiGradingService.partsOf(enumeration.config(), "{\"items\":[\"Wasser\",\" \",\"Sand\"]}"));
+        assertEquals(1.0, QuizAiGradingService.pointsOfParts(enumeration, 1, 2));
+        assertEquals(2.0, QuizAiGradingService.pointsOfParts(enumeration, 3, 3));
     }
 }

@@ -29,6 +29,7 @@ const emit = defineEmits<{
   'mark-correct': [answerId: number, maxPoints: number]
   'mark-wrong': [answerId: number, maxPoints: number]
   'update-points': [answerId: number, maxPoints: number, value: number | undefined]
+  'take-parts': [answerId: number, right: number[]]
 }>()
 </script>
 
@@ -58,6 +59,7 @@ const emit = defineEmits<{
         :points="props.points"
         :can-review="props.canReview"
         @update-points="(answerId, maxPoints, value) => emit('update-points', answerId, maxPoints, value)"
+        @take-parts="(answerId, right) => emit('take-parts', answerId, right)"
       />
     </div>
   </NeutralContainer>

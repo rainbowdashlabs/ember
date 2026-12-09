@@ -55,8 +55,9 @@ export function initialRightParts(question: QuizQuestion, answer: string | null 
 }
 
 /**
- * The points a number of right parts earns, the way the grader counts them: points per right gap for a gap text,
- * the share of expected items named for an enumeration, never above the question's points.
+ * The points a number of right parts earns, the way the grader counts them: points per right gap for a gap text (the
+ * share of its gaps when it sets none), the share of expected items named for an enumeration, never above the
+ * question's points.
  */
 export function pointsOfParts(question: QuizQuestion, rightParts: number): number {
     const config = configOf(question)
@@ -66,6 +67,8 @@ export function pointsOfParts(question: QuizQuestion, rightParts: number): numbe
         if (required === 0) return 0
         return Math.min(rightParts, required) / required * question.points
     }
-    const perPart = Number(config.pointsPerCorrect) || 1
-    return Math.min(rightParts * perPart, question.points)
+    const perPart = Number(config.pointsPerCorrect) || 0
+    if (perPart > 0) return Math.min(rightParts * perPart, question.points)
+    const gaps = gapVariantsOf(config.text as string | undefined).length || ((config.answers as string[] | undefined) ?? []).length
+    return gaps === 0 ? 0 : rightParts / gaps * question.points
 }

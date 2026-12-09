@@ -156,6 +156,7 @@ export const sampleReviewAnswer: QuizTestAnswer = {
     aiReason: null,
     aiBeyondSamples: false,
     aiProposedAt: null,
+    aiParts: null,
     id: 1,
     attemptId: 1,
     questionId: 3,
@@ -224,6 +225,7 @@ export const sampleAiProposedAnswer: QuizTestAnswer = {
     aiReason: 'Ein Sprühstrahl ist Wasser und kühlt die Glut gut ab.',
     aiBeyondSamples: true,
     aiProposedAt: '2026-03-06T08:30:00Z',
+    aiParts: null,
 }
 
 /** A section whose source draws only questions of the levels 3 to 6. */

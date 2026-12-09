@@ -139,8 +139,11 @@ class QuizAiGradingRepositoryTest extends RepositoryTestBase {
         assertEquals(
                 List.of(typed), open.stream().map(QuizTestAnswer::questionId).toList());
 
-        assertTrue(
-                quizTestRepo.proposeGrade(open.getFirst().id(), open.getFirst().answer(), 2, "Synonym.", false));
+        assertTrue(quizTestRepo.proposeGrade(
+                open.getFirst().id(), open.getFirst().answer(), 2, "Synonym.", false, List.of(true, true)));
+        assertEquals(
+                List.of(true, true),
+                quizTestRepo.findAnswerById(open.getFirst().id()).orElseThrow().aiParts());
         assertTrue(quizTestRepo.findAnswersForAiGrading(List.of(attempt.id())).isEmpty());
     }
 
@@ -264,5 +267,60 @@ class QuizAiGradingRepositoryTest extends RepositoryTestBase {
                 RefusalResponse.class,
                 () -> service.takeIntoSolution(
                         quizCatalogRepo.findQuestionById(ordered).orElseThrow(), "Rettung", null));
+    }
+
+    @Test
+    void enumerationsNotFullyRightAreOfferedAndTheirPartsFollowTheAnswer() {
+        int enumerationId = quizCatalogRepo
+                .createQuestion(
+                        catalogId,
+                        null,
+                        QuizQuestionType.ENUMERATION,
+                        "Nenne zwei.",
+                        "",
+                        null,
+                        2.0,
+                        true,
+                        "{\"answers\":[\"Wasser\",\"Schaum\"],\"requiredCount\":2}",
+                        6)
+                .id();
+        var partlyTest = quizTestRepo.create(station.id(), "Aufzählung", "", null, false, false, member.id());
+        var fullTest = quizTestRepo.create(station.id(), "Aufzählung voll", "", null, false, false, member.id());
+        var partly = quizTestRepo.createAttempt(partlyTest.id(), member.id(), 1);
+        var full = quizTestRepo.createAttempt(fullTest.id(), member.id(), 1);
+        quizTestRepo.saveAnswer(partly.id(), enumerationId, new QuizAnswerValue.Enumeration(List.of("Wasser", "Sand")));
+        quizTestRepo.saveAnswer(full.id(), enumerationId, new QuizAnswerValue.Enumeration(List.of("Wasser", "Schaum")));
+        for (var attempt : List.of(partly, full)) {
+            for (var answer : quizTestRepo.findAnswers(attempt.id())) {
+                quizTestRepo.gradeAnswer(answer.id(), attempt == partly ? 1 : 2);
+            }
+        }
+
+        var open = quizTestRepo.findAnswersForAiGrading(List.of(partly.id(), full.id()));
+        assertEquals(
+                List.of(partly.id()),
+                open.stream().map(QuizTestAnswer::attemptId).toList());
+        var answer = open.getFirst();
+        assertTrue(
+                quizTestRepo.proposeGrade(answer.id(), answer.answer(), 2, "Sand passt.", false, List.of(true, true)));
+        assertEquals(
+                List.of(true, true),
+                quizTestRepo.findAnswerById(answer.id()).orElseThrow().aiParts());
+
+        quizTestRepo.saveAnswer(partly.id(), enumerationId, new QuizAnswerValue.Enumeration(List.of("Wasser", "Erde")));
+        var changed = quizTestRepo.findAnswerById(answer.id()).orElseThrow();
+        assertNull(changed.aiParts());
+        assertNull(changed.aiPoints());
+    }
+
+    @Test
+    void aFreeAnswerGradedByAPersonTakesNoProposal() {
+        var test = quizTestRepo.create(station.id(), "Frei", "", null, false, false, member.id());
+        var attempt = quizTestRepo.createAttempt(test.id(), member.id(), 1);
+        quizTestRepo.saveAnswer(attempt.id(), freeId, new QuizAnswerValue.FreeAnswer("Schutz"));
+        var answer = quizTestRepo.findAnswers(attempt.id()).getFirst();
+        quizTestRepo.gradeAnswer(answer.id(), 1);
+
+        assertFalse(quizTestRepo.proposeGrade(answer.id(), answer.answer(), 2, "Richtig.", false, null));
     }
 }

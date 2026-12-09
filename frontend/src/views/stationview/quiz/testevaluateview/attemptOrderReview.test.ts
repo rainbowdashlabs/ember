@@ -24,7 +24,7 @@ function question(quizQuestionType: QuizQuestionType, config: Record<string, unk
 function answer(value: unknown): QuizTestAnswer {
     return {
         id: 1, attemptId: 1, questionId: 7, answer: JSON.stringify(value), points: null, graded: false, position: 0, sectionId: null,
-        aiPoints: null, aiReason: null, aiBeyondSamples: false, aiProposedAt: null,
+        aiPoints: null, aiReason: null, aiBeyondSamples: false, aiProposedAt: null, aiParts: null,
     }
 }
 

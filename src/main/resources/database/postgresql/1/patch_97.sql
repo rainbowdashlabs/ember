@@ -303,7 +303,8 @@ ALTER TABLE ember_schema.quiz_test_answer
     ADD COLUMN ai_points NUMERIC NULL,
     ADD COLUMN ai_reason TEXT NULL,
     ADD COLUMN ai_beyond_samples BOOLEAN NOT NULL DEFAULT FALSE,
-    ADD COLUMN ai_proposed_at TIMESTAMPTZ NULL;
+    ADD COLUMN ai_proposed_at TIMESTAMPTZ NULL,
+    ADD COLUMN ai_parts JSONB NULL;
 
 COMMENT ON COLUMN ember_schema.quiz_test_answer.ai_points IS
     'The points an AI proposed for the answer. They count only once a person takes them into the points. NULL without a proposal, and dropped when the answer changes.';
@@ -313,6 +314,8 @@ COMMENT ON COLUMN ember_schema.quiz_test_answer.ai_beyond_samples IS
     'Whether the AI found the answer right in substance though it is not among the sample answers, so a person can add it to them.';
 COMMENT ON COLUMN ember_schema.quiz_test_answer.ai_proposed_at IS
     'When the AI made its proposal. NULL without a proposal.';
+COMMENT ON COLUMN ember_schema.quiz_test_answer.ai_parts IS
+    'For a gap text or an enumeration, which parts of the answer the AI found right: an array of true and false, by gap or by written line. NULL without such a proposal, and dropped when the answer changes.';
 
 -- Matching and ordering questions that set no points per correct part fell back to half a point per part while
 -- keeping the points they were written with, so even a fully right answer earned only half of them. They now carry

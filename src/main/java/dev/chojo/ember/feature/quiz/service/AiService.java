@@ -406,6 +406,68 @@ public class AiService {
     public record AiGrade(double points, String reason, boolean beyondSamples) {}
 
     /**
+     * Has the AI judge each part of an answer on its own: the words in the gaps of a gap text, or the lines of an
+     * enumeration.
+     *
+     * @param question the question, written out as text with its solution
+     * @param parts    the parts of the answer in order, an empty one for a gap left open
+     * @param catalog  the catalog the question belongs to, whose language the prompt follows
+     * @return a verdict per part, as many as there are parts, and one sentence on why
+     * @throws IllegalArgumentException when no API key is available
+     * @throws IllegalStateException    when the provider answered nothing readable
+     */
+    public AiPartsGrade gradeParts(
+            int stationId,
+            int accountId,
+            AiVendor vendor,
+            @Nullable String model,
+            String question,
+            List<String> parts,
+            @Nullable AiCatalogContext catalog) {
+        String locale = localeOf(catalog, null);
+        String systemPrompt = loadPromptFile("grade_parts", locale) + difficultyOf(catalog, locale);
+        var userMessage = new StringBuilder(catalogLines(catalog).strip())
+                .append("\n\n")
+                .append(question)
+                .append("\n\n")
+                .append("en".equals(locale) ? "Parts:" : "Teile:");
+        for (int i = 0; i < parts.size(); i++) {
+            userMessage.append("\n").append(i + 1).append(". ").append(parts.get(i));
+        }
+        String reply = askOnce(
+                stationId,
+                accountId,
+                vendor,
+                model,
+                systemPrompt,
+                userMessage.toString().strip(),
+                "grading");
+        try {
+            return parseParts(reply, parts.size());
+        } catch (RuntimeException e) {
+            log.warn("AI grading by parts answered nothing readable for provider {}: {}", vendor, e.getMessage());
+            throw new IllegalStateException("AI grading failed: " + e.getMessage(), e);
+        }
+    }
+
+    /** Reads a verdict per part; a part the AI left out counts as wrong, one too many is dropped. */
+    static AiPartsGrade parseParts(String reply, int count) {
+        var node = Json.MAPPER.readTree(withoutFence(reply));
+        var given = node.path("parts");
+        if (!given.isArray()) throw new IllegalStateException("The AI answered no parts");
+        var parts = new ArrayList<Boolean>();
+        for (int i = 0; i < count; i++)
+            parts.add(i < given.size() && given.get(i).asBoolean(false));
+        return new AiPartsGrade(parts, node.path("reason").asString("").strip());
+    }
+
+    /**
+     * @param parts  whether each part is right, in the order of the parts
+     * @param reason one sentence on why
+     */
+    public record AiPartsGrade(List<Boolean> parts, String reason) {}
+
+    /**
      * Writes why the answer of a question is right, to be shown once it is answered.
      *
      * @param question the question, written out as text with its type and answers

@@ -545,4 +545,13 @@ class AiServiceTest {
         assertEquals(0, AiService.parseGrade("{\"points\": -3}", 2, 1).points());
         assertThrows(IllegalStateException.class, () -> AiService.parseGrade("{\"reason\": \"x\"}", 2, 1));
     }
+
+    @Test
+    void aVerdictPerPartIsReadAndMissingPartsCountAsWrong() {
+        var grade = AiService.parseParts("```json\n{\"parts\": [true], \"reason\": \"Eins passt.\"}\n```", 3);
+
+        assertEquals(List.of(true, false, false), grade.parts());
+        assertEquals("Eins passt.", grade.reason());
+        assertThrows(IllegalStateException.class, () -> AiService.parseParts("{\"reason\": \"x\"}", 1));
+    }
 }
