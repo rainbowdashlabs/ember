@@ -53,6 +53,7 @@ import dev.chojo.ember.feature.mail.entity.MailAttachment;
 import dev.chojo.ember.feature.mail.service.EmailService;
 import dev.chojo.ember.feature.mail.service.MailTemplateRenderer;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
+import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.owner.Owner;
@@ -67,7 +68,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -129,6 +129,7 @@ public class FinanceDocumentService {
     private final MailTemplateRenderer mailTexts;
     private final StationRepository stations;
     private final FinanceClaimService claims;
+    private final GuardianPolicy guardians;
 
     @Inject
     public FinanceDocumentService(
@@ -151,7 +152,8 @@ public class FinanceDocumentService {
             EmailService mail,
             MailTemplateRenderer mailTexts,
             StationRepository stations,
-            FinanceClaimService claims) {
+            FinanceClaimService claims,
+            GuardianPolicy guardians) {
         this.documents = documents;
         this.access = access;
         this.accounts = accounts;
@@ -172,6 +174,7 @@ public class FinanceDocumentService {
         this.mailTexts = mailTexts;
         this.stations = stations;
         this.claims = claims;
+        this.guardians = guardians;
     }
 
     /**
@@ -576,9 +579,7 @@ public class FinanceDocumentService {
      */
     public FinanceDocument issueOwnCollectiveReceipt(StationSession session, OwnCollectiveReceipt request) {
         int me = session.member().id();
-        var givers = new ArrayList<Integer>();
-        givers.add(me);
-        members.findManaged(me).forEach(ward -> givers.add(ward.id()));
+        var givers = guardians.householdOf(me);
         var issuedOn = issuedOn(session, null);
         var holder = requireReceiptHolder(session, request.holderId(), issuedOn);
         FinanceBookingService.requireYearInRange(request.year());

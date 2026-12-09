@@ -30,6 +30,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
@@ -79,6 +80,7 @@ public class FinanceBookingService {
     private final StationRepository stations;
     private final FinanceFundRepository funds;
     private final FinanceChangeLog changes;
+    private final FundShares shares;
 
     @Inject
     public FinanceBookingService(
@@ -91,7 +93,8 @@ public class FinanceBookingService {
             PayeeNames payees,
             FinanceFundRepository funds,
             StationRepository stations,
-            FinanceChangeLog changes) {
+            FinanceChangeLog changes,
+            FinanceHolderRepository holders) {
         this.funds = funds;
         this.bookings = bookings;
         this.accounts = accounts;
@@ -102,6 +105,7 @@ public class FinanceBookingService {
         this.payees = payees;
         this.stations = stations;
         this.changes = changes;
+        this.shares = new FundShares(funds, accounts, holders, changes);
     }
 
     /**
@@ -137,7 +141,8 @@ public class FinanceBookingService {
                 payees,
                 funds,
                 stations,
-                new FinanceChangeLog(new FinanceChangeRepository(), categories, funds));
+                new FinanceChangeLog(new FinanceChangeRepository(), categories, funds),
+                new FinanceHolderRepository());
     }
 
     /**
@@ -262,21 +267,21 @@ public class FinanceBookingService {
     }
 
     /**
-     * Sets the day an account's books start and what it held then. On an account with one fund the balance is that
-     * fund's share; with several funds it is the sum of their shares, which are set with the funds, and only the day is
-     * taken from here.
+     * Sets the day an account's books start and what it held then. The balance is the sum of the funds' shares: the
+     * first fund takes what the other funds do not hold, as when a fund's share is set, and a balance below what the
+     * other funds hold is refused.
      *
      * @param readable     the account, already checked by {@link FinanceBookingGuards}; the caller keeps its books
      * @param openingOn    the day, or null for none
-     * @param balanceCents what the account held on that day
+     * @param balanceCents what the account held on that day, or null to keep it and set the day only
      * @param actor        who sets it
      * @return where the books start now
      */
     public AccountOpening setOpening(
-            ReadableAccount readable, @Nullable LocalDate openingOn, long balanceCents, ChangeActor actor) {
+            ReadableAccount readable, @Nullable LocalDate openingOn, @Nullable Long balanceCents, ChangeActor actor) {
         var account = keptWhole(readable);
         int accountId = account.id();
-        FinanceAmounts.requireWithinLimit(balanceCents);
+        if (balanceCents != null) FinanceAmounts.requireWithinLimit(balanceCents);
         if (openingOn != null) requireDayInRange(openingOn);
         return Transactions.call(() -> {
             bookings.lockAccount(accountId);
@@ -284,14 +289,8 @@ public class FinanceBookingService {
             if (openingOn != null && bookings.bookedBefore(accountId, openingOn)) {
                 throw FinanceRefusal.OPENING_AFTER_BOOKINGS.raise();
             }
-            var parts = funds.findByAccount(accountId);
-            if (parts.size() == 1) {
-                var only = parts.getFirst();
-                funds.update(only.id(), only.holderId(), only.name(), balanceCents);
-            }
-            long balance = parts.size() == 1
-                    ? balanceCents
-                    : parts.stream().mapToLong(FinanceFund::openingBalanceCents).sum();
+            if (balanceCents != null) shares.openWith(account.stationId(), accountId, balanceCents, actor);
+            long balance = shares.total(accountId);
             var before = accounts.openingOf(accountId);
             accounts.setOpening(accountId, openingOn, balance);
             var after = accounts.openingOf(accountId);
@@ -686,16 +685,7 @@ public class FinanceBookingService {
      * @return the fund
      */
     private int fundFor(ReadableAccount readable, @Nullable Integer named, boolean newOnFund) {
-        var parts = funds.findByAccount(readable.account().id());
-        if (parts.isEmpty()) throw FinanceRefusal.FUND_NOT_HERE.raise();
-        Integer narrowed = readable.fundId();
-        Integer wanted = named != null
-                ? named
-                : narrowed != null ? narrowed : parts.getFirst().id();
-        var fund = parts.stream()
-                .filter(found -> found.id() == wanted)
-                .findFirst()
-                .orElseThrow(FinanceRefusal.FUND_NOT_HERE::raise);
+        var fund = access.fundNamed(readable.account().id(), named != null ? named : readable.fundId());
         if (!readable.whole() && !Objects.equals(readable.fundId(), fund.id())) {
             throw FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU.raise();
         }

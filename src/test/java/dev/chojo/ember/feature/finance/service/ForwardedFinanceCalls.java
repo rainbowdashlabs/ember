@@ -90,7 +90,11 @@ final class ForwardedFinanceCalls {
     }
 
     AccountOpening opening(
-            StationSession session, UUID stationUid, UUID accountUid, @Nullable LocalDate openingOn, long cents) {
+            StationSession session,
+            UUID stationUid,
+            UUID accountUid,
+            @Nullable LocalDate openingOn,
+            @Nullable Long cents) {
         return (AccountOpening)
                 call(session, stationUid, accountUid, HandlerType.PUT, "opening", new OpeningRequest(openingOn, cents));
     }

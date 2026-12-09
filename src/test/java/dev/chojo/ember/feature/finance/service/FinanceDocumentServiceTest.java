@@ -216,7 +216,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 mail,
                 texts,
                 stationRepo,
-                claimService(bookingService));
+                claimService(bookingService),
+                new GuardianPolicy(stationMemberRepo));
         documentGuards = new FinanceDocumentGuards(documents, new FinanceDocumentRepository(), stationMemberRepo);
         setup = new FinanceSetupService(
                 holders, accounts, bookings, restrictionService, mock(FinanceReceiptTemplates.class), financeChanges());

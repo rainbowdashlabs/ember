@@ -259,7 +259,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 mail,
                 mock(MailTemplateRenderer.class),
                 stationRepo,
-                claimService(bookingService));
+                claimService(bookingService),
+                new GuardianPolicy(stationMemberRepo));
         var setup = new FinanceSetupService(
                 holders,
                 accounts,

@@ -2957,7 +2957,9 @@ volumes:
             receiptText: 'Bei einer Spende stellst du mit dem Beleg-Symbol eine Zuwendungsbestätigung aus. Danach bleibt '
                 + 'die Buchung, wie sie ist.',
             openingText: 'Gab es das Konto schon vor Ember, trägst du unter „Kontostand zu Beginn“ ein, ab welchem Tag '
-                + 'du buchst und was an diesem Tag auf dem Konto war.',
+                + 'du buchst und was an diesem Tag auf dem Konto war. Hat das Konto mehrere Töpfe, bekommt der erste Topf, '
+                + 'was die Anteile der anderen übrig lassen. Weniger, als die anderen Töpfe halten, geht nicht. Änderst du '
+                + 'nur den Tag, bleiben alle Anteile, wie sie sind.',
             statementText: 'Mit „Kontoauszug einlesen“ holst du die Umsätze aus einer Datei deiner Bank. Kontoauszüge, '
                 + 'die noch geprüft werden, stehen oben auf der Seite, bis alle ihre Zeilen bestätigt sind.',
             fundsTitle: 'Töpfe',

@@ -449,7 +449,8 @@ class FinanceFederationTest extends RepositoryTestBase {
 
     /**
      * Shared as manager, the youth's bookkeeper books, files and pays an invoice and reads the payee data; every
-     * write is recorded at the association with the youth station and the person. Switching the finances off
+     * write is recorded at the association with the youth station and the person. On the shared account, which has
+     * one fund, an opening without an amount keeps the balance. Switching the finances off
      * ends the access.
      */
     @Test
@@ -531,6 +532,10 @@ class FinanceFederationTest extends RepositoryTestBase {
                                 && entry.partnerName().equals(youth.name())),
                 () -> activity.toString());
         forwarded.unbook(session, stationUid, uid, booked.id());
+        assertEquals(
+                7_000, forwarded.opening(session, stationUid, uid, null, 7_000L).balanceCents());
+        assertEquals(
+                7_000, forwarded.opening(session, stationUid, uid, null, null).balanceCents());
 
         federationRepo.upsertCapability(associationSide().id(), CapabilityType.FINANCE_SHARE, Direction.EXPORT, false);
         assertRefused(
@@ -613,7 +618,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                 () -> forwarded.rebook(session, stationUid, uid, elsewhere.id(), booking(-900)));
         assertRefused(
                 FinanceRefusal.SHARED_FUND_ONLY, () -> forwarded.yearState(session, stationUid, uid, DAY.getYear()));
-        assertRefused(FinanceRefusal.SHARED_FUND_ONLY, () -> forwarded.opening(session, stationUid, uid, DAY, 0));
+        assertRefused(FinanceRefusal.SHARED_FUND_ONLY, () -> forwarded.opening(session, stationUid, uid, DAY, 0L));
 
         int otherInvoice = openInvoice(3_300);
         assertTrue(forwarded.invoices(session, stationUid, uid).stream()

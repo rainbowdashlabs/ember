@@ -3389,7 +3389,7 @@ export default {
             manage: 'Töpfe',
             title: 'Töpfe von {account}',
             addHint: 'Teilen sich mehrere Inhaber das Geld auf diesem Konto, etwa Förderverein und Jugendfeuerwehr, bekommt jeder einen eigenen Topf. Der erste Topf gehört dem Inhaber des Kontos; für jeden weiteren Inhaber fügst du einen Topf hinzu.',
-            openingFunds: 'Das Konto hat mehrere Töpfe. Der Anfangsbestand ist die Summe ihrer Anteile, die in der Einrichtung bei den Töpfen festgelegt werden.',
+            openingFunds: 'Das Konto hat mehrere Töpfe. Der erste Topf bekommt, was die anderen Töpfe nicht als Anteil halten. Deren Anteile legst du in der Einrichtung bei den Töpfen fest.',
             add: 'Topf hinzufügen',
             archived: 'Archiviert',
             archive: 'Archivieren',

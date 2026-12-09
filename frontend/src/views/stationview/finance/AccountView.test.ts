@@ -115,6 +115,20 @@ describe('an account with two funds', () => {
         expect(api.moveBookingsToFund).toHaveBeenCalledWith(1, 32, [40])
     })
 
+    it('sets the start of the books from the whole account only, with the whole account\'s balance', async () => {
+        api.listFunds.mockResolvedValue([FIRST, YOUTH])
+        ledger.summary.mockImplementation(async (_id: number, year?: number | null, fundId?: number | null) =>
+            ({...SUMMARY, year: year ?? SUMMARY.year, openingOn: null, openingBalanceCents: fundId ? 1500 : 10000}))
+        api.getReadableAccount.mockResolvedValue({account: ACCOUNT, access: AccountAccess.BOOKKEEPER})
+        view = await mountFinancePage(AccountView)
+
+        await view.get('[data-testid="finance-opening-open"]').trigger('click')
+        expect((view.get('[data-testid="finance-opening-amount"]').element as HTMLInputElement).value).toBe('100,00')
+        await view.findAll('[data-testid="finance-account-funds"] [role="tab"]')[2]?.trigger('click')
+        await flushPromises()
+        expect(view.find('[data-testid="finance-opening-open"]').exists()).toBe(false)
+    })
+
     it('shows whoever keeps one fund only that fund, without statements, the start of the books or the year close', async () => {
         route.query = {fund: '32'}
         api.listFunds.mockRejectedValue(new Error('not the whole account'))

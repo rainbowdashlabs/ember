@@ -139,7 +139,7 @@ class FinanceBookingServiceTest extends RepositoryTestBase {
     void bookingsAreNumberedAndSummed() {
         var cash = newAccount("Numbered");
         var account = readable(keeper, cash);
-        bookings.setOpening(account, LocalDate.of(2026, 1, 1), 10_000, SYSTEM_ACTOR);
+        bookings.setOpening(account, LocalDate.of(2026, 1, 1), 10_000L, SYSTEM_ACTOR);
         var first = bookings.create(session(keeper), account, income(DAY, 5_000));
         var second = bookings.create(
                 session(keeper),
@@ -249,7 +249,7 @@ class FinanceBookingServiceTest extends RepositoryTestBase {
                 () -> bookings.setOpening(account, null, 100_000_000_000L, SYSTEM_ACTOR));
         assertRefused(
                 FinanceRefusal.BOOKING_DATE_OUT_OF_RANGE,
-                () -> bookings.setOpening(account, LocalDate.of(1800, 1, 1), 0, SYSTEM_ACTOR));
+                () -> bookings.setOpening(account, LocalDate.of(1800, 1, 1), 0L, SYSTEM_ACTOR));
 
         var archived = categories.create(station.id(), new CategoryDraft(null, "Alt", CategoryDirection.BOTH));
         categories.setArchived(archived.id(), true);
@@ -285,7 +285,7 @@ class FinanceBookingServiceTest extends RepositoryTestBase {
                         viewerSession, transfer.getFirst(), new TransferDraft(0, 0, DAY, 1, null)));
         assertRefused(
                 FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
-                () -> bookings.setOpening(readable(viewer, cash), null, 0, SYSTEM_ACTOR));
+                () -> bookings.setOpening(readable(viewer, cash), null, 0L, SYSTEM_ACTOR));
         assertRefused(
                 FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
                 () -> bookings.transfer(viewerSession, new TransferDraft(cash.id(), bank.id(), DAY, 1, null)));
@@ -417,7 +417,7 @@ class FinanceBookingServiceTest extends RepositoryTestBase {
                 session(keeper), new TransferDraft(other.id(), closedAccount.id(), LocalDate.of(2025, 6, 1), 5, null));
         assertRefused(
                 FinanceRefusal.OPENING_AFTER_BOOKINGS,
-                () -> bookings.setOpening(account, LocalDate.of(2025, 6, 1), 0, SYSTEM_ACTOR));
+                () -> bookings.setOpening(account, LocalDate.of(2025, 6, 1), 0L, SYSTEM_ACTOR));
 
         bookingRepo.close(closedAccount.id(), 2025, keeper.id());
 
@@ -435,11 +435,12 @@ class FinanceBookingServiceTest extends RepositoryTestBase {
                         session(keeper),
                         transfer.getFirst(),
                         new TransferDraft(0, 0, LocalDate.of(2026, 1, 5), 5, null)));
-        assertRefused(FinanceRefusal.OPENING_AFTER_BOOKINGS, () -> bookings.setOpening(account, null, 0, SYSTEM_ACTOR));
+        assertRefused(
+                FinanceRefusal.OPENING_AFTER_BOOKINGS, () -> bookings.setOpening(account, null, 0L, SYSTEM_ACTOR));
         assertRefused(FinanceRefusal.ACCOUNT_HAS_RECORDS, () -> setup.deleteAccount(closedAccount.id(), SYSTEM_ACTOR));
 
         var opened = readable(keeper, newAccount("Opened"));
-        bookings.setOpening(opened, LocalDate.of(2026, 1, 1), 0, SYSTEM_ACTOR);
+        bookings.setOpening(opened, LocalDate.of(2026, 1, 1), 0L, SYSTEM_ACTOR);
         assertRefused(
                 FinanceRefusal.BOOKING_BEFORE_OPENING,
                 () -> bookings.create(session(keeper), opened, income(LocalDate.of(2025, 12, 31), 1)));

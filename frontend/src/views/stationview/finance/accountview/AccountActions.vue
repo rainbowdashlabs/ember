@@ -22,7 +22,9 @@ withDefaults(defineProps<{
   transfers?: boolean
   /** Whether the reader keeps the books of the whole account, who alone reads statements and sets the start of the books. */
   whole?: boolean
-}>(), {transfers: true, whole: true})
+  /** Whether the whole account is shown rather than one fund of it, which alone sets the start of the books. */
+  wholeShown?: boolean
+}>(), {transfers: true, whole: true, wholeShown: true})
 
 const emit = defineEmits<{
   book: []
@@ -45,7 +47,7 @@ const {t} = useI18n()
     <SecondaryButton v-if="whole" :icon="['fas', 'file-import']" :disabled="archived" data-testid="finance-statement-open" @click="emit('statement')">
       {{ t('finance.statements.uploadTitle') }}
     </SecondaryButton>
-    <SecondaryButton v-if="whole" :icon="['fas', 'flag']" data-testid="finance-opening-open" @click="emit('opening')">
+    <SecondaryButton v-if="whole && wholeShown" :icon="['fas', 'flag']" data-testid="finance-opening-open" @click="emit('opening')">
       {{ t('finance.opening.title') }}
     </SecondaryButton>
   </ButtonRow>

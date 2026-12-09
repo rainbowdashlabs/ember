@@ -496,7 +496,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
     @Test
     void aRefusedReferenceLineLeavesTheOthersBooked() {
         var account = newAccount("Giro reference partner");
-        bookingService.setOpening(readable(account), day(4, 1), 0, SYSTEM_ACTOR);
+        bookingService.setOpening(readable(account), day(4, 1), 0L, SYSTEM_ACTOR);
         var plan = duesService.create(
                 session(),
                 account.id(),

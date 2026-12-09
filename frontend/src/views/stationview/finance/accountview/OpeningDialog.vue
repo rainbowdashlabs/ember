@@ -18,7 +18,9 @@ import {useDialogForm} from '@/composables/useDialogForm'
  * The day an account's books start and the money it held then, for an account that existed before
  * it came into Ember. Bookings before that day are refused, and the day cannot move past bookings
  * already made or a closed year. An amount below zero is an overdrawn account. On an account with more than one fund
- * only the day is set here: the money held then is the sum of the funds' shares, which are set with the funds.
+ * the first fund takes what the other funds' shares leave of the amount. An amount left as it was is not sent, so
+ * changing only the day, or leaving the amount empty, leaves every share as it is. The dialog belongs to the whole
+ * account: a fund's own page offers no way to it, since its balance is only that fund's share.
  */
 const open = defineModel<boolean>({required: true})
 
@@ -26,7 +28,7 @@ const props = withDefaults(defineProps<{
   accountId: number
   /** The day the books start now, or nothing. */
   openingOn: string | null
-  /** The money held on that day in cents, where the page knows it, or nothing. */
+  /** The money the whole account held at the start in cents, where the page knows it, or nothing. */
   openingCents: number | null
   onSaved: () => Promise<void> | void
   /** Where the finances come from, the station's own where left out. */
@@ -44,19 +46,19 @@ const {running: saving, failure, run: submit} = useDialogForm(open, () => {
   day.value = props.openingOn ?? ''
   cents.value = props.openingCents
 }, async () => {
-  if (cents.value === null && !props.severalFunds) return false
-  await props.source.setOpening(props.accountId, {openingOn: day.value || null, openingBalanceCents: cents.value ?? 0})
+  const changed = cents.value !== null && cents.value !== props.openingCents
+  await props.source.setOpening(props.accountId, {openingOn: day.value || null, openingBalanceCents: changed ? cents.value : null})
 }, () => props.onSaved())
 </script>
 
 <template>
   <FormDialog v-model="open" :title="t('finance.opening.title')" :hint="t('finance.opening.hint')" :submit-icon="['fas', 'floppy-disk']"
-              :failure="failure" :running="saving" :disabled="cents === null && !severalFunds" submit-testid="finance-opening-submit" @submit="submit">
+              :failure="failure" :running="saving" :disabled="amountInvalid" submit-testid="finance-opening-submit" @submit="submit">
     <div class="grid gap-4 sm:grid-cols-2">
       <LabelledField :label="t('finance.opening.day')" hint>
         <DateInput v-model="day" data-testid="finance-opening-day"/>
       </LabelledField>
-      <LabelledField v-if="!severalFunds" :label="t('finance.opening.amount')" :error="amountInvalid ? t('finance.budgets.problem.amount') : ''">
+      <LabelledField :label="t('finance.opening.amount')" :error="amountInvalid ? t('finance.budgets.problem.amount') : ''">
         <MoneyInput v-model="cents" v-model:invalid="amountInvalid" data-testid="finance-opening-amount"/>
       </LabelledField>
     </div>

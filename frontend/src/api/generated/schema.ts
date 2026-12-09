@@ -89848,7 +89848,7 @@ export interface components {
         };
         OpeningRequest: {
             /** Format: int64 */
-            openingBalanceCents?: number;
+            openingBalanceCents?: number | null;
             openingOn?: components["schemas"]["LocalDate"] | null;
         };
         OpenSignatureResponse: {

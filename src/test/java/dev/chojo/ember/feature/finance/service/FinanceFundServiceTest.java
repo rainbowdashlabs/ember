@@ -15,6 +15,8 @@ import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.BookingLine;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.ChangeAction;
+import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
@@ -26,6 +28,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
@@ -44,6 +47,7 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
@@ -145,7 +149,7 @@ class FinanceFundServiceTest extends RepositoryTestBase {
     void anAccountStartsWithOneFundHoldingItsBookings() {
         var giro = newAccount("Giro Start");
         var whole = guards.requireAccount(session(keeper), giro.id());
-        bookings.setOpening(whole, LocalDate.of(2026, 1, 1), 50_000, SYSTEM_ACTOR);
+        bookings.setOpening(whole, LocalDate.of(2026, 1, 1), 50_000L, SYSTEM_ACTOR);
         var before = bookings.create(session(keeper), whole, income(DAY, 1_000, null));
 
         var started = fundRepo.findByAccount(giro.id());
@@ -327,7 +331,7 @@ class FinanceFundServiceTest extends RepositoryTestBase {
         var giro = newAccount("Giro Checked");
         var other = newAccount("Giro Elsewhere");
         var first = fundRepo.findByAccount(giro.id()).getFirst();
-        bookings.setOpening(guards.requireAccount(session(keeper), giro.id()), null, 5_000, SYSTEM_ACTOR);
+        bookings.setOpening(guards.requireAccount(session(keeper), giro.id()), null, 5_000L, SYSTEM_ACTOR);
         var youthFund = funds.create(giro, new FundDraft("Jugend", youth.id(), null), nobody(), nobody(), SYSTEM_ACTOR)
                 .fund();
         var spare = funds.create(
@@ -415,7 +419,7 @@ class FinanceFundServiceTest extends RepositoryTestBase {
     void changingAShareMovesTheDifferenceToTheFirstFund() {
         var giro = newAccount("Giro Shares");
         var whole = guards.requireAccount(session(keeper), giro.id());
-        bookings.setOpening(whole, null, 10_000, SYSTEM_ACTOR);
+        bookings.setOpening(whole, null, 10_000L, SYSTEM_ACTOR);
         var first = fundRepo.findByAccount(giro.id()).getFirst();
         var youthFund = funds.create(
                         giro, new FundDraft("Jugend", youth.id(), 1_000L), nobody(), nobody(), SYSTEM_ACTOR)
@@ -483,7 +487,7 @@ class FinanceFundServiceTest extends RepositoryTestBase {
                         SYSTEM_ACTOR)
                 .account();
         var whole = guards.requireAccount(session(keeper), giro.id());
-        bookings.setOpening(whole, LocalDate.of(2026, 1, 1), 99_999, SYSTEM_ACTOR);
+        bookings.setOpening(whole, LocalDate.of(2026, 1, 1), 99_999L, SYSTEM_ACTOR);
         var first = fundRepo.findByAccount(giro.id()).getFirst();
         var youthFund = funds.create(
                         giro, new FundDraft("Jugend", youth.id(), 1_500L), only(youthKeeper), nobody(), SYSTEM_ACTOR)
@@ -507,6 +511,60 @@ class FinanceFundServiceTest extends RepositoryTestBase {
         funds.delete(youthFund, SYSTEM_ACTOR);
         assertEquals(99_999, fundRepo.findById(first.id()).orElseThrow().openingBalanceCents());
         assertEquals(99_999, financeAccounts.openingOf(giro.id()).balanceCents());
+    }
+
+    /**
+     * An opening on an account with several funds gives the first fund what the other funds do not hold and records
+     * that change of the first fund, keeps the balance when only the day is set, and refuses a balance below the other
+     * funds' shares.
+     */
+    @Test
+    void anOpeningWithSeveralFundsLeavesTheRestToTheFirstFund() {
+        var giro = newAccount("Giro Opening Funds");
+        var first = fundRepo.findByAccount(giro.id()).getFirst();
+        var whole = guards.requireAccount(session(keeper), giro.id());
+        bookings.setOpening(whole, null, 5_000L, SYSTEM_ACTOR);
+        var youthFund = funds.create(
+                        giro, new FundDraft("Jugend", youth.id(), 1_500L), nobody(), nobody(), SYSTEM_ACTOR)
+                .fund();
+
+        var opening = bookings.setOpening(whole, LocalDate.of(2026, 1, 1), 10_000L, SYSTEM_ACTOR);
+        assertEquals(10_000, opening.balanceCents());
+        assertEquals(8_500, fundRepo.findById(first.id()).orElseThrow().openingBalanceCents());
+        assertEquals(1_500, fundRepo.findById(youthFund.id()).orElseThrow().openingBalanceCents());
+        assertEquals(
+                List.of(8_500),
+                new FinanceChangeRepository()
+                        .ofSubject(station.id(), ChangeSubject.FUND, first.id()).stream()
+                                .filter(change -> change.action() == ChangeAction.CHANGED)
+                                .map(change ->
+                                        Objects.requireNonNull(change.after()).get("openingCents"))
+                                .limit(1)
+                                .toList());
+
+        var moved = bookings.setOpening(whole, LocalDate.of(2026, 2, 1), null, SYSTEM_ACTOR);
+        assertEquals(LocalDate.of(2026, 2, 1), moved.openingOn());
+        assertEquals(10_000, moved.balanceCents());
+        assertEquals(8_500, fundRepo.findById(first.id()).orElseThrow().openingBalanceCents());
+
+        assertRefused(
+                FinanceRefusal.FUND_SHARE_BEYOND_FIRST,
+                () -> bookings.setOpening(whole, LocalDate.of(2026, 2, 1), 1_000L, SYSTEM_ACTOR));
+        assertEquals(10_000, financeAccounts.openingOf(giro.id()).balanceCents());
+        assertEquals(8_500, fundRepo.findById(first.id()).orElseThrow().openingBalanceCents());
+    }
+
+    /** An account with a single fund may open overdrawn: that fund holds the whole balance, below zero included. */
+    @Test
+    void aSingleFundMayOpenOverdrawn() {
+        var giro = newAccount("Giro Overdrawn");
+        var only = fundRepo.findByAccount(giro.id()).getFirst();
+
+        var opening = bookings.setOpening(
+                guards.requireAccount(session(keeper), giro.id()), LocalDate.of(2026, 1, 1), -2_500L, SYSTEM_ACTOR);
+
+        assertEquals(-2_500, opening.balanceCents());
+        assertEquals(-2_500, fundRepo.findById(only.id()).orElseThrow().openingBalanceCents());
     }
 
     private static List<Integer> idsOf(List<BookingLine> lines) {

@@ -666,7 +666,7 @@ class FinanceYearServiceTest extends RepositoryTestBase {
                         RestrictionAudience.empty(),
                         SYSTEM_ACTOR)
                 .account();
-        bookings.setOpening(readable(keeper, hidden), LocalDate.of(lastYear, 1, 1), 0, SYSTEM_ACTOR);
+        bookings.setOpening(readable(keeper, hidden), LocalDate.of(lastYear, 1, 1), 0L, SYSTEM_ACTOR);
         bookings.transfer(
                 session(keeper),
                 new TransferDraft(

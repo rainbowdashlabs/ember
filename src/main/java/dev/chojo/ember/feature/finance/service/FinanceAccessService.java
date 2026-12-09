@@ -151,15 +151,27 @@ public class FinanceAccessService {
      * @return the fund
      */
     public int fundOf(int accountId, @Nullable Integer named) {
+        var fund = fundNamed(accountId, named);
+        if (fund.archived()) throw FinanceRefusal.FUND_ARCHIVED.raise();
+        return fund.id();
+    }
+
+    /**
+     * A fund of an account, archived or not: the fund named, else the account's first fund. A fund of another account
+     * is refused.
+     *
+     * @param accountId the account
+     * @param named     the fund named, or null
+     * @return the fund
+     */
+    public FinanceFund fundNamed(int accountId, @Nullable Integer named) {
         var parts = funds.findByAccount(accountId);
         if (parts.isEmpty()) throw FinanceRefusal.FUND_NOT_HERE.raise();
         int wanted = named != null ? named : parts.getFirst().id();
-        var fund = parts.stream()
+        return parts.stream()
                 .filter(found -> found.id() == wanted)
                 .findFirst()
                 .orElseThrow(FinanceRefusal.FUND_NOT_HERE::raise);
-        if (fund.archived()) throw FinanceRefusal.FUND_ARCHIVED.raise();
-        return fund.id();
     }
 
     /**

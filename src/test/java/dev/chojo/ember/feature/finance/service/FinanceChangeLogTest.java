@@ -215,7 +215,7 @@ class FinanceChangeLogTest extends RepositoryTestBase {
         var giro = newAccount("Giro Actors", null);
         var whole = guards.requireAccount(session(keeper), giro.id());
 
-        bookings.setOpening(whole, LocalDate.of(2026, 1, 1), 5_000, ChangeActor.system("Jahresabschluss"));
+        bookings.setOpening(whole, LocalDate.of(2026, 1, 1), 5_000L, ChangeActor.system("Jahresabschluss"));
         var booking = bookings.create(session(keeper), whole, draft(400, "Spende"));
 
         var opening = only(changeRepo.ofSubject(station.id(), ChangeSubject.ACCOUNT, giro.id()), ChangeAction.CHANGED);

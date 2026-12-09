@@ -499,8 +499,8 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
          */
         private void lastYear() {
             var first = LocalDate.of(lastYear, 1, 1);
-            bookings.setOpening(readable(giro), first, 325000, ChangeActor.of(keeper));
-            bookings.setOpening(readable(cash), first, 18000, ChangeActor.of(keeper));
+            bookings.setOpening(readable(giro), first, 325000L, ChangeActor.of(keeper));
+            bookings.setOpening(readable(cash), first, 18000L, ChangeActor.of(keeper));
             for (int month = 1; month <= 12; month++) {
                 book(giro, LocalDate.of(lastYear, month, 28), -790, bankFees, bank, null, "Kontoführung");
             }

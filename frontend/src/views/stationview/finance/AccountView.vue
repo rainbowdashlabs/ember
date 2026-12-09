@@ -248,7 +248,7 @@ const receiptDonor = computed(() => {
   return booking?.memberId ? {id: booking.memberId, name: booking.counterpartyName} : null
 })
 
-const openingCents = computed(() => summary.value?.openingOn ? summary.value.openingBalanceCents : null)
+const openingCents = computed(() => selectedFund.value === null ? summary.value?.openingBalanceCents ?? null : null)
 
 const table = useDataTable<BookingLine>({
   id: 'finance-bookings',
@@ -267,7 +267,7 @@ const table = useDataTable<BookingLine>({
         <TabBar v-if="fundTabs.length > 1" v-model="fundTab" :tabs="fundTabs" data-testid="finance-account-funds"/>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <YearStepper v-model="year" :start-month="startMonth" :span="summary" :first-year="firstYear"/>
-          <AccountActions v-if="keepsBooks" :editable="canBook" :archived="archived" :transfers="source.transfers && keepsWhole" :whole="keepsWhole" @book="edit(null)"
+          <AccountActions v-if="keepsBooks" :editable="canBook" :archived="archived" :transfers="source.transfers && keepsWhole" :whole="keepsWhole" :whole-shown="selectedFund === null" @book="edit(null)"
                           @transfer="transfer" @statement="statementOpen = true" @opening="openingOpen = true"/>
         </div>
         <Alert v-if="keepsBooks && archived" variant="info" data-testid="finance-account-archived-hint">{{ t('finance.bookings.archivedHint') }}</Alert>

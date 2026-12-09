@@ -144,7 +144,8 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                 mock(EmailService.class),
                 mock(MailTemplateRenderer.class),
                 stationRepo,
-                claimService(bookings));
+                claimService(bookings),
+                new GuardianPolicy(stationMemberRepo));
         setup = new FinanceSetupService(
                 holders,
                 accounts,

@@ -9,13 +9,10 @@ import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.ChangeAction;
 import dev.chojo.ember.feature.finance.entity.ChangeActor;
-import dev.chojo.ember.feature.finance.entity.ChangeEntry;
-import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceFund;
-import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.FundDraft;
 import dev.chojo.ember.feature.finance.entity.FundSetup;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
@@ -62,6 +59,7 @@ public class FinanceFundService {
     private final FinanceAccessService access;
     private final RestrictionService restrictions;
     private final FinanceChangeLog changes;
+    private final FundShares shares;
 
     @Inject
     public FinanceFundService(
@@ -79,6 +77,7 @@ public class FinanceFundService {
         this.access = access;
         this.restrictions = restrictions;
         this.changes = changes;
+        this.shares = new FundShares(funds, accounts, holders, changes);
     }
 
     /**
@@ -127,13 +126,14 @@ public class FinanceFundService {
             long share = Objects.requireNonNullElse(draft.openingBalanceCents(), 0L);
             FinanceAmounts.requireWithinLimit(share);
             if (share != 0 && bookings.anyClosed(account.id())) throw FinanceRefusal.OPENING_AFTER_BOOKINGS.raise();
-            takeFromFirst(existing, share);
+            shares.takeFromFirst(existing, share);
             var fund = funds.create(account.id(), draft.holderId(), name, share);
             setAudiences(fund.id(), bookkeepers, viewers);
-            syncOpening(account.id());
+            shares.syncOpening(account.id());
             changes.record(
                     actor,
-                    fundEntry(account.stationId(), fund, ChangeAction.CREATED).fields(null, fundFields(fund)));
+                    FundShares.entry(account.stationId(), fund, ChangeAction.CREATED)
+                            .fields(null, shares.fields(fund)));
             return fund;
         });
         log.info("Added fund {} to finance account {}", created.id(), account.id());
@@ -170,16 +170,17 @@ public class FinanceFundService {
             if (share != current.openingBalanceCents() && bookings.anyClosed(account.id())) {
                 throw FinanceRefusal.OPENING_AFTER_BOOKINGS.raise();
             }
-            if (parts.getFirst().id() != current.id()) takeFromFirst(parts, share - current.openingBalanceCents());
+            if (parts.getFirst().id() != current.id())
+                shares.takeFromFirst(parts, share - current.openingBalanceCents());
             funds.update(fund.id(), draft.holderId(), name, share);
             setAudiences(fund.id(), bookkeepers, viewers);
-            syncOpening(account.id());
+            shares.syncOpening(account.id());
             var changed = funds.findById(fund.id()).orElseThrow(FinanceRefusal.FUND_NOT_HERE::raise);
             changes.change(
                     actor,
-                    fundEntry(account.stationId(), changed, ChangeAction.CHANGED),
-                    fundFields(current),
-                    fundFields(changed));
+                    FundShares.entry(account.stationId(), changed, ChangeAction.CHANGED),
+                    shares.fields(current),
+                    shares.fields(changed));
         });
         log.info("Changed fund {}", fund.id());
         return setupOf(funds.findById(fund.id()).orElseThrow(FinanceRefusal.FUND_NOT_HERE::raise));
@@ -199,7 +200,7 @@ public class FinanceFundService {
             funds.setArchived(fund.id(), archived);
             changes.change(
                     actor,
-                    fundEntry(stationOf(fund), fund, ChangeAction.CHANGED),
+                    FundShares.entry(stationOf(fund), fund, ChangeAction.CHANGED),
                     Map.of("archived", fund.archived()),
                     Map.of("archived", archived));
         });
@@ -223,13 +224,13 @@ public class FinanceFundService {
                 throw FinanceRefusal.OPENING_AFTER_BOOKINGS.raise();
             }
             if (!funds.delete(fund.id())) throw FinanceRefusal.FUND_IN_USE.raise();
-            giveBackToFirst(parts, current.openingBalanceCents());
-            syncOpening(fund.accountId());
+            shares.giveBackToFirst(parts, current.openingBalanceCents());
+            shares.syncOpening(fund.accountId());
             changes.record(
                     actor,
-                    fundEntry(stationOf(fund), current, ChangeAction.DELETED)
+                    FundShares.entry(stationOf(fund), current, ChangeAction.DELETED)
                             .on(fund.accountId(), null)
-                            .fields(fundFields(current), null));
+                            .fields(shares.fields(current), null));
         });
         log.info("Removed fund {}", fund.id());
     }
@@ -291,17 +292,6 @@ public class FinanceFundService {
                 .stationId();
     }
 
-    private static ChangeEntry fundEntry(int stationId, FinanceFund fund, ChangeAction action) {
-        return ChangeEntry.of(stationId, ChangeSubject.FUND, fund.id(), action, fund.name())
-                .on(fund.accountId(), action == ChangeAction.DELETED ? null : fund.id());
-    }
-
-    private Map<String, Object> fundFields(FinanceFund fund) {
-        String holder =
-                holders.findById(fund.holderId()).map(FinanceHolder::name).orElse("");
-        return Map.of("name", fund.name(), "holder", holder, "openingCents", fund.openingBalanceCents());
-    }
-
     /**
      * One fund of an account at a station.
      *
@@ -333,53 +323,12 @@ public class FinanceFundService {
         return !all.isEmpty() && all.getFirst().id() == fund.id();
     }
 
-    /**
-     * Moves an opening share between the first fund of an account and another one, so the account's opening stays as
-     * entered: a share given to another fund leaves the first fund, and one given back returns to it.
-     *
-     * <p>More than the first fund holds at the start is refused.
-     *
-     * @param parts the funds of the account, the first one first
-     * @param taken what the other fund takes at the start, negative for what it gives back
-     */
-    private void takeFromFirst(List<FinanceFund> parts, long taken) {
-        if (taken == 0) return;
-        var first = parts.getFirst();
-        long left = first.openingBalanceCents() - taken;
-        if (taken > 0 && left < 0) throw FinanceRefusal.FUND_SHARE_BEYOND_FIRST.raise();
-        FinanceAmounts.requireWithinLimit(left);
-        funds.update(first.id(), first.holderId(), first.name(), left);
-    }
-
-    /**
-     * Gives the share of a fund that goes back to the first fund of its account, whatever the first fund holds then, so
-     * removing a fund is never refused for what the first fund holds.
-     *
-     * @param parts    the funds of the account, the first one first
-     * @param returned the share of the fund that goes
-     */
-    private void giveBackToFirst(List<FinanceFund> parts, long returned) {
-        if (returned == 0) return;
-        var first = parts.getFirst();
-        long left = first.openingBalanceCents() + returned;
-        FinanceAmounts.requireWithinLimit(left);
-        funds.update(first.id(), first.holderId(), first.name(), left);
-    }
-
     /** The fund as it stands now, under the account's lock, rather than as it was read before. */
     private static FinanceFund currentOf(List<FinanceFund> parts, int fundId) {
         return parts.stream()
                 .filter(part -> part.id() == fundId)
                 .findFirst()
                 .orElseThrow(FinanceRefusal.FUND_NOT_HERE::raise);
-    }
-
-    private void syncOpening(int accountId) {
-        long total = funds.findByAccount(accountId).stream()
-                .mapToLong(FinanceFund::openingBalanceCents)
-                .sum();
-        var opening = accounts.openingOf(accountId);
-        accounts.setOpening(accountId, opening.openingOn(), total);
     }
 
     private FundSetup setupOf(FinanceFund fund) {

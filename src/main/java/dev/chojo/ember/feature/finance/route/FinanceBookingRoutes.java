@@ -227,7 +227,8 @@ public class FinanceBookingRoutes implements Routes {
      * When an account's books start.
      *
      * @param openingOn           the day, null for none
-     * @param openingBalanceCents what the account held on that day
+     * @param openingBalanceCents what the account held on that day, null to keep it and set the day only
      */
-    public record OpeningRequest(@Nullable LocalDate openingOn, long openingBalanceCents) {}
+    public record OpeningRequest(
+            @Nullable LocalDate openingOn, @Nullable Long openingBalanceCents) {}
 }
