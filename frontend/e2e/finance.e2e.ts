@@ -8,7 +8,7 @@ import {demoSignIn, sessionHeaders} from './fixtures/session'
 import type {DemoAccount, Page} from './fixtures/auth'
 import {must} from './fixtures/must'
 import {unique} from './fixtures/unique'
-import {displayedDay, stationDay} from './fixtures/stationDay'
+import {displayedDay, stationDay, stationDayAhead} from './fixtures/stationDay'
 import type {APIRequestContext, Browser} from '@playwright/test'
 
 /**
@@ -580,12 +580,12 @@ test.describe('Finance', () => {
         const issued = await page.request.post('/api/v1/finance/documents/invoices', {
             headers: await apiHeaders(page),
             data: {
-                accountId, categoryId: income.id, fundId, purpose: unique('Zeltverleih'), issuedOn: stationDay(), dueDate: null,
+                accountId, categoryId: income.id, fundId, purpose: unique('Zeltverleih'), issuedOn: stationDay(), dueDate: stationDayAhead(14),
                 recipient: {memberId: null, counterpartyId: null, name: 'Freiwillige Feuerwehr Nachbarort', address: 'Wehrstraße 3\n12346 Nachbarort', email: null},
                 positions: [{text: 'Zelt', quantity: 2, unit: 'Stück', unitPriceCents: 2500, vatRate: 0}],
             },
         })
-        expect(issued.ok(), `issuing answered ${issued.status()}`).toBe(true)
+        expect(issued.ok(), `issuing answered ${issued.status()}: ${await issued.text()}`).toBe(true)
         const document = await issued.json() as {reference: string; invoiceId: number}
 
         await page.goto('/station/finance/documents')
