@@ -40691,6 +40691,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find invoices, payment references, bookings and donation receipts by their number */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceSearchHit"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/settings": {
         parameters: {
             query?: never;
@@ -85077,7 +85115,7 @@ export interface components {
             stationUid?: string;
         };
         /** @enum {string} */
-        FederationShareKind: "KNOWLEDGE_BASE" | "BOARD" | "QUIZ" | "PROTOCOL" | "EVENT" | "INVENTORY";
+        FederationShareKind: "KNOWLEDGE_BASE" | "BOARD" | "QUIZ" | "PROTOCOL" | "EVENT" | "INVENTORY" | "FINANCE";
         FederationShareResponse: {
             partnerIds: number[] | null;
             scope: components["schemas"]["ShareScope"] | null;
@@ -86220,6 +86258,21 @@ export interface components {
             sortsInbox: boolean;
             worksReimbursements: boolean;
         };
+        FinanceSearchHit: {
+            /** Format: int32 */
+            accountId: number | null;
+            /** Format: int32 */
+            fundId: number | null;
+            /** Format: int32 */
+            id: number;
+            kind: components["schemas"]["FinanceSearchKind"];
+            label: string;
+            reference: string;
+            /** Format: int32 */
+            year: number | null;
+        };
+        /** @enum {string} */
+        FinanceSearchKind: "INVOICE" | "DUES" | "PARTNER_DUES" | "BOOKING" | "RECEIPT";
         FinanceSettingsRequest: {
             addressFieldIds?: number[] | null;
             budgetVisibility?: components["schemas"]["BudgetVisibility"] | null;
@@ -97150,6 +97203,8 @@ export type FinanceReimbursementPayment = components['schemas']['FinanceReimburs
 export type FinanceReimbursementRejection = components['schemas']['FinanceReimbursementRejection'];
 export type FinanceReimbursementRequest = components['schemas']['FinanceReimbursementRequest'];
 export type FinanceRoles = components['schemas']['FinanceRoles'];
+export type FinanceSearchHit = components['schemas']['FinanceSearchHit'];
+export type FinanceSearchKind = components['schemas']['FinanceSearchKind'];
 export type FinanceSettingsRequest = components['schemas']['FinanceSettingsRequest'];
 export type FinanceSettingsResponse = components['schemas']['FinanceSettingsResponse'];
 export type FinanceSharedAccountSetup = components['schemas']['FinanceSharedAccountSetup'];
@@ -99099,6 +99154,7 @@ export const FailedMailCause = {
 export const FederationShareKind = {
     BOARD: "BOARD",
     EVENT: "EVENT",
+    FINANCE: "FINANCE",
     INVENTORY: "INVENTORY",
     KNOWLEDGE_BASE: "KNOWLEDGE_BASE",
     PROTOCOL: "PROTOCOL",
@@ -99189,6 +99245,14 @@ export const FinanceReceiptBlocker = {
     RECEIPTS_NOT_ALLOWED: "RECEIPTS_NOT_ALLOWED",
     TEMPLATE_MISSING: "TEMPLATE_MISSING",
     VALUES_MISSING: "VALUES_MISSING",
+} as const;
+
+export const FinanceSearchKind = {
+    BOOKING: "BOOKING",
+    DUES: "DUES",
+    INVOICE: "INVOICE",
+    PARTNER_DUES: "PARTNER_DUES",
+    RECEIPT: "RECEIPT",
 } as const;
 
 export const FinanceShareLevel = {

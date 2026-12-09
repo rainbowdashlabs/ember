@@ -63,6 +63,10 @@ const {t} = useI18n()
       </div>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.financeOverview.searchTitle')">
+      <p>{{ t('helpCenter.financeOverview.searchText') }}</p>
+    </HelpSection>
+
     <HelpTip>{{ t('helpCenter.financeOverview.tip') }}</HelpTip>
   </HelpArticle>
 </template>

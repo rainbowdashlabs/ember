@@ -47,8 +47,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -144,6 +146,28 @@ public class FinanceInvoiceService {
                 .filter(view -> reader.reads(view.invoice()))
                 .map(reader::marked)
                 .toList();
+    }
+
+    /**
+     * Which of some invoices the caller reads, by the rule of {@link #invoices(StationSession)}: the receipt of a
+     * reimbursement only for whoever sorts or handles it, and not before it is approved.
+     *
+     * @param session    the caller
+     * @param invoiceIds the invoices, of any station
+     * @return those of them at the caller's station the caller reads
+     */
+    public Set<Integer> readableAmong(StationSession session, Collection<Integer> invoiceIds) {
+        if (invoiceIds.isEmpty()) return Set.of();
+        var reader = reader(access.actorOf(session));
+        var readable = new HashSet<Integer>();
+        for (int id : invoiceIds) {
+            invoices.findById(id)
+                    .filter(invoice -> invoice.stationId() == session.stationId())
+                    .filter(invoice -> !reader.unapprovedReceipt(invoice))
+                    .filter(reader::reads)
+                    .ifPresent(invoice -> readable.add(invoice.id()));
+        }
+        return readable;
     }
 
     /**

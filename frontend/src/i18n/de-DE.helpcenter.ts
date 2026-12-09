@@ -2689,6 +2689,13 @@ volumes:
             pageBudgets: 'Was die Organisation in einem Geschäftsjahr ausgeben will und einzunehmen erwartet, soweit sie es dir zeigt. Hier plant auch die Finanzverwaltung die Budgets.',
             pageSetup: 'Kontoinhaber, Konten und Kategorien anlegen, festlegen, wer welches Konto nutzt, wann das '
                 + 'Geschäftsjahr beginnt und wer die Budgets sieht.',
+            searchTitle: 'Schnellsuche',
+            searchText: 'Die Schnellsuche (Strg + K) findet ab zwei Zeichen Rechnungen nach ihrer Nummer, Rechnungen und '
+                + 'Beiträge nach ihrer Zahlungsreferenz, Buchungen nach ihrer Nummer wie 2026-0007 oder nur 0007 und '
+                + 'Zuwendungsbestätigungen nach ihrer Nummer. Sie findet nur, was auf Konten und Töpfen liegt, die du '
+                + 'einsiehst; Belege von Erstattungen nur, wenn du sie sortierst oder bearbeitest. Ein Treffer öffnet die '
+                + 'Rechnung, den Beitrag, das Konto an der Buchung oder die Bestätigungen. Siehst du nur einen Topf ein, '
+                + 'öffnet sich das Konto bei diesem Topf.',
             tip: 'Du siehst nur die Seiten, auf denen es für dich etwas gibt. Die Einrichtung siehst du nur mit dem '
                 + 'Recht, die Finanzen einzurichten. Die Konten siehst du, sobald du bei einem Konto eingetragen bist. '
                 + 'Den Haushaltsplan siehst du, sobald du ein Budget verantwortest oder ein Konto einsiehst, oder mit dem '

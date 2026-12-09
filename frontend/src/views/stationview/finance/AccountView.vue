@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed, ref, watch} from 'vue'
+import {computed, nextTick, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRoute, useRouter} from 'vue-router'
 import ViewContent from '@/components/layout/ViewContent.vue'
@@ -211,14 +211,30 @@ async function loadYear() {
 
 /** Scrolls once to the booking the address names, as soon as it is on the page. */
 let bookingRevealed = false
-watch([bookings, loading], () => {
+function revealBooking() {
   const booking = highlightedBooking.value
   if (bookingRevealed || booking === null || loading.value) return
   const element = document.getElementById(`booking-${booking}`)
   if (!element) return
   bookingRevealed = true
   element.scrollIntoView?.({behavior: 'smooth', block: 'center'})
-}, {flush: 'post'})
+}
+watch([bookings, loading], revealBooking, {flush: 'post'})
+
+/**
+ * Follows a new address on the same account, as the quick search opens another booking: the fund and the year it
+ * names are loaded and the booking it names is scrolled to once it is on the page.
+ */
+watch(() => [route.query?.year, route.query?.booking, route.query?.fund], () => {
+  bookingRevealed = false
+  if (routeFundId.value !== null && routeFundId.value !== selectedFund.value) selectedFund.value = routeFundId.value
+  const named = yearOfRoute()
+  if (named !== null && named !== year.value) {
+    year.value = named
+    return
+  }
+  void nextTick(revealBooking)
+})
 
 watch(year, (next, previous) => { if (previous !== null && next !== summary.value?.year) void yearLoad.reload() })
 watch(selectedFund, (next, previous) => { if (summary.value && next !== previous) void yearLoad.reload() })

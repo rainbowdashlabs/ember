@@ -33510,6 +33510,34 @@
         } ]
       }
     },
+    "/api/v1/finance/search" : {
+      "get" : {
+        "summary" : "Find invoices, payment references, bookings and donation receipts by their number",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceSearchHit"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "q",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
     "/api/v1/finance/settings" : {
       "get" : {
         "summary" : "How the station keeps its finances, with the financial year today falls in",
@@ -76979,7 +77007,7 @@
       },
       "FederationShareKind" : {
         "type" : "string",
-        "enum" : [ "KNOWLEDGE_BASE", "BOARD", "QUIZ", "PROTOCOL", "EVENT", "INVENTORY" ]
+        "enum" : [ "KNOWLEDGE_BASE", "BOARD", "QUIZ", "PROTOCOL", "EVENT", "INVENTORY", "FINANCE" ]
       },
       "FederationShareResponse" : {
         "type" : "object",
@@ -80084,6 +80112,41 @@
           }
         },
         "required" : [ "readsAccount", "readsStationAccount", "keepsBooks", "ownsBudget", "readsBudgetPlan", "keepsFundBooks", "sortsInbox", "worksReimbursements" ]
+      },
+      "FinanceSearchHit" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "$ref" : "#/components/schemas/FinanceSearchKind"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "accountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "year" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "kind", "id", "reference", "label", "accountId", "fundId", "year" ]
+      },
+      "FinanceSearchKind" : {
+        "type" : "string",
+        "enum" : [ "INVOICE", "DUES", "PARTNER_DUES", "BOOKING", "RECEIPT" ]
       },
       "FinanceSettingsRequest" : {
         "type" : "object",

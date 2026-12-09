@@ -5,6 +5,7 @@
  */
 import {flushPromises, mount} from '@vue/test-utils'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
+import deDE from '@/i18n/de-DE'
 import AdminStatisticsView from './AdminStatisticsView.vue'
 import {FederationShareKind, StatisticsWindow} from '@/api/generated/schema'
 import type {AdminStatistics} from '@/api/generated/schema'
@@ -130,6 +131,13 @@ describe('AdminStatisticsView', () => {
         const sections = view.findComponent({name: 'WindowedStatsSections'})
         expect(sections.props('loading')).toBe(true)
         expect(sections.props('stats').window).toBe(StatisticsWindow.DAYS_30)
+    })
+
+    it('names every kind of shared content, the finances among them', () => {
+        const labels = deDE.adminStats.shareKinds as Record<string, string>
+
+        for (const kind of Object.values(FederationShareKind)) expect(labels[kind], kind).toBeTruthy()
+        expect(labels[FederationShareKind.FINANCE]).toBe('Finanzen')
     })
 
     it('scrolls to the federation section when opened at its anchor', async () => {

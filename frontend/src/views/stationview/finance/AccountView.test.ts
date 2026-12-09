@@ -56,7 +56,17 @@ vi.mock('@/api/stationMembers', () => ({
     listCompletions: vi.fn(async () => [{id: 7, name: 'Paul Becker', memberUid: 'u7', stationUid: 's', stationName: null, nameColor: null, displayTag: null}]),
 }))
 const route = vi.hoisted(() => ({query: {} as Record<string, string>}))
-vi.mock('vue-router', async original => ({...await original<typeof import('vue-router')>(), useRoute: () => ({params: {id: '1'}, query: route.query})}))
+vi.mock('vue-router', async original => {
+    const {reactive} = await import('vue')
+    const followed = reactive({params: {id: '1'}, query: route.query})
+    return {
+        ...await original<typeof import('vue-router')>(),
+        useRoute: () => {
+            followed.query = route.query
+            return followed
+        },
+    }
+})
 
 const NBSP = ' '
 const ACCOUNT = createFinanceAccount({id: 1, name: 'Girokonto', kind: AccountKind.BANK, iban: 'DE89370400440532013000'})
@@ -406,6 +416,24 @@ describe('the account page', () => {
         expect(link?.getAttribute('href')).toBe('/station/finance/statements/8#statement-line-81')
         expect(link?.textContent).toContain('Kontoauszug vom 02.03.2026')
         expect(wrapper.get('#booking-17').element.closest('[class*="ring-primary"]')).not.toBeNull()
+    })
+
+    it('follows an address naming another year or fund on the same account, as the quick search opens a booking', async () => {
+        route.query = {}
+        const wrapper = await page(AccountAccess.BOOKKEEPER)
+        ledger.bookings.mockClear()
+
+        const {useRoute} = await import('vue-router')
+        useRoute().query = {year: '2025', booking: '17'}
+        await flushPromises()
+
+        expect(ledger.bookings).toHaveBeenCalledWith(1, 2025, null)
+
+        useRoute().query = {year: '2025', booking: '17', fund: '32'}
+        await flushPromises()
+
+        expect(ledger.bookings).toHaveBeenLastCalledWith(1, 2025, 32)
+        wrapper.unmount()
     })
 
     it('shows the receipt number of a confirmed donation in place of changing, deleting or confirming it again', async () => {
