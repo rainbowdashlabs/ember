@@ -3,7 +3,6 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-
 /**
  * The items an enumeration expects a member to name: the expected number when one is set, every answer otherwise.
  * Answers beyond it are alternatives that count as right, not further points. The server counts the same way.

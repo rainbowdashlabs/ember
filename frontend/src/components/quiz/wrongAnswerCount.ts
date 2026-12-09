@@ -3,7 +3,6 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-
 /**
  * How many wrong answers an AI run asks for: a number to add, a number of answers in all to fill up to, or a number
  * of wrong answers to fill up to.
