@@ -13,9 +13,12 @@ import dev.chojo.ember.feature.finance.entity.ChangeAction;
 import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.ChangeEntry;
 import dev.chojo.ember.feature.finance.entity.ChangeSubject;
+import dev.chojo.ember.feature.finance.entity.ClaimDirection;
+import dev.chojo.ember.feature.finance.entity.ClaimState;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
+import dev.chojo.ember.feature.finance.entity.FinanceClaim;
 import dev.chojo.ember.feature.finance.entity.FinanceCsvMapping;
 import dev.chojo.ember.feature.finance.entity.FinanceCsvPreset;
 import dev.chojo.ember.feature.finance.entity.FinanceExpectedPayment;
@@ -25,16 +28,16 @@ import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementLine;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementSuggestion;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementView;
-import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
-import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.entity.StatementAction;
+import dev.chojo.ember.feature.finance.entity.StatementClaim;
 import dev.chojo.ember.feature.finance.entity.StatementEntry;
 import dev.chojo.ember.feature.finance.entity.StatementFileFormat;
 import dev.chojo.ember.feature.finance.entity.StatementOutcome;
 import dev.chojo.ember.feature.finance.entity.StatementStatus;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository.FingerprintedEntry;
@@ -55,11 +58,13 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  * Bank statements read from files a bookkeeper downloaded from the bank: a CAMT.053 statement or a CSV table,
@@ -96,6 +101,7 @@ public class FinanceStatementService {
     private final FinanceDuesService duesService;
     private final FinanceExpectedService expected;
     private final FinanceChangeLog changes;
+    private final FinanceClaimRepository claims;
 
     @Inject
     public FinanceStatementService(
@@ -108,7 +114,8 @@ public class FinanceStatementService {
             FinanceDuesRepository dues,
             FinanceDuesService duesService,
             FinanceExpectedService expected,
-            FinanceChangeLog changes) {
+            FinanceChangeLog changes,
+            FinanceClaimRepository claims) {
         this.statements = statements;
         this.bookings = bookings;
         this.bookingService = bookingService;
@@ -119,6 +126,7 @@ public class FinanceStatementService {
         this.duesService = duesService;
         this.expected = expected;
         this.changes = changes;
+        this.claims = claims;
     }
 
     /**
@@ -241,13 +249,14 @@ public class FinanceStatementService {
     private FinanceStatementView show(FinanceActor actor, ReadableAccount account, FinanceStatement statement) {
         requireOf(account, statement);
         var lines = statements.lines(statement.id());
-        var suggested = suggestionsOf(actor, account, statement, lines);
-        var duesBookings = lines.stream()
-                .filter(line -> line.outcome() == StatementOutcome.DUES)
+        var open = payableClaims(actor, account);
+        var suggested = suggestionsOf(account, statement, lines, open, false);
+        var settledBookings = lines.stream()
+                .filter(line -> line.outcome() == StatementOutcome.SETTLED)
                 .map(FinanceStatementLine::bookingId)
                 .filter(Objects::nonNull)
                 .toList();
-        var paidEntries = dues.entriesPaidBy(duesBookings);
+        var paidClaims = claims.paidBy(settledBookings);
         var expectedBookings = lines.stream()
                 .filter(line -> line.outcome() == StatementOutcome.EXPECTED)
                 .map(FinanceStatementLine::bookingId)
@@ -257,30 +266,56 @@ public class FinanceStatementService {
         return new FinanceStatementView(
                 statement,
                 lines.stream()
-                        .map(line -> new FinanceStatementView.FinanceStatementLineView(
-                                line,
-                                line.open() ? suggested.get(line.id()) : null,
-                                line.outcome() == StatementOutcome.DUES && line.bookingId() != null
-                                        ? paidEntries.get(line.bookingId())
-                                        : null,
-                                line.outcome() == StatementOutcome.EXPECTED && line.bookingId() != null
-                                        ? paidExpected.get(line.bookingId())
-                                        : null))
+                        .map(line -> lineView(line, suggested, paidClaims, paidExpected))
+                        .toList(),
+                open.stream()
+                        .map(claim -> StatementClaim.of(claim, claim.label()))
                         .toList());
     }
 
+    private static FinanceStatementView.FinanceStatementLineView lineView(
+            FinanceStatementLine line,
+            Map<Integer, FinanceStatementSuggestion> suggested,
+            Map<Integer, FinanceClaim> paidClaims,
+            Map<Integer, Integer> paidExpected) {
+        Integer bookingId = line.bookingId();
+        var claim = line.outcome() == StatementOutcome.SETTLED && bookingId != null ? paidClaims.get(bookingId) : null;
+        return new FinanceStatementView.FinanceStatementLineView(
+                line,
+                line.open() ? suggested.get(line.id()) : null,
+                claim == null ? null : claim.id(),
+                claim == null ? null : claim.duesEntryId(),
+                claim == null ? null : claim.invoiceId(),
+                line.outcome() == StatementOutcome.EXPECTED && bookingId != null ? paidExpected.get(bookingId) : null);
+    }
+
     private Map<Integer, FinanceStatementSuggestion> suggestionsOf(
-            FinanceActor actor, ReadableAccount account, FinanceStatement statement, List<FinanceStatementLine> lines) {
-        int stationId = account.account().stationId();
+            ReadableAccount account,
+            FinanceStatement statement,
+            List<FinanceStatementLine> lines,
+            List<FinanceClaim> open,
+            boolean inParts) {
         return suggestions.suggest(
-                stationId,
+                account.account().stationId(),
                 statement.accountId(),
                 lines,
-                payable(actor, account),
-                dues.findOpenOn(stationId, List.of(statement.accountId())),
+                open,
                 expected.expectedOn(account).stream()
                         .filter(FinanceExpectedPayment::open)
-                        .toList());
+                        .toList(),
+                inParts);
+    }
+
+    /**
+     * The open claims of the statement's account the actor may pay with a line: every dues claim, since the actor
+     * keeps the whole account's books, and the claims of the invoices the actor may pay, which leaves out the
+     * receipt of the actor's own reimbursement.
+     */
+    private List<FinanceClaim> payableClaims(FinanceActor actor, ReadableAccount account) {
+        var invoices = payable(actor, account).stream().map(FinanceInvoice::id).collect(Collectors.toSet());
+        return claims.openOn(account.account().id()).stream()
+                .filter(claim -> claim.invoiceId() == null || invoices.contains(claim.invoiceId()))
+                .toList();
     }
 
     /**
@@ -290,7 +325,7 @@ public class FinanceStatementService {
     private void bookByReference(
             FinanceActor actor, ChangeActor changedBy, ReadableAccount account, FinanceStatement statement) {
         var lines = statements.lines(statement.id());
-        var suggested = suggestionsOf(actor, account, statement, lines);
+        var suggested = suggestionsOf(account, statement, lines, payableClaims(actor, account), true);
         var referenced = lines.stream()
                 .filter(FinanceStatementLine::open)
                 .filter(line -> {
@@ -328,7 +363,7 @@ public class FinanceStatementService {
                 Integer expectedId = suggestion.expectedId();
                 var decision = expectedId != null
                         ? FinanceStatementDecision.expected(line.id(), expectedId)
-                        : FinanceStatementDecision.dues(line.id(), Objects.requireNonNull(suggestion.duesEntryId()));
+                        : FinanceStatementDecision.settle(line.id(), Objects.requireNonNull(suggestion.claimId()));
                 apply(actor, changedBy, account, line, decision);
                 statements.markByReference(line.id());
                 return true;
@@ -361,9 +396,14 @@ public class FinanceStatementService {
         requireOf(account, statement);
         requireBooks(account);
         var byLine = new HashMap<Integer, FinanceStatementDecision>();
+        var settledClaims = new HashSet<Integer>();
         for (var decision : decisions) {
             requireComplete(decision);
             if (byLine.put(decision.lineId(), decision) != null) throw FinanceRefusal.STATEMENT_LINE_NOT_OPEN.raise();
+            Integer claimId = decision.claimId();
+            if (decision.action() == StatementAction.SETTLE && claimId != null && !settledClaims.add(claimId)) {
+                throw FinanceRefusal.STATEMENT_CLAIM_TWICE.raise();
+            }
         }
         Transactions.run(() -> {
             bookings.lockAccount(statement.accountId());
@@ -436,36 +476,10 @@ public class FinanceStatementService {
                 if (statements.bookingTaken(booking.id())) throw FinanceRefusal.STATEMENT_BOOKING_MISMATCH.raise();
                 settle(line, StatementOutcome.LINKED, booking.id());
             }
-            case PAY -> {
-                int invoiceId = Objects.requireNonNull(decision.invoiceId(), "a checked payment names its invoice");
-                var view = invoiceOf(actor, account, invoiceId);
-                var invoice = view.invoice();
-                Long amount = invoice.amountCents();
-                long expected =
-                        amount == null ? 0 : invoice.direction() == InvoiceDirection.INCOMING ? -amount : amount;
-                if (invoice.status() != InvoiceStatus.OPEN
-                        || !Integer.valueOf(line.accountId()).equals(invoice.accountId())
-                        || expected != line.amountCents()) {
-                    throw FinanceRefusal.STATEMENT_INVOICE_MISMATCH.raise();
-                }
-                var booking = payments.payOn(
-                        account,
-                        view,
-                        line.bookedOn(),
-                        Math.abs(line.amountCents()),
-                        purposeOf(line, decision),
-                        changedBy);
-                settle(line, StatementOutcome.PAID, booking.id());
-            }
-            case DUES -> {
-                int entryId = Objects.requireNonNull(decision.duesEntryId(), "a checked dues payment names its entry");
-                var entry = dues.findEntry(stationId, entryId)
-                        .filter(found -> Objects.equals(found.accountId(), line.accountId()))
-                        .orElseThrow(FinanceRefusal.STATEMENT_DUES_MISMATCH::raise);
-                if (line.amountCents() <= 0) throw FinanceRefusal.STATEMENT_DUES_MISMATCH.raise();
-                var booking = duesService.payOn(
-                        account, entry, line.bookedOn(), line.amountCents(), purposeOf(line, decision), changedBy);
-                settle(line, StatementOutcome.DUES, booking.id());
+            case SETTLE -> {
+                int claimId = Objects.requireNonNull(decision.claimId(), "a checked payment names its claim");
+                var booking = settleClaim(actor, changedBy, account, line, claimId, purposeOf(line, decision));
+                settle(line, StatementOutcome.SETTLED, booking.id());
             }
             case EXPECTED -> {
                 int expectedId = Objects.requireNonNull(decision.expectedId(), "a checked payment names what it pays");
@@ -476,6 +490,34 @@ public class FinanceStatementService {
                 settle(line, StatementOutcome.EXPECTED, booking.id());
             }
         }
+    }
+
+    /**
+     * Pays a claim of the line's account with the line, through its owner, so dues and invoices do what they do on
+     * a payment by hand. The line goes the claim's way and pays at most what is left of it.
+     */
+    private FinanceBooking settleClaim(
+            FinanceActor actor,
+            ChangeActor changedBy,
+            ReadableAccount account,
+            FinanceStatementLine line,
+            int claimId,
+            String purpose) {
+        var claim = claims.findById(claimId)
+                .filter(found -> Objects.equals(found.accountId(), line.accountId()))
+                .filter(found -> found.state() == ClaimState.OPEN)
+                .orElseThrow(FinanceRefusal.STATEMENT_CLAIM_MISMATCH::raise);
+        long signed = claim.direction() == ClaimDirection.PAYABLE ? -line.amountCents() : line.amountCents();
+        if (signed <= 0 || signed > claim.openCents()) throw FinanceRefusal.STATEMENT_CLAIM_MISMATCH.raise();
+        Integer entryId = claim.duesEntryId();
+        if (entryId != null) {
+            var entry = dues.findEntry(account.account().stationId(), entryId)
+                    .orElseThrow(FinanceRefusal.STATEMENT_CLAIM_MISMATCH::raise);
+            return duesService.payOn(account, entry, line.bookedOn(), signed, purpose, changedBy);
+        }
+        int invoiceId = Objects.requireNonNull(claim.invoiceId(), "an open claim on an account has an owner");
+        var view = invoiceOf(actor, account, invoiceId);
+        return payments.payOn(account, view, line.bookedOn(), signed, purpose, changedBy);
     }
 
     private List<FinanceInvoice> payable(FinanceActor actor, ReadableAccount account) {
@@ -535,8 +577,7 @@ public class FinanceStatementService {
                 && switch (action) {
                     case BOOK -> decision.categoryId() != null;
                     case LINK -> decision.bookingId() != null;
-                    case PAY -> decision.invoiceId() != null;
-                    case DUES -> decision.duesEntryId() != null;
+                    case SETTLE -> decision.claimId() != null;
                     case EXPECTED -> decision.expectedId() != null;
                     case IGNORE -> true;
                 };

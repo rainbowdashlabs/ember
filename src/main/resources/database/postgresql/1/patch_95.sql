@@ -787,7 +787,7 @@ CREATE TABLE ember_schema.finance_statement_line
     counterparty_iban TEXT,
     bank_reference    TEXT    NOT NULL DEFAULT '',
     fingerprint       TEXT    NOT NULL,
-    outcome           TEXT CHECK (outcome IN ('BOOKED', 'LINKED', 'PAID', 'DUES', 'EXPECTED', 'IGNORED')),
+    outcome           TEXT CHECK (outcome IN ('BOOKED', 'LINKED', 'SETTLED', 'EXPECTED', 'IGNORED')),
     booking_id        INTEGER REFERENCES ember_schema.finance_booking (id) ON DELETE SET NULL,
     by_reference      BOOLEAN NOT NULL DEFAULT FALSE,
     UNIQUE (statement_id, position),
@@ -812,7 +812,7 @@ COMMENT ON COLUMN ember_schema.finance_statement_line.counterparty_name IS 'The 
 COMMENT ON COLUMN ember_schema.finance_statement_line.counterparty_iban IS 'The IBAN of whoever paid or was paid as the bank lists it, or NULL.';
 COMMENT ON COLUMN ember_schema.finance_statement_line.bank_reference IS 'The reference the bank or the payer gave the line, empty when there is none.';
 COMMENT ON COLUMN ember_schema.finance_statement_line.fingerprint IS 'The day, amount, purpose, bank reference and other party (IBAN, or name without one) of the line together with how often the same came before it in its file, which recognises the line in a later file.';
-COMMENT ON COLUMN ember_schema.finance_statement_line.outcome IS 'NULL while it waits for review; BOOKED when a booking was made from it, LINKED when it was matched to a booking already there, PAID when it paid an invoice, DUES when it paid dues, EXPECTED when it paid what a partner station expects on the account, IGNORED when it was left out on purpose. A line whose booking is removed waits for review again.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.outcome IS 'NULL while it waits for review; BOOKED when a booking was made from it, LINKED when it was matched to a booking already there, SETTLED when it paid a claim, an invoice or dues, EXPECTED when it paid what a partner station expects on the account, IGNORED when it was left out on purpose. A line whose booking is removed waits for review again.';
 COMMENT ON COLUMN ember_schema.finance_statement_line.booking_id IS 'References the booking the line was booked as, matched to or paid an invoice or dues with; NULL while it waits or when it was ignored.';
 COMMENT ON COLUMN ember_schema.finance_statement_line.by_reference IS 'Whether the line was booked on import because it carries the reference of the dues it paid; cleared when its booking is removed and the line is open again.';
 

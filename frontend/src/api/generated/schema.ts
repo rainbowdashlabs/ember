@@ -81942,6 +81942,8 @@ export interface components {
             stepIndex?: number | null;
         };
         /** @enum {string} */
+        ClaimDirection: "RECEIVABLE" | "PAYABLE";
+        /** @enum {string} */
         ClaimOrigin: "OWN_NEED" | "LOAN" | "BLOCK" | "BLOCK_COUNT";
         ClaimRequest: {
             /** Format: int32 */
@@ -85785,16 +85787,14 @@ export interface components {
             /** Format: int32 */
             categoryId?: number | null;
             /** Format: int32 */
+            claimId?: number | null;
+            /** Format: int32 */
             counterpartyId?: number | null;
             counterpartyName?: string | null;
-            /** Format: int32 */
-            duesEntryId?: number | null;
             /** Format: int32 */
             expectedId?: number | null;
             /** Format: int32 */
             fundId?: number | null;
-            /** Format: int32 */
-            invoiceId?: number | null;
             /** Format: int32 */
             lineId?: number;
             /** Format: int32 */
@@ -85825,9 +85825,13 @@ export interface components {
         };
         FinanceStatementLineView: {
             /** Format: int32 */
+            claimId: number | null;
+            /** Format: int32 */
             duesEntryId: number | null;
             /** Format: int32 */
             expectedId: number | null;
+            /** Format: int32 */
+            invoiceId: number | null;
             line: components["schemas"]["FinanceStatementLine"];
             suggestion: components["schemas"]["FinanceStatementSuggestion"] | null;
         };
@@ -85843,23 +85847,21 @@ export interface components {
             /** Format: int32 */
             categoryId: number | null;
             /** Format: int32 */
+            claimId: number | null;
+            claimLabel: string | null;
+            /** Format: int32 */
             counterpartyId: number | null;
             counterpartyName: string;
-            /** Format: int32 */
-            duesEntryId: number | null;
-            duesPlanName: string | null;
             /** Format: int32 */
             expectedId: number | null;
             /** Format: int32 */
             fundId: number | null;
             /** Format: int32 */
-            invoiceId: number | null;
-            invoiceNumber: string | null;
-            /** Format: int32 */
             memberId: number | null;
         };
         FinanceStatementView: {
             lines: components["schemas"]["FinanceStatementLineView"][];
+            openClaims: components["schemas"]["StatementClaim"][];
             statement: components["schemas"]["FinanceStatement"];
         };
         FinanceTemplateInUse: {
@@ -93830,11 +93832,26 @@ export interface components {
             people?: string[] | null;
         };
         /** @enum {string} */
-        StatementAction: "BOOK" | "LINK" | "PAY" | "DUES" | "EXPECTED" | "IGNORE";
+        StatementAction: "BOOK" | "LINK" | "SETTLE" | "EXPECTED" | "IGNORE";
+        StatementClaim: {
+            /** Format: int32 */
+            claimId: number;
+            direction: components["schemas"]["ClaimDirection"];
+            dueOn: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            duesEntryId: number | null;
+            /** Format: int32 */
+            invoiceId: number | null;
+            label: string;
+            /** Format: int64 */
+            openCents: number;
+            partyName: string;
+            reference: string | null;
+        };
         /** @enum {string} */
         StatementFileFormat: "CAMT053" | "CSV";
         /** @enum {string} */
-        StatementOutcome: "BOOKED" | "LINKED" | "PAID" | "DUES" | "EXPECTED" | "IGNORED";
+        StatementOutcome: "BOOKED" | "LINKED" | "SETTLED" | "EXPECTED" | "IGNORED";
         /** @enum {string} */
         StatementStatus: "OPEN" | "DONE";
         StationAiProvider: {
@@ -96098,6 +96115,7 @@ export type ChoiceAnswer = components['schemas']['ChoiceAnswer'];
 export type ChoiceOption = components['schemas']['ChoiceOption'];
 export type ChoiceOptionView = components['schemas']['ChoiceOptionView'];
 export type ChosenLanding = components['schemas']['ChosenLanding'];
+export type ClaimDirection = components['schemas']['ClaimDirection'];
 export type ClaimOrigin = components['schemas']['ClaimOrigin'];
 export type ClaimRequest = components['schemas']['ClaimRequest'];
 export type ClearedFormResponses = components['schemas']['ClearedFormResponses'];
@@ -97673,6 +97691,7 @@ export type SpacerConfig = components['schemas']['SpacerConfig'];
 export type StagedCatalog = components['schemas']['StagedCatalog'];
 export type StartConversationRequest = components['schemas']['StartConversationRequest'];
 export type StatementAction = components['schemas']['StatementAction'];
+export type StatementClaim = components['schemas']['StatementClaim'];
 export type StatementFileFormat = components['schemas']['StatementFileFormat'];
 export type StatementOutcome = components['schemas']['StatementOutcome'];
 export type StatementStatus = components['schemas']['StatementStatus'];
@@ -98206,6 +98225,11 @@ export const CheckResult = {
     EXTRA: "EXTRA",
     LOST: "LOST",
     NOT_IN_POSSESSION: "NOT_IN_POSSESSION",
+} as const;
+
+export const ClaimDirection = {
+    PAYABLE: "PAYABLE",
+    RECEIVABLE: "RECEIVABLE",
 } as const;
 
 export const ClaimOrigin = {
@@ -99620,11 +99644,10 @@ export const SmtpEncryption = {
 
 export const StatementAction = {
     BOOK: "BOOK",
-    DUES: "DUES",
     EXPECTED: "EXPECTED",
     IGNORE: "IGNORE",
     LINK: "LINK",
-    PAY: "PAY",
+    SETTLE: "SETTLE",
 } as const;
 
 export const StatementFileFormat = {
@@ -99634,11 +99657,10 @@ export const StatementFileFormat = {
 
 export const StatementOutcome = {
     BOOKED: "BOOKED",
-    DUES: "DUES",
     EXPECTED: "EXPECTED",
     IGNORED: "IGNORED",
     LINKED: "LINKED",
-    PAID: "PAID",
+    SETTLED: "SETTLED",
 } as const;
 
 export const StatementStatus = {

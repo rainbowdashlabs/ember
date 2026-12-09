@@ -110,7 +110,6 @@ export default {
     'FI-110': 'Eine Zeile ist schon bestätigt oder gehört nicht zu diesem Kontoauszug',
     'FI-111': 'Zum Buchen braucht eine Zeile eine Kategorie, zum Zuordnen eine Buchung und zum Bezahlen eine Rechnung oder einen Beitrag',
     'FI-112': 'Die Buchung passt nicht zur Zeile: anderes Konto, anderer Betrag oder schon zugeordnet',
-    'FI-113': 'Die Rechnung passt nicht zur Zeile: anderes Konto oder anderer Betrag',
     'FI-114': 'Gib mindestens die Spalten für den Tag und den Betrag an',
     'FI-115': 'Der Beitrag passt nicht zur Zeile: er geht auf ein anderes Konto, oder die Zeile ist keine Einnahme',
     'FI-116': 'Zeilen dieses Kontoauszugs sind schon bestätigt, deshalb bleibt er erhalten. Lass die übrigen Zeilen stattdessen aus',
@@ -216,4 +215,6 @@ export default {
     'FI-241': 'Der Baustein „Positionen“ gehört in den Hauptteil einer Vorlage für Rechnungen',
     'FI-242': 'Darauf wurde schon Geld gezahlt. Konto, Topf, Kategorie und Richtung bleiben, und der Betrag muss über dem Gezahlten bleiben',
     'FI-243': 'Diese Buchung bezahlt eine Rechnung oder einen Beitrag und bleibt deshalb in ihrem Topf',
+    'FI-244': 'Die Zeile passt nicht zu dieser Forderung: anderes Konto, nicht mehr offen, falsche Richtung oder mehr als offen ist',
+    'FI-245': 'Zwei Zeilen bezahlen dieselbe Forderung. Bestätige zuerst eine davon',
 }

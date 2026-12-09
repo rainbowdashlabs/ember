@@ -660,16 +660,7 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                     access.actorOf(keeper),
                     view.statement(),
                     List.of(new FinanceStatementDecision(
-                            feeLine.id(),
-                            StatementAction.LINK,
-                            null,
-                            null,
-                            null,
-                            null,
-                            null,
-                            latestFee.id(),
-                            null,
-                            null)));
+                            feeLine.id(), StatementAction.LINK, null, null, null, null, null, latestFee.id(), null)));
         }
 
         private InvoiceView inbox(UploadedFile file, @Nullable String title) {

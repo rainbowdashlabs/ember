@@ -12,7 +12,7 @@ import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import SuccessBadge from '@/components/badge/SuccessBadge.vue'
 import InfoBadge from '@/components/badge/InfoBadge.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
-import type {FinanceCategory, FinanceDuesEntry, FinanceFund, FinanceInvoice, FinanceStatementLineView, FinanceExpectedPayment} from '@/api/generated/schema'
+import type {FinanceCategory, FinanceFund, FinanceStatementLineView, FinanceExpectedPayment, StatementClaim} from '@/api/generated/schema'
 import {formatIban} from '@/components/finance/iban'
 import {formatCents} from '@/components/finance/money'
 import {choiceComplete, type StatementChoice} from '@/components/finance/statements'
@@ -29,9 +29,10 @@ const choice = defineModel<StatementChoice | undefined>()
 const props = defineProps<{
   view: FinanceStatementLineView
   categories: readonly FinanceCategory[]
-  invoices: readonly FinanceInvoice[]
-  /** The open dues paid into the statement's account. */
-  dues: readonly FinanceDuesEntry[]
+  /** The open claims of the statement's account the reader may pay with a line. */
+  claims: readonly StatementClaim[]
+  /** The claims other lines of the review already pay. */
+  takenClaims?: readonly number[]
   /** The open payments partner stations expect on the statement's account. */
   expected?: readonly FinanceExpectedPayment[]
   /** The funds of the statement's account. */
@@ -73,7 +74,7 @@ const editable = computed({
       </SecondaryButton>
     </div>
     <template v-else-if="choice">
-      <StatementLineChoice v-model="editable" :view="view" :categories="categories" :invoices="invoices" :dues="dues" :expected="expected ?? []" :funds="funds"/>
+      <StatementLineChoice v-model="editable" :view="view" :categories="categories" :claims="claims" :taken-claims="takenClaims ?? []" :expected="expected ?? []" :funds="funds"/>
       <SecondaryBadge v-if="!choiceComplete(choice)" :data-testid="`finance-statement-incomplete-${line.id}`">
         {{ t('finance.statements.incomplete') }}
       </SecondaryBadge>

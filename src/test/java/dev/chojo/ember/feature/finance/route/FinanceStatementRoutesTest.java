@@ -63,7 +63,7 @@ class FinanceStatementRoutesTest {
         var account = account();
         when(accounts.requireAccount(any(), eq(3))).thenReturn(account);
         when(statements.upload(any(), eq(account), any(), eq("SPARKASSE"), isNull(), eq(false)))
-                .thenReturn(new FinanceStatementView(statement(), List.of()));
+                .thenReturn(new FinanceStatementView(statement(), List.of(), List.of()));
         var session = harness.as(TestSessions.member(STATION));
 
         var created = harness.request(client -> client.request(
@@ -87,7 +87,7 @@ class FinanceStatementRoutesTest {
         when(guards.requireStatement(nullable(FinanceActor.class), eq(6)))
                 .thenThrow(FinanceRefusal.STATEMENT_NOT_HERE.raise());
         when(statements.confirm(any(), eq(statement), any()))
-                .thenReturn(new FinanceStatementView(statement, List.of()));
+                .thenReturn(new FinanceStatementView(statement, List.of(), List.of()));
         var session = harness.as(TestSessions.member(STATION));
 
         var confirmed = harness.request(client -> client.post(

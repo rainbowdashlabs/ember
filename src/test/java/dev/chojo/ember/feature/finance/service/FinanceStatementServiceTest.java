@@ -192,7 +192,8 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 duesRepo,
                 duesService,
                 FinanceExpectedServices.withoutPartners(bookingService),
-                financeChanges());
+                financeChanges(),
+                new FinanceClaimRepository());
         guards = new FinanceStatementGuards(statementRepo, access);
         setup = new FinanceSetupService(
                 new FinanceHolderRepository(),
@@ -265,8 +266,8 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
 
         assertEquals(StatementFileFormat.CSV, view.statement().format());
         var lines = view.lines();
-        assertEquals(StatementAction.PAY, lines.get(0).suggestion().action());
-        assertEquals(invoice, lines.get(0).suggestion().invoiceId());
+        assertEquals(StatementAction.SETTLE, lines.get(0).suggestion().action());
+        assertEquals(invoiceClaim(invoice), lines.get(0).suggestion().claimId());
         assertEquals(StatementAction.LINK, lines.get(1).suggestion().action());
         assertEquals(handEntered.id(), lines.get(1).suggestion().bookingId());
         assertEquals(StatementAction.BOOK, lines.get(2).suggestion().action());
@@ -286,7 +287,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         assertEquals(StatementStatus.DONE, confirmed.statement().status());
         assertEquals(
                 List.of(
-                        StatementOutcome.PAID,
+                        StatementOutcome.SETTLED,
                         StatementOutcome.LINKED,
                         StatementOutcome.BOOKED,
                         StatementOutcome.IGNORED),
@@ -342,8 +343,8 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                         null,
                         null,
                         null,
-                        null,
-                        line.suggestion().fundId())));
+                        line.suggestion().fundId(),
+                        null)));
 
         assertEquals(youthFund.id(), line.suggestion().fundId());
         int bookingId =
@@ -365,9 +366,11 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 """);
 
         var lines = view.lines();
-        assertEquals(StatementAction.PAY, lines.get(0).suggestion().action());
-        assertEquals(theirs, lines.get(0).suggestion().invoiceId());
+        assertEquals(StatementAction.SETTLE, lines.get(0).suggestion().action());
+        assertEquals(invoiceClaim(theirs), lines.get(0).suggestion().claimId());
         assertEquals(StatementAction.BOOK, lines.get(1).suggestion().action());
+        assertTrue(view.openClaims().stream().anyMatch(claim -> claim.claimId() == invoiceClaim(theirs)));
+        assertTrue(view.openClaims().stream().noneMatch(claim -> claim.claimId() == invoiceClaim(own)));
 
         assertRefused(
                 FinanceRefusal.REIMBURSEMENT_OWN,
@@ -379,7 +382,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 financeActor(session()),
                 view.statement(),
                 List.of(pay(lines.get(0).line().id(), theirs)));
-        assertEquals(StatementOutcome.PAID, confirmed.lines().get(0).line().outcome());
+        assertEquals(StatementOutcome.SETTLED, confirmed.lines().get(0).line().outcome());
         assertEquals(
                 InvoiceStatus.PAID,
                 invoiceGuards.requireInvoice(session(), theirs).invoice().status());
@@ -418,15 +421,15 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 04.05.2026;40,00;Rest Beitrag;Vio Viewer;
                 """);
         var lines = second.lines();
-        assertEquals(StatementAction.DUES, lines.get(0).suggestion().action());
-        assertEquals(entry.id(), lines.get(0).suggestion().duesEntryId());
+        assertEquals(StatementAction.SETTLE, lines.get(0).suggestion().action());
+        assertEquals(duesClaim(entry.id()), lines.get(0).suggestion().claimId());
         assertEquals(StatementAction.BOOK, lines.get(1).suggestion().action());
 
         var confirmed = statements.confirm(
                 financeActor(session()),
                 second.statement(),
                 List.of(dues(lines.get(0).line().id(), entry.id())));
-        assertEquals(StatementOutcome.DUES, confirmed.lines().get(0).line().outcome());
+        assertEquals(StatementOutcome.SETTLED, confirmed.lines().get(0).line().outcome());
         assertEquals(
                 DuesStatus.PAID,
                 duesRepo.findEntry(station.id(), entry.id()).orElseThrow().status());
@@ -460,12 +463,12 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 """.formatted(spaced.toLowerCase(), reference, typo, reference, reference));
         var lines = read.lines();
 
-        assertEquals(StatementOutcome.DUES, lines.get(0).line().outcome());
+        assertEquals(StatementOutcome.SETTLED, lines.get(0).line().outcome());
         assertTrue(lines.get(0).line().byReference());
         assertEquals(entry.id(), lines.get(0).duesEntryId());
         assertEquals(StatementAction.BOOK, lines.get(1).suggestion().action());
         assertEquals(StatementAction.BOOK, lines.get(2).suggestion().action());
-        assertEquals(StatementOutcome.DUES, lines.get(3).line().outcome());
+        assertEquals(StatementOutcome.SETTLED, lines.get(3).line().outcome());
         assertEquals(StatementAction.BOOK, lines.get(4).suggestion().action());
         var paid = duesRepo.findEntry(station.id(), entry.id()).orElseThrow();
         assertEquals(3_500, paid.paidCents());
@@ -521,7 +524,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 false);
 
         assertTrue(read.lines().get(0).line().open());
-        assertEquals(StatementOutcome.DUES, read.lines().get(1).line().outcome());
+        assertEquals(StatementOutcome.SETTLED, read.lines().get(1).line().outcome());
         assertTrue(read.lines().get(1).line().byReference());
         assertEquals(
                 2_000,
@@ -545,7 +548,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 """);
 
         assertRefused(
-                FinanceRefusal.DUES_OVERPAID,
+                FinanceRefusal.STATEMENT_CLAIM_MISMATCH,
                 () -> statements.confirm(
                         financeActor(session()),
                         view.statement(),
@@ -625,13 +628,13 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         assertEquals(StatementAction.BOOK, lines.get(0).suggestion().action());
         assertEquals(StatementAction.BOOK, lines.get(1).suggestion().action());
         assertRefused(
-                FinanceRefusal.STATEMENT_INVOICE_MISMATCH,
+                FinanceRefusal.STATEMENT_CLAIM_MISMATCH,
                 () -> statements.confirm(
                         financeActor(session()),
                         view.statement(),
                         List.of(pay(lines.get(0).line().id(), invoice))));
         assertRefused(
-                FinanceRefusal.STATEMENT_DUES_MISMATCH,
+                FinanceRefusal.STATEMENT_CLAIM_MISMATCH,
                 () -> statements.confirm(
                         financeActor(session()),
                         view.statement(),
@@ -644,7 +647,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 only(viewer));
         var ownEntry = duesService.entries(session(), own).getFirst();
         assertRefused(
-                FinanceRefusal.STATEMENT_DUES_MISMATCH,
+                FinanceRefusal.STATEMENT_CLAIM_MISMATCH,
                 () -> statements.confirm(
                         financeActor(session()),
                         view.statement(),
@@ -831,9 +834,9 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         assertEquals("Ben", second.lines().getFirst().line().counterpartyName());
     }
 
-    /** A line paying an invoice that dues settle is refused, since that invoice is paid at the dues. */
+    /** A line paying an invoice issued for dues pays the dues it bills, which settles the invoice. */
     @Test
-    void aDuesInvoiceIsNotPaidFromAStatement() {
+    void aDuesInvoiceIsPaidThroughItsDuesFromAStatement() {
         var account = newAccount("Giro dues invoice");
         var file = newDocumentService()
                 .storeInvoice(station.id(), "RE", "re.pdf", "application/pdf", PDF, Uploader.member(keeper.id()));
@@ -873,12 +876,65 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 keeper.id()));
         var view = upload(account, "Tag;Betrag;Zweck;Name;IBAN\n02.03.2026;25,00;RE-2026-9001;Vio Viewer;\n");
 
+        var confirmed = statements.confirm(
+                financeActor(session()),
+                view.statement(),
+                List.of(pay(view.lines().getFirst().line().id(), invoice)));
+
+        assertEquals(
+                StatementOutcome.SETTLED, confirmed.lines().getFirst().line().outcome());
+        assertEquals(entry, confirmed.lines().getFirst().duesEntryId());
+        assertEquals(
+                InvoiceStatus.PAID,
+                new FinanceInvoiceRepository().findById(invoice).orElseThrow().status());
+    }
+
+    /**
+     * A line pays a claim up to what is left of it, so an invoice is paid in parts from statements; two lines of one
+     * confirmation never pay the same claim, and a claim paid in full drops out of the claims offered.
+     */
+    @Test
+    void linesPayClaimsInPartsButNeverOneClaimTwice() {
+        var account = newAccount("Giro parts");
+        int invoice = openInvoice(account, 10_000, "RE-2026-7001");
+        var view = upload(account, """
+                Tag;Betrag;Zweck;Name;IBAN
+                02.03.2026;-40,00;RE-2026-7001 Teil 1;Ausstatter GmbH;
+                03.03.2026;-60,00;RE-2026-7001 Teil 2;Ausstatter GmbH;
+                """);
+        int first = view.lines().get(0).line().id();
+        int second = view.lines().get(1).line().id();
+        assertTrue(view.openClaims().stream().anyMatch(claim -> claim.claimId() == invoiceClaim(invoice)));
+
         assertRefused(
-                FinanceRefusal.INVOICE_SETTLED_BY_DUES,
+                FinanceRefusal.STATEMENT_CLAIM_TWICE,
+                () -> statements.confirm(
+                        financeActor(session()), view.statement(), List.of(pay(first, invoice), pay(second, invoice))));
+
+        var partly = statements.confirm(financeActor(session()), view.statement(), List.of(pay(first, invoice)));
+        assertEquals(StatementOutcome.SETTLED, partly.lines().get(0).line().outcome());
+        assertEquals(invoiceClaim(invoice), partly.lines().get(0).claimId());
+        assertEquals(
+                6_000L,
+                partly.openClaims().stream()
+                        .filter(claim -> claim.claimId() == invoiceClaim(invoice))
+                        .findFirst()
+                        .orElseThrow()
+                        .openCents());
+
+        var paid = statements.confirm(financeActor(session()), view.statement(), List.of(pay(second, invoice)));
+        assertTrue(paid.openClaims().stream().noneMatch(claim -> claim.claimId() == invoiceClaim(invoice)));
+        var later =
+                upload(account, "Tag;Betrag;Zweck;Name;IBAN\n04.03.2026;-1,00;RE-2026-7001 Rest;Ausstatter GmbH;\n");
+        assertRefused(
+                FinanceRefusal.STATEMENT_CLAIM_MISMATCH,
                 () -> statements.confirm(
                         financeActor(session()),
-                        view.statement(),
-                        List.of(pay(view.lines().getFirst().line().id(), invoice))));
+                        later.statement(),
+                        List.of(pay(later.lines().getFirst().line().id(), invoice))));
+        assertEquals(
+                InvoiceStatus.PAID,
+                new FinanceInvoiceRepository().findById(invoice).orElseThrow().status());
     }
 
     /** Lines read before are left out of a later file that overlaps it, and only the new ones wait. */
@@ -1110,27 +1166,25 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
     }
 
     private static FinanceStatementDecision decision(int lineId, StatementAction action) {
-        return new FinanceStatementDecision(lineId, action, null, null, null, null, null, null, null, null);
+        return new FinanceStatementDecision(lineId, action, null, null, null, null, null, null, null);
     }
 
     private static FinanceStatementDecision book(int lineId, int categoryId, @Nullable Integer counterpartyId) {
         return new FinanceStatementDecision(
-                lineId, StatementAction.BOOK, categoryId, counterpartyId, null, null, null, null, null, null);
+                lineId, StatementAction.BOOK, categoryId, counterpartyId, null, null, null, null, null);
     }
 
     private static FinanceStatementDecision link(int lineId, int bookingId) {
         return new FinanceStatementDecision(
-                lineId, StatementAction.LINK, null, null, null, null, null, bookingId, null, null);
+                lineId, StatementAction.LINK, null, null, null, null, null, bookingId, null);
     }
 
     private static FinanceStatementDecision pay(int lineId, int invoiceId) {
-        return new FinanceStatementDecision(
-                lineId, StatementAction.PAY, null, null, null, null, null, null, invoiceId, null);
+        return FinanceStatementDecision.settle(lineId, invoiceClaim(invoiceId));
     }
 
     private static FinanceStatementDecision dues(int lineId, int entryId) {
-        return new FinanceStatementDecision(
-                lineId, StatementAction.DUES, null, null, null, null, null, null, null, entryId);
+        return FinanceStatementDecision.settle(lineId, duesClaim(entryId));
     }
 
     private static RestrictionAudience only(StationMember member) {

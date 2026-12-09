@@ -295,7 +295,7 @@ class FinanceGdprExportTest extends RepositoryTestBase {
                 member.id(),
                 FinanceStatementService.fingerprinted(
                         List.of(new StatementEntry(DAY, 6000, "Beitrag", "Erna Export", null, ""))));
-        statements.settle(statements.lines(statement.id()).getFirst().id(), StatementOutcome.DUES, payment.id());
+        statements.settle(statements.lines(statement.id()).getFirst().id(), StatementOutcome.SETTLED, payment.id());
 
         var partner = new FederationRepository().createPartner(stationId, UUID.randomUUID(), null, null, null);
         var mirror = new FinancePartnerRepository()

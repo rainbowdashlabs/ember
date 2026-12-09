@@ -366,12 +366,6 @@ public enum FinanceRefusal implements Refusal {
             HttpStatus.CONFLICT,
             "The booking does not fit the line: it is on another account, over another amount, or matched already"),
 
-    /** A line paying an invoice that does not fit it. */
-    STATEMENT_INVOICE_MISMATCH(
-            113,
-            HttpStatus.CONFLICT,
-            "The invoice does not fit the line: it is on another account or over another amount"),
-
     /** Named columns that cannot be read. */
     STATEMENT_MAPPING_INVALID(114, HttpStatus.BAD_REQUEST, "The named columns need at least the day and the amount"),
 
@@ -779,7 +773,16 @@ public enum FinanceRefusal implements Refusal {
             "Money was already paid on it, so its account, fund, category and direction stay, and its amount stays above what was paid"),
 
     /** A booking paying an invoice or dues moved to another fund, which would leave its payment on the wrong fund. */
-    BOOKING_PAYS_CLAIM(243, HttpStatus.CONFLICT, "This booking pays an invoice or dues, so it stays on its fund");
+    BOOKING_PAYS_CLAIM(243, HttpStatus.CONFLICT, "This booking pays an invoice or dues, so it stays on its fund"),
+
+    /** A statement line paying a claim of another account, one no longer open, going the other way or over its rest. */
+    STATEMENT_CLAIM_MISMATCH(
+            244,
+            HttpStatus.CONFLICT,
+            "This line does not fit that claim: it is on another account, no longer open, goes the other way or is more than is left"),
+
+    /** Two lines of one confirmation paying the same claim, which a review settles one line at a time. */
+    STATEMENT_CLAIM_TWICE(245, HttpStatus.CONFLICT, "Two lines pay the same claim; confirm one of them first");
 
     private final Definition definition;
 

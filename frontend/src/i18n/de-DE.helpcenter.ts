@@ -3003,18 +3003,18 @@ volumes:
             reviewTitle: 'Die Zeilen prüfen',
             reviewText: 'Jede Zeile zeigt Tag, Namen, Verwendungszweck und Betrag, wie die Bank sie listet. Darunter steht '
                 + 'ein Vorschlag, was mit ihr passiert:',
-            payText: 'Rechnung bezahlen: Eine offene Rechnung des Kontos passt im Betrag, und ihre Nummer oder ihr '
-                + 'Zahlungspartner steht in der Zeile. Bestätigt wird die Rechnung bezahlt, wie auf der Seite der Rechnung. '
-                + 'Eine freigegebene Erstattung wird so auch vorgeschlagen, erkannt am Namen oder an der IBAN des Mitglieds. '
-                + 'Die eigene Erstattung zahlt eine andere Person aus, deshalb wird sie dir nicht vorgeschlagen.',
-            duesText: 'Beitrag bezahlen: Steht das Kürzel eines offenen Beitrags im Verwendungszweck, wird die Zeile schon beim '
-                + 'Einlesen als Zahlung dieses Beitrags gebucht, gleich von wem und auch als Teilzahlung, und trägt den '
-                + 'Hinweis „Per Kürzel gebucht“. Mit „Rückgängig“ nimmst du die Zahlung zurück, die Zeile wartet dann auf '
-                + 'Durchsicht. Mehr als offen ist, bleibt zur Durchsicht. '
-                + 'Sonst passt ein offener Beitrag des Kontos zum Betrag, der noch offen ist, und in der '
-                + 'Zeile stehen der Name oder die IBAN des Mitglieds, der Verwendungszweck des Beitrags oder der Name des '
-                + 'Beitragsplans. Bestätigt wird der Beitrag mit dem Betrag der Zeile bezahlt. Ist er kleiner, bleibt der '
-                + 'Rest offen. Mehr als offen ist, lässt sich nicht zahlen.',
+            payText: 'Rechnung oder Beitrag bezahlen: Eine offene Rechnung oder ein offener Beitrag des Kontos, kurz ein '
+                + 'offener Posten, passt zum Betrag, der noch offen ist, und geht in dieselbe Richtung. In der Zeile '
+                + 'stehen die Rechnungsnummer, der Name oder die IBAN des Zahlungspartners, der Verwendungszweck des '
+                + 'Beitrags oder der Name des Beitragsplans. Bestätigt wird der Posten mit dem Betrag der Zeile bezahlt, '
+                + 'wie auf seiner eigenen Seite. Ist der Betrag kleiner, bleibt der Rest offen; mehr als offen ist, lässt '
+                + 'sich nicht zahlen. Zwei Zeilen bezahlen denselben Posten nicht in einem Schritt. Eine freigegebene '
+                + 'Erstattung steht auch in der Auswahl. Die eigene Erstattung zahlt eine andere Person aus, deshalb wird '
+                + 'sie dir nicht angeboten.',
+            duesText: 'Steht das Kürzel eines offenen Beitrags im Verwendungszweck, wird die Zeile schon beim Einlesen als '
+                + 'Zahlung dieses Beitrags gebucht, gleich von wem und auch als Teilzahlung, und trägt den Hinweis „Per '
+                + 'Kürzel gebucht“. Mit „Rückgängig“ nimmst du die Zahlung zurück, die Zeile wartet dann auf Durchsicht. '
+                + 'Mehr als offen ist, bleibt zur Durchsicht.',
             linkText: 'Einer vorhandenen Buchung zuordnen: Am selben Tag wurde der gleiche Betrag schon von Hand gebucht. '
                 + 'Die Zeile wird dieser Buchung zugeordnet, eine zweite Buchung entsteht nicht.',
             bookText: 'Neu buchen: Für alles andere. Gehört die IBAN zu einem Eintrag im Adressbuch oder zu einem '

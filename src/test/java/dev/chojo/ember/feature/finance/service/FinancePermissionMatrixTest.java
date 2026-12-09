@@ -50,6 +50,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
@@ -295,7 +296,8 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 duesRepo,
                 dues,
                 expected,
-                financeChanges());
+                financeChanges(),
+                new FinanceClaimRepository());
         var years = new FinanceYearService(
                 new FinanceYearRepository(),
                 bookingRepo,
@@ -1060,7 +1062,7 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 statements.view(financeActor(keeper()), statementGuards.requireStatement(keeper(), statementId));
         int lineId = view.lines().getFirst().line().id();
         return List.of(new FinanceStatementDecision(
-                lineId, StatementAction.IGNORE, null, null, null, null, null, null, null, null, null, null));
+                lineId, StatementAction.IGNORE, null, null, null, null, null, null, null, null, null));
     }
 
     private static FinanceReimbursement reimbursement() {

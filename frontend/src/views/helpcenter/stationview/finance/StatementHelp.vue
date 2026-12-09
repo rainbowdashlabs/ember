@@ -12,14 +12,13 @@ import BulletList from '@/components/typography/BulletList.vue'
 import {choiceOf} from '@/components/finance/statements'
 import StatementActions from '@/views/stationview/finance/statementview/StatementActions.vue'
 import StatementLineCard from '@/views/stationview/finance/statementview/StatementLineCard.vue'
-import {SAMPLE_CATEGORIES, SAMPLE_INVOICES, SAMPLE_STATEMENT_LINES} from './sampleFinance'
+import {SAMPLE_CATEGORIES, SAMPLE_STATEMENT_CLAIMS, SAMPLE_STATEMENT_LINES} from './sampleFinance'
 
 /**
  * Reading a bank statement: which files are read and how a CSV file is recognised, why lines read before stay
  * out, what each suggestion means, and how confirming books everything at once. The samples sit in inert blocks.
  */
 const {t} = useI18n()
-const invoices = SAMPLE_INVOICES.map(view => view.invoice).filter(invoice => invoice.accountId === 1 && invoice.paidOn === null)
 const samples = SAMPLE_STATEMENT_LINES.map(view => ({view, choice: view.line.outcome === null ? choiceOf(view) : undefined}))
 </script>
 
@@ -47,7 +46,7 @@ const samples = SAMPLE_STATEMENT_LINES.map(view => ({view, choice: view.line.out
       </BulletList>
       <div inert class="space-y-3">
         <StatementLineCard v-for="sample in samples" :key="sample.view.line.id" :model-value="sample.choice" :view="sample.view"
-                           :categories="SAMPLE_CATEGORIES" :invoices="invoices" :dues="[]"/>
+                           :categories="SAMPLE_CATEGORIES" :claims="SAMPLE_STATEMENT_CLAIMS"/>
       </div>
     </HelpSection>
 

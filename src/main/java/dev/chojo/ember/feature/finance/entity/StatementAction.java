@@ -11,10 +11,8 @@ public enum StatementAction {
     BOOK,
     /** Match the line to a booking already there. */
     LINK,
-    /** Pay an open invoice with the line. */
-    PAY,
-    /** Pay open dues with the line, in full or in part. */
-    DUES,
+    /** Pay an open claim with the line, an invoice or dues, in full or in part. */
+    SETTLE,
     /** Pay with the line what a partner station expects on the account, by the reference it carries. */
     EXPECTED,
     /** Leave the line out; it is still recognised in later files. */

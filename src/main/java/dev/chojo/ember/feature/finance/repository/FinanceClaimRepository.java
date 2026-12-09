@@ -5,13 +5,17 @@
  */
 package dev.chojo.ember.feature.finance.repository;
 
+import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
 import dev.chojo.ember.feature.finance.entity.ClaimReleaseKind;
 import dev.chojo.ember.feature.finance.entity.FinanceClaim;
 import dev.chojo.ember.util.sql.SqlSupport;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
@@ -67,6 +71,42 @@ public class FinanceClaimRepository {
                 .single(call().bind("id", entryId))
                 .map(FinanceClaim.map())
                 .first();
+    }
+
+    /**
+     * The open claims of an account, drafts left out, the one due first first.
+     *
+     * @param accountId the account
+     * @return the claims
+     */
+    public List<FinanceClaim> openOn(int accountId) {
+        return query("SELECT * FROM (" + SELECT + " " + """
+                        WHERE c.account_id = :account_id AND NOT c.draft) o
+                        WHERE state = 'OPEN'
+                        ORDER BY due_on NULLS LAST, id;""")
+                .single(call().bind("account_id", accountId))
+                .map(FinanceClaim.map())
+                .all();
+    }
+
+    /**
+     * The claims some bookings paid.
+     *
+     * @param bookingIds the bookings
+     * @return the claim per booking that paid one
+     */
+    public Map<Integer, FinanceClaim> paidBy(Collection<Integer> bookingIds) {
+        if (bookingIds.isEmpty()) return Map.of();
+        var claims = new HashMap<Integer, FinanceClaim>();
+        query("SELECT cp.booking_id, claimed.* FROM finance_claim_payment cp JOIN (" + SELECT + """
+                        ) claimed ON claimed.id = cp.claim_id
+                        WHERE cp.booking_id = ANY(:booking_ids::INT[]);""")
+                .single(call().bind("booking_ids", List.copyOf(bookingIds), PostgreSqlTypes.INTEGER))
+                .map(row ->
+                        Map.entry(row.getInt("booking_id"), FinanceClaim.map().map(row)))
+                .all()
+                .forEach(entry -> claims.put(entry.getKey(), entry.getValue()));
+        return claims;
     }
 
     /**

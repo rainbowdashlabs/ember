@@ -8,6 +8,7 @@ import {
     AccountKind,
     ExemptionKind,
     CategoryDirection,
+    ClaimDirection,
     ReceiptKind,
     DuesJoinRule,
     DuesStatus,
@@ -50,6 +51,7 @@ import {
     type MemberGroup,
     type ReadableAccount,
     type RestrictionAudience,
+    type StatementClaim,
     type UserTag,
 } from '@/api/generated/schema'
 
@@ -447,9 +449,17 @@ function statementLine(
 }
 
 const NO_SUGGESTION = {
-    invoiceId: null, invoiceNumber: null, bookingId: null, bookingYear: null, bookingNumber: null, categoryId: null,
-    counterpartyId: null, memberId: null, counterpartyName: '', duesEntryId: null, duesPlanName: null, byReference: false, fundId: null, expectedId: null,
+    claimId: null, claimLabel: null, bookingId: null, bookingYear: null, bookingNumber: null, categoryId: null,
+    counterpartyId: null, memberId: null, counterpartyName: '', byReference: false, fundId: null, expectedId: null,
 } as const
+
+const NOTHING_PAID = {claimId: null, duesEntryId: null, invoiceId: null, expectedId: null} as const
+
+/** The open claim of the outfitter's invoice, which the statement review offers to its transfer. */
+export const SAMPLE_STATEMENT_CLAIMS: readonly StatementClaim[] = [
+    {claimId: 2, invoiceId: 2, duesEntryId: null, direction: ClaimDirection.PAYABLE, label: '2026-117', partyName: 'Feuerwehrbedarf Müller GmbH',
+        reference: null, openCents: 59990, dueOn: '2026-06-03'},
+]
 
 /**
  * A statement under review: the open invoice of the outfitter paid by its transfer, a cash deposit already
@@ -458,18 +468,18 @@ const NO_SUGGESTION = {
  */
 export const SAMPLE_STATEMENT_LINES: readonly FinanceStatementLineView[] = [
     {line: statementLine(1, '2026-06-02', -59990, 'Feuerwehrbedarf Müller GmbH', 'Rechnung 2026-117'),
-        suggestion: {...NO_SUGGESTION, action: StatementAction.PAY, invoiceId: 2, invoiceNumber: '2026-117', categoryId: 3,
-            counterpartyId: 1, counterpartyName: 'Feuerwehrbedarf Müller GmbH'}, duesEntryId: null, expectedId: null},
+        suggestion: {...NO_SUGGESTION, action: StatementAction.SETTLE, claimId: 2, claimLabel: '2026-117', categoryId: 3,
+            counterpartyId: 1, counterpartyName: 'Feuerwehrbedarf Müller GmbH'}, ...NOTHING_PAID},
     {line: statementLine(2, '2026-06-03', 30000, 'Kasse Getränke', 'Einzahlung Wechselgeld'),
         suggestion: {...NO_SUGGESTION, action: StatementAction.LINK, bookingId: 5, bookingYear: 2026, bookingNumber: 5,
-            counterpartyName: 'Kasse Getränke'}, duesEntryId: null, expectedId: null},
+            counterpartyName: 'Kasse Getränke'}, ...NOTHING_PAID},
     {line: statementLine(3, '2026-06-05', 5000, 'Autohaus Lange', 'Spende Jugendfeuerwehr', {counterpartyIban: 'DE02120300000000202051'}),
-        suggestion: {...NO_SUGGESTION, action: StatementAction.BOOK, categoryId: 1, counterpartyId: 2, counterpartyName: 'Autohaus Lange'}, duesEntryId: null, expectedId: null},
+        suggestion: {...NO_SUGGESTION, action: StatementAction.BOOK, categoryId: 1, counterpartyId: 2, counterpartyName: 'Autohaus Lange'}, ...NOTHING_PAID},
     {line: statementLine(4, '2026-06-30', -790, 'Sparkasse', 'Kontoführung Juni'),
-        suggestion: {...NO_SUGGESTION, action: StatementAction.BOOK, counterpartyName: 'Sparkasse'}, duesEntryId: null, expectedId: null},
-    {line: statementLine(5, '2026-06-30', 12, 'Sparkasse', 'Zinsen', {outcome: StatementOutcome.IGNORED}), suggestion: null, duesEntryId: null, expectedId: null},
+        suggestion: {...NO_SUGGESTION, action: StatementAction.BOOK, counterpartyName: 'Sparkasse'}, ...NOTHING_PAID},
+    {line: statementLine(5, '2026-06-30', 12, 'Sparkasse', 'Zinsen', {outcome: StatementOutcome.IGNORED}), suggestion: null, ...NOTHING_PAID},
     {line: statementLine(6, '2026-06-08', 3000, 'Petra Becker', 'B7K3F9Q Jahresbeitrag 2026 Mia Becker',
-        {outcome: StatementOutcome.DUES, bookingId: 41, byReference: true}), suggestion: null, duesEntryId: 1, expectedId: null},
+        {outcome: StatementOutcome.SETTLED, bookingId: 41, byReference: true}), suggestion: null, claimId: 7, duesEntryId: 1, invoiceId: null, expectedId: null},
 ]
 
 function financeDocument(id: number, kind: FinanceDocumentKind, reference: string, recipientName: string, amountCents: number, parts: Partial<FinanceDocument> = {}): FinanceDocument {

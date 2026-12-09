@@ -1595,4 +1595,27 @@ public abstract class RepositoryTestBase {
             closeable.close();
         }
     }
+
+    /**
+     * The claim an invoice owns or bills.
+     *
+     * @param invoiceId the invoice
+     * @return the claim's id
+     */
+    protected static int invoiceClaim(int invoiceId) {
+        return new FinanceInvoiceRepository().findById(invoiceId).orElseThrow().claimId();
+    }
+
+    /**
+     * The claim a dues entry owns.
+     *
+     * @param entryId the entry
+     * @return the claim's id
+     */
+    protected static int duesClaim(int entryId) {
+        return new FinanceClaimRepository()
+                .findByDuesEntry(entryId)
+                .orElseThrow()
+                .id();
+    }
 }

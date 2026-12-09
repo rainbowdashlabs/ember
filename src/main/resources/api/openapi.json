@@ -68627,6 +68627,10 @@
           }
         }
       },
+      "ClaimDirection" : {
+        "type" : "string",
+        "enum" : [ "RECEIVABLE", "PAYABLE" ]
+      },
       "ClaimOrigin" : {
         "type" : "string",
         "enum" : [ "OWN_NEED", "LOAN", "BLOCK", "BLOCK_COUNT" ]
@@ -79678,11 +79682,7 @@
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
-          "invoiceId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
-          },
-          "duesEntryId" : {
+          "claimId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
@@ -79767,7 +79767,15 @@
               "type" : "null"
             } ]
           },
+          "claimId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
           "duesEntryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "invoiceId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
@@ -79776,7 +79784,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "line", "suggestion", "duesEntryId", "expectedId" ]
+        "required" : [ "line", "suggestion", "claimId", "duesEntryId", "invoiceId", "expectedId" ]
       },
       "FinanceStatementSuggestion" : {
         "type" : "object",
@@ -79784,11 +79792,11 @@
           "action" : {
             "$ref" : "#/components/schemas/StatementAction"
           },
-          "invoiceId" : {
+          "claimId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
-          "invoiceNumber" : {
+          "claimLabel" : {
             "type" : [ "string", "null" ]
           },
           "bookingId" : {
@@ -79818,13 +79826,6 @@
           "counterpartyName" : {
             "type" : "string"
           },
-          "duesEntryId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
-          },
-          "duesPlanName" : {
-            "type" : [ "string", "null" ]
-          },
           "byReference" : {
             "type" : "boolean"
           },
@@ -79837,7 +79838,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "action", "invoiceId", "invoiceNumber", "bookingId", "bookingYear", "bookingNumber", "categoryId", "counterpartyId", "memberId", "counterpartyName", "duesEntryId", "duesPlanName", "byReference", "fundId", "expectedId" ]
+        "required" : [ "action", "claimId", "claimLabel", "bookingId", "bookingYear", "bookingNumber", "categoryId", "counterpartyId", "memberId", "counterpartyName", "byReference", "fundId", "expectedId" ]
       },
       "FinanceStatementView" : {
         "type" : "object",
@@ -79850,9 +79851,15 @@
             "items" : {
               "$ref" : "#/components/schemas/FinanceStatementLineView"
             }
+          },
+          "openClaims" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StatementClaim"
+            }
           }
         },
-        "required" : [ "statement", "lines" ]
+        "required" : [ "statement", "lines", "openClaims" ]
       },
       "FinanceTemplateInUse" : {
         "type" : "object",
@@ -103162,7 +103169,48 @@
       },
       "StatementAction" : {
         "type" : "string",
-        "enum" : [ "BOOK", "LINK", "PAY", "DUES", "EXPECTED", "IGNORE" ]
+        "enum" : [ "BOOK", "LINK", "SETTLE", "EXPECTED", "IGNORE" ]
+      },
+      "StatementClaim" : {
+        "type" : "object",
+        "properties" : {
+          "claimId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "invoiceId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "duesEntryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "direction" : {
+            "$ref" : "#/components/schemas/ClaimDirection"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "partyName" : {
+            "type" : "string"
+          },
+          "reference" : {
+            "type" : [ "string", "null" ]
+          },
+          "openCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "dueOn" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "claimId", "invoiceId", "duesEntryId", "direction", "label", "partyName", "reference", "openCents", "dueOn" ]
       },
       "StatementFileFormat" : {
         "type" : "string",
@@ -103170,7 +103218,7 @@
       },
       "StatementOutcome" : {
         "type" : "string",
-        "enum" : [ "BOOKED", "LINKED", "PAID", "DUES", "EXPECTED", "IGNORED" ]
+        "enum" : [ "BOOKED", "LINKED", "SETTLED", "EXPECTED", "IGNORED" ]
       },
       "StatementStatus" : {
         "type" : "string",

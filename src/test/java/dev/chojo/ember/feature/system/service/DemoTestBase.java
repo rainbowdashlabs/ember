@@ -18,6 +18,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
@@ -315,7 +316,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 duesRepo,
                 duesService,
                 expected,
-                financeChanges());
+                financeChanges(),
+                new FinanceClaimRepository());
         var reports = new FinanceYearReportService(
                 bookingService,
                 years,

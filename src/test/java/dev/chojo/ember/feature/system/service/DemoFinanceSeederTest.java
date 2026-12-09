@@ -317,11 +317,11 @@ class DemoFinanceSeederTest extends DemoTestBase {
             assertTrue(
                     statementService.view(financeActor(treasurer), statement).lines().stream()
                             .anyMatch(line -> line.suggestion() != null
-                                    && line.suggestion().action() == StatementAction.PAY),
+                                    && line.suggestion().action() == StatementAction.SETTLE),
                     "a line of the statement pays the open invoice");
             assertTrue(
                     statementService.view(financeActor(treasurer), statement).lines().stream()
-                            .anyMatch(line -> line.line().outcome() == StatementOutcome.DUES
+                            .anyMatch(line -> line.line().outcome() == StatementOutcome.SETTLED
                                     && line.line().byReference()
                                     && line.duesEntryId() != null),
                     "the line of the dues still owed was booked on import by its reference");

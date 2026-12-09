@@ -38,6 +38,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
@@ -237,7 +238,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 duesRepo,
                 duesService,
                 FinanceExpectedServices.withoutPartners(bookingService),
-                financeChanges());
+                financeChanges(),
+                new FinanceClaimRepository());
         reports = new FinanceYearReportService(
                 bookingService,
                 new FinanceYearService(
@@ -628,15 +630,24 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 STATEMENT_COLUMNS,
                 false);
         var line = statement.lines().getFirst();
-        assertEquals(StatementAction.DUES, line.suggestion().action());
-        assertEquals(entry.id(), line.suggestion().duesEntryId());
+        assertEquals(StatementAction.SETTLE, line.suggestion().action());
+        assertEquals(duesClaim(entry.id()), line.suggestion().claimId());
 
         var confirmed = statements.confirm(
                 financeActor(session(keeper)),
                 statement.statement(),
                 List.of(new FinanceStatementDecision(
-                        line.line().id(), StatementAction.DUES, null, null, null, null, null, null, null, entry.id())));
-        assertEquals(StatementOutcome.DUES, confirmed.lines().getFirst().line().outcome());
+                        line.line().id(),
+                        StatementAction.SETTLE,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        duesClaim(entry.id()))));
+        assertEquals(
+                StatementOutcome.SETTLED, confirmed.lines().getFirst().line().outcome());
         assertEquals(
                 InvoiceStatus.PAID,
                 invoiceRepo.findById(issued.invoiceId()).orElseThrow().status());

@@ -15,10 +15,12 @@ function line(id: number, suggestion: Partial<NonNullable<FinanceStatementLineVi
             counterpartyIban: null, bankReference: '', fingerprint: '', outcome, bookingId: null, byReference: false,
         },
         suggestion: suggestion === null ? null : {
-            action: StatementAction.BOOK, invoiceId: null, invoiceNumber: null, bookingId: null, bookingYear: null, bookingNumber: null,
-            categoryId: null, counterpartyId: null, memberId: null, counterpartyName: 'Post', duesEntryId: null, duesPlanName: null, byReference: false, fundId: null, expectedId: null, ...suggestion,
+            action: StatementAction.BOOK, claimId: null, claimLabel: null, bookingId: null, bookingYear: null, bookingNumber: null,
+            categoryId: null, counterpartyId: null, memberId: null, counterpartyName: 'Post', byReference: false, fundId: null, expectedId: null, ...suggestion,
         },
+        claimId: null,
         duesEntryId: null,
+        invoiceId: null,
         expectedId: null,
     }
 }
@@ -26,18 +28,18 @@ function line(id: number, suggestion: Partial<NonNullable<FinanceStatementLineVi
 /** What a line starts as, when its choice is complete, and which decisions go to the server. */
 describe('statement choices', () => {
     it('start from the suggestion and are complete once their action has what it needs', () => {
-        const paying = choiceOf(line(1, {action: StatementAction.PAY, invoiceId: 7}))
+        const paying = choiceOf(line(1, {action: StatementAction.SETTLE, claimId: 7}))
         const booking = choiceOf(line(2, {}))
 
-        expect(paying).toMatchObject({action: StatementAction.PAY, invoiceId: 7})
+        expect(paying).toMatchObject({action: StatementAction.SETTLE, claimId: 7})
         expect(choiceComplete(paying)).toBe(true)
         expect(choiceComplete(booking)).toBe(false)
         expect(choiceComplete({...booking, categoryId: 3})).toBe(true)
         expect(choiceComplete({...booking, action: StatementAction.IGNORE})).toBe(true)
-        const dues = choiceOf(line(3, {action: StatementAction.DUES, duesEntryId: 12, expectedId: null}))
-        expect(dues).toMatchObject({action: StatementAction.DUES, duesEntryId: 12, expectedId: null})
+        const dues = choiceOf(line(3, {action: StatementAction.SETTLE, claimId: 12, expectedId: null}))
+        expect(dues).toMatchObject({action: StatementAction.SETTLE, claimId: 12, expectedId: null})
         expect(choiceComplete(dues)).toBe(true)
-        expect(choiceComplete({...dues, duesEntryId: null, expectedId: null})).toBe(false)
+        expect(choiceComplete({...dues, claimId: null, expectedId: null})).toBe(false)
     })
 
     it('send only the complete choices of open lines, with only what their action takes', () => {
@@ -46,8 +48,8 @@ describe('statement choices', () => {
         choices.set(4, {...choiceOf(lines[3]!), action: StatementAction.IGNORE, categoryId: 9})
 
         expect(decisionsOf(lines, choices)).toEqual([
-            {lineId: 1, action: StatementAction.BOOK, categoryId: 3, counterpartyId: 4, memberId: null, counterpartyName: 'Post', invoiceId: null, bookingId: null, duesEntryId: null, fundId: null, expectedId: null},
-            {lineId: 4, action: StatementAction.IGNORE, categoryId: null, counterpartyId: null, memberId: null, counterpartyName: null, invoiceId: null, bookingId: null, duesEntryId: null, fundId: null, expectedId: null},
+            {lineId: 1, action: StatementAction.BOOK, categoryId: 3, counterpartyId: 4, memberId: null, counterpartyName: 'Post', bookingId: null, claimId: null, fundId: null, expectedId: null},
+            {lineId: 4, action: StatementAction.IGNORE, categoryId: null, counterpartyId: null, memberId: null, counterpartyName: null, bookingId: null, claimId: null, fundId: null, expectedId: null},
         ])
     })
 })
@@ -74,7 +76,7 @@ describe('csvHeadings', () => {
         expect(choiceComplete(choice)).toBe(true)
         expect(choiceComplete({...choice, expectedId: null})).toBe(false)
         expect(decisionsOf([view], new Map([[7, choice]]))).toEqual([
-            {lineId: 7, action: StatementAction.EXPECTED, categoryId: null, counterpartyId: null, memberId: null, counterpartyName: null, invoiceId: null, bookingId: null, duesEntryId: null, fundId: null, expectedId: 12},
+            {lineId: 7, action: StatementAction.EXPECTED, categoryId: null, counterpartyId: null, memberId: null, counterpartyName: null, bookingId: null, claimId: null, fundId: null, expectedId: 12},
         ])
     })
 })

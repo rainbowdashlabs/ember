@@ -18,8 +18,7 @@ import org.jspecify.annotations.Nullable;
  * @param counterpartyName the name to book it with where neither is given, the line's name when left out
  * @param purpose          the purpose to book or pay it with, the line's purpose when left out
  * @param bookingId        the booking it is matched to, needed to {@link StatementAction#LINK}
- * @param invoiceId        the invoice it pays, needed to {@link StatementAction#PAY}
- * @param duesEntryId      the dues it pays, needed to {@link StatementAction#DUES}
+ * @param claimId          the claim it pays, needed to {@link StatementAction#SETTLE}
  * @param fundId           the fund of the account a new booking goes to, the first fund when left out
  * @param expectedId       the payment a partner station expects that the line pays, for {@link StatementAction#EXPECTED}
  */
@@ -32,13 +31,12 @@ public record FinanceStatementDecision(
         @Nullable String counterpartyName,
         @Nullable String purpose,
         @Nullable Integer bookingId,
-        @Nullable Integer invoiceId,
-        @Nullable Integer duesEntryId,
+        @Nullable Integer claimId,
         @Nullable Integer fundId,
         @Nullable Integer expectedId) {
 
     /**
-     * A decision naming no fund.
+     * A decision naming no fund and no payment a partner station expects.
      *
      * @param lineId           the line
      * @param action           what becomes of it
@@ -48,8 +46,7 @@ public record FinanceStatementDecision(
      * @param counterpartyName the name to book it with
      * @param purpose          the purpose to book or pay it with
      * @param bookingId        the booking it is matched to
-     * @param invoiceId        the invoice it pays
-     * @param duesEntryId      the dues it pays
+     * @param claimId          the claim it pays
      */
     public FinanceStatementDecision(
             int lineId,
@@ -60,8 +57,7 @@ public record FinanceStatementDecision(
             @Nullable String counterpartyName,
             @Nullable String purpose,
             @Nullable Integer bookingId,
-            @Nullable Integer invoiceId,
-            @Nullable Integer duesEntryId) {
+            @Nullable Integer claimId) {
         this(
                 lineId,
                 action,
@@ -71,51 +67,8 @@ public record FinanceStatementDecision(
                 counterpartyName,
                 purpose,
                 bookingId,
-                invoiceId,
-                duesEntryId,
+                claimId,
                 null,
-                null);
-    }
-
-    /**
-     * A decision without a payment a partner station expects, as a person confirming a line by hand makes it.
-     *
-     * @param lineId           the line
-     * @param action           what to do with it
-     * @param categoryId       the category of a new booking
-     * @param counterpartyId   the address book entry of a new booking
-     * @param memberId         the member of a new booking
-     * @param counterpartyName the name of a new booking's counterparty
-     * @param purpose          the purpose of a new booking
-     * @param bookingId        the booking a line is matched to
-     * @param invoiceId        the invoice it pays
-     * @param duesEntryId      the dues it pays
-     * @param fundId           the fund of a new booking
-     */
-    public FinanceStatementDecision(
-            int lineId,
-            @Nullable StatementAction action,
-            @Nullable Integer categoryId,
-            @Nullable Integer counterpartyId,
-            @Nullable Integer memberId,
-            @Nullable String counterpartyName,
-            @Nullable String purpose,
-            @Nullable Integer bookingId,
-            @Nullable Integer invoiceId,
-            @Nullable Integer duesEntryId,
-            @Nullable Integer fundId) {
-        this(
-                lineId,
-                action,
-                categoryId,
-                counterpartyId,
-                memberId,
-                counterpartyName,
-                purpose,
-                bookingId,
-                invoiceId,
-                duesEntryId,
-                fundId,
                 null);
     }
 
@@ -128,18 +81,18 @@ public record FinanceStatementDecision(
      */
     public static FinanceStatementDecision expected(int lineId, int expectedId) {
         return new FinanceStatementDecision(
-                lineId, StatementAction.EXPECTED, null, null, null, null, null, null, null, null, null, expectedId);
+                lineId, StatementAction.EXPECTED, null, null, null, null, null, null, null, null, expectedId);
     }
 
     /**
-     * Paying dues with a line, with the line's amount and purpose and the plan's category.
+     * Pays a claim with a line, with the line's amount and purpose and the claim's account, fund and category.
      *
-     * @param lineId      the line
-     * @param duesEntryId the dues
+     * @param lineId  the line
+     * @param claimId the claim
      * @return the decision
      */
-    public static FinanceStatementDecision dues(int lineId, int duesEntryId) {
+    public static FinanceStatementDecision settle(int lineId, int claimId) {
         return new FinanceStatementDecision(
-                lineId, StatementAction.DUES, null, null, null, null, null, null, null, duesEntryId);
+                lineId, StatementAction.SETTLE, null, null, null, null, null, null, claimId);
     }
 }

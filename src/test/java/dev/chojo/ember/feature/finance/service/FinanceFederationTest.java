@@ -280,7 +280,8 @@ class FinanceFederationTest extends RepositoryTestBase {
                 duesRepo,
                 duesService,
                 expectedService,
-                financeChanges());
+                financeChanges(),
+                new FinanceClaimRepository());
         var years = new FinanceYearService(
                 yearRepo, bookingRepo, accounts, bookingService, categoryRepo, access, stationRepo, memberNameResolver);
         documentService = mock(FinanceDocumentService.class);
@@ -1047,7 +1048,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                 MAPPING,
                 false);
         var line = view.lines().getFirst();
-        assertEquals(StatementAction.DUES, line.suggestion().action());
+        assertEquals(StatementAction.SETTLE, line.suggestion().action());
         assertEquals(1, forwarded.statements(session, stationUid, uid).size());
         var confirmed = forwarded.confirmStatement(
                 session,
@@ -1055,9 +1056,18 @@ class FinanceFederationTest extends RepositoryTestBase {
                 uid,
                 view.statement().id(),
                 List.of(new FinanceStatementDecision(
-                        line.line().id(), StatementAction.DUES, null, null, null, null, null, null, null, entry.id())));
+                        line.line().id(),
+                        StatementAction.SETTLE,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        duesClaim(entry.id()))));
         assertEquals(StatementStatus.DONE, confirmed.statement().status());
-        assertEquals(StatementOutcome.DUES, confirmed.lines().getFirst().line().outcome());
+        assertEquals(
+                StatementOutcome.SETTLED, confirmed.lines().getFirst().line().outcome());
         assertRefused(
                 FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
                 () -> forwarded.statements(stationSession(auditor), stationUid, uid));

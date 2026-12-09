@@ -218,8 +218,8 @@ test.describe('Finance', () => {
         }
         const invoiceLine = await lineId('-117')
         const ignoredLine = await lineId('Spende Sommerfest')
-        await page.getByTestId(`finance-statement-action-${invoiceLine}`).selectOption('PAY')
-        const invoiceChoice = page.getByTestId(`finance-statement-invoice-${invoiceLine}`)
+        await page.getByTestId(`finance-statement-action-${invoiceLine}`).selectOption('SETTLE')
+        const invoiceChoice = page.getByTestId(`finance-statement-claim-${invoiceLine}`)
         if (await invoiceChoice.inputValue() === '') await invoiceChoice.selectOption({index: 1})
         await page.getByTestId(`finance-statement-action-${ignoredLine}`).selectOption('IGNORE')
         await page.getByTestId('finance-statement-confirm').click()

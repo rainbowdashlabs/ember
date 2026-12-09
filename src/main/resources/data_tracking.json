@@ -1,7 +1,7 @@
 {
   "version": 1,
   "schemaHash": "sha256:907f6789577b56964914d9420101947ece68366da20c1834befc6728d660f2e1",
-  "generatedAt": "2026-12-09T04:35:03Z",
+  "generatedAt": "2026-12-09T06:03:14Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -21690,7 +21690,7 @@
           "type": "text",
           "nullable": true,
           "verified": true,
-          "description": "NULL while it waits for review; BOOKED when a booking was made from it, LINKED when it was matched to a booking already there, PAID when it paid an invoice, DUES when it paid dues, EXPECTED when it paid what a partner station expects on the account, IGNORED when it was left out on purpose. A line whose booking is removed waits for review again."
+          "description": "NULL while it waits for review; BOOKED when a booking was made from it, LINKED when it was matched to a booking already there, SETTLED when it paid a claim, an invoice or dues, EXPECTED when it paid what a partner station expects on the account, IGNORED when it was left out on purpose. A line whose booking is removed waits for review again."
         },
         {
           "name": "booking_id",

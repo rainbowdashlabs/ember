@@ -8,29 +8,26 @@ import {flushPromises, type VueWrapper} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
 import {
     CategoryDirection,
-    DuesStatus,
-    InvoiceStatus,
+    ClaimDirection,
     StatementAction,
     StatementFileFormat,
     StatementOutcome,
     StatementStatus,
-    type FinanceDuesEntry,
     type FinanceFund,
     type FinanceStatementLineView,
     type FinanceStatementView,
+    type StatementClaim,
 } from '@/api/generated/schema'
-import {createFinanceCategory, createFinanceFund, createInvoiceView} from '@/test/mocks/factories'
+import {createFinanceCategory, createFinanceFund} from '@/test/mocks/factories'
 import StatementView from './StatementView.vue'
 
 const api = vi.hoisted(() => ({
     listFunds: vi.fn(async (): Promise<FinanceFund[]> => []),
     listCategories: vi.fn(),
-    listMissingDues: vi.fn(async (): Promise<unknown[]> => []),
 }))
 
 const ledger = vi.hoisted(() => ({
     statement: vi.fn(),
-    invoices: vi.fn(),
     confirmStatement: vi.fn(),
     removeStatement: vi.fn(async () => {}),
     undoDuesPayment: vi.fn(async () => {}),
@@ -55,29 +52,32 @@ function line(id: number, amountCents: number, action: StatementAction, parts: P
             counterpartyIban: null, bankReference: '', fingerprint: '', outcome, bookingId: null, byReference: false,
         },
         suggestion: outcome ? null : {
-            action, invoiceId: null, invoiceNumber: null, bookingId: null, bookingYear: null, bookingNumber: null, categoryId: null,
-            counterpartyId: null, memberId: null, counterpartyName: `Name ${id}`, duesEntryId: null, duesPlanName: null, byReference: false, fundId: null, expectedId: null, ...parts,
+            action, claimId: null, claimLabel: null, bookingId: null, bookingYear: null, bookingNumber: null, categoryId: null,
+            counterpartyId: null, memberId: null, counterpartyName: `Name ${id}`, byReference: false, fundId: null, expectedId: null, ...parts,
         },
+        claimId: null,
         duesEntryId: null,
+        invoiceId: null,
         expectedId: null,
     }
 }
 
-function statement(lines: FinanceStatementLineView[], status: StatementStatus = StatementStatus.OPEN, knownLines = 0): FinanceStatementView {
+function statement(lines: FinanceStatementLineView[], status: StatementStatus = StatementStatus.OPEN, knownLines = 0,
+    openClaims: StatementClaim[] = []): FinanceStatementView {
     return {
         statement: {
             id: 3, stationId: 'station', accountId: 1, fileName: 'auszug.xml', format: StatementFileFormat.CAMT053, status, knownLines,
             createdBy: null, createdAt: '2026-03-02T10:00:00Z', completedAt: null,
         },
         lines,
+        openClaims,
     }
 }
 
-function duesEntry(id: number, accountId: number, amountCents: number, paidCents: number): FinanceDuesEntry {
+function claim(claimId: number, direction: ClaimDirection, openCents: number, parts: Partial<StatementClaim> = {}): StatementClaim {
     return {
-        id, planId: 1, stationId: 'station', memberId: 7, memberName: 'Paul Becker', amountCents, minimumCents: amountCents, reference: 'B7K3F9Q', paidCents, status: DuesStatus.OPEN, waiveReason: '',
-        unregistered: false, amountSet: false, planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId, fundId: null, sourceEventId: null, sourceEventDate: null, documentId: null,
-        createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', partnerAccountId: null, leftOn: null,
+        claimId, invoiceId: null, duesEntryId: claimId, direction, label: 'Mitgliedsbeitrag 2026', partyName: 'Paul Becker', reference: 'B7K3F9Q',
+        openCents, dueOn: '2026-03-31', ...parts,
     }
 }
 
@@ -101,18 +101,15 @@ describe('StatementView', () => {
         vi.clearAllMocks()
         api.listFunds.mockResolvedValue([createFinanceFund({id: 30, name: 'Girokonto'})])
         api.listCategories.mockResolvedValue([GEAR, DUES])
-        ledger.invoices.mockResolvedValue([
-            createInvoiceView({id: 8, status: InvoiceStatus.OPEN, accountId: 1, amountCents: 1190, counterpartyName: 'Ausstatter', invoiceNumber: 'RE-1'}),
-        ])
     })
 
     it('starts every open line from its suggestion and confirms only the complete ones', async () => {
         const loaded = statement([
-            line(1, -1190, StatementAction.PAY, {invoiceId: 8}),
+            line(1, -1190, StatementAction.SETTLE, {claimId: 8}),
             line(2, -500, StatementAction.BOOK),
             line(3, 2500, StatementAction.LINK, {bookingId: 40, bookingYear: 2026, bookingNumber: 7}),
             line(4, -300, StatementAction.BOOK, {}, StatementOutcome.IGNORED),
-        ])
+        ], StatementStatus.OPEN, 0, [claim(8, ClaimDirection.PAYABLE, 1190, {invoiceId: 8, duesEntryId: null, label: 'RE-1', partyName: 'Ausstatter'})])
         const wrapper = await page(loaded)
         ledger.confirmStatement.mockResolvedValue(statement(loaded.lines, StatementStatus.OPEN))
 
@@ -130,22 +127,42 @@ describe('StatementView', () => {
         expect(decisions[1]).toMatchObject({action: StatementAction.BOOK, categoryId: 2})
     })
 
-    it('pays dues suggested for an income line, offering only dues of the account with at least its amount left', async () => {
-        api.listMissingDues.mockResolvedValue([
-            duesEntry(12, 1, 6000, 2000),
-            duesEntry(13, 1, 3000, 2000),
-            duesEntry(14, 9, 6000, 0),
+    it('pays a claim suggested for an income line, offering only claims coming in with at least its amount left', async () => {
+        const loaded = statement([line(1, 4000, StatementAction.SETTLE, {claimId: 12, memberId: 7, counterpartyName: 'Paul Becker'})], StatementStatus.OPEN, 0, [
+            claim(12, ClaimDirection.RECEIVABLE, 4000),
+            claim(13, ClaimDirection.RECEIVABLE, 1000),
+            claim(14, ClaimDirection.PAYABLE, 6000, {invoiceId: 14, duesEntryId: null}),
         ])
-        const loaded = statement([line(1, 4000, StatementAction.DUES, {duesEntryId: 12, memberId: 7, counterpartyName: 'Paul Becker'})])
         const wrapper = await page(loaded)
         ledger.confirmStatement.mockResolvedValue(statement(loaded.lines, StatementStatus.OPEN))
 
-        const options = wrapper.findAll('[data-testid="finance-statement-dues-1"] option').map(option => option.attributes('value'))
+        const options = wrapper.findAll('[data-testid="finance-statement-claim-1"] option').map(option => option.attributes('value'))
         expect(options).toEqual(['', '12'])
         await wrapper.get('[data-testid="finance-statement-confirm"]').trigger('click')
         await flushPromises()
 
-        expect(ledger.confirmStatement.mock.calls[0]?.[1]).toEqual([expect.objectContaining({lineId: 1, action: StatementAction.DUES, duesEntryId: 12, invoiceId: null})])
+        expect(ledger.confirmStatement.mock.calls[0]?.[1]).toEqual([expect.objectContaining({lineId: 1, action: StatementAction.SETTLE, claimId: 12})])
+    })
+
+    it('offers a claim to one line at a time and takes the open claims of every answer', async () => {
+        const loaded = statement([
+            line(1, 2000, StatementAction.SETTLE, {claimId: 12}),
+            line(2, 2000, StatementAction.BOOK, {categoryId: 5}),
+        ], StatementStatus.OPEN, 0, [claim(12, ClaimDirection.RECEIVABLE, 4000), claim(13, ClaimDirection.RECEIVABLE, 3000)])
+        const wrapper = await page(loaded)
+
+        await wrapper.get('[data-testid="finance-statement-action-2"]').setValue('SETTLE')
+        const offered = wrapper.findAll('[data-testid="finance-statement-claim-2"] option').map(option => option.attributes('value'))
+        expect(offered).toEqual(['', '13'])
+
+        ledger.confirmStatement.mockResolvedValue(statement([line(1, 2000, StatementAction.SETTLE, {}, StatementOutcome.SETTLED),
+            line(2, 2000, StatementAction.BOOK, {categoryId: 5})], StatementStatus.OPEN, 0, [claim(13, ClaimDirection.RECEIVABLE, 3000)]))
+        await wrapper.get('[data-testid="finance-statement-confirm"]').trigger('click')
+        await flushPromises()
+        await wrapper.get('[data-testid="finance-statement-action-2"]').setValue('SETTLE')
+
+        expect(wrapper.findAll('[data-testid="finance-statement-claim-2"] option').map(option => option.attributes('value'))).toEqual(['', '13'])
+        expect(wrapper.text()).not.toContain('offen 20,00')
     })
 
     it('offers no fund on an account with one fund', async () => {
@@ -178,10 +195,10 @@ describe('StatementView', () => {
     })
 
     it('marks a line booked by reference and takes its payment back, reading the statement again', async () => {
-        const booked = line(4, 3000, StatementAction.DUES, {}, StatementOutcome.DUES)
+        const booked = line(4, 3000, StatementAction.SETTLE, {}, StatementOutcome.SETTLED)
         const byReference = {...booked, line: {...booked.line, bookingId: 41, byReference: true}, duesEntryId: 9, expectedId: null}
         const wrapper = await page(statement([byReference], StatementStatus.DONE, 0))
-        ledger.statement.mockResolvedValue(statement([line(4, 3000, StatementAction.DUES, {duesEntryId: 9, byReference: true})], StatementStatus.OPEN, 0))
+        ledger.statement.mockResolvedValue(statement([line(4, 3000, StatementAction.SETTLE, {claimId: 9, byReference: true})], StatementStatus.OPEN, 0))
 
         expect(wrapper.get('[data-testid="finance-statement-by-reference-4"]').text()).toBe('Per Kürzel gebucht')
         await wrapper.get('[data-testid="finance-statement-undo-4"]').trigger('click')

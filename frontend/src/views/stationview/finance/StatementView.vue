@@ -13,12 +13,10 @@ import Alert from '@/components/feedback/Alert.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import {
-    InvoiceStatus,
+    StatementAction,
     StatementStatus,
     type FinanceCategory,
-    type FinanceDuesEntry,
     type FinanceFund,
-    type FinanceInvoice,
     type FinanceStatementView,
     type FinanceStatementLineView, type FinanceExpectedPayment,
 } from '@/api/generated/schema'
@@ -36,7 +34,7 @@ import {undoExpectedPayment} from '@/api/finance'
  * server suggests and can be changed; confirming books, matches, pays and leaves out every line whose choice is
  * complete, all at once, and lines still lacking something stay for later. A statement none of whose lines is
  * confirmed can be thrown away. A statement of an account a partner station shares is reviewed the same way, at the
- * station keeping it, with its categories, invoices and dues.
+ * station keeping it, with its categories and the open claims it offers, which come with every reload.
  */
 const {t} = useI18n()
 const route = useRoute()
@@ -48,8 +46,6 @@ const source = computed(() => route.params.stationUid
 
 const view = ref<FinanceStatementView | null>(null)
 const categories = ref<FinanceCategory[]>([])
-const invoices = ref<FinanceInvoice[]>([])
-const dues = ref<FinanceDuesEntry[]>([])
 const expected = ref<FinanceExpectedPayment[]>([])
 const choices = ref(new Map<number, StatementChoice>())
 
@@ -68,16 +64,12 @@ const {loading, failure} = useAsyncLoader(async () => {
   const from = source.value
   const loaded = await from.statement(statementId.value)
   const accountId = loaded.statement.accountId
-  const [loadedCategories, loadedInvoices, loadedDues, loadedFunds, loadedExpected] = await Promise.all([
-    from.categories(), from.invoices().catch(() => []), from.openDues(accountId).catch(() => []), from.funds(accountId).catch(() => []),
-    from.expectedPayments(accountId).catch(() => []),
+  const [loadedCategories, loadedFunds, loadedExpected] = await Promise.all([
+    from.categories(), from.funds(accountId).catch(() => []), from.expectedPayments(accountId).catch(() => []),
   ])
   expected.value = loadedExpected
   categories.value = loadedCategories
   funds.value = loadedFunds
-  invoices.value = loadedInvoices.filter(entry => !entry.ownReceipt).map(entry => entry.invoice)
-    .filter(invoice => invoice.status === InvoiceStatus.OPEN && invoice.accountId === accountId)
-  dues.value = loadedDues.filter(entry => entry.accountId === accountId)
   take(loaded)
 })
 
@@ -103,6 +95,13 @@ const {show: discardOpen, requestDelete, confirm: confirmDiscard, failure: disca
   onSuccess: async () => { await router.push(source.value.accountHref(view.value?.statement.accountId ?? 0)) },
 })
 
+/** The claims the other open lines already pay, which a line is not offered again. */
+function takenBesides(lineId: number): number[] {
+  return [...choices.value.entries()]
+    .filter(([id, choice]) => id !== lineId && choice.action === StatementAction.SETTLE && choice.claimId !== null)
+    .map(([, choice]) => choice.claimId as number)
+}
+
 function setChoice(lineId: number, next: StatementChoice | undefined) {
   if (!next) return
   const updated = new Map(choices.value)
@@ -123,7 +122,7 @@ function setChoice(lineId: number, next: StatementChoice | undefined) {
                           :discardable="!anyConfirmed" @confirm="confirm" @discard="requestDelete(view.statement.id)"/>
         <FailureAlert :failure="confirmFailure ?? undoFailure ?? discardFailure"/>
         <StatementLineCard v-for="line in view.lines" :key="line.line.id" :model-value="choices.get(line.line.id)" :view="line"
-                           :categories="categories" :invoices="invoices" :dues="dues" :expected="expected" :funds="funds" :undoing="undoing" :undoes-expected="source.partner === null"
+                           :categories="categories" :claims="view.openClaims" :taken-claims="takenBesides(line.line.id)" :expected="expected" :funds="funds" :undoing="undoing" :undoes-expected="source.partner === null"
                            @update:model-value="next => setChoice(line.line.id, next)" @undo="undo"/>
       </div>
     </AsyncSection>
