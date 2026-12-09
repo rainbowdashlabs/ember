@@ -55,6 +55,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -385,6 +386,81 @@ public class FinanceStatementService {
         partnerClaims.reportSoon();
         var current = statements.findById(statement.id()).orElseThrow(FinanceRefusal.STATEMENT_NOT_HERE::raise);
         return show(actor, account, current);
+    }
+
+    /**
+     * Undoes what a confirmed line of a statement became, so the line waits for review again and a done statement
+     * goes back to review. A line that paid a claim takes the payment back through the claim's owner; a line booked
+     * as a new booking removes it, which the change log keeps; a line matched to a booking already there lets go of
+     * it and the booking stays; a line left out is simply taken back. Each is refused in a closed year. The line
+     * stays known, so a later file does not bring it in again.
+     *
+     * @param actor     who keeps the account's books
+     * @param statement the statement, already checked by {@link FinanceStatementGuards} or known to be on what is
+     *                  shared
+     * @param lineId    the line
+     * @return the statement as it is now
+     */
+    public FinanceStatementView unmatch(FinanceActor actor, FinanceStatement statement, int lineId) {
+        var changedBy = actor.changedBy();
+        var account = accountOf(actor, statement);
+        requireOf(account, statement);
+        var kept = requireBooks(account);
+        Transactions.run(() -> {
+            bookings.lockAccount(statement.accountId());
+            var line = statements.lines(statement.id()).stream()
+                    .filter(found -> found.id() == lineId)
+                    .findFirst()
+                    .orElseThrow(FinanceRefusal.STATEMENT_NOT_HERE::raise);
+            var outcome = line.outcome();
+            if (outcome == null) throw FinanceRefusal.STATEMENT_LINE_NOT_CONFIRMED.raise();
+            Integer bookingId = line.bookingId();
+            switch (outcome) {
+                case SETTLED -> undoPayment(actor, account, Objects.requireNonNull(bookingId));
+                case BOOKED -> {
+                    var booking = requireBooking(Objects.requireNonNull(bookingId));
+                    bookingService.deleteSingle(kept, booking, changedBy);
+                }
+                case LINKED -> {
+                    var booking = requireBooking(Objects.requireNonNull(bookingId));
+                    if (bookings.isLocked(booking.accountId(), booking.year())) {
+                        throw FinanceRefusal.YEAR_CLOSED.raise();
+                    }
+                    statements.clearBooking(line.id());
+                }
+                case IGNORED -> {
+                    bookingService.requireOpenYear(kept, line.bookedOn());
+                    statements.reopenIgnored(line.id());
+                }
+            }
+            changes.record(changedBy, lineEntry(statement, line));
+        });
+        log.info("Undid the match of line {} of statement {}", lineId, statement.id());
+        partnerClaims.reportSoon();
+        var current = statements.findById(statement.id()).orElseThrow(FinanceRefusal.STATEMENT_NOT_HERE::raise);
+        return show(actor, account, current);
+    }
+
+    /** Takes back the payment a line made on a claim, through the claim's owner, which removes its booking. */
+    private void undoPayment(FinanceActor actor, ReadableAccount account, int bookingId) {
+        var claim = claims.paidBy(List.of(bookingId)).get(bookingId);
+        if (claim == null) throw FinanceRefusal.CLAIM_NOT_HERE.raise();
+        claimPayments.undo(actor, account, claim, bookingId);
+    }
+
+    private FinanceBooking requireBooking(int bookingId) {
+        return bookings.findById(bookingId).orElseThrow(FinanceRefusal.BOOKING_NOT_HERE::raise);
+    }
+
+    private static ChangeEntry lineEntry(FinanceStatement statement, FinanceStatementLine line) {
+        var before = new LinkedHashMap<String, Object>();
+        before.put("bookedOn", line.bookedOn().toString());
+        before.put("amountCents", line.amountCents());
+        String label = line.counterpartyName().isBlank() ? statement.fileName() : line.counterpartyName();
+        return ChangeEntry.of(
+                        statement.stationId(), ChangeSubject.STATEMENT_LINE, line.id(), ChangeAction.UNMATCHED, label)
+                .on(statement.accountId(), null)
+                .fields(before, null);
     }
 
     /**

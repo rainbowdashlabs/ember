@@ -53,7 +53,9 @@ public class FinanceBookingRepository {
                     fd.reference AS confirmed_by,
                     pc.claim_id,
                     (SELECT e.plan_id FROM finance_claim c JOIN finance_dues_entry e ON e.id = c.dues_entry_id
-                     WHERE c.id = pc.claim_id) AS dues_plan_id
+                     WHERE c.id = pc.claim_id) AS dues_plan_id,
+                    sl.statement_id,
+                    sl.id AS statement_line_id
                 FROM
                     finance_booking b
                     LEFT JOIN finance_booking o
@@ -70,6 +72,7 @@ public class FinanceBookingRepository {
                     LEFT JOIN finance_claim_payment pc ON pc.booking_id = b.id
                     LEFT JOIN finance_document_booking fdb ON fdb.booking_id = b.id
                     LEFT JOIN finance_document fd ON fd.id = fdb.document_id
+                    LEFT JOIN finance_statement_line sl ON sl.booking_id = b.id
                 WHERE b.account_id = :account_id
                   AND b.year = :year
                   AND (CAST(:fund_id AS INTEGER) IS NULL OR b.fund_id = :fund_id)
@@ -86,9 +89,25 @@ public class FinanceBookingRepository {
                             row.getObject("invoice_id", Integer.class),
                             row.getString("confirmed_by"),
                             row.getObject("claim_id", Integer.class),
-                            row.getObject("dues_plan_id", Integer.class));
+                            row.getObject("dues_plan_id", Integer.class),
+                            row.getObject("statement_id", Integer.class),
+                            row.getObject("statement_line_id", Integer.class));
                 })
                 .all();
+    }
+
+    /**
+     * Whether a bank statement line is matched to a booking: booked as it, linked to it or paid with it.
+     *
+     * @param bookingId the booking
+     * @return true where a line names it
+     */
+    public boolean matchedToStatement(int bookingId) {
+        return query("SELECT EXISTS(SELECT 1 FROM finance_statement_line WHERE booking_id = :id) AS matched;")
+                .single(call().bind("id", bookingId))
+                .map(row -> row.getBoolean("matched"))
+                .first()
+                .orElse(false);
     }
 
     /**

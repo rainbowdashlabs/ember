@@ -14,6 +14,8 @@ import LabelledField from '@/components/input/LabelledField.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import ToggleSwitch from '@/components/input/toggle/ToggleSwitch.vue'
+import Alert from '@/components/feedback/Alert.vue'
+import AppLink from '@/components/navigation/AppLink.vue'
 import {useDialogForm} from '@/composables/useDialogForm'
 import {bookingCategories, bookingDraft, bookingProblem, bookingRequest, type BookingFormDraft} from './bookings'
 import PayeeFields from '@/components/finance/PayeeFields.vue'
@@ -21,7 +23,9 @@ import PayeeFields from '@/components/finance/PayeeFields.vue'
 /**
  * Books money in or out of an account, or changes a booking. The amount is typed without a sign; the
  * toggle sets whether it comes in or goes out, and the categories on offer follow it. The payee is a
- * member, an entry of the address book or a name typed in.
+ * member, an entry of the address book or a name typed in. A booking a bank statement line is matched to keeps
+ * the day, amount and direction of the line; they show read-only, with a link to the line for whoever reaches
+ * statements, and the rest stays open to change.
  */
 const open = defineModel<boolean>({required: true})
 
@@ -41,7 +45,9 @@ const props = withDefaults(defineProps<{
   funds?: readonly FinanceFund[]
   /** The fund a new booking goes to unless another is chosen, or null for the account's first fund. */
   fundId?: number | null
-}>(), {source: () => localFinanceSource(), funds: () => [], fundId: null})
+  /** Whether the reader keeps the books of the whole account and so reaches its statements, which the link needs. */
+  statementsReachable?: boolean
+}>(), {source: () => localFinanceSource(), funds: () => [], fundId: null, statementsReachable: false})
 
 const {t} = useI18n()
 const PURPOSE_LIMIT = 140
@@ -63,6 +69,14 @@ const fundValue = computed({
 })
 const fundChoices = computed(() => props.funds.filter(fund => !fund.archived || fund.id === draft.value.fundId))
 
+const fromStatement = computed(() => (props.line?.statementLineId ?? null) !== null)
+const statementLink = computed(() => {
+  const statementId = props.line?.statementId ?? null
+  const lineId = props.line?.statementLineId ?? null
+  if (!props.statementsReachable || statementId === null || lineId === null) return null
+  return `${props.source.statementHref(statementId)}#statement-line-${lineId}`
+})
+
 const categoryId = computed({
   get: () => draft.value.categoryId,
   set: (value: string | number | null | undefined) => { draft.value.categoryId = value === null || value === undefined || value === '' ? null : Number(value) },
@@ -82,14 +96,18 @@ const {running: saving, failure, run: submit} = useDialogForm(open, () => {
   <FormDialog v-model="open" size="lg" :title="line ? t('finance.bookings.edit') : t('finance.bookings.create')"
               :submit-icon="['fas', 'floppy-disk']" :failure="failure" :running="saving" :disabled="problem !== null"
               submit-testid="finance-booking-submit" @submit="submit">
+    <Alert v-if="fromStatement" variant="info" data-testid="finance-booking-from-statement">
+      {{ t('finance.bookings.fromStatement') }}
+      <AppLink v-if="statementLink" :href="statementLink" data-testid="finance-booking-statement-link">{{ t('finance.bookings.toStatementLine') }}</AppLink>
+    </Alert>
     <ToggleSwitch v-model="direction" option-a="IN" option-b="OUT" :label-a="t('finance.bookings.income')" :label-b="t('finance.bookings.expense')"
-                  data-testid="finance-booking-direction"/>
+                  :disabled="fromStatement" data-testid="finance-booking-direction"/>
     <div class="grid gap-4 sm:grid-cols-2">
       <LabelledField :label="t('finance.bookings.bookedOn')">
-        <DateInput v-model="draft.bookedOn" data-testid="finance-booking-day"/>
+        <DateInput v-model="draft.bookedOn" :disabled="fromStatement" data-testid="finance-booking-day"/>
       </LabelledField>
       <LabelledField help-as-hint :label="t('finance.bookings.amountInEuro')" :help="t('finance.bookings.amountHelp')">
-        <TextInput v-model="draft.amount" inputmode="decimal" autocomplete="off" data-testid="finance-booking-amount"/>
+        <TextInput v-model="draft.amount" inputmode="decimal" autocomplete="off" :disabled="fromStatement" data-testid="finance-booking-amount"/>
       </LabelledField>
     </div>
     <LabelledField v-if="fundChoices.length > 1" :label="t('finance.funds.fund')">

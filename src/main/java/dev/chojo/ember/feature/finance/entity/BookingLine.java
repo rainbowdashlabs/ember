@@ -20,6 +20,8 @@ import org.jspecify.annotations.Nullable;
  * @param claimId          the claim the booking paid, an invoice, dues or a partner station's dues copied here, or null;
  *                         such a booking is changed and taken back through its claim only
  * @param duesPlanId       the dues plan whose claim the booking paid, or null
+ * @param statementId      the bank statement whose line the booking was booked as, matched to or paid with, or null
+ * @param statementLineId  that line, or null; amount and day of such a booking come from the line and stay
  */
 public record BookingLine(
         FinanceBooking booking,
@@ -30,4 +32,6 @@ public record BookingLine(
         @Nullable Integer invoiceId,
         @Nullable String confirmedBy,
         @Nullable Integer claimId,
-        @Nullable Integer duesPlanId) {}
+        @Nullable Integer duesPlanId,
+        @Nullable Integer statementId,
+        @Nullable Integer statementLineId) {}

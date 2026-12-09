@@ -58,6 +58,10 @@ const samples = SAMPLE_STATEMENT_LINES.map(view => ({view, choice: view.line.out
       <p>{{ t('helpCenter.financeStatement.discardText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.financeStatement.unmatchTitle')">
+      <p>{{ t('helpCenter.financeStatement.unmatchText') }}</p>
+    </HelpSection>
+
     <HelpTip>{{ t('helpCenter.financeStatement.tip') }}</HelpTip>
   </HelpArticle>
 </template>

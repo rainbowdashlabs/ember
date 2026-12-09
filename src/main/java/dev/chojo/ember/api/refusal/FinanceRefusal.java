@@ -789,7 +789,16 @@ public enum FinanceRefusal implements Refusal {
     DONATION_AFTER_TODAY(
             247,
             HttpStatus.CONFLICT,
-            "A donation booked after today cannot be confirmed yet; issue the receipt once it has arrived");
+            "A donation booked after today cannot be confirmed yet; issue the receipt once it has arrived"),
+
+    /** A change of the amount or the day of a booking a bank statement line is matched to, which the line sets. */
+    BOOKING_MATCHED_TO_STATEMENT(
+            260,
+            HttpStatus.CONFLICT,
+            "Amount and day of this booking come from a bank statement; undo its match in the statement first"),
+
+    /** Undoing the match of a statement line that still waits for review and so has none. */
+    STATEMENT_LINE_NOT_CONFIRMED(261, HttpStatus.CONFLICT, "This line is not confirmed, so there is no match to undo");
 
     private final Definition definition;
 

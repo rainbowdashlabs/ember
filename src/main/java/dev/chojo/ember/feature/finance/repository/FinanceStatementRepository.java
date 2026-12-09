@@ -281,6 +281,41 @@ public class FinanceStatementRepository {
     }
 
     /**
+     * Clears the booking a confirmed line is matched to, leaving the booking. The line waits for review again and a
+     * done statement goes back to review, as the line's trigger does for every booking it loses.
+     *
+     * @param lineId the line
+     * @return whether a line with a booking was changed
+     */
+    public boolean clearBooking(int lineId) {
+        return query("UPDATE finance_statement_line SET booking_id = NULL WHERE id = :id AND booking_id IS NOT NULL;")
+                .single(call().bind("id", lineId))
+                .update()
+                .changed();
+    }
+
+    /**
+     * Takes a line left out on purpose back into review, and its statement with it where it was done. An ignored line
+     * has no booking, so the line's trigger does not reach it.
+     *
+     * @param lineId the line
+     * @return whether an ignored line was taken back
+     */
+    public boolean reopenIgnored(int lineId) {
+        boolean reopened = query("""
+                UPDATE finance_statement_line
+                SET outcome = NULL
+                WHERE id = :id AND outcome = 'IGNORED';""").single(call().bind("id", lineId)).update().changed();
+        if (!reopened) return false;
+        query("""
+                UPDATE finance_statement
+                SET status = 'OPEN', completed_at = NULL
+                WHERE id = (SELECT statement_id FROM finance_statement_line WHERE id = :id)
+                  AND status = 'DONE';""").single(call().bind("id", lineId)).update();
+        return true;
+    }
+
+    /**
      * Marks a confirmed line as booked on import because it carries the reference of the dues it paid.
      *
      * @param lineId the line

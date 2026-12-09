@@ -192,7 +192,9 @@ public class FinanceBookingService {
                                     line.invoiceId(),
                                     line.confirmedBy(),
                                     line.claimId(),
-                                    line.duesPlanId());
+                                    line.duesPlanId(),
+                                    line.statementId(),
+                                    line.statementLineId());
                 })
                 .toList();
     }
@@ -442,6 +444,7 @@ public class FinanceBookingService {
             var current = bookings.findById(existing.id()).orElseThrow(FinanceRefusal.BOOKING_NOT_HERE::raise);
             if (bookings.isLocked(account.id(), current.year())) throw FinanceRefusal.YEAR_CLOSED.raise();
             requireUnconfirmed(current);
+            requireUnmatched(current, checked.bookedOn(), checked.amountCents());
             requireAfterOpening(account, checked.bookedOn());
             int year = openYearOf(account, checked.bookedOn());
             int number = year == current.year() ? current.number() : bookings.nextNumber(account.id(), year);
@@ -591,16 +594,22 @@ public class FinanceBookingService {
             lockBoth(from, to);
             requireAfterOpening(from, day);
             requireAfterOpening(to, day);
-            if (bookings.isLocked(from.id(), out.year()) || bookings.isLocked(to.id(), in.year())) {
+            var locked = bookings.findTransfer(existing.stationId(), transferId);
+            if (locked.size() != 2) throw FinanceRefusal.BOOKING_NOT_HERE.raise();
+            var currentOut = locked.getFirst();
+            var currentIn = locked.getLast();
+            if (bookings.isLocked(from.id(), currentOut.year()) || bookings.isLocked(to.id(), currentIn.year())) {
                 throw FinanceRefusal.YEAR_CLOSED.raise();
             }
-            var changedOut = moved(out, from, day, -draft.amountCents(), purpose);
-            var changedIn = moved(in, to, day, draft.amountCents(), purpose);
+            requireUnmatched(currentOut, day, -draft.amountCents());
+            requireUnmatched(currentIn, day, draft.amountCents());
+            var changedOut = moved(currentOut, from, day, -draft.amountCents(), purpose);
+            var changedIn = moved(currentIn, to, day, draft.amountCents(), purpose);
             var storedOut = bookings.update(changedOut).orElseThrow(FinanceRefusal.BOOKING_NOT_HERE::raise);
             var storedIn = bookings.update(changedIn).orElseThrow(FinanceRefusal.BOOKING_NOT_HERE::raise);
             var actor = ChangeActor.of(session);
-            changes.booking(actor, ChangeAction.CHANGED, out, storedOut);
-            changes.booking(actor, ChangeAction.CHANGED, in, storedIn);
+            changes.booking(actor, ChangeAction.CHANGED, currentOut, storedOut);
+            changes.booking(actor, ChangeAction.CHANGED, currentIn, storedIn);
             return List.of(storedOut, storedIn);
         });
     }
@@ -616,6 +625,28 @@ public class FinanceBookingService {
         if (dues.entryPaidBy(booking.id()).isPresent()) throw FinanceRefusal.BOOKING_PAYS_DUES.raise();
         if (bookings.paysClaim(booking.id())) throw FinanceRefusal.BOOKING_PAYS_EXPECTED.raise();
         requireUnconfirmed(booking);
+    }
+
+    /**
+     * Refuses a new amount or day for a booking a bank statement line is matched to, since the line sets both. The
+     * rest of the booking stays open to change. Checked under the account's lock, which confirming a line takes too.
+     */
+    private void requireUnmatched(FinanceBooking booking, LocalDate day, long amountCents) {
+        boolean moved =
+                booking.amountCents() != amountCents || !booking.bookedOn().equals(day);
+        if (moved && bookings.matchedToStatement(booking.id())) {
+            throw FinanceRefusal.BOOKING_MATCHED_TO_STATEMENT.raise();
+        }
+    }
+
+    /**
+     * Refuses a day of an account whose financial year is closed.
+     *
+     * @param account the account
+     * @param day     the day
+     */
+    void requireOpenYear(FinanceAccount account, LocalDate day) {
+        openYearOf(account, day);
     }
 
     /**

@@ -33844,6 +33844,41 @@
         }
       }
     },
+    "/api/v1/finance/statements/{id}/lines/{lineId}/unmatch" : {
+      "post" : {
+        "summary" : "Undo what a confirmed line became, so it waits for review again",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceStatementView"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "lineId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/finance/transfers" : {
       "post" : {
         "summary" : "Move money from one account of the station to another",
@@ -66920,9 +66955,17 @@
           "duesPlanId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "statementId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "statementLineId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "booking", "reference", "otherAccountId", "otherAccountName", "otherFundId", "invoiceId", "confirmedBy", "claimId", "duesPlanId" ]
+        "required" : [ "booking", "reference", "otherAccountId", "otherAccountName", "otherFundId", "invoiceId", "confirmedBy", "claimId", "duesPlanId", "statementId", "statementLineId" ]
       },
       "BooleanConfig" : {
         "type" : "object",

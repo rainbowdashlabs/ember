@@ -26,18 +26,20 @@ const api = vi.hoisted(() => ({
     listCategories: vi.fn(),
 }))
 
+const route = vi.hoisted(() => ({params: {id: '3'}, hash: ''}))
+
 const ledger = vi.hoisted(() => ({
     statement: vi.fn(),
     confirmStatement: vi.fn(),
     removeStatement: vi.fn(async () => {}),
-    undoClaimPayment: vi.fn(async () => {}),
+    unmatchStatementLine: vi.fn(),
 }))
 
 vi.mock('@/api/ledger', async original => ({...await original<typeof import('@/api/ledger')>(), ledgerEndpoints: vi.fn(() => ledger), ownLedger: ledger}))
 vi.mock('@/api/finance', () => api)
 vi.mock('vue-router', async original => ({
     ...await original<typeof import('vue-router')>(),
-    useRoute: () => ({params: {id: '3'}}),
+    useRoute: () => route,
     useRouter: () => ({push: vi.fn()}),
 }))
 
@@ -89,7 +91,7 @@ afterEach(() => {
 
 async function page(loaded: FinanceStatementView): Promise<VueWrapper> {
     ledger.statement.mockResolvedValue(loaded)
-    view = await mountSuspended(StatementView)
+    view = await mountSuspended(StatementView, {attachTo: document.body})
     await flushPromises()
     return view
 }
@@ -193,29 +195,56 @@ describe('StatementView', () => {
         expect(wrapper.get('[data-testid="finance-statement-known"]').text()).toContain('4')
     })
 
-    it('takes back a line that paid a partner station\'s copied dues, even one chosen by hand', async () => {
-        const booked = line(5, 2000, StatementAction.SETTLE, {}, StatementOutcome.SETTLED)
-        const copy = {...booked, line: {...booked.line, bookingId: 52}, claimId: 33}
-        const wrapper = await page(statement([copy], StatementStatus.DONE, 0))
-        ledger.statement.mockResolvedValue(statement([line(5, 2000, StatementAction.SETTLE, {claimId: 33})], StatementStatus.OPEN, 0))
+    it('undoes the match of any confirmed line after a question that shows what goes with it', async () => {
+        const settled = line(5, 2000, StatementAction.SETTLE, {}, StatementOutcome.SETTLED)
+        const linked = line(6, -1500, StatementAction.LINK, {}, StatementOutcome.LINKED)
+        const wrapper = await page(statement([{...settled, line: {...settled.line, bookingId: 52}, claimId: 33}, linked], StatementStatus.DONE, 0))
+        ledger.unmatchStatementLine.mockResolvedValue(statement([line(5, 2000, StatementAction.SETTLE, {claimId: 33}), linked], StatementStatus.OPEN, 0))
 
-        await wrapper.get('[data-testid="finance-statement-undo-5"]').trigger('click')
+        expect(wrapper.find('[data-testid="finance-statement-unmatch-6"]').exists()).toBe(true)
+        await wrapper.get('[data-testid="finance-statement-unmatch-5"]').trigger('click')
+        await flushPromises()
+        expect(document.body.textContent).toContain('Die Zahlung auf den offenen Posten wird zurückgenommen')
+        expect(ledger.unmatchStatementLine).not.toHaveBeenCalled()
+        ;(document.querySelector('[data-testid="finance-statement-unmatch-confirm"]') as HTMLElement).click()
         await flushPromises()
 
-        expect(ledger.undoClaimPayment).toHaveBeenCalledWith(1, 33, 52)
+        expect(ledger.unmatchStatementLine).toHaveBeenCalledWith(3, 5)
+        expect(wrapper.find('[data-testid="finance-statement-unmatch-5"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-statement-confirm"]').exists()).toBe(true)
     })
 
-    it('marks a line booked by reference and takes its payment back, reading the statement again', async () => {
-        const booked = line(4, 3000, StatementAction.SETTLE, {}, StatementOutcome.SETTLED)
-        const byReference = {...booked, line: {...booked.line, bookingId: 41, byReference: true}, duesEntryId: 9, claimId: 19}
-        const wrapper = await page(statement([byReference], StatementStatus.DONE, 0))
-        ledger.statement.mockResolvedValue(statement([line(4, 3000, StatementAction.SETTLE, {claimId: 9, byReference: true})], StatementStatus.OPEN, 0))
+    it('leaves every unmatch button usable once the question is cancelled', async () => {
+        const linked = line(6, -1500, StatementAction.LINK, {}, StatementOutcome.LINKED)
+        const wrapper = await page(statement([linked], StatementStatus.DONE, 0))
 
-        expect(wrapper.get('[data-testid="finance-statement-by-reference-4"]').text()).toBe('Per Kürzel gebucht')
-        await wrapper.get('[data-testid="finance-statement-undo-4"]').trigger('click')
+        await wrapper.get('[data-testid="finance-statement-unmatch-6"]').trigger('click')
+        await flushPromises()
+        ;(document.querySelector('[data-cancel]') as HTMLElement).click()
         await flushPromises()
 
-        expect(ledger.undoClaimPayment).toHaveBeenCalledWith(1, 19, 41)
-        expect(wrapper.find('[data-testid="finance-statement-undo-4"]').exists()).toBe(false)
+        expect(ledger.unmatchStatementLine).not.toHaveBeenCalled()
+        expect(wrapper.get('[data-testid="finance-statement-unmatch-6"]').attributes('disabled')).toBeUndefined()
+    })
+
+    it('scrolls to the line the address names once the lines are in', async () => {
+        const scrolled = vi.fn()
+        Element.prototype.scrollIntoView = scrolled
+        route.hash = '#statement-line-6'
+        try {
+            await page(statement([line(6, -1500, StatementAction.LINK, {}, StatementOutcome.LINKED)], StatementStatus.DONE, 0))
+            await flushPromises()
+        } finally {
+            route.hash = ''
+        }
+
+        expect(scrolled).toHaveBeenCalledTimes(1)
+    })
+
+    it('marks a line booked by reference', async () => {
+        const booked = line(4, 3000, StatementAction.SETTLE, {}, StatementOutcome.SETTLED)
+        const wrapper = await page(statement([{...booked, line: {...booked.line, bookingId: 41, byReference: true}, duesEntryId: 9, claimId: 19}], StatementStatus.DONE, 0))
+
+        expect(wrapper.get('[data-testid="finance-statement-by-reference-4"]').text()).toBe('Per Kürzel gebucht')
     })
 })

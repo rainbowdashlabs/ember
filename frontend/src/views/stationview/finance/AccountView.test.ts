@@ -131,6 +131,20 @@ describe('an account with two funds', () => {
         expect(wrapper.find('[data-testid="finance-transfer-create"]').exists()).toBe(false)
         expect(wrapper.find('[data-testid="finance-account-funds"]').exists()).toBe(false)
     })
+
+    it('shows a fund keeper that a booking comes from a statement, without the link they could not follow', async () => {
+        route.query = {fund: '32'}
+        api.listFunds.mockRejectedValue(new Error('not the whole account'))
+        api.listMyFunds.mockResolvedValue([{account: ACCOUNT, fund: YOUTH, access: AccountAccess.BOOKKEEPER}])
+        ledger.bookings.mockResolvedValue([createBookingLine({id: 17, number: 4, amountCents: -1500, categoryId: 2, fundId: 32}, {statementId: 8, statementLineId: 81})])
+        const wrapper = await page(AccountAccess.VIEWER)
+        await wrapper.get('[data-testid="finance-booking-edit-17"]').trigger('click')
+        await flushPromises()
+
+        expect(wrapper.find('[data-testid="finance-booking-from-statement"]').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="finance-booking-statement-link"]').exists()).toBe(false)
+        expect(wrapper.get('[data-testid="finance-booking-amount"]').attributes('disabled')).toBeDefined()
+    })
 })
 
 describe('a fund kept by a reader of the whole account', () => {
@@ -335,6 +349,19 @@ describe('the account page', () => {
         expect(wrapper.find('[data-testid="finance-booking-edit-15"]').exists()).toBe(false)
         expect(wrapper.get('[data-testid="finance-booking-claim-16"]').text()).toBe('Bezahlt einen offenen Posten')
         expect(wrapper.find('[data-testid="finance-booking-remove-16"]').exists()).toBe(false)
+    })
+
+    it('keeps day, amount and direction of a booking a statement line is matched to, with a link to the line', async () => {
+        ledger.bookings.mockResolvedValue([...LINES, createBookingLine({id: 17, number: 4, amountCents: -1500, categoryId: 2}, {statementId: 8, statementLineId: 81})])
+        const wrapper = await page(AccountAccess.BOOKKEEPER)
+        await wrapper.get('[data-testid="finance-booking-edit-17"]').trigger('click')
+        await flushPromises()
+
+        expect(wrapper.get('[data-testid="finance-booking-from-statement"]').text()).toContain('Kontoauszug')
+        expect(wrapper.get('[data-testid="finance-booking-statement-link"]').attributes('href')).toBe('/station/finance/statements/8#statement-line-81')
+        expect(wrapper.get('[data-testid="finance-booking-day"]').attributes('disabled')).toBeDefined()
+        expect(wrapper.get('[data-testid="finance-booking-amount"]').attributes('disabled')).toBeDefined()
+        expect(wrapper.get('[data-testid="finance-booking-category"]').attributes('disabled')).toBeUndefined()
     })
 
     it('shows the receipt number of a confirmed donation in place of changing, deleting or confirming it again', async () => {

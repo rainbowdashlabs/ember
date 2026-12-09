@@ -161,6 +161,12 @@ function duesYearAndStatementCalls({ledger, account}: LedgerBases) {
         /** Books, matches, pays with or leaves out lines of a statement, all of them together. */
         confirmStatement: async (statementId: number, decisions: FinanceStatementDecision[]) =>
             (await client.post<FinanceStatementView>(`${ledger}/statements/${statementId}/confirm`, {decisions})).data,
+        /**
+         * Undoes what a confirmed line became, so it waits for review again: a payment is taken back, a booking made
+         * from it removed, a match to a booking let go and a line left out taken back.
+         */
+        unmatchStatementLine: async (statementId: number, lineId: number) =>
+            (await client.post<FinanceStatementView>(`${ledger}/statements/${statementId}/lines/${lineId}/unmatch`)).data,
         /** Throws away a statement none of whose lines is confirmed. */
         removeStatement: async (statementId: number) => {
             await client.delete(`${ledger}/statements/${statementId}`)

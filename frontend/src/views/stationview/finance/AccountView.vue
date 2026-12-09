@@ -292,7 +292,8 @@ const table = useDataTable<BookingLine>({
     </AsyncSection>
     <template v-if="readable && keepsBooks">
       <BookingDialog v-model="bookingOpen" :source="source" :account-id="readable.account.id" :line="editing" :categories="categories" :members="members"
-                     :counterparties="counterparties" :today="today" :on-saved="yearLoad.reload" :funds="bookableFunds" :fund-id="selectedFund"/>
+                     :counterparties="counterparties" :today="today" :on-saved="yearLoad.reload" :funds="bookableFunds" :fund-id="selectedFund"
+                     :statements-reachable="keepsWhole"/>
       <MoveToFundDialog v-if="keepsWhole && severalFunds" v-model="moveOpen" :account-id="readable.account.id" :line="moving" :funds="funds"
                         :on-moved="yearLoad.reload"/>
       <TransferDialog v-if="source.transfers && keepsWhole" v-model="transferOpen" :account="readable.account" :line="editing" :targets="targets" :today="today"

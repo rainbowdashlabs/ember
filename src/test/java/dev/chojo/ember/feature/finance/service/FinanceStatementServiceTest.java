@@ -17,7 +17,9 @@ import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.ChangeAction;
 import dev.chojo.ember.feature.finance.entity.ChangeActor;
+import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
@@ -40,11 +42,13 @@ import dev.chojo.ember.feature.finance.entity.StatementEntry;
 import dev.chojo.ember.feature.finance.entity.StatementFileFormat;
 import dev.chojo.ember.feature.finance.entity.StatementOutcome;
 import dev.chojo.ember.feature.finance.entity.StatementStatus;
+import dev.chojo.ember.feature.finance.entity.TransferDraft;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
@@ -808,6 +812,185 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         assertEquals(StatementStatus.OPEN, again.statement().status());
         assertTrue(again.lines().getFirst().line().open());
         assertNull(again.lines().getFirst().line().bookingId());
+    }
+
+    /**
+     * A booking a statement line is matched to keeps the line's amount and day, while its category and purpose stay
+     * open to change; its line shows in the account's list. A transfer whose half is matched keeps them too.
+     */
+    @Test
+    void aMatchedBookingKeepsAmountAndDay() {
+        var account = newAccount("Giro matched");
+        var other = newAccount("Giro matched other");
+        var handEntered = bookingService.create(
+                session(),
+                readable(account),
+                new BookingDraft(day(7, 1), -1200, gear.id(), null, null, "Laden", "Helme"));
+        var transfer = bookingService.transfer(
+                session(), new TransferDraft(account.id(), other.id(), day(7, 2), 3000, "Kasse"));
+        var out = transfer.getFirst();
+        var view = upload(account, """
+                Tag;Betrag;Zweck;Name;IBAN
+                01.07.2026;-12,00;Helme;Laden;
+                02.07.2026;-30,00;Kasse;Kasse;
+                """);
+        statements.confirm(
+                financeActor(session()),
+                view.statement(),
+                List.of(
+                        link(view.lines().get(0).line().id(), handEntered.id()),
+                        link(view.lines().get(1).line().id(), out.id())));
+
+        assertRefused(
+                FinanceRefusal.BOOKING_MATCHED_TO_STATEMENT,
+                () -> bookingService.update(
+                        session(),
+                        handEntered,
+                        new BookingDraft(day(7, 1), -1300, gear.id(), null, null, "Laden", "Helme")));
+        assertRefused(
+                FinanceRefusal.BOOKING_MATCHED_TO_STATEMENT,
+                () -> bookingService.update(
+                        session(),
+                        handEntered,
+                        new BookingDraft(day(7, 3), -1200, gear.id(), null, null, "Laden", "Helme")));
+        var renamed = bookingService.update(
+                session(),
+                handEntered,
+                new BookingDraft(day(7, 1), -1200, gear.id(), null, null, "Laden", "Helme und Lampen"));
+        assertEquals("Helme und Lampen", renamed.purpose());
+        assertRefused(
+                FinanceRefusal.BOOKING_MATCHED_TO_STATEMENT,
+                () -> bookingService.updateTransfer(
+                        session(), out, new TransferDraft(account.id(), other.id(), day(7, 2), 4000, "Kasse")));
+        bookingService.updateTransfer(
+                session(), out, new TransferDraft(account.id(), other.id(), day(7, 2), 3000, "Kasse Juli"));
+
+        var listed = bookingService.bookings(session(), readable(account), 2026).stream()
+                .filter(line -> line.booking().id() == handEntered.id())
+                .findFirst()
+                .orElseThrow();
+        assertEquals(view.statement().id(), listed.statementId());
+        assertEquals(view.lines().get(0).line().id(), listed.statementLineId());
+    }
+
+    /**
+     * Undoing a confirmed line puts it back into review and its statement with it: a payment is taken back and the
+     * invoice is open again, a booking made from the line is removed, a matched booking stays, and a line left out
+     * is taken back. Each is recorded; an open line has nothing to undo, and the lines stay known to later files.
+     */
+    @Test
+    void everyMatchOfALineCanBeUndone() {
+        var account = newAccount("Giro unmatch");
+        var handEntered = bookingService.create(
+                session(), readable(account), new BookingDraft(day(8, 4), 900, dues.id(), null, null, "Bar", "Spende"));
+        var invoice = openInvoice(account, 5_000, "RE-8800");
+        String csv = """
+                Tag;Betrag;Zweck;Name;IBAN
+                03.08.2026;-50,00;Rechnung RE-8800;Ausstatter GmbH;
+                04.08.2026;9,00;Spende;Bar;
+                05.08.2026;-4,00;Seile;Seilerei;
+                06.08.2026;-1,00;Gebühr;;
+                """;
+        var view = upload(account, csv);
+        var lines = view.lines();
+        var confirmed = statements.confirm(
+                financeActor(session()),
+                view.statement(),
+                List.of(
+                        pay(lines.get(0).line().id(), invoice),
+                        link(lines.get(1).line().id(), handEntered.id()),
+                        book(lines.get(2).line().id(), gear.id(), null),
+                        decision(lines.get(3).line().id(), StatementAction.IGNORE)));
+        assertEquals(StatementStatus.DONE, confirmed.statement().status());
+        int bookedId = Objects.requireNonNull(confirmed.lines().get(2).line().bookingId());
+        var done = confirmed.statement();
+
+        var afterPayment = statements.unmatch(
+                financeActor(session()), done, lines.get(0).line().id());
+        assertEquals(StatementStatus.OPEN, afterPayment.statement().status());
+        assertTrue(afterPayment.lines().get(0).line().open());
+        assertEquals(
+                InvoiceStatus.OPEN,
+                invoiceGuards.requireInvoice(session(), invoice).invoice().status());
+
+        var afterLink = statements.unmatch(
+                financeActor(session()), done, lines.get(1).line().id());
+        assertTrue(afterLink.lines().get(1).line().open());
+        assertTrue(bookingRepo.findById(handEntered.id()).isPresent());
+
+        var afterBooking = statements.unmatch(
+                financeActor(session()), done, lines.get(2).line().id());
+        assertTrue(afterBooking.lines().get(2).line().open());
+        assertTrue(bookingRepo.findById(bookedId).isEmpty());
+
+        var afterIgnore = statements.unmatch(
+                financeActor(session()), done, lines.get(3).line().id());
+        assertTrue(afterIgnore.lines().get(3).line().open());
+        assertTrue(new FinanceChangeRepository()
+                        .ofSubject(
+                                station.id(),
+                                ChangeSubject.STATEMENT_LINE,
+                                lines.get(3).line().id())
+                        .stream()
+                        .anyMatch(change -> change.action() == ChangeAction.UNMATCHED));
+        var elsewhere = upload(account, "Tag;Betrag;Zweck;Name;IBAN\n07.08.2026;-2,00;Fremd;;\n");
+        assertRefused(
+                FinanceRefusal.STATEMENT_NOT_HERE,
+                () -> statements.unmatch(
+                        financeActor(session()),
+                        done,
+                        elsewhere.lines().getFirst().line().id()));
+
+        assertRefused(
+                FinanceRefusal.STATEMENT_LINE_NOT_CONFIRMED,
+                () -> statements.unmatch(
+                        financeActor(session()), done, lines.get(3).line().id()));
+        statements.confirm(
+                financeActor(session()),
+                afterIgnore.statement(),
+                List.of(decision(lines.get(3).line().id(), StatementAction.IGNORE)));
+        var reread = upload(account, csv);
+        assertEquals(4, reread.statement().knownLines());
+        assertTrue(reread.lines().isEmpty());
+    }
+
+    /** A line of a closed year keeps what it became, whether it was left out, booked, matched or paid an item. */
+    @Test
+    void aLineOfAClosedYearStaysMatched() {
+        var account = newAccount("Giro unmatch closed");
+        var handEntered = bookingService.create(
+                session(),
+                readable(account),
+                new BookingDraft(LocalDate.of(2025, 12, 27), -400, gear.id(), null, null, "Markt", "Lampen"));
+        var invoice = openInvoice(account, 600, "RE-2512");
+        var view = upload(account, """
+                Tag;Betrag;Zweck;Name;IBAN
+                28.12.2025;-2,00;Porto;;
+                29.12.2025;-3,00;Kleinkram;;
+                27.12.2025;-4,00;Lampen;Markt;
+                30.12.2025;-6,00;Rechnung RE-2512;Ausstatter GmbH;
+                """);
+        var lines = view.lines();
+        var confirmed = statements.confirm(
+                financeActor(session()),
+                view.statement(),
+                List.of(
+                        decision(lines.get(0).line().id(), StatementAction.IGNORE),
+                        book(lines.get(1).line().id(), gear.id(), null),
+                        link(lines.get(2).line().id(), handEntered.id()),
+                        pay(lines.get(3).line().id(), invoice)));
+        assertTrue(new FinanceYearRepository().close(account.id(), 2025, null, -1500));
+
+        for (var line : lines) {
+            assertRefused(
+                    FinanceRefusal.YEAR_CLOSED,
+                    () -> statements.unmatch(
+                            financeActor(session()),
+                            confirmed.statement(),
+                            line.line().id()));
+        }
+        var still = statements.view(financeActor(session()), confirmed.statement());
+        assertTrue(still.lines().stream().noneMatch(line -> line.line().open()));
     }
 
     /** Two equal payments of different people on one day stay apart when a later file overlaps the first. */

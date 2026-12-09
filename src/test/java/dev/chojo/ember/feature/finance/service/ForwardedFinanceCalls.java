@@ -155,6 +155,17 @@ final class ForwardedFinanceCalls {
                 new FinanceStatementConfirmRequest(decisions));
     }
 
+    FinanceStatementView unmatchStatementLine(
+            StationSession session, UUID stationUid, UUID accountUid, int statementId, int lineId) {
+        return (FinanceStatementView) call(
+                session,
+                stationUid,
+                accountUid,
+                HandlerType.POST,
+                "statements/" + statementId + "/lines/" + lineId + "/unmatch",
+                null);
+    }
+
     @SuppressWarnings("unchecked")
     List<FinanceDocument> documents(StationSession session, UUID stationUid, UUID accountUid) {
         return (List<FinanceDocument>) get(session, stationUid, accountUid, "documents", Map.of());

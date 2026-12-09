@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed, ref} from 'vue'
+import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRoute, useRouter} from 'vue-router'
 import ViewContent from '@/components/layout/ViewContent.vue'
@@ -24,6 +24,7 @@ import {localFinanceSource, partnerFinanceSource} from '@/components/finance/fin
 import {choiceOf, decisionsOf, type StatementChoice} from '@/components/finance/statements'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
+import {useConfirmAction} from '@/composables/useConfirmAction'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
 import StatementActions from './statementview/StatementActions.vue'
 import StatementLineCard from './statementview/StatementLineCard.vue'
@@ -32,8 +33,10 @@ import StatementLineCard from './statementview/StatementLineCard.vue'
  * The review of a bank statement for the bookkeepers of its account. Every open line starts with what the
  * server suggests and can be changed; confirming books, matches, pays and leaves out every line whose choice is
  * complete, all at once, and lines still lacking something stay for later. A statement none of whose lines is
- * confirmed can be thrown away. A statement of an account a partner station shares is reviewed the same way, at the
- * station keeping it, with its categories and the open claims it offers, which come with every reload.
+ * confirmed can be thrown away. The match of a confirmed line can be undone after a question that shows what goes
+ * with it, which puts the line back into review. Opened at the address of one line, the page scrolls to it. A
+ * statement of an account a partner station shares is reviewed the same way, at the station keeping it, with its
+ * categories and the open claims it offers, which come with every reload.
  */
 const {t} = useI18n()
 const route = useRoute()
@@ -68,6 +71,17 @@ const {loading, failure} = useAsyncLoader(async () => {
   take(loaded)
 })
 
+/** Scrolls once to the line the address names, as a link from a booking does, once the lines are on the page. */
+const revealed = ref(false)
+watch([view, loading], () => {
+  const hash = route.hash ?? ''
+  if (revealed.value || loading.value || !view.value || !hash.startsWith('#statement-line-')) return
+  const element = document.getElementById(hash.slice(1))
+  if (!element) return
+  revealed.value = true
+  element.scrollIntoView?.({behavior: 'smooth', block: 'center'})
+}, {flush: 'post'})
+
 const decisions = computed(() => view.value ? decisionsOf(view.value.lines, choices.value) : [])
 const anyConfirmed = computed(() => view.value?.lines.some(line => line.line.outcome !== null) ?? false)
 const done = computed(() => view.value?.statement.status === StatementStatus.DONE)
@@ -76,12 +90,21 @@ const {running, failure: confirmFailure, run: confirm} = useAsyncAction(async ()
   take(await source.value.confirmStatement(statementId.value, decisions.value))
 })
 
-const {running: undoing, failure: undoFailure, run: undo} = useAsyncAction(async (line: FinanceStatementLineView) => {
-  const bookingId = line.line.bookingId
-  if (bookingId === null) return
-  if (line.claimId === null) return
-  await source.value.undoClaimPayment(line.line.accountId, line.claimId, bookingId)
-  take(await source.value.statement(statementId.value))
+const unmatchRunning = ref(false)
+const {show: unmatchOpen, target: unmatching, request: requestUnmatch, confirm: confirmUnmatch, failure: unmatchFailure} =
+  useConfirmAction<FinanceStatementLineView>({
+    onConfirm: async line => {
+      unmatchRunning.value = true
+      try {
+        take(await source.value.unmatchStatementLine(statementId.value, line.line.id))
+      } finally {
+        unmatchRunning.value = false
+      }
+    },
+  })
+const unmatchMessage = computed(() => {
+  const outcome = unmatching.value?.line.outcome
+  return outcome ? t(`finance.statements.unmatchConfirm.${outcome}`) : ''
 })
 
 const {show: discardOpen, requestDelete, confirm: confirmDiscard, failure: discardFailure} = useConfirmDelete<number>({
@@ -114,12 +137,14 @@ function setChoice(lineId: number, next: StatementChoice | undefined) {
         <Alert v-if="done" variant="success" data-testid="finance-statement-done">{{ t('finance.statements.done') }}</Alert>
         <StatementActions v-else :account-id="view.statement.accountId" :account-href="source.accountHref(view.statement.accountId)" :count="decisions.length" :running="running"
                           :discardable="!anyConfirmed" @confirm="confirm" @discard="requestDelete(view.statement.id)"/>
-        <FailureAlert :failure="confirmFailure ?? undoFailure ?? discardFailure"/>
+        <FailureAlert :failure="confirmFailure ?? unmatchFailure ?? discardFailure"/>
         <StatementLineCard v-for="line in view.lines" :key="line.line.id" :model-value="choices.get(line.line.id)" :view="line"
-                           :categories="categories" :claims="view.openClaims" :taken-claims="takenBesides(line.line.id)" :funds="funds" :undoing="undoing"
-                           @update:model-value="next => setChoice(line.line.id, next)" @undo="undo"/>
+                           :categories="categories" :claims="view.openClaims" :taken-claims="takenBesides(line.line.id)" :funds="funds" :unmatching="unmatchRunning"
+                           @update:model-value="next => setChoice(line.line.id, next)" @unmatch="requestUnmatch"/>
       </div>
     </AsyncSection>
+    <ConfirmDeleteModal v-model="unmatchOpen" :title="t('finance.statements.unmatch')" :message="unmatchMessage" :confirm-label="t('finance.statements.unmatch')"
+                        :confirm-icon="['fas', 'link-slash']" confirm-test-id="finance-statement-unmatch-confirm" @confirm="confirmUnmatch"/>
     <ConfirmDeleteModal v-model="discardOpen" :message="t('finance.statements.discardConfirm')" confirm-test-id="finance-statement-discard-confirm"
                         @confirm="confirmDiscard"/>
   </ViewContent>

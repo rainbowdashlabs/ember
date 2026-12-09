@@ -152,6 +152,7 @@ public class FederatedFinanceService {
             keep(RemoteFinanceRoutes.GET_STATEMENT),
             keep(RemoteFinanceRoutes.CONFIRM_STATEMENT),
             keep(RemoteFinanceRoutes.DISCARD_STATEMENT),
+            keep(RemoteFinanceRoutes.UNDO_STATEMENT_LINE),
             read(RemoteFinanceRoutes.GET_YEAR_STATE),
             new Forwarded(RemoteFinanceRoutes.GET_YEAR_REPORT, Reach.READ, HttpStatus.OK, true, Set.of()),
             new Forwarded(RemoteFinanceRoutes.GET_YEAR_ARCHIVE, Reach.READ, HttpStatus.OK, true, Set.of()),

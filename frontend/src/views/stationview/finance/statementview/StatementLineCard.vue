@@ -22,7 +22,7 @@ import StatementLineChoice from './StatementLineChoice.vue'
 /**
  * One line of a statement as the bank lists it: the day, who paid or was paid, the purpose and the amount. An open
  * line offers what becomes of it and marks a choice that still lacks something; a confirmed one shows what became
- * of it. A line booked on import because it carries the reference of dues is marked so and can be taken back.
+ * of it, marked where it was booked on import because it carries the reference of dues, and its match can be undone.
  */
 const choice = defineModel<StatementChoice | undefined>()
 
@@ -35,12 +35,12 @@ const props = defineProps<{
   takenClaims?: readonly number[]
   /** The funds of the statement's account. */
   funds?: readonly FinanceFund[]
-  /** Whether a payment is being taken back, which disables the button. */
-  undoing?: boolean
+  /** Whether a match is being undone, which disables the button. */
+  unmatching?: boolean
 }>()
 
 const emit = defineEmits<{
-  undo: [view: FinanceStatementLineView]
+  unmatch: [view: FinanceStatementLineView]
 }>()
 
 const {t} = useI18n()
@@ -52,7 +52,7 @@ const editable = computed({
 </script>
 
 <template>
-  <NeutralContainer class="space-y-3" :data-testid="`finance-statement-line-${line.id}`">
+  <NeutralContainer :id="`statement-line-${line.id}`" class="space-y-3" :data-testid="`finance-statement-line-${line.id}`">
     <div class="flex flex-wrap items-start justify-between gap-2">
       <div class="min-w-0 space-y-0.5">
         <p class="font-semibold">{{ line.counterpartyName || t('finance.statements.noName') }}</p>
@@ -64,9 +64,9 @@ const editable = computed({
     <div v-if="line.outcome" class="flex flex-wrap items-center gap-2">
       <SuccessBadge :data-testid="`finance-statement-outcome-${line.id}`">{{ t(`finance.statements.outcome.${line.outcome}`) }}</SuccessBadge>
       <InfoBadge v-if="line.byReference" :data-testid="`finance-statement-by-reference-${line.id}`">{{ t('finance.statements.byReference') }}</InfoBadge>
-      <SecondaryButton v-if="line.bookingId !== null && ((line.byReference && view.duesEntryId !== null) || (view.claimId !== null && view.invoiceId === null && view.duesEntryId === null))" :icon="['fas', 'rotate-left']"
-                       :disabled="undoing" :data-testid="`finance-statement-undo-${line.id}`" @click="emit('undo', view)">
-        {{ t('finance.statements.undo') }}
+      <SecondaryButton :icon="['fas', 'link-slash']" :disabled="unmatching" :data-testid="`finance-statement-unmatch-${line.id}`"
+                       @click="emit('unmatch', view)">
+        {{ t('finance.statements.unmatch') }}
       </SecondaryButton>
     </div>
     <template v-else-if="choice">

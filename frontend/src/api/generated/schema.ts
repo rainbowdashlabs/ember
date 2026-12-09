@@ -41053,6 +41053,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/statements/{id}/lines/{lineId}/unmatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo what a confirmed line became, so it waits for review again */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    lineId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceStatementView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/transfers": {
         parameters: {
             query?: never;
@@ -81420,6 +81459,10 @@ export interface components {
             /** Format: int32 */
             otherFundId: number | null;
             reference: string;
+            /** Format: int32 */
+            statementId: number | null;
+            /** Format: int32 */
+            statementLineId: number | null;
         };
         BooleanConfig: {
             falseLabel: string;

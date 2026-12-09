@@ -110,6 +110,30 @@ class FinanceStatementRoutesTest {
         verify(statements).discard(eq(statement), any());
     }
 
+    /** Undoing the match of a line checks the statement as the actor's and hands the line on; another is not there. */
+    @Test
+    void anUnmatchReachesTheService() {
+        var actor = new FinanceActor(
+                STATION, 1, false, List.of(), List.of(), Set.of(), false, false, new ChangeActor.Member(1, "Member"));
+        when(access.actorOf(any())).thenReturn(actor);
+        var statement = statement();
+        when(guards.requireStatement(nullable(FinanceActor.class), eq(5))).thenReturn(statement);
+        when(guards.requireStatement(nullable(FinanceActor.class), eq(6)))
+                .thenThrow(FinanceRefusal.STATEMENT_NOT_HERE.raise());
+        when(statements.unmatch(any(), eq(statement), eq(9)))
+                .thenReturn(new FinanceStatementView(statement, List.of(), List.of()));
+        var session = harness.as(TestSessions.member(STATION));
+
+        var unmatched = harness.request(
+                client -> client.post(PREFIX + "/finance/statements/5/lines/9/unmatch", body("{}"), session));
+        var missing = harness.request(
+                client -> client.post(PREFIX + "/finance/statements/6/lines/9/unmatch", body("{}"), session));
+
+        assertEquals(200, unmatched.code());
+        verify(statements).unmatch(same(actor), eq(statement), eq(9));
+        assertEquals(FinanceRefusal.STATEMENT_NOT_HERE, refusalOf(missing));
+    }
+
     private static ReadableAccount account() {
         return new ReadableAccount(
                 new FinanceAccount(

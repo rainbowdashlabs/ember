@@ -227,6 +227,8 @@ function line(id: number, number: number, bookedOn: string, amountCents: number,
         confirmedBy: null,
         claimId: null,
         duesPlanId: null,
+        statementId: null,
+        statementLineId: null,
     }
 }
 

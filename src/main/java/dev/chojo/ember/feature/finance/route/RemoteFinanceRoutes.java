@@ -189,6 +189,12 @@ public class RemoteFinanceRoutes implements Routes {
     public static final FederationEndpoint DISCARD_STATEMENT = FederationEndpoint.delete(
                     FederationSurface.FINANCE_SHARE, STATEMENT, Void.class, Void.class)
             .withActor();
+    public static final FederationEndpoint UNDO_STATEMENT_LINE = FederationEndpoint.post(
+                    FederationSurface.FINANCE_SHARE,
+                    STATEMENT + "/lines/{lineId}/unmatch",
+                    Void.class,
+                    FinanceStatementView.class)
+            .withActor();
     public static final FederationEndpoint GET_YEAR_STATE =
             FederationEndpoint.get(FederationSurface.FINANCE_SHARE, YEAR, FinanceYearState.class);
     public static final FederationEndpoint GET_YEAR_REPORT =
@@ -257,6 +263,7 @@ public class RemoteFinanceRoutes implements Routes {
             GET_STATEMENT,
             CONFIRM_STATEMENT,
             DISCARD_STATEMENT,
+            UNDO_STATEMENT_LINE,
             GET_YEAR_STATE,
             GET_YEAR_REPORT,
             GET_YEAR_ARCHIVE,

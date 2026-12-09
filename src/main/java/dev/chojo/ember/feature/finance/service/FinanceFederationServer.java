@@ -245,6 +245,7 @@ public class FinanceFederationServer implements FederationServer {
         endpoints.serve(RemoteFinanceRoutes.GET_STATEMENT, (partner, params, body) -> statement(partner, params));
         endpoints.serve(RemoteFinanceRoutes.CONFIRM_STATEMENT, this::confirmStatement);
         endpoints.serve(RemoteFinanceRoutes.DISCARD_STATEMENT, this::discardStatement);
+        endpoints.serve(RemoteFinanceRoutes.UNDO_STATEMENT_LINE, this::unmatchStatementLine);
         endpoints.serve(RemoteFinanceRoutes.LIST_DOCUMENTS, (partner, params, body) -> issued(partner, params));
         endpoints.serve(RemoteFinanceRoutes.GET_DOCUMENT_FILE, (partner, params, body) -> issuedFile(partner, params));
         endpoints.serve(RemoteFinanceRoutes.GET_YEAR_STATE, (partner, params, body) -> yearState(partner, params));
@@ -680,6 +681,16 @@ public class FinanceFederationServer implements FederationServer {
                     Objects.requireNonNullElse(required(body).decisions(), List.of()));
             return view;
         });
+    }
+
+    FinanceStatementView unmatchStatementLine(ServingPartner partner, PathParams params, Acting<Void> request) {
+        return write(
+                partner,
+                params,
+                request,
+                true,
+                (shared, none, changedBy) -> statementService.unmatch(
+                        actorOn(partner, shared).by(changedBy), statementOn(shared, params), params.integer("lineId")));
     }
 
     @Nullable

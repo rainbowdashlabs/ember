@@ -2959,7 +2959,13 @@ export default {
         },
         statements: {
             byReference: 'Per Kürzel gebucht',
-            undo: 'Rückgängig',
+            unmatch: 'Zuordnung lösen',
+            unmatchConfirm: {
+                SETTLED: 'Die Zahlung auf den offenen Posten wird zurückgenommen und ihre Buchung entfernt. Die Zeile wartet danach wieder auf die Prüfung.',
+                BOOKED: 'Die Buchung, die aus dieser Zeile entstanden ist, wird entfernt. Die Zeile wartet danach wieder auf die Prüfung.',
+                LINKED: 'Die Zeile wird von ihrer Buchung gelöst, die Buchung bleibt. Die Zeile wartet danach wieder auf die Prüfung.',
+                IGNORED: 'Die ausgelassene Zeile wartet wieder auf die Prüfung.',
+            },
             uploadTitle: 'Kontoauszug einlesen',
             uploadHint: 'Lade den Kontoauszug als CAMT.053-Datei oder als CSV-Datei aus dem Onlinebanking herunter und wähle ihn hier. Gebucht wird erst, wenn du die Zeilen bestätigst. Zeilen, die schon einmal eingelesen wurden, werden ausgelassen.',
             uploadPick: 'Datei wählen oder hierher ziehen',
@@ -3177,6 +3183,8 @@ export default {
             amount: 'Betrag',
             amountInEuro: 'Betrag in Euro',
             amountHelp: 'Immer ohne Vorzeichen. Ob Geld kommt oder geht, legst du oben fest.',
+            fromStatement: 'Datum und Betrag kommen aus dem Kontoauszug und bleiben. Um sie zu ändern, löse zuerst die Zuordnung der Zeile.',
+            toStatementLine: 'Zur Auszugszeile',
             income: 'Einnahme',
             expense: 'Ausgabe',
             transfer: 'Umbuchung',

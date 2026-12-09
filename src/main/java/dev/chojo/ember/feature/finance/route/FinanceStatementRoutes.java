@@ -85,6 +85,11 @@ public class FinanceStatementRoutes implements Routes {
                 StationModule.FINANCE);
         routes.delete(
                 prefix + "/finance/statements/{id}", this::discard, StationPermission.LOGIN, StationModule.FINANCE);
+        routes.post(
+                prefix + "/finance/statements/{id}/lines/{lineId}/unmatch",
+                this::unmatch,
+                StationPermission.LOGIN,
+                StationModule.FINANCE);
     }
 
     @OpenApi(
@@ -176,6 +181,26 @@ public class FinanceStatementRoutes implements Routes {
         var session = StationSession.from(ctx);
         statements.discard(guards.requireStatement(session, pathInt(ctx, "id")), ChangeActor.of(session));
         ctx.status(HttpStatus.NO_CONTENT);
+    }
+
+    @OpenApi(
+            path = "/api/v1/finance/statements/{id}/lines/{lineId}/unmatch",
+            methods = HttpMethod.POST,
+            summary = "Undo what a confirmed line became, so it waits for review again",
+            description = "A line that paid an invoice or dues takes the payment back, a line booked as a new booking"
+                    + " removes it, a line matched to a booking already there lets go of it, and a line left out is"
+                    + " taken back. Refused in a closed year.",
+            tags = {"Finance"},
+            pathParams = {
+                @OpenApiParam(name = "id", type = Integer.class, required = true),
+                @OpenApiParam(name = "lineId", type = Integer.class, required = true)
+            },
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceStatementView.class)))
+    private void unmatch(Context ctx) {
+        var session = StationSession.from(ctx);
+        var actor = access.actorOf(session);
+        var statement = guards.requireStatement(actor, pathInt(ctx, "id"));
+        ctx.json(statements.unmatch(actor, statement, pathInt(ctx, "lineId")));
     }
 
     /**

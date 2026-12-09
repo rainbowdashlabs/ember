@@ -218,4 +218,6 @@ export default {
     'FI-245': 'Zwei Zeilen bezahlen dieselbe Forderung. Bestätige zuerst eine davon',
     'FI-246': 'Diesen offenen Posten gibt es auf diesem Konto nicht',
     'FI-247': 'Eine Spende, die erst nach heute gebucht ist, lässt sich noch nicht bestätigen. Stelle die Bestätigung aus, wenn sie eingegangen ist.',
+    'FI-260': 'Betrag und Datum dieser Buchung kommen aus dem Kontoauszug. Löse zuerst ihre Zuordnung in der Auszugsprüfung.',
+    'FI-261': 'Diese Zeile ist noch nicht bestätigt, es gibt keine Zuordnung zu lösen.',
 }

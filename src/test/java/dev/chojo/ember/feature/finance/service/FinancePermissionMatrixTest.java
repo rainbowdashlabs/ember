@@ -799,6 +799,43 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 FinanceRefusal.SHARED_FUND_ONLY);
     }
 
+    /** The match of a confirmed statement line is undone by the keepers of the whole account only. */
+    @Test
+    void aStatementLineIsUnmatchedByTheKeepersOfTheWholeAccount() {
+        assertLocal(
+                session -> {
+                    int statementId = ignoredStatement();
+                    return statements.unmatch(
+                            financeActor(session),
+                            statementGuards.requireStatement(session, statementId),
+                            ignoreFirst(statementId).getFirst().lineId());
+                },
+                FinanceRefusal.STATEMENT_NOT_HERE,
+                ALLOWED,
+                FinanceRefusal.STATEMENT_NOT_HERE,
+                FinanceRefusal.STATEMENT_NOT_HERE,
+                FinanceRefusal.STATEMENT_NOT_HERE,
+                FinanceRefusal.STATEMENT_NOT_HERE,
+                FinanceRefusal.STATEMENT_NOT_HERE);
+        assertPartners(
+                partner -> {
+                    int statementId = ignoredStatement();
+                    return server.unmatchStatementLine(
+                            partner,
+                            accountParams(
+                                    partner,
+                                    Map.of(
+                                            "statementId",
+                                            statementId,
+                                            "lineId",
+                                            ignoreFirst(statementId).getFirst().lineId())),
+                            new Acting<>(actor(), null));
+                },
+                ALLOWED,
+                FinanceRefusal.SHARED_ACCOUNT_READ_ONLY,
+                FinanceRefusal.SHARED_FUND_ONLY);
+    }
+
     /** A reimbursement on the account is approved by the keepers of the whole account, never by the member filing it. */
     @Test
     void aReimbursementIsApprovedByTheKeepersOfTheWholeAccount() {
@@ -1043,6 +1080,15 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                         false)
                 .statement()
                 .id();
+    }
+
+    /** A statement whose only line its keeper left out, confirmed and so done. */
+    private static int ignoredStatement() {
+        int statementId = statement();
+        var keeper = keeper();
+        statements.confirm(
+                financeActor(keeper), statementGuards.requireStatement(keeper, statementId), ignoreFirst(statementId));
+        return statementId;
     }
 
     private static byte[] csv() {

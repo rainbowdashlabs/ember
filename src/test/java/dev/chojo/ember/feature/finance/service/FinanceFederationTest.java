@@ -1087,7 +1087,8 @@ class FinanceFederationTest extends RepositoryTestBase {
 
     /**
      * The partner's bookkeepers read a bank statement for a shared account, its lines matched to the account's dues,
-     * and confirm it at the keeping station; a file above what crosses between stations is refused before it goes.
+     * and confirm it at the keeping station, where they also undo the match of a line again; a file above what
+     * crosses between stations is refused before it goes.
      */
     @Test
     void statementsOfASharedAccountAreReadByThePartnersBookkeepers() {
@@ -1136,6 +1137,16 @@ class FinanceFederationTest extends RepositoryTestBase {
         assertEquals(StatementStatus.DONE, confirmed.statement().status());
         assertEquals(
                 StatementOutcome.SETTLED, confirmed.lines().getFirst().line().outcome());
+        var unmatched = forwarded.unmatchStatementLine(
+                session, stationUid, uid, view.statement().id(), line.line().id());
+        assertEquals(StatementStatus.OPEN, unmatched.statement().status());
+        assertTrue(unmatched.lines().getFirst().line().open());
+        assertEquals(
+                0,
+                duesService.entries(stationSession(treasurer), plan).getFirst().paidCents());
+        assertTrue(partnerChangesOnYouthAccount().stream()
+                .anyMatch(change ->
+                        change.subject() == ChangeSubject.STATEMENT_LINE && change.action() == ChangeAction.UNMATCHED));
         assertRefused(
                 FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
                 () -> forwarded.statements(stationSession(auditor), stationUid, uid));

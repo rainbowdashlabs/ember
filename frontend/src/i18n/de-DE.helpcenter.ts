@@ -2951,7 +2951,9 @@ volumes:
                 + 'Buchung bleibt als Lücke unter der Tabelle stehen: mit ihrer Nummer, wann und von wem sie gelöscht '
                 + 'wurde, und hinter dem Auge mit ihrem alten Inhalt. Das Uhr-Symbol an jeder Buchung zeigt ihren '
                 + 'Verlauf, also wer sie wann angelegt und was geändert hat. Offene Posten, Rechnungen und Erstattungen '
-                + 'haben dasselbe Symbol.',
+                + 'haben dasselbe Symbol. Gehört eine Buchung zu einer Zeile eines Kontoauszugs, bleiben Datum und Betrag '
+                + 'so, wie die Bank sie listet; Kategorie, Zweck, Zahlungspartner und Topf änderst du weiter. Der Dialog '
+                + 'führt zur Zeile, wo du die Zuordnung lösen kannst.',
             receiptText: 'Bei einer Spende stellst du mit dem Beleg-Symbol eine Zuwendungsbestätigung aus. Danach bleibt '
                 + 'die Buchung, wie sie ist.',
             openingText: 'Gab es das Konto schon vor Ember, trägst du unter „Kontostand zu Beginn“ ein, ab welchem Tag '
@@ -3033,8 +3035,7 @@ volumes:
                 + 'sie dir nicht angeboten.',
             duesText: 'Steht das Kürzel eines offenen Beitrags im Verwendungszweck, wird die Zeile schon beim Einlesen als '
                 + 'Zahlung dieses Beitrags gebucht, gleich von wem und auch als Teilzahlung, und trägt den Hinweis „Per '
-                + 'Kürzel gebucht“. Mit „Rückgängig“ nimmst du die Zahlung zurück, die Zeile wartet dann auf Durchsicht. '
-                + 'Mehr als offen ist, bleibt zur Durchsicht.',
+                + 'Kürzel gebucht“. Mehr als offen ist, bleibt zur Durchsicht.',
             linkText: 'Einer vorhandenen Buchung zuordnen: Am selben Tag wurde der gleiche Betrag schon von Hand gebucht. '
                 + 'Die Zeile wird dieser Buchung zugeordnet, eine zweite Buchung entsteht nicht.',
             bookText: 'Neu buchen: Für alles andere. Gehört die IBAN zu einem Eintrag im Adressbuch oder zu einem '
@@ -3047,6 +3048,13 @@ volumes:
                 + 'und zwar alle zusammen: Klappt eine nicht, zum Beispiel weil ihr Geschäftsjahr abgeschlossen ist, '
                 + 'bleibt alles, wie es war. Zeilen, bei denen noch etwas fehlt, bleiben für später.',
             discardText: 'Solange keine Zeile bestätigt ist, kannst du den Kontoauszug verwerfen.',
+            unmatchTitle: 'Zuordnung lösen',
+            unmatchText: 'Jede bestätigte Zeile hat „Zuordnung lösen“. Vorher erscheint eine Rückfrage, was mitgeht: Eine '
+                + 'Zahlung auf einen offenen Posten wird zurückgenommen, eine aus der Zeile entstandene Buchung entfernt, '
+                + 'eine zugeordnete Buchung bleibt stehen, und eine ausgelassene Zeile kommt zurück. Danach wartet die '
+                + 'Zeile wieder auf Durchsicht, auch in einem schon fertigen Kontoauszug. In einem abgeschlossenen '
+                + 'Geschäftsjahr geht das nicht. Löschst du eine zugeordnete Buchung auf der Seite des Kontos, wartet '
+                + 'ihre Zeile ebenso wieder.',
             tip: 'Lies Kontoauszüge regelmäßig ein, etwa jeden Monat. Dann bleiben die Listen kurz, und offene '
                 + 'Rechnungen werden schnell als bezahlt erkannt.',
         },
