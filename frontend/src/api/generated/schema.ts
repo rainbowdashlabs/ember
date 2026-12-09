@@ -82560,6 +82560,8 @@ export interface components {
             /** Format: int32 */
             categoryId: number | null;
             config: string;
+            /** Format: int32 */
+            difficulty: number | null;
             quizQuestionType: components["schemas"]["QuizQuestionType"];
             title: string;
         };
@@ -82568,6 +82570,7 @@ export interface components {
             categoryId?: number | null;
             /** Format: int32 */
             count?: number | null;
+            difficulty?: components["schemas"]["DifficultyRange"] | null;
             quizQuestionType?: components["schemas"]["QuizQuestionType"];
             shape?: components["schemas"]["GenerationShape"] | null;
         };

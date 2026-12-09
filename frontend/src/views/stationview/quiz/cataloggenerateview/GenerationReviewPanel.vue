@@ -22,6 +22,8 @@ export interface GenPreview {
   categoryId: number | null
   /** The parts the question was asked with, which writing it again asks for once more. */
   shape: GenerationShape | null
+  /** The level the question was written at, which it is saved with; none without a range. */
+  difficulty: number | null
   accepted: boolean
 }
 

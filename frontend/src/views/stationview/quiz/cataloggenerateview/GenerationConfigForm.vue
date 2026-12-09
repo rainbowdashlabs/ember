@@ -18,8 +18,10 @@ import Spinner from '@/components/feedback/Spinner.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import GenerationShapeFields from '@/components/quiz/GenerationShapeFields.vue'
+import EntryDifficultyFields from './EntryDifficultyFields.vue'
+import { NO_DIFFICULTY } from '@/components/quiz/difficultyRange'
 import type {Failure} from '@/util/failure'
-import {QuizQuestionType, type GenerationShape} from '@/api/generated/schema'
+import {QuizQuestionType, type DifficultyRange, type GenerationShape} from '@/api/generated/schema'
 import {rememberShape, rememberedShapeOf, shapeFits} from '@/components/quiz/generationShape'
 import {AI_WRITTEN_TYPES} from '@/components/quiz/aiWrittenTypes'
 
@@ -33,11 +35,13 @@ interface Category {
  * holds per category, so an entry with three categories writes three times as many questions. The parts start from
  * what this browser chose last for the type and are kept again once generation starts.
  */
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   categories: Category[]
   generating: boolean
   failure: Failure | null
-}>()
+  /** The catalog's range of difficulty, which an entry can narrow. */
+  catalogDifficulty?: DifficultyRange
+}>(), { catalogDifficulty: () => NO_DIFFICULTY })
 
 const emit = defineEmits<{
   generate: [entries: GenEntry[], userPrompt: string]
@@ -48,12 +52,14 @@ export interface GenEntry {
   count: number
   categoryIds: string[]
   shape: GenerationShape
+  /** The part of the catalog's range the entry spreads over, open for the whole of it. */
+  difficulty: DifficultyRange
 }
 
 const { t } = useI18n()
 
 function newEntry(type: QuizQuestionType = QuizQuestionType.MULTIPLE_CHOICE): GenEntry {
-  return { quizQuestionType: type, count: 5, categoryIds: [], shape: rememberedShapeOf(type) }
+  return { quizQuestionType: type, count: 5, categoryIds: [], shape: rememberedShapeOf(type), difficulty: NO_DIFFICULTY }
 }
 
 const genEntries = ref<GenEntry[]>([newEntry()])
@@ -99,6 +105,7 @@ function generate() {
           <DeleteButton v-if="genEntries.length > 1" @click="genEntries.splice(eIdx, 1)" />
         </div>
         <GenerationShapeFields v-model="entry.shape" :type="entry.quizQuestionType" />
+        <EntryDifficultyFields v-model="entry.difficulty" :catalog-range="catalogDifficulty" />
       </div>
       <SecondaryButton :icon="['fas', 'plus']" @click="genEntries.push(newEntry())">
         {{ t('quiz.ai.addEntry') }}

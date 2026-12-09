@@ -45,6 +45,7 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -98,12 +99,13 @@ class QuizGenerationServiceTest {
                         any(),
                         eq("Knots"),
                         eq("Ropes"),
+                        any(),
                         any()))
                 .thenAnswer(call -> {
                     titlesSeen.addAll(call.getArgument(11));
                     return chat;
                 });
-        when(ai.generateNextQuestion(chat, QuizQuestionType.FREE_ANSWER))
+        when(ai.generateNextQuestion(eq(chat), eq(QuizQuestionType.FREE_ANSWER), any()))
                 .thenReturn(List.of(new GeneratedQuestion("Bowline?", BOWLINE)))
                 .thenThrow(new IllegalStateException("offline"));
 
@@ -135,7 +137,8 @@ class QuizGenerationServiceTest {
         assertTrue(service.poll(STATION, jobId).questions().isEmpty());
         verify(ai, never())
                 .createQuestionSession(
-                        anyInt(), anyInt(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
+                        anyInt(), anyInt(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
+                        any());
     }
 
     @Test
@@ -180,15 +183,117 @@ class QuizGenerationServiceTest {
         verifyNoInteractions(scheduler);
     }
 
+    /** The questions of an entry are spread over the catalog's range, each asked for and kept with its level. */
+    @Test
+    void questionsAreSpreadOverTheCatalogsRange() {
+        catalog(STATION);
+        var context = new AiCatalogContext("Knoten", "", new DifficultyRange(3, 4), "de");
+        when(catalogs.aiContextOf(any())).thenReturn(context);
+        when(ai.levelRequest(anyInt(), eq(context), any())).thenAnswer(call -> "level " + call.getArgument(0));
+        var chat = mock(ChatSession.class);
+        when(ai.createQuestionSession(
+                        anyInt(),
+                        anyInt(),
+                        any(),
+                        any(),
+                        any(),
+                        any(),
+                        any(),
+                        any(),
+                        any(),
+                        any(),
+                        any(),
+                        any(),
+                        eq("level 3")))
+                .thenReturn(chat);
+        when(ai.generateNextQuestion(chat, QuizQuestionType.FREE_ANSWER, "level 4"))
+                .thenReturn(List.of(new GeneratedQuestion("Bowline?", BOWLINE)));
+        when(ai.generateNextQuestion(chat, QuizQuestionType.FREE_ANSWER, null))
+                .thenReturn(List.of(new GeneratedQuestion("Clove hitch?", BOWLINE)));
+
+        String jobId = service.startQuestions(
+                STATION, ACCOUNT, order(new GenerateEntry(QuizQuestionType.FREE_ANSWER, 2, null)));
+
+        assertEquals(
+                List.of(3, 4),
+                service.poll(STATION, jobId).questions().stream()
+                        .map(GeneratedQuestionWithMeta::difficulty)
+                        .toList());
+    }
+
+    /**
+     * A turn that writes nothing is asked again at the same level, so every question keeps the level it was asked
+     * for; a turn whose question misses its parts still moves on to the next level.
+     */
+    @Test
+    void aTurnWithoutAQuestionIsAskedAgainAtTheSameLevel() {
+        catalog(STATION);
+        var context = new AiCatalogContext("Knoten", "", new DifficultyRange(3, 5), "de");
+        when(catalogs.aiContextOf(any())).thenReturn(context);
+        when(ai.levelRequest(anyInt(), eq(context), any())).thenAnswer(call -> "level " + call.getArgument(0));
+        var chat = mock(ChatSession.class);
+        when(ai.createQuestionSession(
+                        anyInt(),
+                        anyInt(),
+                        any(),
+                        any(),
+                        any(),
+                        any(),
+                        any(),
+                        any(),
+                        any(),
+                        any(),
+                        any(),
+                        any(),
+                        eq("level 3")))
+                .thenReturn(chat);
+        when(ai.generateNextQuestion(chat, QuizQuestionType.FREE_ANSWER, "level 4"))
+                .thenReturn(List.of())
+                .thenReturn(List.of(new GeneratedQuestion("Bowline?", BOWLINE)));
+        when(ai.generateNextQuestion(chat, QuizQuestionType.FREE_ANSWER, "level 5"))
+                .thenReturn(List.of(new GeneratedQuestion("Without samples?", "{\"answers\":[],\"lines\":2}")));
+
+        String jobId = service.startQuestions(
+                STATION, ACCOUNT, order(new GenerateEntry(QuizQuestionType.FREE_ANSWER, 3, null)));
+
+        assertEquals(
+                List.of(3),
+                service.poll(STATION, jobId).questions().stream()
+                        .map(GeneratedQuestionWithMeta::difficulty)
+                        .toList());
+        verify(ai, times(2)).generateNextQuestion(chat, QuizQuestionType.FREE_ANSWER, "level 4");
+        verify(ai).generateNextQuestion(chat, QuizQuestionType.FREE_ANSWER, "level 5");
+    }
+
+    /** Levels spread evenly from the easiest to the hardest, and an entry's own range narrows the catalog's. */
+    @Test
+    void levelsSpreadEvenlyOverTheRange() {
+        assertEquals(List.of(3, 3, 4, 4, 5, 5, 6, 6), QuizGenerationService.levelsFor(new DifficultyRange(3, 6), 8));
+        assertEquals(List.of(3, 6), QuizGenerationService.levelsFor(new DifficultyRange(3, 6), 2));
+        assertEquals(List.of(3, 5, 6), QuizGenerationService.levelsFor(new DifficultyRange(3, 6), 3));
+        assertEquals(List.of(5), QuizGenerationService.levelsFor(new DifficultyRange(3, 6), 1));
+        assertEquals(List.of(), QuizGenerationService.levelsFor(DifficultyRange.ANY, 3));
+        var catalog = new AiCatalogContext("Knoten", "", new DifficultyRange(3, 6), "de");
+        assertEquals(
+                new DifficultyRange(3, 4),
+                QuizGenerationService.rangeOf(
+                        new GenerateEntry(QuizQuestionType.FREE_ANSWER, 2, null, null, new DifficultyRange(3, 4)),
+                        catalog));
+        assertEquals(
+                new DifficultyRange(3, 6),
+                QuizGenerationService.rangeOf(new GenerateEntry(QuizQuestionType.FREE_ANSWER, 2, null), catalog));
+    }
+
     /** A written question that misses the chosen parts is dropped and the others are kept. */
     @Test
     void questionsMissingTheChosenPartsAreDropped() {
         catalog(STATION);
         var chat = mock(ChatSession.class);
         when(ai.createQuestionSession(
-                        anyInt(), anyInt(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
+                        anyInt(), anyInt(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
+                        any()))
                 .thenReturn(chat);
-        when(ai.generateNextQuestion(chat, QuizQuestionType.FREE_ANSWER))
+        when(ai.generateNextQuestion(eq(chat), eq(QuizQuestionType.FREE_ANSWER), any()))
                 .thenReturn(List.of(new GeneratedQuestion("Without samples?", "{\"answers\":[],\"lines\":2}")))
                 .thenReturn(List.of(new GeneratedQuestion("Bowline?", BOWLINE)));
 

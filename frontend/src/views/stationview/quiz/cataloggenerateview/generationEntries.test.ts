@@ -9,13 +9,14 @@ import {QuizQuestionType} from '@/api/generated/schema'
 import {perCategory, rewriteEntry, shapeOf} from './generationEntries'
 
 const shape = {right: {min: 1, max: 2}}
+const none = {min: null, max: null}
 
 describe('perCategory', () => {
     it('asks the whole count once per category, once without any, and leaves empty entries out', () => {
         const asked = perCategory([
-            {quizQuestionType: QuizQuestionType.MULTIPLE_CHOICE, count: 5, categoryIds: ['2', '3'], shape},
-            {quizQuestionType: QuizQuestionType.ORDERING, count: 2, categoryIds: [], shape: {}},
-            {quizQuestionType: QuizQuestionType.TRUE_FALSE, count: 0, categoryIds: ['2'], shape: {}},
+            {quizQuestionType: QuizQuestionType.MULTIPLE_CHOICE, count: 5, categoryIds: ['2', '3'], shape, difficulty: {min: 3, max: 4}},
+            {quizQuestionType: QuizQuestionType.ORDERING, count: 2, categoryIds: [], shape: {}, difficulty: none},
+            {quizQuestionType: QuizQuestionType.TRUE_FALSE, count: 0, categoryIds: ['2'], shape: {}, difficulty: none},
         ])
 
         expect(asked.map(entry => [entry.quizQuestionType, entry.count, entry.categoryId])).toEqual([
@@ -25,10 +26,11 @@ describe('perCategory', () => {
         ])
         expect(shapeOf(asked, QuizQuestionType.MULTIPLE_CHOICE, 3)).toEqual(shape)
         expect(shapeOf(asked, QuizQuestionType.ORDERING, undefined)).toEqual({})
+        expect(asked[1]?.difficulty).toEqual({min: 3, max: 4})
     })
 
-    it('writes a preview again with the parts it was asked with', () => {
-        expect(rewriteEntry({title: 'T', config: '{}', quizQuestionType: QuizQuestionType.ORDERING, categoryId: 4, shape: {steps: {min: 4, max: 4}}, accepted: true}))
-            .toEqual({quizQuestionType: QuizQuestionType.ORDERING, count: 1, categoryId: 4, shape: {steps: {min: 4, max: 4}}})
+    it('writes a preview again with the parts it was asked with, at its own level', () => {
+        expect(rewriteEntry({title: 'T', config: '{}', quizQuestionType: QuizQuestionType.ORDERING, categoryId: 4, shape: {steps: {min: 4, max: 4}}, difficulty: 5, accepted: true}))
+            .toEqual({quizQuestionType: QuizQuestionType.ORDERING, count: 1, categoryId: 4, shape: {steps: {min: 4, max: 4}}, difficulty: {min: 5, max: 5}})
     })
 })

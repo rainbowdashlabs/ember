@@ -12142,6 +12142,8 @@ export default {
                 unfit: 'Die Zahlen passen so nicht: von darf nicht über bis liegen, und jede Zahl muss in ihren Grenzen bleiben.',
             },
             entryCategories: 'Kategorien',
+            entryDifficultyFrom: 'Leichteste Stufe',
+            entryDifficultyTo: 'Schwerste Stufe',
             entryNoCategory: 'Ohne Kategorie',
             missingQuestions: 'Nicht zustande gekommen: {count} der angefragten Fragen. Sie hielten sich nicht an die gewählten Zahlen, oder die KI lieferte nichts Brauchbares.',
             countLabel: 'Anzahl',

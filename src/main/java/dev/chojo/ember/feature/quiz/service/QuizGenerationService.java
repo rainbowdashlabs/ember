@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
+import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizCategory;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
@@ -73,8 +74,10 @@ public class QuizGenerationService {
                 .anyMatch(entry ->
                         entry.asksForQuestions() && !entry.quizQuestionType().writtenByAi());
         if (unwritable) throw QuizRefusal.AI_GENERATION_TYPE_NOT_WRITTEN.raise();
-        request.entries().stream().filter(GenerateEntry::asksForQuestions).forEach(entry -> entry.completedShape()
-                .check(entry.quizQuestionType()));
+        request.entries().stream().filter(GenerateEntry::asksForQuestions).forEach(entry -> {
+            entry.completedShape().check(entry.quizQuestionType());
+            if (entry.difficulty() != null) entry.difficulty().closed();
+        });
         var catalog = catalogContext(stationId, request.catalogId());
         List<String> existingTitles = new ArrayList<>(existingTitles(request.catalogId()));
         Map<Integer, QuizCategory> categories = catalogService.findCategories(stationId).stream()
@@ -207,6 +210,10 @@ public class QuizGenerationService {
     private void writeQuestions(Turn turn, List<String> existingTitles, Consumer<GeneratedQuestionWithMeta> answer) {
         var entry = turn.entry();
         var category = turn.category();
+        int count = Objects.requireNonNullElse(entry.count(), 0);
+        var levels = levelsFor(rangeOf(entry, turn.catalog()), count);
+        int position = 0;
+        Integer asked = levels.isEmpty() ? null : levels.getFirst();
         var chat = aiService.createQuestionSession(
                 turn.stationId(),
                 turn.accountId(),
@@ -219,24 +226,63 @@ public class QuizGenerationService {
                 turn.catalog(),
                 category == null ? null : category.name(),
                 category == null ? null : category.description(),
-                existingTitles);
-        int count = Objects.requireNonNullElse(entry.count(), 0);
+                existingTitles,
+                levelRequest(asked, turn));
         var shape = entry.completedShape();
         for (int i = 0; i < count; i++) {
             try {
-                for (var question : aiService.generateNextQuestion(chat, entry.quizQuestionType())) {
+                Integer next = position + 1 < levels.size() ? levels.get(position + 1) : null;
+                var written = aiService.generateNextQuestion(chat, entry.quizQuestionType(), levelRequest(next, turn));
+                for (var question : written) {
                     if (!shape.fits(entry.quizQuestionType().parseConfig(question.config()))) {
                         log.info("AI wrote a {} question that misses the chosen parts", entry.quizQuestionType());
                         continue;
                     }
                     answer.accept(new GeneratedQuestionWithMeta(
-                            question.title(), question.config(), entry.quizQuestionType(), entry.categoryId()));
+                            question.title(), question.config(), entry.quizQuestionType(), entry.categoryId(), asked));
                     existingTitles.add(QuizGapText.nameOf(question.title(), question.config()));
+                }
+                if (!written.isEmpty() && next != null) {
+                    position++;
+                    asked = next;
                 }
             } catch (Exception e) {
                 log.warn("AI generation failed for question {}/{}: {}", i + 1, entry.count(), e.getMessage());
             }
         }
+    }
+
+    /**
+     * The range an entry's questions are written in: the entry's own when it narrows it, the catalog's otherwise,
+     * none when neither sets one.
+     */
+    static DifficultyRange rangeOf(GenerateEntry entry, @Nullable AiCatalogContext catalog) {
+        if (entry.difficulty() != null && !entry.difficulty().open())
+            return entry.difficulty().closed();
+        return catalog == null ? DifficultyRange.ANY : catalog.difficulty();
+    }
+
+    /**
+     * The level of each question of an entry, spread evenly over the range from the easiest to the hardest: the first
+     * question takes the easiest level and the last the hardest, the ones between spread over the levels between. One
+     * question takes the middle of the range. None without a range.
+     */
+    static List<Integer> levelsFor(DifficultyRange range, int count) {
+        if (range.min() == null || range.max() == null || count <= 0) return List.of();
+        int steps = range.max() - range.min();
+        if (count == 1) return List.of(range.min() + Math.round(steps / 2f));
+        var levels = new ArrayList<Integer>();
+        for (int i = 0; i < count; i++) {
+            levels.add(range.min() + Math.round((float) i * steps / (count - 1)));
+        }
+        return levels;
+    }
+
+    private @Nullable String levelRequest(@Nullable Integer level, Turn turn) {
+        if (level == null) return null;
+        String request =
+                aiService.levelRequest(level, turn.catalog(), turn.request().locale());
+        return request.isEmpty() ? null : request;
     }
 
     /** The names of the questions already in a catalog whose ownership was checked, none without a catalog. */
@@ -264,16 +310,28 @@ public class QuizGenerationService {
             List<GenerateEntry> entries) {}
 
     /**
-     * @param shape the parts the questions are built of; parts left out, or all of them, take the type's defaults
+     * @param shape      the parts the questions are built of; parts left out, or all of them, take the type's defaults
+     * @param difficulty the range the questions are spread over, meant to narrow the catalog's; absent or open for the
+     *                   catalog's own. It is only held to the scale, not to the catalog's range, since it touches no
+     *                   one's questions but the ones the caller asks for
      */
     public record GenerateEntry(
             QuizQuestionType quizQuestionType,
             @Nullable Integer count,
             @Nullable Integer categoryId,
-            @Nullable GenerationShape shape) {
+            @Nullable GenerationShape shape,
+            @Nullable DifficultyRange difficulty) {
 
         public GenerateEntry(QuizQuestionType quizQuestionType, @Nullable Integer count, @Nullable Integer categoryId) {
-            this(quizQuestionType, count, categoryId, null);
+            this(quizQuestionType, count, categoryId, null, null);
+        }
+
+        public GenerateEntry(
+                QuizQuestionType quizQuestionType,
+                @Nullable Integer count,
+                @Nullable Integer categoryId,
+                @Nullable GenerationShape shape) {
+            this(quizQuestionType, count, categoryId, shape, null);
         }
 
         boolean asksForQuestions() {
@@ -291,11 +349,16 @@ public class QuizGenerationService {
             @Nullable String model,
             @Nullable Integer targetTotalOptions) {}
 
+    /**
+     * @param difficulty the level the question was written at, none when neither the catalog nor the entry set a
+     *                   range
+     */
     public record GeneratedQuestionWithMeta(
             String title,
             String config,
             QuizQuestionType quizQuestionType,
-            @Nullable Integer categoryId) {}
+            @Nullable Integer categoryId,
+            @Nullable Integer difficulty) {}
 
     public record GenerationPollResponse(List<GeneratedQuestionWithMeta> questions, boolean done) {}
 

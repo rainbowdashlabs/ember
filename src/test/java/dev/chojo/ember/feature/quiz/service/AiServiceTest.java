@@ -162,9 +162,10 @@ class AiServiceTest {
                 null,
                 null,
                 null,
-                List.of());
+                List.of(),
+                null);
 
-        assertTrue(service.generateNextQuestion(session, QuizQuestionType.TRUE_FALSE)
+        assertTrue(service.generateNextQuestion(session, QuizQuestionType.TRUE_FALSE, null)
                 .isEmpty());
 
         verify(client).close();
@@ -231,16 +232,19 @@ class AiServiceTest {
                 null,
                 null,
                 null,
-                List.of());
+                List.of(),
+                "Erste Stufe");
 
-        var first = service.generateNextQuestion(session, QuizQuestionType.TRUE_FALSE);
-        service.generateNextQuestion(session, QuizQuestionType.TRUE_FALSE);
+        var first = service.generateNextQuestion(session, QuizQuestionType.TRUE_FALSE, "Zweite Stufe");
+        service.generateNextQuestion(session, QuizQuestionType.TRUE_FALSE, null);
 
         assertEquals("Wasser löscht Fettbrände", first.getFirst().title());
         var sent = ArgumentCaptor.forClass(ChatCompletionCreateParams.class);
         verify(client.chat().completions(), times(2)).create(sent.capture());
         assertEquals("chosen-model", sent.getValue().model().asString());
         assertEquals(4, sent.getValue().messages().size(), "system, first ask, the answer, the next ask");
+        assertTrue(session.messages().getFirst().content().endsWith("Erste Stufe"));
+        assertTrue(session.messages().get(2).content().endsWith("Zweite Stufe"));
         assertOnlyWhatEveryOpenAiCompatibleVendorTakes(sent.getValue());
         verify(client, times(2)).close();
     }
@@ -363,6 +367,17 @@ class AiServiceTest {
         assertFalse(difficulty.contains("Experte"));
         assertEquals("", service.difficultyOf(new AiCatalogContext("Brandlehre", "", DifficultyRange.ANY, "de"), "de"));
         assertEquals("", service.difficultyOf(null, "de"));
+    }
+
+    /** One question is asked for at one level, named in the catalog's language without the scale's label. */
+    @Test
+    void aQuestionIsAskedForAtOneLevel() {
+        String request =
+                service.levelRequest(5, new AiCatalogContext("Brandlehre", "", DifficultyRange.ANY, "de"), "en");
+
+        assertTrue(request.startsWith("Schreibe genau diese Frage auf dieser Schwierigkeit: Truppmann Teil 1"));
+        assertEquals("", service.levelRequest(11, null, null));
+        assertTrue(service.levelRequest(5, null, "en").startsWith("Write exactly this question"));
     }
 
     /** A range gives the AI its easiest and its hardest level, and nothing of the scale beyond them. */

@@ -3,16 +3,18 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import type {GenerationShape, QuizQuestionType} from '@/api/generated/schema'
+import type {DifficultyRange, GenerationShape, QuizQuestionType} from '@/api/generated/schema'
+import {NO_DIFFICULTY} from '@/components/quiz/difficultyRange'
 import type {GenEntry} from './GenerationConfigForm.vue'
 import type {GenPreview} from './GenerationReviewPanel.vue'
 
-/** One entry as the server takes it: a type, a count, at most one category and the parts. */
+/** One entry as the server takes it: a type, a count, at most one category, the parts and the range it spreads over. */
 export interface AskedEntry {
     quizQuestionType: QuizQuestionType
     count: number
     categoryId: number | null
     shape: GenerationShape
+    difficulty: DifficultyRange
 }
 
 /**
@@ -26,6 +28,7 @@ export function perCategory(entries: readonly GenEntry[]): AskedEntry[] {
             count: entry.count,
             categoryId,
             shape: entry.shape,
+            difficulty: entry.difficulty,
         })))
 }
 
@@ -37,7 +40,8 @@ export function shapeOf(asked: readonly AskedEntry[], type: QuizQuestionType, ca
     return asked.find(entry => entry.quizQuestionType === type && entry.categoryId === (categoryId ?? null))?.shape ?? null
 }
 
-/** The one entry that writes a preview again: its type, its category and the parts it was asked with. */
+/** The one entry that writes a preview again: its type, its category, the parts it was asked with and its level. */
 export function rewriteEntry(preview: GenPreview) {
-    return {quizQuestionType: preview.quizQuestionType, count: 1, categoryId: preview.categoryId, shape: preview.shape}
+    const difficulty = preview.difficulty == null ? NO_DIFFICULTY : {min: preview.difficulty, max: preview.difficulty}
+    return {quizQuestionType: preview.quizQuestionType, count: 1, categoryId: preview.categoryId, shape: preview.shape, difficulty}
 }

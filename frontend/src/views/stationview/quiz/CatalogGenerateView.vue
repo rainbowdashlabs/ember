@@ -97,7 +97,7 @@ async function generateQuestions(entries: GenEntry[], userPrompt: string) {
         genPreviews.value.push({
           title: q.title, config: q.config,
           quizQuestionType: q.quizQuestionType, categoryId: q.categoryId,
-          shape: shapeOf(asked, q.quizQuestionType, q.categoryId), accepted: true,
+          shape: shapeOf(asked, q.quizQuestionType, q.categoryId), difficulty: q.difficulty ?? null, accepted: true,
         })
       }
       if (poll.done) break
@@ -126,7 +126,8 @@ async function regenerateQuestion(index: number) {
     if (first) {
       genPreviews.value[index] = {
         title: first.title, config: first.config,
-        quizQuestionType: first.quizQuestionType, categoryId: first.categoryId, shape: prev.shape, accepted: true,
+        quizQuestionType: first.quizQuestionType, categoryId: first.categoryId, shape: prev.shape,
+        difficulty: first.difficulty ?? prev.difficulty, accepted: true,
       }
     }
   } catch (e: unknown) {
@@ -154,7 +155,7 @@ async function saveGeneratedQuestions() {
         config: aiApi.generatedConfig(q.config),
         categoryId: q.categoryId,
         source: QuizQuestionSource.AI_GENERATED,
-        difficulty: singleLevel(catalog.value?.aiDifficulty),
+        difficulty: q.difficulty ?? singleLevel(catalog.value?.aiDifficulty),
       })
     }
     router.push({ name: 'quiz-catalog-detail', params: { id: catalogId.value } })
@@ -194,6 +195,7 @@ watch(loaded, (isLoaded) => {
             :categories="catalog?.categories ?? []"
             :generating="genGenerating"
             :failure="genFailure"
+            :catalog-difficulty="catalog?.aiDifficulty"
             @generate="generateQuestions"
           />
         </template>

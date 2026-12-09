@@ -127,11 +127,13 @@ public class AiService {
     }
 
     /**
-     * Opens a conversation that produces one question per turn.
+     * Opens a conversation that produces one question per turn, the first of them at the given level.
      *
      * <p>The first user message carries the station's instructions and every existing title, so
      * the model has the whole context from the start and each later turn only asks for one more.
      *
+     * @param firstLevel the level the first question is written at, from {@link #levelRequest}; none leaves it to
+     *                   the catalog's difficulty
      * @throws IllegalArgumentException when no API key is available
      */
     public ChatSession createQuestionSession(
@@ -146,7 +148,8 @@ public class AiService {
             @Nullable AiCatalogContext catalog,
             @Nullable String categoryName,
             @Nullable String categoryDescription,
-            List<String> existingTitles) {
+            List<String> existingTitles,
+            @Nullable String firstLevel) {
         String apiKey = storedKey(stationId, accountId, vendor);
         if (apiKey == null || apiKey.isBlank()) throw new IllegalArgumentException("No API key available");
         String resolvedModel = resolveModel(stationId, vendor, model);
@@ -175,22 +178,28 @@ public class AiService {
             }
         }
         context.append("\n\nErstelle genau 1 neue, einzigartige Frage.");
+        if (firstLevel != null) context.append("\n").append(firstLevel);
         session.addUserMessage(context.toString());
 
         return session;
     }
 
     /**
-     * Runs one turn of the conversation and, when it produced a usable question, queues the request
-     * for the next one. The model already holds the whole context, so that request is short.
+     * Runs one turn of the conversation and, when it produced a usable question, queues the request for the next
+     * one at the given level.
+     *
+     * @param nextLevel the level the next question is written at, from {@link #levelRequest}; none leaves it to the
+     *                  catalog's difficulty
      */
-    public List<GeneratedQuestion> generateNextQuestion(ChatSession session, QuizQuestionType quizQuestionType) {
+    public List<GeneratedQuestion> generateNextQuestion(
+            ChatSession session, QuizQuestionType quizQuestionType, @Nullable String nextLevel) {
         try {
             String text = chatWithSession(session);
             session.addAssistantMessage(text);
             var parsed = parseAndValidate(text, quizQuestionType);
             if (!parsed.isEmpty()) {
-                session.addUserMessage("Erstelle eine weitere einzigartige Frage. Wiederhole keine der bisherigen.");
+                session.addUserMessage("Erstelle eine weitere einzigartige Frage. Wiederhole keine der bisherigen."
+                        + (nextLevel == null ? "" : "\n" + nextLevel));
             }
             return parsed;
         } catch (Exception e) {
@@ -749,6 +758,17 @@ public class AiService {
                         .strip()
                         .replace("{from}", withoutLabel(from))
                         .replace("{to}", withoutLabel(to));
+    }
+
+    /**
+     * The request to write one question at a level of the scale, in the language the session is written in: the
+     * catalog's, or the request's without a catalog. Empty for a level off the scale.
+     */
+    public String levelRequest(int level, @Nullable AiCatalogContext catalog, @Nullable String requestLocale) {
+        String locale = localeOf(catalog, requestLocale);
+        String line = levelLine(level, locale);
+        if (line.isEmpty()) return "";
+        return loadPromptFile("question_level", locale).strip().replace("{level}", withoutLabel(line));
     }
 
     /** A line of the scale without its leading label, which the range prompt names itself. */

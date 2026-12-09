@@ -75992,6 +75992,13 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "difficulty" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/DifficultyRange"
+            }, {
+              "type" : "null"
+            } ]
           }
         }
       },
@@ -76121,9 +76128,13 @@
           "categoryId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "difficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "title", "config", "quizQuestionType", "categoryId" ]
+        "required" : [ "title", "config", "quizQuestionType", "categoryId", "difficulty" ]
       },
       "GenerationJobResponse" : {
         "type" : "object",
