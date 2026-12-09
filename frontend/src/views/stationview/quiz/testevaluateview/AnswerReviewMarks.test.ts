@@ -37,10 +37,10 @@ describe('AnswerReviewSwitch marks', () => {
     })
 
     it('marks a wrong gap red until the reviewer ticks it', () => {
-        const view = review(QuizQuestionType.FILL_IN_THE_BLANK, {answers: ['15 Meter', '52']}, {gaps: {'0': '15 meter', '1': '42'}})
+        const view = review(QuizQuestionType.FILL_IN_THE_BLANK, {text: 'Ein C-Schlauch ist [15 Meter] lang, ein B-Schlauch hat [52] mm.', answers: ['15 Meter', '52']}, {gaps: {'0': '15 meter', '1': '42'}})
         expect(marksOf(view)).toEqual(['right', 'wrong'])
 
-        const ticked = review(QuizQuestionType.FILL_IN_THE_BLANK, {answers: ['15 Meter', '52']}, {gaps: {'0': '15 meter', '1': '42'}}, () => true)
+        const ticked = review(QuizQuestionType.FILL_IN_THE_BLANK, {text: 'Ein C-Schlauch ist [15 Meter] lang, ein B-Schlauch hat [52] mm.', answers: ['15 Meter', '52']}, {gaps: {'0': '15 meter', '1': '42'}}, () => true)
         expect(marksOf(ticked)).toEqual(['right', 'right'])
     })
 

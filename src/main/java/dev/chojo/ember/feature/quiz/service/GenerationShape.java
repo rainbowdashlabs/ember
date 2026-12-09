@@ -161,9 +161,8 @@ public record GenerationShape(
     public static GenerationShape ownedBy(QuestionConfig config) {
         return switch (config) {
             case QuestionConfig.MultipleChoice choice -> {
-                var options = choice.options() == null
-                        ? List.<QuestionConfig.MultipleChoice.ChoiceOption>of()
-                        : choice.options();
+                var options = Objects.requireNonNullElse(
+                        choice.options(), List.<QuestionConfig.MultipleChoice.ChoiceOption>of());
                 int rightOnes = (int) options.stream()
                         .filter(QuestionConfig.MultipleChoice.ChoiceOption::correct)
                         .count();
