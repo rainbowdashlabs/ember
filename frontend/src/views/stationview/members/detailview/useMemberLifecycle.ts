@@ -4,41 +4,31 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import { computed, ref, type Ref } from 'vue'
-import { useI18n } from 'vue-i18n'
-import { StationUserType, type MemberWithName, type MyInventoryItem } from '@/api/generated/schema'
+import type { MemberWithName } from '@/api/generated/schema'
 import { stationMembers } from '@/api'
 import { useAsyncAction } from '@/composables/useAsyncAction'
 import type { Failure } from '@/util/failure'
+import { useFormerCheck } from '../former/useFormerCheck'
 
 /**
  * Owns retiring the viewed member: whether they may be marked as a former
- * member at all, plus the mark former and delete actions themselves.
+ * member at all, as the server's check reports it, plus the mark former and
+ * delete actions themselves.
+ *
+ * @param mayMarkFormer whether the reader may mark members former, so the check is asked at all
  */
 export function useMemberLifecycle(
     memberId: Ref<number>,
     member: Ref<MemberWithName | null>,
-    memberUserType: Ref<string>,
-    memberInventory: Ref<MyInventoryItem[]>,
+    mayMarkFormer: Ref<boolean>,
     failure: Ref<Failure | null>,
 ) {
-  const { t } = useI18n()
-
   const formerSuccess = ref(false)
   const deleteSuccess = ref(false)
 
-  const formerBlockReasons = computed(() => {
-    const reasons: string[] = []
-    if (memberInventory.value.length > 0) {
-      reasons.push(t('memberDetail.formerBlockInventory', { count: memberInventory.value.length }))
-    }
-    const forbidden: string[] = [StationUserType.GUARDIAN, StationUserType.MANAGER]
-    if (forbidden.includes(memberUserType.value)) {
-      reasons.push(t('memberDetail.formerBlockRole'))
-    }
-    return reasons
-  })
+  const {report: formerCheck, failure: formerCheckFailure, load: loadFormerCheck} = useFormerCheck(memberId, mayMarkFormer)
 
-  const canMarkFormer = computed(() => formerBlockReasons.value.length === 0 && !!member.value)
+  const canMarkFormer = computed(() => formerCheck.value?.canMarkFormer === true && !!member.value)
 
   const { running: markingFormer, failure: formerFailure, run: markFormer } = useAsyncAction(async () => {
     failure.value = null
@@ -55,7 +45,9 @@ export function useMemberLifecycle(
   return {
     formerSuccess,
     deleteSuccess,
-    formerBlockReasons,
+    formerCheck,
+    formerCheckFailure,
+    loadFormerCheck,
     canMarkFormer,
     markingFormer,
     formerFailure,

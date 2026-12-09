@@ -23,6 +23,7 @@ Stations keep their finances in Ember: accounts, bookings, invoices and budgets 
 
 ### Improvements
 
+- **Members leaving with open finances.** Before a member is marked former, the dialog lists what is still open in the finances: open items, running reimbursements and accounts or funds they are the only treasurer of. None of this stops them from leaving, and amounts show only to those who read the finances concerned. Afterwards the treasurers concerned are notified, or those who set up the finances where nobody else keeps the books. Running reimbursements can still be paid out, and approval, payout and rejection reach the former member by plain mail until the reimbursement is done. Their bank details are removed once nothing is open any more.
 - **Prices and invoices for procurements.** A procurement can carry a price. Where the station keeps its finances, an incoming invoice that is open or paid can be linked to it, or uploaded from the procurement into the invoice inbox. One invoice can cover several procurements, and its amount is split evenly as their prices. A price set by hand is kept, and the other procurements share the rest. People who cannot see the invoice in the finances see only whether it is submitted, open, paid or cancelled. The procurement page sums the costs per inventory of what is ordered and of what was delivered in the current financial year, and the page of an invoice shows its procurements.
 
 ### Fixes

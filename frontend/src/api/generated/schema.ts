@@ -74258,6 +74258,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/station-members/{id}/former-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What marking a member former would meet: what keeps it from happening and what stays open */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FormerCheckReport"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/station-members/{id}/join-date": {
         parameters: {
             query?: never;
@@ -86444,6 +86482,18 @@ export interface components {
         FormDuplicateRequest: {
             title?: string;
         };
+        FormerBlock: {
+            /** Format: int32 */
+            count: number;
+            kind: components["schemas"]["FormerBlockKind"];
+        };
+        /** @enum {string} */
+        FormerBlockKind: "ALREADY_FORMER" | "INVENTORY" | "ROLE";
+        FormerCheckReport: {
+            blocks: components["schemas"]["FormerBlock"][];
+            canMarkFormer: boolean;
+            points: components["schemas"]["LeavingPoint"][];
+        };
         FormerCheckResponse: {
             canMarkFormer: boolean;
             reason: string | null;
@@ -88143,6 +88193,16 @@ export interface components {
         LeaderboardResponse: {
             rows: components["schemas"]["PageLeaderboardEntry"][];
         };
+        LeavingPoint: {
+            /** Format: int64 */
+            amountCents: number | null;
+            /** Format: int32 */
+            count: number;
+            kind: components["schemas"]["LeavingPointKind"];
+            name: string | null;
+        };
+        /** @enum {string} */
+        LeavingPointKind: "OPEN_CLAIMS" | "RUNNING_REIMBURSEMENTS" | "SOLE_ACCOUNT_KEEPER" | "SOLE_FUND_KEEPER";
         LegalDocumentRequest: {
             content?: string;
         };
@@ -89961,7 +90021,7 @@ export interface components {
             push: boolean | null;
         };
         /** @enum {string} */
-        NotificationType: "NEW_NEWS" | "NEWS_COMMENT" | "COMMENT_MENTION" | "EVENT_COMMENT" | "EVENT_REGISTRATION_STATUS" | "MOVEMENT_ADVANCED" | "MOVEMENT_RAISED" | "MOVEMENT_DECLINED" | "MOVEMENT_CANCELLED" | "NEW_EVENT" | "NEW_EVENTS_BATCH" | "MEMBER_ADDED_TO_GROUP" | "PROFILE_FIELD_CHANGED" | "PROCUREMENT_REQUESTED" | "PROCUREMENT_FULFILLED" | "PIECE_DAMAGED" | "PIECE_LOST" | "NEW_FORM" | "LOST_AND_FOUND_NEW" | "LOST_AND_FOUND_CLAIMED" | "WAITLIST_NEW_ENTRY" | "LENDING_NEW_REQUEST" | "LENDING_STATUS_CHANGE" | "LENDING_NEW_MESSAGE" | "BOARD_TICKET_UPDATE" | "REGISTRATION_DEADLINE_EXPIRED" | "EVENT_CANCELLED" | "EVENT_REMINDER" | "REGISTRATION_CLOSING" | "REGISTRATION_ANSWER_MISSING" | "EVENT_DATE_DROPPED" | "EVENT_MOVED" | "EVENT_DATE_RESTORED" | "EVENT_CHANGED" | "PROCEDURE_ASSIGNED" | "PROCEDURE_RESOLVED" | "PROCEDURE_REOPENED" | "PROCEDURE_ITEM_CHECKED" | "PROCEDURE_DOCUMENT_WITHDRAWN" | "SELF_CHECK_ASSIGNED" | "SELF_CHECK_SUBMITTED" | "SELF_CHECK_ROW_REFUSED" | "WAITLIST_PUBLIC_REGISTRATION" | "WAITLIST_INVITATION_ANSWERED" | "WAITLIST_TRIAL_ENDED" | "WAITLIST_INVITATION_DATES_GONE" | "STORAGE_WARNING" | "MAILBOX_SUSPENDED" | "MAIL_IMPORT_UNBOUND" | "CLUSTER_APPLICATION_SUBMITTED" | "CLUSTER_APPLICATION_APPROVED" | "CLUSTER_APPLICATION_DENIED" | "CLUSTER_APPLICATION_WITHDRAWN" | "CLUSTER_STATION_RELEASED" | "CLUSTER_MODULE_DENIED" | "CLUSTER_ITEM_ISSUED" | "CLUSTER_ITEM_LOST" | "CLUSTER_QUOTA_CHANGED" | "CLUSTER_MEMBER_ROLE_CHANGED" | "CLUSTER_FIELD_VALUE_CHANGED" | "EXPIRY_REMINDER" | "FEDERATION_REQUEST_RECEIVED" | "FEDERATION_REQUEST_ACCEPTED" | "FEDERATION_REQUEST_DECLINED" | "NAME_CHANGE_REQUESTED" | "NAME_CHANGE_APPROVED" | "NAME_CHANGE_DENIED" | "SIGNATURE_REQUESTED" | "SIGNATURE_REMINDER" | "DOCUMENT_SIGNED" | "DOCUMENT_SCAN_REJECTED" | "ACCOUNT_LINK_ACCEPTED" | "ASSOCIATION_LINK_ACCEPTED" | "SIGNATURE_WITHDRAWN" | "PARTNER_SIGNATURE_WITHDRAWN" | "MESSAGE_REPORTED" | "FINANCE_REIMBURSEMENT_SUBMITTED" | "FINANCE_REIMBURSEMENT_ASSIGNED" | "FINANCE_REIMBURSEMENT_APPROVED" | "FINANCE_REIMBURSEMENT_PAID" | "FINANCE_REIMBURSEMENT_REJECTED" | "FINANCE_DUES_OWED" | "FINANCE_DUES_PAID" | "FINANCE_DUES_OVERDUE" | "FINANCE_BANK_CHANGED";
+        NotificationType: "NEW_NEWS" | "NEWS_COMMENT" | "COMMENT_MENTION" | "EVENT_COMMENT" | "EVENT_REGISTRATION_STATUS" | "MOVEMENT_ADVANCED" | "MOVEMENT_RAISED" | "MOVEMENT_DECLINED" | "MOVEMENT_CANCELLED" | "NEW_EVENT" | "NEW_EVENTS_BATCH" | "MEMBER_ADDED_TO_GROUP" | "PROFILE_FIELD_CHANGED" | "PROCUREMENT_REQUESTED" | "PROCUREMENT_FULFILLED" | "PIECE_DAMAGED" | "PIECE_LOST" | "NEW_FORM" | "LOST_AND_FOUND_NEW" | "LOST_AND_FOUND_CLAIMED" | "WAITLIST_NEW_ENTRY" | "LENDING_NEW_REQUEST" | "LENDING_STATUS_CHANGE" | "LENDING_NEW_MESSAGE" | "BOARD_TICKET_UPDATE" | "REGISTRATION_DEADLINE_EXPIRED" | "EVENT_CANCELLED" | "EVENT_REMINDER" | "REGISTRATION_CLOSING" | "REGISTRATION_ANSWER_MISSING" | "EVENT_DATE_DROPPED" | "EVENT_MOVED" | "EVENT_DATE_RESTORED" | "EVENT_CHANGED" | "PROCEDURE_ASSIGNED" | "PROCEDURE_RESOLVED" | "PROCEDURE_REOPENED" | "PROCEDURE_ITEM_CHECKED" | "PROCEDURE_DOCUMENT_WITHDRAWN" | "SELF_CHECK_ASSIGNED" | "SELF_CHECK_SUBMITTED" | "SELF_CHECK_ROW_REFUSED" | "WAITLIST_PUBLIC_REGISTRATION" | "WAITLIST_INVITATION_ANSWERED" | "WAITLIST_TRIAL_ENDED" | "WAITLIST_INVITATION_DATES_GONE" | "STORAGE_WARNING" | "MAILBOX_SUSPENDED" | "MAIL_IMPORT_UNBOUND" | "CLUSTER_APPLICATION_SUBMITTED" | "CLUSTER_APPLICATION_APPROVED" | "CLUSTER_APPLICATION_DENIED" | "CLUSTER_APPLICATION_WITHDRAWN" | "CLUSTER_STATION_RELEASED" | "CLUSTER_MODULE_DENIED" | "CLUSTER_ITEM_ISSUED" | "CLUSTER_ITEM_LOST" | "CLUSTER_QUOTA_CHANGED" | "CLUSTER_MEMBER_ROLE_CHANGED" | "CLUSTER_FIELD_VALUE_CHANGED" | "EXPIRY_REMINDER" | "FEDERATION_REQUEST_RECEIVED" | "FEDERATION_REQUEST_ACCEPTED" | "FEDERATION_REQUEST_DECLINED" | "NAME_CHANGE_REQUESTED" | "NAME_CHANGE_APPROVED" | "NAME_CHANGE_DENIED" | "SIGNATURE_REQUESTED" | "SIGNATURE_REMINDER" | "DOCUMENT_SIGNED" | "DOCUMENT_SCAN_REJECTED" | "ACCOUNT_LINK_ACCEPTED" | "ASSOCIATION_LINK_ACCEPTED" | "SIGNATURE_WITHDRAWN" | "PARTNER_SIGNATURE_WITHDRAWN" | "MESSAGE_REPORTED" | "FINANCE_REIMBURSEMENT_SUBMITTED" | "FINANCE_REIMBURSEMENT_ASSIGNED" | "FINANCE_REIMBURSEMENT_APPROVED" | "FINANCE_REIMBURSEMENT_PAID" | "FINANCE_REIMBURSEMENT_REJECTED" | "FINANCE_DUES_OWED" | "FINANCE_DUES_PAID" | "FINANCE_DUES_OVERDUE" | "FINANCE_BANK_CHANGED" | "FINANCE_MEMBER_LEFT";
         NumberConfig: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -97041,6 +97101,9 @@ export type FormDraft = components['schemas']['FormDraft'];
 export type FormDraftRequest = components['schemas']['FormDraftRequest'];
 export type FormDraftResponse = components['schemas']['FormDraftResponse'];
 export type FormDuplicateRequest = components['schemas']['FormDuplicateRequest'];
+export type FormerBlock = components['schemas']['FormerBlock'];
+export type FormerBlockKind = components['schemas']['FormerBlockKind'];
+export type FormerCheckReport = components['schemas']['FormerCheckReport'];
 export type FormerCheckResponse = components['schemas']['FormerCheckResponse'];
 export type FormField = components['schemas']['FormField'];
 export type FormFieldKind = components['schemas']['FormFieldKind'];
@@ -97266,6 +97329,8 @@ export type LaneAssigneeValue = components['schemas']['LaneAssigneeValue'];
 export type LanePreset = components['schemas']['LanePreset'];
 export type LaneRequest = components['schemas']['LaneRequest'];
 export type LeaderboardResponse = components['schemas']['LeaderboardResponse'];
+export type LeavingPoint = components['schemas']['LeavingPoint'];
+export type LeavingPointKind = components['schemas']['LeavingPointKind'];
 export type LegalDocumentRequest = components['schemas']['LegalDocumentRequest'];
 export type LegalDocumentResponse = components['schemas']['LegalDocumentResponse'];
 export type LegalDocumentType = components['schemas']['LegalDocumentType'];
@@ -99095,6 +99160,12 @@ export const FormVisibility = {
     UNLISTED: "UNLISTED",
 } as const;
 
+export const FormerBlockKind = {
+    ALREADY_FORMER: "ALREADY_FORMER",
+    INVENTORY: "INVENTORY",
+    ROLE: "ROLE",
+} as const;
+
 export const GalleryAspectMode = {
     PRESERVE: "PRESERVE",
     SQUARE: "SQUARE",
@@ -99255,6 +99326,13 @@ export const LabelMode = {
 export const LanePreset = {
     FEEDBACK: "FEEDBACK",
     SIMPLE: "SIMPLE",
+} as const;
+
+export const LeavingPointKind = {
+    OPEN_CLAIMS: "OPEN_CLAIMS",
+    RUNNING_REIMBURSEMENTS: "RUNNING_REIMBURSEMENTS",
+    SOLE_ACCOUNT_KEEPER: "SOLE_ACCOUNT_KEEPER",
+    SOLE_FUND_KEEPER: "SOLE_FUND_KEEPER",
 } as const;
 
 export const LegalDocumentType = {
@@ -99502,6 +99580,7 @@ export const NotificationType = {
     FINANCE_DUES_OVERDUE: "FINANCE_DUES_OVERDUE",
     FINANCE_DUES_OWED: "FINANCE_DUES_OWED",
     FINANCE_DUES_PAID: "FINANCE_DUES_PAID",
+    FINANCE_MEMBER_LEFT: "FINANCE_MEMBER_LEFT",
     FINANCE_REIMBURSEMENT_APPROVED: "FINANCE_REIMBURSEMENT_APPROVED",
     FINANCE_REIMBURSEMENT_ASSIGNED: "FINANCE_REIMBURSEMENT_ASSIGNED",
     FINANCE_REIMBURSEMENT_PAID: "FINANCE_REIMBURSEMENT_PAID",

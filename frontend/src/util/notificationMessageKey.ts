@@ -12,8 +12,9 @@ import {expiryReminderKey} from './expiry'
  * <p>Most types have one sentence and it is the key they arrive with. A few read differently
  * depending on what they carry: an expiry reminder counts days or members, a date an appointment
  * moved off names the next date only where one is left, a signed document names its member only
- * where somebody else signed it, and a withdrawal at a partner station names the member only where
- * the partner shares the name. Every list of notifications asks here, so
+ * where somebody else signed it, a withdrawal at a partner station names the member only where
+ * the partner shares the name, and the notice about a member who left shows only the open items, running
+ * reimbursements and accounts left without a treasurer there are. Every list of notifications asks here, so
  * a type that gains a second sentence gains it everywhere at once.
  *
  * @param type      the notification's type
@@ -35,7 +36,16 @@ export function notificationMessageKey(type: string, localeKey: string, params: 
         return params.iban ? 'notification.financeDuesOverdueTransfer' : 'notification.financeDuesOverduePayee'
     }
     if (type === NotificationType.FINANCE_BANK_CHANGED && !params.iban) return 'notification.financeBankChangedRemoved'
+    if (type === NotificationType.FINANCE_MEMBER_LEFT) return memberLeftKey(params)
     return localeKey
+}
+
+/** The sentence a notice about a member who left is worded by: with what of the finances is open, and only that. */
+function memberLeftKey(params: Record<string, string>): string {
+    const claims = params.claims ? 'Claims' : ''
+    const reimbursements = params.reimbursements ? 'Reimbursements' : ''
+    const sole = params.soleOf ? 'Sole' : ''
+    return `notification.financeMemberLeft${claims}${reimbursements}${sole}`
 }
 
 /** The sentence a change notice is worded by: with the new start where it moved, with the note where one was written. */

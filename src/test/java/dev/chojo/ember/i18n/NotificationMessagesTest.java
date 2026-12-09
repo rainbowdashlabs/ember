@@ -270,13 +270,29 @@ class NotificationMessagesTest {
     }
 
     /**
-     * Every wording the parameters can pick, found by building them once filled in, once with each
-     * field left empty in turn and once with each value of every choice they carry.
+     * Every wording the parameters can pick, found by building them once filled in, once with every
+     * combination of fields that may be empty left empty, and once with each value of every choice they
+     * carry. A combination the parameters cannot hold, which a variant fails on, picks nothing.
      */
     private static Set<String> variantsOf(Class<? extends NotificationParams> type) {
         var components = type.getRecordComponents();
         var variants = new TreeSet<String>();
         variantOf(type, filled(components)).ifPresent(variants::add);
+        var nullable = new ArrayList<Integer>();
+        for (int i = 0; i < components.length; i++) {
+            if (!components[i].getType().isPrimitive()) nullable.add(i);
+        }
+        for (long subset = 1; subset < 1L << nullable.size(); subset++) {
+            Object[] arguments = filled(components);
+            for (int bit = 0; bit < nullable.size(); bit++) {
+                if ((subset & 1L << bit) != 0) arguments[nullable.get(bit)] = null;
+            }
+            try {
+                variantOf(type, arguments).ifPresent(variants::add);
+            } catch (NullPointerException impossible) {
+                continue;
+            }
+        }
         for (int i = 0; i < components.length; i++) {
             Class<?> field = components[i].getType();
             var values = new ArrayList<@Nullable Object>();

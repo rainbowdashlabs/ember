@@ -464,6 +464,54 @@ public class FinanceReimbursementRepository {
     }
 
     /**
+     * Keeps a mail address on a reimbursement of a member who left while it ran, for the plain mails about it.
+     *
+     * @param id      the reimbursement
+     * @param address the address of the member's account as it was when they left
+     */
+    public void setFormerMail(int id, String address) {
+        query("UPDATE finance_reimbursement SET former_mail = :address WHERE id = :id;")
+                .single(call().bind("id", id).bind("address", address))
+                .update();
+    }
+
+    /**
+     * The mail address kept on a reimbursement of a member who left while it ran.
+     *
+     * @param id the reimbursement
+     * @return the address, empty where none is kept
+     */
+    public Optional<String> formerMailOf(int id) {
+        return query("SELECT former_mail FROM finance_reimbursement WHERE id = :id AND former_mail IS NOT NULL;")
+                .single(call().bind("id", id))
+                .map(row -> row.getString("former_mail"))
+                .first();
+    }
+
+    /**
+     * Removes the mail address kept on a reimbursement.
+     *
+     * @param id the reimbursement
+     */
+    public void clearFormerMail(int id) {
+        query("UPDATE finance_reimbursement SET former_mail = NULL WHERE id = :id;")
+                .single(call().bind("id", id))
+                .update();
+    }
+
+    /**
+     * The reimbursements that keep a mail address of a member who left, across all stations.
+     *
+     * @return the reimbursements
+     */
+    public List<FinanceReimbursement> withFormerMail() {
+        return query(SELECT + """
+
+                WHERE r.former_mail IS NOT NULL
+                ORDER BY r.id;""").single().map(FinanceReimbursement.map()).all();
+    }
+
+    /**
      * Queues a step of a forwarded reimbursement for the other station.
      *
      * @param partnerId this station's partner row of the station to tell

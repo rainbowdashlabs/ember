@@ -98,6 +98,17 @@ public record FinanceReimbursement(
     }
 
     /**
+     * Whether it still runs: submitted, assigned or approved, and not yet paid or ended.
+     *
+     * @return true while it waits for somebody
+     */
+    public boolean running() {
+        return status == ReimbursementStatus.SUBMITTED
+                || status == ReimbursementStatus.ASSIGNED
+                || status == ReimbursementStatus.APPROVED;
+    }
+
+    /**
      * Whether it is forwarded to a partner station, which handles it there.
      *
      * @return true while a partner station has it or had it before the partnership ended

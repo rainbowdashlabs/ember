@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.inventory.entity.StepActor;
 import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -706,6 +707,31 @@ public sealed interface NotificationParams {
         @Override
         public @Nullable String variant() {
             return iban == null ? "REMOVED" : null;
+        }
+    }
+
+    /**
+     * A member was marked former while the finances still held something open for them. Only what there is shows in
+     * the sentence, so the counts and the names are null where there is none.
+     *
+     * @param memberName     the member's name
+     * @param claims         how many open claims they owe or are owed, null for none
+     * @param reimbursements how many of their reimbursements still run, null for none
+     * @param soleOf         the accounts and funds nobody keeps the books of now, null where there are none
+     */
+    record MemberLeft(
+            String memberName,
+            @Nullable Integer claims,
+            @Nullable Integer reimbursements,
+            @Nullable String soleOf) implements NotificationParams {
+        /** The sentence naming exactly what is open: claims, running reimbursements and places left without keeper. */
+        @Override
+        public @Nullable String variant() {
+            var parts = new ArrayList<String>();
+            if (claims != null) parts.add("CLAIMS");
+            if (reimbursements != null) parts.add("REIMBURSEMENTS");
+            if (soleOf != null) parts.add("SOLE");
+            return parts.isEmpty() ? null : String.join("_", parts);
         }
     }
 }

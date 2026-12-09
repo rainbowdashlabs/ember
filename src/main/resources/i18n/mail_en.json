@@ -36,7 +36,10 @@
     "association-link-request": "{associationName} offers you a role",
     "message-digest": "Your unread messages",
     "station-setup-reminder": "{stationName} is waiting to be set up",
-    "finance-document": "{kindLabel} {reference} from {holderName}"
+    "finance-document": "{kindLabel} {reference} from {holderName}",
+    "reimbursement-approved": "Reimbursement approved: {description}",
+    "reimbursement-paid": "Reimbursement paid: {description}",
+    "reimbursement-rejected": "Reimbursement turned down: {description}"
   },
   "body": {
     "twoFactorReset.defaultActor": "an administrator",

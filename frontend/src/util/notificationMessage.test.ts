@@ -102,6 +102,17 @@ describe('notificationMessage', () => {
         expect(removed.startsWith('notification.financeBankChangedRemoved')).toBe(true)
     })
 
+    it('shows of a member who left only what of the finances is open', () => {
+        const message = (params: Record<string, string>) => notificationMessage(t, {
+            type: NotificationType.FINANCE_MEMBER_LEFT,
+            localeKey: 'notification.financeMemberLeft',
+            params: {memberName: 'Lea', ...params},
+        })
+        expect(message({claims: '1'}).startsWith('notification.financeMemberLeftClaims ')).toBe(true)
+        expect(message({reimbursements: '2', soleOf: 'Girokonto'}).startsWith('notification.financeMemberLeftReimbursementsSole ')).toBe(true)
+        expect(message({claims: '1', reimbursements: '1', soleOf: 'Girokonto'}).startsWith('notification.financeMemberLeftClaimsReimbursementsSole ')).toBe(true)
+    })
+
     it('shows an older owed dues notice by the plan only, with the plain word for dues as its kind', () => {
         const message = notificationMessage(t, {
             type: NotificationType.FINANCE_DUES_OWED,

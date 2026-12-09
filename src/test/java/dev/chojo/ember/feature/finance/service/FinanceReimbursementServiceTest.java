@@ -7,12 +7,14 @@ package dev.chojo.ember.feature.finance.service;
 
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.TestUploads;
+import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.event.DomainEvent;
 import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.event.DomainEventHandler;
 import dev.chojo.ember.event.events.FinanceInvoiceApproved;
 import dev.chojo.ember.event.events.FinanceInvoicePaid;
+import dev.chojo.ember.event.events.MemberMarkedFormer;
 import dev.chojo.ember.event.events.ReimbursementAssigned;
 import dev.chojo.ember.event.events.ReimbursementRejected;
 import dev.chojo.ember.event.events.ReimbursementSubmitted;
@@ -22,6 +24,7 @@ import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.ChangeAction;
+import dev.chojo.ember.feature.finance.entity.ChangeActorKind;
 import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
@@ -43,21 +46,36 @@ import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
+import dev.chojo.ember.feature.mail.entity.ReimbursementMailStep;
+import dev.chojo.ember.feature.mail.service.EmailService;
+import dev.chojo.ember.feature.members.entity.LeavingPoint;
+import dev.chojo.ember.feature.members.entity.LeavingPointKind;
+import dev.chojo.ember.feature.members.entity.SoleHolding;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
+import dev.chojo.ember.feature.notifications.entity.NotificationData;
+import dev.chojo.ember.feature.notifications.entity.NotificationParams;
+import dev.chojo.ember.feature.notifications.entity.NotificationType;
+import dev.chojo.ember.feature.notifications.entity.StationAudience;
+import dev.chojo.ember.feature.notifications.service.Notifier;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
+import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.station.entity.Station;
+import dev.chojo.ember.feature.station.entity.StationModule;
+import dev.chojo.ember.feature.station.service.ModuleAvailability;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -70,7 +88,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
  * Reimbursements: filed with the station with a receipt kept as an incoming invoice, sorted onto an account and fund,
@@ -869,6 +893,324 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
         assertEquals(0, reimbursements.open(session(other)).toSort().count());
         assertEquals(0, reimbursements.open(session(other)).toHandle().count());
         assertEquals(0, reimbursements.open(session(warden)).toSort().count());
+    }
+
+    /**
+     * Before a member is marked former, the finances show their open claims, their running reimbursements and the
+     * accounts nobody else keeps the books of. Kinds and counts show to everybody asking; the amounts only to a reader
+     * of every account they come from, and those of reimbursements not yet sorted to whoever sorts them. With finance
+     * switched off nothing shows.
+     */
+    @Test
+    void theLeavingCheckShowsWhatStaysOpen() {
+        var leaver = person(station, "leaver-check", "Lea");
+        var unsorted = fileAs(leaver);
+        reimbursements.assign(session(keeper), fileAs(leaver), account.id(), null, null);
+        billed(leaver, 1200L);
+        var alone = account(
+                station.id(), account.holderId(), "Nur Lea", true, audience(leaver), RestrictionAudience.empty());
+        var modules = mock(ModuleAvailability.class);
+        when(modules.isOn(station.id(), StationModule.FINANCE)).thenReturn(true);
+        var check = leavingCheck(modules);
+
+        var forKeeper = check.openPoints(session(keeper), leaver.id());
+        assertEquals(
+                List.of(
+                        new LeavingPoint(LeavingPointKind.OPEN_CLAIMS, 1, 1200L, null),
+                        new LeavingPoint(LeavingPointKind.RUNNING_REIMBURSEMENTS, 2, 9180L, null),
+                        new LeavingPoint(LeavingPointKind.SOLE_ACCOUNT_KEEPER, 1, null, "Nur Lea")),
+                forKeeper);
+        assertEquals(
+                List.of(
+                        new LeavingPoint(LeavingPointKind.OPEN_CLAIMS, 1, null, null),
+                        new LeavingPoint(LeavingPointKind.RUNNING_REIMBURSEMENTS, 2, null, null),
+                        new LeavingPoint(LeavingPointKind.SOLE_ACCOUNT_KEEPER, 1, null, "Nur Lea")),
+                check.openPoints(session(other), leaver.id()));
+        assertEquals(
+                List.of(new SoleHolding(RestrictionType.FINANCE_ACCOUNT_BOOKKEEPERS, alone.id())),
+                check.soleHoldings(station.id(), leaver.id()));
+        assertFalse(
+                check.soleHoldings(station.id(), keeper.id())
+                        .contains(new SoleHolding(RestrictionType.FINANCE_ACCOUNT_BOOKKEEPERS, account.id())),
+                "a place kept by two is kept by nobody alone");
+        assertEquals(ReimbursementStatus.SUBMITTED, unsorted.status());
+
+        when(modules.isOn(station.id(), StationModule.FINANCE)).thenReturn(false);
+        assertTrue(check.openPoints(session(keeper), leaver.id()).isEmpty());
+        assertTrue(check.soleHoldings(station.id(), leaver.id()).isEmpty());
+    }
+
+    /**
+     * A member marked former keeps their real address on each running reimbursement, and the treasurers of the places
+     * concerned hear of it: the bookkeepers of an assigned one, the sorters and finance managers for one not yet sorted
+     * and for an account the member kept alone, which the notice lists. An address that is no address is not kept, and
+     * a member with nothing open is no notice.
+     */
+    @Test
+    void aLeavingMemberKeepsTheirAddressAndTheTreasurersHear() {
+        var leaver = person(station, "leaver-left", "Leo");
+        var unsorted = fileAs(leaver);
+        var sorted = reimbursements.assign(session(keeper), fileAs(leaver), account.id(), null, null);
+        var alone = account(
+                station.id(), account.holderId(), "Nur Leo", true, audience(leaver), RestrictionAudience.empty());
+        var notifier = mock(Notifier.class);
+        var leavers = leavers(notifier);
+        var reimbursementRepo = new FinanceReimbursementRepository();
+
+        leavers.memberLeft(new MemberMarkedFormer(
+                station.id(),
+                leaver.id(),
+                List.of(new SoleHolding(RestrictionType.FINANCE_ACCOUNT_BOOKKEEPERS, alone.id())),
+                "leo@example.org"));
+
+        assertEquals(
+                "leo@example.org", reimbursementRepo.formerMailOf(unsorted.id()).orElseThrow());
+        assertEquals(
+                "leo@example.org", reimbursementRepo.formerMailOf(sorted.id()).orElseThrow());
+        var audience = ArgumentCaptor.forClass(StationAudience.class);
+        var data = ArgumentCaptor.forClass(NotificationData.class);
+        verify(notifier).notify(audience.capture(), eq(NotificationType.FINANCE_MEMBER_LEFT), data.capture(), any());
+        assertTrue(audience.getValue().memberIds().containsAll(Set.of(keeper.id(), second.id())));
+        assertEquals(
+                Set.of(StationPermission.FINANCE_MANAGER), audience.getValue().permissions());
+        assertTrue(audience.getValue().excluded().contains(leaver.id()));
+        var params = (NotificationParams.MemberLeft) data.getValue().params();
+        assertNull(params.claims(), "no open claim is no count");
+        assertEquals(2, params.reimbursements());
+        assertEquals("Nur Leo", params.soleOf());
+        assertEquals("REIMBURSEMENTS_SOLE", params.variant());
+
+        var unmailed = person(station, "leaver-unmailed", "Uwe");
+        var kept = fileAs(unmailed);
+        leavers.memberLeft(new MemberMarkedFormer(station.id(), unmailed.id(), List.of(), "keine Adresse"));
+        assertTrue(reimbursementRepo.formerMailOf(kept.id()).isEmpty());
+
+        var settled = person(station, "leaver-settled", "Sara");
+        leavers.memberLeft(new MemberMarkedFormer(station.id(), settled.id(), List.of(), "sara@example.org"));
+        verify(notifier, times(2)).notify(any(), eq(NotificationType.FINANCE_MEMBER_LEFT), any(), any());
+    }
+
+    /**
+     * A fund only the leaving member keeps counts as kept alone only while nobody keeps its whole account either; then
+     * the notice goes to the finance managers, never to nobody. A fund whose account others keep is not kept alone.
+     */
+    @Test
+    void aFundKeptAloneOnAnAccountNobodyElseKeepsReachesTheManagers() {
+        var leaver = person(station, "leaver-fund", "Fiona");
+        var bare = account(
+                station.id(),
+                account.holderId(),
+                "Ohne Kassenwart",
+                true,
+                RestrictionAudience.empty(),
+                RestrictionAudience.empty());
+        var bareFund = fundService()
+                .create(
+                        bare,
+                        new FundDraft("Zeltlager", bare.holderId(), null),
+                        audience(leaver),
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
+                .fund();
+        var kept = account(
+                station.id(),
+                account.holderId(),
+                "Mit Kassenwart",
+                true,
+                audience(keeper),
+                RestrictionAudience.empty());
+        var keptFund = fundService()
+                .create(
+                        kept,
+                        new FundDraft("Ausflug", kept.holderId(), null),
+                        audience(leaver),
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
+                .fund();
+        var modules = mock(ModuleAvailability.class);
+        when(modules.isOn(station.id(), StationModule.FINANCE)).thenReturn(true);
+
+        var holdings = leavingCheck(modules).soleHoldings(station.id(), leaver.id());
+        assertTrue(holdings.contains(new SoleHolding(RestrictionType.FINANCE_FUND_BOOKKEEPERS, bareFund.id())));
+        assertFalse(holdings.contains(new SoleHolding(RestrictionType.FINANCE_FUND_BOOKKEEPERS, keptFund.id())));
+
+        var notifier = mock(Notifier.class);
+        leavers(notifier)
+                .memberLeft(new MemberMarkedFormer(
+                        station.id(),
+                        leaver.id(),
+                        List.of(new SoleHolding(RestrictionType.FINANCE_FUND_BOOKKEEPERS, bareFund.id())),
+                        null));
+        var audience = ArgumentCaptor.forClass(StationAudience.class);
+        var data = ArgumentCaptor.forClass(NotificationData.class);
+        verify(notifier).notify(audience.capture(), eq(NotificationType.FINANCE_MEMBER_LEFT), data.capture(), any());
+        assertEquals(
+                Set.of(StationPermission.FINANCE_MANAGER), audience.getValue().permissions());
+        var params = (NotificationParams.MemberLeft) data.getValue().params();
+        assertEquals("Zeltlager (Ohne Kassenwart)", params.soleOf());
+        assertEquals("SOLE", params.variant());
+    }
+
+    /**
+     * A member who left gets plain mails about their reimbursement at the address kept on it: approved and paid out keep
+     * the address, turned down removes it with the mail. Without a kept address no mail goes, and an address that fails
+     * the strict check is removed unmailed.
+     */
+    @Test
+    void aFormerMemberIsMailedUntilTheReimbursementIsDone() {
+        var leaver = person(station, "leaver-mailed", "Mia");
+        var first = fileAs(leaver);
+        var second = fileAs(leaver);
+        var third = fileAs(leaver);
+        var reimbursementRepo = new FinanceReimbursementRepository();
+        reimbursementRepo.setFormerMail(first.id(), "mia@example.org");
+        reimbursementRepo.setFormerMail(second.id(), "kaputt");
+        reimbursementRepo.setFormerMail(third.id(), "mia@example.org");
+        var email = mock(EmailService.class);
+        var mail = new FormerClaimantMail(reimbursementRepo, email, stationRepo, memberNameResolver);
+
+        mail.send(station.id(), first.id(), leaver.id(), ReimbursementMailStep.APPROVED, "Stiefel", "");
+        verify(email)
+                .sendReimbursementProgress(
+                        eq("mia@example.org"),
+                        any(),
+                        eq(station.id()),
+                        eq(station.name()),
+                        eq(ReimbursementMailStep.APPROVED),
+                        eq("Stiefel"),
+                        eq(""),
+                        any());
+        assertTrue(reimbursementRepo.formerMailOf(first.id()).isPresent(), "approved is not done yet");
+
+        mail.send(station.id(), first.id(), leaver.id(), ReimbursementMailStep.REJECTED, "Stiefel", "Kein Beleg");
+        verify(email)
+                .sendReimbursementProgress(
+                        eq("mia@example.org"),
+                        any(),
+                        eq(station.id()),
+                        eq(station.name()),
+                        eq(ReimbursementMailStep.REJECTED),
+                        eq("Stiefel"),
+                        eq("Kein Beleg"),
+                        any());
+        assertTrue(reimbursementRepo.formerMailOf(first.id()).isEmpty());
+
+        mail.send(station.id(), first.id(), leaver.id(), ReimbursementMailStep.PAID, "Stiefel", "");
+        mail.send(station.id(), second.id(), leaver.id(), ReimbursementMailStep.PAID, "Stiefel", "");
+        assertTrue(reimbursementRepo.formerMailOf(second.id()).isEmpty());
+        mail.send(station.id(), third.id(), leaver.id(), ReimbursementMailStep.PAID, "Stiefel", "");
+        assertTrue(
+                reimbursementRepo.formerMailOf(third.id()).isPresent(),
+                "paid out keeps the address for the sweep, should the payment be undone");
+        verify(email, times(3)).sendReimbursementProgress(any(), any(), anyInt(), any(), any(), any(), any(), any());
+    }
+
+    /**
+     * Once a day a former member's bank details go once nothing is open with them, logged for the system; a running
+     * reimbursement keeps them. A mail address kept on a reimbursement that is done meanwhile goes as well.
+     */
+    @Test
+    void theDailySweepLetsGoOfWhatIsSettled() {
+        var leaver = person(station, "leaver-swept", "Sven");
+        var running = fileAs(leaver);
+        var book = new FinanceAddressBookRepository();
+        book.saveBank(leaver.id(), "Sven Test", "DE89370400440532013000", null);
+        var reimbursementRepo = new FinanceReimbursementRepository();
+        reimbursementRepo.setFormerMail(running.id(), "sven@example.org");
+        stationMemberRepo.setFormer(leaver.id(), true);
+        var leavers = leavers(mock(Notifier.class));
+
+        leavers.removeSettledBanks();
+        leavers.forgetDoneMailAddresses();
+        assertTrue(book.bankOf(leaver.id()).isPresent(), "a running reimbursement keeps the bank details");
+        assertTrue(reimbursementRepo.formerMailOf(running.id()).isPresent());
+
+        reimbursements.withdraw(session(leaver), running);
+        leavers.forgetDoneMailAddresses();
+        assertTrue(reimbursementRepo.formerMailOf(running.id()).isEmpty());
+        assertTrue(leavers.removeSettledBanks() >= 1);
+        assertTrue(book.bankOf(leaver.id()).isEmpty());
+        var removal = new FinanceChangeRepository()
+                .ofSubject(station.id(), ChangeSubject.MEMBER_BANK, leaver.id()).stream()
+                        .filter(change -> change.action() == ChangeAction.DELETED)
+                        .findFirst()
+                        .orElseThrow();
+        assertEquals(ChangeActorKind.SYSTEM, removal.actorKind());
+        assertEquals(
+                "finance-former-members", leavers.scheduledTasks().getFirst().name());
+    }
+
+    /** An outgoing invoice to a member on the account, approved, so it is an open claim they owe. */
+    private static void billed(StationMember who, long amountCents) {
+        var actor = financeActor(session(keeper));
+        var arrived = invoices.upload(
+                actor,
+                account.id(),
+                null,
+                invoices.requestFile(station.id(), TestUploads.of("rechnung.pdf", "application/pdf", PDF)),
+                null,
+                InvoiceDirection.OUTGOING);
+        var filled = invoices.update(
+                actor,
+                arrived,
+                new InvoiceDraft(
+                        InvoiceDirection.OUTGOING,
+                        account.id(),
+                        dues.id(),
+                        null,
+                        who.id(),
+                        null,
+                        "R-" + who.id(),
+                        null,
+                        null,
+                        amountCents,
+                        null,
+                        null,
+                        null,
+                        null));
+        invoices.approve(actor, filled);
+    }
+
+    private static FinanceFundService fundService() {
+        return new FinanceFundService(
+                new FinanceFundRepository(),
+                new FinanceAccountRepository(),
+                new FinanceHolderRepository(),
+                new FinanceBookingRepository(),
+                financeAccess(),
+                restrictionService,
+                financeChanges());
+    }
+
+    private static FinanceLeavingCheck leavingCheck(ModuleAvailability modules) {
+        return new FinanceLeavingCheck(
+                modules,
+                new FinanceClaimRepository(),
+                new FinanceReimbursementRepository(),
+                new FinanceAccountRepository(),
+                new FinanceFundRepository(),
+                handlers(),
+                financeAccess());
+    }
+
+    private static FinanceLeavers leavers(Notifier notifier) {
+        var modules = mock(ModuleAvailability.class);
+        when(modules.isOn(anyInt(), eq(StationModule.FINANCE))).thenReturn(true);
+        return new FinanceLeavers(
+                modules,
+                new FinanceClaimRepository(),
+                new FinanceReimbursementRepository(),
+                new FinanceAddressBookRepository(),
+                new FinanceAddressBookService(
+                        new FinanceAddressBookRepository(),
+                        financeAccess(),
+                        new PaymentCodeService(),
+                        financeChanges(),
+                        new DomainEventBus(Set.of())),
+                leavingCheck(modules),
+                handlers(),
+                memberNameResolver,
+                notifier);
     }
 
     private static FinanceReimbursement file() {

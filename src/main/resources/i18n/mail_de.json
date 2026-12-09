@@ -36,7 +36,10 @@
     "association-link-request": "{associationName} bietet dir eine Rolle an",
     "message-digest": "Deine ungelesenen Nachrichten",
     "station-setup-reminder": "{stationName} wartet darauf, eingerichtet zu werden",
-    "finance-document": "{kindLabel} {reference} von {holderName}"
+    "finance-document": "{kindLabel} {reference} von {holderName}",
+    "reimbursement-approved": "Erstattung freigegeben: {description}",
+    "reimbursement-paid": "Erstattung ausgezahlt: {description}",
+    "reimbursement-rejected": "Erstattung abgelehnt: {description}"
   },
   "body": {
     "twoFactorReset.defaultActor": "einem Administrator",

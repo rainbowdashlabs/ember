@@ -232,6 +232,18 @@ public class FinanceAddressBookService {
         }
     }
 
+    /**
+     * Removes a member's bank details without a notice, logged for whoever removes them.
+     *
+     * @param actor     who removes them, such as the system for a former member with nothing open
+     * @param stationId the member's station
+     * @param memberId  the member
+     * @return whether there were details to remove
+     */
+    public boolean removeBank(ChangeActor actor, int stationId, int memberId) {
+        return deleteBank(actor, stationId, memberId);
+    }
+
     private void noticeBankChange(StationSession session, int memberId, @Nullable String iban) {
         if (session.member().id() == memberId) return;
         var actor = ChangeActor.of(session);

@@ -12,6 +12,8 @@ import dev.chojo.ember.api.refusal.ClusterRefusal;
 import dev.chojo.ember.api.refusal.MemberRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.event.DomainEventBus;
+import dev.chojo.ember.event.DomainEventHandler;
+import dev.chojo.ember.event.events.MemberMarkedFormer;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.account.service.AccountInviteService;
 import dev.chojo.ember.feature.account.service.AuthService;
@@ -38,6 +40,7 @@ import dev.chojo.ember.repository.RepositoryTestBase;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -56,6 +59,8 @@ import static org.mockito.Mockito.mock;
  */
 class ClusterMemberManagementServiceTest extends RepositoryTestBase {
     private static final AtomicInteger NAMES = new AtomicInteger();
+
+    private static final List<MemberMarkedFormer> LEFT = new ArrayList<>();
 
     private static ClusterMemberManagementService service;
 
@@ -89,7 +94,18 @@ class ClusterMemberManagementServiceTest extends RepositoryTestBase {
                         profileFieldCore,
                         documentService(),
                         selfCheckService,
-                        new DomainEventBus(Set.of())),
+                        new DomainEventBus(Set.of(new DomainEventHandler<MemberMarkedFormer>() {
+                            @Override
+                            public Class<MemberMarkedFormer> eventType() {
+                                return MemberMarkedFormer.class;
+                            }
+
+                            @Override
+                            public void handle(MemberMarkedFormer event) {
+                                LEFT.add(event);
+                            }
+                        })),
+                        Set.of()),
                 memberNameResolver);
     }
 
@@ -263,7 +279,10 @@ class ClusterMemberManagementServiceTest extends RepositoryTestBase {
                 .anyMatch(permission -> permission.permission() == StationPermission.STATION_ADMINISTRATOR));
     }
 
-    /** Archiving means the same whoever presses the button: the station's whole leaving routine runs. */
+    /**
+     * Archiving means the same whoever presses the button: the station's whole leaving routine runs, and the other
+     * features hear of it as they do when the station marks a member former.
+     */
     @Test
     void anArchivedMemberLeavesTheWayTheStationLetsThemGo() {
         int clusterId = freshCluster();
@@ -282,6 +301,7 @@ class ClusterMemberManagementServiceTest extends RepositoryTestBase {
         assertNull(archived.accountId(), "the login is taken away with the account");
         assertTrue(stationMemberRepo.findPermissions(memberId).isEmpty());
         assertTrue(memberGroupRepo.findGroupsForMember(memberId).isEmpty());
+        assertTrue(LEFT.stream().anyMatch(event -> event.memberId() == memberId));
     }
 
     @Test

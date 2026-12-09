@@ -6,7 +6,9 @@
 package dev.chojo.ember.feature.finance.handler;
 
 import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.event.events.FinanceInvoiceApproved;
 import dev.chojo.ember.event.events.FinanceInvoicePaid;
+import dev.chojo.ember.event.events.ForwardedReimbursementMoved;
 import dev.chojo.ember.event.events.ReimbursementAssigned;
 import dev.chojo.ember.event.events.ReimbursementRejected;
 import dev.chojo.ember.event.events.ReimbursementSubmitted;
@@ -18,7 +20,9 @@ import dev.chojo.ember.feature.finance.entity.ReimbursementStatus;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
+import dev.chojo.ember.feature.finance.service.FormerClaimantMail;
 import dev.chojo.ember.feature.finance.service.ReimbursementHandlers;
+import dev.chojo.ember.feature.mail.entity.ReimbursementMailStep;
 import dev.chojo.ember.feature.notifications.entity.Delivery;
 import dev.chojo.ember.feature.notifications.entity.NotificationData;
 import dev.chojo.ember.feature.notifications.entity.NotificationType;
@@ -55,6 +59,7 @@ class ReimbursementHandlersTest {
     private final FinanceAccountRepository accounts = mock(FinanceAccountRepository.class);
     private final FinanceFundRepository funds = mock(FinanceFundRepository.class);
     private final FinanceReimbursementRepository reimbursements = mock(FinanceReimbursementRepository.class);
+    private final FormerClaimantMail formerMail = mock(FormerClaimantMail.class);
 
     /**
      * A new reimbursement goes to the finance managers and the bookkeepers of every account, without the member who
@@ -139,12 +144,15 @@ class ReimbursementHandlersTest {
                         eq(Delivery.EVERY_TIME));
     }
 
-    /** Paying the receipt notifies the member; paying any other invoice notifies nobody. */
+    /**
+     * Paying the receipt notifies the member, and mails a member who left at the address kept for it; paying any other
+     * invoice notifies nobody.
+     */
     @Test
     void payingTheReceiptTellsTheMember() {
         when(reimbursements.findByInvoice(7)).thenReturn(Optional.of(reimbursement(7)));
         when(reimbursements.findByInvoice(8)).thenReturn(Optional.empty());
-        var handler = new ReceiptInvoicePaidHandler(notifier, reimbursements);
+        var handler = new ReceiptInvoicePaidHandler(notifier, reimbursements, () -> formerMail);
 
         handler.handle(new FinanceInvoicePaid(STATION, 8));
         handler.handle(new FinanceInvoicePaid(STATION, 7));
@@ -155,12 +163,42 @@ class ReimbursementHandlersTest {
                         eq(NotificationType.FINANCE_REIMBURSEMENT_PAID),
                         any(NotificationData.class),
                         eq(Delivery.EVERY_TIME));
+        verify(formerMail).send(STATION, 1, 9, ReimbursementMailStep.PAID, "Stiefel", "");
     }
 
-    /** A rejection notifies the member. */
+    /** Approving the receipt notifies the member and mails a member who left. */
+    @Test
+    void approvingTheReceiptTellsTheMember() {
+        when(reimbursements.findByInvoice(7)).thenReturn(Optional.of(reimbursement(7)));
+
+        new ReceiptInvoiceApprovedHandler(notifier, reimbursements, () -> formerMail)
+                .handle(new FinanceInvoiceApproved(STATION, 7));
+
+        verify(notifier)
+                .notify(
+                        eq(StationAudience.member(9)),
+                        eq(NotificationType.FINANCE_REIMBURSEMENT_APPROVED),
+                        any(NotificationData.class),
+                        eq(Delivery.EVERY_TIME));
+        verify(formerMail).send(STATION, 1, 9, ReimbursementMailStep.APPROVED, "Stiefel", "");
+    }
+
+    /** What the partner station it was forwarded to reports reaches the member, and a member who left by mail. */
+    @Test
+    void aForwardedReimbursementMovingOnTellsTheMember() {
+        var handler = new ForwardedReimbursementMovedHandler(notifier, () -> formerMail);
+
+        handler.handle(new ForwardedReimbursementMoved(STATION, 1, 9, "Stiefel", false));
+        handler.handle(new ForwardedReimbursementMoved(STATION, 1, 9, "Stiefel", true));
+
+        verify(formerMail).send(STATION, 1, 9, ReimbursementMailStep.APPROVED, "Stiefel", "");
+        verify(formerMail).send(STATION, 1, 9, ReimbursementMailStep.PAID, "Stiefel", "");
+    }
+
+    /** A rejection notifies the member, and mails a member who left with the reason. */
     @Test
     void aRejectionTellsTheMember() {
-        new ReimbursementRejectedHandler(notifier)
+        new ReimbursementRejectedHandler(notifier, () -> formerMail)
                 .handle(new ReimbursementRejected(STATION, 1, 9, "Stiefel", "Doppelt"));
 
         verify(notifier)
@@ -169,6 +207,7 @@ class ReimbursementHandlersTest {
                         eq(NotificationType.FINANCE_REIMBURSEMENT_REJECTED),
                         any(NotificationData.class),
                         eq(Delivery.EVERY_TIME));
+        verify(formerMail).send(STATION, 1, 9, ReimbursementMailStep.REJECTED, "Stiefel", "Doppelt");
     }
 
     private ReimbursementHandlers handlers() {

@@ -59,6 +59,7 @@ const table = useDataTable<Counterparty>({
     <HelpSection :title="t('helpCenter.financeAddressBook.membersTitle')">
       <p>{{ t('helpCenter.financeAddressBook.membersText') }}</p>
       <p>{{ t('helpCenter.financeAddressBook.membersCodeText') }}</p>
+      <p>{{ t('helpCenter.financeAddressBook.membersFormerText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.financeAddressBook.codeTitle')">

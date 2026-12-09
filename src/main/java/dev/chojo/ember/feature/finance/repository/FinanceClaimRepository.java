@@ -100,6 +100,25 @@ public class FinanceClaimRepository {
     }
 
     /**
+     * The open claims a member of a station owes or is owed, drafts and the receipts of their reimbursements left out,
+     * the one due first first.
+     *
+     * @param stationId the station
+     * @param memberId  the member
+     * @return the claims
+     */
+    public List<FinanceClaim> openOfMember(int stationId, int memberId) {
+        return query("SELECT * FROM (" + SELECT + " " + """
+                        WHERE c.station_id = :station_id AND c.member_id = :member_id AND NOT c.draft
+                          AND NOT EXISTS (SELECT 1 FROM finance_reimbursement r WHERE r.invoice_id = c.invoice_id)) o
+                        WHERE state = 'OPEN'
+                        ORDER BY due_on NULLS LAST, id;""")
+                .single(call().bind("station_id", stationId).bind("member_id", memberId))
+                .map(FinanceClaim.map())
+                .all();
+    }
+
+    /**
      * The bookings that paid on some claims, each claim's earliest first.
      *
      * @param claimIds the claims

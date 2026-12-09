@@ -1610,3 +1610,10 @@ COMMENT ON COLUMN ember_schema.finance_reimbursement_report.created_at IS 'When 
 INSERT INTO ember_schema.station_permission (name)
 VALUES ('FINANCE_MANAGER'), ('FINANCE_REIMBURSE'), ('FINANCE_BUDGET_READ')
 ON CONFLICT (name) DO NOTHING;
+
+-- A member marked former while a reimbursement of theirs still runs keeps a mail address on it, for the plain mails about it.
+
+ALTER TABLE ember_schema.finance_reimbursement
+    ADD COLUMN former_mail TEXT;
+
+COMMENT ON COLUMN ember_schema.finance_reimbursement.former_mail IS 'The mail address of the member''s account, copied when the member was marked former while the reimbursement still ran, so its approval, payout or rejection reaches them as a plain mail without signing in; NULL otherwise, and removed once the reimbursement is done.';

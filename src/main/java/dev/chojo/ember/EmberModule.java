@@ -222,6 +222,7 @@ import dev.chojo.ember.feature.finance.handler.ForwardedReceiptPaidHandler;
 import dev.chojo.ember.feature.finance.handler.ForwardedReceiptUnpaidHandler;
 import dev.chojo.ember.feature.finance.handler.ForwardedReimbursementMovedHandler;
 import dev.chojo.ember.feature.finance.handler.MemberBankChangedHandler;
+import dev.chojo.ember.feature.finance.handler.MemberMarkedFormerHandler;
 import dev.chojo.ember.feature.finance.handler.ReceiptInvoiceApprovedHandler;
 import dev.chojo.ember.feature.finance.handler.ReceiptInvoicePaidHandler;
 import dev.chojo.ember.feature.finance.handler.ReimbursementAssignedHandler;
@@ -252,6 +253,8 @@ import dev.chojo.ember.feature.finance.service.FinanceBankReads;
 import dev.chojo.ember.feature.finance.service.FinanceCollectedService;
 import dev.chojo.ember.feature.finance.service.FinanceDuesPeriodService;
 import dev.chojo.ember.feature.finance.service.FinanceFederationServer;
+import dev.chojo.ember.feature.finance.service.FinanceLeavers;
+import dev.chojo.ember.feature.finance.service.FinanceLeavingCheck;
 import dev.chojo.ember.feature.finance.service.FinancePartnerClaimService;
 import dev.chojo.ember.feature.finance.service.ForwardedReimbursements;
 import dev.chojo.ember.feature.form.handler.FormDeletedHandler;
@@ -364,6 +367,7 @@ import dev.chojo.ember.feature.members.route.TransferRoutes;
 import dev.chojo.ember.feature.members.route.UserSettingsRoutes;
 import dev.chojo.ember.feature.members.route.UserTagRoutes;
 import dev.chojo.ember.feature.members.service.ExpiryReminderService;
+import dev.chojo.ember.feature.members.service.FormerMemberCheck;
 import dev.chojo.ember.feature.members.service.ManagedLoginNoticeSweeper;
 import dev.chojo.ember.feature.members.service.MemberFeedDetails;
 import dev.chojo.ember.feature.members.service.MemberRuleService;
@@ -1006,6 +1010,7 @@ public class EmberModule extends AbstractModule {
         eventBinder.addBinding().to(ForwardedReceiptPaidHandler.class);
         eventBinder.addBinding().to(ForwardedReceiptUnpaidHandler.class);
         eventBinder.addBinding().to(ReimbursementRejectedHandler.class);
+        eventBinder.addBinding().to(MemberMarkedFormerHandler.class);
         eventBinder.addBinding().to(DuesOwedHandler.class);
         eventBinder.addBinding().to(DuesOverdueHandler.class);
         eventBinder.addBinding().to(DuesPeopleChangedHandler.class);
@@ -1089,6 +1094,9 @@ public class EmberModule extends AbstractModule {
         feedDetailsBinder.addBinding().to(FormFeedDetails.class);
         feedDetailsBinder.addBinding().to(ProcedureFeedDetails.class);
 
+        Multibinder<FormerMemberCheck> formerMemberChecks = Multibinder.newSetBinder(binder(), FormerMemberCheck.class);
+        formerMemberChecks.addBinding().to(FinanceLeavingCheck.class);
+
         Multibinder<TaskSource> taskSources = Multibinder.newSetBinder(binder(), TaskSource.class);
         taskSources.addBinding().to(PageHitRecorder.class);
         taskSources.addBinding().to(LendingPictureService.class);
@@ -1121,6 +1129,7 @@ public class EmberModule extends AbstractModule {
         taskSources.addBinding().to(FinanceCollectedService.class);
         taskSources.addBinding().to(FinanceBankReads.class);
         taskSources.addBinding().to(FinanceDuesPeriodService.class);
+        taskSources.addBinding().to(FinanceLeavers.class);
         taskSources.addBinding().to(LendingReturnService.class);
         taskSources.addBinding().to(MailImportPoller.class);
         taskSources.addBinding().to(AuthCleanupSweeper.class);

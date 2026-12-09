@@ -89,13 +89,15 @@ public class ReimbursementClosing {
      * unpaid, the way the member would withdraw them, so their receipts and files go with them. Paid ones stay as
      * booked records. One that cannot be withdrawn any more, because it moved on meanwhile and its receipt was paid or
      * is gone, is left as it is and logged, so it never holds up the erasure. One forwarded to a partner station is
-     * recalled there through the queue, which the partner station refuses once it approved it.
+     * recalled there through the queue, which the partner station refuses once it approved it. A mail address kept on
+     * any of them for a member who left before is removed.
      *
      * @param stationId the member's station
      * @param memberId  the member
      */
     public void memberDeleted(int stationId, int memberId) {
         for (var reimbursement : reimbursements.findByMember(stationId, memberId)) {
+            reimbursements.clearFormerMail(reimbursement.id());
             var status = reimbursement.status();
             if (status != ReimbursementStatus.SUBMITTED
                     && status != ReimbursementStatus.ASSIGNED

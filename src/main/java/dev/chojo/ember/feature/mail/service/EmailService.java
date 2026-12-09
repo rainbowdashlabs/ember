@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.accountlink.service.AccountLinkService;
 import dev.chojo.ember.feature.mail.entity.MailAttachment;
 import dev.chojo.ember.feature.mail.entity.MailChainEntry;
 import dev.chojo.ember.feature.mail.entity.MailFailureReason;
+import dev.chojo.ember.feature.mail.entity.ReimbursementMailStep;
 import dev.chojo.ember.feature.mail.entity.SignatureInvitation;
 import dev.chojo.ember.feature.mail.entity.SignedCopy;
 import dev.chojo.ember.feature.mail.entity.SmtpEncryption;
@@ -388,6 +389,43 @@ public class EmailService implements TaskSource {
         }
         queueRepository.enqueueWithAttachments(to, subject, body, List.of(attachment), stationId);
         log.debug("Station {} finance document queued to={}", stationId, to);
+    }
+
+    /**
+     * Mails a member who left a station while a reimbursement of theirs still ran how it moved on, at the address
+     * kept on it, since they can no longer sign in to see it. Routed through the instance-wide mail relay like any
+     * transactional mail, so it arrives where the station has no relay of its own.
+     *
+     * @param to          the address kept on the reimbursement
+     * @param name        the member, for the greeting
+     * @param stationId   the station they left
+     * @param stationName the station's name
+     * @param step        how it moved on
+     * @param description what the money was laid out for
+     * @param reason      why it was turned down, empty otherwise
+     * @param locale      the language to write in
+     */
+    public void sendReimbursementProgress(
+            String to,
+            String name,
+            int stationId,
+            String stationName,
+            ReimbursementMailStep step,
+            String description,
+            String reason,
+            String locale) {
+        var vars = baseVars(name, stationId);
+        putStationLogo(vars, stationId);
+        vars.put("stationName", stationName);
+        vars.put("description", description);
+        vars.put("reason", reason);
+        vars.put("approved", step == ReimbursementMailStep.APPROVED ? "true" : "");
+        vars.put("paid", step == ReimbursementMailStep.PAID ? "true" : "");
+        vars.put("rejected", step == ReimbursementMailStep.REJECTED ? "true" : "");
+        enqueueGlobal(
+                to,
+                subject(step.subjectKey(), locale, Map.of("description", description)),
+                loadTemplate("reimbursement-progress.html", locale, vars));
     }
 
     /**

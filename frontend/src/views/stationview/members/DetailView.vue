@@ -33,8 +33,9 @@ import { describeFailure } from '@/util/failure'
 const { t } = useI18n()
 const route = useRoute()
 
-const { sessionInfo, hasPermission, isGuardian, canManageInventory, isModuleEnabled, canEditMemberAccounts } = useSession()
+const { sessionInfo, hasPermission, isGuardian, canManageInventory, isModuleEnabled, canEditMemberAccounts, canManageMembers } = useSession()
 const canEdit = computed(() => canEditMemberAccounts())
+const mayMarkFormer = computed(() => canEdit.value && canManageMembers())
 const canReadMembers = computed(() => hasPermission(StationPermission.MEMBER_READ))
 const canReadDocuments = computed(() => hasPermission(StationPermission.DOCUMENT_READ_MEMBER))
 const inventoryEnabled = computed(() => isModuleEnabled(StationModule.INVENTORY))
@@ -95,7 +96,9 @@ const { show: confirmingTakeBack, target: takeBackTarget, confirm: confirmTakeBa
 const {
   formerSuccess,
   deleteSuccess,
-  formerBlockReasons,
+  formerCheck,
+  formerCheckFailure,
+  loadFormerCheck,
   canMarkFormer,
   markingFormer,
   formerFailure,
@@ -103,7 +106,7 @@ const {
   deletingMember,
   deleteFailure,
   deleteMember,
-} = useMemberLifecycle(memberId, member, memberUserType, memberInventory, failure)
+} = useMemberLifecycle(memberId, member, mayMarkFormer, failure)
 
 /**
  * The tabs the viewer may open, each behind the right its data needs.
@@ -246,7 +249,8 @@ const loadedTabsProps = computed(() => ({
 const detailModalsProps = computed(() => ({
   memberDisplayName: member.value ? memberDisplayName(member.value) : '',
   canMarkFormer: canMarkFormer.value,
-  formerBlockReasons: formerBlockReasons.value,
+  formerCheck: formerCheck.value,
+  formerCheckFailure: formerCheckFailure.value,
   markingFormer: markingFormer.value,
   deletingMember: deletingMember.value,
   allMembers: allMembers.value,
@@ -302,6 +306,7 @@ const detailModalsProps = computed(() => ({
         ref="modalsRef"
         v-bind="detailModalsProps"
         @mark-former="markFormer"
+        @check-former="loadFormerCheck"
         @delete-member="deleteMember"
         @reassign-item="reassignItem"
         @exchange-started="loadMemberInventory"

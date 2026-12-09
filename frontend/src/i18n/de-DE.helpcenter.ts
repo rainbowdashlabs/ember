@@ -2862,6 +2862,8 @@ volumes:
                 + 'tragen sie selbst in der Übersicht der Finanzen ein. Für Mitglieder ohne Zugang zu Ember trägst du sie hier '
                 + 'mit dem Stift ein, änderst oder entfernst sie. Das Mitglied, sein Haushalt und die anderen '
                 + 'Kassenwarte ganzer Konten bekommen dann eine Benachrichtigung mit der gekürzten neuen IBAN.',
+            membersFormerText: 'Die Bankverbindung eines ehemaligen Mitglieds wird gelöscht, sobald bei ihm nichts mehr offen ist: '
+                + 'kein offener Posten und keine laufende Erstattung. Das geschieht einmal am Tag, ohne Benachrichtigung.',
             membersCodeText: 'Hat ein Mitglied eine Bankverbindung, zeigst du auch für es einen Zahlcode, zum Beispiel '
                 + 'um eine Erstattung auszuzahlen.',
             codeTitle: 'Zahlcode',
@@ -3401,6 +3403,12 @@ volumes:
             noticeText: 'Über eine neue Erstattung werden alle benachrichtigt, die sortieren. Ist sie zugeordnet, '
                 + 'erfahren es die, bei denen sie landet. Das Mitglied erfährt, wenn sie freigegeben, ausgezahlt oder '
                 + 'abgelehnt ist.',
+            formerTitle: 'Ausgeschiedene Mitglieder',
+            formerText: 'Scheidet ein Mitglied aus, während eine Erstattung läuft, kann sie weiter freigegeben und ausgezahlt '
+                + 'werden. Die E-Mail-Adresse seines Kontos bleibt dafür an der Erstattung: Freigabe, Auszahlung und Ablehnung '
+                + 'gehen per E-Mail an diese Adresse, auch wenn sie an eine Partnerorganisation weitergeleitet ist. Ist die '
+                + 'Erstattung abgeschlossen, wird die Adresse gelöscht. Die Kassenwarte erfahren per Benachrichtigung, was beim '
+                + 'Ausscheiden noch offen war.',
             tip: 'Prüfe vor dem Freigeben den Beleg. Betrag und Zweck sollten zur Quittung passen.',
         },
         financeFunds: {
@@ -3583,7 +3591,10 @@ volumes:
             whatIs: 'Was sind ehemalige Mitglieder?',
             whatIsText: 'Wenn jemand die Wache verlässt, wird das Mitglied als ehemalig markiert. Die Person kann sich dann nicht mehr anmelden und wird aus allen Gruppen entfernt. Die Profildaten bleiben aber erhalten.',
             markTitle: 'Mitglied als ehemalig markieren',
-            markText: 'Das machst du auf der Detailseite des Mitglieds. Bevor du das tun kannst, müssen alle zugewiesenen Gegenstände zurückgegeben sein.',
+            markText: 'Das machst du auf der Detailseite des Mitglieds. Bevor du das tun kannst, müssen alle zugewiesenen Gegenstände zurückgegeben sein. '
+                + 'Der Dialog zeigt außerdem, was in den Finanzen noch offen ist: offene Posten, laufende Erstattungen und Konten, '
+                + 'für die das Mitglied als einziger Kassenwart eingetragen ist. Das hält das Ausscheiden nicht auf; die Kassenwarte '
+                + 'werden danach benachrichtigt.',
             reactivateTitle: 'Reaktivieren',
             reactivateText: 'Hier kannst du ehemalige Mitglieder wieder reaktivieren. Sie erhalten dann wieder die Basisrollen und können sich erneut anmelden.',
             exampleTitle: 'So sieht die Liste aus',
@@ -7083,7 +7094,8 @@ volumes:
             changesTitle: 'Änderungsverlauf',
             changesText: 'Zeigt alle Profiländerungen dieses Mitglieds. Du kannst Änderungen bestätigen und optional einen Kommentar hinterlassen.',
             formerTitle: 'Als ehemalig markieren',
-            formerText: 'Über den Button kannst du das Mitglied als ehemalig markieren. Voraussetzung: Alle zugewiesenen Gegenstände müssen zurückgegeben sein.',
+            formerText: 'Über den Button kannst du das Mitglied als ehemalig markieren. Voraussetzung: Alle zugewiesenen Gegenstände müssen zurückgegeben sein. '
+                + 'Was in den Finanzen noch offen ist, steht im Dialog als Hinweis und hält das Ausscheiden nicht auf.',
             linkTitle: 'Kontoverknüpfung',
             linkText: 'Gab es zur eingeladenen Adresse schon ein Konto, wird die Person erst gefragt. Bis sie zustimmt, hat das Mitglied kein Konto. Oben auf der Seite steht dann, ob die Anfrage wartet, abgelehnt wurde oder abgelaufen ist.',
             linkSendAgainText: 'Eine wartende oder abgelaufene Anfrage kannst du erneut senden, frühestens einen Tag nach dem letzten Mal. Hat die Person abgelehnt, lade lieber eine andere Adresse ein.',
@@ -7116,7 +7128,8 @@ volumes:
                 + '„Erziehungsberechtigte 2". Ember merkt sich auch, wann und von wem eine Zuordnung angelegt wurde.',
             relationsExampleTitle: 'So sieht der Beziehungen-Tab aus',
             formerTitle: 'Als ehemalig markieren',
-            formerText: 'Auf der Detailseite kannst du ein Mitglied als ehemalig markieren. Alle zugewiesenen Gegenstände müssen vorher zurückgegeben sein.',
+            formerText: 'Auf der Detailseite kannst du ein Mitglied als ehemalig markieren. Alle zugewiesenen Gegenstände müssen vorher zurückgegeben sein. '
+                + 'Was in den Finanzen noch offen ist, steht im Dialog als Hinweis und hält das Ausscheiden nicht auf.',
             accountTitle: 'Profil - Kontodaten',
             accountText: 'Im Profil-Tab kannst du Vorname, Nachname, E-Mail-Adresse und die Profilfelder bearbeiten. Klicke auf „Speichern", um die Änderungen zu übernehmen.',
             usernameText: 'Darunter steht der Benutzername. Damit meldet sich das Mitglied statt mit seiner '

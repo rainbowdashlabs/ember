@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:cdb183bfc31ae19af761f7d14c4d091b146d09c4a4bbe50050ef1e2548802d0a",
-  "generatedAt": "2026-12-09T17:04:24Z",
+  "schemaHash": "sha256:634cd8f2a6a221e543e34e44cb5cb30f4b178f3408afd54293a222a584ae1557",
+  "generatedAt": "2026-12-09T17:33:52Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -21102,7 +21102,7 @@
     "finance_reimbursement": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:2929b8dc02151589048105b608563866fc28844dee36ee86b78a2ac471d13329",
+      "tableHash": "sha256:466a6a0a4ed687d7ca79b46b0f1cac8a81ec5f589163879b77209e2623078ae5",
       "columns": [
         {
           "name": "id",
@@ -21243,6 +21243,13 @@
           "nullable": true,
           "verified": true,
           "description": "The BIC of the member a forwarded reimbursement is paid to, or NULL. Removed with the IBAN."
+        },
+        {
+          "name": "former_mail",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The mail address of the member's account, copied when the member was marked former while the reimbursement still ran, so its approval, payout or rejection reaches them as a plain mail without signing in; NULL otherwise, and removed once the reimbursement is done."
         }
       ],
       "foreignKeys": [
@@ -21330,6 +21337,11 @@
             "strategy": "RETAIN",
             "reason": "Removed together with payee_iban",
             "legalBasis": "Needed to pay back the money the member asked for through their station, Art. 6(1)(b) GDPR"
+          },
+          {
+            "column": "former_mail",
+            "strategy": "NULL",
+            "reason": "Cleared when the member is deleted, together with withdrawing their running reimbursements; otherwise removed once the reimbursement is paid, rejected or ends in another way"
           }
         ]
       },

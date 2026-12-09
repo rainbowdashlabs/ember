@@ -93,6 +93,7 @@ const typeIcons: Partial<Record<NotificationType, string>> = {
   FINANCE_DUES_PAID: 'money-check',
   FINANCE_DUES_OVERDUE: 'money-check',
   FINANCE_BANK_CHANGED: 'building-columns',
+  FINANCE_MEMBER_LEFT: 'user-slash',
   NAME_CHANGE_APPROVED: 'id-card',
   NAME_CHANGE_DENIED: 'id-card',
   SIGNATURE_REQUESTED: 'file-signature',

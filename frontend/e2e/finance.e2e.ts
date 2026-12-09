@@ -7,6 +7,7 @@ import {apiHeaders, demoAccounts, expect, pageAsThrowaway, test} from './fixture
 import {demoSignIn, sessionHeaders} from './fixtures/session'
 import type {DemoAccount, Page} from './fixtures/auth'
 import {must} from './fixtures/must'
+import {createIdentifiedMember} from './fixtures/member'
 import {unique} from './fixtures/unique'
 import {displayedDay, stationDay, stationDayAhead} from './fixtures/stationDay'
 import type {APIRequestContext, Browser} from '@playwright/test'
@@ -188,6 +189,41 @@ async function fundKeeper(request: APIRequestContext, stationId?: string): Promi
     throw new Error('The demo seeds no bookkeeper of the youth fund')
 }
 
+/**
+ * Files a reimbursement on "My finances" the way a member does, with a photo of the receipt, and waits until it
+ * stands there as requested.
+ */
+async function fileReimbursement(page: Page, description: string, amount: string): Promise<void> {
+    await page.goto('/station/finance')
+    await page.getByTestId('finance-reimbursement-create').click()
+    const dialog = page.getByRole('dialog')
+    await page.getByTestId('finance-reimbursement-description').fill(description)
+    await page.getByTestId('finance-reimbursement-amount').fill(amount)
+    await dialog.locator('input[type="file"]').setInputFiles({
+        name: 'kassenbon.png',
+        mimeType: 'image/png',
+        buffer: RECEIPT_PNG,
+    })
+    await page.getByTestId('finance-reimbursement-submit').click()
+    const own = page.getByTestId('finance-own-reimbursements').locator('li').filter({hasText: description})
+    await expect(own).toContainText('Beantragt')
+}
+
+/** Adds permissions to a member's own ones, as somebody who edits the member register. */
+async function grant(page: Page, memberId: number, permissions: string[]): Promise<void> {
+    const all = await getJson<{id: number; permission: string}[]>(page, '/permissions')
+    const held = await getJson<{id: number}[]>(page, `/station-members/${memberId}/permissions`)
+    const ids = new Set([
+        ...held.map(permission => permission.id),
+        ...all.filter(permission => permissions.includes(permission.permission)).map(permission => permission.id),
+    ])
+    const response = await page.request.put(`/api/v1/station-members/${memberId}/permissions`, {
+        headers: await apiHeaders(page),
+        data: {permissionIds: [...ids]},
+    })
+    expect(response.ok(), `granting ${permissions.join(', ')} answered ${response.status()}`).toBe(true)
+}
+
 test.describe('Finance', () => {
     test.describe.configure({mode: 'serial'})
 
@@ -300,19 +336,7 @@ test.describe('Finance', () => {
         const description = unique('Grillkohle')
 
         await test.step('the member files it with a receipt', async () => {
-            await filer.goto('/station/finance')
-            await filer.getByTestId('finance-reimbursement-create').click()
-            const dialog = filer.getByRole('dialog')
-            await filer.getByTestId('finance-reimbursement-description').fill(description)
-            await filer.getByTestId('finance-reimbursement-amount').fill('18,50')
-            await dialog.locator('input[type="file"]').setInputFiles({
-                name: 'kassenbon.png',
-                mimeType: 'image/png',
-                buffer: RECEIPT_PNG,
-            })
-            await filer.getByTestId('finance-reimbursement-submit').click()
-            const own = filer.getByTestId('finance-own-reimbursements').locator('li').filter({hasText: description})
-            await expect(own).toContainText('Beantragt')
+            await fileReimbursement(filer, description, '18,50')
         })
 
         const filed = must(
@@ -622,5 +646,66 @@ test.describe('Finance', () => {
         await expect(page.getByTestId('finance-summary-closing')).toBeVisible()
         await expect(page.getByTestId('finance-booking-row').first()).toBeVisible()
         await page.context().close()
+    })
+
+    /**
+     * A member leaves while a reimbursement of theirs still runs. Marking them former shows the running reimbursement
+     * as a warning with its amount to whoever sorts reimbursements, and does not refuse. The treasurers hear of it,
+     * and the reimbursement is still assigned, approved and paid after the member has gone.
+     */
+    test('a member leaves with a running reimbursement, which is still paid', async ({browser, request}) => {
+        const {stationId, manager, treasurer} = await treasury(request, 0)
+        const office = await pageOf(browser, request, manager)
+        const {surname, id: memberId} = await createIdentifiedMember(office)
+        await grant(office, memberId, ['LOGIN', 'USER', 'FINANCE_REIMBURSE'])
+        const leaver = await pageAsThrowaway(browser, request, [], {email: `${surname.toLowerCase()}@example.test`, stationId})
+        const description = unique('Abschiedsgeschenk')
+
+        await test.step('the member files a reimbursement', async () => {
+            await fileReimbursement(leaver, description, '18,50')
+        })
+        const filed = must(
+            (await getJson<Reimbursement[]>(leaver, '/finance/reimbursements/mine'))
+                .find(entry => entry.description === description),
+            'the reimbursement just filed')
+        await leaver.context().close()
+
+        await test.step('marking the member former warns of the running reimbursement and goes ahead', async () => {
+            await office.goto(`/station/members/detail/${memberId}`)
+            await office.getByRole('button', {name: 'Als ehemalig markieren'}).first().click()
+            const dialog = office.getByRole('dialog')
+            const open = dialog.getByTestId('former-open-points')
+            await expect(open).toContainText('Laufende Erstattungen: 1')
+            await expect(open).toContainText('18,50')
+            await dialog.getByRole('button', {name: 'Als ehemalig markieren'}).click()
+            await expect(office.getByRole('button', {name: 'Als ehemalig markieren'})).toHaveCount(0)
+        })
+
+        const keeper = await pageOf(browser, request, treasurer)
+        await test.step('the treasurer hears that the member left with something open', async () => {
+            await expect.poll(async () => {
+                const notices = await getJson<{type: string; params: Record<string, string>}[]>(keeper, '/notifications')
+                return notices.some(notice => notice.type === 'FINANCE_MEMBER_LEFT'
+                    && (notice.params.memberName ?? '').includes(surname))
+            }).toBe(true)
+        })
+
+        await test.step('the reimbursement is still assigned, approved and paid', async () => {
+            const giro = await giroOf(office)
+            const assigned = await office.request.post(`/api/v1/finance/reimbursements/${filed.id}/assignment`, {
+                headers: await apiHeaders(office),
+                data: {accountId: giro, fundId: null},
+            })
+            expect(assigned.ok(), `the assignment answered ${assigned.status()}`).toBe(true)
+            await keeper.goto('/station/finance/reimbursements')
+            await keeper.getByTestId(`finance-reimbursement-approve-${filed.id}`).click()
+            await keeper.getByTestId('finance-reimbursement-approve-category').selectOption({label: 'Ausrüstung'})
+            await keeper.getByTestId('finance-reimbursement-approve-submit').click()
+            await keeper.getByTestId(`finance-reimbursement-pay-${filed.id}`).click()
+            await keeper.getByTestId('finance-reimbursement-pay-submit').click()
+            await expect(keeper.getByTestId(`finance-reimbursement-pay-${filed.id}`)).toHaveCount(0)
+        })
+        await keeper.context().close()
+        await office.context().close()
     })
 })

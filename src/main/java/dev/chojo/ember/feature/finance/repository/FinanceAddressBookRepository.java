@@ -15,8 +15,10 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -178,6 +180,25 @@ public class FinanceAddressBookRepository {
                 .single(call().bind("station_id", stationId))
                 .map(MemberBankDetails.map())
                 .all();
+    }
+
+    /**
+     * The former members across all stations who still have bank details.
+     *
+     * @return the station of each such member, by member
+     */
+    public Map<Integer, Integer> formerWithBank() {
+        var result = new HashMap<Integer, Integer>();
+        query("""
+                SELECT m.id, m.station_id
+                FROM finance_member_bank b
+                    JOIN station_member m ON m.id = b.member_id
+                WHERE m.former;""")
+                .single()
+                .map(row -> Map.entry(row.getInt("id"), row.getInt("station_id")))
+                .all()
+                .forEach(entry -> result.put(entry.getKey(), entry.getValue()));
+        return result;
     }
 
     /**

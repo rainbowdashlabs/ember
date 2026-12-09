@@ -57,12 +57,11 @@ import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.owner.Owner;
+import dev.chojo.ember.util.MailAddress;
 import dev.chojo.ember.util.Texts;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
-import jakarta.mail.internet.AddressException;
-import jakarta.mail.internet.InternetAddress;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -106,7 +105,7 @@ public class FinanceDocumentService {
     private static final int PURPOSE_LIMIT = 200;
     private static final int ADDRESS_LIMIT = 500;
     private static final int NAME_LIMIT = 200;
-    private static final int EMAIL_LIMIT = 254;
+    private static final int EMAIL_LIMIT = MailAddress.LIMIT;
     private static final String PDF = "application/pdf";
 
     private final FinanceDocumentRepository documents;
@@ -695,7 +694,7 @@ public class FinanceDocumentService {
         if (document.invoiceStatus() == InvoiceStatus.CANCELLED)
             throw FinanceRefusal.INVOICE_CANCELLED_NOT_SENT.raise();
         String address = to == null || to.isBlank() ? document.recipientEmail() : to.strip();
-        if (!mailable(address)) throw FinanceRefusal.FINANCE_MAIL_ADDRESS_MISSING.raise();
+        if (!MailAddress.isValid(address)) throw FinanceRefusal.FINANCE_MAIL_ADDRESS_MISSING.raise();
         if (!mail.canStationSend(session.stationId())) throw FinanceRefusal.STATION_SENDS_NO_MAIL.raise();
         var holder = holders.findById(document.holderId()).orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise);
         String locale =
@@ -1081,17 +1080,6 @@ public class FinanceDocumentService {
     /** Whether a member keeps the books of every place a document concerns: its whole account or its fund. */
     private static boolean keepsAll(FinanceReach reach, Set<FinanceDocumentRepository.Place> places) {
         return !places.isEmpty() && places.stream().allMatch(place -> reach.books(place.accountId(), place.fundId()));
-    }
-
-    /** Whether an address is one mail can go to: a single address in the strict form of the mail standard. */
-    static boolean mailable(String address) {
-        if (address.isBlank() || address.length() > EMAIL_LIMIT) return false;
-        try {
-            new InternetAddress(address, true).validate();
-            return address.contains("@");
-        } catch (AddressException e) {
-            return false;
-        }
     }
 
     private FinanceDocument reread(StationSession session, int id) {
