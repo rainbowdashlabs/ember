@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.finance.entity.BudgetView;
 import dev.chojo.ember.feature.finance.entity.BudgetVisibility;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceBudget;
 import dev.chojo.ember.feature.finance.entity.FinanceSettings;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
@@ -39,6 +40,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -797,7 +799,10 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
                 copied.stream().map(FinanceBudget::fundId).toList());
     }
 
-    /** Whoever reads one fund only sees the budgets kept for that fund, not those of another fund of the account. */
+    /**
+     * Whoever reads one fund only sees the budgets kept for that fund, not those of another fund of the account, and
+     * the use of a budget of the whole station only while every booking it counts lies on what they read.
+     */
     @Test
     void aFundsReadersSeeItsBudgets() {
         var category =
@@ -831,8 +836,77 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
         assertFalse(seen.contains(theirs.id()));
         assertFalse(seen.contains(noFundNamed.id()));
         assertTrue(seen.contains(stationWide.id()));
-        assertNull(viewOf(views, stationWide.id()).spending().usedCents());
+        assertEquals(0L, viewOf(views, stationWide.id()).spending().usedCents(), "nothing booked, nothing to hide");
         assertNotNull(viewOf(views, ours.id()).spending().usedCents());
+        var elsewhere = setup.createAccount(
+                        station.id(), cash(holder.id(), "Fund reader elsewhere"), nobody(), nobody(), SYSTEM_ACTOR)
+                .account();
+        bookOn(elsewhere.id(), null, category.id(), 2028, -200);
+        var afterBooking = budgets.budgets(financeActor(stationSession(fundReader)), 2028);
+        assertNull(
+                viewOf(afterBooking, stationWide.id()).spending().usedCents(),
+                "money booked on an account the reader does not read hides the use of the station's budget");
+        assertNotNull(viewOf(afterBooking, ours.id()).spending().usedCents());
+    }
+
+    /**
+     * The use of a budget of the whole station shows to a reader of one fund while everything it counts lies on that
+     * fund, with the exact amount, and is withheld once a part below it counts money on an account they do not read.
+     */
+    @Test
+    void theUseOfAStationsBudgetFollowsWhereItWasBooked() {
+        var category =
+                categories.create(station.id(), new CategoryDraft(null, "Stationsblick", CategoryDirection.EXPENSE));
+        var holder = setup.createHolder(
+                station.id(),
+                new HolderDraft("Use holder", null, null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
+        var account = setup.createAccount(
+                        station.id(), cash(holder.id(), "Use account"), nobody(), nobody(), SYSTEM_ACTOR)
+                .account();
+        var elsewhere = setup.createAccount(
+                        station.id(), cash(holder.id(), "Use elsewhere"), nobody(), nobody(), SYSTEM_ACTOR)
+                .account();
+        var youthFund = new FinanceFundRepository().create(account.id(), holder.id(), "Jugend Stand", 0);
+        var reader = stationMemberRepo.create(
+                station.id(),
+                accountRepo.create("budget-use@test.com", "Ute", "Use").id());
+        restrictionService.setAudience(RestrictionType.FINANCE_FUND_VIEWERS, youthFund.id(), only(reader));
+        var stationWide = budgets.create(financeActor(manager()), inFund(category.id(), null, null, 2031, null));
+        bookOn(account.id(), youthFund.id(), category.id(), 2031, -350);
+
+        var onFund = budgets.budgets(financeActor(stationSession(reader)), 2031);
+        assertEquals(350L, viewOf(onFund, stationWide.id()).spending().usedCents());
+
+        var part = budgets.create(
+                financeActor(manager()), inFund(category.id(), elsewhere.id(), stationWide.id(), 2031, null));
+        bookOn(elsewhere.id(), null, category.id(), 2031, -120);
+
+        var withPart = budgets.budgets(financeActor(stationSession(reader)), 2031);
+        assertNull(viewOf(withPart, stationWide.id()).spending().usedCents());
+        assertTrue(ids(withPart).stream().noneMatch(id -> id == part.id()));
+    }
+
+    private static void bookOn(int accountId, Integer fundId, int categoryId, int year, long cents) {
+        var repo = new FinanceBookingRepository();
+        repo.create(new FinanceBooking(
+                0,
+                station.id(),
+                accountId,
+                fundId,
+                year,
+                repo.nextNumber(accountId, year),
+                LocalDate.of(year, 3, 1),
+                cents,
+                categoryId,
+                null,
+                null,
+                "",
+                "",
+                null,
+                null,
+                Instant.EPOCH,
+                Instant.EPOCH));
     }
 
     private static BudgetDraft inFund(

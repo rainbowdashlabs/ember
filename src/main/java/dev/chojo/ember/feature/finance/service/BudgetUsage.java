@@ -18,9 +18,11 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * How much of a station's budgets its bookings use.
@@ -110,11 +112,45 @@ final class BudgetUsage {
      * @return the use by budget id; budgets nothing counted against are left out
      */
     Map<Integer, Use> used(Collection<FinanceBooking> bookings) {
+        return counted(bookings).used();
+    }
+
+    /**
+     * What each budget used within its year, with where the bookings it counted lie, from one pass, so the places
+     * never disagree with how bookings are assigned to budgets.
+     *
+     * @param bookings the station's bookings, at least those within {@link #spanOf(Collection, FinanceSettings)}
+     * @return the use and the places by budget id; budgets nothing counted against are left out
+     */
+    Counted counted(Collection<FinanceBooking> bookings) {
         var used = new HashMap<Integer, Use>();
+        var places = new HashMap<Integer, Set<Place>>();
         for (var booking : bookings) {
-            budgetOf(booking).ifPresent(budget -> used.merge(budget.id(), useOf(budget, booking), Use::plus));
+            budgetOf(booking).ifPresent(budget -> {
+                used.merge(budget.id(), useOf(budget, booking), Use::plus);
+                places.computeIfAbsent(budget.id(), id -> new HashSet<>())
+                        .add(new Place(booking.accountId(), booking.fundId()));
+            });
         }
-        return used;
+        return new Counted(used, places);
+    }
+
+    /**
+     * Where a counted booking lies.
+     *
+     * @param accountId its account
+     * @param fundId    its fund
+     */
+    record Place(int accountId, @Nullable Integer fundId) {}
+
+    /**
+     * The use of each budget with the places of the bookings it counted.
+     *
+     * @param used   the use by budget id
+     * @param places the places of the counted bookings by budget id
+     */
+    record Counted(Map<Integer, Use> used, Map<Integer, Set<Place>> places) {
+        static final Counted NONE = new Counted(Map.of(), Map.of());
     }
 
     /**

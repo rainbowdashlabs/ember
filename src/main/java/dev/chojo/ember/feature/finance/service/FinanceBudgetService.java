@@ -137,8 +137,9 @@ public class FinanceBudgetService {
                 .filter(budget -> visible.contains(budget.id()))
                 .filter(budget -> year == null || budget.year() == year)
                 .toList();
-        var used = usedIn(stationId, tree, shown, settings);
-        var showsUse = usageShownTo(actor);
+        var counted = usedIn(stationId, tree, shown, settings);
+        var used = counted.used();
+        var showsUse = usageShownTo(actor, tree, counted.places(), hidden);
         return shown.stream()
                 .map(budget -> viewOf(
                         budget,
@@ -228,19 +229,28 @@ public class FinanceBudgetService {
     }
 
     /**
-     * Which budgets the caller sees the use of. A station that opens its budgets to its members shows the use
-     * of every budget to every member allowed to read the plan. Otherwise the use sums up the money of
-     * accounts, so it stays with their readers: the use of a budget kept for one account with that account's
-     * readers, the use of a budget of the whole station with everybody who reads at least one account. Seeing a
-     * budget as a finance manager or as an owner shows its plan, not the money.
+     * Which budgets the caller sees the use of. A station that opens its budgets to its members shows the use of every
+     * budget to every member allowed to read the plan. Otherwise the use sums up money booked on accounts and funds,
+     * so it stays with whoever reads all of them: the use of a budget shows only where the caller reads every account,
+     * or the fund on it, that a booking counted by the budget or by a part below it lies on, and for a budget kept for
+     * one account only to that account's readers. Everybody else sees the plan with the use withheld. Seeing a budget
+     * as a finance manager or as an owner shows its plan, not the money. Parts hidden from a partner station count
+     * neither way.
      */
-    private Predicate<FinanceBudget> usageShownTo(FinanceActor actor) {
+    private Predicate<FinanceBudget> usageShownTo(
+            FinanceActor actor, Tree tree, Map<Integer, Set<BudgetUsage.Place>> places, Set<Integer> hidden) {
         if (!actor.partner()
                 && actor.readsPlan()
                 && categories.settings(actor.stationId()).budgetVisibility().openToMembers()) {
             return budget -> true;
         }
-        return budget -> readsMoneyOf(actor, budget);
+        var reach = actor.reach();
+        return budget -> {
+            if (budget.accountId() != null && !readsMoneyOf(actor, budget)) return false;
+            return tree.subtreeOf(budget.id(), hidden).stream()
+                    .flatMap(id -> places.getOrDefault(id, Set.of()).stream())
+                    .allMatch(place -> reach.reads(place.accountId(), place.fundId()));
+        };
     }
 
     /**
@@ -258,7 +268,7 @@ public class FinanceBudgetService {
         var frames = tree.all().stream()
                 .filter(budget -> budget.parentId() == null && budget.year() == year.year())
                 .toList();
-        var used = usedIn(stationId, tree, frames, settings);
+        var used = usedIn(stationId, tree, frames, settings).used();
         return frames.stream()
                 .map(budget -> new RunningBudget(
                         budget,
@@ -282,14 +292,13 @@ public class FinanceBudgetService {
      * What some budgets used in their years, counting every booking of the station once against the budget it
      * belongs to. Only the days those years reach are read.
      */
-    private Map<Integer, BudgetUsage.Use> usedIn(
-            int stationId, Tree tree, List<FinanceBudget> asked, FinanceSettings settings) {
+    private BudgetUsage.Counted usedIn(int stationId, Tree tree, List<FinanceBudget> asked, FinanceSettings settings) {
         var span = BudgetUsage.spanOf(asked, settings).orElse(null);
-        if (span == null) return Map.of();
+        if (span == null) return BudgetUsage.Counted.NONE;
         var byId = new HashMap<Integer, FinanceCategory>();
         categories.findByStation(stationId).forEach(category -> byId.put(category.id(), category));
         var counted = bookings.findCountable(stationId, span.start(), span.end());
-        return new BudgetUsage(tree.all(), byId).used(counted);
+        return new BudgetUsage(tree.all(), byId).counted(counted);
     }
 
     /**
@@ -554,13 +563,12 @@ public class FinanceBudgetService {
     }
 
     /**
-     * Whether an actor reads what a budget used: one of the whole station only when they read a whole account, since
-     * its use counts every fund; one of an account they read; one kept for a fund they read.
+     * Whether an actor reads the money of a budget kept for an account: they read the account, or the fund the budget
+     * is kept for.
      */
     private static boolean readsMoneyOf(FinanceActor actor, FinanceBudget budget) {
-        Integer accountId = budget.accountId();
+        int accountId = Objects.requireNonNull(budget.accountId(), "a budget kept for an account");
         Integer fundId = budget.fundId();
-        if (accountId == null) return !actor.accounts().isEmpty();
         return actor.accountIds().contains(accountId)
                 || (fundId != null && actor.fundIds().contains(fundId));
     }

@@ -3370,9 +3370,10 @@ volumes:
                 + 'hereinkommt, als Einnahme. Bei einer Kategorie für nur eine Richtung wird verrechnet: Eine Erstattung senkt '
                 + 'die Ausgaben, eine Rückzahlung die Einnahmen. Die Buchungen selbst siehst du nur bei den Konten, die du '
                 + 'einsehen darfst.',
-            usageHiddenText: 'Den Stand siehst du nur mit Zugang zu den Konten: bei einem Budget für ein Konto, wenn du '
-                + 'dieses Konto einsehen darfst, bei einem Budget für die ganze Wache, wenn du irgendein Konto einsehen '
-                + 'darfst. Öffnet die Wache den Plan für Mitglieder, sieht ihn jeder mit dem Recht „Haushaltsplan einsehen“.',
+            usageHiddenText: 'Den Stand siehst du nur mit Zugang zu dem Geld dahinter: bei einem Budget für ein Konto, wenn '
+                + 'du dieses Konto oder seinen Topf einsehen darfst, und immer nur, wenn du jedes Konto oder jeden Topf '
+                + 'einsehen darfst, auf dem für das Budget oder seine Teile gebucht wurde. Sonst steht beim Budget nur der '
+                + 'Plan. Öffnet die Wache den Plan für Mitglieder, sieht den Stand jeder mit dem Recht „Haushaltsplan einsehen“.',
             totalsText: 'Am Ende der Tabelle stehen die Summen des Jahres: Ausgaben, Einnahmen und der Saldo. Teile zählen '
                 + 'nicht mit, weil sie schon im Budget darüber stecken.',
             deviationTitle: 'Soll und Ist vergleichen',

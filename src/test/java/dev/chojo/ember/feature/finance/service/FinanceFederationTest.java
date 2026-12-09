@@ -1384,11 +1384,13 @@ class FinanceFederationTest extends RepositoryTestBase {
     void aGivenBudgetHidesPartsOnAccountsThePartnerDoesNotRead() {
         switchOn();
         var manager = financeActor(stationSession(treasurer, StationPermission.FINANCE_MANAGER));
+        var tents = categories.create(
+                association.id(), new CategoryDraft(null, "Zelte " + System.nanoTime(), CategoryDirection.EXPENSE));
         var frame = budgets.create(
-                manager, new BudgetDraft(gear.id(), null, null, "Rahmen", DAY.getYear(), 10_000, 0, null));
+                manager, new BudgetDraft(tents.id(), null, null, "Rahmen", DAY.getYear(), 10_000, 0, null));
         var hidden = budgets.create(
                 manager,
-                new BudgetDraft(gear.id(), youthAccount.id(), frame.id(), "Verborgen", DAY.getYear(), 3_000, 0, null));
+                new BudgetDraft(tents.id(), youthAccount.id(), frame.id(), "Verborgen", DAY.getYear(), 3_000, 0, null));
         shares.give(frame, List.of(associationSide().id()), SYSTEM_ACTOR);
         var asking = new ServingPartner(associationSide(), youth.uid());
         var readable = setup.createAccount(
@@ -1411,7 +1413,7 @@ class FinanceFederationTest extends RepositoryTestBase {
         var tentOnHidden = bookingService.create(
                 stationSession(treasurer),
                 new ReadableAccount(youthAccount, AccountAccess.BOOKKEEPER),
-                new BookingDraft(DAY, -500, gear.id(), null, null, null, "Zelt"));
+                new BookingDraft(DAY, -500, tents.id(), null, null, null, "Zelt"));
 
         var seen = server.budgetViews(asking);
 
@@ -1428,7 +1430,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                         new Acting<>(
                                 wolf(),
                                 new BudgetDraft(
-                                        gear.id(),
+                                        tents.id(),
                                         youthAccount.id(),
                                         frame.id(),
                                         "Verborgen",
@@ -1436,6 +1438,28 @@ class FinanceFederationTest extends RepositoryTestBase {
                                         1,
                                         0,
                                         null))));
+        var unshared = setup.createAccount(
+                        association.id(),
+                        new AccountDraft(
+                                holder.id(),
+                                "Konto fremd " + System.nanoTime(),
+                                AccountKind.CASH,
+                                null,
+                                null,
+                                null,
+                                false),
+                        only(treasurer),
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
+                .account();
+        var direct = bookingService.create(
+                stationSession(treasurer),
+                new ReadableAccount(unshared, AccountAccess.BOOKKEEPER),
+                new BookingDraft(DAY, -200, tents.id(), null, null, null, "Hering"));
+        assertNull(
+                frameOf(server.budgetViews(asking), frame.id()).spending().usedCents(),
+                "money counted on an account the partner does not read withholds the use");
+        bookingService.delete(stationSession(treasurer), direct);
         bookingService.delete(stationSession(treasurer), tentOnHidden);
         budgets.delete(manager, hidden);
         budgets.delete(manager, frame);
