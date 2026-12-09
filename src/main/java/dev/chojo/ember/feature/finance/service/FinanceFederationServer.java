@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.finance.service;
 
 import dev.chojo.ember.api.refusal.BodyRefusal;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.api.refusal.GeneralRefusal;
 import dev.chojo.ember.feature.documents.service.DocumentIntake;
 import dev.chojo.ember.feature.federation.contract.Acting;
 import dev.chojo.ember.feature.federation.contract.FederationActor;
@@ -237,8 +238,7 @@ public class FinanceFederationServer implements FederationServer {
         endpoints.serve(RemoteFinanceRoutes.GET_DUES_ENTRIES, (partner, params, body) -> duesEntries(partner, params));
         endpoints.serve(
                 RemoteFinanceRoutes.GET_DUES_PAYMENTS, (partner, params, body) -> duesPayments(partner, params));
-        endpoints.serve(
-                RemoteFinanceRoutes.LIST_STATEMENTS, (partner, params, body) -> openStatements(partner, params));
+        endpoints.serve(RemoteFinanceRoutes.LIST_STATEMENTS, (partner, params, body) -> statements(partner, params));
         endpoints.serve(
                 RemoteFinanceRoutes.GET_STATEMENT_FORMAT, (partner, params, body) -> statementFormat(partner, params));
         endpoints.serve(RemoteFinanceRoutes.UPLOAD_STATEMENT, this::readStatement);
@@ -641,8 +641,25 @@ public class FinanceFederationServer implements FederationServer {
         return entry;
     }
 
-    List<FinanceStatement> openStatements(ServingPartner partner, PathParams params) {
-        return statementService.open(readable(requireWhole(requireShared(partner, params, true))));
+    /**
+     * The statements of a shared account: those still under review, or with {@code done=true} a page of the done
+     * ones by {@code limit} and {@code offset}, as the station's own bookkeepers list them.
+     */
+    List<FinanceStatement> statements(ServingPartner partner, PathParams params) {
+        var account = readable(requireWhole(requireShared(partner, params, true)));
+        if (!params.query("done").map(Boolean::parseBoolean).orElse(false)) return statementService.open(account);
+        return statementService.done(
+                account,
+                queryNumber(params, "limit", FinanceStatementService.DONE_PAGE),
+                queryNumber(params, "offset", 0));
+    }
+
+    private static int queryNumber(PathParams params, String name, int fallback) {
+        try {
+            return params.query(name).map(String::strip).map(Integer::parseInt).orElse(fallback);
+        } catch (NumberFormatException e) {
+            throw GeneralRefusal.DOES_NOT_FIT.raise();
+        }
     }
 
     FinanceStatementService.FinanceCsvFormat statementFormat(ServingPartner partner, PathParams params) {

@@ -26,11 +26,17 @@ public record FinanceStatementView(
      * @param claimId     the claim a line marked SETTLED paid, null otherwise
      * @param duesEntryId the dues owning that claim, so the payment can be undone there, null otherwise
      * @param invoiceId   the invoice owning that claim, null otherwise
+     * @param bookingYear the financial year of the booking a confirmed line stands for, so it links to it; null
+     *                    without one
+     * @param duesPlanId  the dues plan owning the claim a line marked SETTLED paid, so it links to it; null otherwise,
+     *                    as for the invoice
      */
     public record FinanceStatementLineView(
             FinanceStatementLine line,
             @Nullable FinanceStatementSuggestion suggestion,
             @Nullable Integer claimId,
             @Nullable Integer duesEntryId,
-            @Nullable Integer invoiceId) {}
+            @Nullable Integer invoiceId,
+            @Nullable Integer bookingYear,
+            @Nullable Integer duesPlanId) {}
 }

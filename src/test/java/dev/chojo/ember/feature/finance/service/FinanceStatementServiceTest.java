@@ -29,6 +29,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceCsvPreset;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
+import dev.chojo.ember.feature.finance.entity.FinanceStatement;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementLine;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementView;
@@ -82,6 +83,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 /**
  * Reading statements, what their lines are suggested as, confirming them all together, and leaving lines out that
@@ -993,6 +995,81 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         assertTrue(still.lines().stream().noneMatch(line -> line.line().open()));
     }
 
+    /**
+     * Done statements are listed apart from those under review, the latest done first, a page at a time; the lines of
+     * a done statement lead to their booking and to the dues plan they paid, and the booking shows its statement.
+     */
+    @Test
+    void doneStatementsAreListedAndTheirLinesLead() {
+        var account = newAccount("Giro done");
+        var plan = duesService.create(
+                session(),
+                account.id(),
+                new DuesPlanDraft(dues.id(), "Beitrag done", 2026, 1_500L, day(9, 30), List.of()),
+                only(viewer));
+        var entry = duesService.entries(session(), plan).getFirst();
+        var first = upload(account, "Tag;Betrag;Zweck;Name;IBAN\n01.09.2026;-1,00;Erste;;\n");
+        var second = upload(account, "Tag;Betrag;Zweck;Name;IBAN\n02.09.2026;-2,00;Zweite;;\n");
+        var third = upload(account, """
+                Tag;Betrag;Zweck;Name;IBAN
+                03.09.2026;-3,00;Dritte;;
+                04.09.2026;15,00;Beitrag;Vio Viewer;
+                """);
+        var open = upload(account, "Tag;Betrag;Zweck;Name;IBAN\n05.09.2026;-5,00;Offen;;\n");
+        statements.confirm(
+                financeActor(session()),
+                first.statement(),
+                List.of(decision(first.lines().getFirst().line().id(), StatementAction.IGNORE)));
+        statements.confirm(
+                financeActor(session()),
+                second.statement(),
+                List.of(decision(second.lines().getFirst().line().id(), StatementAction.IGNORE)));
+        var confirmed = statements.confirm(
+                financeActor(session()),
+                third.statement(),
+                List.of(
+                        book(third.lines().get(0).line().id(), gear.id(), null),
+                        dues(third.lines().get(1).line().id(), entry.id())));
+
+        assertEquals(List.of(third.statement().id()), idsOf(statements.done(readable(account), 0, -5)));
+        var pages = mock(FinanceStatementRepository.class);
+        var clamped = new FinanceStatementService(
+                pages,
+                bookingRepo,
+                bookingService,
+                mock(StatementSuggestions.class),
+                mock(FinancePartnerClaimService.class),
+                financeChanges(),
+                new FinanceClaimRepository(),
+                mock(FinanceClaimPayments.class));
+        clamped.done(readable(account), 500, 0);
+        clamped.done(readable(account), 0, -5);
+        verify(pages).findDone(account.id(), FinanceStatementService.MAX_PAGE, 0);
+        verify(pages).findDone(account.id(), 1, 0);
+        var latest = statements.done(readable(account), 2, 0);
+        assertEquals(List.of(third.statement().id(), second.statement().id()), idsOf(latest));
+        assertEquals(List.of(first.statement().id()), idsOf(statements.done(readable(account), 2, 2)));
+        assertEquals(List.of(open.statement().id()), idsOf(statements.open(readable(account))));
+
+        var booked = confirmed.lines().get(0);
+        var paid = confirmed.lines().get(1);
+        assertEquals(2026, booked.bookingYear());
+        assertNull(booked.duesPlanId());
+        assertEquals(plan.id(), paid.duesPlanId());
+        var listed = bookingService.bookings(session(), readable(account), 2026).stream()
+                .filter(line ->
+                        Objects.equals(line.booking().id(), booked.line().bookingId()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(third.statement().id(), listed.statementId());
+        assertEquals(
+                statements
+                        .view(financeActor(session()), confirmed.statement())
+                        .statement()
+                        .completedAt(),
+                listed.statementAt());
+    }
+
     /** Two equal payments of different people on one day stay apart when a later file overlaps the first. */
     @Test
     void equalPaymentsOfDifferentPeopleAreBothRead() {
@@ -1223,6 +1300,9 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.STATEMENT_NOT_HERE,
                 () -> guards.requireStatement(viewerSession, view.statement().id()));
+        var asViewer = new ReadableAccount(account, dev.chojo.ember.feature.finance.entity.AccountAccess.VIEWER);
+        assertRefused(FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU, () -> statements.open(asViewer));
+        assertRefused(FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU, () -> statements.done(asViewer, 10, 0));
         assertRefused(
                 FinanceRefusal.STATEMENT_FILE_MISSING,
                 () -> statements.upload(
@@ -1364,6 +1444,10 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
 
     private static FinanceStatementDecision dues(int lineId, int entryId) {
         return FinanceStatementDecision.settle(lineId, duesClaim(entryId));
+    }
+
+    private static List<Integer> idsOf(List<FinanceStatement> found) {
+        return found.stream().map(FinanceStatement::id).toList();
     }
 
     private static RestrictionAudience only(StationMember member) {

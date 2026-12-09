@@ -199,7 +199,8 @@ public class FinanceBookingService {
                                     line.claimId(),
                                     line.duesPlanId(),
                                     line.statementId(),
-                                    line.statementLineId());
+                                    line.statementLineId(),
+                                    line.statementAt());
                 })
                 .toList();
     }

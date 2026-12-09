@@ -10,8 +10,8 @@ import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 
 /**
- * What the review of a statement offers as a whole: confirming the lines whose choice is complete, going back to
- * the account, and throwing the statement away while none of its lines is confirmed.
+ * What a statement offers as a whole: going back to the account, and while it is under review confirming the lines
+ * whose choice is complete and throwing the statement away while none of its lines is confirmed.
  */
 defineProps<{
   accountId: number
@@ -21,6 +21,8 @@ defineProps<{
   count: number
   running: boolean
   discardable: boolean
+  /** Whether every line is confirmed, which leaves nothing to confirm or throw away. */
+  done?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -33,13 +35,13 @@ const {t} = useI18n()
 
 <template>
   <ButtonRow>
-    <PrimaryButton :icon="['fas', 'check']" :disabled="running || count === 0" data-testid="finance-statement-confirm" @click="emit('confirm')">
+    <PrimaryButton v-if="!done" :icon="['fas', 'check']" :disabled="running || count === 0" data-testid="finance-statement-confirm" @click="emit('confirm')">
       {{ t('finance.statements.confirm', {count}) }}
     </PrimaryButton>
     <SecondaryButton :icon="['fas', 'building-columns']" :to="accountHref" data-testid="finance-statement-to-account">
       {{ t('finance.statements.toAccount') }}
     </SecondaryButton>
-    <SecondaryButton v-if="discardable" :icon="['fas', 'trash']" data-testid="finance-statement-discard" @click="emit('discard')">
+    <SecondaryButton v-if="discardable && !done" :icon="['fas', 'trash']" data-testid="finance-statement-discard" @click="emit('discard')">
       {{ t('finance.statements.discard') }}
     </SecondaryButton>
   </ButtonRow>

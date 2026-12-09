@@ -53,8 +53,14 @@ export interface FinanceSource extends LedgerEndpoints {
     paymentCodePath(payee: {counterpartyId?: number, memberId?: number}): string
     /** Where the payment code of an open incoming invoice is drawn. */
     invoicePaymentCodePath(invoiceId: number): string
-    /** Where a statement under review is. */
+    /** Where a statement is, under review or done. */
     statementHref(statementId: number): string
+    /** Where one line of a statement is: the statement's page, scrolled to the line. */
+    statementLineHref(statementId: number, lineId: number): string
+    /** Where a booking is: its account page opened at the booking's financial year, with the booking marked. */
+    bookingHref(accountId: number, year: number, bookingId: number): string
+    /** Where the page of a dues plan is, or null where the source has none, as for an account a partner shares. */
+    duesPlanHref(planId: number): string | null
     /** Closes a year; missing for an account a partner station shares, whose years that station closes. */
     closeYear?: (accountId: number, year: number, countedCents: number) => Promise<FinanceYearState>
 }
@@ -74,10 +80,12 @@ async function fundOnlyAccount(accountId: number, fundId: number): Promise<Reada
 
 /** The station's own finances. */
 export function localFinanceSource(): FinanceSource {
+    const accountHref = (accountId: number) => `/station/finance/accounts/${accountId}`
+    const statementHref = (statementId: number) => `/station/finance/statements/${statementId}`
     return {
         ...ledgerEndpoints(OWN_LEDGER),
         partner: null,
-        accountHref: accountId => `/station/finance/accounts/${accountId}`,
+        accountHref,
         invoiceHref: invoiceId => `/station/finance/invoices/${invoiceId}`,
         invoicesHref: '/station/finance/invoices',
         maxInvoiceBytes: INVOICE_MAX_BYTES,
@@ -94,7 +102,10 @@ export function localFinanceSource(): FinanceSource {
             ? local.counterpartyPaymentCodePath(payee.counterpartyId)
             : local.memberPaymentCodePath(payee.memberId ?? 0),
         invoicePaymentCodePath: invoiceId => local.invoicePaymentCodePath(invoiceId),
-        statementHref: statementId => `/station/finance/statements/${statementId}`,
+        statementHref,
+        statementLineHref: (statementId, lineId) => `${statementHref(statementId)}#statement-line-${lineId}`,
+        bookingHref: (accountId, year, bookingId) => `${accountHref(accountId)}?year=${year}&booking=${bookingId}`,
+        duesPlanHref: planId => `/station/finance/dues/${planId}`,
         closeYear: (accountId, year, countedCents) => local.closeYear(accountId, year, countedCents),
     }
 }
@@ -128,5 +139,8 @@ export function partnerFinanceSource(stationUid: string, accountUid: string): Fi
         paymentCodePath: payee => partner.federatedPaymentCodePath(stationUid, accountUid, payee),
         invoicePaymentCodePath: invoiceId => partner.federatedInvoicePaymentCodePath(stationUid, accountUid, invoiceId),
         statementHref: statementId => `${base}/statements/${statementId}`,
+        statementLineHref: (statementId, lineId) => `${base}/statements/${statementId}#statement-line-${lineId}`,
+        bookingHref: (_accountId, year, bookingId) => `${base}?year=${year}&booking=${bookingId}`,
+        duesPlanHref: () => null,
     }
 }

@@ -147,7 +147,7 @@ public class FederatedFinanceService {
             read(RemoteFinanceRoutes.LIST_CLAIMS),
             keep(RemoteFinanceRoutes.PAY_CLAIM),
             keep(RemoteFinanceRoutes.UNDO_CLAIM_PAYMENT),
-            keep(RemoteFinanceRoutes.LIST_STATEMENTS),
+            keep(RemoteFinanceRoutes.LIST_STATEMENTS, "done", "limit", "offset"),
             keep(RemoteFinanceRoutes.GET_STATEMENT_FORMAT),
             keep(RemoteFinanceRoutes.GET_STATEMENT),
             keep(RemoteFinanceRoutes.CONFIRM_STATEMENT),

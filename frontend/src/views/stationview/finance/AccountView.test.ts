@@ -378,6 +378,21 @@ describe('the account page', () => {
         expect(wrapper.get('[data-testid="finance-booking-category"]').attributes('disabled')).toBeUndefined()
     })
 
+    it('shows the statement of a booking as a link to its line, and marks the booking an address names in its year', async () => {
+        route.query = {year: '2025', booking: '17'}
+        ledger.bookings.mockResolvedValue([...LINES, createBookingLine({id: 17, number: 4, amountCents: -1500, categoryId: 2},
+            {statementId: 8, statementLineId: 81, statementAt: '2026-03-02T10:00:00Z'})])
+        const wrapper = await page(AccountAccess.BOOKKEEPER)
+
+        expect(ledger.bookings).toHaveBeenCalledWith(1, 2025, null)
+        await wrapper.get('[data-testid="finance-booking-statement-17-trigger"]').trigger('click')
+        await flushPromises()
+        const link = document.querySelector('[data-testid="finance-booking-statement-link-17"]')
+        expect(link?.getAttribute('href')).toBe('/station/finance/statements/8#statement-line-81')
+        expect(link?.textContent).toContain('Kontoauszug vom 02.03.2026')
+        expect(wrapper.get('#booking-17').element.closest('[class*="ring-primary"]')).not.toBeNull()
+    })
+
     it('shows the receipt number of a confirmed donation in place of changing, deleting or confirming it again', async () => {
         const GIFTS = createFinanceCategory({id: 5, name: 'Spenden', direction: CategoryDirection.INCOME, donation: true})
         api.listCategories.mockResolvedValue([DUES, GEAR, GIFTS])

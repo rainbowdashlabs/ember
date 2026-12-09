@@ -36731,10 +36731,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The statements of an account still waiting for review */
+        /** The statements of an account still waiting for review, or a page of the done ones */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    done?: boolean;
+                    limit?: number;
+                    offset?: number;
+                };
                 header?: never;
                 path: {
                     id: number;
@@ -81459,6 +81463,7 @@ export interface components {
             /** Format: int32 */
             otherFundId: number | null;
             reference: string;
+            statementAt: components["schemas"]["Instant"] | null;
             /** Format: int32 */
             statementId: number | null;
             /** Format: int32 */
@@ -85968,9 +85973,13 @@ export interface components {
         };
         FinanceStatementLineView: {
             /** Format: int32 */
+            bookingYear: number | null;
+            /** Format: int32 */
             claimId: number | null;
             /** Format: int32 */
             duesEntryId: number | null;
+            /** Format: int32 */
+            duesPlanId: number | null;
             /** Format: int32 */
             invoiceId: number | null;
             line: components["schemas"]["FinanceStatementLine"];

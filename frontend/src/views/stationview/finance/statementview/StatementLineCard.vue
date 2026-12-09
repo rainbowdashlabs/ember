@@ -18,11 +18,14 @@ import {formatCents} from '@/components/finance/money'
 import {choiceComplete, type StatementChoice} from '@/components/finance/statements'
 import {formatDate} from '@/util/format'
 import StatementLineChoice from './StatementLineChoice.vue'
+import AppLink from '@/components/navigation/AppLink.vue'
+import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
 
 /**
  * One line of a statement as the bank lists it: the day, who paid or was paid, the purpose and the amount. An open
  * line offers what becomes of it and marks a choice that still lacks something; a confirmed one shows what became
- * of it, marked where it was booked on import because it carries the reference of dues, and its match can be undone.
+ * of it with links to its booking and to the invoice or dues it paid, marked where it was booked on import because
+ * it carries the reference of dues, and its match can be undone.
  */
 const choice = defineModel<StatementChoice | undefined>()
 
@@ -37,6 +40,8 @@ const props = defineProps<{
   funds?: readonly FinanceFund[]
   /** Whether a match is being undone, which disables the button. */
   unmatching?: boolean
+  /** Where the finances come from, for the links of a confirmed line; the station's own where left out. */
+  source?: FinanceSource
 }>()
 
 const emit = defineEmits<{
@@ -45,6 +50,17 @@ const emit = defineEmits<{
 
 const {t} = useI18n()
 const line = computed(() => props.view.line)
+const from = computed(() => props.source ?? localFinanceSource())
+const bookingHref = computed(() => {
+  const bookingId = line.value.bookingId
+  const year = props.view.bookingYear
+  return bookingId === null || year === null ? null : from.value.bookingHref(line.value.accountId, year, bookingId)
+})
+const ownerHref = computed(() => {
+  if (props.view.invoiceId !== null) return {href: from.value.invoiceHref(props.view.invoiceId), label: t('finance.statements.toInvoice'), kind: 'invoice'}
+  const planHref = props.view.duesPlanId === null ? null : from.value.duesPlanHref(props.view.duesPlanId)
+  return planHref === null ? null : {href: planHref, label: t('finance.statements.toDues'), kind: 'dues'}
+})
 const editable = computed({
   get: () => choice.value as StatementChoice,
   set: (next: StatementChoice) => { choice.value = next },
@@ -64,6 +80,13 @@ const editable = computed({
     <div v-if="line.outcome" class="flex flex-wrap items-center gap-2">
       <SuccessBadge :data-testid="`finance-statement-outcome-${line.id}`">{{ t(`finance.statements.outcome.${line.outcome}`) }}</SuccessBadge>
       <InfoBadge v-if="line.byReference" :data-testid="`finance-statement-by-reference-${line.id}`">{{ t('finance.statements.byReference') }}</InfoBadge>
+      <AppLink v-if="bookingHref" :href="bookingHref" :icon="['fas', 'book']" :data-testid="`finance-statement-booking-${line.id}`">
+        {{ t('finance.statements.toBookingShort') }}
+      </AppLink>
+      <AppLink v-if="ownerHref" :href="ownerHref.href" :icon="['fas', ownerHref.kind === 'invoice' ? 'file-invoice-dollar' : 'users']"
+               :data-testid="`finance-statement-owner-${line.id}`">
+        {{ ownerHref.label }}
+      </AppLink>
       <SecondaryButton :icon="['fas', 'link-slash']" :disabled="unmatching" :data-testid="`finance-statement-unmatch-${line.id}`"
                        @click="emit('unmatch', view)">
         {{ t('finance.statements.unmatch') }}

@@ -33,10 +33,12 @@ import StatementLineCard from './statementview/StatementLineCard.vue'
  * The review of a bank statement for the bookkeepers of its account. Every open line starts with what the
  * server suggests and can be changed; confirming books, matches, pays and leaves out every line whose choice is
  * complete, all at once, and lines still lacking something stay for later. A statement none of whose lines is
- * confirmed can be thrown away. The match of a confirmed line can be undone after a question that shows what goes
- * with it, which puts the line back into review. Opened at the address of one line, the page scrolls to it. A
- * statement of an account a partner station shares is reviewed the same way, at the station keeping it, with its
- * categories and the open claims it offers, which come with every reload.
+ * confirmed can be thrown away. A done statement shows its lines read-only, each booked or matched one leading to
+ * its booking and to the invoice or dues it paid, and keeps the way back to the account. The match of a confirmed
+ * line can be undone after a question that shows what goes with it, which puts the line back into review. Opened
+ * at the address of one line, the page scrolls to it. A statement of an account a partner station shares is
+ * reviewed the same way, at the station keeping it, with its categories and the open claims it offers, which come
+ * with every reload.
  */
 const {t} = useI18n()
 const route = useRoute()
@@ -135,11 +137,11 @@ function setChoice(lineId: number, next: StatementChoice | undefined) {
           {{ t('finance.statements.knownLines', {count: view.statement.knownLines}) }}
         </Alert>
         <Alert v-if="done" variant="success" data-testid="finance-statement-done">{{ t('finance.statements.done') }}</Alert>
-        <StatementActions v-else :account-id="view.statement.accountId" :account-href="source.accountHref(view.statement.accountId)" :count="decisions.length" :running="running"
+        <StatementActions :done="done" :account-id="view.statement.accountId" :account-href="source.accountHref(view.statement.accountId)" :count="decisions.length" :running="running"
                           :discardable="!anyConfirmed" @confirm="confirm" @discard="requestDelete(view.statement.id)"/>
         <FailureAlert :failure="confirmFailure ?? unmatchFailure ?? discardFailure"/>
         <StatementLineCard v-for="line in view.lines" :key="line.line.id" :model-value="choices.get(line.line.id)" :view="line"
-                           :categories="categories" :claims="view.openClaims" :taken-claims="takenBesides(line.line.id)" :funds="funds" :unmatching="unmatchRunning"
+                           :categories="categories" :claims="view.openClaims" :taken-claims="takenBesides(line.line.id)" :funds="funds" :unmatching="unmatchRunning" :source="source"
                            @update:model-value="next => setChoice(line.line.id, next)" @unmatch="requestUnmatch"/>
       </div>
     </AsyncSection>

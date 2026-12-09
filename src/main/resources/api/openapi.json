@@ -30232,7 +30232,7 @@
         } ]
       },
       "get" : {
-        "summary" : "The statements of an account still waiting for review",
+        "summary" : "The statements of an account still waiting for review, or a page of the done ones",
         "tags" : [ "Finance" ],
         "responses" : {
           "200" : {
@@ -30253,6 +30253,26 @@
           "name" : "id",
           "in" : "path",
           "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "done",
+          "in" : "query",
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "offset",
+          "in" : "query",
           "schema" : {
             "type" : "integer",
             "format" : "int32"
@@ -66963,9 +66983,16 @@
           "statementLineId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "statementAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "booking", "reference", "otherAccountId", "otherAccountName", "otherFundId", "invoiceId", "confirmedBy", "claimId", "duesPlanId", "statementId", "statementLineId" ]
+        "required" : [ "booking", "reference", "otherAccountId", "otherAccountName", "otherFundId", "invoiceId", "confirmedBy", "claimId", "duesPlanId", "statementId", "statementLineId", "statementAt" ]
       },
       "BooleanConfig" : {
         "type" : "object",
@@ -79995,9 +80022,17 @@
           "invoiceId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "bookingYear" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "duesPlanId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "line", "suggestion", "claimId", "duesEntryId", "invoiceId" ]
+        "required" : [ "line", "suggestion", "claimId", "duesEntryId", "invoiceId", "bookingYear", "duesPlanId" ]
       },
       "FinanceStatementSuggestion" : {
         "type" : "object",

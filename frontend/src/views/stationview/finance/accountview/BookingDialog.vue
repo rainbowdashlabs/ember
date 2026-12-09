@@ -74,7 +74,7 @@ const statementLink = computed(() => {
   const statementId = props.line?.statementId ?? null
   const lineId = props.line?.statementLineId ?? null
   if (!props.statementsReachable || statementId === null || lineId === null) return null
-  return `${props.source.statementHref(statementId)}#statement-line-${lineId}`
+  return props.source.statementLineHref(statementId, lineId)
 })
 
 const categoryId = computed({

@@ -14,6 +14,9 @@ import AppLink from '@/components/navigation/AppLink.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import {ChangeSubject, type BookingLine} from '@/api/generated/schema'
 import ChangeHistory from '@/components/finance/ChangeHistory.vue'
+import Popover from '@/components/feedback/Popover.vue'
+import {formatDate} from '@/util/format'
+import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
 import {formatCents} from '@/components/finance/money'
 import type {DataTableApi} from '@/composables/useDataTable'
 
@@ -25,7 +28,9 @@ import type {DataTableApi} from '@/composables/useDataTable'
  * an invoice links to the invoice, one that paid dues to their plan, and one that paid a partner station's dues is
  * marked as paying an open item, for every reader. A donation offers a donation receipt to whoever keeps the books,
  * where its holder may issue receipts. A donation a receipt confirms shows the receipt's number instead of any action,
- * since it stays as it is. Where the books are the station's own, every booking shows its history.
+ * since it stays as it is. Where the books are the station's own, every booking shows its history. A booking that
+ * stands for a bank statement line shows the statement's day, as a link to the line for whoever reaches statements.
+ * The booking an address names is marked.
  */
 const props = defineProps<{
   table: DataTableApi<BookingLine>
@@ -37,10 +42,11 @@ const props = defineProps<{
   plain?: boolean
   /** The categories of donations, whose income bookings offer a donation receipt; empty where none is offered. */
   donationCategories?: readonly number[]
-  /** Where an invoice a booking paid is, the station's own invoice page where left out. */
-  invoiceHref?: (invoiceId: number) => string
-  /** Whether a booking that paid dues links to their plan, which only the station's own books do. */
-  linksDues?: boolean
+  /**
+   * Where the finances come from, for the links to invoices, dues plans and statements; the station's own where
+   * left out.
+   */
+  source?: FinanceSource
   /** Whether transfers are changed here; an account a partner station shares leaves them to that station. */
   transfers?: boolean
   /** Whether bookings can be moved to another fund of the account, for whoever keeps the books of all of it. */
@@ -49,6 +55,10 @@ const props = defineProps<{
   history?: boolean
   /** The station's day; a donation booked after it offers no receipt yet, since a receipt is issued today. */
   today?: string
+  /** Whether the reader reaches the account's statements, which the link from a booking to its line needs. */
+  statementsReachable?: boolean
+  /** The booking to mark, as the address names it. */
+  highlighted?: number | null
 }>()
 
 const emit = defineEmits<{
@@ -59,13 +69,28 @@ const emit = defineEmits<{
 }>()
 
 const {t} = useI18n()
+const from = computed(() => props.source ?? localFinanceSource())
 
 /**
  * Whether the table has an actions column at all: something to change, or a booking that pays an item, which links
  * to its invoice or dues instead of being changed here.
  */
 const hasActions = computed(() => props.history || props.canEdit || props.canRemove
-  || props.table.rows.some(row => row.invoiceId !== null || row.claimId !== null || row.confirmedBy !== null))
+  || props.table.rows.some(row => row.invoiceId !== null || row.claimId !== null || row.confirmedBy !== null || row.statementLineId !== null))
+
+/** Where the statement line of a booking is, or null where there is none or the reader does not reach statements. */
+function statementLink(row: BookingLine): string | null {
+  if (!props.statementsReachable || row.statementId === null || row.statementLineId === null) return null
+  return from.value.statementLineHref(row.statementId, row.statementLineId)
+}
+
+function duesLink(row: BookingLine): string | null {
+  return row.duesPlanId === null ? null : from.value.duesPlanHref(row.duesPlanId)
+}
+
+function rowClass(row: BookingLine): string {
+  return row.booking.id === props.highlighted ? 'ring-2 ring-primary ring-inset' : ''
+}
 
 /** Whether a booking is a donation a receipt can confirm: income in a category of donations. */
 function donation(row: BookingLine): boolean {
@@ -88,19 +113,32 @@ function reachable(row: BookingLine): boolean {
 </script>
 
 <template>
-  <RecordTable :table="table" :plain="plain" test-id="finance-bookings" row-test-id="finance-booking-row">
+  <RecordTable :table="table" :plain="plain" :row-class="rowClass" test-id="finance-bookings" row-test-id="finance-booking-row">
     <template #cell-amount="{row}">
-      <span class="font-mono whitespace-nowrap" :class="row.booking.amountCents < 0 ? 'text-error' : 'text-success'">{{ signed(row.booking.amountCents) }}</span>
+      <span :id="`booking-${row.booking.id}`" class="font-mono whitespace-nowrap" :class="row.booking.amountCents < 0 ? 'text-error' : 'text-success'">{{ signed(row.booking.amountCents) }}</span>
     </template>
     <template v-if="hasActions" #actions="{row}">
       <div class="flex items-center gap-1">
         <ChangeHistory v-if="history" :subject="ChangeSubject.BOOKING" :subject-id="row.booking.id"/>
-        <AppLink v-if="row.invoiceId !== null" :href="invoiceHref ? invoiceHref(row.invoiceId) : `/station/finance/invoices/${row.invoiceId}`" :icon="['fas', 'file-invoice-dollar']"
+        <Popover v-if="row.statementLineId !== null" :label="t('finance.statements.fromStatementLabel')" role="dialog" panel-class="p-3 min-w-56"
+                 :test-id="`finance-booking-statement-${row.booking.id}`">
+          <template #trigger="{toggle, triggerAttrs}">
+            <IconButton v-bind="triggerAttrs" :icon="['fas', 'file-lines']" :label="t('finance.statements.fromStatementLabel')"
+                        :data-testid="`finance-booking-statement-${row.booking.id}-trigger`" @click="toggle"/>
+          </template>
+          <AppLink v-if="statementLink(row)" :href="statementLink(row) ?? ''" :data-testid="`finance-booking-statement-link-${row.booking.id}`">
+            {{ t('finance.statements.fromStatement', {date: formatDate(row.statementAt)}) }}
+          </AppLink>
+          <span v-else :data-testid="`finance-booking-statement-text-${row.booking.id}`">
+            {{ t('finance.statements.fromStatement', {date: formatDate(row.statementAt)}) }}
+          </span>
+        </Popover>
+        <AppLink v-if="row.invoiceId !== null" :href="from.invoiceHref(row.invoiceId)" :icon="['fas', 'file-invoice-dollar']"
                  :data-testid="`finance-booking-invoice-${row.booking.id}`">
           {{ t('finance.bookings.invoice') }}
         </AppLink>
         <div v-else-if="row.claimId !== null" class="flex items-center gap-1">
-          <AppLink v-if="row.duesPlanId !== null && linksDues" :href="`/station/finance/dues/${row.duesPlanId}`" :icon="['fas', 'users']"
+          <AppLink v-if="duesLink(row)" :href="duesLink(row) ?? ''" :icon="['fas', 'users']"
                    :data-testid="`finance-booking-dues-${row.booking.id}`">
             {{ t('finance.claims.toDues') }}
           </AppLink>

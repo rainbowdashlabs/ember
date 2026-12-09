@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.finance.route;
 import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.api.refusal.GeneralRefusal;
 import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.FinanceStatement;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
@@ -35,6 +36,7 @@ import java.util.List;
 import java.util.Objects;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
+import static dev.chojo.ember.api.RouteSupport.queryInt;
 
 /**
  * Bank statements read for an account: uploading a file, reviewing its lines with what each most likely is, and
@@ -64,7 +66,7 @@ public class FinanceStatementRoutes implements Routes {
     public void register(JavalinDefaultRoutingApi routes, String prefix) {
         routes.get(
                 prefix + "/finance/accounts/{id}/statements",
-                this::listOpen,
+                this::list,
                 StationPermission.LOGIN,
                 StationModule.FINANCE);
         routes.post(
@@ -95,13 +97,29 @@ public class FinanceStatementRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/finance/accounts/{id}/statements",
             methods = HttpMethod.GET,
-            summary = "The statements of an account still waiting for review",
+            summary = "The statements of an account still waiting for review, or a page of the done ones",
+            description = "Without done, every statement still under review, the newest first. With done=true, the"
+                    + " statements whose lines are all confirmed, the latest done first, limit (1 to 50, 10 when left"
+                    + " out) at a time after offset.",
             tags = {"Finance"},
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
+            queryParams = {
+                @OpenApiParam(name = "done", type = Boolean.class),
+                @OpenApiParam(name = "limit", type = Integer.class),
+                @OpenApiParam(name = "offset", type = Integer.class)
+            },
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceStatement[].class)))
-    private void listOpen(Context ctx) {
+    private void list(Context ctx) {
         var session = StationSession.from(ctx);
-        ctx.json(statements.open(accounts.requireAccount(session, pathInt(ctx, "id"))));
+        var account = accounts.requireAccount(session, pathInt(ctx, "id"));
+        if (!Boolean.parseBoolean(ctx.queryParam("done"))) {
+            ctx.json(statements.open(account));
+            return;
+        }
+        Integer limit = queryInt(ctx, "limit", GeneralRefusal.DOES_NOT_FIT);
+        Integer offset = queryInt(ctx, "offset", GeneralRefusal.DOES_NOT_FIT);
+        ctx.json(statements.done(
+                account, limit == null ? FinanceStatementService.DONE_PAGE : limit, offset == null ? 0 : offset));
     }
 
     @OpenApi(

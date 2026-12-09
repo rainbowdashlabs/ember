@@ -49,7 +49,7 @@ import BookingDialog from './accountview/BookingDialog.vue'
 import BookingTable from './accountview/BookingTable.vue'
 import OpeningDialog from './accountview/OpeningDialog.vue'
 import OpenClaims from './accountview/OpenClaims.vue'
-import OpenStatements from './accountview/OpenStatements.vue'
+import AccountStatements from './accountview/AccountStatements.vue'
 import StatementUploadDialog from './accountview/StatementUploadDialog.vue'
 import AccountActivity from './accountview/AccountActivity.vue'
 import DeletedBookings from './accountview/DeletedBookings.vue'
@@ -120,7 +120,17 @@ const members = ref<MemberCompletion[]>([])
 const counterparties = ref<Counterparty[]>([])
 const targets = ref<FinanceAccount[]>([])
 const receiptsAllowed = ref(false)
-const year = ref<number | null>(null)
+const year = ref<number | null>(yearOfRoute())
+const highlightedBooking = computed(() => {
+  const booking = Number(route.query?.booking)
+  return Number.isInteger(booking) && booking > 0 ? booking : null
+})
+
+/** The financial year the address names, as a link to a booking does, or null for the current one. */
+function yearOfRoute(): number | null {
+  const named = Number(route.query?.year)
+  return Number.isInteger(named) && named > 1900 ? named : null
+}
 const summary = ref<AccountSummary | null>(null)
 const bookings = ref<BookingLine[]>([])
 const yearState = ref<FinanceYearState | null>(null)
@@ -190,6 +200,17 @@ async function loadYearInto(isCurrent: () => boolean) {
 async function loadYear() {
   await loadYearInto(() => true)
 }
+
+/** Scrolls once to the booking the address names, as soon as it is on the page. */
+let bookingRevealed = false
+watch([bookings, loading], () => {
+  const booking = highlightedBooking.value
+  if (bookingRevealed || booking === null || loading.value) return
+  const element = document.getElementById(`booking-${booking}`)
+  if (!element) return
+  bookingRevealed = true
+  element.scrollIntoView?.({behavior: 'smooth', block: 'center'})
+}, {flush: 'post'})
 
 watch(year, (next, previous) => { if (previous !== null && next !== summary.value?.year) void yearLoad.reload() })
 watch(selectedFund, (next, previous) => { if (summary.value && next !== previous) void yearLoad.reload() })
@@ -276,15 +297,16 @@ const table = useDataTable<BookingLine>({
         <SummaryCards :summary="summary"/>
         <YearClosePanel v-if="yearState && !fundOnly" :fund="funds.find(fund => fund.id === selectedFund) ?? null" :account-id="readable.account.id" :account-name="readable.account.name" :state="yearState"
                         :keeps-books="keepsWhole" :manages-finances="managesFinances && !shared" :on-changed="yearLoad.reload" :source="source"/>
-        <OpenStatements v-if="keepsWhole" :account-id="readable.account.id" :source="source"/>
+        <AccountStatements v-if="keepsWhole" :account-id="readable.account.id" :source="source"/>
         <OpenClaims :key="selectedFund ?? 'all'" :account-id="readable.account.id" :fund-id="selectedFund" :today="today" :keeps-books="keepsBooks"
                     :on-changed="yearLoad.reload" :source="source"/>
         <AccountActivity v-if="!shared" :account-id="readable.account.id" :fund-id="selectedFund"/>
         <InvoiceUpload v-if="shared && keepsBooks" :source="source" :on-uploaded="openUploaded"/>
         <PartnerDocuments v-if="source.partner && keepsBooks && !fundOnly" :partner="source.partner"/>
         <PartnerPayees v-if="shared && keepsBooks" :source="source" :counterparties="counterparties" :members="members"/>
-        <BookingTable :table="table" :history="!shared" :today="today" :invoice-href="source.invoiceHref" :links-dues="source.partner === null" :transfers="source.transfers && keepsWhole" :can-edit="canBook" :can-remove="canRemove"
+        <BookingTable :table="table" :history="!shared" :today="today" :source="source" :transfers="source.transfers && keepsWhole" :can-edit="canBook" :can-remove="canRemove"
                       :donation-categories="keepsWhole && receiptsAllowed ? donationCategories : []" :movable="keepsWhole && severalFunds"
+                      :statements-reachable="keepsWhole" :highlighted="highlightedBooking"
                       @edit="edit" @remove="requestDelete" @receipt="askReceipt" @move="askMove"/>
         <DeletedBookings v-if="!shared && year !== null" :account-id="readable.account.id" :fund-id="selectedFund" :year="year"
                          :version="bookings"/>

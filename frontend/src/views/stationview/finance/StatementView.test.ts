@@ -60,6 +60,8 @@ function line(id: number, amountCents: number, action: StatementAction, parts: P
         claimId: null,
         duesEntryId: null,
         invoiceId: null,
+        bookingYear: null,
+        duesPlanId: null,
     }
 }
 
@@ -187,12 +189,30 @@ describe('StatementView', () => {
         expect(decisions.map((decision: {fundId: number | null}) => decision.fundId)).toEqual([32, 32])
     })
 
-    it('shows a done statement without actions, and how many lines were read before', async () => {
+    it('shows a done statement read-only with the way back to the account, and how many lines were read before', async () => {
         const wrapper = await page(statement([line(1, -500, StatementAction.BOOK, {}, StatementOutcome.BOOKED)], StatementStatus.DONE, 4))
 
         expect(wrapper.find('[data-testid="finance-statement-done"]').exists()).toBe(true)
         expect(wrapper.find('[data-testid="finance-statement-confirm"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-statement-discard"]').exists()).toBe(false)
+        expect(wrapper.get('[data-testid="finance-statement-to-account"]').attributes('href')).toBe('/station/finance/accounts/1')
         expect(wrapper.get('[data-testid="finance-statement-known"]').text()).toContain('4')
+    })
+
+    it('leads each confirmed line to its booking and to the invoice or dues it paid', async () => {
+        const booked = line(1, -500, StatementAction.BOOK, {}, StatementOutcome.BOOKED)
+        const paidDues = line(2, 3000, StatementAction.SETTLE, {}, StatementOutcome.SETTLED)
+        const paidInvoice = line(3, -1190, StatementAction.SETTLE, {}, StatementOutcome.SETTLED)
+        const wrapper = await page(statement([
+            {...booked, line: {...booked.line, bookingId: 61}, bookingYear: 2026},
+            {...paidDues, line: {...paidDues.line, bookingId: 62}, bookingYear: 2026, claimId: 8, duesEntryId: 9, duesPlanId: 4},
+            {...paidInvoice, line: {...paidInvoice.line, bookingId: 63}, bookingYear: 2026, claimId: 5, invoiceId: 77},
+        ], StatementStatus.DONE, 0))
+
+        expect(wrapper.get('[data-testid="finance-statement-booking-1"]').attributes('href')).toBe('/station/finance/accounts/1?year=2026&booking=61')
+        expect(wrapper.find('[data-testid="finance-statement-owner-1"]').exists()).toBe(false)
+        expect(wrapper.get('[data-testid="finance-statement-owner-2"]').attributes('href')).toBe('/station/finance/dues/4')
+        expect(wrapper.get('[data-testid="finance-statement-owner-3"]').attributes('href')).toBe('/station/finance/invoices/77')
     })
 
     it('undoes the match of any confirmed line after a question that shows what goes with it', async () => {

@@ -37,6 +37,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository.FingerprintedEntry;
+import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository.LineLinks;
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository.SavedFormat;
 import dev.chojo.ember.util.Json;
 import dev.chojo.ember.util.Sha256;
@@ -84,6 +85,10 @@ public class FinanceStatementService {
     static final int MAX_FILE_BYTES = 5 * 1024 * 1024;
     /** The most lines one file is read with. */
     static final int MAX_LINES = 5000;
+    /** The most done statements one page lists. */
+    public static final int MAX_PAGE = 50;
+    /** How many done statements a page lists where the call names no limit. */
+    public static final int DONE_PAGE = 10;
 
     private static final int BOOKING_PURPOSE_LIMIT = 140;
 
@@ -146,6 +151,20 @@ public class FinanceStatementService {
     public List<FinanceStatement> open(ReadableAccount account) {
         requireBooks(account);
         return statements.findOpen(account.account().id());
+    }
+
+    /**
+     * A page of the statements of an account whose lines are all confirmed, the latest done first, for whoever keeps
+     * its books.
+     *
+     * @param account the account, whose books the caller keeps
+     * @param limit   how many at most, kept between 1 and {@link #MAX_PAGE}
+     * @param offset  how many of the latest to pass over, never below 0
+     * @return the statements
+     */
+    public List<FinanceStatement> done(ReadableAccount account, int limit, int offset) {
+        requireBooks(account);
+        return statements.findDone(account.account().id(), Math.clamp(limit, 1, MAX_PAGE), Math.max(offset, 0));
     }
 
     /**
@@ -244,10 +263,11 @@ public class FinanceStatementService {
                 .filter(Objects::nonNull)
                 .toList();
         var paidClaims = claims.paidBy(settledBookings);
+        var links = statements.lineLinks(statement.id());
         return new FinanceStatementView(
                 statement,
                 lines.stream()
-                        .map(line -> lineView(line, suggested, paidClaims))
+                        .map(line -> lineView(line, suggested, paidClaims, links.get(line.id())))
                         .toList(),
                 open.stream()
                         .map(claim -> StatementClaim.of(claim, claim.label()))
@@ -257,7 +277,8 @@ public class FinanceStatementService {
     private static FinanceStatementView.FinanceStatementLineView lineView(
             FinanceStatementLine line,
             Map<Integer, FinanceStatementSuggestion> suggested,
-            Map<Integer, FinanceClaim> paidClaims) {
+            Map<Integer, FinanceClaim> paidClaims,
+            @Nullable LineLinks links) {
         Integer bookingId = line.bookingId();
         var claim = line.outcome() == StatementOutcome.SETTLED && bookingId != null ? paidClaims.get(bookingId) : null;
         return new FinanceStatementView.FinanceStatementLineView(
@@ -265,7 +286,9 @@ public class FinanceStatementService {
                 line.open() ? suggested.get(line.id()) : null,
                 claim == null ? null : claim.id(),
                 claim == null ? null : claim.duesEntryId(),
-                claim == null ? null : claim.invoiceId());
+                claim == null ? null : claim.invoiceId(),
+                links == null ? null : links.bookingYear(),
+                claim == null || links == null ? null : links.duesPlanId());
     }
 
     private Map<Integer, FinanceStatementSuggestion> suggestionsOf(

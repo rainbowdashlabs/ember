@@ -21,6 +21,8 @@ function line(id: number, suggestion: Partial<NonNullable<FinanceStatementLineVi
         claimId: null,
         duesEntryId: null,
         invoiceId: null,
+        bookingYear: null,
+        duesPlanId: null,
     }
 }
 

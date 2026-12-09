@@ -144,6 +144,23 @@ final class ForwardedFinanceCalls {
         return (List<FinanceStatement>) get(session, stationUid, accountUid, "statements", Map.of());
     }
 
+    @SuppressWarnings("unchecked")
+    List<FinanceStatement> doneStatements(
+            StationSession session, UUID stationUid, UUID accountUid, int limit, int offset) {
+        return (List<FinanceStatement>) get(
+                session,
+                stationUid,
+                accountUid,
+                "statements",
+                Map.of(
+                        "done",
+                        List.of("true"),
+                        "limit",
+                        List.of(String.valueOf(limit)),
+                        "offset",
+                        List.of(String.valueOf(offset))));
+    }
+
     FinanceStatementView confirmStatement(
             StationSession session,
             UUID stationUid,

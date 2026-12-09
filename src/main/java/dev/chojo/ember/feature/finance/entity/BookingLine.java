@@ -7,6 +7,8 @@ package dev.chojo.ember.feature.finance.entity;
 
 import org.jspecify.annotations.Nullable;
 
+import java.time.Instant;
+
 /**
  * A booking as an account's list shows it.
  *
@@ -22,6 +24,7 @@ import org.jspecify.annotations.Nullable;
  * @param duesPlanId       the dues plan whose claim the booking paid, or null
  * @param statementId      the bank statement whose line the booking was booked as, matched to or paid with, or null
  * @param statementLineId  that line, or null; amount and day of such a booking come from the line and stay
+ * @param statementAt      when that statement was done, or read while it is still under review; null without one
  */
 public record BookingLine(
         FinanceBooking booking,
@@ -34,4 +37,5 @@ public record BookingLine(
         @Nullable Integer claimId,
         @Nullable Integer duesPlanId,
         @Nullable Integer statementId,
-        @Nullable Integer statementLineId) {}
+        @Nullable Integer statementLineId,
+        @Nullable Instant statementAt) {}

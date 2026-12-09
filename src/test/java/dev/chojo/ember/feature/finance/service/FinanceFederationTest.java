@@ -47,6 +47,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
+import dev.chojo.ember.feature.finance.entity.FinanceStatement;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
@@ -1142,6 +1143,13 @@ class FinanceFederationTest extends RepositoryTestBase {
         assertEquals(StatementStatus.DONE, confirmed.statement().status());
         assertEquals(
                 StatementOutcome.SETTLED, confirmed.lines().getFirst().line().outcome());
+        assertEquals(
+                List.of(view.statement().id()),
+                forwarded.doneStatements(session, stationUid, uid, 10, 0).stream()
+                        .map(FinanceStatement::id)
+                        .toList());
+        assertTrue(forwarded.doneStatements(session, stationUid, uid, 10, 1).isEmpty());
+        assertTrue(forwarded.statements(session, stationUid, uid).isEmpty());
         var unmatched = forwarded.unmatchStatementLine(
                 session, stationUid, uid, view.statement().id(), line.line().id());
         assertEquals(StatementStatus.OPEN, unmatched.statement().status());

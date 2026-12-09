@@ -146,6 +146,9 @@ function duesYearAndStatementCalls({ledger, account}: LedgerBases) {
             readFile(`${account(accountId)}/years/${year}/${kind}`, {fundId}),
         /** The statements of an account still waiting for review, the newest first. */
         openStatements: (accountId: number) => read<FinanceStatement[]>(`${account(accountId)}/statements`),
+        /** A page of the statements of an account whose lines are all confirmed, the latest done first. */
+        doneStatements: (accountId: number, limit: number, offset: number) =>
+            read<FinanceStatement[]>(`${account(accountId)}/statements`, {done: true, limit, offset}),
         /** How the CSV statements of an account are read, as last chosen for it. */
         statementFormat: (accountId: number) => read<FinanceCsvFormat>(`${account(accountId)}/statement-format`),
         /** Reads a statement file for an account, by the layout given or the one the account keeps. */

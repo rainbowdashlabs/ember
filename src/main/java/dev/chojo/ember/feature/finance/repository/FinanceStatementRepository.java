@@ -18,8 +18,10 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -246,6 +248,58 @@ public class FinanceStatementRepository {
                 .map(FinanceStatement.map())
                 .all();
     }
+
+    /**
+     * A page of the statements of an account whose lines are all confirmed, the latest done first.
+     *
+     * @param accountId the account
+     * @param limit     how many at most
+     * @param offset    how many of the latest to pass over
+     * @return the statements
+     */
+    public List<FinanceStatement> findDone(int accountId, int limit, int offset) {
+        return query("""
+                SELECT %s FROM finance_statement
+                WHERE account_id = :account_id AND status = 'DONE'
+                ORDER BY completed_at DESC, id DESC
+                LIMIT :limit OFFSET :offset;""", STATEMENT_COLUMNS)
+                .single(call().bind("account_id", accountId)
+                        .bind("limit", limit)
+                        .bind("offset", offset))
+                .map(FinanceStatement.map())
+                .all();
+    }
+
+    /**
+     * Where the confirmed lines of a statement lead: the financial year of the booking each stands for, and the dues
+     * plan whose entry a line paid, read for the whole statement at once.
+     *
+     * @param statementId the statement
+     * @return the links by line, for lines with a booking
+     */
+    public Map<Integer, LineLinks> lineLinks(int statementId) {
+        var links = new HashMap<Integer, LineLinks>();
+        query("""
+                        SELECT l.id, b.year, %s AS plan_id
+                        FROM finance_statement_line l
+                             JOIN finance_booking b ON b.id = l.booking_id
+                             LEFT JOIN finance_claim_payment cp ON cp.booking_id = b.id
+                        WHERE l.statement_id = :statement_id;""", FinanceBookingSql.duesPlanOf("cp.claim_id"))
+                .single(call().bind("statement_id", statementId))
+                .map(row -> Map.entry(
+                        row.getInt("id"), new LineLinks(row.getInt("year"), row.getObject("plan_id", Integer.class))))
+                .all()
+                .forEach(entry -> links.put(entry.getKey(), entry.getValue()));
+        return links;
+    }
+
+    /**
+     * Where a confirmed line leads.
+     *
+     * @param bookingYear the financial year of the booking the line stands for
+     * @param duesPlanId  the dues plan whose entry the line paid, or null
+     */
+    public record LineLinks(int bookingYear, @Nullable Integer duesPlanId) {}
 
     /**
      * The lines of a statement.

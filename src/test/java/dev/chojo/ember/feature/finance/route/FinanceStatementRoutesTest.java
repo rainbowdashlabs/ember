@@ -10,6 +10,7 @@ import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.TestUploads;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.api.refusal.GeneralRefusal;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.ChangeActor;
@@ -108,6 +109,33 @@ class FinanceStatementRoutesTest {
         assertEquals(FinanceRefusal.STATEMENT_NOT_HERE, refusalOf(missing));
         assertEquals(204, discarded.code());
         verify(statements).discard(eq(statement), any());
+    }
+
+    /** The account's statements are those under review, or with done a page of the done ones, ten unless named. */
+    @Test
+    void doneStatementsAreListedByPage() {
+        var account = account();
+        when(accounts.requireAccount(any(), eq(3))).thenReturn(account);
+        when(statements.open(account)).thenReturn(List.of());
+        when(statements.done(eq(account), any(Integer.class), any(Integer.class)))
+                .thenReturn(List.of(statement()));
+        var session = harness.as(TestSessions.member(STATION));
+
+        var open = harness.request(client -> client.get(PREFIX + "/finance/accounts/3/statements", session));
+        var firstPage =
+                harness.request(client -> client.get(PREFIX + "/finance/accounts/3/statements?done=true", session));
+        var later = harness.request(
+                client -> client.get(PREFIX + "/finance/accounts/3/statements?done=true&limit=5&offset=10", session));
+        var wrong = harness.request(
+                client -> client.get(PREFIX + "/finance/accounts/3/statements?done=true&limit=viele", session));
+
+        assertEquals(200, open.code());
+        verify(statements).open(account);
+        assertEquals(200, firstPage.code());
+        verify(statements).done(account, FinanceStatementService.DONE_PAGE, 0);
+        assertEquals(200, later.code());
+        verify(statements).done(account, 5, 10);
+        assertEquals(GeneralRefusal.DOES_NOT_FIT, refusalOf(wrong));
     }
 
     /** Undoing the match of a line checks the statement as the actor's and hands the line on; another is not there. */

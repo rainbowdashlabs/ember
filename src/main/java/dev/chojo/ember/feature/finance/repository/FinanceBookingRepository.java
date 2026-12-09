@@ -21,6 +21,7 @@ import java.util.UUID;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
+import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIMESTAMP;
 import static de.chojo.sadu.queries.converter.StandardValueConverter.UUID_STRING;
 import static dev.chojo.ember.util.sql.SqlSupport.exists;
 import static dev.chojo.ember.util.sql.SqlSupport.insertReturning;
@@ -52,10 +53,10 @@ public class FinanceBookingRepository {
                     fi.id AS invoice_id,
                     fd.reference AS confirmed_by,
                     pc.claim_id,
-                    (SELECT e.plan_id FROM finance_claim c JOIN finance_dues_entry e ON e.id = c.dues_entry_id
-                     WHERE c.id = pc.claim_id) AS dues_plan_id,
+                    %s AS dues_plan_id,
                     sl.statement_id,
-                    sl.id AS statement_line_id
+                    sl.id AS statement_line_id,
+                    COALESCE(st.completed_at, st.created_at) AS statement_at
                 FROM
                     finance_booking b
                     LEFT JOIN finance_booking o
@@ -73,10 +74,11 @@ public class FinanceBookingRepository {
                     LEFT JOIN finance_document_booking fdb ON fdb.booking_id = b.id
                     LEFT JOIN finance_document fd ON fd.id = fdb.document_id
                     LEFT JOIN finance_statement_line sl ON sl.booking_id = b.id
+                    LEFT JOIN finance_statement st ON st.id = sl.statement_id
                 WHERE b.account_id = :account_id
                   AND b.year = :year
                   AND (CAST(:fund_id AS INTEGER) IS NULL OR b.fund_id = :fund_id)
-                ORDER BY b.booked_on, b.number;""", QUALIFIED, FinanceBookingSql.startMonthOf("b"))
+                ORDER BY b.booked_on, b.number;""", QUALIFIED, FinanceBookingSql.startMonthOf("b"), FinanceBookingSql.duesPlanOf("pc.claim_id"))
                 .single(call().bind("account_id", accountId).bind("year", year).bind("fund_id", fundId))
                 .map(row -> {
                     var booking = FinanceBooking.map().map(row);
@@ -91,7 +93,8 @@ public class FinanceBookingRepository {
                             row.getObject("claim_id", Integer.class),
                             row.getObject("dues_plan_id", Integer.class),
                             row.getObject("statement_id", Integer.class),
-                            row.getObject("statement_line_id", Integer.class));
+                            row.getObject("statement_line_id", Integer.class),
+                            row.get("statement_at", INSTANT_TIMESTAMP));
                 })
                 .all();
     }

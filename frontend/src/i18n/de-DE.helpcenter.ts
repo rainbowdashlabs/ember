@@ -2953,7 +2953,8 @@ volumes:
                 + 'Verlauf, also wer sie wann angelegt und was geändert hat. Offene Posten, Rechnungen und Erstattungen '
                 + 'haben dasselbe Symbol. Gehört eine Buchung zu einer Zeile eines Kontoauszugs, bleiben Datum und Betrag '
                 + 'so, wie die Bank sie listet; Kategorie, Zweck, Zahlungspartner und Topf änderst du weiter. Der Dialog '
-                + 'führt zur Zeile, wo du die Zuordnung lösen kannst.',
+                + 'führt zur Zeile, wo du die Zuordnung lösen kannst. Das Symbol mit dem Blatt an einer solchen Buchung zeigt, '
+                + 'aus welchem Kontoauszug sie stammt; wer die Bücher des ganzen Kontos führt, kommt von dort zur Zeile.',
             receiptText: 'Bei einer Spende stellst du mit dem Beleg-Symbol eine Zuwendungsbestätigung aus. Danach bleibt '
                 + 'die Buchung, wie sie ist.',
             openingText: 'Gab es das Konto schon vor Ember, trägst du unter „Kontostand zu Beginn“ ein, ab welchem Tag '
@@ -2961,7 +2962,8 @@ volumes:
                 + 'was die Anteile der anderen übrig lassen. Weniger, als die anderen Töpfe halten, geht nicht. Änderst du '
                 + 'nur den Tag, bleiben alle Anteile, wie sie sind.',
             statementText: 'Mit „Kontoauszug einlesen“ holst du die Umsätze aus einer Datei deiner Bank. Kontoauszüge, '
-                + 'die noch geprüft werden, stehen oben auf der Seite, bis alle ihre Zeilen bestätigt sind.',
+                + 'die noch geprüft werden, stehen oben auf der Seite, bis alle ihre Zeilen bestätigt sind. Darunter folgen '
+                + 'die fertigen Kontoauszüge, die letzten zehn zuerst, mit „Mehr“ für die nächsten.',
             fundsTitle: 'Töpfe',
             fundsText: 'Hat das Konto mehrere Töpfe, wählst du oben zwischen dem ganzen Konto und einem Topf. Zahlen '
                 + 'und Buchungen gelten dann für den gewählten Topf. Jede Buchung gehört zu einem Topf; im Buchungsdialog '
@@ -3050,6 +3052,10 @@ volumes:
                 + 'und zwar alle zusammen: Klappt eine nicht, zum Beispiel weil ihr Geschäftsjahr abgeschlossen ist, '
                 + 'bleibt alles, wie es war. Zeilen, bei denen noch etwas fehlt, bleiben für später.',
             discardText: 'Solange keine Zeile bestätigt ist, kannst du den Kontoauszug verwerfen.',
+            doneTitle: 'Fertige Kontoauszüge',
+            doneText: 'Sind alle Zeilen bestätigt, ist der Kontoauszug fertig. Er bleibt beim Konto unter „Fertige '
+                + 'Kontoauszüge“ und zeigt seine Zeilen nur noch an. Jede gebuchte oder zugeordnete Zeile führt zu ihrer Buchung und, wenn '
+                + 'sie eine Rechnung oder einen Beitrag bezahlt hat, auch dorthin. „Zum Konto“ führt zurück.',
             unmatchTitle: 'Zuordnung lösen',
             unmatchText: 'Jede bestätigte Zeile hat „Zuordnung lösen“. Vorher erscheint eine Rückfrage, was mitgeht: Eine '
                 + 'Zahlung auf einen offenen Posten wird zurückgenommen, eine aus der Zeile entstandene Buchung entfernt, '
