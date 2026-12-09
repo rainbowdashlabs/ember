@@ -34,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
@@ -109,6 +110,7 @@ class QuizRegenerationServiceTest {
                         any(),
                         contains("Wofür steht PSA?"),
                         eq(QuizQuestionType.FREE_ANSWER),
+                        any(),
                         eq("Gemeint ist die Ausrüstung"),
                         eq(context)))
                 .thenReturn(new AiService.GeneratedQuestion("Was heißt PSA?", "{}"));
@@ -125,10 +127,39 @@ class QuizRegenerationServiceTest {
     }
 
     @Test
+    void aChosenShapeIsCheckedAndWrittenWithInsteadOfTheQuestionsOwn() {
+        when(questions.findQuestion(7)).thenReturn(Optional.of(question(7, CATALOG, QuizQuestionType.FREE_ANSWER)));
+        when(ai.regenerateQuestion(anyInt(), anyInt(), any(), any(), anyString(), any(), any(), any(), any()))
+                .thenReturn(new AiService.GeneratedQuestion("Was heißt PSA?", "{}"));
+        var three = new GenerationShape(
+                null, null, new GenerationShape.ShapeRange(3, 3), null, null, null, null, null, null, null, null, null);
+        var turnedRound = new GenerationShape(
+                null, null, new GenerationShape.ShapeRange(3, 1), null, null, null, null, null, null, null, null, null);
+
+        service.propose(STATION, ACCOUNT, new RegenerateQuestionRequest(7, null, null, null, three));
+
+        verify(ai)
+                .regenerateQuestion(
+                        anyInt(),
+                        anyInt(),
+                        any(),
+                        any(),
+                        anyString(),
+                        any(),
+                        argThat(shape -> new GenerationShape.ShapeRange(3, 3).equals(shape.samples())),
+                        any(),
+                        any());
+        assertThrows(
+                RefusalResponse.class,
+                () -> service.propose(
+                        STATION, ACCOUNT, new RegenerateQuestionRequest(7, null, null, null, turnedRound)));
+    }
+
+    @Test
     void aQuestionWithAnExplanationGetsOneForItsNewWording() {
         var explained = question(7, CATALOG, QuizQuestionType.FREE_ANSWER).withExplanation("Alte Erklärung");
         when(questions.findQuestion(7)).thenReturn(Optional.of(explained));
-        when(ai.regenerateQuestion(anyInt(), anyInt(), any(), any(), anyString(), any(), any(), any()))
+        when(ai.regenerateQuestion(anyInt(), anyInt(), any(), any(), anyString(), any(), any(), any(), any()))
                 .thenReturn(new AiService.GeneratedQuestion("Was heißt PSA?", "{}"));
         when(ai.draftExplanation(anyInt(), anyInt(), any(), any(), contains("Was heißt PSA?"), eq(context)))
                 .thenReturn("Neue Erklärung");
@@ -174,6 +205,7 @@ class QuizRegenerationServiceTest {
                         any(),
                         any(),
                         eq(QuizQuestionType.FREE_ANSWER),
+                        argThat(shape -> new GenerationShape.ShapeRange(1, 1).equals(shape.samples())),
                         eq("kürzer\nDie Abkürzung fehlt"),
                         eq(context)))
                 .thenReturn(new AiService.GeneratedQuestion("Was heißt PSA?", "{}"));

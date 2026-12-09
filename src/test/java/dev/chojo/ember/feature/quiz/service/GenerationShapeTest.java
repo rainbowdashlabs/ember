@@ -260,4 +260,79 @@ class GenerationShapeTest {
                 assertDoesNotThrow(() -> none.completedFor(type).check(type), type.name());
         }
     }
+
+    @Test
+    void aStoredQuestionKeepsItsOwnSizeInsideTheLimits() {
+        var own = GenerationShape.ownedBy(options(1, 5)).completedFor(QuizQuestionType.MULTIPLE_CHOICE);
+
+        assertEquals(new ShapeRange(1, 1), own.right());
+        assertEquals(new ShapeRange(5, 5), own.wrong());
+        assertEquals(
+                new ShapeRange(2, 2), GenerationShape.ownedBy(options(1, 1)).wrong());
+        assertDoesNotThrow(() -> own.check(QuizQuestionType.MULTIPLE_CHOICE));
+        assertTrue(own.fits(options(1, 5)));
+    }
+
+    @Test
+    void everyStoredQuestionKeepsItsOwnPartsAndPassesTheCheck() {
+        var enumeration =
+                GenerationShape.ownedBy(new QuestionConfig.Enumeration(List.of("A", "B", "C", "D"), 3, true, 0));
+        assertEquals(new ShapeRange(3, 3), enumeration.expected());
+        assertEquals(new ShapeRange(4, 4), enumeration.accepted());
+        assertEquals(true, enumeration.ordered());
+        assertEquals(
+                new ShapeRange(4, 4),
+                GenerationShape.ownedBy(new QuestionConfig.Enumeration(List.of("A", "B", "C", "D"), 0, false, 0))
+                        .expected());
+
+        var typed = GenerationShape.ownedBy(new QuestionConfig.FillInTheBlank(
+                "Die [Feuerwehr] löscht [Brände], [rettet] und [schützt].", null, List.of(), 0));
+        assertEquals(false, typed.wrongWords());
+        assertEquals(null, typed.wrong());
+        assertEquals(new ShapeRange(1, 4), typed.gaps());
+        var listed = GenerationShape.ownedBy(
+                new QuestionConfig.FillInTheBlank("Der [Helm].", null, List.of("Hut", "Jacke"), 0));
+        assertEquals(new ShapeRange(2, 2), listed.wrong());
+        assertEquals(new ShapeRange(1, 2), listed.gaps());
+
+        var pair = new QuestionConfig.Connect.Pair("L", "R");
+        assertEquals(
+                new ShapeRange(0, 0),
+                GenerationShape.ownedBy(new QuestionConfig.Connect(List.of(pair, pair), List.of(), null, 0))
+                        .distractors());
+        assertEquals(
+                new ShapeRange(2, 2),
+                GenerationShape.ownedBy(new QuestionConfig.Ordering(List.of("1"), 0))
+                        .steps());
+        assertEquals(
+                new ShapeRange(12, 12),
+                GenerationShape.ownedBy(new QuestionConfig.Ordering(java.util.Collections.nCopies(20, "x"), 0))
+                        .steps());
+        assertEquals(GenerationShape.none(), GenerationShape.ownedBy(new QuestionConfig.TrueFalse(true)));
+
+        for (var type : QuizQuestionType.values()) {
+            if (!type.writtenByAi()) continue;
+            for (var config : List.of("{}", oversized(type))) {
+                var own = GenerationShape.ownedBy(type.parseConfig(config)).completedFor(type);
+                assertDoesNotThrow(() -> own.check(type), type + " " + config);
+            }
+        }
+    }
+
+    private static String oversized(QuizQuestionType type) {
+        String many = "[" + String.join(",", java.util.Collections.nCopies(40, "\"x\"")) + "]";
+        String pairs =
+                "[" + String.join(",", java.util.Collections.nCopies(40, "{\"left\":\"l\",\"right\":\"r\"}")) + "]";
+        String options =
+                "[" + String.join(",", java.util.Collections.nCopies(40, "{\"text\":\"o\",\"correct\":true}")) + "]";
+        return switch (type) {
+            case MULTIPLE_CHOICE -> "{\"options\":" + options + "}";
+            case FREE_ANSWER -> "{\"answers\":" + many + ",\"lines\":2}";
+            case ENUMERATION -> "{\"answers\":" + many + ",\"requiredCount\":40}";
+            case FILL_IN_THE_BLANK -> "{\"text\":\"" + "[a] ".repeat(40) + "\",\"distractors\":" + many + "}";
+            case CONNECT -> "{\"pairs\":" + pairs + ",\"distractors\":" + many + "}";
+            case ORDERING -> "{\"items\":" + many + "}";
+            default -> "{}";
+        };
+    }
 }

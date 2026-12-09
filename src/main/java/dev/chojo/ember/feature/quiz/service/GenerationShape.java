@@ -152,6 +152,121 @@ public record GenerationShape(
         };
     }
 
+    /**
+     * The parts a stored question is built of, each as the one number it has, kept inside the type's limits. Writing
+     * the question again with them keeps its size. A gap text keeps its wrong words and takes the default sentences,
+     * since the sentences of one are not counted reliably; its gaps per sentence reach up to the gaps it has, so a
+     * text with many gaps in one sentence keeps them.
+     */
+    public static GenerationShape ownedBy(QuestionConfig config) {
+        return switch (config) {
+            case QuestionConfig.MultipleChoice choice -> {
+                var options = choice.options() == null
+                        ? List.<QuestionConfig.MultipleChoice.ChoiceOption>of()
+                        : choice.options();
+                int rightOnes = (int) options.stream()
+                        .filter(QuestionConfig.MultipleChoice.ChoiceOption::correct)
+                        .count();
+                yield new GenerationShape(
+                        exactly(rightOnes, RIGHT_LIMITS),
+                        exactly(options.size() - rightOnes, WRONG_CHOICE_LIMITS),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null);
+            }
+            case QuestionConfig.FreeAnswer free ->
+                new GenerationShape(
+                        null,
+                        null,
+                        exactly(sizeOf(free.answers()), SAMPLE_LIMITS),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null);
+            case QuestionConfig.Enumeration enumeration -> {
+                int all = sizeOf(enumeration.answers());
+                int expectedItems = enumeration.requiredCount() > 0 ? Math.min(enumeration.requiredCount(), all) : all;
+                yield new GenerationShape(
+                        null,
+                        null,
+                        null,
+                        exactly(expectedItems, ITEM_LIMITS),
+                        exactly(all, ITEM_LIMITS),
+                        enumeration.orderedRequired(),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null);
+            }
+            case QuestionConfig.FillInTheBlank fill -> {
+                int words = sizeOf(fill.distractors());
+                int gapsAllowed =
+                        Math.clamp(Math.max(2, QuizGapText.gapCount(fill.text())), GAP_LIMITS.min(), GAP_LIMITS.max());
+                yield new GenerationShape(
+                        null,
+                        words > 0 ? exactly(words, WRONG_WORD_LIMITS) : null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        new ShapeRange(1, gapsAllowed),
+                        words > 0,
+                        null,
+                        null,
+                        null);
+            }
+            case QuestionConfig.Connect connect ->
+                new GenerationShape(
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        exactly(sizeOf(connect.pairs()), PAIR_LIMITS),
+                        exactly(sizeOf(connect.distractors()), DISTRACTOR_LIMITS),
+                        null);
+            case QuestionConfig.Ordering ordering ->
+                new GenerationShape(
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        exactly(sizeOf(ordering.items()), STEP_LIMITS));
+            default -> none();
+        };
+    }
+
+    private static ShapeRange exactly(int value, ShapeRange limits) {
+        int kept = Math.clamp(value, limits.min(), limits.max());
+        return new ShapeRange(kept, kept);
+    }
+
     /** These parts, with every part left out taken from the type's defaults. */
     public GenerationShape completedFor(QuizQuestionType type) {
         var defaults = defaultsFor(type);

@@ -480,6 +480,7 @@ class AiServiceTest {
                         null,
                         "Frage: Wofür steht PSA?",
                         QuizQuestionType.MULTIPLE_CHOICE,
+                        GenerationShape.defaultsFor(QuizQuestionType.MULTIPLE_CHOICE),
                         "Die richtige Antwort ist Schutzausrüstung",
                         new AiCatalogContext("Grundwissen", "", 2, "de")));
 

@@ -87989,6 +87989,7 @@ export interface components {
             provider?: components["schemas"]["AiVendor"] | null;
             /** Format: int32 */
             questionId?: number;
+            shape?: components["schemas"]["GenerationShape"] | null;
         };
         RegenerationPollResponse: {
             done: boolean;

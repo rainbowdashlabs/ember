@@ -81,7 +81,13 @@ public class QuizRegenerationService {
         try {
             var question = QuizAiSupport.ownedQuestion(catalogService, questionService, stationId, questionId);
             var proposal = rewrite(
-                    stationId, accountId, request.provider(), request.model(), question, request.noteFor(questionId));
+                    stationId,
+                    accountId,
+                    request.provider(),
+                    request.model(),
+                    question,
+                    request.noteFor(questionId),
+                    null);
             return new RegenerationResult(questionId, proposal, null);
         } catch (RefusalResponse e) {
             return new RegenerationResult(questionId, null, e.getMessage());
@@ -99,7 +105,8 @@ public class QuizRegenerationService {
      */
     public RegeneratedQuestion propose(int stationId, int accountId, RegenerateQuestionRequest request) {
         var question = QuizAiSupport.ownedQuestion(catalogService, questionService, stationId, request.questionId());
-        return rewrite(stationId, accountId, request.provider(), request.model(), question, request.note());
+        return rewrite(
+                stationId, accountId, request.provider(), request.model(), question, request.note(), request.shape());
     }
 
     RegeneratedQuestion rewrite(
@@ -108,8 +115,12 @@ public class QuizRegenerationService {
             @Nullable AiVendor provider,
             @Nullable String model,
             QuizQuestion question,
-            @Nullable String note) {
-        if (!question.quizQuestionType().writtenByAi()) throw QuizRefusal.AI_GENERATION_TYPE_NOT_WRITTEN.raise();
+            @Nullable String note,
+            @Nullable GenerationShape chosen) {
+        var type = question.quizQuestionType();
+        if (!type.writtenByAi()) throw QuizRefusal.AI_GENERATION_TYPE_NOT_WRITTEN.raise();
+        var shape = (chosen != null ? chosen : GenerationShape.ownedBy(question.config())).completedFor(type);
+        shape.check(type);
         var catalog = QuizAiSupport.catalogContextOf(catalogService, question);
         var written = aiService.regenerateQuestion(
                 stationId,
@@ -117,7 +128,8 @@ public class QuizRegenerationService {
                 QuizAiSupport.providerOf(provider),
                 model,
                 QuizQuestionText.describe(question),
-                question.quizQuestionType(),
+                type,
+                shape,
                 note,
                 catalog);
         String explanation = question.explanation().isBlank()
@@ -138,12 +150,20 @@ public class QuizRegenerationService {
      * @param provider   the AI provider, the default one when absent
      * @param model      the model, the station's choice when absent
      * @param note       what a person wants corrected, absent when the AI only rewords and fixes plain errors
+     * @param shape      the parts the question is written with; absent keeps the parts the question has
      */
     public record RegenerateQuestionRequest(
             int questionId,
             @Nullable AiVendor provider,
             @Nullable String model,
-            @Nullable String note) {}
+            @Nullable String note,
+            @Nullable GenerationShape shape) {
+
+        public RegenerateQuestionRequest(
+                int questionId, @Nullable AiVendor provider, @Nullable String model, @Nullable String note) {
+            this(questionId, provider, model, note, null);
+        }
+    }
 
     /**
      * A question written again as its own type, not saved yet.

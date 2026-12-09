@@ -228,6 +228,7 @@ public class AiService {
      *
      * @param question   the existing question, written out as text with its type and answers
      * @param type       the question's type, which the rewrite keeps
+     * @param shape      the parts the rewrite is built of, completed for the type
      * @param correction what a person wants corrected, or {@code null}
      * @param catalog    the catalog the question belongs to
      * @return the rewritten question
@@ -241,11 +242,12 @@ public class AiService {
             @Nullable String model,
             String question,
             QuizQuestionType type,
+            GenerationShape shape,
             @Nullable String correction,
             @Nullable AiCatalogContext catalog) {
         String locale = localeOf(catalog, null);
         String systemPrompt =
-                loadPromptFile("regenerate", locale) + typePrompt(type, locale) + difficultyOf(catalog, locale);
+                loadPromptFile("regenerate", locale) + typePrompt(type, shape, locale) + difficultyOf(catalog, locale);
         var userMessage = new StringBuilder(getPrompt(stationId))
                 .append(catalogLines(catalog))
                 .append("\n\n")

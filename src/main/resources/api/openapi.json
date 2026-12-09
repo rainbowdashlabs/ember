@@ -91803,6 +91803,13 @@
           },
           "note" : {
             "type" : [ "string", "null" ]
+          },
+          "shape" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/GenerationShape"
+            }, {
+              "type" : "null"
+            } ]
           }
         }
       },
