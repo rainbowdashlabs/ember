@@ -341,6 +341,15 @@
       }
     },
     {
+      "key": "quizGeneration.shapes",
+      "necessity": "COMFORT",
+      "retention": "UNTIL_CLEARED",
+      "purpose": {
+        "de": "Die Zahlen, die zuletzt je Fragetyp beim Generieren von Quizfragen gewählt wurden, etwa wie viele richtige und falsche Antworten eine Frage hat.",
+        "en": "The numbers last chosen per question type when generating quiz questions, such as how many right and wrong answers a question has."
+      }
+    },
+    {
       "key": "inv-members-show-name",
       "necessity": "COMFORT",
       "retention": "UNTIL_CLEARED",

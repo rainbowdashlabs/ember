@@ -15,6 +15,7 @@ import SectionHeader from '@/components/typography/SectionHeader.vue'
 import type { QuizCatalogDetail } from '@/api/generated/schema'
 import { quiz, ai as aiApi } from '@/api'
 import { AiVendor, QuizQuestionSource } from '@/api/generated/schema'
+import Alert from '@/components/feedback/Alert.vue'
 import { useSession } from '@/composables/useSession'
 import { useConfigPanel } from '@/composables/useConfigPanel'
 import { describeFailure, type Failure } from '@/util/failure'
@@ -22,6 +23,7 @@ import AiSettingsPanel from './cataloggenerateview/AiSettingsPanel.vue'
 import GenerationConfigForm from './cataloggenerateview/GenerationConfigForm.vue'
 import GenerationReviewPanel from './cataloggenerateview/GenerationReviewPanel.vue'
 import type { GenEntry } from './cataloggenerateview/GenerationConfigForm.vue'
+import { perCategory, rewriteEntry, shapeOf } from './cataloggenerateview/generationEntries'
 import type { GenPreview } from './cataloggenerateview/GenerationReviewPanel.vue'
 
 const { t } = useI18n()
@@ -64,11 +66,16 @@ function getAiParams() {
   }
 }
 
+/** How many questions the last run asked for but did not get. */
+const genMissing = ref(0)
+
 async function generateQuestions(entries: GenEntry[], userPrompt: string) {
   genGenerating.value = true
   genFailure.value = null
   genPreviews.value = []
-  const totalCount = entries.reduce((sum, e) => sum + e.count, 0)
+  genMissing.value = 0
+  const asked = perCategory(entries)
+  const totalCount = asked.reduce((sum, e) => sum + e.count, 0)
   genProgressTotal.value = totalCount
   genPhase.value = 'review'
 
@@ -79,11 +86,7 @@ async function generateQuestions(entries: GenEntry[], userPrompt: string) {
       userPrompt: userPrompt || null,
       locale: null,
       catalogId: catalogId.value,
-      entries: entries.filter(e => e.count > 0).map(e => ({
-        quizQuestionType: e.quizQuestionType,
-        count: e.count,
-        categoryId: e.categoryId,
-      })),
+      entries: asked,
     })
 
     while (true) {
@@ -92,11 +95,13 @@ async function generateQuestions(entries: GenEntry[], userPrompt: string) {
       for (const q of poll.questions) {
         genPreviews.value.push({
           title: q.title, config: q.config,
-          quizQuestionType: q.quizQuestionType, categoryId: q.categoryId, accepted: true,
+          quizQuestionType: q.quizQuestionType, categoryId: q.categoryId,
+          shape: shapeOf(asked, q.quizQuestionType, q.categoryId), accepted: true,
         })
       }
       if (poll.done) break
     }
+    genMissing.value = Math.max(0, totalCount - genPreviews.value.length)
   } catch (e: unknown) {
     genFailure.value = describeFailure(e, t)
   }
@@ -114,13 +119,13 @@ async function regenerateQuestion(index: number) {
       userPrompt: null,
       locale: null,
       catalogId: catalogId.value,
-      entries: [{ quizQuestionType: prev.quizQuestionType, count: 1, categoryId: prev.categoryId }],
+      entries: [rewriteEntry(prev)],
     })
     const first = generated[0]
     if (first) {
       genPreviews.value[index] = {
         title: first.title, config: first.config,
-        quizQuestionType: first.quizQuestionType, categoryId: first.categoryId, accepted: true,
+        quizQuestionType: first.quizQuestionType, categoryId: first.categoryId, shape: prev.shape, accepted: true,
       }
     }
   } catch (e: unknown) {
@@ -162,6 +167,7 @@ function resetGeneration() {
   genPhase.value = 'config'
   genPreviews.value = []
   genFailure.value = null
+  genMissing.value = 0
 }
 
 watch(loaded, (isLoaded) => {
@@ -194,6 +200,9 @@ watch(loaded, (isLoaded) => {
         <template v-if="genPhase === 'review'">
           <div class="space-y-3">
             <SectionHeader>{{ t('quiz.ai.generateQuestions') }}</SectionHeader>
+            <Alert v-if="!genGenerating && genMissing > 0" variant="info" data-testid="generation-missing">
+              {{ t('quiz.ai.missingQuestions', {count: genMissing}) }}
+            </Alert>
             <GenerationReviewPanel
               :previews="genPreviews"
               :generating="genGenerating"

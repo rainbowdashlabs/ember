@@ -11,8 +11,14 @@ import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
+import GenerationShapeFields from '@/components/quiz/GenerationShapeFields.vue'
+import { defaultShapeOf } from '@/components/quiz/generationShape'
+import { QuizQuestionType } from '@/api/generated/schema'
+import { ref } from 'vue'
 
 const { t } = useI18n()
+
+const sampleShape = ref(defaultShapeOf(QuizQuestionType.MULTIPLE_CHOICE))
 </script>
 
 <template>
@@ -48,6 +54,14 @@ const { t } = useI18n()
         </PrimaryButton>
       </div>
     </NeutralContainer>
+
+    <HelpSection :title="t('helpCenter.quizCatalogGenerate.partsTitle')">
+      <p>{{ t('helpCenter.quizCatalogGenerate.partsText') }}</p>
+      <p>{{ t('helpCenter.quizCatalogGenerate.categoriesText') }}</p>
+      <NeutralContainer>
+        <GenerationShapeFields v-model="sampleShape" :type="QuizQuestionType.MULTIPLE_CHOICE" />
+      </NeutralContainer>
+    </HelpSection>
 
     <HelpSection :title="t('helpCenter.quizCatalogGenerate.difficultyTitle')">
       <p>{{ t('helpCenter.quizCatalogGenerate.difficultyText') }}</p>
