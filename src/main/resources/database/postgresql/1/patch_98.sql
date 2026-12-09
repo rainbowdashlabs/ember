@@ -16,3 +16,5 @@ COMMENT ON COLUMN ember_schema.attendance_report_preset.children_per_caregiver I
     'How many children one billable caregiver stands for under the saved caregiver key, at least one. NULL when the preset bills with no key.';
 COMMENT ON COLUMN ember_schema.attendance_report_preset.list_participants IS
     'Whether the report billed with the saved caregiver key names the children present at each session.';
+
+DELETE FROM ember_schema.api_request_log WHERE path LIKE '%/messages/events';

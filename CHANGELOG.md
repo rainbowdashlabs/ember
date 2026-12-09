@@ -10,6 +10,10 @@ The attendance report can be billed with a caregiver key.
 
 - **Attendance report with a caregiver key.** The attendance report can be billed with a caregiver key: the chosen members count as caregivers, and children, by default members, are counted per session. One caregiver per started group of children is billable, eight by default and adjustable. Where more caregivers were present, each one's hours count by their share. The shares are added up per caregiver and rounded up to full hours once, while each session shows its share cut to two decimals. The children present can be listed by name as participants, and the preview, the printout and the spreadsheet show the billable hours. A saved filter keeps the caregiver key.
 
+### Fixes
+
+- **API status figures skewed by open message tabs.** On the API status page under monitoring, the average response times included the connection that keeps a messages tab up to date, which stays open for as long as the tab does. That connection is no longer counted, and its past entries are removed.
+
 ## v26.28.0
 
 Inventories, their kinds and their pieces carry documents from the media library, such as the manual of a pump or the test certificate of a ladder. Headers and footers of letters are kept once, in named variants, and every letter template that prints one takes a change from its next document on. Inventories, attendance templates, appointments, event groups, forms and polls can be created step by step with a wizard that shows what each answer leads to. Quiz training remembers every question and asks first for what is due.
