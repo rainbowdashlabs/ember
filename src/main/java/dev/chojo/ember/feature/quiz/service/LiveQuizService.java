@@ -1,0 +1,177 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.quiz.service;
+
+import dev.chojo.ember.api.refusal.QuizRefusal;
+import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.repository.StationMemberRepository;
+import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
+import dev.chojo.ember.feature.station.entity.StationModule;
+import dev.chojo.ember.feature.station.service.ModuleAvailability;
+import dev.chojo.ember.util.RandomTokens;
+import dev.chojo.ember.util.Sha256;
+import jakarta.inject.Inject;
+import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Live quizzes for training evenings: a trainer starts one from a catalog and shows it on a projector, members join
+ * on their phones with its code and pick their name among the station's members.
+ *
+ * <p>Joining needs no login. The code is what admits a phone, and picking a name hands it a token of its own; only
+ * the token's hash is kept. Questions the grader cannot score on its own are left out when a session starts.
+ */
+@Singleton
+public class LiveQuizService {
+    static final int MIN_SECONDS = 5;
+    static final int MAX_SECONDS = 300;
+    private static final int TOKEN_BYTES = 32;
+    private static final Logger log = LoggerFactory.getLogger(LiveQuizService.class);
+
+    private final LiveQuizSessions sessions;
+    private final QuizQuestionService questions;
+    private final StationMemberRepository memberRepository;
+    private final PublicMemberNames publicNames;
+    private final ModuleAvailability modules;
+
+    @Inject
+    public LiveQuizService(
+            LiveQuizSessions sessions,
+            QuizQuestionService questions,
+            StationMemberRepository memberRepository,
+            PublicMemberNames publicNames,
+            ModuleAvailability modules) {
+        this.sessions = sessions;
+        this.questions = questions;
+        this.memberRepository = memberRepository;
+        this.publicNames = publicNames;
+        this.modules = modules;
+    }
+
+    /**
+     * Starts a live quiz from a catalog of the station.
+     *
+     * @param catalog            the catalog, already checked to belong to the station
+     * @param categoryId         only the questions of this category, or null for all
+     * @param questionIds        only these questions, or null for all; ids outside the catalog are ignored
+     * @param secondsPerQuestion how long each question stays open
+     * @param speedCounts        whether answering fast earns more
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the time is out of range or no question is left
+     */
+    public LiveQuizSession start(
+            QuizCatalog catalog,
+            @Nullable Integer categoryId,
+            @Nullable Collection<Integer> questionIds,
+            int secondsPerQuestion,
+            boolean speedCounts) {
+        if (secondsPerQuestion < MIN_SECONDS || secondsPerQuestion > MAX_SECONDS) {
+            throw QuizRefusal.QUIZ_LIVE_SECONDS_OUT_OF_RANGE.raise();
+        }
+        var chosen = questionIds == null ? null : Set.copyOf(questionIds);
+        var asked = questions.findQuestions(catalog.id()).stream()
+                .filter(question -> categoryId == null || categoryId.equals(question.categoryId()))
+                .filter(question -> chosen == null || chosen.contains(question.id()))
+                .filter(question -> question.quizQuestionType().gradedOnItsOwn())
+                .sorted(Comparator.comparingInt(QuizQuestion::position))
+                .map(QuizQuestion::id)
+                .toList();
+        if (asked.isEmpty()) throw QuizRefusal.QUIZ_LIVE_NO_QUESTIONS.raise();
+        var session = sessions.open(new LiveQuizSession.Setup(
+                catalog.stationId(), catalog.id(), catalog.name(), asked, secondsPerQuestion, speedCounts));
+        log.info("Started live quiz {} from catalog {} with {} questions", session.id(), catalog.id(), asked.size());
+        return session;
+    }
+
+    /**
+     * The running session of a station, as its host reaches it.
+     *
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when it does not run or belongs to another station
+     */
+    public LiveQuizSession hosted(int stationId, UUID sessionId) {
+        return sessions.byId(sessionId)
+                .filter(session -> session.stationId() == stationId)
+                .orElseThrow(QuizRefusal.QUIZ_LIVE_NOT_HERE::raise);
+    }
+
+    /** Ends a session of the station; phones holding its code are turned away from then on. */
+    public void end(int stationId, UUID sessionId) {
+        sessions.close(hosted(stationId, sessionId));
+    }
+
+    /**
+     * The running session phones join with this code, while its station has the quiz switched on.
+     *
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when no session runs under the code
+     */
+    public LiveQuizSession joinable(String code) {
+        return sessions.byCode(code)
+                .filter(session -> !StationModule.QUIZ.isOffIn(modules.disabledAt(session.stationId())))
+                .orElseThrow(QuizRefusal.QUIZ_LIVE_NOT_HERE::raise);
+    }
+
+    /** The station's current members as the join page lists them, in name order, with whether each has joined. */
+    public List<JoinName> names(LiveQuizSession session) {
+        return shownNames(session).entrySet().stream()
+                .map(entry -> new JoinName(entry.getKey(), entry.getValue(), session.hasJoined(entry.getKey())))
+                .toList();
+    }
+
+    /**
+     * The station's current members by the names the join page shows, which distinguish two members whose short
+     * names would read the same.
+     */
+    private Map<Integer, String> shownNames(LiveQuizSession session) {
+        var members = memberRepository.findByStation(session.stationId()).stream()
+                .map(StationMember::id)
+                .toList();
+        return publicNames.of(members);
+    }
+
+    /**
+     * Lets a phone join under a member's name and hands it the token it takes part with.
+     *
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the member is no current member of the station or
+     *                                                     joined on another phone already
+     */
+    public String join(LiveQuizSession session, int memberId) {
+        if (memberRepository.findCurrentAt(session.stationId(), memberId).isEmpty()) {
+            throw QuizRefusal.QUIZ_LIVE_NAME_NOT_HERE.raise();
+        }
+        var name = shownNames(session).get(memberId);
+        var token = RandomTokens.urlSafe(TOKEN_BYTES);
+        if (!session.join(memberId, name, Sha256.hex(token))) throw QuizRefusal.QUIZ_LIVE_NAME_TAKEN.raise();
+        log.info("Member {} joined live quiz {}", memberId, session.id());
+        return token;
+    }
+
+    /**
+     * The participant a phone's token belongs to.
+     *
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the token belongs to nobody in this session
+     */
+    public LiveQuizSession.Participant participant(LiveQuizSession session, String token) {
+        return session.participant(Sha256.hex(token)).orElseThrow(QuizRefusal.QUIZ_LIVE_PARTICIPANT_NOT_HERE::raise);
+    }
+
+    /**
+     * A member the join page lists.
+     *
+     * @param memberId the member
+     * @param name     the name as the page shows it
+     * @param joined   whether a phone joined with this name already
+     */
+    public record JoinName(int memberId, String name, boolean joined) {}
+}

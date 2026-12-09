@@ -6,9 +6,7 @@
 package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.api.refusal.QuizRefusal;
-import dev.chojo.ember.feature.members.entity.NameParts;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
-import dev.chojo.ember.feature.members.service.MemberNameResolver;
 import dev.chojo.ember.feature.quiz.entity.AttemptStatus;
 import dev.chojo.ember.feature.quiz.entity.QuizTest;
 import dev.chojo.ember.feature.quiz.entity.QuizTestAttempt;
@@ -22,11 +20,7 @@ import jakarta.inject.Singleton;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.text.Collator;
-import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -38,8 +32,8 @@ import java.util.stream.Collectors;
  * removed link takes no new names, while attempts already running go on until they are handed in or the test
  * closes.
  *
- * <p>The names on the link page are first names with the initial of the surname, and the full name where two
- * would read the same, because the page is open to anyone holding the link.
+ * <p>The names on the link page are written as {@link PublicMemberNames} writes them, because the page is open to
+ * anyone holding the link.
  */
 @Singleton
 public class QuizTestLinkService {
@@ -50,7 +44,7 @@ public class QuizTestLinkService {
     private final QuizAttemptService attemptService;
     private final QuizTestAccessService accessService;
     private final StationMemberRepository memberRepository;
-    private final MemberNameResolver names;
+    private final PublicMemberNames publicNames;
     private final ModuleAvailability modules;
 
     @Inject
@@ -59,13 +53,13 @@ public class QuizTestLinkService {
             QuizAttemptService attemptService,
             QuizTestAccessService accessService,
             StationMemberRepository memberRepository,
-            MemberNameResolver names,
+            PublicMemberNames publicNames,
             ModuleAvailability modules) {
         this.testRepository = testRepository;
         this.attemptService = attemptService;
         this.accessService = accessService;
         this.memberRepository = memberRepository;
-        this.names = names;
+        this.publicNames = publicNames;
         this.modules = modules;
     }
 
@@ -115,36 +109,12 @@ public class QuizTestLinkService {
                     return attempt == null || attempt.status() == AttemptStatus.IN_PROGRESS;
                 })
                 .toList();
-        var shortNames = new HashMap<Integer, String>();
-        var shortCount = new HashMap<String, Integer>();
-        for (int memberId : listed) {
-            var shortName = shortName(names.parts(memberId), memberId);
-            shortNames.put(memberId, shortName);
-            shortCount.merge(shortName, 1, Integer::sum);
-        }
-        var collator = Collator.getInstance(Locale.GERMAN);
-        return listed.stream()
-                .map(memberId -> {
-                    var shortName = shortNames.get(memberId);
-                    var shown = shortCount.getOrDefault(shortName, 0) > 1 ? fullName(memberId, shortName) : shortName;
-                    var attempt = attempts.get(memberId);
-                    return new LinkName(memberId, shown, attempt != null && attempt.linkBound());
+        return publicNames.of(listed).entrySet().stream()
+                .map(entry -> {
+                    var attempt = attempts.get(entry.getKey());
+                    return new LinkName(entry.getKey(), entry.getValue(), attempt != null && attempt.linkBound());
                 })
-                .sorted(Comparator.comparing(LinkName::name, collator))
                 .toList();
-    }
-
-    private String shortName(NameParts parts, int memberId) {
-        var first = parts.firstName();
-        var last = parts.lastName();
-        if (first == null || first.isBlank()) return fullName(memberId, "?");
-        if (last == null || last.isBlank()) return first.strip();
-        return first.strip() + " " + last.strip().charAt(0) + ".";
-    }
-
-    private String fullName(int memberId, String fallback) {
-        var official = names.official(memberId);
-        return official == null || official.isBlank() ? fallback : official;
     }
 
     /**

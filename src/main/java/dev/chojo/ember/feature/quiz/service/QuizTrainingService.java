@@ -10,7 +10,6 @@ import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.quiz.entity.CatalogProgress;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
-import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.entity.TrainingOutcome;
 import dev.chojo.ember.feature.quiz.entity.TrainingProgress;
 import dev.chojo.ember.feature.quiz.repository.QuizTrainingRepository;
@@ -36,10 +35,6 @@ import java.util.stream.Collectors;
 public class QuizTrainingService {
     /** The highest box whose questions count as weak. */
     private static final int WEAK_BOX = 2;
-
-    /** The question types the grader cannot grade, which the member grades by their own word. */
-    private static final Set<QuizQuestionType> SELF_GRADED =
-            Set.of(QuizQuestionType.FREE_ANSWER, QuizQuestionType.IMAGE_TEXT);
 
     private final QuizCatalogService catalogService;
     private final QuizQuestionService questionService;
@@ -88,7 +83,7 @@ public class QuizTrainingService {
      * @return the share from 0 to 1, or {@code null} when the answer could not be graded
      */
     private @Nullable Double shareOf(QuizQuestion question, TrainingAnswerRequest request) {
-        if (SELF_GRADED.contains(question.quizQuestionType())) {
+        if (!question.quizQuestionType().gradedOnItsOwn()) {
             Boolean known = request.known();
             if (known == null) throw QuizRefusal.QUIZ_TRAINING_NEEDS_OWN_WORD.raise();
             return known ? 1.0 : 0.0;

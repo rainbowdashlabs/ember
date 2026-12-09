@@ -458,7 +458,29 @@ public enum QuizRefusal implements Refusal {
 
     /** Parts asked of the AI for a question type that cannot be written: a range turned round or beyond the type. */
     AI_GENERATION_SHAPE_UNFIT(
-            124, HttpStatus.BAD_REQUEST, "The numbers chosen for a question type do not fit, so nothing was started");
+            124, HttpStatus.BAD_REQUEST, "The numbers chosen for a question type do not fit, so nothing was started"),
+
+    /** A live quiz code or id that leads to no running session, because it never existed or has ended. */
+    QUIZ_LIVE_NOT_HERE(125, HttpStatus.NOT_FOUND, "This live quiz does not exist or has ended"),
+
+    /** A name picked to join a live quiz that is no current member of its station. */
+    QUIZ_LIVE_NAME_NOT_HERE(126, HttpStatus.NOT_FOUND, "This name cannot join the live quiz"),
+
+    /** A name picked to join a live quiz that another device joined with already. */
+    QUIZ_LIVE_NAME_TAKEN(127, HttpStatus.CONFLICT, "This name has joined the live quiz on another device already"),
+
+    /** A participant token that belongs to nobody in the live quiz named. */
+    QUIZ_LIVE_PARTICIPANT_NOT_HERE(128, HttpStatus.NOT_FOUND, "This device has not joined this live quiz"),
+
+    /** A live quiz started from questions of which none can be graded on its own. */
+    QUIZ_LIVE_NO_QUESTIONS(
+            129,
+            HttpStatus.BAD_REQUEST,
+            "None of the chosen questions can be graded on its own, so nothing was started"),
+
+    /** A live quiz whose time per question lies outside the range it takes. */
+    QUIZ_LIVE_SECONDS_OUT_OF_RANGE(
+            130, HttpStatus.BAD_REQUEST, "A question runs for 5 to 300 seconds, so nothing was started");
 
     private final Definition definition;
 

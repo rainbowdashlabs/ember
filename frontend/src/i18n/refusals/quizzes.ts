@@ -147,4 +147,10 @@ export default {
     'Q-122': 'Wähle einen anderen Katalog als den, in dem die Fragen schon sind.',
     'Q-123': 'Diese Antwort lässt sich so nicht in die Lösung der Frage übernehmen, deshalb wurde nichts ergänzt.',
     'Q-124': 'Die gewählten Zahlen passen nicht zum Fragetyp, deshalb wurde nichts gestartet.',
+    'Q-125': 'Dieses Live-Quiz gibt es nicht oder es ist schon zu Ende.',
+    'Q-126': 'Mit diesem Namen kann man dem Live-Quiz nicht beitreten.',
+    'Q-127': 'Mit diesem Namen ist schon ein anderes Gerät dem Live-Quiz beigetreten.',
+    'Q-128': 'Dieses Gerät ist dem Live-Quiz nicht beigetreten.',
+    'Q-129': 'Keine der gewählten Fragen lässt sich von selbst bewerten, deshalb wurde nichts gestartet.',
+    'Q-130': 'Eine Frage läuft 5 bis 300 Sekunden, deshalb wurde nichts gestartet.',
 }
