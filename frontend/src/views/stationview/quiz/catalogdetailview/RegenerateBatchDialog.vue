@@ -38,6 +38,8 @@ const show = defineModel<boolean>('show', {required: true})
 
 const props = defineProps<{
   questions: QuizQuestion[]
+  /** How many selected questions were left out, being built around a picture the AI cannot read. */
+  leftOut?: number
   /** What to correct in single questions, by question id, as their reports name it. */
   notes?: Record<number, string>
   /** The reports each question's note comes from, handed on with the results, so taking a proposal closes them. */
@@ -137,6 +139,7 @@ watch(show, open => {
         <FieldLabel hint class="mb-1">{{ t('quiz.regenerate.noteForAll') }}</FieldLabel>
         <TextAreaInput v-model="note" :placeholder="t('quiz.regenerate.notePlaceholder')" data-testid="regenerate-batch-note" />
         <FieldHint class="mt-1">{{ t('quiz.regenerate.batchHint') }}</FieldHint>
+        <MutedText v-if="leftOut" tag="p" size="sm" data-testid="ai-pictures-left-out">{{ t('quiz.ai.picturesLeftOut', {count: leftOut}) }}</MutedText>
         <FieldHint v-if="notes" class="mt-1" data-testid="regenerate-batch-report-hint">{{ t('quiz.regenerate.reportNotesHint') }}</FieldHint>
       </div>
       <div v-for="entry in types" :key="entry.type" class="space-y-2" :data-testid="`regenerate-batch-type-${entry.type}`">

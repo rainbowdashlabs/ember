@@ -33,9 +33,11 @@ const props = withDefaults(defineProps<{
   /** What the AI does with each question. */
   mode?: 'check' | 'rate'
   questions: QuizQuestion[]
+  /** How many selected questions were left out, being built around a picture the AI cannot read. */
+  leftOut?: number
   /** How long to wait between two polls, shorter in tests. */
   pollMillis?: number
-}>(), {mode: 'check', pollMillis: 1500})
+}>(), {mode: 'check', pollMillis: 1500, leftOut: 0})
 
 const emit = defineEmits<{
   finished: []
@@ -111,6 +113,7 @@ watch(show, open => {
       <SubHeader>{{ t(`quiz.${mode}.batchTitle`) }}</SubHeader>
       <MutedText>{{ questions.length }} {{ t('quiz.batch.selected') }}</MutedText>
       <FieldHint>{{ t(`quiz.${mode}.batchHint`) }}</FieldHint>
+      <MutedText v-if="leftOut" tag="p" size="sm" data-testid="ai-pictures-left-out">{{ t('quiz.ai.picturesLeftOut', {count: leftOut}) }}</MutedText>
       <Alert v-if="finished" variant="info" data-testid="ai-batch-summary">
         {{ summary }}
       </Alert>
