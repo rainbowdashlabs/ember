@@ -12018,6 +12018,8 @@ export default {
             correctAnswer: 'Richtige Antwort',
             sampleAnswers: 'Beispielantworten',
             solution: 'Lösung',
+            notNamed: 'Nicht genannt',
+            toggleLine: '„{line}“ als richtig oder falsch werten',
             correct: 'richtig',
             points: 'Punkte',
             total: 'Gesamt',

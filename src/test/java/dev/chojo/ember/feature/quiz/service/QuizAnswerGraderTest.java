@@ -155,6 +155,13 @@ class QuizAnswerGraderTest {
     }
 
     @Test
+    void anEnumerationWithoutAnExpectedNumberExpectsEveryAnswer() {
+        var q = question(QuizQuestionType.ENUMERATION, "{\"answers\":[\"red\",\"blue\"],\"requiredCount\":0}", 2);
+        assertEquals(2, grader.autoGrade(q, "{\"items\":[\"blue\",\"red\"]}"));
+        assertEquals(1, grader.autoGrade(q, "{\"items\":[\"blue\"]}"));
+    }
+
+    @Test
     void enumerationCanRequireTheGivenOrder() {
         var q = question(
                 QuizQuestionType.ENUMERATION,

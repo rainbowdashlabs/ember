@@ -226,8 +226,9 @@ public class QuizAnswerGrader {
     private double gradeEnumeration(JsonNode config, JsonNode answer, double maxPoints) {
         var correctAnswers = config.get("answers");
         if (correctAnswers == null || !correctAnswers.isArray()) return -1;
-        int requiredCount =
-                config.has("requiredCount") ? config.get("requiredCount").asInt() : correctAnswers.size();
+        int requiredCount = config.path("requiredCount").asInt(0) > 0
+                ? config.get("requiredCount").asInt()
+                : correctAnswers.size();
         boolean ordered =
                 config.has("orderedRequired") && config.get("orderedRequired").asBoolean();
 

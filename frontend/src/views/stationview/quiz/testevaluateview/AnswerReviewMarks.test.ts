@@ -11,13 +11,13 @@ import {QuizQuestionType, type QuizQuestion, type QuizTestAnswer} from '@/api/ge
 
 vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key})}))
 
-function review(type: QuizQuestionType, config: Record<string, unknown>, answer: unknown, isGapCorrect = () => false) {
+function review(type: QuizQuestionType, config: Record<string, unknown>, answer: unknown, isPartRight: (answerId: number, index: number) => boolean = () => false) {
     return mount(AnswerReviewSwitch, {
         props: {
             question: {id: 7, quizQuestionType: type, config, points: 2} as unknown as QuizQuestion,
             answer: {id: 1, attemptId: 1, questionId: 7, answer: JSON.stringify(answer)} as unknown as QuizTestAnswer,
             order: null,
-            isGapCorrect,
+            isPartRight,
         },
     })
 }
@@ -44,8 +44,8 @@ describe('AnswerReviewSwitch marks', () => {
         expect(marksOf(ticked)).toEqual(['right', 'right'])
     })
 
-    it('marks the entries of an enumeration and lists what was missing', () => {
-        const view = review(QuizQuestionType.ENUMERATION, {answers: ['Mastwurf', 'Ankerstich']}, {items: ['Mastwurf', 'Palstek']})
+    it('marks the entries of an enumeration as the review holds them and lists what was not named', () => {
+        const view = review(QuizQuestionType.ENUMERATION, {answers: ['Mastwurf', 'Ankerstich']}, {items: ['Mastwurf', 'Palstek']}, (_: number, index: number) => index === 0)
 
         expect(marksOf(view)).toEqual(['right', 'wrong'])
         expect(view.text()).toContain('Ankerstich')

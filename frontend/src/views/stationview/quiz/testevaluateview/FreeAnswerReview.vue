@@ -13,6 +13,8 @@ import {QuizQuestionType, type QuizQuestion, type QuizTestAnswer} from '@/api/ge
 const props = defineProps<{
   question: QuizQuestion
   answer: QuizTestAnswer | undefined
+  /** The points the answer holds now: full points outline the check, none the cross. */
+  points?: number
 }>()
 
 const emit = defineEmits<{
@@ -65,13 +67,19 @@ const showSampleAnswers = computed(() =>
       <IconButton
         :icon="['fas', 'check']"
         :label="t('quiz.evaluate.markCorrect')"
-        class="text-success hover:bg-success/10 rounded px-2 py-1"
+        class="text-success hover:bg-success/10 rounded px-2 py-1 border-2"
+        :class="props.points === props.question.points ? 'border-success' : 'border-transparent'"
+        :aria-pressed="props.points === props.question.points"
+        data-testid="review-mark-correct"
         @click="emit('mark-correct', props.answer.id, props.question.points)"
       />
       <IconButton
         :icon="['fas', 'xmark']"
         :label="t('quiz.evaluate.markWrong')"
-        class="text-error hover:bg-error/10 rounded px-2 py-1"
+        class="text-error hover:bg-error/10 rounded px-2 py-1 border-2"
+        :class="props.points === 0 ? 'border-error' : 'border-transparent'"
+        :aria-pressed="props.points === 0"
+        data-testid="review-mark-wrong"
         @click="emit('mark-wrong', props.answer.id, props.question.points)"
       />
     </div>

@@ -87,7 +87,7 @@ function noGapMarked() {
         :index="2"
         :points="2"
         :can-review="false"
-        :is-gap-correct="noGapMarked"
+        :is-part-right="noGapMarked"
       />
     </HelpSection>
 
@@ -106,7 +106,7 @@ function noGapMarked() {
             :index="2"
             :points="0"
             :can-review="true"
-            :is-gap-correct="noGapMarked"
+            :is-part-right="noGapMarked"
           />
           <QuestionEvaluationCard
             :question="sampleExplainedFreeQuestion"
@@ -114,7 +114,7 @@ function noGapMarked() {
             :index="2"
             :points="2"
             :can-review="true"
-            :is-gap-correct="noGapMarked"
+            :is-part-right="noGapMarked"
           />
         </div>
       </HelpSection>

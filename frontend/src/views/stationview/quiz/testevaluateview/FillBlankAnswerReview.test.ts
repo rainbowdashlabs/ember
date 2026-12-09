@@ -23,7 +23,7 @@ const answer = {id: 9, answer: '{"gaps":{"0":"Feuer","1":"menschen"}}'} as unkno
 
 function review(right: number[] = []) {
     return mount(FillBlankAnswerReview, {
-        props: {question, answer, isGapCorrect: (_: number, gap: number) => right.includes(gap)},
+        props: {question, answer, isPartRight: (_: number, gap: number) => right.includes(gap)},
         global: {plugins: [i18n]},
     })
 }
@@ -43,6 +43,6 @@ describe('FillBlankAnswerReview', () => {
         expect(view.find('[data-testid="gap-review-expected"]').exists()).toBe(false)
 
         await view.findAll('[data-testid="gap-review-gap"]')[1]!.trigger('click')
-        expect(view.emitted('toggle-gap')).toEqual([[9, 1, 4]])
+        expect(view.emitted('toggle-part')).toEqual([[9, 1, 4]])
     })
 })

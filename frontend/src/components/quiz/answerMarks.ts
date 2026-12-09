@@ -3,6 +3,8 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
+import {expectedCount} from './enumerationItems'
+
 /**
  * How one part of an answer fared once the solution is shown: chosen or written right, chosen or written wrong, or
  * right but left out. The rules are the grader's, so the marks and the points agree.
@@ -76,7 +78,7 @@ export function enumerationMarks(
     options: {requiredCount?: number; ordered?: boolean} = {},
 ): {entries: {text: string; mark: Mark | null}[]; missing: string[]} {
     const normalised = answers.map(answer => answer.trim().toLowerCase())
-    const counted = options.requiredCount ?? answers.length
+    const counted = expectedCount(answers.length, options.requiredCount)
     const lines = text.split('\n').map(line => line.trim()).filter(line => line.length > 0)
     const named = new Set<number>()
     const entries = lines.map((line, index) => {

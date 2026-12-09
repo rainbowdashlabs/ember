@@ -19,11 +19,11 @@ import BareButton from '@/components/button/BareButton.vue'
 const props = defineProps<{
   question: QuizQuestion
   answer: QuizTestAnswer | undefined
-  isGapCorrect: (answerId: number, gapIndex: number) => boolean
+  isPartRight: (answerId: number, gapIndex: number) => boolean
 }>()
 
 const emit = defineEmits<{
-  (e: 'toggle-gap', answerId: number, gapIndex: number, questionId: number): void
+  (e: 'toggle-part', answerId: number, gapIndex: number, questionId: number): void
 }>()
 
 const {t} = useI18n()
@@ -48,12 +48,12 @@ const gaps = computed<Record<string, string>>(() => {
 const marks = computed(() => gapMarks(correctAnswers.value, gaps.value))
 
 function gapMark(gapIdx: number): Mark {
-  if (props.answer && props.isGapCorrect(props.answer.id, gapIdx)) return 'right'
+  if (props.answer && props.isPartRight(props.answer.id, gapIdx)) return 'right'
   return marks.value[gapIdx]?.mark === 'right' ? 'right' : 'wrong'
 }
 
 function toggle(gapIdx: number) {
-  if (props.answer) emit('toggle-gap', props.answer.id, gapIdx, props.question.id)
+  if (props.answer) emit('toggle-part', props.answer.id, gapIdx, props.question.id)
 }
 </script>
 

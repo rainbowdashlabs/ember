@@ -16,14 +16,16 @@ const props = defineProps<{
   answer: QuizTestAnswer | undefined
   index: number
   points: number
+  /** Whether the points were decided on; while not, neither check nor cross shows as chosen. */
+  decided?: boolean
   canReview: boolean
-  isGapCorrect: (answerId: number, gapIndex: number) => boolean
+  isPartRight: (answerId: number, gapIndex: number) => boolean
   /** The order the attempt showed the options in, null where it gives none. */
   order?: QuestionOrder | null
 }>()
 
 const emit = defineEmits<{
-  'toggle-gap': [answerId: number, gapIndex: number, questionId: number]
+  'toggle-part': [answerId: number, gapIndex: number, questionId: number]
   'mark-correct': [answerId: number, maxPoints: number]
   'mark-wrong': [answerId: number, maxPoints: number]
   'update-points': [answerId: number, maxPoints: number, value: number | undefined]
@@ -44,8 +46,9 @@ const emit = defineEmits<{
         :question="props.question"
         :answer="props.answer"
         :order="props.order ?? null"
-        :is-gap-correct="props.isGapCorrect"
-        @toggle-gap="(answerId, gapIndex, questionId) => emit('toggle-gap', answerId, gapIndex, questionId)"
+        :points="props.decided === false ? undefined : props.points"
+        :is-part-right="props.isPartRight"
+        @toggle-part="(answerId, gapIndex, questionId) => emit('toggle-part', answerId, gapIndex, questionId)"
         @mark-correct="(answerId, maxPoints) => emit('mark-correct', answerId, maxPoints)"
         @mark-wrong="(answerId, maxPoints) => emit('mark-wrong', answerId, maxPoints)"
       />

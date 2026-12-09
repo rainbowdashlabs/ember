@@ -6,6 +6,7 @@
 import {QuizQuestionType, type GenerationShape, type QuizQuestion} from '@/api/generated/schema'
 import {defaultShapeOf, shapeFieldsOf, type RangePart} from './generationShape'
 import {gapAnswersOf} from './gapText'
+import {expectedItemsOf} from './enumerationItems'
 
 type Config = Record<string, unknown>
 
@@ -24,9 +25,7 @@ function countsOf(type: QuizQuestionType, config: Config): Partial<Record<RangeP
         case QuizQuestionType.FREE_ANSWER:
             return {samples: sizeOf(config.answers)}
         case QuizQuestionType.ENUMERATION: {
-            const all = sizeOf(config.answers)
-            const required = Number(config.requiredCount ?? 0)
-            return {expected: required > 0 ? Math.min(required, all) : all, accepted: all}
+            return {expected: expectedItemsOf(config), accepted: sizeOf(config.answers)}
         }
         case QuizQuestionType.FILL_IN_THE_BLANK:
             return sizeOf(config.distractors) > 0 ? {wrong: sizeOf(config.distractors)} : {}
