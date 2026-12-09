@@ -269,36 +269,6 @@ public class FinanceDocumentRepository {
     }
 
     /**
-     * The accounts every document of a station concerns: the account an invoice is paid into, and the accounts of
-     * the donations a receipt confirms.
-     *
-     * @param stationId the station
-     * @return the accounts' ids by document
-     */
-    public Map<Integer, Set<Integer>> accountsByDocument(int stationId) {
-        var concerned = new HashMap<Integer, Set<Integer>>();
-        query("""
-                SELECT f.id AS document_id, b.account_id
-                FROM finance_document f
-                     JOIN finance_document_booking db ON db.document_id = f.id
-                     JOIN finance_booking b ON b.id = db.booking_id
-                WHERE f.station_id = :station_id
-                UNION
-                SELECT f.id, i.account_id
-                FROM finance_document f JOIN """ + FinanceInvoiceSql.INVOICES + """
-                    i ON i.id = f.invoice_id
-                WHERE f.station_id = :station_id
-                  AND i.account_id IS NOT NULL;""")
-                .single(call().bind("station_id", stationId))
-                .map(row -> new int[] {row.getInt("document_id"), row.getInt("account_id")})
-                .all()
-                .forEach(pair -> concerned
-                        .computeIfAbsent(pair[0], id -> new HashSet<>())
-                        .add(pair[1]));
-        return concerned;
-    }
-
-    /**
      * The donations a receipt confirms.
      *
      * @param documentId the receipt
@@ -310,6 +280,60 @@ public class FinanceDocumentRepository {
                 .map(row -> row.getInt("booking_id"))
                 .all();
     }
+
+    /**
+     * Where a document's money lies: the account and fund of a donation a receipt confirms, or of the claim an issued
+     * invoice owns or bills, as for dues.
+     *
+     * @param accountId the account
+     * @param fundId    the fund, or null where none is known
+     */
+    public record Place(int accountId, @Nullable Integer fundId) {}
+
+    /**
+     * The places of one document.
+     *
+     * @param documentId the document
+     * @return the places, empty where none is known
+     */
+    public Set<Place> placesOf(int documentId) {
+        return Set.copyOf(query(PLACES + " WHERE p.document_id = :document_id;")
+                .single(call().bind("document_id", documentId))
+                .map(row -> new Place(row.getInt("account_id"), row.getObject("fund_id", Integer.class)))
+                .all());
+    }
+
+    /**
+     * The places of every document of a station, read at once.
+     *
+     * @param stationId the station
+     * @return the places by document id
+     */
+    public Map<Integer, Set<Place>> placesByDocument(int stationId) {
+        var places = new HashMap<Integer, Set<Place>>();
+        query(PLACES + " WHERE p.station_id = :station_id;")
+                .single(call().bind("station_id", stationId))
+                .map(row -> Map.entry(
+                        row.getInt("document_id"),
+                        new Place(row.getInt("account_id"), row.getObject("fund_id", Integer.class))))
+                .all()
+                .forEach(entry -> places.computeIfAbsent(entry.getKey(), id -> new HashSet<>())
+                        .add(entry.getValue()));
+        return places;
+    }
+
+    private static final String PLACES = """
+            SELECT p.document_id, p.account_id, p.fund_id FROM (
+                SELECT d.id AS document_id, d.station_id, b.account_id, b.fund_id
+                FROM finance_document d
+                     JOIN finance_document_booking db ON db.document_id = d.id
+                     JOIN finance_booking b ON b.id = db.booking_id
+                UNION
+                SELECT d.id, d.station_id, i.account_id, i.fund_id
+                FROM finance_document d JOIN """ + FinanceInvoiceSql.INVOICES + """
+                 i ON i.id = d.invoice_id
+                WHERE i.account_id IS NOT NULL
+            ) p""";
 
     /**
      * The accounts of the donations a receipt confirms.

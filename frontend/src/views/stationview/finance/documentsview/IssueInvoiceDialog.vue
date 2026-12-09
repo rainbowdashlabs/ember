@@ -107,7 +107,7 @@ const {running, failure, run: issue} = useDialogForm(open, () => {
           <option v-for="account in accountChoices" :key="account.id" :value="account.id">{{ account.name }}</option>
         </SelectInput>
       </LabelledField>
-      <FundSelect v-model="fundId" :account-id="accountId" test-id="finance-document-fund"/>
+      <FundSelect v-model="fundId" :account-id="accountId" kept-only test-id="finance-document-fund"/>
       <LabelledField :label="t('finance.bookings.category')">
         <SelectInput v-model="categoryValue" data-testid="finance-document-category">
           <option :value="null" disabled>{{ t('finance.budgets.pickCategory') }}</option>

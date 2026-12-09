@@ -171,6 +171,20 @@ async function readStatement(page: Page, accountId: number, lines: {cents: numbe
     return await response.json() as {statement: {id: number}}
 }
 
+/** Somebody who keeps the books of the youth warden's fund only, with that fund as their reach shows it. */
+async function fundKeeper(request: APIRequestContext): Promise<{person: DemoAccount; accountId: number; fundId: number}> {
+    const accounts = await demoAccounts(request)
+    for (const person of accounts.filter(account => !!account.email && !!account.stationId)) {
+        const session = await demoSignIn(request, person.email)
+        const response = await request.get('/api/v1/finance/funds/mine', {headers: sessionHeaders(session, person.stationId)})
+        if (!response.ok()) continue
+        const funds = await response.json() as {account: {id: number}; fund: {id: number; name: string}; access: string}[]
+        const kept = funds.find(entry => entry.access === 'BOOKKEEPER' && entry.fund.name === 'Jugendkasse')
+        if (kept) return {person, accountId: kept.account.id, fundId: kept.fund.id}
+    }
+    throw new Error('The demo seeds no bookkeeper of the youth fund')
+}
+
 test.describe('Finance', () => {
     test.describe.configure({mode: 'serial'})
 
@@ -534,6 +548,46 @@ test.describe('Finance', () => {
         await expect(gap).toContainText(treasurer.firstName)
         await page.getByTestId(`finance-booking-gap-content-${booking.number}-trigger`).click()
         await expect(page.getByTestId(`finance-booking-gap-content-${booking.number}`)).toContainText(corrected)
+        await page.context().close()
+    })
+
+    /**
+     * The bookkeeper of the youth fund alone issues an invoice within the fund, finds it among the documents, takes in
+     * a first part of the money and then the rest, and the invoice ends up paid.
+     */
+    test('a fund\'s bookkeeper issues an invoice, takes a part payment and then the rest', async ({browser, request}) => {
+        const {person, accountId, fundId} = await fundKeeper(request)
+        const page = await pageOf(browser, request, person)
+        const categories = await getJson<{id: number; direction: string}[]>(page, '/finance/categories')
+        const income = must(categories.find(category => category.direction !== 'EXPENSE'), 'a category taking money in')
+        const issued = await page.request.post('/api/v1/finance/documents/invoices', {
+            headers: await apiHeaders(page),
+            data: {
+                accountId, categoryId: income.id, fundId, purpose: unique('Zeltverleih'), issuedOn: stationDay(), dueDate: null,
+                recipient: {memberId: null, counterpartyId: null, name: 'Freiwillige Feuerwehr Nachbarort', address: 'Wehrstraße 3\n12346 Nachbarort', email: null},
+                positions: [{text: 'Zelt', quantity: 2, unit: 'Stück', unitPriceCents: 2500, vatRate: 0}],
+            },
+        })
+        expect(issued.ok(), `issuing answered ${issued.status()}`).toBe(true)
+        const document = await issued.json() as {reference: string; invoiceId: number}
+
+        await page.goto('/station/finance/documents')
+        await expect(page.getByTestId('finance-documents')).toContainText(document.reference)
+
+        const items = await getJson<OpenItem[]>(page, `/finance/accounts/${accountId}/claims?fundId=${fundId}`)
+        const item = must(items.find(open => open.invoiceId === document.invoiceId), 'the invoice among the open items')
+        const part = await page.request.post(`/api/v1/finance/accounts/${accountId}/claims/${item.claimId}/payments`, {
+            headers: await apiHeaders(page),
+            data: {paidOn: stationDay(), amountCents: 2000, purpose: null},
+        })
+        expect(part.ok(), `the part payment answered ${part.status()}`).toBe(true)
+
+        await page.goto(`/station/finance/invoices/${document.invoiceId}`)
+        await page.getByTestId('finance-invoice-pay').click()
+        await page.getByTestId('finance-payment-submit').click()
+        await expect(page.getByTestId('finance-invoice-paid-line')).toBeVisible()
+        const after = await getJson<OpenItem[]>(page, `/finance/accounts/${accountId}/claims?fundId=${fundId}`)
+        expect(after.find(open => open.claimId === item.claimId)).toBeUndefined()
         await page.context().close()
     })
 

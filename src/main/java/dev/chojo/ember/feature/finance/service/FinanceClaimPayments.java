@@ -103,14 +103,16 @@ public class FinanceClaimPayments {
 
     /**
      * The fund a claim of an account is paid into, which decides whose books it is in before the caller's reach is
-     * known. A claim of another account answers as one that is not there.
+     * known. A claim of another station or another account answers as one that is not there.
      *
+     * @param stationId the caller's station
      * @param accountId the account
      * @param claimId   the claim
      * @return the fund, or null for a claim not on that account or without one
      */
-    public @Nullable Integer fundOf(int accountId, int claimId) {
+    public @Nullable Integer fundOf(int stationId, int accountId, int claimId) {
         return claims.findById(claimId)
+                .filter(claim -> claim.stationId() == stationId)
                 .filter(claim -> Objects.equals(claim.accountId(), accountId))
                 .map(FinanceClaim::fundId)
                 .orElse(null);

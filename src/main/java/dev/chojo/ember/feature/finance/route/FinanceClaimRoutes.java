@@ -107,7 +107,8 @@ public class FinanceClaimRoutes implements Routes {
         var session = StationSession.from(ctx);
         int claimId = pathInt(ctx, "claimId");
         int accountId = pathInt(ctx, "id");
-        var account = access.requireBookkeeperOfFund(session, accountId, claims.fundOf(accountId, claimId));
+        var account = access.requireBookkeeperOfFund(
+                session, accountId, claims.fundOf(session.stationId(), accountId, claimId));
         var actor = access.actorOf(session);
         var claim = claims.require(actor, account, claimId);
         var request = ctx.bodyAsClass(ClaimPaymentRequest.class);
@@ -130,7 +131,8 @@ public class FinanceClaimRoutes implements Routes {
         var session = StationSession.from(ctx);
         int claimId = pathInt(ctx, "claimId");
         int accountId = pathInt(ctx, "id");
-        var account = access.requireBookkeeperOfFund(session, accountId, claims.fundOf(accountId, claimId));
+        var account = access.requireBookkeeperOfFund(
+                session, accountId, claims.fundOf(session.stationId(), accountId, claimId));
         var actor = access.actorOf(session);
         var claim = claims.require(actor, account, claimId);
         claims.undo(actor, account, claim, pathInt(ctx, "bookingId"));

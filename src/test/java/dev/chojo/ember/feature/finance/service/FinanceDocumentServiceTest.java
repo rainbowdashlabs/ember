@@ -22,6 +22,7 @@ import dev.chojo.ember.feature.finance.entity.ExemptionKind;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
+import dev.chojo.ember.feature.finance.entity.FinanceDocument;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentRecipient;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
@@ -66,6 +67,7 @@ import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
+import dev.chojo.ember.feature.restriction.RestrictionType;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -79,6 +81,7 @@ import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.zip.ZipInputStream;
@@ -491,6 +494,10 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         var issued = documents.issueDuesInvoice(
                 session(keeper), entry, new FinanceDuesInvoiceIssue(ISSUED, null, null, null));
 
+        assertTrue(documents.documents(session(keeper)).stream().anyMatch(found -> found.id() == issued.id()));
+        assertEquals(
+                issued.id(),
+                documentGuards.requireDocument(session(keeper), issued.id()).id());
         var position = new FinanceDocumentRepository().positionsOf(issued.id());
         assertEquals(1, position.size());
         assertEquals("Beitrag 2026", position.getFirst().text());
@@ -1489,6 +1496,124 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         assertRefused(
                 FinanceRefusal.DONATION_RECEIPTS_NOT_ALLOWED,
                 () -> documents.issueDonationReceipt(session(keeper), toYouth, receipt()));
+    }
+
+    /**
+     * Whoever keeps the books of one fund issues invoices and dues invoices within it, for the fund's holder, reads and
+     * mails them, and reaches no other fund, no archived fund and no donation receipt; the holders they issue for are
+     * their fund's, receipts stay with the keepers of whole accounts.
+     */
+    @Test
+    void aFundsBookkeeperIssuesInvoicesWithinTheFund() {
+        var fundKeeper = stationMemberRepo.create(
+                wiring.station().id(),
+                accountRepo.create("doc-fund@test.com", "Frieda", "Fonds").id());
+        var shared = setup.createAccount(
+                        wiring.station().id(),
+                        new AccountDraft(
+                                plain.holderId(), "Gemeinsam Fonds", AccountKind.CASH, null, null, null, false),
+                        only(keeper),
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
+                .account();
+        var funds = new FinanceFundRepository();
+        var youthFund = funds.create(shared.id(), plain.holderId(), "Jugend Fonds", 0);
+        var associationFund = funds.create(shared.id(), giro.holderId(), "Förderverein Fonds", 0);
+        restrictionService.setAudience(
+                RestrictionType.FINANCE_FUND_BOOKKEEPERS, associationFund.id(), only(fundKeeper));
+        var donation = bookOnFund(shared, associationFund.id());
+        var elsewhere = documents.issueInvoice(
+                session(keeper),
+                new FinanceInvoiceIssue(giro.id(), fees.id(), recipient(), charge(700), "Saal", ISSUED, null, null));
+
+        var invoice = documents.issueInvoice(
+                session(fundKeeper),
+                new FinanceInvoiceIssue(
+                        shared.id(),
+                        fees.id(),
+                        recipient(),
+                        charge(1200),
+                        "Miete",
+                        ISSUED,
+                        null,
+                        associationFund.id()));
+
+        assertEquals(giro.holderId(), invoice.holderId());
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_HERE,
+                () -> documents.issueInvoice(
+                        session(fundKeeper),
+                        new FinanceInvoiceIssue(
+                                shared.id(), fees.id(), recipient(), charge(300), "x", ISSUED, null, youthFund.id())));
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_HERE,
+                () -> documents.issueDonationReceipt(session(fundKeeper), donation, receipt()));
+        var seen = documents.documents(session(fundKeeper)).stream()
+                .map(FinanceDocument::id)
+                .toList();
+        assertTrue(seen.contains(invoice.id()), seen::toString);
+        assertFalse(seen.contains(elsewhere.id()), seen::toString);
+        assertEquals(
+                invoice.id(),
+                documentGuards
+                        .requireDocument(session(fundKeeper), invoice.id())
+                        .id());
+        assertRefused(
+                FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE,
+                () -> documentGuards.requireDocument(session(fundKeeper), elsewhere.id()));
+        assertEquals(
+                List.of(giro.holderId()),
+                documents.invoiceHolders(session(fundKeeper)).stream()
+                        .map(FinanceDocumentService.FinanceInvoiceHolder::id)
+                        .toList());
+        assertTrue(documents.receiptHolders(session(fundKeeper)).isEmpty());
+        assertTrue(invoiceService.invoices(session(fundKeeper)).stream()
+                .anyMatch(view -> Objects.equals(view.invoice().id(), invoice.invoiceId())));
+
+        var onFund = duesService.create(
+                session(keeper),
+                shared.id(),
+                new DuesPlanDraft(
+                        fees.id(), "Beitrag Fonds", 2026, 3000L, ISSUED, List.of(), false, associationFund.id()),
+                new RestrictionAudience(List.of(), List.of(), List.of(), List.of(donor.id()), RestrictionMode.AND));
+        var onYouth = duesService.create(
+                session(keeper),
+                shared.id(),
+                new DuesPlanDraft(
+                        fees.id(), "Beitrag Jugend Fonds", 2026, 3000L, ISSUED, List.of(), false, youthFund.id()),
+                new RestrictionAudience(List.of(), List.of(), List.of(), List.of(donor.id()), RestrictionMode.AND));
+        var duesInvoice = documents.issueDuesInvoice(
+                session(fundKeeper),
+                duesService.entries(session(keeper), onFund).getFirst(),
+                new FinanceDuesInvoiceIssue(ISSUED, null, null, null));
+        assertTrue(documents.documents(session(fundKeeper)).stream().anyMatch(found -> found.id() == duesInvoice.id()));
+        assertEquals(
+                duesInvoice.id(),
+                documentGuards
+                        .requireDocument(session(fundKeeper), duesInvoice.id())
+                        .id());
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_HERE,
+                () -> documents.issueDuesInvoice(
+                        session(fundKeeper),
+                        duesService.entries(session(keeper), onYouth).getFirst(),
+                        new FinanceDuesInvoiceIssue(ISSUED, null, null, null)));
+
+        funds.setArchived(associationFund.id(), true);
+        assertRefused(
+                FinanceRefusal.FUND_ARCHIVED,
+                () -> documents.issueInvoice(
+                        session(fundKeeper),
+                        new FinanceInvoiceIssue(
+                                shared.id(),
+                                fees.id(),
+                                recipient(),
+                                charge(300),
+                                "x",
+                                ISSUED,
+                                null,
+                                associationFund.id())));
+        funds.setArchived(associationFund.id(), false);
     }
 
     /**

@@ -6,7 +6,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
-import {AccountAccess, CategoryDirection, FinanceDocumentKind, type FinanceDocument, type ReadableAccount} from '@/api/generated/schema'
+import {AccountAccess, CategoryDirection, FinanceDocumentKind, type FinanceDocument, type ReadableAccount, type ReadableFund} from '@/api/generated/schema'
 import {createFinanceAccount, createFinanceCategory, createFinanceFund} from '@/test/mocks/factories'
 import DocumentsView from './DocumentsView.vue'
 
@@ -14,6 +14,7 @@ const api = vi.hoisted(() => ({
     listFunds: vi.fn(async (accountId: number) => [createFinanceFund({accountId, name: 'Erster Topf'})]),
     listFinanceDocuments: vi.fn(),
     listReadableAccounts: vi.fn(),
+    listMyFunds: vi.fn(async (): Promise<ReadableFund[]> => []),
     listCategories: vi.fn(),
     listCounterparties: vi.fn(async () => []),
     listReceiptHolders: vi.fn(async (): Promise<{id: number, name: string, expired: boolean}[]> => []),
@@ -66,6 +67,15 @@ describe('DocumentsView', () => {
         const wrapper = await page([])
 
         expect(wrapper.find('[data-testid="finance-documents-closed"]').exists()).toBe(true)
+    })
+
+    it('lets the bookkeeper of one fund write invoices there, without collective receipts', async () => {
+        api.listMyFunds.mockResolvedValueOnce([{account: GIRO, fund: createFinanceFund({accountId: 1, name: 'Jugendkasse'}), access: AccountAccess.BOOKKEEPER}])
+        const wrapper = await page([])
+
+        expect(wrapper.find('[data-testid="finance-documents-closed"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-document-new-invoice"]').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="finance-document-new-collective"]').exists()).toBe(false)
     })
 
     it('shows a viewer only that documents are for bookkeepers', async () => {

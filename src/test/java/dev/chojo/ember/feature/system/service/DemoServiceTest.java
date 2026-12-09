@@ -824,7 +824,10 @@ class DemoServiceTest extends DemoTestBase {
                 memberOf(partner, DemoFinancePartnerSeeder.PARTNER_VIEWER)));
 
         var giroFunds = new FinanceFundRepository().findByAccount(giro.id());
-        assertEquals(2, giroFunds.size(), "the giro account is split into the association's fund and the youth's");
+        assertEquals(
+                3,
+                giroFunds.size(),
+                "the giro account is split into the association's fund, the youth fire brigade's and the youth warden's");
         var youthFund = giroFunds.stream()
                 .filter(fund -> "Jugendfeuerwehr".equals(fund.name()))
                 .findFirst()
@@ -879,7 +882,7 @@ class DemoServiceTest extends DemoTestBase {
                 finance.partnerSeeder().share(primary.id(), partner.id()), "a second seed shares and reads nothing");
 
         assertEquals(1, finance.shares().sharesOf(giro).size());
-        assertEquals(2, new FinanceFundRepository().findByAccount(giro.id()).size());
+        assertEquals(3, new FinanceFundRepository().findByAccount(giro.id()).size());
     }
 
     private static Station stationNamed(String name) {

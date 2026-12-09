@@ -65,7 +65,7 @@ class FinanceClaimRoutesTest {
     void payingGoesThroughTheBooksOfTheItemsFund() {
         var fund = account(8);
         var claim = mock(FinanceClaim.class);
-        when(claims.fundOf(3, 5)).thenReturn(8);
+        when(claims.fundOf(STATION, 3, 5)).thenReturn(8);
         when(access.requireBookkeeperOfFund(any(StationSession.class), eq(3), eq(8)))
                 .thenReturn(fund);
         when(claims.require(any(), eq(fund), eq(5))).thenReturn(claim);

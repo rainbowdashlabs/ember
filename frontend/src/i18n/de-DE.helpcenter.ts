@@ -3143,9 +3143,11 @@ volumes:
             whatIs: 'Was ist das?',
             whatIsText: 'Hier stehen alle Rechnungen und Zuwendungsbestätigungen, die die Kontoinhaber der Wache ausgestellt '
                 + 'haben, mit Nummer, Empfänger, Betrag und wann sie zuletzt verschickt wurden.',
-            whoText: 'Ein Dokument sieht, stellt aus und verschickt, wer die Bücher aller Konten führt, die es betrifft. '
-                + 'Wer ein Konto nur einsieht, sieht eine ausgestellte Rechnung als Zeile bei den Rechnungen, ohne die '
-                + 'Datei mit der Anschrift des Empfängers.',
+            whoText: 'Ein Dokument sieht, stellt aus und verschickt, wer die Bücher aller Konten oder Töpfe führt, die es '
+                + 'betrifft. Wer nur die Bücher eines Topfs führt, stellt Rechnungen für diesen Topf aus, mit seinem Inhaber '
+                + 'als Aussteller; Zuwendungsbestätigungen stellen nur die Kassenführenden ganzer Konten aus. Wer ein Konto nur '
+                + 'einsieht, sieht eine ausgestellte Rechnung als Zeile bei den Rechnungen, ohne die Datei mit der Anschrift '
+                + 'des Empfängers.',
             templatesTitle: 'Vorlagen und Nummern',
             templatesText: 'Jedes Dokument entsteht aus einer Dokumentvorlage. Wer die Finanzen einrichtet, legt im Editor '
                 + 'unter „Art der Vorlage“ fest, dass sie Rechnungen, Zuwendungsbestätigungen oder Sammelbestätigungen '

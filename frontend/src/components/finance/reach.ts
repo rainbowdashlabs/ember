@@ -100,7 +100,7 @@ export function bookableAccounts(reach: FinanceReachView): FinanceAccount[] {
 
 /**
  * The accounts whose books the reader keeps as a whole. Only their keepers sort the invoice inbox, handle
- * reimbursements and write the station's documents; a keeper of one fund does none of that.
+ * reimbursements and issue donation receipts; a keeper of one fund issues invoices within that fund only.
  *
  * @param reach what the reader reaches
  */

@@ -33,7 +33,7 @@ public class FinanceDocumentGuards {
     }
 
     /**
-     * The document of the path, of whose accounts the caller keeps all the books.
+     * The document of the path, of whose accounts or funds the caller keeps all the books.
      *
      * @param session    the caller
      * @param documentId the document

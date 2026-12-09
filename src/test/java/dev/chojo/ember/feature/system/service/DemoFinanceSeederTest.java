@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceDonationShare;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementLine;
 import dev.chojo.ember.feature.finance.entity.Iban;
+import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.ReceiptKind;
 import dev.chojo.ember.feature.finance.entity.ReimbursementStatus;
@@ -246,6 +247,14 @@ class DemoFinanceSeederTest extends DemoTestBase {
                             invoiceRepo.findById(paid.invoiceId()).orElseThrow().bookingId())
                     .orElseThrow();
             assertFalse(Integer.valueOf(filer).equals(payment.createdBy()));
+            var youthInvoice = views.stream()
+                    .filter(view -> view.invoice().direction() == InvoiceDirection.OUTGOING
+                            && view.invoice().paidCents() > 0
+                            && view.invoice().paidCents() < view.invoice().amountCents())
+                    .findFirst()
+                    .orElseThrow(() -> new AssertionError("the youth warden's invoice is paid in part"));
+            assertEquals(11_000, youthInvoice.invoice().amountCents());
+            assertEquals(5_500, youthInvoice.invoice().paidCents());
         }
     }
 

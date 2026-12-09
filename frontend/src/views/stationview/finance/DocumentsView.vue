@@ -21,17 +21,19 @@ import type {
   FinanceReceiptHolder,
   MemberCompletion,
   ReadableAccount,
+  ReadableFund,
 } from '@/api/generated/schema'
 import {
   getFinanceDocumentFile,
   listCategories,
   listCounterparties,
   listFinanceDocuments,
+  listMyFunds,
   listReadableAccounts,
   listReceiptHolders,
 } from '@/api/finance'
 import {listCompletions} from '@/api/stationMembers'
-import {wholeBookkeeping} from '@/components/finance/reach'
+import {bookableAccounts} from '@/components/finance/reach'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useDataTable} from '@/composables/useDataTable'
@@ -45,11 +47,11 @@ import IssueInvoiceDialog from './documentsview/IssueInvoiceDialog.vue'
 import SendDocumentDialog from './documentsview/SendDocumentDialog.vue'
 
 /**
- * The invoices and donation receipts the station's holders issued, for the people who read the accounts they
- * concern. Whoever keeps the books writes invoices and collective donation receipts here, saves each document
- * and mails it; a receipt for one donation is written at its booking, an invoice for dues at the dues. Only the
- * keepers of whole accounts write documents, so the funds a reader keeps on their own are not read here. Anybody
- * who keeps the books of no whole account is shown that the page is not theirs.
+ * The invoices and donation receipts the station's holders issued, for the people who keep the books of the accounts
+ * or funds they concern. Whoever keeps the books writes invoices here, saves each document and mails it; whoever
+ * keeps the books of one fund only writes invoices within that fund. Collective donation receipts stay with the
+ * keepers of whole accounts. A receipt for one donation is written at its booking, an invoice for dues at the dues.
+ * Anybody who keeps the books of no account and no fund is shown that the page is not theirs.
  */
 const {t} = useI18n()
 const {stationTimezone} = useSession()
@@ -65,13 +67,17 @@ const collectiveOpen = ref(false)
 const sendOpen = ref(false)
 const sending = ref<FinanceDocument | null>(null)
 
-const bookkeeping = computed(() => wholeBookkeeping({accounts: accounts.value, funds: []}))
+const myFunds = ref<ReadableFund[]>([])
+const bookkeeping = computed(() => bookableAccounts({accounts: accounts.value, funds: myFunds.value}))
 const keepsBooks = computed(() => bookkeeping.value.length > 0)
 
 const {loading, failure, reload} = useAsyncLoader(async () => {
-  const [loaded, readable] = await Promise.all([listFinanceDocuments(), listReadableAccounts().catch(() => [])])
+  const [loaded, readable, funds] = await Promise.all([
+    listFinanceDocuments(), listReadableAccounts().catch(() => []), listMyFunds().catch(() => []),
+  ])
   documents.value = loaded
   accounts.value = readable
+  myFunds.value = funds
   if (keepsBooks.value && members.value.length === 0) {
     const [loadedCategories, completions, entries, receiptHolders] = await Promise.all([
       listCategories().catch(() => []), listCompletions().catch(() => []), listCounterparties().catch(() => []), listReceiptHolders().catch(() => []),

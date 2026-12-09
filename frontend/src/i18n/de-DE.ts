@@ -3620,7 +3620,7 @@ export default {
             sendHint: 'Das Dokument geht als PDF über den E-Mail-Versand der Wache.',
             sentTo: '{date} an {email}',
             empty: 'Noch kein Dokument ausgestellt.',
-            notYours: 'Rechnungen und Zuwendungsbestätigungen sieht, wer die Bücher aller Konten führt, die sie betreffen.',
+            notYours: 'Rechnungen und Zuwendungsbestätigungen sieht, wer die Bücher aller Konten oder Töpfe führt, die sie betreffen.',
             confirmedBy: 'Bestätigt mit {reference}',
         },
         donations: {

@@ -26,6 +26,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoiceTotals;
+import dev.chojo.ember.feature.finance.entity.FinanceReach;
 import dev.chojo.ember.feature.finance.entity.Iban;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
@@ -218,7 +219,7 @@ public class FinanceDocumentService {
      */
     public List<FinanceReceiptHolder> receiptHolders(StationSession session) {
         var today = today(session);
-        var holderIds = bookkeptHolders(session);
+        var holderIds = bookkeptHolders(session, false);
         return holders.findByStation(session.stationId()).stream()
                 .filter(holder -> holderIds.contains(holder.id()))
                 .filter(FinanceHolder::mayIssueDonationReceipts)
@@ -236,7 +237,7 @@ public class FinanceDocumentService {
      * @return the holders by name
      */
     public List<FinanceInvoiceHolder> invoiceHolders(StationSession session) {
-        var holderIds = bookkeptHolders(session);
+        var holderIds = bookkeptHolders(session, true);
         return holders.findByStation(session.stationId()).stream()
                 .filter(holder -> holderIds.contains(holder.id()))
                 .map(holder -> new FinanceInvoiceHolder(
@@ -248,26 +249,34 @@ public class FinanceDocumentService {
                 .toList();
     }
 
-    private Set<Integer> bookkeptHolders(StationSession session) {
+    /**
+     * The holders of the accounts the caller keeps the books of as a whole, and with funds also of the funds they keep
+     * the books of: invoices are issued within a fund, donation receipts by whoever keeps a whole account's books.
+     */
+    private Set<Integer> bookkeptHolders(StationSession session, boolean withFunds) {
         var holderIds = new HashSet<Integer>();
-        access.readable(session).stream()
-                .filter(readable -> readable.access().books())
-                .forEach(readable -> holderIds.addAll(access.holdersOf(readable.account())));
+        var readable = access.readable(session);
+        readable.stream()
+                .filter(account -> account.access().books())
+                .forEach(account -> holderIds.addAll(access.holdersOf(account.account())));
+        if (!withFunds) return holderIds;
+        access.readableFunds(session, readable).stream()
+                .filter(fund -> fund.access().books())
+                .forEach(fund -> holderIds.add(fund.fund().holderId()));
         return holderIds;
     }
 
     /**
-     * The documents the caller reads: those of whose accounts they keep all the books.
+     * The documents the caller reads: those of whose accounts or funds they keep all the books.
      *
      * @param session the caller
      * @return the documents, the newest first
      */
     public List<FinanceDocument> documents(StationSession session) {
-        var kept = bookkeptAccountIds(session);
-        if (kept.isEmpty()) return List.of();
-        var concerned = documents.accountsByDocument(session.stationId());
+        var reach = access.reachOf(session);
+        var places = documents.placesByDocument(session.stationId());
         return documents.findByStation(session.stationId()).stream()
-                .filter(document -> keepsAll(kept, concerned.getOrDefault(document.id(), Set.of())))
+                .filter(document -> keepsAll(reach, places.getOrDefault(document.id(), Set.of())))
                 .toList();
     }
 
@@ -303,14 +312,14 @@ public class FinanceDocumentService {
     }
 
     /**
-     * Whether the caller keeps the books of every account a document concerns.
+     * Whether the caller keeps the books of every account or fund a document concerns.
      *
      * @param session  the caller
      * @param document the document
      * @return true when they keep all of those books
      */
     public boolean keepsBooksOf(StationSession session, FinanceDocument document) {
-        return keepsBooksOf(bookkeptAccountIds(session), document);
+        return keepsAll(access.reachOf(session), documents.placesOf(document.id()));
     }
 
     /**
@@ -367,7 +376,8 @@ public class FinanceDocumentService {
      * @return the document
      */
     public FinanceDocument issueInvoice(StationSession session, FinanceInvoiceIssue request) {
-        var account = access.requireBookkeeper(session, request.accountId());
+        var readable = access.requireBookkeeperOfFund(session, request.accountId(), request.fundId());
+        var account = readable.account();
         if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
         int categoryId = incomeCategory(session.stationId(), request.categoryId());
         var positions = FinanceInvoicePositions.checked(request.positions());
@@ -403,7 +413,8 @@ public class FinanceDocumentService {
             StationSession session, FinanceDuesEntry entry, FinanceDuesInvoiceIssue request) {
         Integer accountId = entry.accountId();
         if (accountId == null) throw FinanceRefusal.DUES_INVOICE_PARTNER.raise();
-        var account = access.requireBookkeeper(session, accountId);
+        var account = access.requireBookkeeperOfFund(session, accountId, entry.fundId())
+                .account();
         requireBillable(entry);
         var plan = dues.findPlan(session.stationId(), entry.planId())
                 .orElseThrow(FinanceRefusal.DUES_PLAN_NOT_HERE::raise);
@@ -1059,6 +1070,11 @@ public class FinanceDocumentService {
 
     private static boolean keepsAll(Set<Integer> kept, Set<Integer> concerned) {
         return !concerned.isEmpty() && kept.containsAll(concerned);
+    }
+
+    /** Whether a member keeps the books of every place a document concerns: its whole account or its fund. */
+    private static boolean keepsAll(FinanceReach reach, Set<FinanceDocumentRepository.Place> places) {
+        return !places.isEmpty() && places.stream().allMatch(place -> reach.books(place.accountId(), place.fundId()));
     }
 
     /** Whether an address is one mail can go to: a single address in the strict form of the mail standard. */

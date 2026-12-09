@@ -394,6 +394,14 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 documents,
                 statements,
                 wiring.templates(),
+                new FinanceFundService(
+                        new FinanceFundRepository(),
+                        accounts,
+                        holders,
+                        bookings,
+                        access,
+                        restrictionService,
+                        financeChanges()),
                 demoSessions,
                 demoClock);
         var partnerSeeder = new DemoFinancePartnerSeeder(

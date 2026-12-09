@@ -23,13 +23,16 @@ import dev.chojo.ember.feature.finance.entity.ExemptionKind;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
+import dev.chojo.ember.feature.finance.entity.FinanceDocumentRecipient;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesFee;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
+import dev.chojo.ember.feature.finance.entity.FundDraft;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
+import dev.chojo.ember.feature.finance.entity.InvoicePositionDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.entity.ReceiptKind;
@@ -43,10 +46,12 @@ import dev.chojo.ember.feature.finance.service.FinanceCategoryService;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceCollectiveReceiptIssue;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceDuesInvoiceIssue;
+import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceInvoiceIssue;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceReceiptIssue;
 import dev.chojo.ember.feature.finance.service.FinanceDuesFeeService;
 import dev.chojo.ember.feature.finance.service.FinanceDuesPeriodService;
 import dev.chojo.ember.feature.finance.service.FinanceDuesService;
+import dev.chojo.ember.feature.finance.service.FinanceFundService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoicePaymentService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceService;
 import dev.chojo.ember.feature.finance.service.FinanceReimbursementService;
@@ -73,6 +78,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -136,6 +142,15 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
 
     /** Where the cash auditor stands among the station's team, as the member band seeds it. */
     static final int AUDITOR_PLACE = 2;
+
+    /** The fund of the youth fire brigade on the giro account, which its warden keeps the books of. */
+    static final String YOUTH_CASH_FUND = "Jugendkasse";
+
+    /** Where the neighbouring brigade the youth fire brigade lends its tents to is billed. */
+    private static final String NEIGHBOUR_ADDRESS = "Wehrstraße 3\n12346 Nachbarort";
+
+    /** The neighbouring brigade the youth fire brigade lends its tents to. */
+    private static final String NEIGHBOUR = "Freiwillige Feuerwehr Nachbarort";
 
     /** Where the treasurer stands among the station's team. */
     static final int TREASURER_PLACE = 3;
@@ -214,6 +229,7 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
     private final FinanceDocumentService documents;
     private final FinanceStatementService statements;
     private final DocumentTemplateService templates;
+    private final FinanceFundService funds;
     private final DemoSessions sessions;
     private final DemoClock clock;
 
@@ -235,6 +251,7 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
             FinanceDocumentService documents,
             FinanceStatementService statements,
             DocumentTemplateService templates,
+            FinanceFundService funds,
             DemoSessions sessions,
             DemoClock clock) {
         this.setup = setup;
@@ -253,6 +270,7 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
         this.documents = documents;
         this.statements = statements;
         this.templates = templates;
+        this.funds = funds;
         this.sessions = sessions;
         this.clock = clock;
     }
@@ -333,6 +351,7 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
             reimbursements();
             dues();
             documents();
+            youthInvoice();
             statement();
         }
 
@@ -650,6 +669,38 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                     keeper,
                     new FinanceCollectiveReceiptIssue(holder.id(), donor.id(), null, lastYear, BERGER_ADDRESS, null));
             documents.issueDuesInvoice(keeper, billed, new FinanceDuesInvoiceIssue(today, null, PARENT_ADDRESS, null));
+        }
+
+        /**
+         * The youth fire brigade's fund on the giro account, kept by the youth warden alone, who issues an invoice with
+         * positions for lending the tents to a neighbouring brigade; half of it is paid so far.
+         */
+        private void youthInvoice() {
+            var youth = funds.create(
+                            giro,
+                            new FundDraft(YOUTH_CASH_FUND, holder.id(), 0L),
+                            members(warden),
+                            RestrictionAudience.empty(),
+                            ChangeActor.of(keeper))
+                    .fund();
+            var wardenSession = sessions.of(station.station(), warden.id());
+            var issued = documents.issueInvoice(
+                    wardenSession,
+                    new FinanceInvoiceIssue(
+                            giro.id(),
+                            events.id(),
+                            new FinanceDocumentRecipient(null, null, NEIGHBOUR, NEIGHBOUR_ADDRESS, null),
+                            List.of(
+                                    new InvoicePositionDraft(
+                                            "Zeltverleih Wochenende", BigDecimal.valueOf(2), "Zelt", 4500, 0),
+                                    new InvoicePositionDraft("Reinigung", BigDecimal.ONE, null, 2000, 0)),
+                            "Zeltverleih an die Nachbarwehr",
+                            today,
+                            today.plusWeeks(2),
+                            youth.id()));
+            var view = invoices.requireOn(
+                    station.stationId(), giro.id(), Objects.requireNonNull(issued.invoiceId()), true);
+            payments.pay(wardenSession, view, today, 5500L, "Anzahlung Zeltverleih");
         }
 
         /**
