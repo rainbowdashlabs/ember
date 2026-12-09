@@ -201,7 +201,7 @@ class AiRoutesTest {
         var request = new QuizRegenerationService.RegenerateQuestionRequest(7, AiVendor.CLAUDE, null, "15 Meter");
         when(regeneration.propose(STATION, TestSessions.ACCOUNT_ID, request))
                 .thenReturn(new QuizRegenerationService.RegeneratedQuestion(
-                        7, QuizQuestionType.FREE_ANSWER, "Wie lang?", "{}", null));
+                        7, QuizQuestionType.FREE_ANSWER, "Wie lang?", "{}", null, null));
         when(regeneration.propose(
                         STATION,
                         TestSessions.ACCOUNT_ID,

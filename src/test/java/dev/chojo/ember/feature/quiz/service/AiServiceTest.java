@@ -522,12 +522,14 @@ class AiServiceTest {
                         QuizQuestionType.MULTIPLE_CHOICE,
                         GenerationShape.defaultsFor(QuizQuestionType.MULTIPLE_CHOICE),
                         "Die richtige Antwort ist Schutzausrüstung",
-                        new AiCatalogContext("Grundwissen", "", DifficultyRange.level(2), "de")));
+                        new AiCatalogContext("Grundwissen", "", DifficultyRange.level(2), "de"),
+                        "Stufe zwei"));
 
         var sent = ArgumentCaptor.forClass(ChatCompletionCreateParams.class);
         verify(client.chat().completions()).create(sent.capture());
         String messages = sent.getValue().messages().toString();
         assertTrue(messages.contains("Der Fragetyp bleibt gleich"));
+        assertTrue(messages.contains("Stufe zwei"));
         assertTrue(messages.contains("typische Verwechslungen"));
         assertTrue(messages.contains("Einstieg"));
         assertTrue(messages.contains("Korrektur: Die richtige Antwort ist Schutzausrüstung"));

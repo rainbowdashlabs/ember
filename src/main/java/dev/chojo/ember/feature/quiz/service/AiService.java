@@ -241,6 +241,7 @@ public class AiService {
      * @param shape      the parts the rewrite is built of, completed for the type
      * @param correction what a person wants corrected, or {@code null}
      * @param catalog    the catalog the question belongs to
+     * @param level      the level to write it at, from {@link #levelRequest}; none leaves it to the catalog's range
      * @return the rewritten question
      * @throws IllegalArgumentException when no API key is available
      * @throws IllegalStateException    when the provider answered nothing that fits the type
@@ -254,7 +255,8 @@ public class AiService {
             QuizQuestionType type,
             GenerationShape shape,
             @Nullable String correction,
-            @Nullable AiCatalogContext catalog) {
+            @Nullable AiCatalogContext catalog,
+            @Nullable String level) {
         String locale = localeOf(catalog, null);
         String systemPrompt =
                 loadPromptFile("regenerate", locale) + typePrompt(type, shape, locale) + difficultyOf(catalog, locale);
@@ -268,6 +270,7 @@ public class AiService {
                     .append("en".equals(locale) ? "Correction: " : "Korrektur: ")
                     .append(correction.strip());
         }
+        if (level != null) userMessage.append("\n\n").append(level);
         return writeOne(
                 stationId, accountId, vendor, model, systemPrompt, userMessage.toString(), type, "regeneration");
     }

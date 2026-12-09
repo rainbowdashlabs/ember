@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
+import dev.chojo.ember.feature.quiz.entity.AiDifficulty;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
@@ -61,6 +62,7 @@ public class QuizRegenerationService {
         var questionIds = request.questionIds() == null ? List.<Integer>of() : List.copyOf(request.questionIds());
         if (questionIds.isEmpty()) throw QuizRefusal.AI_BATCH_NEEDS_QUESTIONS.raise();
         request.shapesOrNone().forEach((type, shape) -> shape.completedFor(type).check(type));
+        AiDifficulty.checked(request.difficulty());
         return jobs.start(stationId, answer -> {
             for (int questionId : questionIds) {
                 answer.accept(regenerateOne(stationId, accountId, request, questionId));
@@ -89,7 +91,8 @@ public class QuizRegenerationService {
                     request.model(),
                     question,
                     request.noteFor(questionId),
-                    request.shapesOrNone().get(question.quizQuestionType()));
+                    request.shapesOrNone().get(question.quizQuestionType()),
+                    request.difficulty());
             return new RegenerationResult(questionId, proposal, null);
         } catch (RefusalResponse e) {
             return new RegenerationResult(questionId, null, e.getMessage());
@@ -106,9 +109,17 @@ public class QuizRegenerationService {
      * @throws RefusalResponse when the question is not the station's or its type cannot be written by the AI
      */
     public RegeneratedQuestion propose(int stationId, int accountId, RegenerateQuestionRequest request) {
+        AiDifficulty.checked(request.difficulty());
         var question = QuizAiSupport.ownedQuestion(catalogService, questionService, stationId, request.questionId());
         return rewrite(
-                stationId, accountId, request.provider(), request.model(), question, request.note(), request.shape());
+                stationId,
+                accountId,
+                request.provider(),
+                request.model(),
+                question,
+                request.note(),
+                request.shape(),
+                request.difficulty());
     }
 
     RegeneratedQuestion rewrite(
@@ -118,12 +129,15 @@ public class QuizRegenerationService {
             @Nullable String model,
             QuizQuestion question,
             @Nullable String note,
-            @Nullable GenerationShape chosen) {
+            @Nullable GenerationShape chosen,
+            @Nullable Integer target) {
         var type = question.quizQuestionType();
         if (!type.writtenByAi()) throw QuizRefusal.AI_GENERATION_TYPE_NOT_WRITTEN.raise();
         var shape = (chosen != null ? chosen : GenerationShape.ownedBy(question.config())).completedFor(type);
         shape.check(type);
         var catalog = QuizAiSupport.catalogContextOf(catalogService, question);
+        Integer level = target != null ? target : question.difficulty();
+        String levelRequest = level == null ? null : aiService.levelRequest(level, catalog, null);
         var written = aiService.regenerateQuestion(
                 stationId,
                 accountId,
@@ -133,7 +147,8 @@ public class QuizRegenerationService {
                 type,
                 shape,
                 note,
-                catalog);
+                catalog,
+                levelRequest == null || levelRequest.isEmpty() ? null : levelRequest);
         String explanation = question.explanation().isBlank()
                 ? null
                 : explanationService.draftFor(
@@ -144,7 +159,7 @@ public class QuizRegenerationService {
                         question.withContent(
                                 written.title(), question.quizQuestionType().parseConfig(written.config())));
         return new RegeneratedQuestion(
-                question.id(), question.quizQuestionType(), written.title(), written.config(), explanation);
+                question.id(), question.quizQuestionType(), written.title(), written.config(), explanation, level);
     }
 
     /**
@@ -153,17 +168,29 @@ public class QuizRegenerationService {
      * @param model      the model, the station's choice when absent
      * @param note       what a person wants corrected, absent when the AI only rewords and fixes plain errors
      * @param shape      the parts the question is written with; absent keeps the parts the question has
+     * @param difficulty the level to write the question at, 1 to 10; absent keeps the question's own level, or the
+     *                   catalog's range for a question without one
      */
     public record RegenerateQuestionRequest(
             int questionId,
             @Nullable AiVendor provider,
             @Nullable String model,
             @Nullable String note,
-            @Nullable GenerationShape shape) {
+            @Nullable GenerationShape shape,
+            @Nullable Integer difficulty) {
 
         public RegenerateQuestionRequest(
                 int questionId, @Nullable AiVendor provider, @Nullable String model, @Nullable String note) {
-            this(questionId, provider, model, note, null);
+            this(questionId, provider, model, note, null, null);
+        }
+
+        public RegenerateQuestionRequest(
+                int questionId,
+                @Nullable AiVendor provider,
+                @Nullable String model,
+                @Nullable String note,
+                @Nullable GenerationShape shape) {
+            this(questionId, provider, model, note, shape, null);
         }
     }
 
@@ -176,13 +203,16 @@ public class QuizRegenerationService {
      * @param config           the config of that type, as JSON
      * @param explanation      why the answer of the rewritten question is right, drafted only when the question had
      *                         an explanation; absent otherwise
+     * @param difficulty       the level the question was written at, the one asked for or its own; absent when it
+     *                         had none and none was asked for
      */
     public record RegeneratedQuestion(
             int questionId,
             QuizQuestionType quizQuestionType,
             String title,
             String config,
-            @Nullable String explanation) {}
+            @Nullable String explanation,
+            @Nullable Integer difficulty) {}
 
     /**
      * @param questionIds the questions to write again
@@ -192,6 +222,8 @@ public class QuizRegenerationService {
      * @param notes       what a person wants corrected in single questions, by question id, as reports name it
      * @param shapes      the parts to write the questions of a type with; a type left out keeps each question's own
      *                    size
+     * @param difficulty  the level to write every question at, 1 to 10; absent keeps each question's own level, or
+     *                    the catalog's range for a question without one
      */
     public record RegenerateBatchRequest(
             @Nullable List<Integer> questionIds,
@@ -199,7 +231,8 @@ public class QuizRegenerationService {
             @Nullable String model,
             @Nullable String note,
             @Nullable Map<Integer, String> notes,
-            @Nullable Map<QuizQuestionType, GenerationShape> shapes) {
+            @Nullable Map<QuizQuestionType, GenerationShape> shapes,
+            @Nullable Integer difficulty) {
         private static final int MAX_NOTE_LENGTH = 4000;
 
         public RegenerateBatchRequest(
@@ -208,7 +241,17 @@ public class QuizRegenerationService {
                 @Nullable String model,
                 @Nullable String note,
                 @Nullable Map<Integer, String> notes) {
-            this(questionIds, provider, model, note, notes, null);
+            this(questionIds, provider, model, note, notes, null, null);
+        }
+
+        public RegenerateBatchRequest(
+                @Nullable List<Integer> questionIds,
+                @Nullable AiVendor provider,
+                @Nullable String model,
+                @Nullable String note,
+                @Nullable Map<Integer, String> notes,
+                @Nullable Map<QuizQuestionType, GenerationShape> shapes) {
+            this(questionIds, provider, model, note, notes, shapes, null);
         }
 
         /** The parts chosen per type; a type left out, or given without parts, keeps each question's own size. */

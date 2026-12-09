@@ -156,7 +156,7 @@ describe('useQuestionForm saving the difficulty', () => {
     it('gives a question written again the catalog difficulty', () => {
         const {form} = mountForm(6)
 
-        form.expandRegeneratedQuestion(storedQuestion(2), {questionId: 7, quizQuestionType: QuizQuestionType.TRUE_FALSE, title: 'Neu', config: '{"correctAnswer":true}', explanation: null})
+        form.expandRegeneratedQuestion(storedQuestion(2), {questionId: 7, quizQuestionType: QuizQuestionType.TRUE_FALSE, title: 'Neu', config: '{"correctAnswer":true}', explanation: null, difficulty: null})
 
         expect(form.questionDifficulty.value).toBe(6)
     })
@@ -182,7 +182,7 @@ describe('useQuestionForm saving the explanation', () => {
 
         form.expandWithExplanation(storedQuestion(null), 'Entwurf')
         expect(form.questionExplanation.value).toBe('Entwurf')
-        form.expandRegeneratedQuestion(storedQuestion(null), {questionId: 7, quizQuestionType: QuizQuestionType.TRUE_FALSE, title: 'Neu', config: '{"correctAnswer":true}', explanation: 'Neue Erklärung'})
+        form.expandRegeneratedQuestion(storedQuestion(null), {questionId: 7, quizQuestionType: QuizQuestionType.TRUE_FALSE, title: 'Neu', config: '{"correctAnswer":true}', explanation: 'Neue Erklärung', difficulty: null})
         expect(form.questionExplanation.value).toBe('Neue Erklärung')
     })
     it('saves a question with an AI explanation or AI answers as an unchecked AI question once, not on later edits', async () => {

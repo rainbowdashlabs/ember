@@ -66,7 +66,7 @@ describe('RegenerateQuestionDialog', () => {
 
         expect(api.regenerateQuestion).toHaveBeenCalledWith({
             questionId: 7, provider: AiVendor.CLAUDE, model: null, note: 'Gemeint ist die Schutzausrüstung',
-            shape: {samples: {min: 1, max: 1}},
+            shape: {samples: {min: 1, max: 1}}, difficulty: null,
         })
         expect(dialog.emitted('proposed')?.[0]).toEqual([question, proposal])
     })

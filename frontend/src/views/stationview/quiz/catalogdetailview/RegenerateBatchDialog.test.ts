@@ -48,7 +48,7 @@ describe('RegenerateBatchDialog', () => {
         document.body.querySelector<HTMLElement>('[data-testid="regenerate-batch-start"]')!.click()
         await vi.waitFor(() => expect(view!.emitted('finished')).toBeDefined())
 
-        expect(api.startRegeneration).toHaveBeenCalledWith({questionIds: [7, 8], provider: AiVendor.CLAUDE, model: null, note: 'kürzer', notes: null, shapes: null})
+        expect(api.startRegeneration).toHaveBeenCalledWith({questionIds: [7, 8], provider: AiVendor.CLAUDE, model: null, note: 'kürzer', notes: null, shapes: null, difficulty: null})
         expect(view.emitted('finished')?.[0]).toEqual([[first, second], new Map()])
     })
 

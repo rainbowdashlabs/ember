@@ -163,7 +163,7 @@ export function useQuestionForm(
     expandConvertedQuestion(q, {quizQuestionType: proposal.quizQuestionType, title: proposal.title, config: proposal.config})
     questionRewrittenFrom.value = q
     questionResolvesReports.value = reportIds
-    questionDifficulty.value = catalogDifficulty.value ?? q.difficulty ?? null
+    questionDifficulty.value = proposal.difficulty ?? catalogDifficulty.value ?? q.difficulty ?? null
     if (proposal.explanation) questionExplanation.value = proposal.explanation
   }
 

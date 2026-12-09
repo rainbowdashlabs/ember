@@ -12349,6 +12349,8 @@ export default {
             reporter: 'KI-Prüfung',
         },
         regenerate: {
+            targetDifficulty: 'Ziel-Schwierigkeit',
+            keepDifficulty: 'Keine Vorgabe (eigene Stufe)',
             batchTitle: 'Fragen mit KI neu generieren',
             batchHint: 'Die KI schreibt jede ausgewählte Frage neu. Danach prüfst du die Vorschläge und übernimmst, was passt. Gespeichert wird erst beim Übernehmen.',
             keepOwnSize: '{type} ({count}): eigene Größe behalten',

@@ -87974,6 +87974,8 @@ export interface components {
             reason?: string | null;
         };
         RegenerateBatchRequest: {
+            /** Format: int32 */
+            difficulty?: number | null;
             model?: string | null;
             note?: string | null;
             notes?: {
@@ -87987,6 +87989,8 @@ export interface components {
         };
         RegeneratedQuestion: {
             config: string;
+            /** Format: int32 */
+            difficulty: number | null;
             explanation: string | null;
             /** Format: int32 */
             questionId: number;
@@ -87994,6 +87998,8 @@ export interface components {
             title: string;
         };
         RegenerateQuestionRequest: {
+            /** Format: int32 */
+            difficulty?: number | null;
             model?: string | null;
             note?: string | null;
             provider?: components["schemas"]["AiVendor"] | null;

@@ -18,6 +18,7 @@ import SubHeader from '@/components/typography/SubHeader.vue'
 import {ai} from '@/api'
 import type {GenerationShape, QuizQuestion, RegeneratedQuestion} from '@/api/generated/schema'
 import GenerationShapeFields from '@/components/quiz/GenerationShapeFields.vue'
+import TargetDifficultySelect from '@/components/quiz/TargetDifficultySelect.vue'
 import {shapeFits} from '@/components/quiz/generationShape'
 import {ownShapeOf} from '@/components/quiz/ownShape'
 import {useAsyncAction} from '@/composables/useAsyncAction'
@@ -46,6 +47,7 @@ const {t} = useI18n()
 
 const note = ref('')
 const shape = ref<GenerationShape>({})
+const difficulty = ref<number | null>(null)
 const noKey = ref<Failure | null>(null)
 
 const {running, failure, clearError, run} = useAsyncAction(async () => {
@@ -62,6 +64,7 @@ const {running, failure, clearError, run} = useAsyncAction(async () => {
     model: credentials.model || null,
     note: note.value.trim() || null,
     shape: shape.value,
+    difficulty: difficulty.value,
   })
   if (!show.value || props.question?.id !== question.id) return false
   emit('proposed', question, proposal)
@@ -75,6 +78,7 @@ watch([show, () => props.question?.id], ([open]) => {
   noKey.value = null
   note.value = props.initialNote ?? ''
   shape.value = props.question ? ownShapeOf(props.question) : {}
+  difficulty.value = null
 })
 </script>
 
@@ -89,6 +93,7 @@ watch([show, () => props.question?.id], ([open]) => {
         <FieldHint class="mt-1">{{ t('quiz.regenerate.hint') }}</FieldHint>
       </div>
       <GenerationShapeFields v-if="question" v-model="shape" :type="question.quizQuestionType" />
+      <TargetDifficultySelect v-model="difficulty" />
       <FailureAlert :failure="noKey ?? failure" />
       <ButtonRow pair align="end">
         <SecondaryButton :disabled="running" @click="show = false">{{ t('common.cancel') }}</SecondaryButton>

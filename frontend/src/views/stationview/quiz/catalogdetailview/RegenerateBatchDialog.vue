@@ -16,6 +16,7 @@ import FieldLabel from '@/components/typography/FieldLabel.vue'
 import FieldHint from '@/components/typography/FieldHint.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
+import TargetDifficultySelect from '@/components/quiz/TargetDifficultySelect.vue'
 import {ai} from '@/api'
 import type {GenerationShape, QuizQuestion, QuizQuestionType, RegenerationResult} from '@/api/generated/schema'
 import GenerationShapeFields from '@/components/quiz/GenerationShapeFields.vue'
@@ -55,6 +56,7 @@ const emit = defineEmits<{
 const {t} = useI18n()
 
 const note = ref('')
+const difficulty = ref<number | null>(null)
 const done = ref(0)
 
 /** The parts chosen per type among the selected questions; a type without an entry keeps each question's own size. */
@@ -101,6 +103,7 @@ const {running, failure, clearError, run} = useAsyncAction(async () => {
     note: note.value.trim() || null,
     notes,
     shapes: Object.keys(chosen.value).length > 0 ? chosen.value : null,
+    difficulty: difficulty.value,
   })
   const results: RegenerationResult[] = []
   try {
@@ -125,6 +128,7 @@ watch(show, open => {
   clearError()
   noKey.value = null
   note.value = ''
+  difficulty.value = null
   done.value = 0
   chosen.value = {}
 })
@@ -149,6 +153,7 @@ watch(show, open => {
         <GenerationShapeFields v-if="chosen[entry.type]" :model-value="chosen[entry.type]!" :type="entry.type"
                                @update:model-value="(shape: GenerationShape) => setShape(entry.type, shape)" />
       </div>
+      <TargetDifficultySelect v-model="difficulty" />
       <FailureAlert :failure="noKey ?? failure" />
       <ButtonRow pair align="end">
         <SecondaryButton @click="show = false">{{ t('common.cancel') }}</SecondaryButton>

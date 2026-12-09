@@ -91821,6 +91821,10 @@
             "additionalProperties" : {
               "$ref" : "#/components/schemas/GenerationShape"
             }
+          },
+          "difficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -91850,6 +91854,10 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "difficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -91871,9 +91879,13 @@
           },
           "explanation" : {
             "type" : [ "string", "null" ]
+          },
+          "difficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "questionId", "quizQuestionType", "title", "config", "explanation" ]
+        "required" : [ "questionId", "quizQuestionType", "title", "config", "explanation", "difficulty" ]
       },
       "RegenerationPollResponse" : {
         "type" : "object",

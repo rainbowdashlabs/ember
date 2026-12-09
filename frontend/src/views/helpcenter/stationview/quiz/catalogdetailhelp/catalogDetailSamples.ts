@@ -58,6 +58,7 @@ export const sampleReviewedProposal: ReviewedProposal = {
         title: sampleRewrittenTitle,
         config: JSON.stringify(sampleRewrittenConfig),
         explanation: 'Im Löschfahrzeug liegen C-Druckschläuche mit 15 Metern. So lassen sie sich im Treppenhaus gut verlegen.',
+        difficulty: 4,
     },
     accepted: true,
     reportIds: [],
