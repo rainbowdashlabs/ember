@@ -10,6 +10,7 @@ import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.AccountOpening;
 import dev.chojo.ember.feature.finance.entity.AccountSummary;
+import dev.chojo.ember.feature.finance.entity.BookingAction;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.BookingLine;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
@@ -18,11 +19,14 @@ import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.ChangeEntry;
 import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
+import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceFund;
 import dev.chojo.ember.feature.finance.entity.FinanceSettings;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
+import dev.chojo.ember.feature.finance.entity.ReadableFund;
 import dev.chojo.ember.feature.finance.entity.TransferDraft;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
@@ -44,6 +48,8 @@ import org.slf4j.LoggerFactory;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -52,6 +58,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * What is booked on a station's accounts: income and spending with a category, and transfers between two
@@ -81,6 +88,7 @@ public class FinanceBookingService {
     private final FinanceFundRepository funds;
     private final FinanceChangeLog changes;
     private final FundShares shares;
+    private final FinanceHolderRepository holders;
 
     @Inject
     public FinanceBookingService(
@@ -105,6 +113,7 @@ public class FinanceBookingService {
         this.payees = payees;
         this.stations = stations;
         this.changes = changes;
+        this.holders = holders;
         this.shares = new FundShares(funds, accounts, holders, changes);
     }
 
@@ -156,7 +165,136 @@ public class FinanceBookingService {
      * @return the bookings, the earliest first
      */
     public List<BookingLine> bookings(StationSession session, ReadableAccount account, int year) {
-        return bookingsFor(readableIds(session), account, year);
+        return withActions(access.actorOf(session), account, year, bookingsFor(readableIds(session), account, year));
+    }
+
+    /**
+     * The bookings of a list with what the actor may do with each, each action allowed exactly where its request
+     * passes the checks of this service, {@link FinanceFundService#moveBookings} and the donation receipt of
+     * {@link FinanceDocumentService}. What the rows share is read once for the list, so the actions cost no query per
+     * row.
+     *
+     * <p>A booking that paid an invoice or a claim changes with it only, and one a receipt confirms stays as it is. A
+     * booking is changed and removed by whoever keeps the books of its fund, a transfer by whoever keeps those of both
+     * sides, and none in a closed year; an archived account still lets a booking go. Moving to another fund and
+     * issuing a donation receipt are for whoever keeps the books of the whole account; the people of a partner
+     * station do neither, nor touch a transfer.
+     *
+     * @param actor   who reads the list
+     * @param account the account, as the actor reads it
+     * @param year    the financial year of the list
+     * @param lines   the bookings
+     * @return the bookings with their actions
+     */
+    public List<BookingLine> withActions(
+            FinanceActor actor, ReadableAccount account, int year, List<BookingLine> lines) {
+        if (lines.isEmpty()) return lines;
+        var context = new ActionContext(actor, account.account(), year);
+        return lines.stream()
+                .map(line -> line.withActions(context.actionsOf(line)))
+                .toList();
+    }
+
+    /**
+     * What the rows of one account's list in one year share for their actions, read once: the closed years of both
+     * sides of a transfer, the account's funds with their holders, the categories of donations and the station's day.
+     *
+     * <p>Two rules are deliberate second copies of checks elsewhere, since the list may not query per row: the holder of
+     * a booking's fund, as {@link FinanceAccessService#holderOf} finds it, and a holder issuing receipts, as
+     * {@link FinanceDocumentService} refuses one that does not.
+     */
+    private final class ActionContext {
+        private final FinanceActor actor;
+        private final FinanceAccount account;
+        private final int year;
+        private final Map<Integer, Boolean> lockedAccounts = new HashMap<>();
+        private final boolean wholeKeeper;
+        private final Set<Integer> openFunds;
+        private final Map<Integer, Integer> holderOfFund;
+        private final Set<Integer> donationCategories;
+        private final Map<Integer, Boolean> issuesReceipts = new HashMap<>();
+        private final LocalDate today;
+
+        ActionContext(FinanceActor actor, FinanceAccount account, int year) {
+            this.actor = actor;
+            this.account = account;
+            this.year = year;
+            this.wholeKeeper = !actor.partner()
+                    && actor.account(account.id())
+                            .map(whole -> whole.access().books())
+                            .orElse(false);
+            var parts = funds.findByAccount(account.id());
+            this.openFunds = parts.stream()
+                    .filter(fund -> !fund.archived())
+                    .map(FinanceFund::id)
+                    .collect(Collectors.toSet());
+            this.holderOfFund = parts.stream().collect(Collectors.toMap(FinanceFund::id, FinanceFund::holderId));
+            this.donationCategories = wholeKeeper
+                    ? categories.findByStation(account.stationId()).stream()
+                            .filter(FinanceCategory::donation)
+                            .map(FinanceCategory::id)
+                            .collect(Collectors.toSet())
+                    : Set.of();
+            this.today =
+                    StationFormat.today(stations.findById(account.stationId()).orElse(null));
+        }
+
+        List<BookingAction> actionsOf(BookingLine line) {
+            var booking = line.booking();
+            var allowed = EnumSet.noneOf(BookingAction.class);
+            boolean confirmed = line.confirmedBy() != null;
+            boolean paying = line.invoiceId() != null || line.claimId() != null;
+            boolean locked = locked(account.id());
+            Integer other = booking.isTransfer() ? line.otherAccountId() : null;
+            if (!paying && !confirmed && !locked && keepsBothSides(line) && (other == null || !locked(other))) {
+                if (!account.archived() && (other == null || !archived(other))) allowed.add(BookingAction.EDIT);
+                allowed.add(BookingAction.DELETE);
+            }
+            boolean withinAccount = other != null && other == account.id();
+            boolean elsewhere = openFunds.stream().anyMatch(fund -> !fund.equals(booking.fundId()));
+            if (wholeKeeper && elsewhere && !paying && !confirmed && !locked && !withinAccount) {
+                allowed.add(BookingAction.MOVE);
+            }
+            if (!confirmed && mayConfirm(booking)) allowed.add(BookingAction.ISSUE_RECEIPT);
+            return List.copyOf(allowed);
+        }
+
+        private boolean locked(int accountId) {
+            return lockedAccounts.computeIfAbsent(accountId, id -> bookings.isLocked(id, year));
+        }
+
+        /** Whether the other account of a transfer is archived, as the actor reaches it whole or through a fund. */
+        private boolean archived(int accountId) {
+            return actor.account(accountId)
+                    .map(ReadableAccount::account)
+                    .or(() -> actor.funds().stream()
+                            .filter(fund -> fund.account().id() == accountId)
+                            .map(ReadableFund::account)
+                            .findFirst())
+                    .map(FinanceAccount::archived)
+                    .orElse(true);
+        }
+
+        private boolean keepsBothSides(BookingLine line) {
+            var booking = line.booking();
+            if (!actor.mayKeep(account.id(), booking.fundId())) return false;
+            if (!booking.isTransfer()) return true;
+            Integer other = line.otherAccountId();
+            return !actor.partner() && other != null && actor.mayKeep(other, line.otherFundId());
+        }
+
+        private boolean mayConfirm(FinanceBooking booking) {
+            Integer categoryId = booking.categoryId();
+            if (booking.amountCents() <= 0 || categoryId == null || !donationCategories.contains(categoryId)) {
+                return false;
+            }
+            if (booking.bookedOn().isAfter(today)) return false;
+            Integer fundId = booking.fundId();
+            int holderId = fundId == null ? account.holderId() : holderOfFund.getOrDefault(fundId, account.holderId());
+            return issuesReceipts.computeIfAbsent(holderId, id -> holders.findById(id)
+                    .map(holder -> holder.mayIssueDonationReceipts() && holder.exemptionCurrentOn(today))
+                    .orElse(false));
+        }
     }
 
     /**
@@ -200,7 +338,8 @@ public class FinanceBookingService {
                                     line.duesPlanId(),
                                     line.statementId(),
                                     line.statementLineId(),
-                                    line.statementAt());
+                                    line.statementAt(),
+                                    line.actions());
                 })
                 .toList();
     }

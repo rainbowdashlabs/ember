@@ -6,8 +6,9 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
-import {AccountAccess, CategoryDirection, InvoiceStatus, InvoiceDirection, ReadingSource, type Counterparty, type FinanceInvoicePosition, type InvoiceView, type ReadableAccount} from '@/api/generated/schema'
+import {AccountAccess, CategoryDirection, InvoiceAction, InvoiceStatus, InvoiceDirection, ReadingSource, type Counterparty, type FinanceInvoicePosition, type InvoiceView, type ReadableAccount} from '@/api/generated/schema'
 import {createCounterparty, createFinanceAccount, createFinanceCategory, createInvoiceView, createFinanceFund} from '@/test/mocks/factories'
+import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import InvoiceDetailView from './InvoiceDetailView.vue'
 import CounterpartyDialog from './addressbookview/CounterpartyDialog.vue'
 
@@ -62,8 +63,20 @@ function onTheDay(day: string) {
     vi.setSystemTime(new Date(`${day}T12:00:00Z`))
 }
 
+/** What the server offers whoever keeps the books of an invoice's account, by its status. */
+function keeperActions(invoice: InvoiceView): InvoiceAction[] {
+    if (invoice.ownReceipt) return []
+    switch (invoice.invoice.status) {
+        case InvoiceStatus.INBOX: return [InvoiceAction.EDIT, InvoiceAction.APPROVE, InvoiceAction.DELETE]
+        case InvoiceStatus.OPEN: return [InvoiceAction.EDIT, InvoiceAction.PAY, InvoiceAction.CANCEL, InvoiceAction.DELETE]
+        case InvoiceStatus.CANCELLED: return [InvoiceAction.EDIT, InvoiceAction.REOPEN, InvoiceAction.DELETE]
+        default: return []
+    }
+}
+
 async function page(invoice: InvoiceView, access: AccountAccess): Promise<VueWrapper> {
-    ledger.invoice.mockResolvedValue(invoice)
+    const offered = access === AccountAccess.BOOKKEEPER && invoice.actions.length === 0 ? keeperActions(invoice) : invoice.actions
+    ledger.invoice.mockResolvedValue({...invoice, actions: offered})
     api.listReadableAccounts.mockResolvedValue([{account: ACCOUNT, access, fundId: null}] satisfies ReadableAccount[])
     view = await mountSuspended(InvoiceDetailView)
     await flushPromises()
@@ -238,6 +251,29 @@ describe('the invoice page', () => {
         expect(ledger.updateInvoice).toHaveBeenCalledWith(7, expect.objectContaining({amountCents: 11900, vatRatePermille: 190, vatCents: 1899}))
     })
 
+    it('offers only what the server allows, such as deleting a paid invoice past its retention', async () => {
+        const paid = createInvoiceView({id: 7, status: InvoiceStatus.PAID, accountId: 5, amountCents: 5000, paidCents: 5000, paidOn: '2014-03-01'},
+            {actions: [InvoiceAction.DELETE]})
+        const wrapper = await page(paid, AccountAccess.BOOKKEEPER)
+
+        expect(wrapper.find('[data-testid="finance-invoice-facts"]').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="finance-invoice-save"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-invoice-pay"]').exists()).toBe(false)
+        await wrapper.get('[data-testid="finance-invoice-remove"]').trigger('click')
+        await wrapper.findAllComponents(ConfirmDeleteModal).at(-1)?.vm.$emit('confirm')
+        await flushPromises()
+
+        expect(ledger.removeInvoice).toHaveBeenCalledWith(7)
+    })
+
+    it('offers a sorter of the inbox without books the form but no approving', async () => {
+        const wrapper = await page(createInvoiceView({id: 7}, {actions: [InvoiceAction.EDIT, InvoiceAction.DELETE]}), AccountAccess.VIEWER)
+
+        expect(wrapper.find('[data-testid="finance-invoice-save"]').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="finance-invoice-approve"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-invoice-incomplete"]').exists()).toBe(false)
+    })
+
     it('shows an invoice to a reader of its account without anything to change', async () => {
         const wrapper = await page(createInvoiceView({id: 7, status: InvoiceStatus.OPEN, accountId: 5, amountCents: 5000, counterpartyName: 'Müller'}), AccountAccess.VIEWER)
 
@@ -248,7 +284,7 @@ describe('the invoice page', () => {
     })
 
     it('offers no archived account but the one the invoice already has', async () => {
-        ledger.invoice.mockResolvedValue(createInvoiceView({id: 7}))
+        ledger.invoice.mockResolvedValue(createInvoiceView({id: 7}, {actions: [InvoiceAction.EDIT, InvoiceAction.APPROVE, InvoiceAction.DELETE]}))
         api.listReadableAccounts.mockResolvedValue([
             {account: ACCOUNT, access: AccountAccess.BOOKKEEPER, fundId: null},
             {account: createFinanceAccount({id: 6, name: 'Altes Konto', archived: true}), access: AccountAccess.BOOKKEEPER, fundId: null},

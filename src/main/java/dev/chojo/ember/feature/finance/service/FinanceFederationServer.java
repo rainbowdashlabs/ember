@@ -334,7 +334,10 @@ public class FinanceFederationServer implements FederationServer {
 
     List<BookingLine> bookingLines(ServingPartner partner, PathParams params) {
         var shared = requireShared(partner, params, false);
-        return bookingService.bookingsFor(sharedIds(partner), readable(shared), yearOf(partner, params));
+        int year = yearOf(partner, params);
+        var actor = handlesReceipts(shared, params) ? actorOn(partner, shared) : viewerOn(partner, shared);
+        return bookingService.withActions(
+                actor, readable(shared), year, bookingService.bookingsFor(sharedIds(partner), readable(shared), year));
     }
 
     List<InvoiceView> invoiceList(ServingPartner partner, PathParams params) {
@@ -818,6 +821,20 @@ public class FinanceFederationServer implements FederationServer {
         return actorOf(partner, List.of(shared), List.of());
     }
 
+    /**
+     * The people of a partner station reading one shared account or fund without keeping its books there, so what
+     * they may do with a record is what a viewer may.
+     */
+    private static FinanceActor viewerOn(ServingPartner partner, SharedAccount shared) {
+        var fund = shared.fund();
+        return FinanceActor.ofPartner(
+                partner.servingStationId(),
+                fund == null ? List.of(new ReadableAccount(shared.account(), AccountAccess.VIEWER)) : List.of(),
+                fund == null ? List.of() : List.of(new ReadableFund(shared.account(), fund, AccountAccess.VIEWER)),
+                List.of(),
+                new ChangeActor.Partner(partner.askingStationUid(), "", ""));
+    }
+
     private static FinanceActor actorOf(ServingPartner partner, List<SharedAccount> shared, List<Integer> given) {
         var accounts = new ArrayList<ReadableAccount>();
         var funds = new ArrayList<ReadableFund>();
@@ -850,8 +867,8 @@ public class FinanceFederationServer implements FederationServer {
     }
 
     private InvoiceView invoiceOf(ServingPartner partner, SharedAccount shared, int invoiceId, boolean receipts) {
-        var view =
-                invoices.requireOn(partner.servingStationId(), shared.account().id(), invoiceId, receipts);
+        var actor = receipts ? actorOn(partner, shared) : viewerOn(partner, shared);
+        var view = invoices.requireOn(actor, shared.account().id(), invoiceId, receipts);
         if (!inFund(shared, view.invoice().fundId())) throw FinanceRefusal.INVOICE_NOT_HERE.raise();
         return view;
     }

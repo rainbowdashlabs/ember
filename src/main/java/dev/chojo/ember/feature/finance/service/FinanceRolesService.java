@@ -66,6 +66,12 @@ public class FinanceRolesService {
                 || (session.hasPermission(StationPermission.FINANCE_BUDGET_READ)
                         && categories.settings(stationId).budgetVisibility().openToMembers());
         return new FinanceRoles(
-                readsAccount, readsStationAccount, keepsBooks, ownsBudget, readsBudgetPlan, keepsFundBooks);
+                readsAccount,
+                readsStationAccount,
+                keepsBooks,
+                ownsBudget,
+                readsBudgetPlan,
+                keepsFundBooks,
+                FinanceAccessService.sortsInbox(session, readable));
     }
 }

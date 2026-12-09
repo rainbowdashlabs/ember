@@ -1,7 +1,7 @@
 {
   "version": 1,
   "schemaHash": "sha256:8f14c89e1c98862f36ff1fbd5b6cdad7a6ba996358bd83c0e1df2e7521fae704",
-  "generatedAt": "2026-12-09T15:08:05Z",
+  "generatedAt": "2026-12-09T15:44:06Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -18235,7 +18235,7 @@
           "type": "int4",
           "nullable": false,
           "verified": true,
-          "description": "References the claim it paid. An owner whose claim has payments is not removed, except when a partnership ends or a station leaves; then the link goes and the booking stays as plain income."
+          "description": "References the claim it paid. An owner whose claim has payments is not removed, except when a partnership ends, a station leaves or an invoice is deleted after its retention ends; then the link goes and the booking stays as plain income."
         }
       ],
       "foreignKeys": [

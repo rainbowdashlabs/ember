@@ -12,6 +12,7 @@ import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
+import dev.chojo.ember.feature.finance.entity.BookingAction;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
@@ -34,6 +35,7 @@ import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoicePositionDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
+import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.entity.ReceiptKind;
 import dev.chojo.ember.feature.finance.entity.StatementAction;
 import dev.chojo.ember.feature.finance.entity.StatementOutcome;
@@ -1690,6 +1692,53 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         session(keeper),
                         new FinanceCollectiveReceiptIssue(
                                 holder.id(), donor.id(), null, tomorrow.getYear(), null, null)));
+    }
+
+    /**
+     * A donation offers a receipt where one can be issued: not under a notice that is too old, not for a donation
+     * booked after today, and no more once a receipt confirms it.
+     */
+    @Test
+    void aDonationOffersAReceiptWhereOneCanBeIssued() {
+        var current = accountOf(holderWith("Bescheid Aktionen", ExemptionKind.EXEMPTION_NOTICE, TODAY.minusYears(1)));
+        var old = accountOf(holderWith("Bescheid Aktionen alt", ExemptionKind.EXEMPTION_NOTICE, TODAY.minusYears(6)));
+        var gift = book(current, 900, donations);
+        var future = bookingService.create(
+                session(keeper),
+                readableOf(current),
+                new BookingDraft(TODAY.plusDays(1), 500, donations.id(), null, donor.id(), null, "Spende morgen"));
+
+        assertTrue(receiptOffered(current, gift));
+        assertFalse(receiptOffered(current, future));
+        assertFalse(receiptOffered(old, book(old, 900, donations)));
+        documents.issueDonationReceipt(session(keeper), gift, receipt());
+        assertFalse(receiptOffered(current, gift));
+    }
+
+    private static FinanceAccount accountOf(FinanceHolder holder) {
+        return new FinanceAccountRepository()
+                .findByStation(wiring.station().id()).stream()
+                        .filter(found -> found.holderId() == holder.id())
+                        .findFirst()
+                        .orElseThrow();
+    }
+
+    private static ReadableAccount readableOf(FinanceAccount account) {
+        return new FinanceAccessService(
+                        new FinanceAccountRepository(),
+                        new FinanceFundRepository(),
+                        restrictionService,
+                        new FinanceBudgetRepository())
+                .requireReadable(session(keeper), account.id());
+    }
+
+    private static boolean receiptOffered(FinanceAccount account, FinanceBooking booking) {
+        return bookingService.bookings(session(keeper), readableOf(account), booking.year()).stream()
+                .filter(line -> line.booking().id() == booking.id())
+                .findFirst()
+                .orElseThrow()
+                .actions()
+                .contains(BookingAction.ISSUE_RECEIPT);
     }
 
     /**

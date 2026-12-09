@@ -66980,6 +66980,10 @@
         },
         "required" : [ "id", "ticketId", "url", "title", "position" ]
       },
+      "BookingAction" : {
+        "type" : "string",
+        "enum" : [ "EDIT", "DELETE", "MOVE", "ISSUE_RECEIPT" ]
+      },
       "BookingDraft" : {
         "type" : "object",
         "properties" : {
@@ -67067,9 +67071,15 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "actions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BookingAction"
+            }
           }
         },
-        "required" : [ "booking", "reference", "otherAccountId", "otherAccountName", "otherFundId", "invoiceId", "confirmedBy", "claimId", "duesPlanId", "statementId", "statementLineId", "statementAt" ]
+        "required" : [ "booking", "reference", "otherAccountId", "otherAccountName", "otherFundId", "invoiceId", "confirmedBy", "claimId", "duesPlanId", "statementId", "statementLineId", "statementAt", "actions" ]
       },
       "BooleanConfig" : {
         "type" : "object",
@@ -79813,9 +79823,12 @@
           },
           "keepsFundBooks" : {
             "type" : "boolean"
+          },
+          "sortsInbox" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "readsAccount", "readsStationAccount", "keepsBooks", "ownsBudget", "readsBudgetPlan", "keepsFundBooks" ]
+        "required" : [ "readsAccount", "readsStationAccount", "keepsBooks", "ownsBudget", "readsBudgetPlan", "keepsFundBooks", "sortsInbox" ]
       },
       "FinanceSettingsRequest" : {
         "type" : "object",
@@ -84134,6 +84147,10 @@
           }
         }
       },
+      "InvoiceAction" : {
+        "type" : "string",
+        "enum" : [ "EDIT", "APPROVE", "PAY", "CANCEL", "REOPEN", "DELETE" ]
+      },
       "InvoiceCancelRequest" : {
         "type" : "object",
         "properties" : {
@@ -84393,9 +84410,15 @@
             "items" : {
               "$ref" : "#/components/schemas/ClaimPaymentLine"
             }
+          },
+          "actions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceAction"
+            }
           }
         },
-        "required" : [ "invoice", "title", "fileName", "mimeType", "sizeBytes", "bookingYear", "bookingNumber", "bookingReference", "reading", "ownReceipt", "fileWithheld", "payments" ]
+        "required" : [ "invoice", "title", "fileName", "mimeType", "sizeBytes", "bookingYear", "bookingNumber", "bookingReference", "reading", "ownReceipt", "fileWithheld", "payments", "actions" ]
       },
       "IssueFromStockRequest" : {
         "type" : "object",

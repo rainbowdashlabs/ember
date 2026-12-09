@@ -298,7 +298,7 @@ export function createFinanceBooking(overrides: Partial<FinanceBooking> = {}): F
 /** A booking as an account lists it, with no other account unless it is part of a transfer. */
 export function createBookingLine(booking: Partial<FinanceBooking> = {}, overrides: Partial<Omit<BookingLine, 'booking'>> = {}): BookingLine {
     const created = createFinanceBooking(booking)
-    return {booking: created, reference: `${created.year}-${String(created.number).padStart(4, '0')}`, otherAccountId: null, otherAccountName: null, otherFundId: null, invoiceId: null, confirmedBy: null, claimId: null, duesPlanId: null, statementId: null, statementLineId: null, statementAt: null, ...overrides}
+    return {booking: created, reference: `${created.year}-${String(created.number).padStart(4, '0')}`, otherAccountId: null, otherAccountName: null, otherFundId: null, invoiceId: null, confirmedBy: null, claimId: null, duesPlanId: null, statementId: null, statementLineId: null, statementAt: null, actions: [], ...overrides}
 }
 
 /** A received invoice fresh in the inbox, with nothing known about it yet. */
@@ -327,7 +327,7 @@ export function createInvoiceView(invoice: Partial<FinanceInvoice> = {}, overrid
     const created = createFinanceInvoice(invoice)
     return {
         invoice: created, title: `Rechnung ${created.id}`, fileName: `rechnung-${created.id}.pdf`, mimeType: 'application/pdf', sizeBytes: 20480,
-        bookingYear: null, bookingNumber: null, bookingReference: null, reading: null, ownReceipt: false, fileWithheld: false, payments: [], ...overrides,
+        bookingYear: null, bookingNumber: null, bookingReference: null, reading: null, ownReceipt: false, fileWithheld: false, payments: [], actions: [], ...overrides,
     }
 }
 

@@ -21,6 +21,8 @@ package dev.chojo.ember.feature.finance.entity;
  *                            opens to its members
  * @param keepsFundBooks      whether they keep the books of a fund of a station account they do not keep as a
  *                            whole, which takes them to the invoices and dues of that fund
+ * @param sortsInbox          whether they sort the invoices in the inbox without an account: as a finance manager or a
+ *                            keeper of the books of a whole account of the station
  */
 public record FinanceRoles(
         boolean readsAccount,
@@ -28,4 +30,5 @@ public record FinanceRoles(
         boolean keepsBooks,
         boolean ownsBudget,
         boolean readsBudgetPlan,
-        boolean keepsFundBooks) {}
+        boolean keepsFundBooks,
+        boolean sortsInbox) {}

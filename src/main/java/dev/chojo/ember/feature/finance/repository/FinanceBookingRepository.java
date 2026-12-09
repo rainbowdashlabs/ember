@@ -94,7 +94,8 @@ public class FinanceBookingRepository {
                             row.getObject("dues_plan_id", Integer.class),
                             row.getObject("statement_id", Integer.class),
                             row.getObject("statement_line_id", Integer.class),
-                            row.get("statement_at", INSTANT_TIMESTAMP));
+                            row.get("statement_at", INSTANT_TIMESTAMP),
+                            List.of());
                 })
                 .all();
     }

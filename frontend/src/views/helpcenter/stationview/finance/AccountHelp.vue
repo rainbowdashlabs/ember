@@ -57,7 +57,7 @@ const table = useDataTable<BookingLine>({
     <HelpSection :title="t('helpCenter.financeAccount.bookingsTitle')">
       <p>{{ t('helpCenter.financeAccount.bookingsText') }}</p>
       <div inert>
-        <BookingTable :table="table" :can-edit="false" :can-remove="false"/>
+        <BookingTable :table="table"/>
       </div>
     </HelpSection>
 

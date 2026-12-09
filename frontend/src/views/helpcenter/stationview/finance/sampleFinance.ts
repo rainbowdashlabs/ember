@@ -220,6 +220,7 @@ function line(id: number, number: number, bookedOn: string, amountCents: number,
             createdBy: null, createdAt: CREATED, updatedAt: CREATED,
         },
         reference: `2026-${String(number).padStart(4, '0')}`,
+        actions: [],
         otherAccountId: other?.id ?? null,
         otherFundId: other?.id ?? null,
         otherAccountName: other?.name ?? null,
@@ -253,7 +254,7 @@ function invoice(id: number, status: InvoiceStatus, parts: Partial<FinanceInvoic
         },
         title, fileName: `${title}.pdf`, mimeType: 'application/pdf', sizeBytes: 48213,
         bookingYear: booking?.year ?? null, bookingNumber: booking?.number ?? null, bookingReference: booking?.reference ?? null, reading: null, ownReceipt: false, fileWithheld: false,
-        payments: [],
+        payments: [], actions: [],
     }
 }
 

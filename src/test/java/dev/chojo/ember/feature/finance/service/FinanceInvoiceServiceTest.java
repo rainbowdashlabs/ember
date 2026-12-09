@@ -29,6 +29,7 @@ import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
+import dev.chojo.ember.feature.finance.entity.InvoiceAction;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
@@ -1497,6 +1498,96 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                         stationSession(keeper), before.invoice().id()),
                 draft(account.id(), gear.id(), 7_500L));
         assertEquals(7500L, reloaded(first).priceCents(), "a changed amount prices the procurement again");
+    }
+
+    /**
+     * The invoice's page offers exactly what each reader may do, and what it leaves out is refused: whoever keeps the
+     * books edits, lets out, pays, cancels, reopens and deletes; a sorter of the inbox without books edits and
+     * deletes but lets nothing out; a viewer does nothing; a paid invoice within its retention takes nothing.
+     */
+    @Test
+    void theDetailOffersWhatEachReaderMayDo() {
+        var keeperSession = stationSession(keeper);
+        var sorter = stationSession(
+                stationMemberRepo.create(
+                        station.id(),
+                        accountRepo
+                                .create("invoice-sorter@test.com", "Sina", "Sorter")
+                                .id()),
+                StationPermission.FINANCE_MANAGER);
+        var inbox = upload(keeperSession);
+        assertEquals(
+                List.of(InvoiceAction.EDIT, InvoiceAction.APPROVE, InvoiceAction.DELETE),
+                actionsOf(keeperSession, inbox));
+        assertEquals(List.of(InvoiceAction.EDIT, InvoiceAction.DELETE), actionsOf(sorter, inbox));
+
+        var open = openInvoice(1_000L);
+        assertEquals(
+                List.of(InvoiceAction.EDIT, InvoiceAction.PAY, InvoiceAction.CANCEL, InvoiceAction.DELETE),
+                actionsOf(keeperSession, open));
+        assertEquals(List.of(), actionsOf(stationSession(viewer), open));
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
+                () -> invoices.setCancelled(financeActor(stationSession(viewer)), open, true));
+
+        var cancelled = invoices.setCancelled(financeActor(keeperSession), open, true);
+        assertEquals(List.of(InvoiceAction.EDIT, InvoiceAction.REOPEN, InvoiceAction.DELETE), cancelled.actions());
+
+        var paying = openInvoice(500L);
+        payments.pay(keeperSession, paying, LocalDate.of(2026, 3, 1), null, null);
+        var paid = invoiceGuards.requireInvoice(keeperSession, paying.invoice().id());
+        assertEquals(List.of(), actionsOf(keeperSession, paid));
+        assertRefused(FinanceRefusal.INVOICE_RETAINED, () -> invoices.delete(financeActor(keeperSession), paid));
+        assertRefused(
+                FinanceRefusal.INVOICE_STATE_LOCKED,
+                () -> invoices.update(financeActor(keeperSession), paid, draft(account.id(), gear.id(), 500L)));
+    }
+
+    /** Another member's receipt is changed and let out through its reimbursement only; an open one is still paid. */
+    @Test
+    void aReceiptOffersNoEditingOrApproving() {
+        var keeperSession = stationSession(keeper);
+        var reimbursementRepo = new FinanceReimbursementRepository();
+        var inbox = invoices.update(
+                financeActor(keeperSession), upload(keeperSession), draft(account.id(), gear.id(), 1_200L));
+        int inboxReimbursement = reimbursementRepo.create(
+                station.id(), member.id(), inbox.invoice().id(), "Ausgelegt", 1_200L);
+        reimbursementRepo.assign(
+                inboxReimbursement, account.id(), inbox.invoice().fundId());
+        assertEquals(List.of(), actionsOf(keeperSession, inbox));
+
+        var open = openInvoice(1_300L);
+        int openReimbursement = reimbursementRepo.create(
+                station.id(), member.id(), open.invoice().id(), "Ausgelegt", 1_300L);
+        reimbursementRepo.assign(openReimbursement, account.id(), open.invoice().fundId());
+        assertEquals(List.of(InvoiceAction.PAY), actionsOf(keeperSession, open));
+    }
+
+    /**
+     * A paid invoice past its retention offers deleting it, and deleting it takes its claim and the link of its
+     * payment, while the booking stays.
+     */
+    @Test
+    void aPaidInvoicePastItsRetentionIsDeleted() {
+        var keeperSession = stationSession(keeper);
+        var open = openInvoice(800L);
+        var booking = payments.pay(keeperSession, open, LocalDate.of(2014, 3, 1), null, null);
+        var paid = invoiceGuards.requireInvoice(keeperSession, open.invoice().id());
+        int claimId = paid.invoice().claimId();
+        assertEquals(List.of(InvoiceAction.DELETE), actionsOf(keeperSession, paid));
+
+        invoices.delete(financeActor(keeperSession), paid);
+
+        var claims = new FinanceClaimRepository();
+        assertTrue(claims.findById(claimId).isEmpty());
+        assertTrue(claims.paymentLines(List.of(claimId)).isEmpty());
+        assertTrue(bookingRepo.findById(booking.id()).isPresent());
+    }
+
+    private static List<InvoiceAction> actionsOf(StationSession session, InvoiceView view) {
+        return invoices.findReadable(financeActor(session), view.invoice().id())
+                .map(InvoiceView::actions)
+                .orElse(List.of());
     }
 
     private static InvoiceView openInvoice(long amountCents) {

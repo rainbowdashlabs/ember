@@ -205,8 +205,7 @@ public class FinanceClaimPayments {
         if (!actor.partner()) {
             return invoices.findReadable(actor, invoiceId).orElseThrow(FinanceRefusal.CLAIM_NOT_HERE::raise);
         }
-        return invoices.requireOn(
-                account.account().stationId(), account.account().id(), invoiceId, true);
+        return invoices.requireOn(actor, account.account().id(), invoiceId, true);
     }
 
     private static boolean inReach(ReadableAccount account, FinanceClaim claim) {

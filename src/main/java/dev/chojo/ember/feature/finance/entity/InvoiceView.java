@@ -27,6 +27,7 @@ import java.util.List;
  *                      reader who does not keep the books of its account only its row, since the file carries the
  *                      recipient's postal address
  * @param payments      the bookings that paid on it, the earliest first; empty in lists
+ * @param actions       what the reader may do with it; empty in lists, which offer nothing to do
  */
 public record InvoiceView(
         FinanceInvoice invoice,
@@ -40,7 +41,8 @@ public record InvoiceView(
         @Nullable InvoiceReading reading,
         boolean ownReceipt,
         boolean fileWithheld,
-        List<ClaimPaymentLine> payments) {
+        List<ClaimPaymentLine> payments,
+        List<InvoiceAction> actions) {
 
     /**
      * The same invoice, marked as the reader's own receipt or not.
@@ -61,7 +63,8 @@ public record InvoiceView(
                 reading,
                 own,
                 fileWithheld,
-                payments);
+                payments,
+                actions);
     }
 
     /**
@@ -82,7 +85,8 @@ public record InvoiceView(
                 null,
                 ownReceipt,
                 true,
-                payments);
+                payments,
+                actions);
     }
 
     /**
@@ -104,6 +108,30 @@ public record InvoiceView(
                 reading,
                 ownReceipt,
                 fileWithheld,
-                List.copyOf(paid));
+                List.copyOf(paid),
+                actions);
+    }
+
+    /**
+     * The same invoice with what the reader may do with it.
+     *
+     * @param allowed the actions
+     * @return the invoice with its actions
+     */
+    public InvoiceView withActions(List<InvoiceAction> allowed) {
+        return new InvoiceView(
+                invoice,
+                title,
+                fileName,
+                mimeType,
+                sizeBytes,
+                bookingYear,
+                bookingNumber,
+                bookingReference,
+                reading,
+                ownReceipt,
+                fileWithheld,
+                payments,
+                List.copyOf(allowed));
     }
 }

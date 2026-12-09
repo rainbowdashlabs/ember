@@ -9,7 +9,7 @@ import HelpArticle from '@/components/helpcenter/HelpArticle.vue'
 import HelpSection from '@/components/helpcenter/HelpSection.vue'
 import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import InvoiceStatusBadge from '@/components/finance/InvoiceStatusBadge.vue'
-import {InvoiceStatus} from '@/api/generated/schema'
+import {InvoiceAction, InvoiceStatus} from '@/api/generated/schema'
 import {invoiceDraft} from '@/components/finance/invoices'
 import InvoiceActions from '@/views/stationview/finance/invoicedetailview/InvoiceActions.vue'
 import InvoiceForm from '@/views/stationview/finance/invoicedetailview/InvoiceForm.vue'
@@ -66,7 +66,7 @@ const accountName = SAMPLE_SETUPS[0]?.account.name ?? ''
       <p>{{ t('helpCenter.financeInvoice.approveText') }}</p>
       <p>{{ t('helpCenter.financeInvoice.cancelText') }}</p>
       <div inert>
-        <InvoiceActions :status="InvoiceStatus.INBOX" :busy="false" savable approvable/>
+        <InvoiceActions :actions="[InvoiceAction.EDIT, InvoiceAction.APPROVE, InvoiceAction.DELETE]" :busy="false" savable approvable/>
       </div>
     </HelpSection>
 
@@ -74,7 +74,7 @@ const accountName = SAMPLE_SETUPS[0]?.account.name ?? ''
       <p>{{ t('helpCenter.financeInvoice.payText') }}</p>
       <p>{{ t('helpCenter.financeInvoice.payCodeText') }}</p>
       <div inert>
-        <InvoiceActions :status="InvoiceStatus.OPEN" :busy="false" savable approvable payable/>
+        <InvoiceActions :actions="[InvoiceAction.EDIT, InvoiceAction.PAY, InvoiceAction.CANCEL, InvoiceAction.DELETE]" :busy="false" savable approvable/>
       </div>
       <p>{{ t('helpCenter.financeInvoice.stampText') }}</p>
       <div v-if="paid" inert>

@@ -33,7 +33,7 @@ import {
     type ReadableAccount,
     type ReadableFund,
 } from '@/api/generated/schema'
-import {issueDonationReceipt, listMyFunds, listReadableAccounts, listReceiptHolders} from '@/api/finance'
+import {issueDonationReceipt, listMyFunds, listReadableAccounts} from '@/api/finance'
 import TabBar from '@/components/navigation/TabBar.vue'
 import {localFinanceSource, partnerFinanceSource} from '@/components/finance/financeSource'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
@@ -119,7 +119,6 @@ const categories = ref<FinanceCategory[]>([])
 const members = ref<MemberCompletion[]>([])
 const counterparties = ref<Counterparty[]>([])
 const targets = ref<FinanceAccount[]>([])
-const receiptsAllowed = ref(false)
 const year = ref<number | null>(yearOfRoute())
 const highlightedBooking = computed(() => {
   const booking = Number(route.query?.booking)
@@ -166,13 +165,11 @@ const {loading, failure} = useAsyncLoader(async () => {
   if (bookableAccounts(reach.value).length > 0) {
     const whole = keepsWhole.value
     const partnerFundOnly = from.partner !== null && account.fundId != null
-    const [loadedMembers, loadedEntries, readables, receiptHolders] = await Promise.all([
+    const [loadedMembers, loadedEntries, readables] = await Promise.all([
       partnerFundOnly ? Promise.resolve([]) : from.members().catch(() => []),
       partnerFundOnly ? Promise.resolve([]) : from.counterparties().catch(() => []),
       from.transfers && whole ? listReadableAccounts().catch(() => []) : Promise.resolve([]),
-      from.partner || !whole ? Promise.resolve([]) : listReceiptHolders().catch(() => []),
     ])
-    receiptsAllowed.value = receiptHolders.some(holder => holder.id === account.account.holderId && !holder.expired)
     members.value = loadedMembers
     counterparties.value = loadedEntries
     targets.value = whole ? bookableAccounts({accounts: readables, funds: keptElsewhere.value}) : []
@@ -245,7 +242,6 @@ const {show: removeOpen, target: removing, requestDelete, confirm: confirmRemove
   onSuccess: () => yearLoad.reload(),
 })
 
-const donationCategories = computed(() => categories.value.filter(category => category.donation).map(category => category.id))
 const receiptOpen = ref(false)
 const receiptFor = ref<BookingLine | null>(null)
 const receiptSummary = computed(() => receiptFor.value
@@ -304,9 +300,7 @@ const table = useDataTable<BookingLine>({
         <InvoiceUpload v-if="shared && keepsBooks" :source="source" :on-uploaded="openUploaded"/>
         <PartnerDocuments v-if="source.partner && keepsBooks && !fundOnly" :partner="source.partner"/>
         <PartnerPayees v-if="shared && keepsBooks" :source="source" :counterparties="counterparties" :members="members"/>
-        <BookingTable :table="table" :history="!shared" :today="today" :source="source" :transfers="source.transfers && keepsWhole" :can-edit="canBook" :can-remove="canRemove"
-                      :donation-categories="keepsWhole && receiptsAllowed ? donationCategories : []" :movable="keepsWhole && severalFunds"
-                      :statements-reachable="keepsWhole" :highlighted="highlightedBooking"
+        <BookingTable :table="table" :history="!shared" :source="source" :statements-reachable="keepsWhole" :highlighted="highlightedBooking"
                       @edit="edit" @remove="requestDelete" @receipt="askReceipt" @move="askMove"/>
         <DeletedBookings v-if="!shared && year !== null" :account-id="readable.account.id" :fund-id="selectedFund" :year="year" :timezone="stationTimezone"
                          :version="bookings"/>
@@ -322,7 +316,7 @@ const table = useDataTable<BookingLine>({
                       :on-saved="yearLoad.reload" :funds="funds" :fund-id="selectedFund"
                       :kept-funds="keptElsewhere"/>
       <StatementUploadDialog v-model="statementOpen" :account-id="readable.account.id" :source="source"/>
-      <IssueDocumentDialog v-if="receiptsAllowed" v-model="receiptOpen" :kind="FinanceDocumentKind.DONATION_RECEIPT" :title="t('finance.documents.issueReceipt')"
+      <IssueDocumentDialog v-model="receiptOpen" :kind="FinanceDocumentKind.DONATION_RECEIPT" :title="t('finance.documents.issueReceipt')"
                            :summary="receiptSummary" :donor-member="receiptDonor" :today="today" :issue="issueReceipt" :on-issued="yearLoad.reload"/>
       <OpeningDialog v-model="openingOpen" :several-funds="severalFunds" :source="source" :account-id="readable.account.id" :opening-on="summary?.openingOn ?? null" :opening-cents="openingCents"
                      :on-saved="yearLoad.reload"/>

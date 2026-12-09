@@ -11,6 +11,7 @@ import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
+import dev.chojo.ember.feature.finance.entity.BookingAction;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.BookingLine;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
@@ -18,6 +19,7 @@ import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.ChangeAction;
 import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.FundDraft;
@@ -50,6 +52,8 @@ import java.util.List;
 import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
 /**
@@ -565,6 +569,44 @@ class FinanceFundServiceTest extends RepositoryTestBase {
 
         assertEquals(-2_500, opening.balanceCents());
         assertEquals(-2_500, fundRepo.findById(only.id()).orElseThrow().openingBalanceCents());
+    }
+
+    /**
+     * Moving a booking is offered to whoever keeps the books of the whole account while another fund is in use, never
+     * on an account with one fund, and never to whoever keeps the books of one fund only.
+     */
+    @Test
+    void movingIsOfferedToWholeKeepersWithAnotherFund() {
+        var giro = newAccount("Giro Move Actions");
+        var whole = guards.requireAccount(session(keeper), giro.id());
+        var booked = bookings.create(session(keeper), whole, income(DAY, 100, null));
+        assertFalse(lineOf(bookings.bookings(session(keeper), whole, DAY.getYear()), booked)
+                .actions()
+                .contains(BookingAction.MOVE));
+
+        var youthFund = funds.create(
+                        giro, new FundDraft("Jugend", youth.id(), null), only(youthKeeper), nobody(), SYSTEM_ACTOR)
+                .fund();
+        assertTrue(lineOf(bookings.bookings(session(keeper), whole, DAY.getYear()), booked)
+                .actions()
+                .contains(BookingAction.MOVE));
+
+        var onYouth = bookings.create(session(keeper), whole, income(DAY, 100, youthFund.id()));
+        var fundOnly = guards.requireAccount(session(youthKeeper), giro.id(), youthFund.id());
+        assertEquals(
+                List.of(BookingAction.EDIT, BookingAction.DELETE),
+                lineOf(bookings.bookings(session(youthKeeper), fundOnly, DAY.getYear()), onYouth)
+                        .actions());
+        assertRefused(
+                FinanceRefusal.FUND_MOVE_REFUSED,
+                () -> funds.moveBookings(session(youthKeeper), giro.id(), youthFund.id(), List.of(onYouth.id())));
+    }
+
+    private static BookingLine lineOf(List<BookingLine> lines, FinanceBooking booking) {
+        return lines.stream()
+                .filter(line -> line.booking().id() == booking.id())
+                .findFirst()
+                .orElseThrow();
     }
 
     private static List<Integer> idsOf(List<BookingLine> lines) {

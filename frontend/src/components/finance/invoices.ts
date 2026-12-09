@@ -196,26 +196,3 @@ export function invoiceCategories(categories: readonly FinanceCategory[], direct
         .filter(({category}) => category.direction === wanted || category.direction === CategoryDirection.BOTH)
         .map(({category, depth}) => ({id: category.id, label: depth === 1 ? `${nameOf(category.parentId)} / ${category.name}` : category.name}))
 }
-
-/**
- * Whether a reader may change an invoice: one on an account by whoever keeps that account's books or those of its
- * fund, one in the inbox without an account by whoever keeps the books of a whole account or sets up the finances. A
- * paid one, and one issued for dues, which is changed at the dues, by nobody.
- *
- * @param invoice       the invoice
- * @param bookkeeperOf  the accounts the reader keeps the books of as a whole
- * @param managesFinances whether the reader sets up the finances
- * @param keepsFund     whether the reader keeps the books of a fund
- */
-export function mayHandle(
-    invoice: Pick<FinanceInvoice, 'accountId' | 'status'> & {fundId?: number | null, billsDues?: boolean},
-    bookkeeperOf: readonly number[],
-    managesFinances: boolean,
-    keepsFund: (fundId: number) => boolean = () => false,
-): boolean {
-    if (invoice.status === InvoiceStatus.PAID || invoice.billsDues) return false
-    if (invoice.accountId !== null) {
-        return bookkeeperOf.includes(invoice.accountId) || (invoice.fundId != null && keepsFund(invoice.fundId))
-    }
-    return managesFinances || bookkeeperOf.length > 0
-}

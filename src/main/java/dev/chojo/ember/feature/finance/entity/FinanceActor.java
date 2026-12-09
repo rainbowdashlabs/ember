@@ -157,20 +157,48 @@ public record FinanceActor(
      * @return the account
      */
     public FinanceAccount requireKept(int accountId, @Nullable Integer fundId) {
+        var kept = keptAccount(accountId, fundId);
+        if (kept.isPresent()) return kept.get();
+        if (account(accountId).isEmpty()
+                && funds.stream().noneMatch(each -> each.account().id() == accountId)) {
+            throw FinanceRefusal.ACCOUNT_NOT_HERE.raise();
+        }
+        throw FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU.raise();
+    }
+
+    /**
+     * Whether they keep the books of an account as a whole, or of the fund named of it.
+     *
+     * @param accountId the account
+     * @param fundId    the fund a record of the account belongs to, or null
+     * @return true where {@link #requireKept(int, Integer)} passes
+     */
+    public boolean mayKeep(int accountId, @Nullable Integer fundId) {
+        return keptAccount(accountId, fundId).isPresent();
+    }
+
+    /**
+     * Whether they keep the books of any account as a whole or of any fund, which is where an invoice can be let out
+     * of the inbox to.
+     *
+     * @return true when they keep some books
+     */
+    public boolean keepsAnyBooks() {
+        return accounts.stream().anyMatch(each -> each.access().books())
+                || funds.stream().anyMatch(each -> each.access().books());
+    }
+
+    private Optional<FinanceAccount> keptAccount(int accountId, @Nullable Integer fundId) {
         var whole = account(accountId);
         if (whole.isPresent() && whole.get().access().books())
-            return whole.get().account();
-        var own = funds.stream()
+            return Optional.of(whole.get().account());
+        return funds.stream()
                 .filter(each -> each.account().id() == accountId)
                 .filter(each -> fundId != null
                         && each.fund().id() == fundId
                         && each.access().books())
-                .findFirst();
-        if (own.isPresent()) return own.get().account();
-        if (whole.isEmpty() && funds.stream().noneMatch(each -> each.account().id() == accountId)) {
-            throw FinanceRefusal.ACCOUNT_NOT_HERE.raise();
-        }
-        throw FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU.raise();
+                .findFirst()
+                .map(ReadableFund::account);
     }
 
     /**
@@ -180,11 +208,21 @@ public record FinanceActor(
      * @param invoice the invoice
      */
     public void requireHandles(FinanceInvoice invoice) {
+        if (mayHandle(invoice)) return;
         Integer accountId = invoice.accountId();
-        if (accountId == null) {
-            if (!sortsInbox) throw FinanceRefusal.INVOICE_NOT_YOURS.raise();
-            return;
-        }
+        if (accountId == null) throw FinanceRefusal.INVOICE_NOT_YOURS.raise();
         requireKept(accountId, invoice.fundId());
+    }
+
+    /**
+     * Whether they may handle an invoice: one in the inbox without an account as somebody sorting the inbox, one on
+     * an account as a keeper of its books or of its fund's.
+     *
+     * @param invoice the invoice
+     * @return true where {@link #requireHandles(FinanceInvoice)} passes
+     */
+    public boolean mayHandle(FinanceInvoice invoice) {
+        Integer accountId = invoice.accountId();
+        return accountId == null ? sortsInbox : mayKeep(accountId, invoice.fundId());
     }
 }

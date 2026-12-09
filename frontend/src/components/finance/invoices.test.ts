@@ -14,7 +14,6 @@ import {
     invoiceRequest,
     invoicesIn,
     isOverdue,
-    mayHandle,
     parsePercent,
     percentAsInput,
     readyForApproval,
@@ -86,7 +85,7 @@ describe('invoiceRequest', () => {
     })
 })
 
-describe('invoiceCategories and mayHandle', () => {
+describe('invoiceCategories', () => {
     it('offers a received invoice spending categories and a sent one income categories, both ways for either', () => {
         const categories = [
             createFinanceCategory({id: 1, direction: CategoryDirection.INCOME}),
@@ -95,21 +94,5 @@ describe('invoiceCategories and mayHandle', () => {
         ]
         expect(invoiceCategories(categories, InvoiceDirection.INCOMING, null).map(choice => choice.id)).toEqual([2, 3])
         expect(invoiceCategories(categories, InvoiceDirection.OUTGOING, null).map(choice => choice.id)).toEqual([1, 3])
-    })
-
-    it('lets the bookkeepers of the account of an invoice handle it, and anyone keeping books an inbox invoice', () => {
-        expect(mayHandle({accountId: 5, status: InvoiceStatus.OPEN}, [5], false)).toBe(true)
-        expect(mayHandle({accountId: 5, status: InvoiceStatus.OPEN}, [6], true)).toBe(false)
-        expect(mayHandle({accountId: null, status: InvoiceStatus.INBOX}, [6], false)).toBe(true)
-        expect(mayHandle({accountId: null, status: InvoiceStatus.INBOX}, [], true)).toBe(true)
-        expect(mayHandle({accountId: null, status: InvoiceStatus.INBOX}, [], false)).toBe(false)
-        expect(mayHandle({accountId: 5, status: InvoiceStatus.PAID}, [5], true)).toBe(false)
-    })
-
-    it('lets whoever keeps the books of an invoice\'s fund handle it, but not one of another fund', () => {
-        const keepsSeven = (fundId: number) => fundId === 7
-        expect(mayHandle({accountId: 5, status: InvoiceStatus.OPEN, fundId: 7}, [], false, keepsSeven)).toBe(true)
-        expect(mayHandle({accountId: 5, status: InvoiceStatus.OPEN, fundId: 8}, [], false, keepsSeven)).toBe(false)
-        expect(mayHandle({accountId: null, status: InvoiceStatus.INBOX, fundId: null}, [], false, keepsSeven)).toBe(false)
     })
 })

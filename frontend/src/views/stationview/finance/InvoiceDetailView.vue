@@ -16,8 +16,8 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import ChangeHistory from '@/components/finance/ChangeHistory.vue'
 import InvoiceStatusBadge from '@/components/finance/InvoiceStatusBadge.vue'
 import {
-  AccountAccess,
   ChangeSubject,
+  InvoiceAction,
   InvoiceDirection,
   InvoiceStatus,
   StationModule,
@@ -31,7 +31,7 @@ import {
   type ReadableFund,
 } from '@/api/generated/schema'
 import {localFinanceSource, partnerFinanceSource} from '@/components/finance/financeSource'
-import {invoiceDraft, invoiceProblem, invoiceRequest, mayHandle, readyForApproval, type InvoiceFormDraft} from '@/components/finance/invoices'
+import {invoiceDraft, invoiceProblem, invoiceRequest, readyForApproval, type InvoiceFormDraft} from '@/components/finance/invoices'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
@@ -55,11 +55,10 @@ import CounterpartyDialog from './addressbookview/CounterpartyDialog.vue'
 import {offersAddressBookEntry, readingEntry} from '@/components/finance/invoiceReading'
 
 /**
- * One invoice: its file beside what is known about it. Whoever handles it fills in the form, lets it
- * out of the inbox once it names an account, an amount and a category, cancels or reopens it, and
- * deletes it; whoever keeps the books of its account pays it once it is open, and takes a payment back.
- * Everybody else reads it as it stands, and a paid invoice is read as it stands by everybody, with how
- * it was paid above it. The receipt of the reader's own reimbursement is read as it stands too, with a hint
+ * One invoice: its file beside what is known about it. The page offers what the server allows the reader with it:
+ * filling in the form, letting it out of the inbox once it names an account, an amount and a category, paying,
+ * cancelling, reopening and deleting it, a paid one once it is past its retention. Whoever keeps the books of its
+ * account takes a payment back. Everybody else reads it as it stands, a paid invoice with how it was paid above it. The receipt of the reader's own reimbursement is read as it stands too, with a hint
  * that a second person changes, approves, pays it and takes its payment back.
  */
 const {t} = useI18n()
@@ -79,19 +78,13 @@ const categories = ref<FinanceCategory[]>([])
 const members = ref<MemberCompletion[]>([])
 const counterparties = ref<Counterparty[]>([])
 
-const managesFinances = computed(() => source.value.partner === null
-  && isModuleEnabled(StationModule.FINANCE) && hasPermission(StationPermission.FINANCE_MANAGER))
 const myFunds = ref<ReadableFund[]>([])
 const reach = computed<FinanceReachView>(() => ({accounts: accounts.value, funds: myFunds.value}))
 const bookkeeperOf = computed(() => wholeBookkeeping(reach.value).map(account => account.id))
-function keepsFund(fundId: number | null | undefined): boolean {
-  return fundId != null && myFunds.value.some(entry => entry.fund.id === fundId && entry.access === AccountAccess.BOOKKEEPER)
-}
 function keepsBooksOf(accountId: number | null | undefined, fundId: number | null | undefined): boolean {
   return accountId != null && booksOn(reach.value, accountId, fundId)
 }
-const handles = computed(() => view.value !== null && !view.value.ownReceipt
-  && mayHandle(view.value.invoice, bookkeeperOf.value, managesFinances.value, keepsFund))
+const handles = computed(() => view.value?.actions.includes(InvoiceAction.EDIT) ?? false)
 const accountChoices = computed(() => {
   const invoiceAccount = view.value?.invoice.accountId
   const current = accounts.value.find(readable => readable.account.id === invoiceAccount)?.account
@@ -103,7 +96,6 @@ const approvable = computed(() => draft.value !== null && readyForApproval(draft
 const savable = computed(() => draft.value !== null && invoiceProblem(draft.value) === null)
 const keepsAccountBooks = computed(() => view.value?.invoice.accountId != null && !view.value.ownReceipt
   && keepsBooksOf(view.value.invoice.accountId, view.value.invoice.fundId))
-const payable = computed(() => view.value?.invoice.status === InvoiceStatus.OPEN && !view.value.invoice.billsDues && keepsAccountBooks.value)
 const accountName = computed(() => accountNameIn(reach.value, view.value?.invoice.accountId) ?? '')
 const today = computed(() => stationToday(stationTimezone.value))
 /**
@@ -242,14 +234,11 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
                            :current-category="view.invoice.categoryId"/>
               <InvoiceBudgetLine v-if="source.partner === null" :account-id="draft.accountId" :fund-id="draft.fundId" :category-id="draft.categoryId" :day="budgetDay"
                                  :start-month="startMonth"/>
-              <Alert v-if="view.invoice.status === InvoiceStatus.INBOX && !approvable" variant="info" data-testid="finance-invoice-incomplete">
+              <Alert v-if="view.actions.includes(InvoiceAction.APPROVE) && !approvable" variant="info" data-testid="finance-invoice-incomplete">
                 {{ t('finance.invoices.incomplete') }}
               </Alert>
               <InvoicePayment v-if="view.invoice.paidCents > 0" :view="view" :account-name="accountName"
                               :keeps-books="keepsAccountBooks && !view.invoice.billsDues" :on-undone="reloadInvoice" :source="source"/>
-              <FailureAlert :failure="acting.failure.value ?? removeFailure"/>
-              <InvoiceActions :status="view.invoice.status" :busy="acting.running.value" :savable="savable" :approvable="approvable" :payable="payable"
-                              @save="save" @approve="approve" @cancel="cancel" @remove="requestDelete(view)" @pay="payOpen = true"/>
             </template>
             <template v-else>
               <Alert v-if="view.ownReceipt" variant="info" data-testid="finance-invoice-own-receipt">
@@ -260,6 +249,11 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
               <InvoiceFacts :invoice="view.invoice" :categories="categories" :accounts="accounts" :funds="funds"/>
               <InvoiceBudgetLine v-if="source.partner === null" :account-id="view.invoice.accountId" :fund-id="view.invoice.fundId" :category-id="view.invoice.categoryId"
                                  :day="budgetDay" :start-month="startMonth"/>
+            </template>
+            <template v-if="view.actions.length > 0">
+              <FailureAlert :failure="acting.failure.value ?? removeFailure"/>
+              <InvoiceActions :actions="view.actions" :busy="acting.running.value" :savable="savable" :approvable="approvable"
+                              @save="save" @approve="approve" @cancel="cancel" @remove="requestDelete(view)" @pay="payOpen = true"/>
             </template>
             <InvoicePositionsPanel v-if="listsPositions" :invoice-id="view.invoice.id"/>
             <InvoiceProcurements v-if="listsProcurements" :invoice-id="view.invoice.id"/>

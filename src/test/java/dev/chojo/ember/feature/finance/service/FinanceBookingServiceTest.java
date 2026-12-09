@@ -11,11 +11,13 @@ import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
+import dev.chojo.ember.feature.finance.entity.BookingAction;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
@@ -458,6 +460,60 @@ class FinanceBookingServiceTest extends RepositoryTestBase {
         assertEquals(800, moved.amountCents());
         assertRefused(FinanceRefusal.BOOKING_NOT_HERE, () -> guards.requireBooking(session(keeper), Integer.MAX_VALUE));
         assertTrue(bookings.currentYear(session(keeper)) >= 2026);
+    }
+
+    /**
+     * Each booking offers what the reader may do with it, and what it leaves out is refused: the keeper changes and
+     * removes it, a viewer does nothing, an archived account still removes but no longer changes, and a closed year
+     * takes nothing.
+     */
+    @Test
+    void eachBookingOffersWhatTheReaderMayDo() {
+        var cash = newAccount("Kasse Aktionen");
+        var booked = bookings.create(session(keeper), readable(keeper, cash), income(DAY, 1_000));
+
+        assertEquals(List.of(BookingAction.EDIT, BookingAction.DELETE), actionsOf(keeper, cash, booked));
+        assertEquals(List.of(), actionsOf(viewer, cash, booked));
+        assertRefused(FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU, () -> bookings.delete(session(viewer), booked));
+
+        setup.setArchived(cash.id(), true, SYSTEM_ACTOR);
+        assertEquals(List.of(BookingAction.DELETE), actionsOf(keeper, cash, booked));
+        assertRefused(
+                FinanceRefusal.ACCOUNT_ARCHIVED, () -> bookings.update(session(keeper), booked, income(DAY, 2_000)));
+        setup.setArchived(cash.id(), false, SYSTEM_ACTOR);
+
+        bookingRepo.close(cash.id(), booked.year(), null);
+        assertEquals(List.of(), actionsOf(keeper, cash, booked));
+        assertRefused(FinanceRefusal.YEAR_CLOSED, () -> bookings.delete(session(keeper), booked));
+    }
+
+    /**
+     * A transfer offers what both its sides allow: an archived account on the other side leaves only removing it, and
+     * a closed year there leaves nothing.
+     */
+    @Test
+    void aTransferOffersWhatBothSidesAllow() {
+        var from = newAccount("Giro Umbuchung Aktionen");
+        var to = newAccount("Kasse Umbuchung Aktionen");
+        var out = bookings.transfer(session(keeper), new TransferDraft(from.id(), to.id(), DAY, 500, "Wechselgeld"))
+                .getFirst();
+        assertEquals(List.of(BookingAction.EDIT, BookingAction.DELETE), actionsOf(keeper, from, out));
+
+        setup.setArchived(to.id(), true, SYSTEM_ACTOR);
+        assertEquals(List.of(BookingAction.DELETE), actionsOf(keeper, from, out));
+        setup.setArchived(to.id(), false, SYSTEM_ACTOR);
+
+        bookingRepo.close(to.id(), out.year(), null);
+        assertEquals(List.of(), actionsOf(keeper, from, out));
+        assertRefused(FinanceRefusal.YEAR_CLOSED, () -> bookings.delete(session(keeper), out));
+    }
+
+    private static List<BookingAction> actionsOf(StationMember member, FinanceAccount account, FinanceBooking booking) {
+        return bookings.bookings(session(member), readable(member, account), booking.year()).stream()
+                .filter(line -> line.booking().id() == booking.id())
+                .findFirst()
+                .orElseThrow()
+                .actions();
     }
 
     private static FinanceAccount newAccount(String name) {

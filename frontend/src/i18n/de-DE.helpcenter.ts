@@ -3121,7 +3121,9 @@ volumes:
                 + 'dessen Bücher du führst, einen Betrag und eine Kategorie. Danach wartet sie auf die Zahlung.',
             cancelText: 'Eine offene Rechnung stornierst du, eine stornierte öffnest du wieder. Löschen entfernt die '
                 + 'Rechnung mit ihrer Datei, vorher erscheint eine Rückfrage.',
-            readOnlyText: 'Darfst du das Konto nur einsehen, siehst du die Angaben ohne Formular und ohne Knöpfe.',
+            readOnlyText: 'Die Seite zeigt nur die Knöpfe für das, was du mit der Rechnung tun darfst. Darfst du das Konto '
+                + 'nur einsehen, siehst du die Angaben ohne Formular und ohne Knöpfe. Wer nur den Eingang sortiert und '
+                + 'keine Bücher führt, ordnet Rechnungen zu, gibt sie aber nicht frei.',
             payTitle: 'Bezahlen',
             payText: 'Ist eine Rechnung offen und führst du die Bücher ihres Kontos, bezahlst du sie mit „Bezahlen“. '
                 + 'Wähle den Tag, prüfe den Betrag und den Verwendungszweck. Der Betrag ist mit dem offenen Rest '
@@ -3141,7 +3143,8 @@ volumes:
                 + 'gelöscht, und war die Rechnung damit ganz bezahlt, ist sie wieder offen. Vorher erscheint eine '
                 + 'Rückfrage. In einem abgeschlossenen Geschäftsjahr geht das nicht mehr.',
             keepText: 'Eine Rechnung mit einer Zahlung gehört zu den Büchern. Sie lässt sich erst zehn Jahre nach dem '
-                + 'Ende des Geschäftsjahres ihrer letzten Zahlung löschen. Die Buchungen bleiben dabei erhalten.',
+                + 'Ende des Geschäftsjahres ihrer letzten Zahlung löschen. Erst dann bietet die Seite „Löschen“ an. '
+                + 'Die Buchungen bleiben dabei mit Nummer und Zahlungspartner erhalten.',
             readingText: 'Wurde beim Eingang etwas aus der Datei gelesen, steht es oben im Kasten „Aus der E-Rechnung gelesen“ '
                 + 'oder „Aus dem Zahlungscode gelesen“. Hat jemand einen Wert seitdem geändert, steht „seitdem geändert“ '
                 + 'daneben. Der Kasten hilft beim Prüfen, die Angaben im Formular gelten.',

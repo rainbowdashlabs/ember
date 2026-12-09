@@ -7,7 +7,7 @@ import {mountFinancePage} from '@/test/finance'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
-import {AccountAccess, AccountKind, BudgetVisibility, CategoryDirection, type AccountSummary, type BookingLine, type FinanceFund} from '@/api/generated/schema'
+import {AccountAccess, AccountKind, BookingAction, BudgetVisibility, CategoryDirection, type AccountSummary, type BookingLine, type FinanceFund} from '@/api/generated/schema'
 import {createBookingLine, createFinanceAccount, createFinanceCategory, createFinanceFund} from '@/test/mocks/factories'
 import {ledgerEndpoints} from '@/api/ledger'
 import AccountView from './AccountView.vue'
@@ -62,9 +62,10 @@ const NBSP = ' '
 const ACCOUNT = createFinanceAccount({id: 1, name: 'Girokonto', kind: AccountKind.BANK, iban: 'DE89370400440532013000'})
 const DUES = createFinanceCategory({id: 1, name: 'Beiträge', direction: CategoryDirection.INCOME})
 const GEAR = createFinanceCategory({id: 2, name: 'Ausrüstung', direction: CategoryDirection.EXPENSE})
+const KEPT = [BookingAction.EDIT, BookingAction.DELETE]
 const LINES: BookingLine[] = [
-    createBookingLine({id: 10, number: 1, amountCents: 50000, categoryId: 1, counterpartyName: 'Beiträge März'}),
-    createBookingLine({id: 11, number: 2, amountCents: -10000, categoryId: null, transfer: true, counterpartyName: ''}, {otherAccountId: 2, otherAccountName: 'Kasse'}),
+    createBookingLine({id: 10, number: 1, amountCents: 50000, categoryId: 1, counterpartyName: 'Beiträge März'}, {actions: KEPT}),
+    createBookingLine({id: 11, number: 2, amountCents: -10000, categoryId: null, transfer: true, counterpartyName: ''}, {otherAccountId: 2, otherAccountName: 'Kasse', actions: KEPT}),
 ]
 
 const ONLY_FUND = createFinanceFund({id: 30, accountId: 1, name: 'Girokonto'})
@@ -100,7 +101,7 @@ describe('an account with two funds', () => {
 
     it('shows a tab per fund, reads one fund alone, and moves a booking to another fund', async () => {
         api.listFunds.mockResolvedValue([FIRST, YOUTH])
-        ledger.bookings.mockResolvedValue([createBookingLine({id: 40, number: 5, amountCents: 3000, categoryId: 1, fundId: 31})])
+        ledger.bookings.mockResolvedValue([createBookingLine({id: 40, number: 5, amountCents: 3000, categoryId: 1, fundId: 31}, {actions: [...KEPT, BookingAction.MOVE]})])
         const wrapper = await page(AccountAccess.BOOKKEEPER)
 
         const tabs = wrapper.findAll('[data-testid="finance-account-funds"] [role="tab"]').map(tab => tab.text())
@@ -150,7 +151,7 @@ describe('an account with two funds', () => {
         route.query = {fund: '32'}
         api.listFunds.mockRejectedValue(new Error('not the whole account'))
         api.listMyFunds.mockResolvedValue([{account: ACCOUNT, fund: YOUTH, access: AccountAccess.BOOKKEEPER}])
-        ledger.bookings.mockResolvedValue([createBookingLine({id: 17, number: 4, amountCents: -1500, categoryId: 2, fundId: 32}, {statementId: 8, statementLineId: 81})])
+        ledger.bookings.mockResolvedValue([createBookingLine({id: 17, number: 4, amountCents: -1500, categoryId: 2, fundId: 32}, {statementId: 8, statementLineId: 81, actions: KEPT})])
         const wrapper = await page(AccountAccess.VIEWER)
         await wrapper.get('[data-testid="finance-booking-edit-17"]').trigger('click')
         await flushPromises()
@@ -240,6 +241,7 @@ describe('the account page', () => {
     })
 
     it('takes no changes in a closed year', async () => {
+        ledger.bookings.mockResolvedValue(LINES.map(line => ({...line, actions: []})))
         const wrapper = await page(AccountAccess.BOOKKEEPER, {...SUMMARY, closed: true})
 
         expect(wrapper.get('[data-testid="finance-summary-closed"]').text()).toBe('abgeschlossen')
@@ -322,12 +324,13 @@ describe('the account page', () => {
     it('takes no new or changed bookings on an archived account, but still deletes one', async () => {
         api.getReadableAccount.mockResolvedValue({account: {...ACCOUNT, archived: true}, access: AccountAccess.BOOKKEEPER, fundId: null})
         ledger.summary.mockResolvedValue(SUMMARY)
+        ledger.bookings.mockResolvedValue(LINES.map(line => ({...line, actions: [BookingAction.DELETE]})))
         view = await mountFinancePage(AccountView)
 
         expect(view.find('[data-testid="finance-account-archived-hint"]').exists()).toBe(true)
         expect(view.get('[data-testid="finance-booking-create"]').attributes('disabled')).toBeDefined()
         expect(view.get('[data-testid="finance-transfer-create"]').attributes('disabled')).toBeDefined()
-        expect(view.get('[data-testid="finance-booking-edit-10"]').attributes('disabled')).toBeDefined()
+        expect(view.find('[data-testid="finance-booking-edit-10"]').exists()).toBe(false)
         expect(view.find('[data-testid="finance-booking-remove-10"]').exists()).toBe(true)
     })
 
@@ -353,7 +356,7 @@ describe('the account page', () => {
         api.listReceiptHolders.mockResolvedValue([{id: ACCOUNT.holderId, name: 'Förderverein', expired: false}])
         ledger.bookings.mockResolvedValue([
             ...LINES,
-            createBookingLine({id: 15, number: 3, amountCents: 3000, categoryId: 5}, {claimId: 70, duesPlanId: 4}),
+            createBookingLine({id: 15, number: 3, amountCents: 3000, categoryId: 5}, {claimId: 70, duesPlanId: 4, actions: [BookingAction.ISSUE_RECEIPT]}),
             createBookingLine({id: 16, number: 4, amountCents: 3000, categoryId: 2}, {claimId: 71}),
         ])
         const wrapper = await page(AccountAccess.BOOKKEEPER)
@@ -366,7 +369,7 @@ describe('the account page', () => {
     })
 
     it('keeps day, amount and direction of a booking a statement line is matched to, with a link to the line', async () => {
-        ledger.bookings.mockResolvedValue([...LINES, createBookingLine({id: 17, number: 4, amountCents: -1500, categoryId: 2}, {statementId: 8, statementLineId: 81})])
+        ledger.bookings.mockResolvedValue([...LINES, createBookingLine({id: 17, number: 4, amountCents: -1500, categoryId: 2}, {statementId: 8, statementLineId: 81, actions: KEPT})])
         const wrapper = await page(AccountAccess.BOOKKEEPER)
         await wrapper.get('[data-testid="finance-booking-edit-17"]').trigger('click')
         await flushPromises()
@@ -406,25 +409,17 @@ describe('the account page', () => {
         expect(wrapper.find('[data-testid="finance-booking-receipt-13"]').exists()).toBe(false)
     })
 
-    it('offers a donation receipt only where the account\'s holder issues receipts and its notice is young enough', async () => {
-        const GIFTS = createFinanceCategory({id: 5, name: 'Spenden', direction: CategoryDirection.INCOME, donation: true})
-        api.listCategories.mockResolvedValue([DUES, GEAR, GIFTS])
+    it('offers a donation receipt where the server allows one', async () => {
         ledger.bookings.mockResolvedValue([...LINES, createBookingLine({id: 14, number: 3, amountCents: 5000, categoryId: 5})])
-        api.listReceiptHolders.mockResolvedValue([])
         const without = await page(AccountAccess.BOOKKEEPER)
         expect(without.find('[data-testid="finance-booking-receipt-14"]').exists()).toBe(false)
         without.unmount()
         view = null
 
-        api.listReceiptHolders.mockResolvedValue([{id: ACCOUNT.holderId, name: 'Förderverein', expired: false}])
+        ledger.bookings.mockResolvedValue([...LINES, createBookingLine({id: 14, number: 3, amountCents: 5000, categoryId: 5}, {actions: [BookingAction.ISSUE_RECEIPT]})])
         const allowed = await page(AccountAccess.BOOKKEEPER)
         expect(allowed.find('[data-testid="finance-booking-receipt-14"]').exists()).toBe(true)
-        allowed.unmount()
-        view = null
-
-        api.listReceiptHolders.mockResolvedValue([{id: ACCOUNT.holderId, name: 'Förderverein', expired: true}])
-        const expired = await page(AccountAccess.BOOKKEEPER)
-        expect(expired.find('[data-testid="finance-booking-receipt-14"]').exists()).toBe(false)
+        expect(allowed.find('[data-testid="finance-booking-edit-14"]').exists()).toBe(false)
     })
 
     it('gives a reader the history of each booking, in the same actions column a bookkeeper has', async () => {

@@ -207,6 +207,7 @@ public class FinanceInvoiceRepository {
                 readingOf(row.getString("reading")),
                 false,
                 false,
+                List.of(),
                 List.of());
     }
 

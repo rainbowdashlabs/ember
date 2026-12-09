@@ -711,8 +711,8 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                             today,
                             today.plusWeeks(2),
                             youth.id()));
-            var view = invoices.requireOn(
-                    station.stationId(), giro.id(), Objects.requireNonNull(issued.invoiceId()), true);
+            var view = invoices.findReadable(access.actorOf(wardenSession), Objects.requireNonNull(issued.invoiceId()))
+                    .orElseThrow();
             payments.pay(wardenSession, view, today, 5500L, "Anzahlung Zeltverleih");
             return youth;
         }

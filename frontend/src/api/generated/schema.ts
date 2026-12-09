@@ -81547,6 +81547,8 @@ export interface components {
             title: string;
             url: string;
         };
+        /** @enum {string} */
+        BookingAction: "EDIT" | "DELETE" | "MOVE" | "ISSUE_RECEIPT";
         BookingDraft: {
             /** Format: int64 */
             amountCents?: number;
@@ -81563,6 +81565,7 @@ export interface components {
             purpose?: string | null;
         };
         BookingLine: {
+            actions: components["schemas"]["BookingAction"][];
             booking: components["schemas"]["FinanceBooking"];
             /** Format: int32 */
             claimId: number | null;
@@ -85988,6 +85991,7 @@ export interface components {
             readsAccount: boolean;
             readsBudgetPlan: boolean;
             readsStationAccount: boolean;
+            sortsInbox: boolean;
         };
         FinanceSettingsRequest: {
             addressFieldIds?: number[] | null;
@@ -87484,6 +87488,8 @@ export interface components {
             lastName?: string;
             sendSetupMail?: boolean;
         };
+        /** @enum {string} */
+        InvoiceAction: "EDIT" | "APPROVE" | "PAY" | "CANCEL" | "REOPEN" | "DELETE";
         InvoiceCancelRequest: {
             cancelled?: boolean;
         };
@@ -87562,6 +87568,7 @@ export interface components {
         /** @enum {string} */
         InvoiceStatus: "INBOX" | "OPEN" | "PAID" | "CANCELLED";
         InvoiceView: {
+            actions: components["schemas"]["InvoiceAction"][];
             /** Format: int32 */
             bookingNumber: number | null;
             bookingReference: string | null;
@@ -96289,6 +96296,7 @@ export type BoardTicketKbLink = components['schemas']['BoardTicketKbLink'];
 export type BoardTicketLink = components['schemas']['BoardTicketLink'];
 export type BoardTicketTransitionResponse = components['schemas']['BoardTicketTransitionResponse'];
 export type BoardWeblink = components['schemas']['BoardWeblink'];
+export type BookingAction = components['schemas']['BookingAction'];
 export type BookingDraft = components['schemas']['BookingDraft'];
 export type BookingLine = components['schemas']['BookingLine'];
 export type BooleanConfig = components['schemas']['BooleanConfig'];
@@ -97044,6 +97052,7 @@ export type InvitationRecipients = components['schemas']['InvitationRecipients']
 export type InviteCodeResponse = components['schemas']['InviteCodeResponse'];
 export type InviteEntry = components['schemas']['InviteEntry'];
 export type InviteRequest = components['schemas']['InviteRequest'];
+export type InvoiceAction = components['schemas']['InvoiceAction'];
 export type InvoiceCancelRequest = components['schemas']['InvoiceCancelRequest'];
 export type InvoiceDirection = components['schemas']['InvoiceDirection'];
 export type InvoiceDraft = components['schemas']['InvoiceDraft'];
@@ -98359,6 +98368,13 @@ export const BoardTicketHistoryAction = {
     TITLE_CHANGED: "TITLE_CHANGED",
 } as const;
 
+export const BookingAction = {
+    DELETE: "DELETE",
+    EDIT: "EDIT",
+    ISSUE_RECEIPT: "ISSUE_RECEIPT",
+    MOVE: "MOVE",
+} as const;
+
 export const BudgetVisibility = {
     ACCOUNT_READERS: "ACCOUNT_READERS",
     MEMBERS: "MEMBERS",
@@ -98977,6 +98993,15 @@ export const InventoryType = {
     EXTERNAL: "EXTERNAL",
     INTERNAL: "INTERNAL",
     MIXED: "MIXED",
+} as const;
+
+export const InvoiceAction = {
+    APPROVE: "APPROVE",
+    CANCEL: "CANCEL",
+    DELETE: "DELETE",
+    EDIT: "EDIT",
+    PAY: "PAY",
+    REOPEN: "REOPEN",
 } as const;
 
 export const InvoiceDirection = {

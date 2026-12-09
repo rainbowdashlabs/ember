@@ -24,6 +24,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoicePosition;
 import dev.chojo.ember.feature.finance.entity.FinanceReach;
+import dev.chojo.ember.feature.finance.entity.InvoiceAction;
 import dev.chojo.ember.feature.finance.entity.InvoiceArrival;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
@@ -45,6 +46,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.LocalDate;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -212,7 +214,47 @@ public class FinanceInvoiceService {
         var reader = reader(actor);
         return invoices.findView(actor.stationId(), invoiceId)
                 .filter(view -> reader.reads(view.invoice()))
-                .map(reader::marked);
+                .map(reader::marked)
+                .map(view -> view.withActions(actionsOf(reader, view.invoice())));
+    }
+
+    /**
+     * What a reader may do with an invoice, each action allowed exactly where its request passes the checks of this
+     * service and of {@link FinanceActor}. The reader's facts are read once, so the actions cost no query beyond the
+     * retention of a paid invoice.
+     */
+    private List<InvoiceAction> actionsOf(Reader reader, FinanceInvoice invoice) {
+        var actor = reader.actor();
+        var status = invoice.status();
+        boolean own = reader.ownReceipt(invoice);
+        boolean receipt = reader.receipts().containsKey(invoice.id());
+        boolean issued = reader.issued().contains(invoice.id());
+        boolean handles = actor.mayHandle(invoice);
+        Integer accountId = invoice.accountId();
+        var allowed = EnumSet.noneOf(InvoiceAction.class);
+        if (handles && !own && !receipt && status != InvoiceStatus.PAID && !issued) allowed.add(InvoiceAction.EDIT);
+        if (handles && !own && !receipt && status == InvoiceStatus.INBOX && actor.keepsAnyBooks()) {
+            allowed.add(InvoiceAction.APPROVE);
+        }
+        if (status == InvoiceStatus.OPEN
+                && !own
+                && !invoice.billsDues()
+                && accountId != null
+                && actor.mayKeep(accountId, invoice.fundId())) {
+            allowed.add(InvoiceAction.PAY);
+        }
+        if (handles && !receipt && status == InvoiceStatus.OPEN) allowed.add(InvoiceAction.CANCEL);
+        if (handles && !receipt && !issued && status == InvoiceStatus.CANCELLED) allowed.add(InvoiceAction.REOPEN);
+        if (handles && !receipt && !issued && !retainedNow(invoice)) allowed.add(InvoiceAction.DELETE);
+        return List.copyOf(allowed);
+    }
+
+    /**
+     * Whether an invoice still has to be kept today: one with a payment until its retention ends, as
+     * {@link #delete(FinanceActor, InvoiceView)} refuses it until then.
+     */
+    private boolean retainedNow(FinanceInvoice invoice) {
+        return invoice.paidCents() > 0 && retainedOn(invoice, today(invoice.stationId()));
     }
 
     /**
@@ -384,23 +426,24 @@ public class FinanceInvoiceService {
     }
 
     /**
-     * One invoice on an account, for the people of a partner station it is shared with. A receipt of a reimbursement is
-     * there only for those keeping the account's books, and only once it is approved, and an invoice the station issued
-     * shows a reader there only its row.
+     * One invoice on an account, for the people of a partner station it is shared with. A receipt of a
+     * reimbursement is there only for those keeping the account's books, and only once it is approved, and an invoice
+     * the station issued shows a reader there only its row. It carries what they may do with it.
      *
-     * @param stationId the station keeping the account
+     * @param actor     the people of the partner station, as viewers unless they keep the account's books
      * @param accountId the account
      * @param invoiceId the invoice
      * @param books     whether they keep the account's books
-     * @return the invoice with its file
+     * @return the invoice with its file and actions
      */
-    public InvoiceView requireOn(int stationId, int accountId, int invoiceId, boolean books) {
-        return invoices.findView(stationId, invoiceId)
+    public InvoiceView requireOn(FinanceActor actor, int accountId, int invoiceId, boolean books) {
+        var reader = readerOf(actor, invoiceId);
+        return invoices.findView(actor.stationId(), invoiceId)
                 .filter(view -> Integer.valueOf(accountId).equals(view.invoice().accountId()))
-                .filter(view ->
-                        reimbursements.findByInvoice(view.invoice().id()).isEmpty()
-                                || (books && view.invoice().status() != InvoiceStatus.INBOX))
-                .map(view -> books || !invoices.issued(view.invoice().id()) ? view : view.withoutFile())
+                .filter(view -> !reader.receipts().containsKey(view.invoice().id())
+                        || (books && view.invoice().status() != InvoiceStatus.INBOX))
+                .map(view -> books || !reader.issued().contains(view.invoice().id()) ? view : view.withoutFile())
+                .map(view -> view.withActions(actionsOf(reader, view.invoice())))
                 .orElseThrow(FinanceRefusal.INVOICE_NOT_HERE::raise);
     }
 
@@ -526,9 +569,7 @@ public class FinanceInvoiceService {
         actor.requireHandles(invoice);
         requireNoReceipt(invoice);
         requireNotIssued(invoice);
-        if (invoice.paidCents() > 0 && retainedOn(invoice, today(invoice.stationId()))) {
-            throw FinanceRefusal.INVOICE_RETAINED.raise();
-        }
+        if (retainedNow(invoice)) throw FinanceRefusal.INVOICE_RETAINED.raise();
         Transactions.run(() -> {
             documentService.delete(document(invoice));
             changes.record(
@@ -606,7 +647,10 @@ public class FinanceInvoiceService {
      * station, who reached it through what is shared.
      */
     private InvoiceView viewFor(FinanceActor actor, int invoiceId) {
-        if (actor.partner()) return requireView(actor.stationId(), invoiceId);
+        if (actor.partner()) {
+            var view = requireView(actor.stationId(), invoiceId);
+            return view.withActions(actionsOf(readerOf(actor, invoiceId), view.invoice()));
+        }
         return findReadable(actor, invoiceId).orElseThrow(FinanceRefusal.INVOICE_NOT_HERE::raise);
     }
 
@@ -696,6 +740,21 @@ public class FinanceInvoiceService {
         if (day != null && (day.getYear() < FIRST_YEAR || day.getYear() > LAST_YEAR)) {
             throw FinanceRefusal.BOOKING_DATE_OUT_OF_RANGE.raise();
         }
+    }
+
+    /**
+     * What the people of a partner station know of one invoice for its actions: whether it is a receipt and whose,
+     * and whether the station issued it, read for that invoice alone rather than for the whole station. It answers
+     * nothing about what else they read.
+     */
+    private Reader readerOf(FinanceActor actor, int invoiceId) {
+        var receipts = new HashMap<Integer, ReimbursementReceipt>();
+        reimbursements
+                .findByInvoice(invoiceId)
+                .ifPresent(found -> receipts.put(
+                        invoiceId, new ReimbursementReceipt(found.memberId(), found.accountId(), found.fundId())));
+        Set<Integer> issued = invoices.issued(invoiceId) ? Set.of(invoiceId) : Set.of();
+        return new Reader(actor, actor.reach(), receipts, null, issued);
     }
 
     /** What one member reads of a station's invoices. */

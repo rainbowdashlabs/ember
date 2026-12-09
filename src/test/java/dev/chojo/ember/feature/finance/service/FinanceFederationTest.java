@@ -27,6 +27,7 @@ import dev.chojo.ember.feature.federation.transport.ServingPartner;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
+import dev.chojo.ember.feature.finance.entity.BookingAction;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.BudgetDraft;
 import dev.chojo.ember.feature.finance.entity.BudgetView;
@@ -50,6 +51,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
 import dev.chojo.ember.feature.finance.entity.FinanceStatement;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
+import dev.chojo.ember.feature.finance.entity.InvoiceAction;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
@@ -450,7 +452,8 @@ class FinanceFederationTest extends RepositoryTestBase {
 
     /**
      * Shared as manager, the youth's bookkeeper books, files and pays an invoice and reads the payee data; every
-     * write is recorded at the association with the youth station and the person. On the shared account, which has
+     * write is recorded at the association with the youth station and the person. The bookkeeper is offered what
+     * they may do with the invoice and the bookings; a reader of the share is offered nothing. On the shared account, which has
      * one fund, an opening without an amount keeps the balance. Switching the finances off
      * ends the access.
      */
@@ -498,6 +501,26 @@ class FinanceFederationTest extends RepositoryTestBase {
                         null));
         assertEquals(youthAccount.id(), filled.invoice().accountId());
         forwarded.approve(session, stationUid, uid, invoice.invoice().id());
+        assertTrue(forwarded
+                .invoice(session, stationUid, uid, invoice.invoice().id())
+                .actions()
+                .contains(InvoiceAction.PAY));
+        assertEquals(
+                List.of(),
+                forwarded
+                        .invoice(
+                                stationSession(auditor),
+                                stationUid,
+                                uid,
+                                invoice.invoice().id())
+                        .actions());
+        var keptLine = forwarded.bookings(session, stationUid, uid, null).stream()
+                .filter(line -> line.booking().id() == booked.id())
+                .findFirst()
+                .orElseThrow();
+        assertEquals(List.of(BookingAction.EDIT, BookingAction.DELETE), keptLine.actions());
+        assertTrue(forwarded.bookings(stationSession(auditor), stationUid, uid, null).stream()
+                .allMatch(line -> line.actions().isEmpty()));
         forwarded.pay(session, stationUid, uid, invoice.invoice().id(), DAY, null);
         assertEquals(
                 InvoiceStatus.PAID,
@@ -1031,7 +1054,9 @@ class FinanceFederationTest extends RepositoryTestBase {
                 FinanceRefusal.REIMBURSEMENT_OWN,
                 () -> payments.pay(
                         keeper,
-                        invoices.requireOn(association.id(), youthAccount.id(), receipt, true),
+                        new FinanceInvoiceRepository()
+                                .findView(association.id(), receipt)
+                                .orElseThrow(),
                         DAY,
                         null,
                         null));
@@ -1284,7 +1309,8 @@ class FinanceFederationTest extends RepositoryTestBase {
                 .noneMatch(view -> view.invoice().id() == receipt));
         assertRefused(
                 FinanceRefusal.INVOICE_NOT_HERE,
-                () -> invoices.requireOn(association.id(), youthAccount.id(), receipt, true));
+                () -> server.invoice(
+                        asking, accountParams(Map.of("invoiceId", String.valueOf(receipt)), Map.of("books", "true"))));
 
         new FinanceInvoiceRepository().approve(receipt);
         assertTrue(server.invoiceList(asking, withBooks).stream()
@@ -1422,7 +1448,9 @@ class FinanceFederationTest extends RepositoryTestBase {
                 FinanceRefusal.INVOICE_NOT_PAYABLE,
                 () -> payments.payOn(
                         new ReadableAccount(youthAccount, AccountAccess.BOOKKEEPER),
-                        invoices.requireOn(association.id(), youthAccount.id(), duesInvoice, true),
+                        new FinanceInvoiceRepository()
+                                .findView(association.id(), duesInvoice)
+                                .orElseThrow(),
                         DAY,
                         null,
                         null,

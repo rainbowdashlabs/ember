@@ -248,6 +248,7 @@ class FinanceInvoiceRoutesTest {
                 null,
                 false,
                 false,
+                List.of(),
                 List.of());
     }
 }

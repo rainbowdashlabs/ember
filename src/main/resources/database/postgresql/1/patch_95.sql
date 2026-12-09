@@ -1504,7 +1504,7 @@ CREATE INDEX idx_finance_claim_payment_claim ON ember_schema.finance_claim_payme
 COMMENT ON TABLE ember_schema.finance_claim_payment IS
     'A booking that pays a claim. Several bookings may pay one claim; they add up. The booking is changed and removed through the claim only.';
 COMMENT ON COLUMN ember_schema.finance_claim_payment.booking_id IS 'References the booking that paid.';
-COMMENT ON COLUMN ember_schema.finance_claim_payment.claim_id IS 'References the claim it paid. An owner whose claim has payments is not removed, except when a partnership ends or a station leaves; then the link goes and the booking stays as plain income.';
+COMMENT ON COLUMN ember_schema.finance_claim_payment.claim_id IS 'References the claim it paid. An owner whose claim has payments is not removed, except when a partnership ends, a station leaves or an invoice is deleted after its retention ends; then the link goes and the booking stays as plain income.';
 
 CREATE TABLE ember_schema.finance_claim_reported_payment
 (
