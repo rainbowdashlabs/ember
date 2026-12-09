@@ -109,7 +109,8 @@ class GenericTableImporterTest extends RepositoryTestBase {
                 List.of(StationUserType.MEMBER, StationUserType.TRIAL),
                 List.of(group),
                 "month",
-                "exact");
+                "exact",
+                null);
 
         var row =
                 exporter.export("attendance_report_preset", station.id(), 0, 10).getFirst();
@@ -126,7 +127,7 @@ class GenericTableImporterTest extends RepositoryTestBase {
         int gone = memberGroupRepo.create(source.id(), "Maschinisten").id();
         int arrived = memberGroupRepo.create(destination.id(), "Atemschutz").id();
         attendanceRepo.createPreset(
-                source.id(), "Quartal", List.of(StationUserType.TEAM), List.of(kept, gone), "quarter", "hour");
+                source.id(), "Quartal", List.of(StationUserType.TEAM), List.of(kept, gone), "quarter", "hour", null);
         var idMap = new IdRemapper();
         idMap.put("member_group", kept, arrived);
 

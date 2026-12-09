@@ -4244,6 +4244,18 @@ export default {
         from: 'Von',
         to: 'Bis',
         countedAs: 'Gewertet als {hours} Std.',
+        billing: {
+            enable: 'Abrechnung mit Betreuerschlüssel',
+            hint: 'Die oben gewählten Mitglieder gelten als Betreuer. Je angefangene Gruppe von Kindern ist ein Betreuer abrechenbar. Waren mehr Betreuer da, zählen die Stunden jedes Betreuers anteilig. Die anteiligen Stunden werden je Betreuer zusammengezählt und erst die Summe auf volle Stunden aufgerundet.',
+            childTypes: 'Kinder: Mitgliedstypen',
+            childGroups: 'Kinder: Gruppen',
+            childrenPerCaregiver: 'Kinder pro Betreuer',
+            participants: 'Anwesende Kinder als Teilnehmer namentlich aufführen',
+            billableHours: 'Abrechenbar',
+            sessionLine: 'Kinder: {children} · Betreuer abrechenbar: {billable} von {present}',
+            participantList: 'Teilnehmer: {names}',
+            presetKey: 'Betreuerschlüssel {children}:1',
+        },
     },
     attendanceNew: {
         todayEvents: 'Heutige Termine',

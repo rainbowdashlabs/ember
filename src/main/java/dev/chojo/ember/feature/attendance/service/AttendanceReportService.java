@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.account.repository.AccountRepository;
 import dev.chojo.ember.feature.attendance.entity.AttendanceEntry;
 import dev.chojo.ember.feature.attendance.entity.AttendanceReportPreset;
 import dev.chojo.ember.feature.attendance.entity.AttendanceSession;
+import dev.chojo.ember.feature.attendance.entity.CaregiverKey;
 import dev.chojo.ember.feature.attendance.entity.ExtraTime;
 import dev.chojo.ember.feature.attendance.entity.TimeRule;
 import dev.chojo.ember.feature.attendance.repository.AttendanceRepository;
@@ -39,6 +40,8 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.time.Instant;
@@ -115,8 +118,12 @@ public class AttendanceReportService {
      * <p>A missing list counts as an empty one, but a preset needs at least one user type or at
      * least one group: a filter that selects nobody is not worth saving.
      *
-     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the preset selects neither, or a list carries
-     *                                             an empty entry
+     * <p>A caregiver key, when given, needs at least one user type or group for the children and stands for at
+     * least one child per caregiver, as a report billed with it does.
+     *
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the preset selects neither, a list carries an
+     *                                             empty entry, or the caregiver key names no children or fewer
+     *                                             than one per caregiver
      */
     public AttendanceReportPreset createPreset(
             int stationId,
@@ -124,13 +131,24 @@ public class AttendanceReportService {
             List<StationUserType> userTypes,
             List<Integer> groupIds,
             String period,
-            String rounding) {
+            String rounding,
+            @Nullable CaregiverKey key) {
         var types = presetSelection(userTypes);
         var groups = presetSelection(groupIds);
         if (types.isEmpty() && groups.isEmpty()) {
             throw AttendanceRefusal.ATTENDANCE_REPORT_PRESET_SELECTS_NOBODY.raise();
         }
-        var preset = attendanceRepository.createPreset(stationId, name, types, groups, period, rounding);
+        CaregiverKey checkedKey = null;
+        if (key != null) {
+            var childTypes = presetSelection(key.childTypes());
+            var childGroups = presetSelection(key.childGroupIds());
+            if (childTypes.isEmpty() && childGroups.isEmpty()) {
+                throw AttendanceRefusal.ATTENDANCE_BILLING_AUDIENCE_MISSING.raise();
+            }
+            if (key.childrenPerCaregiver() < 1) throw AttendanceRefusal.ATTENDANCE_BILLING_KEY_INVALID.raise();
+            checkedKey = new CaregiverKey(childTypes, childGroups, key.childrenPerCaregiver(), key.listParticipants());
+        }
+        var preset = attendanceRepository.createPreset(stationId, name, types, groups, period, rounding, checkedKey);
         log.info("Created attendance report preset {} for station {}", preset.id(), stationId);
         return preset;
     }
@@ -172,6 +190,26 @@ public class AttendanceReportService {
             Instant from,
             Instant to,
             String rounding) {
+        return buildReport(stationId, userTypes, groupIds, from, to, rounding, null);
+    }
+
+    /**
+     * Builds the report as {@link #buildReport(int, List, List, Instant, Instant, String)} does, and with a caregiver
+     * key also what each listed person can be billed for: the members of the report count as caregivers, the
+     * children named by the key are counted per session, and every started group of children per caregiver makes
+     * one caregiver billable. Where more caregivers were present, each one's hours count by the share of billable
+     * caregivers among the present ones.
+     *
+     * @param key the caregiver key, or {@code null} for the plain report
+     */
+    public ReportData buildReport(
+            int stationId,
+            List<StationUserType> userTypes,
+            List<Integer> groupIds,
+            Instant from,
+            Instant to,
+            String rounding,
+            @Nullable CaregiverKey key) {
         ZoneId zone = resolveTimezone(stationId);
         Locale locale = resolveLocale(stationId);
         DateTimeFormatter monthFmt = DateTimeFormatter.ofPattern("MMMM yyyy", locale);
@@ -188,6 +226,13 @@ public class AttendanceReportService {
         }
         String filterLabel = String.join(", ", filterLabels);
         var memberIds = Set.copyOf(rawIdSet);
+        var childIds = new LinkedHashSet<Integer>();
+        if (key != null) {
+            for (var gid : key.childGroupIds()) childIds.addAll(attendanceRepository.findMemberIdsByGroup(gid));
+            for (var ut : key.childTypes())
+                childIds.addAll(attendanceRepository.findMemberIdsByUserType(stationId, ut));
+            childIds.removeAll(memberIds);
+        }
         var sessions = attendanceRepository.findSessionsByStationInRange(stationId, from, to);
         var rulesBySession = timeRuleRepository.findSessionRules(
                 sessions.stream().map(AttendanceSession::id).toList());
@@ -201,6 +246,8 @@ public class AttendanceReportService {
         var memberFollowUp = new LinkedHashMap<Integer, Integer>();
         var memberSessionCount = new LinkedHashMap<Integer, Integer>();
         var memberPresentCount = new LinkedHashMap<Integer, Integer>();
+        var memberBillable = new LinkedHashMap<Integer, Double>();
+        var monthlyBillable = new LinkedHashMap<YearMonth, Map<Integer, Double>>();
 
         var monthlyHours = new LinkedHashMap<YearMonth, Map<Integer, Double>>();
         var monthlySessions = new LinkedHashMap<YearMonth, Map<Integer, Integer>>();
@@ -231,6 +278,18 @@ public class AttendanceReportService {
                     : null;
 
             var rules = rulesBySession.getOrDefault(session.id(), List.of());
+            var presentChildren = key == null
+                    ? List.<Integer>of()
+                    : allEntries.stream()
+                            .filter(e -> childIds.contains(e.memberId()))
+                            .filter(e -> e.status() == AttendanceEntry.AttendanceStatus.PRESENT)
+                            .map(AttendanceEntry::memberId)
+                            .distinct()
+                            .toList();
+            int billableCaregivers = key == null
+                    ? 0
+                    : CaregiverKey.billableCaregivers(presentChildren.size(), key.childrenPerCaregiver());
+            double share = CaregiverKey.share(billableCaregivers, presentEntriesInFilter.size());
             var entryDataList = new ArrayList<SessionMemberEntry>();
             for (var entry : presentEntriesInFilter) {
                 String name = resolveMemberName(entry.memberId(), memberNames);
@@ -240,6 +299,7 @@ public class AttendanceReportService {
                         ? ExtraTime.NONE
                         : extraTimeOf(entry, rules, restrictionMembers);
                 double hours = computeHours(entry, checkIn, checkOut, rounding, session, extra);
+                Double billable = key == null ? null : hours * share;
 
                 entryDataList.add(new SessionMemberEntry(
                         entry.memberId(),
@@ -249,9 +309,11 @@ public class AttendanceReportService {
                         checkOut != null ? LocalDateTime.ofInstant(checkOut, zone) : null,
                         hours,
                         extra.preparationMinutes(),
-                        extra.followUpMinutes()));
+                        extra.followUpMinutes(),
+                        billable));
 
                 memberTotalHours.merge(entry.memberId(), hours, Double::sum);
+                if (billable != null) memberBillable.merge(entry.memberId(), billable, Double::sum);
                 memberPreparation.merge(entry.memberId(), extra.preparationMinutes(), Integer::sum);
                 memberFollowUp.merge(entry.memberId(), extra.followUpMinutes(), Integer::sum);
                 memberSessionCount.merge(entry.memberId(), 1, Integer::sum);
@@ -263,6 +325,11 @@ public class AttendanceReportService {
                     monthlyHours
                             .computeIfAbsent(ym, _ -> new LinkedHashMap<>())
                             .merge(entry.memberId(), hours, Double::sum);
+                    if (billable != null) {
+                        monthlyBillable
+                                .computeIfAbsent(ym, _ -> new LinkedHashMap<>())
+                                .merge(entry.memberId(), billable, Double::sum);
+                    }
                     monthlySessions
                             .computeIfAbsent(ym, _ -> new LinkedHashMap<>())
                             .merge(entry.memberId(), 1, Integer::sum);
@@ -295,7 +362,16 @@ public class AttendanceReportService {
                     expectedCount,
                     presentCount,
                     countedMinutes != null ? countedMinutes / 60.0 : null,
-                    entryDataList);
+                    entryDataList,
+                    key == null ? null : presentChildren.size(),
+                    key == null ? null : billableCaregivers,
+                    key == null ? null : share,
+                    key == null || !key.listParticipants()
+                            ? List.of()
+                            : presentChildren.stream()
+                                    .map(id -> resolveMemberName(id, memberNames))
+                                    .sorted(String::compareToIgnoreCase)
+                                    .toList());
             sessionDataList.add(sessionData);
             if (ym != null) {
                 monthlySessionData.computeIfAbsent(ym, _ -> new ArrayList<>()).add(sessionData);
@@ -314,7 +390,8 @@ public class AttendanceReportService {
                     attended,
                     memberPresentCount.getOrDefault(memberId, 0),
                     memberPreparation.getOrDefault(memberId, 0),
-                    memberFollowUp.getOrDefault(memberId, 0)));
+                    memberFollowUp.getOrDefault(memberId, 0),
+                    key == null ? null : CaregiverKey.fullHours(memberBillable.getOrDefault(memberId, 0.0))));
         }
         memberSummaries.sort((a, b) -> a.name().compareToIgnoreCase(b.name()));
 
@@ -326,6 +403,7 @@ public class AttendanceReportService {
             var presMap = monthlyPresent.getOrDefault(ym, Map.of());
             var prepMap = monthlyPreparation.getOrDefault(ym, Map.of());
             var followMap = monthlyFollowUp.getOrDefault(ym, Map.of());
+            var billableMap = monthlyBillable.getOrDefault(ym, Map.of());
             for (int memberId : memberIds) {
                 double h = hoursMap.getOrDefault(memberId, 0.0);
                 if (h == 0 && sessMap.getOrDefault(memberId, 0) == 0) continue;
@@ -337,7 +415,8 @@ public class AttendanceReportService {
                         sessMap.getOrDefault(memberId, 0),
                         presMap.getOrDefault(memberId, 0),
                         prepMap.getOrDefault(memberId, 0),
-                        followMap.getOrDefault(memberId, 0)));
+                        followMap.getOrDefault(memberId, 0),
+                        key == null ? null : CaregiverKey.fullHours(billableMap.getOrDefault(memberId, 0.0))));
             }
             monthMembers.sort((a, b) -> a.name().compareToIgnoreCase(b.name()));
             var monthSessions = monthlySessionData.getOrDefault(ym, List.of());
@@ -345,7 +424,12 @@ public class AttendanceReportService {
                     new MonthSummary(monthFmt.format(ym.atDay(1).atStartOfDay(zone)), monthMembers, monthSessions));
         }
 
-        return new ReportData(filterLabel, memberSummaries, sessionDataList, monthlySummaryList);
+        return new ReportData(
+                filterLabel,
+                memberSummaries,
+                sessionDataList,
+                monthlySummaryList,
+                key == null ? null : key.childrenPerCaregiver());
     }
 
     /**
@@ -363,7 +447,27 @@ public class AttendanceReportService {
             String rounding,
             String generatedBy,
             String period) {
-        var report = buildReport(stationId, userTypes, groupIds, from, to, rounding);
+        return exportReportPdf(stationId, userTypes, groupIds, from, to, rounding, generatedBy, period, null);
+    }
+
+    /**
+     * Exports the report as a PDF, with a caregiver key also the billable hours, the children and billable
+     * caregivers of each session and, when asked for, the children present by name.
+     *
+     * @param key the caregiver key, or {@code null} for the plain report
+     * @return the PDF bytes, or empty if generation fails
+     */
+    public Optional<ExportedDocument> exportReportPdf(
+            int stationId,
+            List<StationUserType> userTypes,
+            List<Integer> groupIds,
+            Instant from,
+            Instant to,
+            String rounding,
+            String generatedBy,
+            String period,
+            @Nullable CaregiverKey key) {
+        var report = buildReport(stationId, userTypes, groupIds, from, to, rounding, key);
         ZoneId zone = resolveTimezone(stationId);
         var station = stationRepository.findById(stationId).orElse(null);
         String language = StationFormat.languageOf(station);
@@ -372,6 +476,10 @@ public class AttendanceReportService {
         data.put("from", DATE_FMT.format(from.atZone(zone)));
         data.put("to", DATE_FMT.format(to.atZone(zone)));
         data.put("filterLabel", report.filterLabel());
+        data.put("billing", report.childrenPerCaregiver() != null);
+        data.put(
+                "childrenPerCaregiver",
+                report.childrenPerCaregiver() == null ? "" : String.valueOf(report.childrenPerCaregiver()));
         data.put(
                 "members",
                 report.members().stream()
@@ -411,8 +519,7 @@ public class AttendanceReportService {
 
         try {
             var logo = logoService.original(stationId);
-            String templateName = language + "/"
-                    + ("year".equals(period) ? "attendance-report-year.typ" : "attendance-report-period.typ");
+            String templateName = language + "/" + reportTemplate(period);
             String filename = reportFileName(period, from, zone, language, report.filterLabel());
             return Optional.of(new ExportedDocument(renderPdf(data, templateName, logo.orElse(null)), filename));
         } catch (Exception e) {
@@ -439,25 +546,63 @@ public class AttendanceReportService {
             String rounding,
             String period,
             CsvWriter.Separator separator) {
-        var report = buildReport(stationId, userTypes, groupIds, from, to, rounding);
+        return exportReportCsv(stationId, userTypes, groupIds, from, to, rounding, period, separator, null);
+    }
+
+    /**
+     * The printout a period is laid out as: a year opens with a table of contents and its summary, a quarter with its
+     * summary on the first page, and both give every month a page of its own; any other period is one summary
+     * followed by its sessions.
+     */
+    static String reportTemplate(String period) {
+        return switch (period) {
+            case "year" -> "attendance-report-year.typ";
+            case "quarter" -> "attendance-report-quarter.typ";
+            default -> "attendance-report-period.typ";
+        };
+    }
+
+    /**
+     * Exports the report as a spreadsheet, with a caregiver key also each person's billable hours.
+     *
+     * @param key the caregiver key, or {@code null} for the plain report
+     */
+    public Optional<ExportedDocument> exportReportCsv(
+            int stationId,
+            List<StationUserType> userTypes,
+            List<Integer> groupIds,
+            Instant from,
+            Instant to,
+            String rounding,
+            String period,
+            CsvWriter.Separator separator,
+            @Nullable CaregiverKey key) {
+        var report = buildReport(stationId, userTypes, groupIds, from, to, rounding, key);
+        boolean billing = report.childrenPerCaregiver() != null;
         var station = stationRepository.findById(stationId).orElse(null);
         String locale = StationFormat.languageOf(station);
         ZoneId zone = resolveTimezone(stationId);
 
         boolean english = "en".equals(locale);
-        var headers = List.of(
+        var headers = new ArrayList<>(List.of(
                 DocumentWord.MEMBERS.in(locale),
                 english ? "Sessions" : "Termine",
                 english ? "Hours" : "Stunden",
                 english ? "Preparation (min)" : "Vorbereitung (Min.)",
-                english ? "Follow-up (min)" : "Nachbereitung (Min.)");
+                english ? "Follow-up (min)" : "Nachbereitung (Min.)"));
+        if (billing) headers.add(english ? "Billable hours" : "Abrechenbare Stunden");
         var rows = report.members().stream()
-                .map(member -> List.of(
-                        member.name(),
-                        String.valueOf(member.sessionCount()),
-                        hoursIn(member.totalHours(), locale),
-                        String.valueOf(member.preparationMinutes()),
-                        String.valueOf(member.followUpMinutes())))
+                .map(member -> {
+                    var row = new ArrayList<>(List.of(
+                            member.name(),
+                            String.valueOf(member.sessionCount()),
+                            hoursIn(member.totalHours(), locale),
+                            String.valueOf(member.preparationMinutes()),
+                            String.valueOf(member.followUpMinutes())));
+                    Double billable = member.billableHours();
+                    if (billing) row.add(String.valueOf(Math.round(billable == null ? 0 : billable)));
+                    return (List<String>) row;
+                })
                 .toList();
 
         String filename =
@@ -480,6 +625,16 @@ public class AttendanceReportService {
     static String hoursIn(double hours, String language) {
         Locale numbers = "en".equals(language) ? Locale.ENGLISH : Locale.GERMANY;
         return new DecimalFormat("0.0", DecimalFormatSymbols.getInstance(numbers)).format(hours);
+    }
+
+    /**
+     * A share of hours cut to two decimals, never rounded up, so the parts a billed total is added up from can be
+     * followed and none of them claims more than it is worth. The total itself adds up the exact shares.
+     */
+    static String exactHoursIn(double hours, String language) {
+        Locale numbers = "en".equals(language) ? Locale.ENGLISH : Locale.GERMANY;
+        var cut = BigDecimal.valueOf(hours).setScale(2, RoundingMode.DOWN);
+        return new DecimalFormat("0.00", DecimalFormatSymbols.getInstance(numbers)).format(cut);
     }
 
     /**
@@ -545,6 +700,11 @@ public class AttendanceReportService {
         m.put("endTime", s.endTime());
         Double countedHours = s.countedHours();
         m.put("countedHours", countedHours != null ? hoursIn(countedHours, language) : "");
+        Integer children = s.children();
+        Integer billableCaregivers = s.billableCaregivers();
+        m.put("children", children == null ? "" : String.valueOf(children));
+        m.put("billableCaregivers", billableCaregivers == null ? "" : String.valueOf(billableCaregivers));
+        m.put("participants", String.join(", ", s.participants()));
         m.put(
                 "entries",
                 s.entries().stream()
@@ -556,6 +716,8 @@ public class AttendanceReportService {
                             em.put("checkOut", momentInSheet(e.checkOut(), spansDays));
                             em.put("hours", hoursIn(e.hours(), language));
                             em.put("extra", extraTimeText(e.preparationMinutes(), e.followUpMinutes(), language));
+                            Double billable = e.billableHours();
+                            em.put("billableHours", billable == null ? "" : exactHoursIn(billable, language));
                             return em;
                         })
                         .toList());
@@ -599,6 +761,8 @@ public class AttendanceReportService {
         map.put("totalHours", hoursIn(m.totalHours(), language));
         map.put("sessionCount", m.sessionCount());
         map.put("presentCount", m.presentCount());
+        Double billable = m.billableHours();
+        map.put("billableHours", billable == null ? "" : String.valueOf(Math.round(billable)));
         return map;
     }
 
@@ -646,11 +810,15 @@ public class AttendanceReportService {
     /**
      * Aggregated attendance report with filter label, members, sessions, and monthly breakdowns.
      */
+    /**
+     * @param childrenPerCaregiver the caregiver key the billing was made with, absent for a plain report
+     */
     public record ReportData(
             String filterLabel,
             List<MemberSummary> members,
             List<SessionData> sessions,
-            List<MonthSummary> monthlySummaries) {}
+            List<MonthSummary> monthlySummaries,
+            @Nullable Integer childrenPerCaregiver) {}
 
     /**
      * Summary of a member's attendance across all sessions in the report period.
@@ -658,6 +826,8 @@ public class AttendanceReportService {
      * @param totalHours         the hours counted, preparation and follow-up included
      * @param preparationMinutes the preparation counted into them
      * @param followUpMinutes    the follow-up counted into them
+     * @param billableHours      the full hours billable by the caregiver key, the exact shares of all sessions added
+     *                           up and rounded up once; absent without a key
      */
     public record MemberSummary(
             int memberId,
@@ -666,14 +836,19 @@ public class AttendanceReportService {
             int sessionCount,
             int presentCount,
             int preparationMinutes,
-            int followUpMinutes) {}
+            int followUpMinutes,
+            @Nullable Double billableHours) {}
 
     /**
      * Data for a single attendance session including per-member entries.
      *
      * @param date         the day it starts on
      * @param endDate      the day it ends on, which is the same day for all but a camp
-     * @param countedHours what a whole presence there was worth, null where its times decided
+     * @param countedHours       what a whole presence there was worth, null where its times decided
+     * @param children           the children present, absent without a caregiver key
+     * @param billableCaregivers the caregivers billable for them, absent without a caregiver key
+     * @param share              the share of their hours the present caregivers are billed for, absent without a key
+     * @param participants       the names of the children present, empty unless asked for
      */
     public record SessionData(
             int sessionId,
@@ -685,7 +860,11 @@ public class AttendanceReportService {
             int expectedCount,
             int presentCount,
             @Nullable Double countedHours,
-            List<SessionMemberEntry> entries) {}
+            List<SessionMemberEntry> entries,
+            @Nullable Integer children,
+            @Nullable Integer billableCaregivers,
+            @Nullable Double share,
+            List<String> participants) {}
 
     /**
      * A member's attendance entry within a specific session.
@@ -697,6 +876,7 @@ public class AttendanceReportService {
      * @param hours              the hours counted, preparation and follow-up included
      * @param preparationMinutes the preparation counted into them
      * @param followUpMinutes    the follow-up counted into them
+     * @param billableHours      the hours billable by the caregiver key, absent without one
      */
     public record SessionMemberEntry(
             int memberId,
@@ -706,7 +886,8 @@ public class AttendanceReportService {
             @Nullable LocalDateTime checkOut,
             double hours,
             int preparationMinutes,
-            int followUpMinutes) {}
+            int followUpMinutes,
+            @Nullable Double billableHours) {}
 
     /**
      * Monthly breakdown with per-member summaries and session details.

@@ -10,6 +10,7 @@ import SubHeader from '@/components/typography/SubHeader.vue'
 import ReportFilterAudience from './ReportFilterAudience.vue'
 import ReportFilterPeriod from './ReportFilterPeriod.vue'
 import ReportFilterActions from './ReportFilterActions.vue'
+import ReportFilterBilling from './ReportFilterBilling.vue'
 
 const {t} = useI18n()
 
@@ -28,6 +29,11 @@ const selectedWeek = defineModel<number>('selectedWeek', {required: true})
 const selectedQuarter = defineModel<number>('selectedQuarter', {required: true})
 const showSavePreset = defineModel<boolean>('showSavePreset', {required: true})
 const presetName = defineModel<string>('presetName', {required: true})
+const billing = defineModel<boolean>('billing', {required: true})
+const childTypes = defineModel<string[]>('childTypes', {required: true})
+const childGroupIds = defineModel<string[]>('childGroupIds', {required: true})
+const childrenPerCaregiver = defineModel<number>('childrenPerCaregiver', {required: true})
+const participants = defineModel<boolean>('participants', {required: true})
 
 defineProps<{
   userTypeOptions: Option[]
@@ -58,6 +64,15 @@ const emit = defineEmits<{
         :user-type-options="userTypeOptions"
         :group-options="groupOptions"
         :rounding-options="roundingOptions"
+    />
+    <ReportFilterBilling
+        v-model:billing="billing"
+        v-model:child-types="childTypes"
+        v-model:child-group-ids="childGroupIds"
+        v-model:children-per-caregiver="childrenPerCaregiver"
+        v-model:participants="participants"
+        :user-type-options="userTypeOptions"
+        :group-options="groupOptions"
     />
     <ReportFilterPeriod
         :period-options="periodOptions"

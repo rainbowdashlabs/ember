@@ -22,6 +22,7 @@ import dev.chojo.ember.feature.attendance.entity.AttendanceSession;
 import dev.chojo.ember.feature.attendance.entity.AttendanceSessionField;
 import dev.chojo.ember.feature.attendance.entity.AttendanceTemplate;
 import dev.chojo.ember.feature.attendance.entity.AttendanceTemplateField;
+import dev.chojo.ember.feature.attendance.entity.CaregiverKey;
 import dev.chojo.ember.feature.attendance.entity.SessionAudience;
 import dev.chojo.ember.feature.attendance.entity.SessionSummary;
 import dev.chojo.ember.feature.attendance.entity.TemplateGroup;
@@ -1070,7 +1071,12 @@ public class AttendanceRoutes implements Routes {
                 @OpenApiParam(name = "groupIds"),
                 @OpenApiParam(name = "from", required = true),
                 @OpenApiParam(name = "to", required = true),
-                @OpenApiParam(name = "rounding")
+                @OpenApiParam(name = "rounding"),
+                @OpenApiParam(name = "billing"),
+                @OpenApiParam(name = "childTypes"),
+                @OpenApiParam(name = "childGroupIds"),
+                @OpenApiParam(name = "childrenPerCaregiver"),
+                @OpenApiParam(name = "participants")
             },
             responses = {
                 @OpenApiResponse(status = "200", content = @OpenApiContent(from = ReportData.class)),
@@ -1080,7 +1086,13 @@ public class AttendanceRoutes implements Routes {
         StationSession session = StationSession.from(ctx);
         var query = parseReportQuery(ctx);
         ctx.json(reportService.buildReport(
-                session.stationId(), query.userTypes(), query.groupIds(), query.from(), query.to(), query.rounding()));
+                session.stationId(),
+                query.userTypes(),
+                query.groupIds(),
+                query.from(),
+                query.to(),
+                query.rounding(),
+                query.key()));
     }
 
     /**
@@ -1106,7 +1118,31 @@ public class AttendanceRoutes implements Routes {
         }
         Instant from = Instant.parse(fromStr);
         Instant to = Instant.parse(toStr);
-        return new ReportQuery(userTypes, groupIds, from, to, rounding);
+        return new ReportQuery(userTypes, groupIds, from, to, rounding, caregiverKeyOf(ctx));
+    }
+
+    /**
+     * The caregiver key a report is billed with, when {@code billing} asks for one: the kinds of member and groups
+     * that count as children, how many children one caregiver stands for (eight unless given) and whether the
+     * children present are named.
+     */
+    private static @Nullable CaregiverKey caregiverKeyOf(Context ctx) {
+        if (!"true".equals(ctx.queryParam("billing"))) return null;
+        var childTypes = ctx.queryParams("childTypes").stream()
+                .filter(s -> !s.isBlank())
+                .map(StationUserType::valueOf)
+                .toList();
+        var childGroupIds = ctx.queryParams("childGroupIds").stream()
+                .filter(s -> !s.isBlank())
+                .map(Integer::parseInt)
+                .toList();
+        if (childTypes.isEmpty() && childGroupIds.isEmpty()) {
+            throw AttendanceRefusal.ATTENDANCE_BILLING_AUDIENCE_MISSING.raise();
+        }
+        int perCaregiver = ctx.queryParamAsClass("childrenPerCaregiver", Integer.class)
+                .getOrDefault(CaregiverKey.DEFAULT_CHILDREN_PER_CAREGIVER);
+        if (perCaregiver < 1) throw AttendanceRefusal.ATTENDANCE_BILLING_KEY_INVALID.raise();
+        return new CaregiverKey(childTypes, childGroupIds, perCaregiver, "true".equals(ctx.queryParam("participants")));
     }
 
     @OpenApi(
@@ -1127,7 +1163,8 @@ public class AttendanceRoutes implements Routes {
                 query.to(),
                 query.rounding(),
                 period,
-                CsvWriter.Separator.of(ctx.queryParam("separator")));
+                CsvWriter.Separator.of(ctx.queryParam("separator")),
+                query.key());
         if (csv.isEmpty()) {
             throw AttendanceRefusal.ATTENDANCE_REPORT_TABLE_EMPTY.raise();
         }
@@ -1147,6 +1184,11 @@ public class AttendanceRoutes implements Routes {
                 @OpenApiParam(name = "from", required = true),
                 @OpenApiParam(name = "to", required = true),
                 @OpenApiParam(name = "rounding"),
+                @OpenApiParam(name = "billing"),
+                @OpenApiParam(name = "childTypes"),
+                @OpenApiParam(name = "childGroupIds"),
+                @OpenApiParam(name = "childrenPerCaregiver"),
+                @OpenApiParam(name = "participants"),
                 @OpenApiParam(name = "period")
             },
             responses = {
@@ -1167,7 +1209,8 @@ public class AttendanceRoutes implements Routes {
                 query.to(),
                 query.rounding(),
                 generatedBy,
-                period);
+                period,
+                query.key());
         if (pdf.isEmpty()) {
             throw AttendanceRefusal.ATTENDANCE_REPORT_PDF_EMPTY.raise();
         }
@@ -1211,7 +1254,8 @@ public class AttendanceRoutes implements Routes {
                         request.userTypes(),
                         request.groupIds(),
                         request.period(),
-                        request.rounding()));
+                        request.rounding(),
+                        request.caregiverKey()));
     }
 
     @OpenApi(
@@ -1531,8 +1575,16 @@ public class AttendanceRoutes implements Routes {
     /**
      * Parsed and validated report filter query parameters shared by preview and export.
      */
+    /**
+     * @param key the caregiver key the report is billed with, absent for the plain report
+     */
     private record ReportQuery(
-            List<StationUserType> userTypes, List<Integer> groupIds, Instant from, Instant to, String rounding) {}
+            List<StationUserType> userTypes,
+            List<Integer> groupIds,
+            Instant from,
+            Instant to,
+            String rounding,
+            @Nullable CaregiverKey key) {}
 
     /**
      * Response confirming a check-in or check-out timestamp was recorded.
@@ -1569,9 +1621,16 @@ public class AttendanceRoutes implements Routes {
 
     /**
      * Request body for creating a report preset. An unknown user type is refused as a bad request.
+     *
+     * @param caregiverKey the caregiver key the report is billed with, absent for a plain report
      */
     public record CreatePresetRequest(
-            String name, List<StationUserType> userTypes, List<Integer> groupIds, String period, String rounding) {}
+            String name,
+            List<StationUserType> userTypes,
+            List<Integer> groupIds,
+            String period,
+            String rounding,
+            @Nullable CaregiverKey caregiverKey) {}
 
     /**
      * Absence response enriched with the creator's display name.

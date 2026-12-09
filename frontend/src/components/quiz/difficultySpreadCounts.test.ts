@@ -5,7 +5,7 @@
  */
 /** @vitest-environment happy-dom */
 import {describe, expect, it} from 'vitest'
-import {difficultySpread, inDifficultyBand} from './difficultySpread'
+import {difficultySpread, inDifficultyBand} from './difficultySpreadCounts'
 
 /** Questions are counted around the catalog's level and filtered by bands of levels. */
 describe('difficultySpread', () => {

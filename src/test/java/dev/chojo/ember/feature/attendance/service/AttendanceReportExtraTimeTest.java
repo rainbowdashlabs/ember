@@ -228,7 +228,7 @@ class AttendanceReportExtraTimeTest extends RepositoryTestBase {
 
         for (String locale : List.of("de-DE", "en")) {
             stationRepo.updateLocale(station.id(), locale);
-            for (String period : List.of("custom", "year")) {
+            for (String period : List.of("custom", "quarter", "year")) {
                 var pdf = service.exportReportPdf(
                         station.id(),
                         List.of(),

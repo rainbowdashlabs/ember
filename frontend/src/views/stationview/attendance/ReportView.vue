@@ -54,6 +54,19 @@ const selectedWeek = ref(today.week)
 const selectedQuarter = ref(today.quarter)
 const selectedRounding = ref('exact')
 
+const billing = ref(false)
+const childTypes = ref<string[]>([StationUserType.MEMBER])
+const childGroupIds = ref<string[]>([])
+const childrenPerCaregiver = ref(8)
+const participants = ref(false)
+
+/** Turning the caregiver key on with no audience chosen yet picks the team and the managers as the caregivers. */
+watch(billing, enabled => {
+  if (enabled && selectedUserTypes.value.length === 0 && selectedGroupIds.value.length === 0) {
+    selectedUserTypes.value = [StationUserType.TEAM, StationUserType.MANAGER]
+  }
+})
+
 const periodOptions = [
   {value: 'week', label: 'Woche'},
   {value: 'month', label: 'Monat'},
@@ -105,7 +118,9 @@ const showSavePreset = ref(false)
 const presetName = ref('')
 
 const canPreview = computed(() => {
-  return selectedUserTypes.value.length > 0 || selectedGroupIds.value.length > 0
+  const audience = selectedUserTypes.value.length > 0 || selectedGroupIds.value.length > 0
+  const children = childTypes.value.length > 0 || childGroupIds.value.length > 0
+  return audience && (!billing.value || (children && childrenPerCaregiver.value >= 1))
 })
 
 const timeRange = computed(() => {
@@ -143,6 +158,13 @@ function buildParams() {
   params.set('rounding', selectedRounding.value)
   for (const ut of selectedUserTypes.value) params.append('userTypes', ut)
   for (const gid of selectedGroupIds.value) params.append('groupIds', gid)
+  if (billing.value) {
+    params.set('billing', 'true')
+    params.set('childrenPerCaregiver', String(childrenPerCaregiver.value))
+    if (participants.value) params.set('participants', 'true')
+    for (const ut of childTypes.value) params.append('childTypes', ut)
+    for (const gid of childGroupIds.value) params.append('childGroupIds', gid)
+  }
   return params
 }
 
@@ -218,6 +240,14 @@ async function savePreset() {
       groupIds: selectedGroupIds.value.map(Number),
       period: selectedPeriod.value,
       rounding: selectedRounding.value,
+      caregiverKey: billing.value
+          ? {
+              childTypes: childTypes.value.filter(isStationUserType),
+              childGroupIds: childGroupIds.value.map(Number),
+              childrenPerCaregiver: childrenPerCaregiver.value,
+              listParticipants: participants.value,
+            }
+          : null,
     })
     presets.value = await attendance.listPresets()
     showSavePreset.value = false
@@ -229,8 +259,8 @@ async function savePreset() {
 }
 
 /**
- * Restores the filter a preset was saved with. Groups deleted since are left out, and the point in
- * time is always the current one, because a saved filter is a question asked again about now.
+ * Restores the filter a preset was saved with, its caregiver key included. Groups deleted since are left out, and
+ * the point in time is always the current one, because a saved filter is a question asked again about now.
  */
 function applyPreset(preset: AttendanceReportPreset) {
   const knownGroupIds = new Set(groupOptions.value.map(g => g.value))
@@ -238,6 +268,12 @@ function applyPreset(preset: AttendanceReportPreset) {
   selectedGroupIds.value = preset.groupIds.map(String).filter(id => knownGroupIds.has(id))
   selectedPeriod.value = preset.period
   selectedRounding.value = preset.rounding
+  const key = preset.caregiverKey
+  billing.value = !!key
+  childTypes.value = key ? [...key.childTypes] : [StationUserType.MEMBER]
+  childGroupIds.value = key ? key.childGroupIds.map(String).filter(id => knownGroupIds.has(id)) : []
+  childrenPerCaregiver.value = key?.childrenPerCaregiver ?? 8
+  participants.value = key?.listParticipants ?? false
   const now = currentPointInTime()
   selectedYear.value = now.year
   selectedMonth.value = now.month
@@ -290,6 +326,11 @@ watch(loaded, (isLoaded) => {
           v-model:selected-quarter="selectedQuarter"
           v-model:show-save-preset="showSavePreset"
           v-model:preset-name="presetName"
+          v-model:billing="billing"
+          v-model:child-types="childTypes"
+          v-model:child-group-ids="childGroupIds"
+          v-model:children-per-caregiver="childrenPerCaregiver"
+          v-model:participants="participants"
           :user-type-options="userTypeOptions"
           :group-options="groupOptions"
           :rounding-options="roundingOptions"

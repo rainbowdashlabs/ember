@@ -26,13 +26,14 @@ const BOTH = {
 
 const listPresets = vi.fn()
 const createPreset = vi.fn()
+const reportPreview = vi.fn()
 
 vi.mock('@/api', () => ({
     attendance: {
         listPresets: (...args: unknown[]) => listPresets(...args),
         createPreset: (...args: unknown[]) => createPreset(...args),
         deletePreset: vi.fn(),
-        reportPreview: vi.fn(),
+        reportPreview: (...args: unknown[]) => reportPreview(...args),
     },
     memberGroups: {listGroups: () => Promise.resolve([YOUTH, ACTIVE])},
 }))
@@ -116,6 +117,55 @@ describe('ReportView presets', () => {
             groupIds: [YOUTH.id, ACTIVE.id],
             period: 'month',
             rounding: 'exact',
+            caregiverKey: null,
         })
+    })
+})
+
+describe('ReportView billing', () => {
+    beforeEach(() => {
+        listPresets.mockResolvedValue([])
+        reportPreview.mockReset()
+        reportPreview.mockResolvedValue({filterLabel: '', members: [], sessions: [], monthlySummaries: [], childrenPerCaregiver: 8})
+    })
+
+    it('takes team and managers as caregivers and sends the caregiver key with the preview', async () => {
+        const wrapper = await mountLoaded()
+        const filters = wrapper.findComponent(ReportFilters)
+
+        filters.vm.$emit('update:billing', true)
+        await settle(wrapper)
+        expect(filters.props('selectedUserTypes')).toEqual(['TEAM', 'MANAGER'])
+
+        filters.vm.$emit('update:participants', true)
+        filters.vm.$emit('update:childrenPerCaregiver', 6)
+        await settle(wrapper)
+        filters.vm.$emit('preview')
+        await settle(wrapper)
+
+        const params = reportPreview.mock.calls[0]?.[0] as URLSearchParams
+        expect(params.get('billing')).toBe('true')
+        expect(params.get('childrenPerCaregiver')).toBe('6')
+        expect(params.get('participants')).toBe('true')
+        expect(params.getAll('childTypes')).toEqual(['MEMBER'])
+        expect(params.getAll('userTypes')).toEqual(['TEAM', 'MANAGER'])
+    })
+
+    it('restores the caregiver key a preset was saved with', async () => {
+        listPresets.mockResolvedValue([{
+            ...BOTH,
+            caregiverKey: {childTypes: ['MEMBER'], childGroupIds: [YOUTH.id, DELETED_GROUP_ID], childrenPerCaregiver: 6, listParticipants: true},
+        }])
+        const wrapper = await mountLoaded()
+
+        wrapper.findComponent(ReportPresetList).vm.$emit('apply', (await listPresets())[0])
+        await settle(wrapper)
+
+        const filters = wrapper.findComponent(ReportFilters)
+        expect(filters.props('billing')).toBe(true)
+        expect(filters.props('childGroupIds')).toEqual([String(YOUTH.id)])
+        expect(filters.props('childrenPerCaregiver')).toBe(6)
+        expect(filters.props('participants')).toBe(true)
+        expect(wrapper.findComponent(ReportPresetList).text()).toContain('Betreuerschlüssel 6:1')
     })
 })

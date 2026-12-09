@@ -7023,6 +7023,36 @@
             "type" : "string"
           }
         }, {
+          "name" : "billing",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "childTypes",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "childGroupIds",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "childrenPerCaregiver",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "participants",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
           "name" : "period",
           "in" : "query",
           "schema" : {
@@ -7182,6 +7212,36 @@
           }
         }, {
           "name" : "rounding",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "billing",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "childTypes",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "childGroupIds",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "childrenPerCaregiver",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "participants",
           "in" : "query",
           "schema" : {
             "type" : "string"
@@ -62476,9 +62536,16 @@
           },
           "rounding" : {
             "type" : "string"
+          },
+          "caregiverKey" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/CaregiverKey"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "id", "stationId", "name", "userTypes", "groupIds", "period", "rounding" ]
+        "required" : [ "id", "stationId", "name", "userTypes", "groupIds", "period", "rounding", "caregiverKey" ]
       },
       "AttendanceSession" : {
         "type" : "object",
@@ -64943,6 +65010,32 @@
       "CapabilityType" : {
         "type" : "string",
         "enum" : [ "KB_SHARE", "QUIZ_SHARE", "PROTOCOL_SHARE", "INVENTORY_LEND", "EVENT_SHARE", "BOARD_SHARE", "NEWS_SHARE" ]
+      },
+      "CaregiverKey" : {
+        "type" : "object",
+        "properties" : {
+          "childTypes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StationUserType"
+            }
+          },
+          "childGroupIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "childrenPerCaregiver" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "listParticipants" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "childTypes", "childGroupIds", "childrenPerCaregiver", "listParticipants" ]
       },
       "CartDetails" : {
         "type" : "object",
@@ -68238,6 +68331,13 @@
           },
           "rounding" : {
             "type" : "string"
+          },
+          "caregiverKey" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/CaregiverKey"
+            }, {
+              "type" : "null"
+            } ]
           }
         }
       },
@@ -83039,9 +83139,12 @@
           "followUpMinutes" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "billableHours" : {
+            "type" : [ "number", "null" ]
           }
         },
-        "required" : [ "memberId", "name", "totalHours", "sessionCount", "presentCount", "preparationMinutes", "followUpMinutes" ]
+        "required" : [ "memberId", "name", "totalHours", "sessionCount", "presentCount", "preparationMinutes", "followUpMinutes", "billableHours" ]
       },
       "MemberTable" : {
         "type" : "object",
@@ -93103,9 +93206,13 @@
             "items" : {
               "$ref" : "#/components/schemas/MonthSummary"
             }
+          },
+          "childrenPerCaregiver" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "filterLabel", "members", "sessions", "monthlySummaries" ]
+        "required" : [ "filterLabel", "members", "sessions", "monthlySummaries", "childrenPerCaregiver" ]
       },
       "ReportMessageRequest" : {
         "type" : "object",
@@ -95720,9 +95827,26 @@
             "items" : {
               "$ref" : "#/components/schemas/SessionMemberEntry"
             }
+          },
+          "children" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "billableCaregivers" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "share" : {
+            "type" : [ "number", "null" ]
+          },
+          "participants" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         },
-        "required" : [ "sessionId", "title", "date", "endDate", "startTime", "endTime", "expectedCount", "presentCount", "countedHours", "entries" ]
+        "required" : [ "sessionId", "title", "date", "endDate", "startTime", "endTime", "expectedCount", "presentCount", "countedHours", "entries", "children", "billableCaregivers", "share", "participants" ]
       },
       "SessionDetail" : {
         "type" : "object",
@@ -95935,9 +96059,12 @@
           "followUpMinutes" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "billableHours" : {
+            "type" : [ "number", "null" ]
           }
         },
-        "required" : [ "memberId", "name", "status", "checkIn", "checkOut", "hours", "preparationMinutes", "followUpMinutes" ]
+        "required" : [ "memberId", "name", "status", "checkIn", "checkOut", "hours", "preparationMinutes", "followUpMinutes", "billableHours" ]
       },
       "SessionRequest" : {
         "type" : "object",

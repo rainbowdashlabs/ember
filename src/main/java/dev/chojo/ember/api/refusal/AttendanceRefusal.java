@@ -275,7 +275,17 @@ public enum AttendanceRefusal implements Refusal {
     ATTENDANCE_TEMPLATE_NAME_TAKEN(
             64,
             HttpStatus.CONFLICT,
-            "The station already has an attendance template with that name, so nothing was saved");
+            "The station already has an attendance template with that name, so nothing was saved"),
+
+    /** A billing asked for without naming who counts as a child or who counts as a caregiver. */
+    ATTENDANCE_BILLING_AUDIENCE_MISSING(
+            65,
+            HttpStatus.BAD_REQUEST,
+            "Name at least one kind of member or one group for the children and for the caregivers"),
+
+    /** A billing asked for with a caregiver key below one child per caregiver. */
+    ATTENDANCE_BILLING_KEY_INVALID(
+            66, HttpStatus.BAD_REQUEST, "A caregiver stands for at least one child, so nothing was exported");
 
     private final Definition definition;
 

@@ -32,6 +32,7 @@ const sampleEntries: SessionMemberEntry[] = [
     hours: 2.25,
     preparationMinutes: 30,
     followUpMinutes: 15,
+    billableHours: null,
   },
   {
     memberId: 2,
@@ -42,6 +43,7 @@ const sampleEntries: SessionMemberEntry[] = [
     hours: 1.5,
     preparationMinutes: 0,
     followUpMinutes: 0,
+    billableHours: null,
   },
 ]
 </script>
@@ -68,6 +70,12 @@ const sampleEntries: SessionMemberEntry[] = [
 
     <HelpSection :title="t('helpCenter.attendanceReport.countedTitle')">
       <p>{{ t('helpCenter.attendanceReport.countedText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.attendanceReport.billingTitle')">
+      <p>{{ t('helpCenter.attendanceReport.billingText') }}</p>
+      <p>{{ t('helpCenter.attendanceReport.billingExample') }}</p>
+      <p>{{ t('helpCenter.attendanceReport.billingParticipants') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.attendanceReport.extraTimeTitle')">

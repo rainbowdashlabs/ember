@@ -3,7 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import {inDifficultyBand} from '@/components/quiz/difficultySpread'
+import {inDifficultyBand} from '@/components/quiz/difficultySpreadCounts'
 import { computed, ref, type Ref } from 'vue'
 import {QuizQuestionSource, QuizQuestionType, type QuizQuestion} from '@/api/generated/schema'
 
