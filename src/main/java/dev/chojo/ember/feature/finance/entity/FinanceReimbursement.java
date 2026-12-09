@@ -31,6 +31,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param assignedAt    when it was last assigned, null while it waits to be sorted
  * @param categoryId    the category the receipt is booked under, null while it has none
  * @param paidOn        the day it was paid in full, null while not
+ * @param bookingId     the latest booking that paid on it, null while nothing was paid
  * @param bookingYear   the financial year of the latest booking that paid on it, null while nothing was paid
  * @param bookingNumber that booking's number, null while nothing was paid
  * @param bookingReference that booking's number as it is printed, such as {@code 2026/27-0007}, null while nothing
@@ -70,6 +71,7 @@ public record FinanceReimbursement(
         @Nullable Instant assignedAt,
         @Nullable Integer categoryId,
         @Nullable LocalDate paidOn,
+        @Nullable Integer bookingId,
         @Nullable Integer bookingYear,
         @Nullable Integer bookingNumber,
         @Nullable String bookingReference,
@@ -150,6 +152,7 @@ public record FinanceReimbursement(
                 assignedAt,
                 categoryId,
                 paidOn,
+                bookingId,
                 bookingYear,
                 bookingNumber,
                 bookingReference,
@@ -201,6 +204,7 @@ public record FinanceReimbursement(
                     row.get("assigned_at", INSTANT_TIMESTAMP),
                     row.getObject("category_id", Integer.class),
                     row.getObject("paid_on", LocalDate.class),
+                    row.getObject("booking_id", Integer.class),
                     row.getObject("booking_year", Integer.class),
                     row.getObject("booking_number", Integer.class),
                     FinanceBooking.referenceIn(row),

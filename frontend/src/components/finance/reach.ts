@@ -64,6 +64,22 @@ export function targetNameIn(reach: FinanceReachView, target: DuesTargetRef): st
 }
 
 /**
+ * Where the account dues are paid to opens, for a reader who reads it as a whole or reads the dues' fund: an account
+ * of the station, or a partner's account shared with it.
+ *
+ * @param reach  what the reader reaches
+ * @param target where the dues are paid
+ * @return the address, or nothing where the reader does not read the account
+ */
+export function targetHrefIn(reach: FinanceReachView, target: DuesTargetRef): string | undefined {
+    if (target.accountId !== null) {
+        return readsOn(reach, target.accountId, target.fundId) ? `/station/finance/accounts/${target.accountId}` : undefined
+    }
+    const partner = (reach.partners ?? []).find(entry => entry.id === target.partnerAccountId)
+    return partner ? `/station/finance/partners/${partner.stationUid}/accounts/${partner.accountUid}` : undefined
+}
+
+/**
  * The partners' accounts the reader keeps the books of, where dues may be collected.
  *
  * @param reach what the reader reaches
@@ -84,6 +100,18 @@ export function booksOn(reach: FinanceReachView, accountId: number, fundId: numb
     if (reach.accounts.some(readable => readable.account.id === accountId && readable.access === AccountAccess.BOOKKEEPER)) return true
     return fundId !== null && fundId !== undefined
         && reach.funds.some(entry => entry.fund.id === fundId && entry.access === AccountAccess.BOOKKEEPER)
+}
+
+/**
+ * Whether the reader reads a record of an account: as a reader of the whole account, or of the record's fund.
+ *
+ * @param reach     what the reader reaches
+ * @param accountId the record's account
+ * @param fundId    the record's fund, or null
+ */
+export function readsOn(reach: FinanceReachView, accountId: number, fundId: number | null | undefined): boolean {
+    if (reach.accounts.some(readable => readable.account.id === accountId)) return true
+    return fundId !== null && fundId !== undefined && reach.funds.some(entry => entry.fund.id === fundId)
 }
 
 /**

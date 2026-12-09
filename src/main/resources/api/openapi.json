@@ -73170,6 +73170,27 @@
         },
         "required" : [ "requestUid", "state", "withdrawable", "withdrawnAt", "withdrawnBy" ]
       },
+      "DocumentBooking" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "accountId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reference" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "accountId", "year", "reference" ]
+      },
       "DocumentFontView" : {
         "type" : "object",
         "properties" : {
@@ -78167,9 +78188,15 @@
           },
           "createdAt" : {
             "$ref" : "#/components/schemas/Instant"
+          },
+          "bookings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DocumentBooking"
+            }
           }
         },
-        "required" : [ "id", "stationId", "holderId", "kind", "year", "number", "reference", "documentId", "invoiceId", "invoiceStatus", "accountId", "memberId", "counterpartyId", "recipientName", "recipientAddress", "recipientEmail", "amountCents", "issuedOn", "purpose", "fileName", "lastSentTo", "lastSentAt", "createdAt" ]
+        "required" : [ "id", "stationId", "holderId", "kind", "year", "number", "reference", "documentId", "invoiceId", "invoiceStatus", "accountId", "memberId", "counterpartyId", "recipientName", "recipientAddress", "recipientEmail", "amountCents", "issuedOn", "purpose", "fileName", "lastSentTo", "lastSentAt", "createdAt", "bookings" ]
       },
       "FinanceDocumentKind" : {
         "type" : "string",
@@ -79887,6 +79914,10 @@
               "type" : "null"
             } ]
           },
+          "bookingId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
           "bookingYear" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
@@ -79953,7 +79984,7 @@
             }
           }
         },
-        "required" : [ "id", "stationId", "memberId", "memberName", "description", "amountCents", "status", "rejectReason", "invoiceId", "accountId", "fundId", "assignedAt", "categoryId", "paidOn", "bookingYear", "bookingNumber", "bookingReference", "fileName", "mimeType", "createdAt", "updatedAt", "paidCents", "partnerAccountId", "partnerId", "remoteState", "formerPartner", "originPartnerId", "originRef", "sorts", "handles", "actions" ]
+        "required" : [ "id", "stationId", "memberId", "memberName", "description", "amountCents", "status", "rejectReason", "invoiceId", "accountId", "fundId", "assignedAt", "categoryId", "paidOn", "bookingId", "bookingYear", "bookingNumber", "bookingReference", "fileName", "mimeType", "createdAt", "updatedAt", "paidCents", "partnerAccountId", "partnerId", "remoteState", "formerPartner", "originPartnerId", "originRef", "sorts", "handles", "actions" ]
       },
       "FinanceReimbursementApproval" : {
         "type" : "object",

@@ -374,7 +374,7 @@ export function createFinanceReimbursement(overrides: Partial<FinanceReimburseme
     return {
         id, stationId: 'test-station', memberId: 7, memberName: 'Paul Becker', description: 'Getränke', amountCents: 5000,
         status: ReimbursementStatus.SUBMITTED, rejectReason: '', invoiceId: 100 + id, accountId: null, fundId: null, assignedAt: null, categoryId: null,
-        paidOn: null, bookingYear: null, bookingNumber: null, bookingReference: null, fileName: 'beleg.pdf', mimeType: 'application/pdf',
+        paidOn: null, bookingId: null, bookingYear: null, bookingNumber: null, bookingReference: null, fileName: 'beleg.pdf', mimeType: 'application/pdf',
         createdAt: '2026-06-01T10:00:00Z', updatedAt: '2026-06-01T10:00:00Z', paidCents: 0, partnerAccountId: null, partnerId: null, remoteState: null, formerPartner: false, originPartnerId: null, originRef: null,
         sorts: false, handles: false, actions: [], ...overrides,
     }

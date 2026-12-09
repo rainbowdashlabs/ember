@@ -20,6 +20,7 @@ import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.ChangeAction;
 import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.ChangeSubject;
+import dev.chojo.ember.feature.finance.entity.DocumentBooking;
 import dev.chojo.ember.feature.finance.entity.DuesEntryAction;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
 import dev.chojo.ember.feature.finance.entity.ExemptionKind;
@@ -983,8 +984,22 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         var entry = duesService.entries(session(keeper), plan).getFirst();
         var paid = duesService.pay(
                 session(keeper), duesGuards.requireEntry(session(keeper), entry.id()), ISSUED, null, null);
-        documents.issueDonationReceipt(session(keeper), paid, receipt());
+        var issued = documents.issueDonationReceipt(session(keeper), paid, receipt());
 
+        var listed = documents.documents(session(keeper)).stream()
+                .filter(found -> found.id() == issued.id())
+                .findFirst()
+                .orElseThrow();
+        assertEquals(
+                List.of(paid.id()),
+                listed.bookings().stream().map(DocumentBooking::id).toList());
+        assertEquals(giro.id(), listed.bookings().getFirst().accountId());
+        assertEquals(paid.year(), listed.bookings().getFirst().year());
+        var onPartner = documents.documentsOn(giro).stream()
+                .filter(found -> found.id() == issued.id())
+                .findFirst()
+                .orElseThrow();
+        assertTrue(onPartner.bookings().isEmpty());
         assertRefused(
                 FinanceRefusal.DONATION_ALREADY_CONFIRMED,
                 () -> documents.issueDonationReceipt(session(keeper), paid, receipt()));

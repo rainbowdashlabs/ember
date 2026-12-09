@@ -164,6 +164,7 @@ class FinanceDonationRoutesTest {
                 "sp.pdf",
                 null,
                 null,
-                Instant.EPOCH);
+                Instant.EPOCH,
+                List.of());
     }
 }

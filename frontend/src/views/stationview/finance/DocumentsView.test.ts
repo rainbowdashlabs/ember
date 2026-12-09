@@ -34,7 +34,7 @@ function document(parts: Partial<FinanceDocument>): FinanceDocument {
         id: 1, stationId: 'test-station', holderId: 1, kind: FinanceDocumentKind.DONATION_RECEIPT, year: 2026, number: 3, reference: 'SP-2026-0003',
         documentId: 10, invoiceId: null, invoiceStatus: null, accountId: null, memberId: null, counterpartyId: null, recipientName: 'Schützenverein',
         recipientAddress: '', recipientEmail: 'kasse@schuetzen.example', amountCents: 15000, issuedOn: '2026-06-01', purpose: '',
-        fileName: 'SP-2026-0003.pdf', lastSentTo: null, lastSentAt: null, createdAt: '2026-06-01T10:00:00Z', ...parts,
+        fileName: 'SP-2026-0003.pdf', lastSentTo: null, lastSentAt: null, createdAt: '2026-06-01T10:00:00Z', bookings: [], ...parts,
     }
 }
 
@@ -78,6 +78,15 @@ describe('DocumentsView', () => {
 
         expect(wrapper.find('[data-testid="finance-documents-closed"]').exists()).toBe(true)
         expect(wrapper.find('[data-testid="finance-documents"]').exists()).toBe(false)
+    })
+
+    it('links each booking a receipt confirms', async () => {
+        api.listFinanceDocuments.mockResolvedValue([document({bookings: [{id: 41, accountId: 1, year: 2026, reference: '2026-0041'}]})])
+        const wrapper = await page([{account: GIRO, access: AccountAccess.BOOKKEEPER, fundId: null}])
+
+        const link = wrapper.get('[data-testid="finance-document-booking-1-41"]')
+        expect(link.text()).toBe('2026-0041')
+        expect(link.attributes('href')).toBe('/station/finance/accounts/1?year=2026&booking=41')
     })
 
     it('mails a receipt to the recipient\'s address', async () => {

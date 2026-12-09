@@ -1193,11 +1193,11 @@ export default {
         },
         'finance-budgets': {
             title: 'Haushaltsplan',
-            subtitle: 'Wofür die Organisation Geld zurückgelegt hat',
+            subtitle: 'Geplante Einnahmen und Ausgaben der Organisation',
         },
         'finance-setup': {
             title: 'Finanzen einrichten',
-            subtitle: 'Kontoinhaber, Konten, Kategorien und der Haushaltsplan',
+            subtitle: 'Kontoinhaber, Konten, Töpfe und Kategorien',
         },
         'documents-own': {
             title: 'Meine Dokumente',
@@ -3317,7 +3317,7 @@ export default {
                 set: 'Satz',
             },
             download: 'Speichern',
-            back: 'Zu den Rechnungen',
+            back: 'Zurück',
             fileWithheld: 'Diese Rechnung hat die Organisation ausgestellt. Die Datei mit der Anschrift des Empfängers sehen nur, wer die Bücher des Kontos führt.',
             approve: 'Prüfen und freigeben',
             incomplete: 'Zum Freigeben braucht die Rechnung ein Konto, dessen Bücher du führst, einen Betrag und eine Kategorie.',
@@ -3373,6 +3373,7 @@ export default {
             receiptKept: 'Der Beleg des Antrags bleibt.',
             showReceipt: 'Beleg speichern',
             receiptLink: 'Beleg',
+            bookingLink: 'Buchung {reference}',
             withdraw: 'Zurückziehen',
             withdrawConfirm: 'Diese Erstattung zurückziehen? Der Beleg wird gelöscht.',
             filedOn: 'Beantragt am {date}',
@@ -3667,6 +3668,7 @@ export default {
             receiptIssuedToday: 'Die Bestätigung wird mit dem heutigen Datum ausgestellt und bekommt eine Nummer dieses Jahres, auch für die Spenden des Vorjahres. Ist eine Spende des Jahres erst nach heute gebucht, lässt sich die Sammelbestätigung noch nicht ausstellen.',
             dueDate: 'Fällig am',
             duesDueHelp: 'Leer gilt das Fälligkeitsdatum der Beiträge, frühestens der Ausstellungstag.',
+            bookings: 'Buchungen',
             sent: 'Verschickt',
             purpose: 'Zweck',
             address: 'Anschrift',

@@ -36,7 +36,7 @@ public class FinanceReimbursementRepository {
                 i.status AS invoice_status, i.amount_cents AS invoice_amount_cents, i.category_id,
                 i.paid_on, i.counterparty_name, i.paid_cents,
                 d.file_name, d.mime_type,
-                b.year AS booking_year, b.number AS booking_number,
+                b.id AS booking_id, b.year AS booking_year, b.number AS booking_number,
                 %s
             FROM
                 finance_reimbursement r

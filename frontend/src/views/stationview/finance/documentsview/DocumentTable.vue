@@ -14,10 +14,12 @@ import {useSession} from '@/composables/useSession'
 import {formatDate} from '@/util/format'
 import ActionsMenu from '@/components/button/ActionsMenu.vue'
 import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
+import AppLink from '@/components/navigation/AppLink.vue'
+import {localFinanceSource} from '@/components/finance/financeSource'
 
 /**
- * Issued donation receipts as a table. Each is saved as a PDF and mailed from here, and a mailed one shows where it
- * went last.
+ * Issued donation receipts as a table. Each is saved as a PDF and mailed from here, a mailed one shows where it went
+ * last, and each lists the bookings it confirms as links to them.
  */
 defineProps<{
   table: DataTableApi<FinanceDocument>
@@ -32,10 +34,19 @@ const emit = defineEmits<{
 
 const {t} = useI18n()
 const {stationTimezone} = useSession()
+const source = localFinanceSource()
 </script>
 
 <template>
   <RecordTable :table="table" test-id="finance-documents" row-test-id="finance-document-row">
+    <template #cell-bookings="{row}">
+      <span class="flex flex-wrap gap-x-2">
+        <AppLink v-for="booking in row.bookings" :key="booking.id" :href="source.bookingHref(booking.accountId, booking.year, booking.id)"
+                 :data-testid="`finance-document-booking-${row.id}-${booking.id}`">
+          {{ booking.reference }}
+        </AppLink>
+      </span>
+    </template>
     <template #cell-sent="{row}">
       <span v-if="row.lastSentAt" :title="row.lastSentTo ?? undefined">{{ formatDate(row.lastSentAt, stationTimezone) }}</span>
     </template>

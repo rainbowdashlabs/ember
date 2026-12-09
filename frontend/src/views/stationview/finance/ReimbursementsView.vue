@@ -21,7 +21,8 @@ import {
   type ReimbursementTargets,
 } from '@/api/generated/schema'
 import {listCategories, listMyFunds, listReadableAccounts, listReimbursements, listReimbursementTargets, returnReimbursement} from '@/api/finance'
-import {accountNameIn, type FinanceReachView} from '@/components/finance/reach'
+import {accountNameIn, type FinanceReachView, readsOn} from '@/components/finance/reach'
+import {localFinanceSource} from '@/components/finance/financeSource'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useDataTable} from '@/composables/useDataTable'
@@ -80,6 +81,14 @@ function inHandling(reimbursement: FinanceReimbursement): boolean {
 
 const toSort = computed(() => reimbursements.value.filter(entry => !inHandling(entry)))
 const toHandle = computed(() => reimbursements.value.filter(inHandling))
+
+/** Where the booking that paid a reimbursement opens, for a reader of its whole account or of its fund. */
+function bookingHref(reimbursement: FinanceReimbursement): string | undefined {
+  const {accountId, bookingId, bookingYear} = reimbursement
+  if (accountId === null || bookingId === null || bookingYear === null) return undefined
+  if (!readsOn(reach.value, accountId, reimbursement.fundId)) return undefined
+  return localFinanceSource().bookingHref(accountId, bookingYear, bookingId)
+}
 
 /** Where a reimbursement is assigned: an own account with its fund, a partner's account, or nothing yet. */
 function placeName(reimbursement: FinanceReimbursement): string {
@@ -143,7 +152,7 @@ const handleTable = useDataTable<FinanceReimbursement>({
             <TableColumnPicker :table="sortTable"/>
           </div>
           <ReimbursementTable :table="sortTable" test-id="finance-reimbursements-sort" :empty-message="t('finance.reimbursements.empty')"
-                              :own-member-id="ownMemberId" @assign="entry => open(entry, 'assign')"
+                              :own-member-id="ownMemberId" :booking-href="bookingHref" @assign="entry => open(entry, 'assign')"
                               @reject="entry => open(entry, 'reject')" @return="returning.run"/>
         </section>
         <section class="space-y-2" data-testid="finance-reimbursements-to-handle">
@@ -152,7 +161,7 @@ const handleTable = useDataTable<FinanceReimbursement>({
             <TableColumnPicker :table="handleTable"/>
           </div>
           <ReimbursementTable :table="handleTable" test-id="finance-reimbursements" :empty-message="t('finance.reimbursements.empty')"
-                              :own-member-id="ownMemberId" @assign="entry => open(entry, 'assign')"
+                              :own-member-id="ownMemberId" :booking-href="bookingHref" @assign="entry => open(entry, 'assign')"
                               @approve="entry => open(entry, 'approve')" @pay="entry => open(entry, 'pay')"
                               @reject="entry => open(entry, 'reject')" @return="returning.run"/>
         </section>

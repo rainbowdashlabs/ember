@@ -38,6 +38,7 @@ export function documentColumns(t: Translate, timezone?: string | null): TableCo
             value: document => document.amountCents,
             display: document => formatCents(document.amountCents),
         },
+        {key: 'bookings', label: t('finance.documents.bookings'), type: ColumnTypes.TEXT, value: document => document.bookings.map(booking => booking.reference).join(', ')},
         {key: 'issuedOn', label: t('finance.documents.issuedOn'), type: ColumnTypes.DATE, value: document => document.issuedOn},
         {key: 'sent', label: t('finance.documents.sent'), type: ColumnTypes.DATE, value: document => document.lastSentAt ? stationDayOf(new Date(document.lastSentAt), timezone) : ''},
     ]

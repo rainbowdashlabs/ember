@@ -17,9 +17,10 @@ import ActionsMenu from '@/components/button/ActionsMenu.vue'
 import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
 
 /**
- * Reimbursements as a table, each with a link to its receipt and what the reader may do next, exactly as the server
- * marks it: assigning or reassigning, approving, paying, taking back to sorting and rejecting. The reader's own
- * reimbursement shows a hint in place of those actions while it runs, since a second person acts on it.
+ * Reimbursements as a table, each with a link to its receipt, a paid one with a link to the booking that paid it, and
+ * what the reader may do next, exactly as the server marks it: assigning or reassigning, approving, paying, taking
+ * back to sorting and rejecting. The reader's own reimbursement shows a hint in place of those actions while it runs,
+ * since a second person acts on it.
  */
 const props = defineProps<{
   table: DataTableApi<FinanceReimbursement>
@@ -27,6 +28,8 @@ const props = defineProps<{
   emptyMessage: string
   /** The reader's member, whose own reimbursements are left to somebody else. */
   ownMemberId?: number | null
+  /** Where the booking that paid a reimbursement opens, nothing where none paid it or the reader does not read it. */
+  bookingHref?: (row: FinanceReimbursement) => string | undefined
 }>()
 
 const emit = defineEmits<{
@@ -51,8 +54,12 @@ function may(row: FinanceReimbursement, action: ReimbursementAction): boolean {
   return row.actions.includes(action)
 }
 
+function bookingOf(row: FinanceReimbursement): string | undefined {
+  return props.bookingHref?.(row)
+}
+
 function hasMenu(row: FinanceReimbursement): boolean {
-  return row.invoiceId !== null || may(row, ReimbursementAction.REJECT) || may(row, ReimbursementAction.RETURN)
+  return row.invoiceId !== null || bookingOf(row) !== undefined || may(row, ReimbursementAction.REJECT) || may(row, ReimbursementAction.RETURN)
 }
 </script>
 
@@ -79,6 +86,9 @@ function hasMenu(row: FinanceReimbursement): boolean {
           <DropdownMenuItem v-if="row.invoiceId !== null" :icon="['fas', 'paperclip']" :to="`/station/finance/invoices/${row.invoiceId}`"
                             :data-testid="`finance-reimbursement-invoice-${row.id}`">
             {{ t('finance.reimbursements.receiptLink') }}
+          </DropdownMenuItem>
+          <DropdownMenuItem v-if="bookingOf(row)" :icon="['fas', 'book']" :to="bookingOf(row)" :data-testid="`finance-reimbursement-booking-${row.id}`">
+            {{ t('finance.reimbursements.bookingLink', {reference: row.bookingReference}) }}
           </DropdownMenuItem>
           <DropdownMenuItem v-if="may(row, ReimbursementAction.ASSIGN) && row.status === ReimbursementStatus.ASSIGNED" :icon="['fas', 'arrow-right']"
                             :data-testid="`finance-reimbursement-reassign-${row.id}`" @click="emit('assign', row)">

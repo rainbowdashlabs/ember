@@ -16,6 +16,7 @@ import ButtonRow from '@/components/button/ButtonRow.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import ActionsMenu from '@/components/button/ActionsMenu.vue'
 import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
+import AppLink from '@/components/navigation/AppLink.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import type {
   FinanceCategory,
@@ -28,7 +29,7 @@ import type {
 } from '@/api/generated/schema'
 import {deleteDuesPlan, getDuesPlan, listCategories, listDuesEntries} from '@/api/finance'
 import {listGroups} from '@/api/memberGroups'
-import {bookableAccounts, booksTarget, type FinanceReachView, loadReach, targetNameIn} from '@/components/finance/reach'
+import {bookableAccounts, booksTarget, type FinanceReachView, loadReach, targetHrefIn, targetNameIn} from '@/components/finance/reach'
 import {localFinanceSource} from '@/components/finance/financeSource'
 import {listChoosableTags} from '@/api/userTags'
 import {listCompletions} from '@/api/stationMembers'
@@ -51,7 +52,7 @@ import {StationModule, StationPermission} from '@/api/generated/schema'
  * handled in the entries panel. A period of a standing fee shows its dues the same way, leads to its fee, is corrected
  * in its amount, due date, rates and members raising, and takes no members by hand and no removal, since the fee's
  * payers decide who owes. Everybody else who reads the account
- * reads it as it stands.
+ * reads it as it stands. The account's name leads to the account for whoever reads it.
  */
 const {t} = useI18n()
 const route = useRoute()
@@ -84,6 +85,8 @@ const accountName = computed(() => {
   const namesFund = fund !== undefined && (funds.value.length > 1 || !fundsOfWhole.value)
   return namesFund ? fundLabel(name, fund.name) : name
 })
+
+const accountHref = computed(() => plan.value ? targetHrefIn(reach.value, plan.value) : undefined)
 
 async function reloadPlan() {
   const [loadedPlan, loadedEntries] = await Promise.all([getDuesPlan(planId.value), listDuesEntries(planId.value)])
@@ -125,7 +128,8 @@ const {show: deleteOpen, requestDelete, confirm: confirmDelete, failure: deleteF
       <div v-if="plan" class="space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <MutedText tag="p" data-testid="finance-dues-plan-facts">
-            {{ accountName }} · {{ plan.year }} · {{ t('finance.dues.dueOn', {date: formatDate(plan.dueOn)}) }} · {{ formatCents(plan.amountCents) }}
+            <AppLink v-if="accountHref" :href="accountHref" data-testid="finance-dues-plan-account-link">{{ accountName }}</AppLink>
+            <template v-else>{{ accountName }}</template> · {{ plan.year }} · {{ t('finance.dues.dueOn', {date: formatDate(plan.dueOn)}) }} · {{ formatCents(plan.amountCents) }}
           </MutedText>
           <ButtonRow>
             <SecondaryButton v-if="plan.sourceEventId !== null && plan.sourceEventDate !== null" :icon="['fas', 'calendar']"

@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
@@ -151,6 +152,7 @@ class FinanceDocumentRoutesTest {
                 "sp.pdf",
                 null,
                 null,
-                Instant.EPOCH);
+                Instant.EPOCH,
+                List.of());
     }
 }

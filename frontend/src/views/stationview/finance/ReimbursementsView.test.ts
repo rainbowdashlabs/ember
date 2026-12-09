@@ -143,6 +143,22 @@ describe('ReimbursementsView', () => {
         expect(handling.find('[data-testid="finance-reimbursement-approve-4"]').exists()).toBe(true)
     })
 
+    it('links a paid one to the booking that paid it for a reader of its account only', async () => {
+        const paid = {status: ReimbursementStatus.PAID, accountId: 2, fundId: 7, description: 'Seile', handles: true,
+            bookingId: 41, bookingYear: 2026, bookingNumber: 7, bookingReference: '2026-0007', paidOn: '2026-06-10'}
+        api.listReimbursements.mockResolvedValue([createFinanceReimbursement({id: 6, ...paid}), createFinanceReimbursement({id: 7, ...paid, accountId: 5, fundId: 9})])
+        const wrapper = await page([{account: KASSE, access: AccountAccess.BOOKKEEPER, fundId: null}])
+
+        await wrapper.get('[data-testid="finance-reimbursement-menu-6-trigger"]').trigger('click')
+        await flushPromises()
+        const link = document.querySelector<HTMLAnchorElement>('[data-testid="finance-reimbursement-booking-6"]')
+        expect(link?.getAttribute('href')).toBe('/station/finance/accounts/2?year=2026&booking=41')
+        expect(link?.textContent).toContain('2026-0007')
+        await wrapper.get('[data-testid="finance-reimbursement-menu-7-trigger"]').trigger('click')
+        await flushPromises()
+        expect(document.querySelector('[data-testid="finance-reimbursement-booking-7"]')).toBeNull()
+    })
+
     it('assigns one to an account and one of its funds', async () => {
         const wrapper = await page([{account: KASSE, access: AccountAccess.BOOKKEEPER, fundId: null}])
         await wrapper.get('[data-testid="finance-reimbursement-assign-1"]').trigger('click')

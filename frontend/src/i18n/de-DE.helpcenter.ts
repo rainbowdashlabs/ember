@@ -3152,7 +3152,8 @@ volumes:
             whatIsText: 'Links siehst du die Datei der Rechnung, rechts, was über sie bekannt ist. Ein PDF oder ein Bild '
                 + 'erscheint gleich hier, jede Datei kannst du auch speichern.',
             statusText: 'Oben steht, wo die Rechnung steht: im Eingang, offen, teilweise bezahlt, bezahlt oder storniert. '
-                + 'Daneben ist markiert, wenn sie hier ausgestellt wurde, für einen Beitrag oder als Beleg einer Erstattung.',
+                + 'Daneben ist markiert, wenn sie hier ausgestellt wurde, für einen Beitrag oder als Beleg einer Erstattung. '
+                + '„Zurück“ führt auf die Seite, von der du sie geöffnet hast.',
             documentTitle: 'Eine ausgestellte Rechnung',
             documentText: 'Eine hier ausgestellte Rechnung zeigt ihre Nummer und wann sie zuletzt per E-Mail verschickt '
                 + 'wurde. Wer die Bücher ihres Kontos oder Topfs führt, speichert ihr PDF und schickt sie mit „Per E-Mail '
@@ -3233,7 +3234,8 @@ volumes:
                 + 'Zuwendungsbestätigung aus, sofern beim Kontoinhaber ein Freistellungsbescheid eingetragen ist. Hat eine '
                 + 'erziehungsberechtigte Person für ein Mitglied gezahlt, wählst du sie als Zuwendenden. Jede Zuwendung wird nur einmal bestätigt, '
                 + 'und eine bestätigte Buchung bleibt, wie sie ist: Die Buchungsliste zeigt statt Ändern und Löschen die '
-                + 'Nummer der Bestätigung.',
+                + 'Nummer der Bestätigung. In der Liste steht bei jeder Bestätigung, welche Buchungen sie bestätigt; jede '
+                + 'führt zu ihrer Buchung im Konto.',
             collectiveText: 'Eine Sammelbestätigung fasst alle noch nicht bestätigten Spenden eines Mitglieds oder Eintrags '
                 + 'aus dem Adressbuch in einem Jahr zusammen, über alle Konten des Kontoinhabers. Ausstellen kann sie '
                 + 'nur, wer die Bücher all dieser Konten führt. Jede Zuwendungsbestätigung trägt das Datum von heute, '
@@ -3337,7 +3339,8 @@ volumes:
             subtitle: 'Zahlungen buchen und Beiträge pflegen',
             whatIs: 'Was zeigt diese Seite?',
             whatIsText: 'Die Seite zeigt eine Liste von Beiträgen: ein Jahr eines Mitgliedsbeitrags, eine Sammlung oder einen '
-                + 'Teilnahmebeitrag. Oben stehen Konto, Jahr, Fälligkeit und Betrag. Darunter steht jedes Mitglied mit dem, '
+                + 'Teilnahmebeitrag. Oben stehen Konto, Jahr, Fälligkeit und Betrag; siehst du das Konto ein, führt sein Name '
+                + 'dorthin. Darunter steht jedes Mitglied mit dem, '
                 + 'was es zahlt, schon gezahlt hat, und dem offenen Betrag.',
             payTitle: 'Zahlungen und Erlass',
             payText: 'Mit dem Geldschein buchst du eine Zahlung. Der Betrag steht schon auf dem, was noch offen ist; zahlt '
@@ -3405,7 +3408,8 @@ volumes:
             rejectText: 'Im Menü mit den drei Punkten lehnst du eine Erstattung ab. Gib einen Grund an, das Mitglied sieht ihn. '
                 + 'Der Beleg wird dabei gelöscht. Eine Erstattung, die noch nicht zugeordnet ist, lehnt ab, wer sortiert.',
             receiptTitle: 'Der Beleg',
-            receiptText: 'Der Beleg jeder Erstattung ist eine Rechnung. Im Menü mit den drei Punkten öffnest du sie über „Beleg“. '
+            receiptText: 'Der Beleg jeder Erstattung ist eine Rechnung. Im Menü mit den drei Punkten öffnest du sie über „Beleg“, '
+                + 'bei einer bezahlten Erstattung über „Buchung“ auch die Buchung, die sie bezahlt hat. '
                 + 'Bis zur Freigabe steht sie nicht in den Listen der Rechnungen, und auch danach wird sie nur über die '
                 + 'Erstattung freigegeben oder geändert. Nimmst du bei ihr die Zahlung zurück, ist die Erstattung wieder freigegeben.',
             noticeText: 'Über eine neue Erstattung werden alle benachrichtigt, die sortieren. Ist sie zugeordnet, '

@@ -10,6 +10,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 
 import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIMESTAMP;
 
@@ -29,6 +30,8 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param fileName         the name its PDF is filed under
  * @param lastSentTo       where it was last mailed, null where it never was
  * @param lastSentAt       when it was last mailed, null where it never was
+ * @param bookings         the bookings a donation receipt confirms, each with what a link to it needs; only the list
+ *                         of receipts read at the station fills it, every other read and a partner station get none
  */
 public record FinanceDocument(
         int id,
@@ -53,7 +56,42 @@ public record FinanceDocument(
         String fileName,
         @Nullable String lastSentTo,
         @Nullable Instant lastSentAt,
-        Instant createdAt) {
+        Instant createdAt,
+        List<DocumentBooking> bookings) {
+
+    /**
+     * The same document with the bookings it confirms.
+     *
+     * @param confirmed the bookings
+     * @return the document
+     */
+    public FinanceDocument withBookings(List<DocumentBooking> confirmed) {
+        return new FinanceDocument(
+                id,
+                stationId,
+                holderId,
+                kind,
+                year,
+                number,
+                reference,
+                documentId,
+                invoiceId,
+                invoiceStatus,
+                accountId,
+                memberId,
+                counterpartyId,
+                recipientName,
+                recipientAddress,
+                recipientEmail,
+                amountCents,
+                issuedOn,
+                purpose,
+                fileName,
+                lastSentTo,
+                lastSentAt,
+                createdAt,
+                List.copyOf(confirmed));
+    }
 
     /** Reads a document row joined with its invoice, its file and its latest mail. */
     public static RowMapping<FinanceDocument> map() {
@@ -80,6 +118,7 @@ public record FinanceDocument(
                 row.getString("file_name"),
                 row.getString("last_sent_to"),
                 row.get("last_sent_at", INSTANT_TIMESTAMP),
-                row.get("created_at", INSTANT_TIMESTAMP));
+                row.get("created_at", INSTANT_TIMESTAMP),
+                List.of());
     }
 }

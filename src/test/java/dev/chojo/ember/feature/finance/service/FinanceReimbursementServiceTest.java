@@ -655,6 +655,7 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
         assertEquals("Stiefel", booking.purpose());
         var paid = reimbursementGuards.requireReimbursement(session(member), filed.id());
         assertEquals(ReimbursementStatus.PAID, paid.status());
+        assertEquals(booking.id(), paid.bookingId());
         assertTrue(published.stream().anyMatch(event -> event instanceof FinanceInvoicePaid));
 
         var receipt = invoiceRepo.findView(station.id(), filed.invoiceId()).orElseThrow();

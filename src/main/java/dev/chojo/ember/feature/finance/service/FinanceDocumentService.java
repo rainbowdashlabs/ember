@@ -269,8 +269,8 @@ public class FinanceDocumentService {
     }
 
     /**
-     * The donation receipts the caller reads: those of whose accounts or funds they keep all the books. Issued
-     * invoices are listed with the invoices instead.
+     * The donation receipts the caller reads: those of whose accounts or funds they keep all the books, each with the
+     * bookings it confirms. Issued invoices are listed with the invoices instead.
      *
      * @param session the caller
      * @return the receipts, the newest first
@@ -278,9 +278,14 @@ public class FinanceDocumentService {
     public List<FinanceDocument> documents(StationSession session) {
         var reach = access.reachOf(session);
         var places = documents.placesByDocument(session.stationId());
-        return documents.findByStation(session.stationId()).stream()
+        var receipts = documents.findByStation(session.stationId()).stream()
                 .filter(document -> document.kind() != FinanceDocumentKind.INVOICE)
                 .filter(document -> keepsAll(reach, places.getOrDefault(document.id(), Set.of())))
+                .toList();
+        var confirmed =
+                documents.bookingsOf(receipts.stream().map(FinanceDocument::id).toList());
+        return receipts.stream()
+                .map(document -> document.withBookings(confirmed.getOrDefault(document.id(), List.of())))
                 .toList();
     }
 

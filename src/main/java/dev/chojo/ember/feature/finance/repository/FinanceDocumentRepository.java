@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.finance.repository;
 
 import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
+import dev.chojo.ember.feature.finance.entity.DocumentBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceDocument;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
@@ -18,6 +19,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -232,6 +234,37 @@ public class FinanceDocumentRepository {
                 .single(call().bind("station_id", stationId).bind("account_id", accountId))
                 .map(FinanceDocument.map())
                 .all();
+    }
+
+    /**
+     * The bookings some donation receipts confirm, each with its account, year and printed number, the earliest
+     * first.
+     *
+     * @param documentIds the receipts
+     * @return the bookings per receipt; a receipt confirming none is missing
+     */
+    public Map<Integer, List<DocumentBooking>> bookingsOf(Collection<Integer> documentIds) {
+        if (documentIds.isEmpty()) return Map.of();
+        var confirmed = new HashMap<Integer, List<DocumentBooking>>();
+        query("""
+                        SELECT db.document_id, b.id, b.account_id, b.year, b.number, %s
+                        FROM finance_document_booking db JOIN finance_booking b ON b.id = db.booking_id
+                        WHERE db.document_id = ANY(:document_ids::INT[])
+                        ORDER BY b.booked_on, b.id;""".formatted(FinanceBookingSql.startMonthOf("b")))
+                .single(call().bind("document_ids", List.copyOf(documentIds), PostgreSqlTypes.INTEGER))
+                .map(row -> Map.entry(
+                        row.getInt("document_id"),
+                        new DocumentBooking(
+                                row.getInt("id"),
+                                row.getInt("account_id"),
+                                row.getInt("year"),
+                                FinanceBooking.referenceOf(
+                                        row.getInt("year_start_month"), row.getInt("year"), row.getInt("number")))))
+                .all()
+                .forEach(entry -> confirmed
+                        .computeIfAbsent(entry.getKey(), id -> new ArrayList<>())
+                        .add(entry.getValue()));
+        return confirmed;
     }
 
     /**

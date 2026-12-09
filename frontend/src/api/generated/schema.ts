@@ -83802,6 +83802,15 @@ export interface components {
             withdrawnAt: components["schemas"]["Instant"] | null;
             withdrawnBy: string | null;
         };
+        DocumentBooking: {
+            /** Format: int32 */
+            accountId: number;
+            /** Format: int32 */
+            id: number;
+            reference: string;
+            /** Format: int32 */
+            year: number;
+        };
         DocumentFontsResponse: {
             defaultFamily: string;
             defaultStyles: components["schemas"]["FontStyle"][];
@@ -85478,6 +85487,7 @@ export interface components {
             accountId: number | null;
             /** Format: int64 */
             amountCents: number;
+            bookings: components["schemas"]["DocumentBooking"][];
             /** Format: int32 */
             counterpartyId: number | null;
             createdAt: components["schemas"]["Instant"];
@@ -86127,6 +86137,8 @@ export interface components {
             /** Format: int64 */
             amountCents: number;
             assignedAt: components["schemas"]["Instant"] | null;
+            /** Format: int32 */
+            bookingId: number | null;
             /** Format: int32 */
             bookingNumber: number | null;
             bookingReference: string | null;
@@ -96874,6 +96886,7 @@ export type DispatchRequest = components['schemas']['DispatchRequest'];
 export type DisplayTag = components['schemas']['DisplayTag'];
 export type DividerConfig = components['schemas']['DividerConfig'];
 export type DocumentAgreement = components['schemas']['DocumentAgreement'];
+export type DocumentBooking = components['schemas']['DocumentBooking'];
 export type DocumentFontsResponse = components['schemas']['DocumentFontsResponse'];
 export type DocumentFontView = components['schemas']['DocumentFontView'];
 export type DocumentLanguage = components['schemas']['DocumentLanguage'];

@@ -44,11 +44,23 @@ vi.mock('@/composables/useAuthImage', async () => {
     const {ref} = await import('vue')
     return {useAuthImage: () => ({src: ref(null), loading: ref(false), failed: ref(false)})}
 })
+const routing = vi.hoisted(() => ({
+    params: {id: '7'} as Record<string, string>,
+    router: {push: vi.fn(), back: vi.fn()},
+}))
 vi.mock('vue-router', async original => ({
     ...await original<typeof import('vue-router')>(),
-    useRoute: () => ({params: {id: '7'}}),
-    useRouter: () => ({push: vi.fn()}),
+    useRoute: () => ({params: routing.params}),
+    useRouter: () => routing.router,
 }))
+const federation = vi.hoisted(() => ({
+    getFederatedAccount: vi.fn(async () => null),
+    getFederatedSettings: vi.fn(async () => ({yearStartMonth: 1, categories: []})),
+    listFederatedCounterparties: vi.fn(async () => []),
+    listFederatedMembers: vi.fn(async () => []),
+    listFederatedMemberBanks: vi.fn(async () => []),
+}))
+vi.mock('@/api/financeFederation', async original => ({...await original<typeof import('@/api/financeFederation')>(), ...federation}))
 
 const ACCOUNT = createFinanceAccount({id: 5, name: 'Girokonto'})
 const GEAR = createFinanceCategory({id: 2, name: 'Ausrüstung', direction: CategoryDirection.EXPENSE})
@@ -59,6 +71,8 @@ afterEach(() => {
     vi.useRealTimers()
     view?.unmount()
     view = null
+    routing.params = {id: '7'}
+    window.history.replaceState({}, '')
 })
 
 /** Sets the clock to a day at noon, leaving every timer real. */
@@ -95,6 +109,28 @@ beforeEach(() => {
 })
 
 describe('the invoice page', () => {
+    it('goes back to the page it was opened from, and to the invoices where it was the first page', async () => {
+        window.history.replaceState({back: '/station/finance/accounts/5'}, '')
+        const opened = await page(createInvoiceView({id: 7, status: InvoiceStatus.OPEN}), AccountAccess.VIEWER)
+        await opened.get('[data-testid="finance-invoice-back"]').trigger('click')
+        expect(routing.router.back).toHaveBeenCalledOnce()
+        expect(routing.router.push).not.toHaveBeenCalled()
+        opened.unmount()
+
+        window.history.replaceState({}, '')
+        const first = await page(createInvoiceView({id: 7, status: InvoiceStatus.OPEN}), AccountAccess.VIEWER)
+        await first.get('[data-testid="finance-invoice-back"]').trigger('click')
+        expect(routing.router.push).toHaveBeenCalledWith('/station/finance/invoices')
+    })
+
+    it('goes back to the partner\'s invoices where a partner\'s invoice was the first page', async () => {
+        routing.params = {id: '7', stationUid: 'st-2', accountUid: 'acc-9'}
+        const first = await page(createInvoiceView({id: 7, status: InvoiceStatus.OPEN}), AccountAccess.VIEWER)
+        await first.get('[data-testid="finance-invoice-back"]').trigger('click')
+        expect(routing.router.back).not.toHaveBeenCalled()
+        expect(routing.router.push).toHaveBeenCalledWith('/station/finance/partners/st-2/accounts/acc-9')
+    })
+
     it('shows what was read from the e-invoice, and which values somebody changed since', async () => {
         const reading = {
             source: ReadingSource.E_INVOICE, invoiceNumber: 'RE-2026-0815', invoiceDate: '2026-11-15', dueDate: null,
