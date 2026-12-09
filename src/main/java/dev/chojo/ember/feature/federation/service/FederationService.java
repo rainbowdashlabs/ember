@@ -596,13 +596,18 @@ public class FederationService {
      *
      * <p>Everything the cluster made goes, including the mesh pairs to its former siblings. What the station
      * arranged with anybody itself is untouched, inside the cluster or out: a pair two stations made is
-     * theirs and survives the cluster that happened to introduce them.
+     * theirs and survives the cluster that happened to introduce them. A pair a federation group also holds
+     * stays with the group.
      *
      * @param stationId the station being released
      */
     public void removeClusterFederation(int stationId) {
         for (FederationPartner partner : repository.findClusterManagedFor(stationId)) {
-            repository.deletePartner(partner.id());
+            if (repository.groupHeld(partner.id())) {
+                repository.releaseClusterHold(partner.id());
+            } else {
+                repository.deletePartner(partner.id());
+            }
         }
         log.info("Removed the cluster-managed federation of station {}", stationId);
     }

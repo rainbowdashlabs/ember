@@ -42,7 +42,7 @@ public class FederationRepository {
     private static final String FEDERATION_PARTNER_COLUMNS = """
             id, station_id, partner_station_id, invite_code, public_key, partner_public_key, status, \
             federation_contract, created_at, updated_at, remote_host, partner_station_name, \
-            cluster_managed, cluster_home""";
+            cluster_managed, cluster_home, direct""";
     private static final String FEDERATION_CAPABILITY_COLUMNS = "id, partner_id, capability, direction, enabled";
     private static final String FEDERATION_KB_SHARE_COLUMNS = "id, station_id, file_id, folder_id, share_scope";
     private static final String FEDERATION_QUIZ_SHARE_COLUMNS = "id, station_id, catalog_id, share_scope";
@@ -188,6 +188,7 @@ public class FederationRepository {
                     remote_host = excluded.remote_host,
                     partner_station_name = excluded.partner_station_name,
                     federation_contract = excluded.federation_contract,
+                    direct = TRUE,
                     updated_at = now()
                 RETURNING %s;""",
                 call().bind("station_id", stationId)
@@ -208,22 +209,104 @@ public class FederationRepository {
      * the same cluster, so there is nobody to ask: the cluster has already decided, and an invite code that
      * neither side would ever type would be theatre.
      *
+     * <p>A pair only a federation group made becomes the cluster's as well, so it stays when the group lets
+     * go. As a mesh pair it keeps its status and capabilities, as a pair the stations made themselves does. As
+     * the pair carrying the cluster's own content it is made active and returned, so every capability is
+     * switched on as on a new one.
+     *
      * @param stationId        the station this row belongs to
      * @param partnerStationId the station on the other end
      * @param clusterHome      whether this is the pair that carries the cluster's own content
-     * @return the pair, or empty when it was already there
+     * @return the pair when it is new or became the cluster's home pair, otherwise empty
      */
     public Optional<FederationPartner> createClusterPartner(int stationId, UUID partnerStationId, boolean clusterHome) {
-        return query("""
+        var created = query("""
                 INSERT INTO federation_partner(station_id, partner_station_id, status, partner_station_name,
-                                               cluster_managed, cluster_home)
+                                               cluster_managed, cluster_home, direct)
                 VALUES (:station_id, :partner_station_id::UUID, 'ACTIVE',
-                        (SELECT name FROM station WHERE uid = :partner_station_id::UUID), TRUE, :cluster_home)
+                        (SELECT name FROM station WHERE uid = :partner_station_id::UUID), TRUE, :cluster_home, FALSE)
                 ON CONFLICT DO NOTHING
                 RETURNING %s;""", FEDERATION_PARTNER_COLUMNS)
                 .single(call().bind("station_id", stationId)
                         .bind("partner_station_id", partnerStationId, UUID_STRING)
                         .bind("cluster_home", clusterHome))
+                .map(FederationPartner.map())
+                .first();
+        if (created.isPresent()) return created;
+        var adopted = query("""
+                UPDATE federation_partner
+                SET cluster_managed = TRUE, cluster_home = :cluster_home,
+                    status = CASE WHEN :cluster_home THEN 'ACTIVE' ELSE status END, updated_at = now()
+                WHERE station_id = :station_id AND partner_station_id = :partner_station_id::UUID
+                  AND NOT direct AND NOT cluster_managed
+                RETURNING %s;""", FEDERATION_PARTNER_COLUMNS)
+                .single(call().bind("station_id", stationId)
+                        .bind("partner_station_id", partnerStationId, UUID_STRING)
+                        .bind("cluster_home", clusterHome))
+                .map(FederationPartner.map())
+                .first();
+        return clusterHome ? adopted : Optional.empty();
+    }
+
+    /**
+     * Whether a federation group holds a pair.
+     *
+     * @param partnerId the pair, as the local station's row
+     * @return true when at least one group holds it
+     */
+    public boolean groupHeld(int partnerId) {
+        return SqlSupport.exists(
+                "SELECT 1 FROM federation_partner_group WHERE partner_id = :partner_id;",
+                call().bind("partner_id", partnerId));
+    }
+
+    /**
+     * Takes a cluster's hold off a pair that a federation group still holds, which leaves it to the group.
+     *
+     * @param partnerId the pair
+     */
+    public void releaseClusterHold(int partnerId) {
+        query("""
+                UPDATE federation_partner SET cluster_managed = FALSE, cluster_home = FALSE, updated_at = now()
+                WHERE id = :id;""").single(call().bind("id", partnerId)).update();
+    }
+
+    /**
+     * Creates a pair a federation group made, which exists only while a group holds it.
+     *
+     * <p>A pair with a station on this instance starts active, as a cluster pair does: both stations joined
+     * the same group, so there is nobody left to ask. A pair with a station of another instance starts
+     * pending with the key the roster carried, until that station answers under it.
+     *
+     * @param stationId          the station this row belongs to
+     * @param partnerStationUid  the station on the other end
+     * @param publicKey          the local station's key, or {@code null} for a partner on this instance
+     * @param partnerPublicKey   the partner's key from the roster, or {@code null} for a partner on this instance
+     * @param remoteHost         where the partner's instance is reached, or {@code null} when it is this one
+     * @param partnerStationName the partner's name from the roster
+     * @return the pair, or empty when the two stations already have one in this direction
+     */
+    public Optional<FederationPartner> createGroupPartner(
+            int stationId,
+            UUID partnerStationUid,
+            @Nullable String publicKey,
+            @Nullable String partnerPublicKey,
+            @Nullable String remoteHost,
+            String partnerStationName) {
+        return query("""
+                INSERT INTO federation_partner(station_id, partner_station_id, public_key, partner_public_key, status,
+                                               remote_host, partner_station_name, direct)
+                VALUES (:station_id, :partner_station_id::UUID, :public_key, :partner_public_key,
+                        CASE WHEN :remote_host::TEXT IS NULL THEN 'ACTIVE' ELSE 'PENDING' END,
+                        :remote_host, :partner_station_name, FALSE)
+                ON CONFLICT DO NOTHING
+                RETURNING %s;""", FEDERATION_PARTNER_COLUMNS)
+                .single(call().bind("station_id", stationId)
+                        .bind("partner_station_id", partnerStationUid, UUID_STRING)
+                        .bind("public_key", publicKey)
+                        .bind("partner_public_key", partnerPublicKey)
+                        .bind("remote_host", remoteHost)
+                        .bind("partner_station_name", partnerStationName))
                 .map(FederationPartner.map())
                 .first();
     }

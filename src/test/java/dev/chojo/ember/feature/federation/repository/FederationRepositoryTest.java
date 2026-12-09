@@ -100,6 +100,7 @@ class FederationRepositoryTest extends RepositoryTestBase {
         assertEquals(FederationPartner.FederationStatus.PENDING, partner.status());
         assertNull(partner.remoteHost());
         assertFalse(partner.isRemote());
+        assertTrue(partner.direct());
         partnerId = partner.id();
     }
 
@@ -388,6 +389,91 @@ class FederationRepositoryTest extends RepositoryTestBase {
         assertEquals("Neu", second.partnerStationName());
         assertEquals("fresh", second.federationContract().core());
         federationRepo.deletePartner(second.id());
+    }
+
+    /**
+     * A pair a group made is no pair the station made itself: with a station here it starts active, with a
+     * station elsewhere it waits until that station answers under the key the roster carried.
+     */
+    @Test
+    @Order(717)
+    void createGroupPartner() {
+        var local = federationRepo
+                .createGroupPartner(stationA.id(), stationC.uid(), null, null, null, "Wache C")
+                .orElseThrow();
+        var remoteUid = UUID.randomUUID();
+        var remote = federationRepo
+                .createGroupPartner(
+                        stationA.id(), remoteUid, "ourKey", "theirKey", "https://elsewhere.example.com", "Fern")
+                .orElseThrow();
+
+        assertEquals(FederationPartner.FederationStatus.ACTIVE, local.status());
+        assertFalse(local.direct());
+        assertFalse(local.clusterManaged());
+        assertEquals(FederationPartner.FederationStatus.PENDING, remote.status());
+        assertFalse(remote.direct());
+        assertEquals("theirKey", remote.partnerPublicKey());
+        assertTrue(federationRepo
+                .createGroupPartner(stationA.id(), stationC.uid(), null, null, null, "Wache C")
+                .isEmpty());
+        federationRepo.deletePartner(local.id());
+        federationRepo.deletePartner(remote.id());
+    }
+
+    /**
+     * A station that pairs with a member of its group by its own code makes the pair its own, so it outlives
+     * the group.
+     */
+    @Test
+    @Order(718)
+    void aHandshakeOverAGroupPairMakesItDirect() {
+        var remoteUid = UUID.randomUUID();
+        var group = federationRepo
+                .createGroupPartner(
+                        stationA.id(), remoteUid, "ourKey", "theirKey", "https://elsewhere.example.com", "Fern")
+                .orElseThrow();
+
+        var paired = federationRepo.createRemotePartner(
+                stationA.id(), remoteUid, "ourKey", "theirKey", "https://elsewhere.example.com", "Fern", null);
+
+        assertEquals(group.id(), paired.id());
+        assertTrue(paired.direct());
+        assertEquals(FederationPartner.FederationStatus.ACTIVE, paired.status());
+        federationRepo.deletePartner(paired.id());
+    }
+
+    /**
+     * A cluster taking over a pair a group made marks it as the cluster's, and lets go of it again for the
+     * group to keep.
+     */
+    @Test
+    @Order(719)
+    void aClusterTakesOverAGroupPairAndLetsGo() {
+        var group = federationRepo
+                .createGroupPartner(stationA.id(), stationC.uid(), null, null, null, "Wache C")
+                .orElseThrow();
+        federationRepo.updatePartnerStatus(group.id(), FederationPartner.FederationStatus.SUSPENDED);
+
+        assertTrue(federationRepo
+                .createClusterPartner(stationA.id(), stationC.uid(), false)
+                .isEmpty());
+        var mesh = federationRepo.findPartnerById(group.id()).orElseThrow();
+        assertTrue(mesh.clusterManaged());
+        assertEquals(FederationPartner.FederationStatus.SUSPENDED, mesh.status());
+
+        federationRepo.releaseClusterHold(group.id());
+        var home = federationRepo
+                .createClusterPartner(stationA.id(), stationC.uid(), true)
+                .orElseThrow();
+        assertTrue(home.clusterHome());
+        assertEquals(FederationPartner.FederationStatus.ACTIVE, home.status());
+        assertFalse(federationRepo.groupHeld(group.id()));
+
+        federationRepo.releaseClusterHold(group.id());
+        var released = federationRepo.findPartnerById(group.id()).orElseThrow();
+        assertFalse(released.clusterManaged());
+        assertFalse(released.clusterHome());
+        federationRepo.deletePartner(group.id());
     }
 
     @Test
