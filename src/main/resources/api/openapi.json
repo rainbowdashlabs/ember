@@ -31502,6 +31502,33 @@
         }
       }
     },
+    "/api/v1/finance/documents/mine/{id}/file" : {
+      "get" : {
+        "summary" : "The PDF of a donation receipt or of an invoice that is not cancelled, addressed to the caller or a child they look after",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/finance/documents/{id}" : {
       "get" : {
         "summary" : "One issued invoice or donation receipt the caller reads",
@@ -33208,6 +33235,60 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/finance/parties/counterparties/{id}" : {
+      "get" : {
+        "summary" : "What the caller may see of the finances of one address book entry",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinancePartyPanel"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/parties/members/{id}" : {
+      "get" : {
+        "summary" : "What the caller may see of the finances of one member",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinancePartyPanel"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
       }
     },
     "/api/v1/finance/reimbursements" : {
@@ -69266,6 +69347,14 @@
           "partyName" : {
             "type" : "string"
           },
+          "memberId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "counterpartyId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
           "reference" : {
             "type" : [ "string", "null" ]
           },
@@ -69303,7 +69392,7 @@
             }
           }
         },
-        "required" : [ "claimId", "kind", "invoiceId", "duesEntryId", "duesPlanId", "direction", "accountId", "fundId", "label", "partyName", "reference", "purpose", "amountCents", "paidCents", "dueOn", "state", "payments", "actions" ]
+        "required" : [ "claimId", "kind", "invoiceId", "duesEntryId", "duesPlanId", "direction", "accountId", "fundId", "label", "partyName", "memberId", "counterpartyId", "reference", "purpose", "amountCents", "paidCents", "dueOn", "state", "payments", "actions" ]
       },
       "ClearedFormResponses" : {
         "type" : "object",
@@ -78567,6 +78656,9 @@
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
+          "documentReference" : {
+            "type" : [ "string", "null" ]
+          },
           "createdAt" : {
             "$ref" : "#/components/schemas/Instant"
           },
@@ -78595,7 +78687,7 @@
             }
           }
         },
-        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "minimumCents", "reference", "paidCents", "status", "waiveReason", "unregistered", "amountSet", "planName", "year", "dueOn", "accountId", "fundId", "sourceEventId", "sourceEventDate", "documentId", "createdAt", "updatedAt", "partnerAccountId", "leftOn", "claimId", "actions" ]
+        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "minimumCents", "reference", "paidCents", "status", "waiveReason", "unregistered", "amountSet", "planName", "year", "dueOn", "accountId", "fundId", "sourceEventId", "sourceEventDate", "documentId", "documentReference", "createdAt", "updatedAt", "partnerAccountId", "leftOn", "claimId", "actions" ]
       },
       "FinanceDuesFee" : {
         "type" : "object",
@@ -79859,9 +79951,29 @@
           },
           "ward" : {
             "type" : "boolean"
+          },
+          "invoice" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/FinanceOwnInvoice"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "entry", "payee", "iban", "bic", "purpose", "minimumCents", "mayRaise", "ward" ]
+        "required" : [ "entry", "payee", "iban", "bic", "purpose", "minimumCents", "mayRaise", "ward", "invoice" ]
+      },
+      "FinanceOwnInvoice" : {
+        "type" : "object",
+        "properties" : {
+          "documentId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reference" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "documentId", "reference" ]
       },
       "FinanceOwnReceipt" : {
         "type" : "object",
@@ -79906,6 +80018,83 @@
             "format" : "int32"
           }
         }
+      },
+      "FinancePartyBooking" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "accountId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "accountName" : {
+            "type" : "string"
+          },
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "bookedOn" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "purpose" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "accountId", "fundId", "accountName", "year", "reference", "bookedOn", "amountCents", "purpose" ]
+      },
+      "FinancePartyPanel" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "claims" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ClaimView"
+            }
+          },
+          "reimbursements" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FinanceReimbursement"
+            }
+          },
+          "documents" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FinanceDocument"
+            }
+          },
+          "bookings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FinancePartyBooking"
+            }
+          },
+          "bankDetails" : {
+            "type" : "boolean"
+          },
+          "bankReadable" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "name", "claims", "reimbursements", "documents", "bookings", "bankDetails", "bankReadable" ]
       },
       "FinancePositionsConfig" : {
         "type" : "object",

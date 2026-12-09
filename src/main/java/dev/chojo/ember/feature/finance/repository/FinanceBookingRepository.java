@@ -10,11 +10,14 @@ import de.chojo.sadu.queries.api.call.Call;
 import dev.chojo.ember.feature.finance.entity.BookingLine;
 import dev.chojo.ember.feature.finance.entity.CategoryTotal;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
+import dev.chojo.ember.feature.finance.entity.FinanceParty;
+import dev.chojo.ember.feature.finance.entity.FinancePartyBooking;
 import dev.chojo.ember.util.sql.SqlSupport;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -97,6 +100,39 @@ public class FinanceBookingRepository {
                             row.get("statement_at", INSTANT_TIMESTAMP),
                             List.of());
                 })
+                .all();
+    }
+
+    /**
+     * The latest bookings of a station naming a member or an address book entry, on the accounts and funds a reader
+     * reaches: an account they reach as a whole, or a fund they reach on its own.
+     *
+     * @param stationId  the station
+     * @param party      the member or the address book entry
+     * @param accountIds the accounts reached as a whole
+     * @param fundIds    the funds reached on their own
+     * @param limit      how many at most
+     * @return the bookings, the latest first
+     */
+    public List<FinancePartyBooking> namingParty(
+            int stationId, FinanceParty party, Collection<Integer> accountIds, Collection<Integer> fundIds, int limit) {
+        if (accountIds.isEmpty() && fundIds.isEmpty()) return List.of();
+        return query("""
+                SELECT b.id, b.account_id, b.fund_id, a.name AS account_name, b.year, b.number, b.booked_on,
+                       b.amount_cents, b.purpose, %s
+                FROM finance_booking b JOIN finance_account a ON a.id = b.account_id
+                WHERE b.station_id = :station_id
+                  AND (b.member_id = :member_id OR b.counterparty_id = :counterparty_id)
+                  AND (b.account_id = ANY(:account_ids::INT[]) OR b.fund_id = ANY(:fund_ids::INT[]))
+                ORDER BY b.booked_on DESC, b.id DESC
+                LIMIT :limit;""", FinanceBookingSql.startMonthOf("b"))
+                .single(call().bind("station_id", stationId)
+                        .bind("member_id", party.memberId())
+                        .bind("counterparty_id", party.counterpartyId())
+                        .bind("account_ids", List.copyOf(accountIds), PostgreSqlTypes.INTEGER)
+                        .bind("fund_ids", List.copyOf(fundIds), PostgreSqlTypes.INTEGER)
+                        .bind("limit", limit))
+                .map(FinancePartyBooking.map())
                 .all();
     }
 

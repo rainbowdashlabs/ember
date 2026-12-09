@@ -6,6 +6,8 @@
 <script setup lang="ts">
 import {useI18n} from 'vue-i18n'
 import RecordTable from '@/components/table/RecordTable.vue'
+import AppLink from '@/components/navigation/AppLink.vue'
+import {partyFinanceHref} from '@/components/finance/party/partyRef'
 import IconButton from '@/components/button/IconButton.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
@@ -20,7 +22,7 @@ import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
  * to archive it or take it back into use, and to delete it. An entry without an IBAN gets no payment
  * code, so that button stays disabled for it. For whoever keeps the books of a fund only, the table shows names,
  * offers to show the bank details of a payee of their fund, whose IBAN the list carries empty rather than as none, and
- * changes nothing.
+ * changes nothing. Each name leads to the entry's page with its finances.
  */
 withDefaults(defineProps<{
   table: DataTableApi<Counterparty>
@@ -45,6 +47,9 @@ const {t} = useI18n()
 
 <template>
   <RecordTable :table="table" :plain="plain" test-id="finance-counterparties" row-test-id="finance-counterparty-row">
+    <template #cell-name="{row}">
+      <AppLink :href="partyFinanceHref(null, row.id) ?? ''" :data-testid="`finance-counterparty-open-${row.id}`">{{ row.name }}</AppLink>
+    </template>
     <template #cell-iban="{row}">
       <span class="font-mono whitespace-nowrap">{{ row.iban ? formatIban(row.iban) : '' }}</span>
     </template>

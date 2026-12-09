@@ -36,7 +36,7 @@ afterEach(() => {
 function own(eventId: number | null, date: string | null, id: number): FinanceOwnDues {
     return {
         entry: createFinanceDuesEntry({id, planName: `Plan ${id}`, sourceEventId: eventId, sourceEventDate: date}),
-        payee: 'Förderverein', iban: 'DE89370400440532013000', bic: null, purpose: 'B7K3F9Q Zeltlager', minimumCents: 4000, mayRaise: false, ward: false,
+        payee: 'Förderverein', iban: 'DE89370400440532013000', bic: null, purpose: 'B7K3F9Q Zeltlager', minimumCents: 4000, mayRaise: false, ward: false, invoice: null,
     }
 }
 

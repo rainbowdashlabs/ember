@@ -9,6 +9,8 @@ import {
     ExemptionKind,
     CategoryDirection,
     ClaimDirection,
+    ClaimKind,
+    ClaimState,
     ReceiptKind,
     DuesJoinRule,
     DuesEntryAction,
@@ -31,7 +33,9 @@ import {
     type BookingLine,
     type BudgetSide,
     type BudgetView,
+    type ClaimView,
     type Counterparty,
+    type FinancePartyBooking,
     type FinanceAccount,
     type FinanceBudget,
     type FinanceCategory,
@@ -433,7 +437,7 @@ const SAMPLE_DUES_ACTIONS: Partial<Record<DuesStatus, DuesEntryAction[]>> = {
 function dues(id: number, memberName: string, status: DuesStatus, amountCents: number, paidCents: number, parts: Partial<FinanceDuesEntry> = {}): FinanceDuesEntry {
     return {
         id, planId: 1, stationId: STATION, memberId: id, memberName, amountCents, minimumCents: amountCents, reference: SAMPLE_REFERENCES[id % SAMPLE_REFERENCES.length] ?? 'B7K3F9Q', paidCents, status, waiveReason: '', unregistered: false, amountSet: false,
-        planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1, fundId: 1, sourceEventId: null, sourceEventDate: null, documentId: null, createdAt: CREATED, updatedAt: CREATED, partnerAccountId: null, leftOn: null, claimId: 100 + id, actions: SAMPLE_DUES_ACTIONS[status] ?? [], ...parts,
+        planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1, fundId: 1, sourceEventId: null, sourceEventDate: null, documentId: null, documentReference: null, createdAt: CREATED, updatedAt: CREATED, partnerAccountId: null, leftOn: null, claimId: 100 + id, actions: SAMPLE_DUES_ACTIONS[status] ?? [], ...parts,
     }
 }
 
@@ -452,10 +456,11 @@ export const SAMPLE_PERIOD_ENTRIES: readonly FinanceDuesEntry[] = SAMPLE_DUES_EN
 /** A member's dues as they read them: this year's still partly open, last year's paid. */
 export const SAMPLE_OWN_DUES: readonly FinanceOwnDues[] = [
     {entry: dues(2, 'Paul Becker', DuesStatus.OPEN, 6000, 2000), payee: 'Förderverein der Feuerwehr Musterstadt e.V.', iban: 'DE89370400440532013000', bic: null,
-        purpose: 'B8HR5TY Mitgliedsbeitrag 2026 Paul Becker', minimumCents: 6000, mayRaise: true, ward: false},
+        purpose: 'B8HR5TY Mitgliedsbeitrag 2026 Paul Becker', minimumCents: 6000, mayRaise: true, ward: false,
+        invoice: {documentId: 31, reference: 'RE-2026-0031'}},
     {entry: dues(6, 'Paul Becker', DuesStatus.PAID, 6000, 6000, {planName: 'Mitgliedsbeitrag 2025', year: 2025, dueOn: '2025-03-31'}),
         payee: 'Förderverein der Feuerwehr Musterstadt e.V.', iban: 'DE89370400440532013000', bic: null, purpose: 'B3NE8VM Mitgliedsbeitrag 2025 Paul Becker',
-        minimumCents: 6000, mayRaise: false, ward: false},
+        minimumCents: 6000, mayRaise: false, ward: false, invoice: null},
 ]
 
 function ownReceipt(id: number, reference: string, amountCents: number, donationYear: number, issuedOn: string): FinanceOwnReceipt {
@@ -556,4 +561,25 @@ export const SAMPLE_DOCUMENTS: readonly FinanceDocument[] = [
 export const SAMPLE_INVOICE_POSITIONS: readonly FinanceInvoicePosition[] = [
     {text: 'Saalmiete Gerätehaus', quantity: 2.5, unit: 'Tag', unitPriceCents: 4000, vatRate: 19},
     {text: 'Getränke', quantity: 12, unit: 'Kiste', unitPriceCents: 1450, vatRate: 7},
+]
+
+/** One claim of a member as the finance panel lists it, without payments or actions. */
+function partyClaim(claimId: number, label: string, state: ClaimState, paidCents: number, dueOn: string): ClaimView {
+    return {
+        claimId, kind: ClaimKind.DUES, invoiceId: null, duesEntryId: 70 + claimId, duesPlanId: 1, direction: ClaimDirection.RECEIVABLE,
+        accountId: 1, fundId: 1, label, partyName: 'Paul Becker', memberId: 2, counterpartyId: null, reference: null, purpose: '',
+        amountCents: 6000, paidCents, dueOn, state, payments: [], actions: [],
+    }
+}
+
+/** A member's claims in their finance panel: this year's membership fee partly paid, last year's settled. */
+export const SAMPLE_PARTY_CLAIMS: readonly ClaimView[] = [
+    partyClaim(1, 'Mitgliedsbeitrag 2026', ClaimState.OPEN, 2000, '2026-03-31'),
+    partyClaim(2, 'Mitgliedsbeitrag 2025', ClaimState.SETTLED, 6000, '2025-03-31'),
+]
+
+/** The latest bookings naming the equipment dealer of the address book. */
+export const SAMPLE_PARTY_BOOKINGS: readonly FinancePartyBooking[] = [
+    {id: 21, accountId: 1, fundId: 1, accountName: 'Girokonto', year: 2026, reference: '2026-0021', bookedOn: '2026-04-14', amountCents: -48990, purpose: 'Atemschutzmasken'},
+    {id: 9, accountId: 1, fundId: 1, accountName: 'Girokonto', year: 2026, reference: '2026-0009', bookedOn: '2026-02-03', amountCents: -12500, purpose: 'Handschuhe'},
 ]

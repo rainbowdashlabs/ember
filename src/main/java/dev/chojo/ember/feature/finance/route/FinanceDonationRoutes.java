@@ -31,8 +31,8 @@ import static dev.chojo.ember.api.RouteSupport.pathInt;
 
 /**
  * A member's own donations and those of the children they look after, the collective receipts they draw for them,
- * and the files of those receipts. Every member of a station with finances reaches them; nothing here takes another
- * member than the caller or a child they look after.
+ * and the files of the documents addressed to them: those receipts and the invoices issued to them. Every member of a
+ * station with finances reaches them; nothing here takes another member than the caller or a child they look after.
  */
 @Singleton
 public class FinanceDonationRoutes implements Routes {
@@ -54,6 +54,11 @@ public class FinanceDonationRoutes implements Routes {
         routes.get(base, this::own, StationPermission.LOGIN, StationModule.FINANCE);
         routes.post(base + "/receipts", this::issue, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(base + "/receipts/{id}/file", this::file, StationPermission.LOGIN, StationModule.FINANCE);
+        routes.get(
+                prefix + "/finance/documents/mine/{id}/file",
+                this::documentFile,
+                StationPermission.LOGIN,
+                StationModule.FINANCE);
     }
 
     @OpenApi(
@@ -89,6 +94,19 @@ public class FinanceDonationRoutes implements Routes {
     private void file(Context ctx) {
         var receipt = guards.requireOwnReceipt(StationSession.from(ctx), pathInt(ctx, "id"));
         FileResponse.send(ctx, "application/pdf", receipt.fileName(), documents.file(receipt));
+    }
+
+    @OpenApi(
+            path = "/api/v1/finance/documents/mine/{id}/file",
+            methods = HttpMethod.GET,
+            summary = "The PDF of a donation receipt or of an invoice that is not cancelled, addressed to the caller or"
+                    + " a child they look after",
+            tags = {"Finance"},
+            pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(type = "application/pdf")))
+    private void documentFile(Context ctx) {
+        var document = guards.requireOwnDocument(StationSession.from(ctx), pathInt(ctx, "id"));
+        FileResponse.send(ctx, "application/pdf", document.fileName(), documents.file(document));
     }
 
     /**

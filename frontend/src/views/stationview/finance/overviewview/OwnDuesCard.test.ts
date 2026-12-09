@@ -17,7 +17,11 @@ const api = vi.hoisted(() => ({
     changeDuesAmount: vi.fn(async () => ({})),
     ownDuesPaymentCodePath: (id: number) => `/finance/dues/entries/${id}/payment-code`,
     getPaymentCode: vi.fn(),
+    getOwnDocumentFile: vi.fn(async () => new Blob(['%PDF'])),
 }))
+
+const blobs = vi.hoisted(() => ({saveBlob: vi.fn(async () => undefined)}))
+vi.mock('@/util/saveBlob', () => blobs)
 
 vi.mock('@/api/finance', () => api)
 
@@ -28,8 +32,9 @@ afterEach(() => {
     view = null
 })
 
-function own(entry: Parameters<typeof createFinanceDuesEntry>[0], iban: string | null = 'DE89370400440532013000', mayRaise = false, ward = false): FinanceOwnDues {
-    return {entry: createFinanceDuesEntry(entry), payee: 'Förderverein', iban, bic: null, purpose: 'Beitrag 2026, Paul Becker', minimumCents: 6000, mayRaise, ward}
+function own(entry: Parameters<typeof createFinanceDuesEntry>[0], iban: string | null = 'DE89370400440532013000', mayRaise = false, ward = false,
+             invoice: FinanceOwnDues['invoice'] = null): FinanceOwnDues {
+    return {entry: createFinanceDuesEntry(entry), payee: 'Förderverein', iban, bic: null, purpose: 'Beitrag 2026, Paul Becker', minimumCents: 6000, mayRaise, ward, invoice}
 }
 
 async function card(): Promise<VueWrapper> {
@@ -83,6 +88,21 @@ describe('the dues of a member', () => {
 
         expect(api.setOwnDuesAmount).toHaveBeenCalledWith(3, 7500)
         expect(api.changeDuesAmount).not.toHaveBeenCalled()
+    })
+
+    it('offers the invoice of invoiced dues as a PDF and none for dues without one', async () => {
+        api.listOwnDues.mockResolvedValue([
+            own({id: 5}, 'DE89370400440532013000', false, false, {documentId: 41, reference: 'RE-2026-0041'}),
+            own({id: 6}),
+        ])
+        const wrapper = await card()
+
+        expect(wrapper.find('[data-testid="finance-own-dues-invoice-6"]').exists()).toBe(false)
+        await wrapper.get('[data-testid="finance-own-dues-invoice-5"]').trigger('click')
+        await flushPromises()
+
+        expect(api.getOwnDocumentFile).toHaveBeenCalledWith(41)
+        expect(blobs.saveBlob).toHaveBeenCalledWith(expect.any(Blob), 'RE-2026-0041.pdf')
     })
 
     it('marks the dues of a member in the reader\'s care with that member\'s name', async () => {

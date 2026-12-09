@@ -190,6 +190,21 @@ public class FinanceReimbursementService {
     }
 
     /**
+     * The reimbursements one member filed that the caller sorts or handles, each marked with what they may do with it.
+     *
+     * @param session  the caller
+     * @param memberId the member who filed them
+     * @return the reimbursements, the newest first
+     */
+    public List<FinanceReimbursement> handledOf(StationSession session, int memberId) {
+        var reader = reader(session);
+        return reimbursements.findByMember(session.stationId(), memberId).stream()
+                .filter(reader::works)
+                .map(reader::marked)
+                .toList();
+    }
+
+    /**
      * The running reimbursements waiting for the caller, for the overview: the ones to sort and the ones to approve
      * or pay, each with how many there are, what they come to, and the ones filed first.
      *

@@ -26,6 +26,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoiceTotals;
+import dev.chojo.ember.feature.finance.entity.FinanceParty;
 import dev.chojo.ember.feature.finance.entity.FinanceReach;
 import dev.chojo.ember.feature.finance.entity.Iban;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
@@ -286,6 +287,25 @@ public class FinanceDocumentService {
                 documents.bookingsOf(receipts.stream().map(FinanceDocument::id).toList());
         return receipts.stream()
                 .map(document -> document.withBookings(confirmed.getOrDefault(document.id(), List.of())))
+                .toList();
+    }
+
+    /**
+     * The documents addressed to a member or an address book entry of whose accounts and funds the reader keeps all
+     * the books, invoices and donation receipts alike.
+     *
+     * @param reach     what the reader reaches
+     * @param stationId the reader's station
+     * @param party     the member or the address book entry
+     * @return the documents, the newest first
+     */
+    public List<FinanceDocument> documentsOf(FinanceReach reach, int stationId, FinanceParty party) {
+        var addressed = documents.findByParty(stationId, party);
+        if (addressed.isEmpty()) return addressed;
+        var places = documents.placesByDocument(
+                addressed.stream().map(FinanceDocument::id).toList());
+        return addressed.stream()
+                .filter(document -> keepsAll(reach, places.getOrDefault(document.id(), Set.of())))
                 .toList();
     }
 

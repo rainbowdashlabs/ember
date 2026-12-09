@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.ChangeEntry;
 import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.Counterparty;
+import dev.chojo.ember.feature.finance.entity.FinanceParty;
 import dev.chojo.ember.feature.finance.entity.MemberBankDetails;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository.Payees;
@@ -293,17 +294,36 @@ public class FinanceBankReads implements TaskSource {
                         .fields(null, Map.<String, Object>of("read", what)));
     }
 
+    /**
+     * Whether the caller may open the bank details of a member or an address book entry one at a time: any for
+     * whoever keeps the books of a whole account, a payee for whoever keeps the books of a fund, none for anybody
+     * else. Asking records nothing.
+     *
+     * @param session the caller
+     * @param party   the member or the address book entry
+     * @return true when the single read would let them
+     */
+    public boolean mayRead(StationSession session, FinanceParty party) {
+        return findReader(session)
+                .map(reader -> reader.whole() || reader.pays(party))
+                .orElse(false);
+    }
+
     private Reader readerOf(StationSession session) {
+        return findReader(session).orElseThrow(FinanceRefusal.KEEPS_NO_BOOKS::raise);
+    }
+
+    private Optional<Reader> findReader(StationSession session) {
         var readable = access.readable(session);
         if (readable.stream().anyMatch(account -> account.access().books())) {
-            return new Reader(true, new Payees(Set.of(), Set.of()));
+            return Optional.of(new Reader(true, new Payees(Set.of(), Set.of())));
         }
         var funds = access.readableFunds(session, readable).stream()
                 .filter(fund -> fund.access().books())
                 .map(fund -> fund.fund().id())
                 .collect(Collectors.toSet());
-        if (funds.isEmpty()) throw FinanceRefusal.KEEPS_NO_BOOKS.raise();
-        return new Reader(false, book.payeesOf(session.stationId(), funds));
+        if (funds.isEmpty()) return Optional.empty();
+        return Optional.of(new Reader(false, book.payeesOf(session.stationId(), funds)));
     }
 
     private static Counterparty named(Counterparty counterparty, boolean payee) {
@@ -330,5 +350,14 @@ public class FinanceBankReads implements TaskSource {
      * @param whole  whether they keep the books of a whole account, which reads all
      * @param payees the payees of the funds whose books they keep otherwise
      */
-    private record Reader(boolean whole, Payees payees) {}
+    private record Reader(boolean whole, Payees payees) {
+
+        /** Whether a member or an address book entry is a payee of their funds. */
+        boolean pays(FinanceParty party) {
+            Integer memberId = party.memberId();
+            Integer counterpartyId = party.counterpartyId();
+            if (memberId != null) return payees.memberIds().contains(memberId);
+            return counterpartyId != null && payees.counterpartyIds().contains(counterpartyId);
+        }
+    }
 }

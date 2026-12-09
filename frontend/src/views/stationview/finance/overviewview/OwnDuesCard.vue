@@ -9,12 +9,15 @@ import {useI18n} from 'vue-i18n'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import AsyncSection from '@/components/feedback/AsyncSection.vue'
+import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import PaymentCodeDialog from '@/components/finance/PaymentCodeDialog.vue'
 import type {FinanceOwnDues} from '@/api/generated/schema'
-import {listOwnDues, ownDuesPaymentCodePath, setOwnDuesAmount} from '@/api/finance'
+import {getOwnDocumentFile, listOwnDues, ownDuesPaymentCodePath, setOwnDuesAmount} from '@/api/finance'
 import DuesAmountDialog from '../duesview/DuesAmountDialog.vue'
 import {duesLeft} from '@/components/finance/dues'
+import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
+import {saveBlob} from '@/util/saveBlob'
 import {useSession} from '@/composables/useSession'
 import {stationToday} from '@/util/format'
 import OwnDuesList from './OwnDuesList.vue'
@@ -24,8 +27,8 @@ import HintIcon from '@/components/typography/HintIcon.vue'
  * The reader's dues of every kind, membership fees, collections and participation fees, open and paid, with those of
  * the members in their care: what each asks of them, what they paid, and for open dues where to pay
  * them, with a payment code their banking app scans, filled with what is left. Where a plan lets members choose,
- * the member sets what they pay, at least what the plan asks of them. On an appointment's page, only the fees asked
- * for that date are shown, and nothing when there are none.
+ * the member sets what they pay, at least what the plan asks of them. Dues with an invoice offer it to download. On an
+ * appointment's page, only the fees asked for that date are shown, and nothing when there are none.
  */
 const props = defineProps<{
   /** The appointment date whose fees alone are shown. */
@@ -53,6 +56,10 @@ function setAmount(own: FinanceOwnDues) {
   amountOpen.value = true
 }
 
+const download = useAsyncAction(async (own: FinanceOwnDues) => {
+  if (own.invoice) await saveBlob(await getOwnDocumentFile(own.invoice.documentId), `${own.invoice.reference}.pdf`)
+})
+
 function pay(own: FinanceOwnDues) {
   paying.value = own
   codeOpen.value = true
@@ -66,7 +73,8 @@ function pay(own: FinanceOwnDues) {
       <HintIcon :text="t('finance.dues.ownHint')"/>
     </div>
     <AsyncSection :loading="loading" :failure="failure" :empty="dues.length === 0" :empty-message="t('finance.dues.ownEmpty')" spinner-size="md">
-      <OwnDuesList :dues="dues" :today="today" @pay="pay" @set-amount="setAmount"/>
+      <FailureAlert :failure="download.failure.value"/>
+      <OwnDuesList :dues="dues" :today="today" @pay="pay" @set-amount="setAmount" @download="download.run"/>
     </AsyncSection>
     <DuesAmountDialog v-model="amountOpen" :entry="setting?.entry ?? null" :minimum-cents="setting?.minimumCents ?? 1" :save="setOwnDuesAmount" own
                       :on-changed="reload"/>

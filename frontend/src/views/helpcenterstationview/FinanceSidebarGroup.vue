@@ -76,10 +76,18 @@ const {t} = useI18n()
                  to="/helpcenter/station/finance/budgets" @navigate="close">
       {{ t('sidebar.financeBudgets') }}
     </SidebarLink>
-    <SidebarLink :icon="['fas', 'address-book']" name="help-finance-address-book"
-                 to="/helpcenter/station/finance/address-book" @navigate="close">
-      {{ t('sidebar.financeAddressBook') }}
-    </SidebarLink>
+    <SidebarExpandableLink :icon="['fas', 'address-book']" name="help-finance-address-book"
+                           to="/helpcenter/station/finance/address-book" @navigate="close">
+      <template #label>{{ t('sidebar.financeAddressBook') }}</template>
+      <SidebarLink :icon="['fas', 'id-card']" name="help-finance-counterparty"
+                   to="/helpcenter/station/finance/address-book/0" @navigate="close">
+        {{ t('helpCenter.financeCounterparty.title') }}
+      </SidebarLink>
+      <SidebarLink :icon="['fas', 'user']" name="help-finance-member"
+                   to="/helpcenter/station/finance/members/0" @navigate="close">
+        {{ t('helpCenter.financeMember.title') }}
+      </SidebarLink>
+    </SidebarExpandableLink>
     <SidebarLink :icon="['fas', 'sliders']" name="help-finance-setup"
                  to="/helpcenter/station/finance/setup" @navigate="close">
       {{ t('sidebar.financeSetup') }}

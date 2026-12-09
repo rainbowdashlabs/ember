@@ -54,12 +54,13 @@ public class FinanceDuesRepository {
             (SELECT d.id, d.plan_id, d.member_id, d.member_name, c.amount_cents, d.minimum_cents, c.reference,
                     c.release_kind IS NOT NULL AS waived, c.release_note AS waive_reason,
                     c.release_kind IS NOT DISTINCT FROM 'UNREGISTERED' AS unregistered, d.amount_set, d.left_on,
-                    (SELECT f.id
-                     FROM finance_invoice bi JOIN finance_document f ON f.invoice_id = bi.id
-                     WHERE bi.bills_claim_id = c.id AND NOT bi.cancelled) AS document_id,
+                    billed.id AS document_id, billed.reference AS document_reference,
                     d.created_at, d.updated_at, c.id AS claim_id, c.account_id, c.fund_id,
                     c.partner_account_id
-             FROM finance_dues_entry d JOIN finance_claim c ON c.dues_entry_id = d.id)""";
+             FROM finance_dues_entry d JOIN finance_claim c ON c.dues_entry_id = d.id
+                  LEFT JOIN LATERAL (SELECT f.id, f.reference
+                                     FROM finance_invoice bi JOIN finance_document f ON f.invoice_id = bi.id
+                                     WHERE bi.bills_claim_id = c.id AND NOT bi.cancelled) billed ON TRUE)""";
 
     /** The claim an entry owns, for statements that start from the entry. */
     private static final String CLAIM_OF = "(SELECT c.id FROM finance_claim c WHERE c.dues_entry_id = :entry_id)";
@@ -89,7 +90,7 @@ public class FinanceDuesRepository {
                 e.id, e.plan_id, e.member_id, e.member_name, e.amount_cents, e.minimum_cents, e.reference, e.waived,
                 e.waive_reason, e.unregistered,
                 e.amount_set, e.left_on,
-                e.document_id, e.created_at, e.updated_at,
+                e.document_id, e.document_reference, e.created_at, e.updated_at,
                 p.station_id, p.name AS plan_name, p.year, p.due_on, e.account_id, e.fund_id, p.source_event_id, p.source_event_date,
                 e.partner_account_id, e.claim_id,
                 %s AS paid_cents

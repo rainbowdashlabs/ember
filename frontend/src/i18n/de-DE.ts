@@ -1179,6 +1179,14 @@ export default {
             title: 'Beiträge & Sammlungen',
             subtitle: 'Mitgliedsbeiträge, Sammlungen und Teilnahmebeiträge, wer sie zahlt und wer noch fehlt',
         },
+        'finance-member': {
+            title: 'Finanzen eines Mitglieds',
+            subtitle: 'Offene und bezahlte Posten, Erstattungen, Belege und Buchungen dieses Mitglieds',
+        },
+        'finance-counterparty': {
+            title: 'Adressbucheintrag',
+            subtitle: 'Bankverbindung, offene und bezahlte Posten, Belege und Buchungen dieses Eintrags',
+        },
         'finance-dues-plan': {
             title: 'Beiträge',
             subtitle: 'Wer hier was zahlt und welcher Betrag noch offen ist',
@@ -2913,6 +2921,31 @@ export default {
             categories: 'Einnahmen und Ausgaben nach Kategorie im Jahr {year}',
             inOut: 'Einnahmen {income}, Ausgaben {expense}',
         },
+        party: {
+            empty: 'Hier gibt es nichts, was du in den Finanzen siehst.',
+            bank: 'Bankverbindung',
+            bankAndAddress: 'Bankverbindung und Anschrift',
+            bankStored: 'Eine Bankverbindung ist hinterlegt.',
+            bankNone: 'Keine Bankverbindung hinterlegt.',
+            claims: 'Posten',
+            claimSums: 'Offen: {count}, zusammen {amount}.',
+            reimbursements: 'Erstattungen',
+            reimbursementSums: 'Erstattungen: {count}.',
+            documents: 'Ausgestellte Belege',
+            documentSums: 'Belege: {count}.',
+            documentKind: {
+                INVOICE: 'Rechnung',
+                DONATION_RECEIPT: 'Zuwendungsbestätigung',
+                COLLECTIVE_RECEIPT: 'Sammelbestätigung',
+            },
+            bookings: 'Letzte Buchungen',
+            bookingSums: 'Die letzten {count} Buchungen.',
+            state: {
+                OPEN: 'offen',
+                SETTLED: 'bezahlt',
+                RELEASED: 'entfallen',
+            },
+        },
         counterparty: {
             name: 'Name',
             address: 'Anschrift',
@@ -3469,6 +3502,7 @@ export default {
             dueOn: 'Fällig am {date}',
             paidOf: '{paid} von {amount} bezahlt',
             payCode: 'Zahlcode',
+            ownInvoice: 'Rechnung {reference} herunterladen',
             payTo: 'An {payee}, IBAN {iban}',
             purposeLine: 'Verwendungszweck: {purpose}',
             noIban: 'Für das Konto dieses Beitrags ist keine IBAN hinterlegt. Frag beim Kassenwart nach, wohin du zahlst.',
@@ -4429,6 +4463,7 @@ export default {
         lossLost: 'Verloren seit {day}',
         lossDamaged: 'Beschädigt seit {day}',
         lossReplaced: 'ersetzt am {day}',
+        tabFinance: 'Finanzen',
         tabNotes: 'Notizen',
         absences: {
             title: 'Abwesenheiten',

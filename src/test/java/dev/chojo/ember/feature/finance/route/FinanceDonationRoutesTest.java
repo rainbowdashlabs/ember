@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceDocument;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceOwnDonations;
 import dev.chojo.ember.feature.finance.entity.FinanceOwnReceipt;
+import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService;
 import dev.chojo.ember.feature.finance.service.FinanceOwnDonationGuards;
@@ -36,6 +37,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -138,6 +140,96 @@ class FinanceDonationRoutesTest {
         assertEquals(FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE, refusalOf(unnamed));
         assertEquals(FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE, refusalOf(elsewhere));
         verify(documents).file(any());
+    }
+
+    /**
+     * The own document route serves receipts and invoices addressed to somebody the caller acts for, and refuses a
+     * cancelled invoice and a document of somebody else.
+     */
+    @Test
+    void ownDocumentsServeReceiptsAndInvoicesNotCancelled() {
+        int me = TestSessions.MEMBER_ID;
+        when(stored.findById(STATION, 1))
+                .thenReturn(Optional.of(document(1, FinanceDocumentKind.COLLECTIVE_RECEIPT, me)));
+        when(stored.findById(STATION, 2)).thenReturn(Optional.of(invoice(2, InvoiceStatus.OPEN, me)));
+        when(stored.findById(STATION, 3)).thenReturn(Optional.of(invoice(3, InvoiceStatus.CANCELLED, me)));
+        when(stored.findById(STATION, 4)).thenReturn(Optional.of(invoice(4, InvoiceStatus.PAID, 99)));
+        when(stored.findById(STATION, 5))
+                .thenReturn(Optional.of(addressedToEntry(invoice(5, InvoiceStatus.OPEN, null))));
+        when(guardians.mayActFor(any(), eq(me))).thenReturn(true);
+        when(documents.file(any())).thenReturn(new byte[] {'%', 'P', 'D', 'F'});
+        var session = harness.as(TestSessions.member(STATION));
+
+        var receipt = harness.request(client -> client.get(PREFIX + "/finance/documents/mine/1/file", session));
+        var open = harness.request(client -> client.get(PREFIX + "/finance/documents/mine/2/file", session));
+        var cancelled = harness.request(client -> client.get(PREFIX + "/finance/documents/mine/3/file", session));
+        var foreign = harness.request(client -> client.get(PREFIX + "/finance/documents/mine/4/file", session));
+        var entry = harness.request(client -> client.get(PREFIX + "/finance/documents/mine/5/file", session));
+
+        assertEquals(200, receipt.code());
+        assertEquals(200, open.code());
+        assertEquals(FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE, refusalOf(cancelled));
+        assertEquals(FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE, refusalOf(foreign));
+        assertEquals(FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE, refusalOf(entry));
+        verify(documents, times(2)).file(any());
+    }
+
+    /** The same document addressed to an address book entry instead of a member. */
+    private static FinanceDocument addressedToEntry(FinanceDocument document) {
+        return new FinanceDocument(
+                document.id(),
+                document.stationId(),
+                document.holderId(),
+                document.kind(),
+                document.year(),
+                document.number(),
+                document.reference(),
+                document.documentId(),
+                document.invoiceId(),
+                document.invoiceStatus(),
+                document.accountId(),
+                null,
+                8,
+                "Lieferant",
+                "",
+                "",
+                document.amountCents(),
+                document.issuedOn(),
+                "",
+                document.fileName(),
+                null,
+                null,
+                Instant.EPOCH,
+                List.of());
+    }
+
+    private static FinanceDocument invoice(int id, InvoiceStatus status, @Nullable Integer memberId) {
+        var base = document(id, FinanceDocumentKind.INVOICE, memberId);
+        return new FinanceDocument(
+                base.id(),
+                base.stationId(),
+                base.holderId(),
+                base.kind(),
+                base.year(),
+                base.number(),
+                "RE-2026-000" + id,
+                base.documentId(),
+                60 + id,
+                status,
+                7,
+                memberId,
+                null,
+                base.recipientName(),
+                "",
+                "",
+                base.amountCents(),
+                base.issuedOn(),
+                "",
+                "re.pdf",
+                null,
+                null,
+                Instant.EPOCH,
+                List.of());
     }
 
     private static FinanceDocument document(int id, FinanceDocumentKind kind, @Nullable Integer memberId) {

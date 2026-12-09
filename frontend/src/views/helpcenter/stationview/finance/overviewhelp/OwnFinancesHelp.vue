@@ -30,6 +30,7 @@ const {t} = useI18n()
     <p>{{ t('helpCenter.financeOverview.ownText') }}</p>
     <p>{{ t('helpCenter.financeOverview.duesText') }}</p>
     <p>{{ t('helpCenter.financeOverview.raiseOwnText') }}</p>
+    <p>{{ t('helpCenter.financeOverview.ownInvoiceText') }}</p>
     <p>{{ t('helpCenter.financeOverview.wardsDuesText') }}</p>
     <NeutralContainer inert class="space-y-3">
       <SubHeader>{{ t('finance.dues.ownTitle') }}</SubHeader>

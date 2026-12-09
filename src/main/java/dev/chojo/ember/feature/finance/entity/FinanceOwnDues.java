@@ -19,6 +19,7 @@ import org.jspecify.annotations.Nullable;
  * @param mayRaise     whether the member may set the amount of these dues themselves: the plan allows it and the
  *                     dues are open
  * @param ward         whether a member the reader looks after owes the dues, not the reader
+ * @param invoice      the invoice issued for the dues that is not cancelled, which the member downloads, or null
  */
 public record FinanceOwnDues(
         FinanceDuesEntry entry,
@@ -28,4 +29,5 @@ public record FinanceOwnDues(
         String purpose,
         long minimumCents,
         boolean mayRaise,
-        boolean ward) {}
+        boolean ward,
+        @Nullable FinanceOwnInvoice invoice) {}

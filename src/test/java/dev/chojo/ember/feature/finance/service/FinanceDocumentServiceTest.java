@@ -41,6 +41,8 @@ import dev.chojo.ember.feature.finance.entity.FinanceDocumentRecipient;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoicePosition;
+import dev.chojo.ember.feature.finance.entity.FinanceOwnInvoice;
+import dev.chojo.ember.feature.finance.entity.FinanceParty;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceAction;
@@ -667,15 +669,32 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 new DuesPlanDraft(fees.id(), "Beitrag frei", 2029, 6000L, ISSUED, List.of(), true),
                 new RestrictionAudience(List.of(), List.of(), List.of(), List.of(donor.id()), RestrictionMode.AND));
         var entry = duesService.entries(session(keeper), plan).getFirst();
-        documents.issueDuesInvoice(session(keeper), entry, new FinanceDuesInvoiceIssue(ISSUED, null, null, null));
+        var issued = documents.issueDuesInvoice(
+                session(keeper), entry, new FinanceDuesInvoiceIssue(ISSUED, null, null, null));
         var invoiced = duesGuards.requireEntry(session(keeper), entry.id());
 
-        assertFalse(duesService.own(session(donor)).stream()
-                .filter(own -> own.entry().id() == entry.id())
+        var own = duesService.own(session(donor)).stream()
+                .filter(item -> item.entry().id() == entry.id())
                 .findFirst()
-                .orElseThrow()
-                .mayRaise());
+                .orElseThrow();
+        assertFalse(own.mayRaise());
+        assertEquals(new FinanceOwnInvoice(issued.id(), issued.reference()), own.invoice());
         assertRefused(FinanceRefusal.DUES_INVOICED, () -> duesService.setOwnAmount(session(donor), invoiced, 9000L));
+        var party = FinanceParty.member(donor.id());
+        assertTrue(
+                documents
+                        .documentsOf(
+                                financeAccess().reachOf(session(keeper)),
+                                wiring.station().id(),
+                                party)
+                        .stream()
+                        .anyMatch(document -> document.id() == issued.id()));
+        assertTrue(documents
+                .documentsOf(
+                        financeAccess().reachOf(session(donor)),
+                        wiring.station().id(),
+                        party)
+                .isEmpty());
     }
 
     /**

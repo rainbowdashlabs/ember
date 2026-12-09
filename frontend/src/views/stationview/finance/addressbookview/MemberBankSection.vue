@@ -15,6 +15,8 @@ import MutedText from '@/components/typography/MutedText.vue'
 import IconButton from '@/components/button/IconButton.vue'
 import DeleteButton from '@/components/button/DeleteButton.vue'
 import RecordTable from '@/components/table/RecordTable.vue'
+import AppLink from '@/components/navigation/AppLink.vue'
+import {partyFinanceHref} from '@/components/finance/party/partyRef'
 import BankDetailsForm from '@/components/finance/BankDetailsForm.vue'
 import PaymentCodeDialog from '@/components/finance/PaymentCodeDialog.vue'
 import type {MemberBankDetails, MemberCompletion} from '@/api/generated/schema'
@@ -33,7 +35,7 @@ import {memberBankColumns, memberBankRows, type MemberBankRow} from './memberBan
  * books. Members enter their own on the finance overview; for a member without a login the details are
  * entered, changed and removed here, and a payment code is drawn for whoever has some. Whoever keeps the books of a
  * fund only sees the members their fund pays or is paid by, opens one IBAN at a time, which is recorded, and changes
- * nothing.
+ * nothing. Each member's name leads to their finances.
  */
 const props = withDefaults(defineProps<{
   /** Whether the reader changes members' bank details, which takes the books of a whole account. */
@@ -103,6 +105,9 @@ const table = useDataTable<MemberBankRow>({
     <FailureAlert :failure="failure ?? removeFailure ?? revealing.failure.value"/>
     <Spinner v-if="loading" size="lg"/>
     <RecordTable v-else :table="table" test-id="finance-member-banks" row-test-id="finance-member-bank-row">
+      <template #cell-member="{row}">
+        <AppLink :href="partyFinanceHref(row.member.id) ?? ''" :data-testid="`finance-member-bank-member-${row.member.id}`">{{ row.member.name }}</AppLink>
+      </template>
       <template #cell-iban="{row}">
         <span v-if="row.bank && row.bank.iban" class="font-mono whitespace-nowrap">{{ formatIban(row.bank.iban) }}</span>
         <IconButton v-else-if="row.bank" :icon="['fas', 'eye']" :label="t('finance.memberBanks.show')" :disabled="revealing.running.value"

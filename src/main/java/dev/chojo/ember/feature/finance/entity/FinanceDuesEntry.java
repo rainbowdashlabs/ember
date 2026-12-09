@@ -37,6 +37,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param sourceEventId   the appointment whose sign-ups the plan follows, or null
  * @param sourceEventDate the date of that appointment, or null
  * @param documentId   the invoice issued for the dues, null while none was
+ * @param documentReference the number of that invoice as printed, null while none was issued
  * @param partnerAccountId the account of a partner station the dues are collected on, as this station knows it,
  *                         or null
  * @param leftOn       the day the member left the payers of the standing fee whose period this is, or null while
@@ -67,6 +68,7 @@ public record FinanceDuesEntry(
         @Nullable Integer sourceEventId,
         @Nullable LocalDate sourceEventDate,
         @Nullable Integer documentId,
+        @Nullable String documentReference,
         Instant createdAt,
         Instant updatedAt,
         @Nullable Integer partnerAccountId,
@@ -101,6 +103,7 @@ public record FinanceDuesEntry(
                     row.getObject("source_event_id", Integer.class),
                     row.getObject("source_event_date", LocalDate.class),
                     row.getObject("document_id", Integer.class),
+                    row.getString("document_reference"),
                     row.get("created_at", INSTANT_TIMESTAMP),
                     row.get("updated_at", INSTANT_TIMESTAMP),
                     row.getObject("partner_account_id", Integer.class),
@@ -152,6 +155,7 @@ public record FinanceDuesEntry(
                 sourceEventId,
                 sourceEventDate,
                 documentId,
+                documentReference,
                 createdAt,
                 updatedAt,
                 partnerAccountId,

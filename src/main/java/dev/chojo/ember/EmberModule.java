@@ -242,6 +242,7 @@ import dev.chojo.ember.feature.finance.route.FinanceDuesRoutes;
 import dev.chojo.ember.feature.finance.route.FinanceFundRoutes;
 import dev.chojo.ember.feature.finance.route.FinanceInvoiceRoutes;
 import dev.chojo.ember.feature.finance.route.FinanceOverviewRoutes;
+import dev.chojo.ember.feature.finance.route.FinancePartyRoutes;
 import dev.chojo.ember.feature.finance.route.FinancePlanningRoutes;
 import dev.chojo.ember.feature.finance.route.FinanceReimbursementRoutes;
 import dev.chojo.ember.feature.finance.route.FinanceSearchRoutes;
@@ -783,6 +784,7 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(FinanceDuesFeeRoutes.class);
         routesBinder.addBinding().to(FinanceDocumentRoutes.class);
         routesBinder.addBinding().to(FinanceDonationRoutes.class);
+        routesBinder.addBinding().to(FinancePartyRoutes.class);
         routesBinder.addBinding().to(StationTransferAssetRoutes.class);
         routesBinder.addBinding().to(TransferRoutes.class);
         routesBinder.addBinding().to(AdminSettingsRoutes.class);

@@ -38338,6 +38338,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/documents/mine/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The PDF of a donation receipt or of an invoice that is not cancelled, addressed to the caller or a child they look after */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/donations/mine": {
         parameters: {
             query?: never;
@@ -40251,6 +40289,82 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["FinanceOverview"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/parties/counterparties/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the caller may see of the finances of one address book entry */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinancePartyPanel"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/parties/members/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the caller may see of the finances of one member */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinancePartyPanel"];
                     };
                 };
             };
@@ -82533,6 +82647,8 @@ export interface components {
             amountCents: number;
             /** Format: int32 */
             claimId: number;
+            /** Format: int32 */
+            counterpartyId: number | null;
             direction: components["schemas"]["ClaimDirection"];
             dueOn: components["schemas"]["LocalDate"] | null;
             /** Format: int32 */
@@ -82545,6 +82661,8 @@ export interface components {
             invoiceId: number | null;
             kind: components["schemas"]["ClaimKind"];
             label: string;
+            /** Format: int32 */
+            memberId: number | null;
             /** Format: int64 */
             paidCents: number;
             partyName: string;
@@ -85719,6 +85837,7 @@ export interface components {
             createdAt: components["schemas"]["Instant"];
             /** Format: int32 */
             documentId: number | null;
+            documentReference: string | null;
             dueOn: components["schemas"]["LocalDate"];
             /** Format: int32 */
             fundId: number | null;
@@ -86204,12 +86323,18 @@ export interface components {
             bic: string | null;
             entry: components["schemas"]["FinanceDuesEntry"];
             iban: string | null;
+            invoice: components["schemas"]["FinanceOwnInvoice"] | null;
             mayRaise: boolean;
             /** Format: int64 */
             minimumCents: number;
             payee: string;
             purpose: string;
             ward: boolean;
+        };
+        FinanceOwnInvoice: {
+            /** Format: int32 */
+            documentId: number;
+            reference: string;
         };
         FinanceOwnReceipt: {
             /** Format: int64 */
@@ -86229,6 +86354,31 @@ export interface components {
             holderId?: number;
             /** Format: int32 */
             year?: number;
+        };
+        FinancePartyBooking: {
+            /** Format: int32 */
+            accountId: number;
+            accountName: string;
+            /** Format: int64 */
+            amountCents: number;
+            bookedOn: components["schemas"]["LocalDate"];
+            /** Format: int32 */
+            fundId: number | null;
+            /** Format: int32 */
+            id: number;
+            purpose: string;
+            reference: string;
+            /** Format: int32 */
+            year: number;
+        };
+        FinancePartyPanel: {
+            bankDetails: boolean;
+            bankReadable: boolean;
+            bookings: components["schemas"]["FinancePartyBooking"][];
+            claims: components["schemas"]["ClaimView"][];
+            documents: components["schemas"]["FinanceDocument"][];
+            name: string;
+            reimbursements: components["schemas"]["FinanceReimbursement"][];
         };
         FinancePositionsConfig: Record<string, never>;
         FinancePublicBudget: {
@@ -97320,8 +97470,11 @@ export type FinanceOverviewInvoices = components['schemas']['FinanceOverviewInvo
 export type FinanceOverviewReimbursements = components['schemas']['FinanceOverviewReimbursements'];
 export type FinanceOwnDonations = components['schemas']['FinanceOwnDonations'];
 export type FinanceOwnDues = components['schemas']['FinanceOwnDues'];
+export type FinanceOwnInvoice = components['schemas']['FinanceOwnInvoice'];
 export type FinanceOwnReceipt = components['schemas']['FinanceOwnReceipt'];
 export type FinanceOwnReceiptRequest = components['schemas']['FinanceOwnReceiptRequest'];
+export type FinancePartyBooking = components['schemas']['FinancePartyBooking'];
+export type FinancePartyPanel = components['schemas']['FinancePartyPanel'];
 export type FinancePositionsConfig = components['schemas']['FinancePositionsConfig'];
 export type FinancePublicBudget = components['schemas']['FinancePublicBudget'];
 export type FinanceReachedPartnerAccount = components['schemas']['FinanceReachedPartnerAccount'];

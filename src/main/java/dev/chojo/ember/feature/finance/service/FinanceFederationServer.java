@@ -539,7 +539,9 @@ public class FinanceFederationServer implements FederationServer {
 
     List<ClaimView> listClaims(ServingPartner partner, PathParams params) {
         var shared = requireShared(partner, params, false);
-        return claimPayments.openViews(actorOn(partner, shared), readable(shared));
+        return claimPayments.openViews(actorOn(partner, shared), readable(shared)).stream()
+                .map(ClaimView::withoutPartyIds)
+                .toList();
     }
 
     FinanceBooking payClaim(ServingPartner partner, PathParams params, Acting<ClaimPaymentRequest> request) {

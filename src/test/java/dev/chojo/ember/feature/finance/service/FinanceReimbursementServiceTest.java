@@ -314,6 +314,9 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
         assertTrue(sorted.sorts());
         assertFalse(sorted.handles());
         assertTrue(reimbursements.handled(session(keeper)).stream().anyMatch(found -> found.id() == filed.id()));
+        assertTrue(reimbursements.handledOf(session(keeper), member.id()).stream()
+                .anyMatch(found -> found.id() == filed.id() && found.sorts()));
+        assertTrue(reimbursements.handledOf(session(other), member.id()).isEmpty());
         assertFalse(invoices.invoices(session(keeper)).stream()
                 .anyMatch(view -> view.invoice().id() == filed.invoiceId()));
         assertFalse(invoices.waiting(session(keeper)).stream().anyMatch(found -> found.id() == filed.invoiceId()));

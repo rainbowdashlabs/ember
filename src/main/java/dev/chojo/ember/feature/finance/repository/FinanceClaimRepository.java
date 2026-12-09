@@ -9,6 +9,7 @@ import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
 import dev.chojo.ember.feature.finance.entity.ClaimPaymentLine;
 import dev.chojo.ember.feature.finance.entity.ClaimReleaseKind;
 import dev.chojo.ember.feature.finance.entity.FinanceClaim;
+import dev.chojo.ember.feature.finance.entity.FinanceParty;
 import dev.chojo.ember.util.sql.SqlSupport;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -114,6 +115,38 @@ public class FinanceClaimRepository {
                         WHERE state = 'OPEN'
                         ORDER BY due_on NULLS LAST, id;""")
                 .single(call().bind("station_id", stationId).bind("member_id", memberId))
+                .map(FinanceClaim.map())
+                .all();
+    }
+
+    /**
+     * The claims on accounts of a station a member or an address book entry owes or is owed, open and settled, on the
+     * accounts and funds a reader reaches: an account they reach as a whole, or a fund they reach on its own. Drafts
+     * and the receipts of reimbursements are left out; the open ones come first, then the latest due first.
+     *
+     * @param stationId  the station
+     * @param party      the member or the address book entry
+     * @param accountIds the accounts reached as a whole
+     * @param fundIds    the funds reached on their own
+     * @param limit      how many at most
+     * @return the claims
+     */
+    public List<FinanceClaim> ofParty(
+            int stationId, FinanceParty party, Collection<Integer> accountIds, Collection<Integer> fundIds, int limit) {
+        if (accountIds.isEmpty() && fundIds.isEmpty()) return List.of();
+        return query("SELECT * FROM (" + SELECT + " " + """
+                        WHERE c.station_id = :station_id AND c.account_id IS NOT NULL AND NOT c.draft
+                          AND (c.member_id = :member_id OR c.counterparty_id = :counterparty_id)
+                          AND (c.account_id = ANY(:account_ids::INT[]) OR c.fund_id = ANY(:fund_ids::INT[]))
+                          AND NOT EXISTS (SELECT 1 FROM finance_reimbursement r WHERE r.invoice_id = c.invoice_id)) o
+                        ORDER BY state <> 'OPEN', due_on DESC NULLS LAST, id DESC
+                        LIMIT :limit;""")
+                .single(call().bind("station_id", stationId)
+                        .bind("member_id", party.memberId())
+                        .bind("counterparty_id", party.counterpartyId())
+                        .bind("account_ids", List.copyOf(accountIds), PostgreSqlTypes.INTEGER)
+                        .bind("fund_ids", List.copyOf(fundIds), PostgreSqlTypes.INTEGER)
+                        .bind("limit", limit))
                 .map(FinanceClaim.map())
                 .all();
     }

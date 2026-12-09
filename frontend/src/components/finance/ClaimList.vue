@@ -18,6 +18,8 @@ import {localFinanceSource, type FinanceSource} from '@/components/finance/finan
 import {formatCents} from '@/components/finance/money'
 import PayClaimDialog from '@/components/finance/PayClaimDialog.vue'
 import ChangeHistory from '@/components/finance/ChangeHistory.vue'
+import {opensPartyFinances, partyFinanceHref} from '@/components/finance/party/partyRef'
+import {useSession} from '@/composables/useSession'
 import {useConfirmAction} from '@/composables/useConfirmAction'
 import {formatDate} from '@/util/format'
 
@@ -26,7 +28,8 @@ import {formatDate} from '@/util/format'
  * on the account. Each row shows what kind it is, who owes or is owed, what it is for, the amount and what is still
  * open, the due date, and a mark while paid in part. Its payments open beside it, each with its day, booking and
  * amount; the item is paid from the row, in part or in full, and a single payment taken back after a question, each
- * where the server marks it as the reader's to do. Paying and taking back go through the item's owner, so dues and invoices do what they do on
+ * where the server marks it as the reader's to do. On the station's own books the name of whoever owes or is owed leads
+ * to their finances, and what the item is for to its owner. Paying and taking back go through the item's owner, so dues and invoices do what they do on
  * their own pages. On the station's own books each item shows its history.
  */
 const props = withDefaults(defineProps<{
@@ -39,6 +42,7 @@ const props = withDefaults(defineProps<{
 }>(), {source: () => localFinanceSource()})
 
 const {t} = useI18n()
+const {sessionInfo} = useSession()
 const paying = ref<ClaimView | null>(null)
 const payOpen = ref(false)
 
@@ -50,6 +54,15 @@ function ownerHref(claim: ClaimView): string | null {
   if (claim.invoiceId !== null) return props.source.invoiceHref(claim.invoiceId)
   if (claim.duesPlanId !== null && props.source.partner === null) return `/station/finance/dues/${claim.duesPlanId}`
   return null
+}
+
+/**
+ * Where the finances of the member or address book entry of an item are, on the station's own books only and for a
+ * reader who opens them.
+ */
+function partyHref(claim: ClaimView): string | null {
+  if (props.source.partner !== null || !claim.partyName || !opensPartyFinances(sessionInfo.value?.finance)) return null
+  return partyFinanceHref(claim.memberId, claim.counterpartyId)
 }
 
 function pay(claim: ClaimView) {
@@ -71,9 +84,13 @@ const {show: undoOpen, request: requestUndo, confirm: confirmUndo, failure} = us
           :data-testid="`finance-claim-${claim.claimId}`">
         <div class="flex min-w-0 flex-wrap items-center gap-2">
           <SecondaryBadge :data-testid="`finance-claim-kind-${claim.claimId}`">{{ t(`finance.claims.kind.${claim.kind}`) }}</SecondaryBadge>
-          <AppLink v-if="ownerHref(claim)" :href="ownerHref(claim) ?? ''">{{ claim.partyName || claim.label }}</AppLink>
+          <AppLink v-if="partyHref(claim)" :href="partyHref(claim) ?? ''" :data-testid="`finance-claim-party-${claim.claimId}`">{{ claim.partyName }}</AppLink>
+          <AppLink v-else-if="ownerHref(claim)" :href="ownerHref(claim) ?? ''">{{ claim.partyName || claim.label }}</AppLink>
           <span v-else>{{ claim.partyName || claim.label }}</span>
-          <MutedText v-if="claim.partyName && claim.label" tag="span" size="sm">{{ claim.label }}</MutedText>
+          <template v-if="claim.partyName && claim.label">
+            <AppLink v-if="partyHref(claim) && ownerHref(claim)" :href="ownerHref(claim) ?? ''" class="text-sm">{{ claim.label }}</AppLink>
+            <MutedText v-else tag="span" size="sm">{{ claim.label }}</MutedText>
+          </template>
           <MutedText v-if="claim.dueOn" tag="span" size="sm" :class="claim.dueOn < today ? 'font-semibold text-error' : ''">
             {{ t('finance.invoices.dueOn', {date: formatDate(claim.dueOn)}) }}
           </MutedText>

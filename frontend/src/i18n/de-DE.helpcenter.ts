@@ -2645,6 +2645,7 @@ volumes:
             raiseOwnText: 'Ist erlaubt, dass Mitglieder mehr zahlen, legst du mit dem Stift deinen Beitrag selbst '
                 + 'fest. Weniger, als verlangt wird, geht nicht. Gibt es für den Beitrag schon eine Rechnung, bleibt '
                 + 'er beim Betrag der Rechnung.',
+            ownInvoiceText: 'Gibt es für einen Beitrag eine Rechnung, lädst du sie neben dem Betrag als PDF herunter.',
             wardsDuesText: 'Betreust du Kinder oder andere Mitglieder, stehen ihre Beiträge mit ihrem Namen bei deinen. '
                 + 'Du bezahlst sie mit dem Zahlcode und legst ihren Beitrag fest, wo das erlaubt ist.',
             reimbursementText: 'Hast du Geld für die Organisation ausgelegt, beantragst du unter Erstattungen die Erstattung mit dem Beleg. '
@@ -2865,7 +2866,7 @@ volumes:
                 + 'darfst du mit Leerzeichen eingeben, sie wird beim Speichern geprüft.',
             actionsText: 'Rechts an jedem Eintrag zeigst du den Zahlcode; im Menü mit den drei Punkten bearbeitest, archivierst oder löschst du ihn. '
                 + 'Ein archivierter Eintrag rückt nach unten und trägt ein graues Abzeichen. Die Liste hat zwei Reiter: '
-                + 'Einträge und Mitglieder.',
+                + 'Einträge und Mitglieder. Ein Klick auf einen Namen öffnet die Seite des Eintrags oder die Finanzen des Mitglieds.',
             membersTitle: 'Bankverbindungen der Mitglieder',
             membersText: 'Im Reiter Mitglieder stehen alle Mitglieder der Organisation mit ihrer Bankverbindung. Die meisten '
                 + 'tragen sie selbst in der Übersicht der Finanzen ein. Für Mitglieder ohne Zugang zu Ember trägst du sie hier '
@@ -2882,6 +2883,42 @@ volumes:
                 + 'dort ab. Ohne IBAN gibt es keinen Zahlcode.',
             tip: 'Ein Eintrag, den du nicht mehr brauchst, wird besser archiviert als gelöscht. So findest du ihn '
                 + 'später noch.',
+        },
+        financeCounterparty: {
+            title: 'Adressbucheintrag',
+            subtitle: 'Ein Eintrag des Adressbuchs mit allem, was mit ihm gebucht und offen ist',
+            whatIs: 'Was zeigt diese Seite?',
+            whatIsText: 'Ein Klick auf einen Namen im Adressbuch oder bei einem offenen Posten führt hierher. Die Seite zeigt, '
+                + 'ob eine Bankverbindung hinterlegt ist, die offenen und bezahlten Posten, die ausgestellten Belege und die '
+                + 'letzten Buchungen mit diesem Eintrag.',
+            detailsTitle: 'Bankverbindung und Anschrift',
+            detailsText: 'Mit „Bankverbindung zeigen“ öffnest du IBAN, BIC, Anschrift, E-Mail und Notiz, auch bei einem Eintrag ohne IBAN. Wer nur die Bücher eines '
+                + 'Topfs führt, sieht den Knopf nur bei den Zahlungsempfängern seines Topfs, und jedes Öffnen wird festgehalten. '
+                + 'Während die Organisation umzieht, öffnet sich die Bankverbindung nicht, der Rest der Seite schon.',
+            bookingsTitle: 'Was du siehst',
+            bookingsText: 'Posten und Buchungen stehen nur, soweit sie auf Konten und Töpfen liegen, die du siehst. Belege '
+                + 'erscheinen, wenn du die Bücher aller ihrer Konten und Töpfe führst. Jede Zeile führt zur Rechnung, zum Beitrag oder '
+                + 'zur Buchung im Konto.',
+        },
+        financeMember: {
+            title: 'Finanzen eines Mitglieds',
+            subtitle: 'Was mit einem Mitglied offen, bezahlt, erstattet und gebucht ist',
+            whatIs: 'Was zeigt diese Seite?',
+            whatIsText: 'Die Seite zeigt die Finanzen eines Mitglieds, wie du sie siehst. Sie ist für alle, die bei einem Konto '
+                + 'oder Topf die Bücher führen oder die Erstattungen sortieren.',
+            whereText: 'Du erreichst sie über den Namen bei einem offenen Posten, bei den Bankverbindungen der Mitglieder und '
+                + 'bei den Erstattungen. Darfst du Mitglieder sehen, steht dasselbe auch im Tab Finanzen auf der Seite des Mitglieds. '
+                + 'Das Mitglied selbst sieht seine Finanzen unter „Für mich“ in der Übersicht.',
+            sectionsTitle: 'Die Abschnitte',
+            sectionsText: 'Oben steht, ob eine Bankverbindung hinterlegt ist. Darauf folgen die Posten mit der Zahl der offenen und '
+                + 'dem, was noch fehlt, die Erstattungen, die du sortierst oder bearbeitest, die ausgestellten Rechnungen und '
+                + 'Zuwendungsbestätigungen und die letzten Buchungen.',
+            reachText: 'Jeder Abschnitt zeigt nur, was auf Konten und Töpfen liegt, die du siehst. Ein Abschnitt ohne Inhalt fehlt.',
+            bankTitle: 'Bankverbindung',
+            bankText: 'Ob eine Bankverbindung hinterlegt ist, siehst du immer. Die IBAN öffnest du mit „Bankverbindung zeigen“. '
+                + 'Führst du nur die Bücher eines Topfs, geht das nur bei Mitgliedern, die bei deinem Topf etwas offen oder bezahlt '
+                + 'haben, und jedes Öffnen wird festgehalten.',
+            tip: 'Ein Klick auf einen Posten öffnet seinen Beitrag oder seine Rechnung, dort bezahlst du ihn.',
         },
         financePartnerAccount: {
             title: 'Geteiltes Konto',
@@ -7121,6 +7158,10 @@ volumes:
             incomingText: 'Bringt ein laufender Vorgang dem Mitglied etwas, steht dafür eine Karte „Kommt“ im passenden Inventar. Darauf steht das vorgesehene Teil oder, solange noch keins feststeht, das Inventar und die Größe. Darunter steht, welcher Schritt als Nächstes kommt, und der Link führt zum Vorgang. Die Karte füllt eine Lücke, deshalb zeigt dieses Inventar eine fehlende Karte weniger. Bei einem Tausch gilt das erst, wenn das alte Teil abgegeben ist. Du siehst die Karten, wenn du die Vorgänge sehen darfst.',
             missingHandOutText: '„Zuweisen“ auf einer fehlenden Karte öffnet ein Fenster für genau dieses Inventar. Hat es Größen, wählst du zuerst die Größe, dann stehen die passenden Gegenstände aus dem Lager oben in der Suche. Liegt nichts Passendes im Lager, legst du mit „Neu anlegen und zuweisen“ einen neuen Gegenstand an. Sobald die Vorgabe erfüllt ist, verschwindet die Karte.',
             missingProcureText: 'Gibt es den Gegenstand noch gar nicht, bestellst du ihn mit „Beschaffen“. Inventar und Mitglied sind schon ausgefüllt. Die Karte zeigt danach „Beschaffung geplant“ oder „Beschaffung bestellt“, ein Klick darauf öffnet die Beschaffung. Das geht nur bei Inventaren gleicher Stücke und wenn eure Wache die Beschaffung nutzt.',
+            financeTitle: 'Finanzen',
+            financeText: 'Führst du bei einem Konto oder Topf die Bücher oder sortierst die Erstattungen, hat die Seite den Tab Finanzen. '
+                + 'Er zeigt die offenen und bezahlten Posten, die Erstattungen, die ausgestellten Belege und die letzten Buchungen '
+                + 'des Mitglieds, jeweils nur auf den Konten und Töpfen, die du siehst.',
             changesTitle: 'Änderungsverlauf',
             changesText: 'Zeigt alle Profiländerungen dieses Mitglieds. Du kannst Änderungen bestätigen und optional einen Kommentar hinterlassen.',
             formerTitle: 'Als ehemalig markieren',

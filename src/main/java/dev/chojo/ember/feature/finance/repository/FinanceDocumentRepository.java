@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.finance.repository;
 
 import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
+import de.chojo.sadu.queries.api.call.Call;
 import dev.chojo.ember.feature.finance.entity.DocumentBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceDocument;
@@ -14,6 +15,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceDocumentMail;
 import dev.chojo.ember.feature.finance.entity.FinanceDonationTotal;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoicePosition;
 import dev.chojo.ember.feature.finance.entity.FinanceOwnReceipt;
+import dev.chojo.ember.feature.finance.entity.FinanceParty;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
@@ -206,6 +208,26 @@ public class FinanceDocumentRepository {
     }
 
     /**
+     * The documents of a station addressed to a member or an address book entry, the newest first.
+     *
+     * @param stationId the station
+     * @param party     the member or the address book entry
+     * @return the documents
+     */
+    public List<FinanceDocument> findByParty(int stationId, FinanceParty party) {
+        return query(SELECT + """
+
+                WHERE f.station_id = :station_id
+                  AND (f.member_id = :member_id OR f.counterparty_id = :counterparty_id)
+                ORDER BY f.issued_on DESC, f.id DESC;""")
+                .single(call().bind("station_id", stationId)
+                        .bind("member_id", party.memberId())
+                        .bind("counterparty_id", party.counterpartyId()))
+                .map(FinanceDocument.map())
+                .all();
+    }
+
+    /**
      * The documents of a station that concern one account and no other, by the bookings they confirm and the
      * invoice they issued.
      *
@@ -343,9 +365,26 @@ public class FinanceDocumentRepository {
      * @return the places by document id
      */
     public Map<Integer, Set<Place>> placesByDocument(int stationId) {
+        return placesWhere(" WHERE p.station_id = :station_id;", call().bind("station_id", stationId));
+    }
+
+    /**
+     * The places of some documents, read at once.
+     *
+     * @param documentIds the documents
+     * @return the places by document id
+     */
+    public Map<Integer, Set<Place>> placesByDocument(Collection<Integer> documentIds) {
+        if (documentIds.isEmpty()) return Map.of();
+        return placesWhere(
+                " WHERE p.document_id = ANY(:ids::INT[]);",
+                call().bind("ids", List.copyOf(documentIds), PostgreSqlTypes.INTEGER));
+    }
+
+    private static Map<Integer, Set<Place>> placesWhere(String where, Call call) {
         var places = new HashMap<Integer, Set<Place>>();
-        query(PLACES + " WHERE p.station_id = :station_id;")
-                .single(call().bind("station_id", stationId))
+        query(PLACES + where)
+                .single(call)
                 .map(row -> Map.entry(
                         row.getInt("document_id"),
                         new Place(row.getInt("account_id"), row.getObject("fund_id", Integer.class))))

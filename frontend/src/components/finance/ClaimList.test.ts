@@ -19,6 +19,12 @@ const ledger = vi.hoisted(() => ({
 
 vi.mock('@/api/ledger', async original => ({...await original<typeof import('@/api/ledger')>(), ledgerEndpoints: vi.fn(() => ledger), ownLedger: ledger}))
 
+const session = vi.hoisted(() => ({finance: {keepsBooks: true, keepsFundBooks: false, sortsInbox: false} as Record<string, boolean> | null}))
+vi.mock('@/composables/useSession', async () => {
+    const {ref} = await import('vue')
+    return {useSession: () => ({sessionInfo: ref({finance: session.finance})})}
+})
+
 const i18n = () => createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': deDE, en: {}}})
 const stubs = {Modal: {template: '<div><slot/></div>'}}
 
@@ -26,7 +32,7 @@ function claim(claimId: number, kind: ClaimKind, parts: Partial<ClaimView> = {})
     return {
         claimId, kind, invoiceId: kind === ClaimKind.INVOICE ? 40 + claimId : null, duesEntryId: kind === ClaimKind.DUES ? 50 + claimId : null,
         duesPlanId: kind === ClaimKind.DUES ? 3 : null, direction: ClaimDirection.RECEIVABLE, accountId: 1, fundId: 1, label: 'Beitrag 2026',
-        partyName: 'Paul Becker', reference: 'B7K3F9Q', purpose: 'B7K3F9Q Beitrag 2026 Paul Becker', amountCents: 6000, paidCents: 0,
+        partyName: 'Paul Becker', memberId: null, counterpartyId: null, reference: 'B7K3F9Q', purpose: 'B7K3F9Q Beitrag 2026 Paul Becker', amountCents: 6000, paidCents: 0,
         dueOn: '2026-03-31', state: ClaimState.OPEN, payments: [], actions: [ClaimAction.PAY], ...parts,
     }
 }
@@ -54,6 +60,28 @@ describe('the open items of an account', () => {
         expect(wrapper.get('[data-testid="finance-claim-open-2"]').classes()).toContain('text-error')
         expect(wrapper.get('[data-testid="finance-claim-kind-3"]').text()).toBe('Partnerorganisation')
         expect(wrapper.get('[data-testid="finance-claim-1"]').html()).toContain('/station/finance/dues/3')
+    })
+
+    it('leads from the name of a member or an address book entry to their finances, and from the label to the owner', async () => {
+        const wrapper = list([
+            claim(1, ClaimKind.DUES, {memberId: 7}),
+            claim(2, ClaimKind.INVOICE, {partyName: 'Ausstatter', counterpartyId: 9, label: 'RE-1'}),
+        ])
+        await flushPromises()
+
+        expect(wrapper.get('[data-testid="finance-claim-party-1"]').attributes('href')).toBe('/station/finance/members/7')
+        expect(wrapper.get('[data-testid="finance-claim-party-2"]').attributes('href')).toBe('/station/finance/address-book/9')
+        expect(wrapper.get('[data-testid="finance-claim-1"]').html()).toContain('/station/finance/dues/3')
+    })
+
+    it('leaves the names as text for a reader who only reads accounts', async () => {
+        session.finance = {keepsBooks: false, keepsFundBooks: false, sortsInbox: false}
+        const wrapper = list([claim(1, ClaimKind.DUES, {memberId: 7})])
+        await flushPromises()
+
+        expect(wrapper.find('[data-testid="finance-claim-party-1"]').exists()).toBe(false)
+        expect(wrapper.get('[data-testid="finance-claim-1"]').html()).toContain('/station/finance/dues/3')
+        session.finance = {keepsBooks: true, keepsFundBooks: false, sortsInbox: false}
     })
 
     it('pays an item through its claim, starting from the open rest and its purpose', async () => {

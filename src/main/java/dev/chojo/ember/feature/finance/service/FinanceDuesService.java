@@ -32,6 +32,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceDuesPayment;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesRate;
 import dev.chojo.ember.feature.finance.entity.FinanceOwnDues;
+import dev.chojo.ember.feature.finance.entity.FinanceOwnInvoice;
 import dev.chojo.ember.feature.finance.entity.FinancePartnerAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceReach;
 import dev.chojo.ember.feature.finance.entity.Iban;
@@ -1274,28 +1275,42 @@ public class FinanceDuesService {
         }
 
         private FinanceOwnDues of(FinanceDuesEntry entry, long minimum, boolean mayRaise, boolean ward) {
-            if (entry.accountId() == null) return ofPartner(entry, minimum, mayRaise, ward);
+            var invoice = invoiceOf(entry);
+            if (entry.accountId() == null) return ofPartner(entry, minimum, mayRaise, ward, invoice);
             var account = accountsById.get(entry.accountId());
             if (account == null) {
-                return new FinanceOwnDues(entry, "", null, null, purposeOf(entry), minimum, mayRaise, ward);
+                return new FinanceOwnDues(entry, "", null, null, purposeOf(entry), minimum, mayRaise, ward, invoice);
             }
             String payee = holderNames.getOrDefault(account.holderId(), account.name());
             return new FinanceOwnDues(
-                    entry, payee, account.iban(), account.bic(), purposeOf(entry), minimum, mayRaise, ward);
+                    entry, payee, account.iban(), account.bic(), purposeOf(entry), minimum, mayRaise, ward, invoice);
         }
 
-        private FinanceOwnDues ofPartner(FinanceDuesEntry entry, long minimum, boolean mayRaise, boolean ward) {
+        private FinanceOwnDues ofPartner(
+                FinanceDuesEntry entry,
+                long minimum,
+                boolean mayRaise,
+                boolean ward,
+                @Nullable FinanceOwnInvoice invoice) {
             Integer id = entry.partnerAccountId();
             var mirror = id == null
                     ? null
                     : mirrors.computeIfAbsent(id, key -> partnerAccounts.findAccount(key))
                             .orElse(null);
             if (mirror == null) {
-                return new FinanceOwnDues(entry, "", null, null, purposeOf(entry), minimum, mayRaise, ward);
+                return new FinanceOwnDues(entry, "", null, null, purposeOf(entry), minimum, mayRaise, ward, invoice);
             }
             String payee = mirror.holderName().isBlank() ? mirror.name() : mirror.holderName();
             return new FinanceOwnDues(
-                    entry, payee, mirror.iban(), mirror.bic(), purposeOf(entry), minimum, mayRaise, ward);
+                    entry, payee, mirror.iban(), mirror.bic(), purposeOf(entry), minimum, mayRaise, ward, invoice);
+        }
+
+        /** The invoice billing the dues that is not cancelled, which the member downloads. */
+        private @Nullable FinanceOwnInvoice invoiceOf(FinanceDuesEntry entry) {
+            Integer documentId = entry.documentId();
+            String reference = entry.documentReference();
+            if (documentId == null || reference == null) return null;
+            return new FinanceOwnInvoice(documentId, reference);
         }
     }
 

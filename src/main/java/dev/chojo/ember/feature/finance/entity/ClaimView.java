@@ -14,24 +14,26 @@ import java.util.List;
  * A claim as the lists of open items show it: who owns it, what it is for, what is owed and paid, and every booking
  * that paid on it.
  *
- * @param claimId     the claim
- * @param kind        who owns it
- * @param invoiceId   the invoice owning it, or null
- * @param duesEntryId the dues entry owning it, or null
- * @param duesPlanId  the plan of that dues entry, or null
- * @param direction   whether money comes in or goes out
- * @param accountId   the account it is paid on
- * @param fundId      the fund of that account its payments go to
- * @param label       what it is for: the invoice number or the plan's name
- * @param partyName   who owes or is owed
- * @param reference   its payment reference, or null
- * @param purpose     the purpose a payment carries by default
- * @param amountCents what is owed in full
- * @param paidCents   what was paid on it
- * @param dueOn       the day it is due, or null
- * @param state       where it stands
- * @param payments    the bookings that paid on it, the earliest first, each with what the reader may do with it
- * @param actions     what the reader may do with the claim itself; only the list of open claims fills it
+ * @param claimId        the claim
+ * @param kind           who owns it
+ * @param invoiceId      the invoice owning it, or null
+ * @param duesEntryId    the dues entry owning it, or null
+ * @param duesPlanId     the plan of that dues entry, or null
+ * @param direction      whether money comes in or goes out
+ * @param accountId      the account it is paid on
+ * @param fundId         the fund of that account its payments go to
+ * @param label          what it is for: the invoice number or the plan's name
+ * @param partyName      who owes or is owed
+ * @param memberId       the member who owes or is owed, or null; never sent to a partner station
+ * @param counterpartyId the address book entry that owes or is owed, or null; never sent to a partner station
+ * @param reference      its payment reference, or null
+ * @param purpose        the purpose a payment carries by default
+ * @param amountCents    what is owed in full
+ * @param paidCents      what was paid on it
+ * @param dueOn          the day it is due, or null
+ * @param state          where it stands
+ * @param payments       the bookings that paid on it, the earliest first, each with what the reader may do with it
+ * @param actions        what the reader may do with the claim itself; only the list of open claims fills it
  */
 public record ClaimView(
         int claimId,
@@ -44,6 +46,8 @@ public record ClaimView(
         @Nullable Integer fundId,
         String label,
         String partyName,
+        @Nullable Integer memberId,
+        @Nullable Integer counterpartyId,
         @Nullable String reference,
         String purpose,
         long amountCents,
@@ -76,6 +80,8 @@ public record ClaimView(
                 claim.fundId(),
                 claim.label(),
                 claim.partyName(),
+                claim.memberId(),
+                claim.counterpartyId(),
                 claim.reference(),
                 claim.purpose(),
                 claim.amountCents() == null ? 0 : claim.amountCents(),
@@ -84,5 +90,35 @@ public record ClaimView(
                 claim.state(),
                 List.copyOf(payments),
                 List.copyOf(actions));
+    }
+
+    /**
+     * The claim without the member or address book entry it names, for the people of a partner station, who see the
+     * party's name only.
+     *
+     * @return a copy without the party's ids
+     */
+    public ClaimView withoutPartyIds() {
+        return new ClaimView(
+                claimId,
+                kind,
+                invoiceId,
+                duesEntryId,
+                duesPlanId,
+                direction,
+                accountId,
+                fundId,
+                label,
+                partyName,
+                null,
+                null,
+                reference,
+                purpose,
+                amountCents,
+                paidCents,
+                dueOn,
+                state,
+                payments,
+                actions);
     }
 }

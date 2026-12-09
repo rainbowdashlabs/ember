@@ -46,6 +46,7 @@ import type {
     FinanceOwnDonations,
     FinanceOwnDues,
     FinanceOwnReceipt,
+    FinancePartyPanel,
     FinanceOwnReceiptRequest,
     FinanceReceiptDonor,
     FinanceReceiptHolder,
@@ -722,6 +723,24 @@ export async function issueOwnReceipt(request: FinanceOwnReceiptRequest): Promis
 /** The PDF of a donation receipt addressed to the reader or a child they look after. */
 export async function getOwnReceiptFile(id: number): Promise<Blob> {
     const res = await withReadableRefusal(client.get<Blob>(`/finance/donations/mine/receipts/${id}/file`, {responseType: 'blob'}))
+    return res.data
+}
+
+/** The PDF of a donation receipt or of an invoice that is not cancelled, addressed to the reader or a child they look after. */
+export async function getOwnDocumentFile(id: number): Promise<Blob> {
+    const res = await withReadableRefusal(client.get<Blob>(`/finance/documents/mine/${id}/file`, {responseType: 'blob'}))
+    return res.data
+}
+
+/** What the reader may see of one member's finances, by their reach and without the IBAN. */
+export async function getMemberFinance(memberId: number): Promise<FinancePartyPanel> {
+    const res = await client.get<FinancePartyPanel>(`/finance/parties/members/${memberId}`)
+    return res.data
+}
+
+/** What the reader may see of one address book entry's finances, by their reach and without the IBAN. */
+export async function getCounterpartyFinance(counterpartyId: number): Promise<FinancePartyPanel> {
+    const res = await client.get<FinancePartyPanel>(`/finance/parties/counterparties/${counterpartyId}`)
     return res.data
 }
 

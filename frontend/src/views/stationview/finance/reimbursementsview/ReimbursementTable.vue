@@ -6,6 +6,8 @@
 <script setup lang="ts">
 import {useI18n} from 'vue-i18n'
 import RecordTable from '@/components/table/RecordTable.vue'
+import AppLink from '@/components/navigation/AppLink.vue'
+import {partyFinanceHref} from '@/components/finance/party/partyRef'
 import IconButton from '@/components/button/IconButton.vue'
 import ChangeHistory from '@/components/finance/ChangeHistory.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
@@ -20,7 +22,7 @@ import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
  * Reimbursements as a table, each with a link to its receipt, a paid one with a link to the booking that paid it, and
  * what the reader may do next, exactly as the server marks it: assigning or reassigning, approving, paying, taking
  * back to sorting and rejecting. The reader's own reimbursement shows a hint in place of those actions while it runs,
- * since a second person acts on it.
+ * since a second person acts on it. The name of the member who filed it leads to their finances.
  */
 const props = defineProps<{
   table: DataTableApi<FinanceReimbursement>
@@ -58,6 +60,11 @@ function bookingOf(row: FinanceReimbursement): string | undefined {
   return props.bookingHref?.(row)
 }
 
+/** Where the finances of the member who filed a reimbursement here are; none for one a partner station forwarded. */
+function memberHref(row: FinanceReimbursement): string | null {
+  return row.originPartnerId === null ? partyFinanceHref(row.memberId) : null
+}
+
 function hasMenu(row: FinanceReimbursement): boolean {
   return row.invoiceId !== null || bookingOf(row) !== undefined || may(row, ReimbursementAction.REJECT) || may(row, ReimbursementAction.RETURN)
 }
@@ -65,6 +72,10 @@ function hasMenu(row: FinanceReimbursement): boolean {
 
 <template>
   <RecordTable :table="table" :test-id="testId" row-test-id="finance-reimbursement-row">
+    <template #cell-member="{row}">
+      <AppLink v-if="memberHref(row)" :href="memberHref(row) ?? ''" :data-testid="`finance-reimbursement-member-${row.id}`">{{ row.memberName }}</AppLink>
+      <span v-else>{{ row.memberName }}</span>
+    </template>
     <template #cell-status="{row}">
       <ReimbursementStatusBadge :status="row.status"/>
     </template>

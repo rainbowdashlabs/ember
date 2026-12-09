@@ -338,6 +338,7 @@ CREATE INDEX idx_finance_booking_account_day ON ember_schema.finance_booking (ac
 CREATE INDEX idx_finance_booking_category ON ember_schema.finance_booking (category_id) WHERE category_id IS NOT NULL;
 CREATE INDEX idx_finance_booking_transfer ON ember_schema.finance_booking (transfer_id) WHERE transfer_id IS NOT NULL;
 CREATE INDEX idx_finance_booking_member ON ember_schema.finance_booking (member_id) WHERE member_id IS NOT NULL;
+CREATE INDEX idx_finance_booking_counterparty ON ember_schema.finance_booking (counterparty_id) WHERE counterparty_id IS NOT NULL;
 
 COMMENT ON TABLE ember_schema.finance_booking IS
     'One movement of money on one account: income when the amount is above zero, spending when below. A transfer between two accounts is a pair of bookings sharing a transfer id, so it counts as neither income nor spending. Bookings are kept as the station''s records and outlive the members and address book entries they name.';
@@ -902,6 +903,7 @@ CREATE TABLE ember_schema.finance_document
 
 CREATE INDEX idx_finance_document_station ON ember_schema.finance_document (station_id);
 CREATE INDEX idx_finance_document_member ON ember_schema.finance_document (member_id) WHERE member_id IS NOT NULL;
+CREATE INDEX idx_finance_document_counterparty ON ember_schema.finance_document (counterparty_id) WHERE counterparty_id IS NOT NULL;
 
 COMMENT ON TABLE ember_schema.finance_document IS
     'An invoice or a donation receipt a holder issued, drawn from a document template and filed as a document of kind INVOICE. An invoice is also an outgoing invoice that stays open until a booking settles it; a receipt confirms bookings that already happened. The holder and the file are kept: these are booked records for ten years.';
