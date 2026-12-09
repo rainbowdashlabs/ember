@@ -68336,7 +68336,7 @@
       },
       "ChangeSubject" : {
         "type" : "string",
-        "enum" : [ "STATEMENT", "STATEMENT_LINE", "BOOKING", "CLAIM", "INVOICE", "REIMBURSEMENT", "COUNTERPARTY", "MEMBER_BANK", "BUDGET", "FUND", "ACCOUNT", "HOLDER", "SHARE", "CATEGORY", "DUES_ENTRY" ]
+        "enum" : [ "STATEMENT", "STATEMENT_LINE", "BOOKING", "CLAIM", "INVOICE", "REIMBURSEMENT", "COUNTERPARTY", "MEMBER_BANK", "BUDGET", "FUND", "ACCOUNT", "HOLDER", "SHARE", "CATEGORY" ]
       },
       "ChangedCountResponse" : {
         "type" : "object",

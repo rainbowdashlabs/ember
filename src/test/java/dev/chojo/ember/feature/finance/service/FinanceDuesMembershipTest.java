@@ -16,12 +16,18 @@ import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.ChangeAction;
+import dev.chojo.ember.feature.finance.entity.ChangeActorKind;
+import dev.chojo.ember.feature.finance.entity.ChangeSubject;
+import dev.chojo.ember.feature.finance.entity.ClaimReleaseKind;
+import dev.chojo.ember.feature.finance.entity.ClaimState;
 import dev.chojo.ember.feature.finance.entity.DuesFeeDraft;
 import dev.chojo.ember.feature.finance.entity.DuesJoinRule;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
+import dev.chojo.ember.feature.finance.entity.FinanceClaim;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesFee;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
@@ -31,6 +37,8 @@ import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
@@ -237,6 +245,49 @@ class FinanceDuesMembershipTest extends RepositoryTestBase {
         memberGroupRepo.addMember(group.id(), late.id());
         periodsOn("2052-04-15").reconcile(station.id(), null);
         assertFalse(memberIdsOf(period).contains(late.id()));
+    }
+
+    /**
+     * A member leaving with nothing paid has the claim let go as left, recorded as done by the system, and owes it
+     * again on coming back; dues let go by hand stay let go when a member marked as left comes back.
+     */
+    @Test
+    void aLeaversClaimIsReleasedAsLeftAndOwedAgainOnReturn() {
+        var group = memberGroupRepo.create(station.id(), "Zahlende 2061");
+        var period = open(fee("Austritt", payers(group), DuesJoinRule.DUE_DATE_CUTS_OFF), 2061);
+        var leaver = member("membership-claim-left@test.com", LocalDate.of(2020, 1, 1), group);
+        var waived = member("membership-claim-waived@test.com", LocalDate.of(2020, 1, 1), group);
+        periodsOn("2061-02-01").reconcile(station.id(), null);
+        var claimId = claimOf(period, leaver).id();
+        var waivedEntry = dues.waive(stationSession(keeper), entryOf(period, waived), "Ehrenmitglied");
+
+        memberGroupRepo.removeMember(group.id(), leaver.id());
+        memberGroupRepo.removeMember(group.id(), waived.id());
+        periodsOn("2061-03-01").reconcile(station.id(), null);
+
+        var left = claimOf(period, leaver);
+        assertEquals(ClaimState.RELEASED, left.state());
+        assertEquals(ClaimReleaseKind.LEFT, left.releaseKind());
+        assertEquals(LEFT, left.releaseNote());
+        var released = new FinanceChangeRepository()
+                .ofSubject(station.id(), ChangeSubject.CLAIM, claimId).stream()
+                        .filter(change -> change.action() == ChangeAction.RELEASED)
+                        .toList();
+        assertEquals(1, released.size(), released::toString);
+        assertEquals(ChangeActorKind.SYSTEM, released.getFirst().actorKind());
+        assertEquals(ClaimReleaseKind.WAIVED, claimOf(period, waived).releaseKind());
+        plans.setLeftOn(waivedEntry.id(), LocalDate.of(2061, 3, 1));
+
+        memberGroupRepo.addMember(group.id(), leaver.id());
+        memberGroupRepo.addMember(group.id(), waived.id());
+        periodsOn("2061-03-15").reconcile(station.id(), null);
+
+        assertEquals(ClaimState.OPEN, claimOf(period, leaver).state());
+        assertNull(claimOf(period, leaver).releaseKind());
+        var stillWaived = claimOf(period, waived);
+        assertEquals(ClaimState.RELEASED, stillWaived.state());
+        assertEquals(ClaimReleaseKind.WAIVED, stillWaived.releaseKind());
+        assertNull(entryOf(period, waived).leftOn());
     }
 
     /**
@@ -490,6 +541,12 @@ class FinanceDuesMembershipTest extends RepositoryTestBase {
 
     private static FinanceDuesEntry entryOf(FinanceDuesPlan plan, StationMember who) {
         return plans.findEntryOf(plan.id(), who.id()).orElseThrow();
+    }
+
+    private static FinanceClaim claimOf(FinanceDuesPlan plan, StationMember who) {
+        return new FinanceClaimRepository()
+                .findByDuesEntry(entryOf(plan, who).id())
+                .orElseThrow();
     }
 
     private static Set<Integer> memberIdsOf(FinanceDuesPlan plan) {

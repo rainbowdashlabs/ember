@@ -24,6 +24,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
@@ -131,7 +132,13 @@ class FinanceGdprDeletionTest extends RepositoryTestBase {
         var dues = new FinanceDuesRepository();
         int plan = dues.createPlan(stationId, giro.id(), fees.id(), "Beitrag 2026", 2026, 6000, DAY, memberId);
         int entry = dues.createEntry(plan, memberId, NAME, 6000).orElseThrow();
-        dues.addPayment(duesPayment.id(), entry);
+        new FinanceClaimRepository()
+                .addPayment(
+                        duesPayment.id(),
+                        new FinanceClaimRepository()
+                                .findByDuesEntry(entry)
+                                .orElseThrow()
+                                .id());
         int unpaidPlan = dues.createPlan(stationId, giro.id(), fees.id(), "Beitrag 2027", 2027, 6000, DAY, memberId);
         dues.createEntry(unpaidPlan, memberId, NAME, 6000).orElseThrow();
 

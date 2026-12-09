@@ -249,7 +249,7 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
         var paid = reread(entry);
         assertEquals(DuesStatus.PAID, paid.status());
         assertEquals(6000L, paid.paidCents());
-        assertEquals("Beitrag 2028", first.purpose());
+        assertEquals(entry.reference() + " Beitrag 2028 " + entry.memberName(), first.purpose());
         assertEquals(fees.id(), first.categoryId());
         assertEquals(adult.id(), first.memberId());
         assertTrue(published.stream()

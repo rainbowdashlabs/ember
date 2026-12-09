@@ -273,7 +273,8 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 new FinancePartnerRepository(),
                 new FinanceDuesFeeRepository(),
                 collected,
-                financeChanges());
+                financeChanges(),
+                claimService(bookingService));
         var statementRepo = new FinanceStatementRepository();
         var expected = new FinanceExpectedService(
                 new FinanceExpectedRepository(),

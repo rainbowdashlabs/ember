@@ -3043,7 +3043,6 @@ export default {
                 HOLDER: 'Kontoinhaber',
                 SHARE: 'Freigabe',
                 CATEGORY: 'Kategorie',
-                DUES_ENTRY: 'Beitrag',
             },
             action: {
                 CREATED: 'angelegt',

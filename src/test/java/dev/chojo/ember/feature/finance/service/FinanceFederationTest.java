@@ -256,7 +256,8 @@ class FinanceFederationTest extends RepositoryTestBase {
                 new FinancePartnerRepository(),
                 new FinanceDuesFeeRepository(),
                 collectedService,
-                financeChanges());
+                financeChanges(),
+                claimService(bookingService));
         duesGuards = new FinanceDuesGuards(duesService, new FinanceDuesRepository());
         var statementRepo = new FinanceStatementRepository();
         expectedService = new FinanceExpectedService(

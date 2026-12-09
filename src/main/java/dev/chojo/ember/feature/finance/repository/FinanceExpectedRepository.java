@@ -74,8 +74,8 @@ public class FinanceExpectedRepository {
         return exists(
                 """
                 SELECT 1
-                FROM finance_dues_entry e JOIN finance_dues_plan p ON p.id = e.plan_id
-                WHERE p.account_id = :account_id AND e.reference = :reference
+                FROM finance_claim c
+                WHERE c.account_id = :account_id AND c.reference = :reference
                 UNION ALL
                 SELECT 1
                 FROM finance_expected_payment x

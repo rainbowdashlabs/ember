@@ -81840,7 +81840,7 @@ export interface components {
             startMoves: boolean;
         };
         /** @enum {string} */
-        ChangeSubject: "STATEMENT" | "STATEMENT_LINE" | "BOOKING" | "CLAIM" | "INVOICE" | "REIMBURSEMENT" | "COUNTERPARTY" | "MEMBER_BANK" | "BUDGET" | "FUND" | "ACCOUNT" | "HOLDER" | "SHARE" | "CATEGORY" | "DUES_ENTRY";
+        ChangeSubject: "STATEMENT" | "STATEMENT_LINE" | "BOOKING" | "CLAIM" | "INVOICE" | "REIMBURSEMENT" | "COUNTERPARTY" | "MEMBER_BANK" | "BUDGET" | "FUND" | "ACCOUNT" | "HOLDER" | "SHARE" | "CATEGORY";
         CheckItemResult: {
             /** Format: int32 */
             inventoryId?: number | null;
@@ -98149,7 +98149,6 @@ export const ChangeSubject = {
     CATEGORY: "CATEGORY",
     CLAIM: "CLAIM",
     COUNTERPARTY: "COUNTERPARTY",
-    DUES_ENTRY: "DUES_ENTRY",
     FUND: "FUND",
     HOLDER: "HOLDER",
     INVOICE: "INVOICE",

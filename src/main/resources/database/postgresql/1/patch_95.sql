@@ -691,53 +691,29 @@ CREATE TABLE ember_schema.finance_dues_entry
     plan_id       INTEGER     NOT NULL REFERENCES ember_schema.finance_dues_plan (id) ON DELETE CASCADE,
     member_id     INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
     member_name   TEXT        NOT NULL,
-    amount_cents  BIGINT      NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
     minimum_cents BIGINT      NOT NULL CHECK (minimum_cents BETWEEN 1 AND 99999999999),
-    reference     TEXT        NOT NULL,
-    waived        BOOLEAN     NOT NULL DEFAULT FALSE,
-    waive_reason  TEXT        NOT NULL DEFAULT '',
-    unregistered  BOOLEAN     NOT NULL DEFAULT FALSE,
     amount_set    BOOLEAN     NOT NULL DEFAULT FALSE,
     left_on       DATE,
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-    UNIQUE (plan_id, member_id),
-    CHECK (amount_cents >= minimum_cents)
+    UNIQUE (plan_id, member_id)
 );
 
 CREATE INDEX idx_finance_dues_plan_source_event ON ember_schema.finance_dues_plan (source_event_id) WHERE source_event_id IS NOT NULL;
 CREATE INDEX idx_finance_dues_entry_member ON ember_schema.finance_dues_entry (member_id) WHERE member_id IS NOT NULL;
-CREATE INDEX idx_finance_dues_entry_reference ON ember_schema.finance_dues_entry (reference);
 
 COMMENT ON TABLE ember_schema.finance_dues_entry IS
-    'What one member owes under a dues plan. It is open until its payments add up to its amount, paid then, or waived.';
+    'What one member owes under a dues plan. The amount, the reference, the payments and whether the dues were let go are kept on the claim the entry owns; the entry keeps the least the member owes and when they left.';
 COMMENT ON COLUMN ember_schema.finance_dues_entry.id IS 'Auto-generated primary key.';
 COMMENT ON COLUMN ember_schema.finance_dues_entry.plan_id IS 'References the plan the dues are owed under. A plan with payments cannot be removed.';
 COMMENT ON COLUMN ember_schema.finance_dues_entry.member_id IS 'References the member who owes the dues, NULL once the member is gone; the entry is kept with the payments booked on it.';
 COMMENT ON COLUMN ember_schema.finance_dues_entry.member_name IS 'The member''s official name as it was when the entry was made, so the entry stays readable once the member is gone.';
-COMMENT ON COLUMN ember_schema.finance_dues_entry.amount_cents IS 'What the member owes in euro cents: the least they owe, or more where they chose to pay more.';
-COMMENT ON COLUMN ember_schema.finance_dues_entry.reference IS 'The short reference leading the purpose of a payment for these dues, such as B7K3F9Q: a kind letter, five characters and a check character. A bank statement line carrying it is matched to these dues. Drawn so that no other dues carry it; a station moved within an installation takes its references along.';
-COMMENT ON COLUMN ember_schema.finance_dues_entry.unregistered IS 'Whether the dues were let go because the member is no longer signed up for the appointment the plan follows; cleared when they are accepted again.';
 COMMENT ON COLUMN ember_schema.finance_dues_entry.minimum_cents IS 'The least the member owes, in euro cents: the plan''s amount for them or what was set by hand. The planning counts this amount; a member may choose to pay more where the plan allows it.';
-COMMENT ON COLUMN ember_schema.finance_dues_entry.waived IS 'Whether the dues were let go, whatever was paid on them so far.';
-COMMENT ON COLUMN ember_schema.finance_dues_entry.waive_reason IS 'Why the dues were let go, shown to the bookkeepers and the member; empty otherwise.';
 COMMENT ON COLUMN ember_schema.finance_dues_entry.amount_set IS 'Whether the amount was set by hand for this member, which a change of the plan''s amounts leaves as it is.';
 COMMENT ON COLUMN ember_schema.finance_dues_entry.left_on IS 'The day the member left the payers of the standing fee whose period the entry is in, NULL while they belong to them. Dues without payments are let go then; dues with payments stay for the bookkeepers. Cleared when the member comes back.';
 COMMENT ON COLUMN ember_schema.finance_dues_entry.created_at IS 'When the entry was made.';
 COMMENT ON COLUMN ember_schema.finance_dues_entry.updated_at IS 'When the entry was last changed.';
 
-CREATE TABLE ember_schema.finance_dues_payment
-(
-    booking_id INTEGER PRIMARY KEY REFERENCES ember_schema.finance_booking (id) ON DELETE CASCADE,
-    entry_id   INTEGER NOT NULL REFERENCES ember_schema.finance_dues_entry (id)
-);
-
-CREATE INDEX idx_finance_dues_payment_entry ON ember_schema.finance_dues_payment (entry_id);
-
-COMMENT ON TABLE ember_schema.finance_dues_payment IS
-    'A booking that pays dues. Several bookings may pay one entry; they add up. The booking is changed and removed through the dues only.';
-COMMENT ON COLUMN ember_schema.finance_dues_payment.booking_id IS 'References the income booking that paid; removing it removes the payment.';
-COMMENT ON COLUMN ember_schema.finance_dues_payment.entry_id IS 'References the dues entry it paid. An entry with payments cannot be removed; the key is checked at the end of the statement, so a station leaving takes both together.';
 
 -- Closing a financial year of an account keeps the balance the bookkeeper counted, and reopening a closed year is recorded with its reason.
 
@@ -1253,7 +1229,7 @@ CREATE TABLE ember_schema.finance_change
     subject             TEXT        NOT NULL CHECK (subject IN ('STATEMENT', 'STATEMENT_LINE', 'BOOKING', 'CLAIM',
                                                                'INVOICE', 'REIMBURSEMENT', 'COUNTERPARTY',
                                                                'MEMBER_BANK', 'BUDGET', 'FUND', 'ACCOUNT', 'HOLDER',
-                                                               'SHARE', 'CATEGORY', 'DUES_ENTRY')),
+                                                               'SHARE', 'CATEGORY')),
     subject_id          INTEGER,
     subject_member_id   INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
     booking_year        INTEGER,
@@ -1466,23 +1442,6 @@ ALTER TABLE ember_schema.finance_dues_plan
 COMMENT ON COLUMN ember_schema.finance_dues_plan.fee_id IS
     'References the standing fee the plan is the period of, for its year; NULL for a plan of its own. A fee opens at most one period a year. A fee with periods is archived rather than removed; the key is checked at the end of the statement, so a station leaving takes both together.';
 
-CREATE TABLE ember_schema.finance_dues_reported_payment
-(
-    entry_id          INTEGER     NOT NULL REFERENCES ember_schema.finance_dues_entry (id) ON DELETE CASCADE,
-    remote_booking_id INTEGER     NOT NULL,
-    amount_cents      BIGINT      NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
-    paid_on           DATE        NOT NULL,
-    reported_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
-    PRIMARY KEY (entry_id, remote_booking_id)
-);
-
-COMMENT ON TABLE ember_schema.finance_dues_reported_payment IS
-    'A payment of dues collected on a partner station''s account, as the partner station reported it. It counts like a booking paying the dues; an undo the partner reports removes it.';
-COMMENT ON COLUMN ember_schema.finance_dues_reported_payment.entry_id IS 'References the dues entry it paid. An entry with payments is not removed by hand; removing the station takes them along.';
-COMMENT ON COLUMN ember_schema.finance_dues_reported_payment.remote_booking_id IS 'The booking at the partner station that took the money.';
-COMMENT ON COLUMN ember_schema.finance_dues_reported_payment.amount_cents IS 'What was paid, in euro cents.';
-COMMENT ON COLUMN ember_schema.finance_dues_reported_payment.paid_on IS 'The day the money arrived, as booked at the partner station.';
-COMMENT ON COLUMN ember_schema.finance_dues_reported_payment.reported_at IS 'When the partner station reported it.';
 
 CREATE TABLE ember_schema.finance_expected_payment
 (
@@ -1554,6 +1513,113 @@ COMMENT ON COLUMN ember_schema.finance_expected_undo.partner_id IS 'References t
 COMMENT ON COLUMN ember_schema.finance_expected_undo.remote_entry_id IS 'The dues entry at the partner station the payment was reported for.';
 COMMENT ON COLUMN ember_schema.finance_expected_undo.booking_id IS 'The booking taken back, as it was reported.';
 COMMENT ON COLUMN ember_schema.finance_expected_undo.created_at IS 'When the booking was taken back.';
+
+-- An open or settled claim: what somebody owes the station or the station owes somebody, paid by bookings. Dues entries, invoices and the copies of dues a partner station collects on an account here each own one claim; the claim holds the amount, the party, the reference and whether it was let go, its owner holds what is its own alone.
+
+CREATE TABLE ember_schema.finance_claim
+(
+    id                  SERIAL PRIMARY KEY,
+    station_id          INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    dues_entry_id       INTEGER UNIQUE REFERENCES ember_schema.finance_dues_entry (id) ON DELETE CASCADE,
+    invoice_id          INTEGER UNIQUE REFERENCES ember_schema.finance_invoice (id) ON DELETE CASCADE,
+    origin_partner_id   INTEGER REFERENCES ember_schema.federation_partner (id) ON DELETE CASCADE,
+    origin_ref          INTEGER,
+    direction           TEXT        NOT NULL CHECK (direction IN ('RECEIVABLE', 'PAYABLE')),
+    account_id          INTEGER REFERENCES ember_schema.finance_account (id),
+    fund_id             INTEGER REFERENCES ember_schema.finance_fund (id) ON DELETE RESTRICT,
+    category_id         INTEGER REFERENCES ember_schema.finance_category (id) ON DELETE RESTRICT,
+    partner_account_id  INTEGER REFERENCES ember_schema.finance_partner_account (id) ON DELETE SET NULL,
+    partner_category_id INTEGER,
+    amount_cents        BIGINT CHECK (amount_cents IS NULL OR amount_cents BETWEEN 1 AND 99999999999),
+    member_id           INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    counterparty_id     INTEGER REFERENCES ember_schema.finance_counterparty (id) ON DELETE SET NULL,
+    party_name          TEXT        NOT NULL DEFAULT '',
+    label               TEXT        NOT NULL DEFAULT '',
+    reference           TEXT,
+    purpose             TEXT        NOT NULL DEFAULT '',
+    due_on              DATE,
+    draft               BOOLEAN     NOT NULL DEFAULT FALSE,
+    release_kind        TEXT CHECK (release_kind IN ('WAIVED', 'UNREGISTERED', 'LEFT', 'CANCELLED', 'PARTNER_ENDED')),
+    release_note        TEXT        NOT NULL DEFAULT '',
+    created_by          INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK (num_nonnulls(dues_entry_id, invoice_id, origin_partner_id) = 1),
+    CHECK ((origin_partner_id IS NULL) = (origin_ref IS NULL)),
+    CHECK (counterparty_id IS NULL OR member_id IS NULL),
+    CHECK (draft OR amount_cents IS NOT NULL),
+    CHECK (account_id IS NULL OR fund_id IS NOT NULL),
+    CHECK ((dues_entry_id IS NULL AND origin_partner_id IS NULL) OR direction = 'RECEIVABLE'),
+    UNIQUE (account_id, reference),
+    UNIQUE (origin_partner_id, origin_ref)
+);
+
+CREATE INDEX idx_finance_claim_station ON ember_schema.finance_claim (station_id);
+CREATE INDEX idx_finance_claim_account ON ember_schema.finance_claim (account_id, fund_id) WHERE account_id IS NOT NULL;
+CREATE INDEX idx_finance_claim_reference ON ember_schema.finance_claim (reference) WHERE reference IS NOT NULL;
+CREATE INDEX idx_finance_claim_member ON ember_schema.finance_claim (member_id) WHERE member_id IS NOT NULL;
+CREATE INDEX idx_finance_claim_counterparty ON ember_schema.finance_claim (counterparty_id) WHERE counterparty_id IS NOT NULL;
+CREATE INDEX idx_finance_claim_category ON ember_schema.finance_claim (category_id) WHERE category_id IS NOT NULL;
+
+COMMENT ON TABLE ember_schema.finance_claim IS
+    'What somebody owes the station or the station owes somebody, open until its payments reach its amount, settled then, or let go. Exactly one owner holds it: a dues entry, an invoice, or a partner station whose dues it copies. Whether it is open or settled is never stored; it follows from its payments.';
+COMMENT ON COLUMN ember_schema.finance_claim.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_claim.station_id IS 'References the station that holds the claim.';
+COMMENT ON COLUMN ember_schema.finance_claim.dues_entry_id IS 'References the dues entry that owns the claim, or NULL for another owner.';
+COMMENT ON COLUMN ember_schema.finance_claim.invoice_id IS 'References the invoice that owns the claim, or NULL for another owner.';
+COMMENT ON COLUMN ember_schema.finance_claim.origin_partner_id IS 'References the partner station whose dues the claim copies, or NULL for another owner. Ending the partnership takes the copies; their bookings stay as plain income.';
+COMMENT ON COLUMN ember_schema.finance_claim.origin_ref IS 'The dues entry at the partner station the copy stands for, set exactly with origin_partner_id.';
+COMMENT ON COLUMN ember_schema.finance_claim.direction IS 'RECEIVABLE for money coming in, PAYABLE for money going out; a payment carries the matching sign.';
+COMMENT ON COLUMN ember_schema.finance_claim.account_id IS 'References the account the claim is paid on, NULL while it is a draft or where it is paid on a partner station''s account.';
+COMMENT ON COLUMN ember_schema.finance_claim.fund_id IS 'References the fund of that account its payments are booked on, set exactly with account_id.';
+COMMENT ON COLUMN ember_schema.finance_claim.category_id IS 'References the category its payments are booked on, or NULL where it is paid on a partner station''s account.';
+COMMENT ON COLUMN ember_schema.finance_claim.partner_account_id IS 'References the account of a partner station the claim is paid on, as this station knows it; NULL for a claim on an own account, or once the partnership ended.';
+COMMENT ON COLUMN ember_schema.finance_claim.partner_category_id IS 'The category at the partner station its payments are booked on, set with partner_account_id.';
+COMMENT ON COLUMN ember_schema.finance_claim.amount_cents IS 'What is owed in full, in euro cents; NULL only while a draft.';
+COMMENT ON COLUMN ember_schema.finance_claim.member_id IS 'References the member who owes or is owed, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_claim.counterparty_id IS 'References the address book entry that owes or is owed, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_claim.party_name IS 'The name of whoever owes or is owed as it was when the claim was made, so the claim stays readable when the member or entry is gone; only the reference for a partner''s copy.';
+COMMENT ON COLUMN ember_schema.finance_claim.label IS 'What the claim is for as lists show it, such as the name of a dues plan.';
+COMMENT ON COLUMN ember_schema.finance_claim.reference IS 'The payment reference a bank statement line names it by, or NULL; unique on its account and drawn unique across the instance.';
+COMMENT ON COLUMN ember_schema.finance_claim.purpose IS 'The purpose a payment of the claim carries by default.';
+COMMENT ON COLUMN ember_schema.finance_claim.due_on IS 'The day it is due, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_claim.draft IS 'Whether it is still a draft without amount or account, such as an invoice in the inbox.';
+COMMENT ON COLUMN ember_schema.finance_claim.release_kind IS 'Why it was let go: WAIVED by hand, UNREGISTERED from the appointment it follows, LEFT the payers of a standing fee, CANCELLED as an invoice, PARTNER_ENDED with the partnership; NULL while it is owed.';
+COMMENT ON COLUMN ember_schema.finance_claim.release_note IS 'The reason shown to the member and the bookkeepers, empty when none was given.';
+COMMENT ON COLUMN ember_schema.finance_claim.created_by IS 'References the member who made the claim, NULL when the system made it or the member is gone.';
+COMMENT ON COLUMN ember_schema.finance_claim.created_at IS 'When the claim was made.';
+COMMENT ON COLUMN ember_schema.finance_claim.updated_at IS 'When the claim was last changed.';
+
+CREATE TABLE ember_schema.finance_claim_payment
+(
+    booking_id INTEGER PRIMARY KEY REFERENCES ember_schema.finance_booking (id) ON DELETE CASCADE,
+    claim_id   INTEGER NOT NULL REFERENCES ember_schema.finance_claim (id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_finance_claim_payment_claim ON ember_schema.finance_claim_payment (claim_id);
+
+COMMENT ON TABLE ember_schema.finance_claim_payment IS
+    'A booking that pays a claim. Several bookings may pay one claim; they add up. The booking is changed and removed through the claim only.';
+COMMENT ON COLUMN ember_schema.finance_claim_payment.booking_id IS 'References the booking that paid.';
+COMMENT ON COLUMN ember_schema.finance_claim_payment.claim_id IS 'References the claim it paid. An owner whose claim has payments is not removed, except when a partnership ends or a station leaves; then the link goes and the booking stays as plain income.';
+
+CREATE TABLE ember_schema.finance_claim_reported_payment
+(
+    claim_id          INTEGER     NOT NULL REFERENCES ember_schema.finance_claim (id) ON DELETE CASCADE,
+    remote_booking_id INTEGER     NOT NULL,
+    amount_cents      BIGINT      NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
+    paid_on           DATE        NOT NULL,
+    reported_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (claim_id, remote_booking_id)
+);
+
+COMMENT ON TABLE ember_schema.finance_claim_reported_payment IS
+    'A payment of a claim collected on a partner station''s account, as the partner station reported it. It counts like a booking paying the claim; an undo the partner reports removes it.';
+COMMENT ON COLUMN ember_schema.finance_claim_reported_payment.claim_id IS 'References the claim it paid.';
+COMMENT ON COLUMN ember_schema.finance_claim_reported_payment.remote_booking_id IS 'The booking at the partner station that took the money.';
+COMMENT ON COLUMN ember_schema.finance_claim_reported_payment.amount_cents IS 'What was paid, in euro cents.';
+COMMENT ON COLUMN ember_schema.finance_claim_reported_payment.paid_on IS 'The day the money arrived, as booked at the partner station.';
+COMMENT ON COLUMN ember_schema.finance_claim_reported_payment.reported_at IS 'When the partner station reported it.';
 
 INSERT INTO ember_schema.station_permission (name)
 VALUES ('FINANCE_MANAGER'), ('FINANCE_REIMBURSE'), ('FINANCE_BUDGET_READ')

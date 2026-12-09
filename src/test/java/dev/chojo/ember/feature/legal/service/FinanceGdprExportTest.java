@@ -32,6 +32,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
@@ -168,7 +169,13 @@ class FinanceGdprExportTest extends RepositoryTestBase {
         var dues = new FinanceDuesRepository();
         int plan = dues.createPlan(stationId, giro.id(), fees.id(), "Beitrag 2026", 2026, 6000, DAY, member.id());
         int entry = dues.createEntry(plan, member.id(), "Erna Export", 6000).orElseThrow();
-        dues.addPayment(payment.id(), entry);
+        new FinanceClaimRepository()
+                .addPayment(
+                        payment.id(),
+                        new FinanceClaimRepository()
+                                .findByDuesEntry(entry)
+                                .orElseThrow()
+                                .id());
 
         var financeDocuments = new FinanceDocumentRepository();
         var donationDocument = documents.storeInvoice(

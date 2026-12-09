@@ -139,11 +139,14 @@ import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
 import dev.chojo.ember.feature.finance.service.FinanceAccessService;
+import dev.chojo.ember.feature.finance.service.FinanceBookingService;
 import dev.chojo.ember.feature.finance.service.FinanceChangeLog;
+import dev.chojo.ember.feature.finance.service.FinanceClaimService;
 import dev.chojo.ember.feature.finance.service.ReimbursementClosing;
 import dev.chojo.ember.feature.form.repository.FormRepository;
 import dev.chojo.ember.feature.generator.repository.DocumentFontRepository;
@@ -1429,6 +1432,17 @@ public abstract class RepositoryTestBase {
     protected static FinanceChangeLog financeChanges() {
         return new FinanceChangeLog(
                 new FinanceChangeRepository(), new FinanceCategoryRepository(), new FinanceFundRepository());
+    }
+
+    /**
+     * The claim service over the shared repositories and the given bookings.
+     *
+     * @param bookings the booking service the payments are booked with
+     * @return the service
+     */
+    protected static FinanceClaimService claimService(FinanceBookingService bookings) {
+        return new FinanceClaimService(
+                new FinanceClaimRepository(), bookings, financeChanges(), new StationRepository());
     }
 
     /** The system as the finance change log records it, for finance calls a test makes without a member. */

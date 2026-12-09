@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.finance.repository;
 
 import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
+import dev.chojo.ember.feature.finance.entity.ClaimReleaseKind;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPayment;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
@@ -37,14 +38,29 @@ import static dev.chojo.ember.util.sql.SqlSupport.exists;
  */
 @Singleton
 public class FinanceDuesRepository {
+
     private static final RandomGenerator RANDOM = new SecureRandom();
     private static final String PAID = """
             (COALESCE((SELECT sum(b.amount_cents)
-                       FROM finance_dues_payment dp JOIN finance_booking b ON b.id = dp.booking_id
-                       WHERE dp.entry_id = e.id), 0)
+                       FROM finance_claim_payment cp JOIN finance_booking b ON b.id = cp.booking_id
+                       WHERE cp.claim_id = e.claim_id), 0)
              + COALESCE((SELECT sum(rp.amount_cents)
-                         FROM finance_dues_reported_payment rp
-                         WHERE rp.entry_id = e.id), 0))""";
+                         FROM finance_claim_reported_payment rp
+                         WHERE rp.claim_id = e.claim_id), 0))""";
+
+    /**
+     * Each entry with the money its claim holds, in the columns an entry was read by before the claim took them over.
+     */
+    private static final String ENTRIES = """
+            (SELECT d.id, d.plan_id, d.member_id, d.member_name, c.amount_cents, d.minimum_cents, c.reference,
+                    c.release_kind IS NOT NULL AS waived, c.release_note AS waive_reason,
+                    c.release_kind IS NOT DISTINCT FROM 'UNREGISTERED' AS unregistered, d.amount_set, d.left_on,
+                    d.document_id, d.created_at, d.updated_at, c.id AS claim_id, c.account_id, c.fund_id,
+                    c.partner_account_id
+             FROM finance_dues_entry d JOIN finance_claim c ON c.dues_entry_id = d.id)""";
+
+    /** The claim an entry owns, for statements that start from the entry. */
+    private static final String CLAIM_OF = "(SELECT c.id FROM finance_claim c WHERE c.dues_entry_id = :entry_id)";
 
     private static final String PLAN_SELECT = """
             SELECT
@@ -61,7 +77,7 @@ public class FinanceDuesRepository {
             FROM
                 finance_dues_plan p
                 LEFT JOIN (SELECT e.id, e.plan_id, e.amount_cents, e.minimum_cents, e.waived, %s AS paid
-                           FROM finance_dues_entry e) e ON e.plan_id = p.id""".formatted(PAID);
+                           FROM %s e) e ON e.plan_id = p.id""".formatted(PAID, ENTRIES);
 
     private static final String ENTRY_SELECT = """
             SELECT
@@ -69,12 +85,12 @@ public class FinanceDuesRepository {
                 e.waive_reason, e.unregistered,
                 e.amount_set, e.left_on,
                 e.document_id, e.created_at, e.updated_at,
-                p.station_id, p.name AS plan_name, p.year, p.due_on, p.account_id, p.fund_id, p.source_event_id, p.source_event_date,
-                p.partner_account_id,
+                p.station_id, p.name AS plan_name, p.year, p.due_on, e.account_id, e.fund_id, p.source_event_id, p.source_event_date,
+                e.partner_account_id,
                 %s AS paid_cents
             FROM
-                finance_dues_entry e
-                JOIN finance_dues_plan p ON p.id = e.plan_id""".formatted(PAID);
+                %s e
+                JOIN finance_dues_plan p ON p.id = e.plan_id""".formatted(PAID, ENTRIES);
 
     /**
      * The plans of a station paid into the given accounts, the latest year first.
@@ -230,6 +246,24 @@ public class FinanceDuesRepository {
         query("UPDATE finance_dues_plan SET fund_id = COALESCE(CAST(:fund_id AS INTEGER), fund_id) WHERE id = :id;")
                 .single(call().bind("id", id).bind("fund_id", fundId))
                 .update();
+        followPlan(id);
+    }
+
+    /**
+     * Moves the claims of a plan's dues that nothing was paid on yet along with the plan: its account, fund,
+     * category, partner target, name and due date. Claims with payments keep where they were paid.
+     */
+    private void followPlan(int planId) {
+        query("""
+                UPDATE finance_claim c
+                SET account_id = p.account_id, fund_id = p.fund_id, category_id = p.category_id,
+                    partner_account_id = p.partner_account_id, partner_category_id = p.partner_category_id,
+                    label = p.name, purpose = left(COALESCE(c.reference || ' ', '') || p.name || ' ' || c.party_name, 140), due_on = p.due_on,
+                    updated_at = now()
+                FROM finance_dues_entry e, finance_dues_plan p
+                WHERE e.plan_id = :plan_id AND p.id = e.plan_id AND c.dues_entry_id = e.id
+                  AND NOT EXISTS (SELECT 1 FROM finance_claim_payment cp WHERE cp.claim_id = c.id)
+                  AND NOT EXISTS (SELECT 1 FROM finance_claim_reported_payment rp WHERE rp.claim_id = c.id);""").single(call().bind("plan_id", planId)).update();
     }
 
     /**
@@ -379,6 +413,7 @@ public class FinanceDuesRepository {
                         .bind("amount_cents", amountCents)
                         .bind("due_on", dueOn))
                 .update();
+        followPlan(id);
     }
 
     /**
@@ -423,10 +458,10 @@ public class FinanceDuesRepository {
     public boolean planHasPayments(int planId) {
         return exists("""
                 SELECT 1
-                FROM finance_dues_entry e
+                FROM finance_dues_entry e JOIN finance_claim c ON c.dues_entry_id = e.id
                 WHERE e.plan_id = :plan_id
-                  AND (EXISTS (SELECT 1 FROM finance_dues_payment dp WHERE dp.entry_id = e.id)
-                       OR EXISTS (SELECT 1 FROM finance_dues_reported_payment rp WHERE rp.entry_id = e.id));""", call().bind("plan_id", planId));
+                  AND (EXISTS (SELECT 1 FROM finance_claim_payment cp WHERE cp.claim_id = c.id)
+                       OR EXISTS (SELECT 1 FROM finance_claim_reported_payment rp WHERE rp.claim_id = c.id));""", call().bind("plan_id", planId));
     }
 
     /**
@@ -509,9 +544,9 @@ public class FinanceDuesRepository {
         return query(ENTRY_SELECT + """
 
                 WHERE p.station_id = :station_id
-                  AND (p.account_id = ANY(:account_ids) OR p.fund_id = ANY(:fund_ids)
-                       OR p.partner_account_id = ANY(:partner_ids)
-                       OR (:without_target AND p.account_id IS NULL AND p.partner_account_id IS NULL))
+                  AND (e.account_id = ANY(:account_ids) OR e.fund_id = ANY(:fund_ids)
+                       OR e.partner_account_id = ANY(:partner_ids)
+                       OR (:without_target AND e.account_id IS NULL AND e.partner_account_id IS NULL))
                   AND NOT e.waived
                   AND %s < e.amount_cents
                 ORDER BY p.year DESC, p.due_on, lower(e.member_name), e.id;""".formatted(PAID))
@@ -568,13 +603,20 @@ public class FinanceDuesRepository {
      */
     public Optional<Integer> createEntry(int planId, int memberId, String memberName, long amountCents) {
         return query("""
-                INSERT
-                INTO
-                    finance_dues_entry(plan_id, member_id, member_name, amount_cents, minimum_cents, reference)
-                VALUES
-                    (:plan_id, :member_id, :member_name, :amount_cents, :amount_cents, :reference)
-                ON CONFLICT (plan_id, member_id) DO NOTHING
-                RETURNING id;""")
+                WITH entry AS (
+                    INSERT INTO finance_dues_entry(plan_id, member_id, member_name, minimum_cents)
+                    VALUES (:plan_id, :member_id, :member_name, :amount_cents)
+                    ON CONFLICT (plan_id, member_id) DO NOTHING
+                    RETURNING id)
+                INSERT INTO finance_claim(station_id, dues_entry_id, direction, account_id, fund_id, category_id,
+                                          partner_account_id, partner_category_id, amount_cents, member_id,
+                                          party_name, label, reference, purpose, due_on)
+                SELECT p.station_id, entry.id, 'RECEIVABLE', p.account_id, p.fund_id, p.category_id,
+                       p.partner_account_id, p.partner_category_id, :amount_cents, :member_id, :member_name, p.name,
+                       :reference, left(:reference || ' ' || p.name || ' ' || :member_name, 140), p.due_on
+                FROM entry, finance_dues_plan p
+                WHERE p.id = :plan_id
+                RETURNING dues_entry_id AS id;""")
                 .single(call().bind("plan_id", planId)
                         .bind("member_id", memberId)
                         .bind("member_name", memberName)
@@ -614,7 +656,7 @@ public class FinanceDuesRepository {
 
     private boolean referenceTaken(String reference) {
         return query("""
-                        SELECT 1 FROM finance_dues_entry WHERE reference = :reference
+                        SELECT 1 FROM finance_claim WHERE reference = :reference
                         UNION ALL
                         SELECT 1 FROM finance_expected_payment WHERE reference = :reference;""")
                 .single(call().bind("reference", reference))
@@ -633,15 +675,20 @@ public class FinanceDuesRepository {
      */
     public void setAmount(int id, long amountCents, boolean keepChoice) {
         query("""
-                UPDATE finance_dues_entry
-                SET amount_cents = CASE WHEN :keep AND amount_cents > minimum_cents
-                                        THEN GREATEST(amount_cents, :amount_cents)
+                UPDATE finance_claim c
+                SET amount_cents = CASE WHEN :keep AND c.amount_cents > d.minimum_cents
+                                        THEN GREATEST(c.amount_cents, :amount_cents)
                                         ELSE :amount_cents END,
-                    minimum_cents = :amount_cents,
-                    amount_set = TRUE,
                     updated_at = now()
-                WHERE id = :id;""")
+                FROM finance_dues_entry d
+                WHERE d.id = :id AND c.dues_entry_id = d.id;""")
                 .single(call().bind("id", id).bind("amount_cents", amountCents).bind("keep", keepChoice))
+                .update();
+        query("""
+                UPDATE finance_dues_entry
+                SET minimum_cents = :amount_cents, amount_set = TRUE, updated_at = now()
+                WHERE id = :id;""")
+                .single(call().bind("id", id).bind("amount_cents", amountCents))
                 .update();
     }
 
@@ -719,9 +766,10 @@ public class FinanceDuesRepository {
      */
     public void setUnregistered(int id, boolean unregistered) {
         query("""
-                UPDATE finance_dues_entry
-                SET waived = :unregistered, unregistered = :unregistered, waive_reason = '', updated_at = now()
-                WHERE id = :id;""")
+                UPDATE finance_claim
+                SET release_kind = CASE WHEN :unregistered THEN 'UNREGISTERED' END, release_note = '',
+                    updated_at = now()
+                WHERE dues_entry_id = :id;""")
                 .single(call().bind("id", id).bind("unregistered", unregistered))
                 .update();
     }
@@ -734,9 +782,9 @@ public class FinanceDuesRepository {
      */
     public void chooseAmount(int id, long amountCents) {
         query("""
-                UPDATE finance_dues_entry
+                UPDATE finance_claim
                 SET amount_cents = :amount_cents, updated_at = now()
-                WHERE id = :id;""")
+                WHERE dues_entry_id = :id;""")
                 .single(call().bind("id", id).bind("amount_cents", amountCents))
                 .update();
     }
@@ -751,22 +799,28 @@ public class FinanceDuesRepository {
      * @return whether the entry took the amount
      */
     public boolean reprice(int id, long amountCents) {
-        return query("""
-                UPDATE finance_dues_entry e
-                SET amount_cents = CASE WHEN e.amount_cents > e.minimum_cents
-                                        THEN GREATEST(e.amount_cents, :amount_cents)
-                                        ELSE :amount_cents END,
-                    minimum_cents = :amount_cents,
-                    updated_at = now()
-                WHERE e.id = :id
-                  AND NOT e.amount_set
-                  AND NOT e.waived
-                  AND e.document_id IS NULL
-                  AND NOT EXISTS (SELECT 1 FROM finance_dues_payment dp WHERE dp.entry_id = e.id)
-                  AND NOT EXISTS (SELECT 1 FROM finance_dues_reported_payment rp WHERE rp.entry_id = e.id);""")
+        boolean changed = query("""
+                        UPDATE finance_claim c
+                        SET amount_cents = CASE WHEN c.amount_cents > e.minimum_cents
+                                                THEN GREATEST(c.amount_cents, :amount_cents)
+                                                ELSE :amount_cents END,
+                            updated_at = now()
+                        FROM finance_dues_entry e
+                        WHERE e.id = :id
+                          AND c.dues_entry_id = e.id
+                          AND NOT e.amount_set
+                          AND c.release_kind IS NULL
+                          AND e.document_id IS NULL
+                          AND NOT EXISTS (SELECT 1 FROM finance_claim_payment cp WHERE cp.claim_id = c.id)
+                          AND NOT EXISTS (SELECT 1 FROM finance_claim_reported_payment rp WHERE rp.claim_id = c.id);""")
                 .single(call().bind("id", id).bind("amount_cents", amountCents))
                 .update()
                 .changed();
+        if (!changed) return false;
+        query("UPDATE finance_dues_entry SET minimum_cents = :amount_cents, updated_at = now() WHERE id = :id;")
+                .single(call().bind("id", id).bind("amount_cents", amountCents))
+                .update();
+        return true;
     }
 
     /**
@@ -790,11 +844,24 @@ public class FinanceDuesRepository {
      * @param reason why, empty when taken back
      */
     public void setWaived(int id, boolean waived, String reason) {
+        release(id, waived ? ClaimReleaseKind.WAIVED : null, reason);
+    }
+
+    /**
+     * Lets the claim of dues go for a reason, or owes it again.
+     *
+     * @param id   the entry
+     * @param kind why the dues are let go, null to owe them again
+     * @param note the reason shown, empty when none
+     */
+    public void release(int id, @Nullable ClaimReleaseKind kind, String note) {
         query("""
-                UPDATE finance_dues_entry
-                SET waived = :waived, waive_reason = :reason, unregistered = FALSE, updated_at = now()
-                WHERE id = :id;""")
-                .single(call().bind("id", id).bind("waived", waived).bind("reason", reason))
+                UPDATE finance_claim
+                SET release_kind = :kind, release_note = :note, updated_at = now()
+                WHERE dues_entry_id = :id;""")
+                .single(call().bind("id", id)
+                        .bind("kind", kind == null ? null : kind.name())
+                        .bind("note", kind == null ? "" : note))
                 .update();
     }
 
@@ -873,30 +940,19 @@ public class FinanceDuesRepository {
      */
     public List<FinanceDuesPayment> findPayments(int entryId) {
         return query("""
-                SELECT dp.booking_id, dp.entry_id, b.booked_on, b.amount_cents, b.year, b.number, FALSE AS reported
-                FROM finance_dues_payment dp JOIN finance_booking b ON b.id = dp.booking_id
-                WHERE dp.entry_id = :entry_id
+                SELECT cp.booking_id, :entry_id AS entry_id, b.booked_on, b.amount_cents, b.year, b.number,
+                       FALSE AS reported
+                FROM finance_claim_payment cp JOIN finance_booking b ON b.id = cp.booking_id
+                WHERE cp.claim_id = %1$s
                 UNION ALL
-                SELECT rp.remote_booking_id, rp.entry_id, rp.paid_on, rp.amount_cents,
+                SELECT rp.remote_booking_id, :entry_id, rp.paid_on, rp.amount_cents,
                        EXTRACT(YEAR FROM rp.paid_on)::INT, 0, TRUE
-                FROM finance_dues_reported_payment rp
-                WHERE rp.entry_id = :entry_id
-                ORDER BY booked_on, booking_id;""")
+                FROM finance_claim_reported_payment rp
+                WHERE rp.claim_id = %1$s
+                ORDER BY booked_on, booking_id;""".formatted(CLAIM_OF))
                 .single(call().bind("entry_id", entryId))
                 .map(FinanceDuesPayment.map())
                 .all();
-    }
-
-    /**
-     * Records that a booking paid an entry.
-     *
-     * @param bookingId the booking
-     * @param entryId   the entry
-     */
-    public void addPayment(int bookingId, int entryId) {
-        query("INSERT INTO finance_dues_payment(booking_id, entry_id) VALUES (:booking_id, :entry_id);")
-                .single(call().bind("booking_id", bookingId).bind("entry_id", entryId))
-                .insert();
     }
 
     /**
@@ -909,7 +965,9 @@ public class FinanceDuesRepository {
         if (bookingIds.isEmpty()) return Map.of();
         var paid = new HashMap<Integer, Integer>();
         query("""
-                SELECT booking_id, entry_id FROM finance_dues_payment WHERE booking_id = ANY(:ids::INT[]);""")
+                SELECT cp.booking_id, c.dues_entry_id AS entry_id
+                FROM finance_claim_payment cp JOIN finance_claim c ON c.id = cp.claim_id
+                WHERE cp.booking_id = ANY(:ids::INT[]) AND c.dues_entry_id IS NOT NULL;""")
                 .single(call().bind("ids", List.copyOf(bookingIds), PostgreSqlTypes.INTEGER))
                 .map(row -> Map.entry(row.getInt("booking_id"), row.getInt("entry_id")))
                 .all()
@@ -924,7 +982,10 @@ public class FinanceDuesRepository {
      * @return the entry's id, empty when the booking paid no dues
      */
     public Optional<Integer> entryPaidBy(int bookingId) {
-        return query("SELECT entry_id FROM finance_dues_payment WHERE booking_id = :booking_id;")
+        return query("""
+                        SELECT c.dues_entry_id AS entry_id
+                        FROM finance_claim_payment cp JOIN finance_claim c ON c.id = cp.claim_id
+                        WHERE cp.booking_id = :booking_id AND c.dues_entry_id IS NOT NULL;""")
                 .single(call().bind("booking_id", bookingId))
                 .map(row -> row.getInt("entry_id"))
                 .first();
@@ -938,9 +999,9 @@ public class FinanceDuesRepository {
      */
     public boolean entryHasPayments(int entryId) {
         return exists("""
-                        SELECT 1 FROM finance_dues_payment WHERE entry_id = :entry_id
+                        SELECT 1 FROM finance_claim_payment WHERE claim_id = %1$s
                         UNION ALL
-                        SELECT 1 FROM finance_dues_reported_payment WHERE entry_id = :entry_id;""", call().bind("entry_id", entryId));
+                        SELECT 1 FROM finance_claim_reported_payment WHERE claim_id = %1$s;""".formatted(CLAIM_OF), call().bind("entry_id", entryId));
     }
 
     /**
@@ -953,12 +1014,12 @@ public class FinanceDuesRepository {
     public boolean categoryHasOpenDues(int categoryId) {
         return exists("""
                 SELECT 1
-                FROM finance_dues_plan p JOIN finance_dues_entry e ON e.plan_id = p.id
+                FROM finance_dues_plan p JOIN %s e ON e.plan_id = p.id
                 WHERE p.category_id = :id
                   AND NOT e.waived
                   AND %s < e.amount_cents
                 UNION ALL
-                SELECT 1 FROM finance_dues_fee WHERE category_id = :id AND active;""".formatted(PAID), call().bind("id", categoryId));
+                SELECT 1 FROM finance_dues_fee WHERE category_id = :id AND active;""".formatted(ENTRIES, PAID), call().bind("id", categoryId));
     }
 
     /**
@@ -1008,11 +1069,11 @@ public class FinanceDuesRepository {
         var paid = new HashMap<Integer, Set<Integer>>();
         query("""
                 SELECT e.plan_id, e.member_id
-                FROM finance_dues_entry e
+                FROM %s e
                 WHERE e.plan_id = ANY(:plan_ids)
                   AND e.member_id IS NOT NULL
                   AND NOT e.waived
-                  AND e.amount_cents <= %s;""".formatted(PAID))
+                  AND e.amount_cents <= %s;""".formatted(ENTRIES, PAID))
                 .single(call().bind("plan_ids", List.copyOf(planIds), PostgreSqlTypes.INTEGER))
                 .map(row -> Map.entry(row.getInt("plan_id"), row.getInt("member_id")))
                 .all()
@@ -1038,6 +1099,7 @@ public class FinanceDuesRepository {
                         .bind("account_id", partnerAccountId)
                         .bind("category_id", partnerCategoryId))
                 .update();
+        followPlan(id);
     }
 
     /**
@@ -1084,8 +1146,16 @@ public class FinanceDuesRepository {
      */
     public void redrawReference(int planId, int entryId) {
         query("""
-                UPDATE finance_dues_entry SET reference = :reference, updated_at = now()
-                WHERE id = :id AND plan_id = :plan_id;""")
+                UPDATE finance_claim c
+                SET reference = :reference,
+                    purpose = CASE WHEN EXISTS (SELECT 1 FROM finance_claim_payment cp WHERE cp.claim_id = c.id)
+                                        OR EXISTS (SELECT 1 FROM finance_claim_reported_payment rp
+                                                   WHERE rp.claim_id = c.id)
+                                   THEN c.purpose
+                                   ELSE left(:reference || ' ' || c.label || ' ' || c.party_name, 140) END,
+                    updated_at = now()
+                FROM finance_dues_entry e
+                WHERE e.id = :id AND e.plan_id = :plan_id AND c.dues_entry_id = e.id;""")
                 .single(call().bind("id", entryId).bind("plan_id", planId).bind("reference", freshReference()))
                 .update();
     }
@@ -1100,10 +1170,10 @@ public class FinanceDuesRepository {
      */
     public void addReportedPayment(int entryId, int remoteBookingId, long amountCents, LocalDate paidOn) {
         query("""
-                INSERT INTO finance_dues_reported_payment(entry_id, remote_booking_id, amount_cents, paid_on)
-                VALUES (:entry_id, :booking_id, :amount, :paid_on)
-                ON CONFLICT (entry_id, remote_booking_id) DO UPDATE
-                    SET amount_cents = excluded.amount_cents, paid_on = excluded.paid_on;""")
+                INSERT INTO finance_claim_reported_payment(claim_id, remote_booking_id, amount_cents, paid_on)
+                VALUES (%s, :booking_id, :amount, :paid_on)
+                ON CONFLICT (claim_id, remote_booking_id) DO UPDATE
+                    SET amount_cents = excluded.amount_cents, paid_on = excluded.paid_on;""".formatted(CLAIM_OF))
                 .single(call().bind("entry_id", entryId)
                         .bind("booking_id", remoteBookingId)
                         .bind("amount", amountCents)
@@ -1120,8 +1190,8 @@ public class FinanceDuesRepository {
      */
     public boolean removeReportedPayment(int entryId, int remoteBookingId) {
         return query("""
-                DELETE FROM finance_dues_reported_payment
-                WHERE entry_id = :entry_id AND remote_booking_id = :booking_id;""")
+                DELETE FROM finance_claim_reported_payment
+                WHERE claim_id = %s AND remote_booking_id = :booking_id;""".formatted(CLAIM_OF))
                 .single(call().bind("entry_id", entryId).bind("booking_id", remoteBookingId))
                 .delete()
                 .changed();

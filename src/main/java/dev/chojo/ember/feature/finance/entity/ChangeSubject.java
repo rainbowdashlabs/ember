@@ -34,7 +34,5 @@ public enum ChangeSubject {
     /** A share of an account, a fund or a budget with a partner station. */
     SHARE,
     /** A category. */
-    CATEGORY,
-    /** The dues one member owes under a plan. */
-    DUES_ENTRY
+    CATEGORY
 }

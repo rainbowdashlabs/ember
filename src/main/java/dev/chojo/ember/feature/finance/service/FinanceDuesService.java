@@ -13,12 +13,12 @@ import dev.chojo.ember.event.events.DuesOverdue;
 import dev.chojo.ember.event.events.DuesOwed;
 import dev.chojo.ember.event.events.DuesPaid;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
-import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.ChangeAction;
 import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.ChangeEntry;
 import dev.chojo.ember.feature.finance.entity.ChangeSubject;
+import dev.chojo.ember.feature.finance.entity.ClaimReleaseKind;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
@@ -39,6 +39,7 @@ import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
@@ -51,6 +52,7 @@ import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMember;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.restriction.service.RestrictionService;
+import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.util.Texts;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
@@ -97,6 +99,9 @@ import java.util.function.Predicate;
  */
 @Singleton
 public class FinanceDuesService {
+    /** The longest purpose a booking takes, which the default purpose of dues is cut to. */
+    private static final int PURPOSE_LIMIT = 140;
+
     private static final Logger log = LoggerFactory.getLogger(FinanceDuesService.class);
     /** The longest name of dues. */
     static final int NAME_LIMIT = 100;
@@ -126,6 +131,7 @@ public class FinanceDuesService {
             .thenComparing(own -> own.entry().id(), Comparator.reverseOrder());
     private final DomainEventBus eventBus;
     private final FinanceChangeLog changes;
+    private final FinanceClaimService claims;
 
     @Inject
     public FinanceDuesService(
@@ -145,7 +151,8 @@ public class FinanceDuesService {
             FinancePartnerRepository partnerAccounts,
             FinanceDuesFeeRepository standingFees,
             @Nullable FinanceCollectedService collected,
-            FinanceChangeLog changes) {
+            FinanceChangeLog changes,
+            FinanceClaimService claims) {
         this.dues = dues;
         this.invoices = invoices;
         this.access = access;
@@ -163,6 +170,7 @@ public class FinanceDuesService {
         this.standingFees = standingFees;
         this.collected = collected;
         this.changes = changes;
+        this.claims = claims;
     }
 
     /**
@@ -213,7 +221,12 @@ public class FinanceDuesService {
                 new FinancePartnerRepository(),
                 new FinanceDuesFeeRepository(),
                 null,
-                new FinanceChangeLog(new FinanceChangeRepository(), categories, new FinanceFundRepository()));
+                new FinanceChangeLog(new FinanceChangeRepository(), categories, new FinanceFundRepository()),
+                new FinanceClaimService(
+                        new FinanceClaimRepository(),
+                        bookings,
+                        new FinanceChangeLog(new FinanceChangeRepository(), categories, new FinanceFundRepository()),
+                        new StationRepository()));
     }
 
     /**
@@ -896,13 +909,13 @@ public class FinanceDuesService {
         return reread(session, entry);
     }
 
-    private static ChangeEntry duesEntry(int stationId, FinanceDuesEntry entry, ChangeAction action) {
+    private ChangeEntry duesEntry(int stationId, FinanceDuesEntry entry, ChangeAction action) {
         return ChangeEntry.of(
                         stationId,
-                        ChangeSubject.DUES_ENTRY,
-                        entry.id(),
+                        ChangeSubject.CLAIM,
+                        claims.ofDuesEntry(entry.id()).id(),
                         action,
-                        entry.planName() + " " + entry.reference())
+                        entry.reference() + " " + entry.planName())
                 .on(entry.accountId(), entry.fundId())
                 .about(entry.memberId());
     }
@@ -952,11 +965,10 @@ public class FinanceDuesService {
             lockTarget(entry.accountId());
             dues.lockEntry(entry.id());
             if (dues.entryHasPayments(entry.id())) throw FinanceRefusal.DUES_HAVE_PAYMENTS.raise();
+            var removed = duesEntry(session.stationId(), entry, ChangeAction.DELETED)
+                    .fields(Map.of("amountCents", entry.amountCents(), "reference", entry.reference()), null);
             dues.deleteEntry(entry.id());
-            changes.record(
-                    ChangeActor.of(session),
-                    duesEntry(session.stationId(), entry, ChangeAction.DELETED)
-                            .fields(Map.of("amountCents", entry.amountCents(), "reference", entry.reference()), null));
+            changes.record(ChangeActor.of(session), removed);
         });
         collectedChanged(session.stationId(), entry.planId());
     }
@@ -1004,7 +1016,7 @@ public class FinanceDuesService {
      * @param entry       the entry, of a plan on that account
      * @param paidOn      the day the money came in
      * @param amountCents what came in, everything still owed when left out
-     * @param purpose     what the statement shows, the plan's name when left out
+     * @param purpose     what the statement shows, the dues' reference and plan when left out
      * @param actor       who books
      * @return the booking
      */
@@ -1020,28 +1032,13 @@ public class FinanceDuesService {
             throw FinanceRefusal.DUES_ENTRY_NOT_HERE.raise();
         }
         int stationId = account.account().stationId();
-        var plan = requireStored(stationId, entry.planId());
         var booking = Transactions.call(() -> {
             lockTarget(entry.accountId());
             dues.lockEntry(entry.id());
             var current = reread(stationId, entry);
             if (current.status() != DuesStatus.OPEN) throw FinanceRefusal.DUES_NOT_OPEN.raise();
-            long amount = amountCents == null ? current.leftCents() : amountCents;
-            if (amount <= 0) throw FinanceRefusal.PAYMENT_AMOUNT_NOT_POSITIVE.raise();
-            if (amount > current.leftCents()) throw FinanceRefusal.DUES_OVERPAID.raise();
-            String text = purpose == null || purpose.isBlank() ? plan.name() : purpose;
-            Integer memberId = current.memberId();
-            var draft = new BookingDraft(
-                    paidOn,
-                    amount,
-                    plan.categoryId(),
-                    null,
-                    memberId,
-                    memberId == null ? current.memberName() : null,
-                    text,
-                    plan.fundId());
-            var created = bookings.createForPlan(account, draft, actor);
-            dues.addPayment(created.id(), current.id());
+            var created = claims.payOn(
+                    actor, account, claims.ofDuesEntry(current.id()).id(), amountCents, paidOn, purpose);
             if (reread(stationId, current).status() == DuesStatus.PAID) {
                 settleInvoice(current, created.id(), created.bookedOn());
             }
@@ -1084,11 +1081,8 @@ public class FinanceDuesService {
      */
     public void undoOn(FinanceAccount account, FinanceDuesEntry entry, int bookingId, ChangeActor actor) {
         if (!Objects.equals(account.id(), entry.accountId())) throw FinanceRefusal.DUES_ENTRY_NOT_HERE.raise();
-        boolean paysEntry =
-                dues.entryPaidBy(bookingId).filter(paid -> paid == entry.id()).isPresent();
-        if (!paysEntry) throw FinanceRefusal.BOOKING_NOT_HERE.raise();
         Transactions.run(() -> {
-            bookings.removePayment(bookingId, actor);
+            claims.undoOn(actor, claims.ofDuesEntry(entry.id()), bookingId);
             if (reread(account.stationId(), entry).status() == DuesStatus.OPEN) {
                 dues.invoiceOf(entry.id()).ifPresent(invoices::markUnpaid);
             }
@@ -1186,7 +1180,8 @@ public class FinanceDuesService {
      * @return the purpose
      */
     public static String purposeOf(FinanceDuesEntry entry) {
-        return entry.reference() + " " + entry.planName() + " " + entry.memberName();
+        String purpose = entry.reference() + " " + entry.planName() + " " + entry.memberName();
+        return purpose.length() > PURPOSE_LIMIT ? purpose.substring(0, PURPOSE_LIMIT) : purpose;
     }
 
     /**
@@ -1400,7 +1395,11 @@ public class FinanceDuesService {
     private boolean comeBack(FinanceDuesEntry entry) {
         dues.setLeftOn(entry.id(), null);
         if (entry.status() != DuesStatus.WAIVED || entry.paidCents() != 0) return false;
+        if (claims.ofDuesEntry(entry.id()).releaseKind() != ClaimReleaseKind.LEFT) return false;
         dues.setWaived(entry.id(), false, "");
+        changes.record(
+                ChangeActor.system("came back to the payers"),
+                duesEntry(entry.stationId(), entry, ChangeAction.REOPENED));
         return true;
     }
 
@@ -1414,7 +1413,10 @@ public class FinanceDuesService {
             dues.setLeftOn(entry.id(), today);
             return;
         }
-        dues.setWaived(entry.id(), true, reason);
+        dues.release(entry.id(), ClaimReleaseKind.LEFT, reason);
+        changes.record(
+                ChangeActor.system("left the payers"),
+                duesEntry(entry.stationId(), entry, ChangeAction.RELEASED).fields(null, Map.of("reason", reason)));
         cancelInvoice(entry);
         dues.setLeftOn(entry.id(), today);
     }

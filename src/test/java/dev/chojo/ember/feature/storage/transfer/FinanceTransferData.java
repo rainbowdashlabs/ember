@@ -43,6 +43,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
@@ -365,7 +366,13 @@ record FinanceTransferData(
 
         int plan = dues.createPlan(stationId, giro.id(), fees.id(), "Beitrag 2026", YEAR, 6000, DAY, memberId);
         int entry = dues.createEntry(plan, memberId, "Dora Donor", 6000).orElseThrow();
-        dues.addPayment(duesPayment.id(), entry);
+        new FinanceClaimRepository()
+                .addPayment(
+                        duesPayment.id(),
+                        new FinanceClaimRepository()
+                                .findByDuesEntry(entry)
+                                .orElseThrow()
+                                .id());
         dues.setAmount(entry, 6000, false);
         dues.setRates(plan, List.of(FinanceDuesRate.group(group, GROUP_RATE)));
         var standing = new FinanceDuesFeeRepository();
