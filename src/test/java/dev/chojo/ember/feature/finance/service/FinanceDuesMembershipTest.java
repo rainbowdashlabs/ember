@@ -188,8 +188,8 @@ class FinanceDuesMembershipTest extends RepositoryTestBase {
     @Test
     void joiningBeforeOrAfterTheDueDate() {
         var group = memberGroupRepo.create(station.id(), "Neue 2051");
-        var cutsOff = open(fee("Stichtag", payers(group), DuesJoinRule.DUE_DATE_CUTS_OFF), 2051);
-        var joiningYear = open(fee("Eintrittsjahr", payers(group), DuesJoinRule.JOINING_YEAR), 2051);
+        var cutsOff = open(fee("Stichtag", payers(group), DuesJoinRule.DUE_DATE_CUTS_OFF, 2051), 2051);
+        var joiningYear = open(fee("Eintrittsjahr", payers(group), DuesJoinRule.JOINING_YEAR, 2051), 2051);
 
         var early = member("membership-early@test.com", LocalDate.of(2051, 3, 1), group);
         periodsOn("2051-03-01").reconcile(station.id(), null);
@@ -216,7 +216,7 @@ class FinanceDuesMembershipTest extends RepositoryTestBase {
         var tag = userTagRepo.create(station.id(), "Zahlend 2052");
         var audience = new RestrictionAudience(
                 List.of(), List.of(group.id()), List.of(tag.id()), List.of(), RestrictionMode.OR);
-        var period = open(fee("Gruppe oder Tag", audience, DuesJoinRule.DUE_DATE_CUTS_OFF), 2052);
+        var period = open(fee("Gruppe oder Tag", audience, DuesJoinRule.DUE_DATE_CUTS_OFF, 2052), 2052);
         var member = member("membership-tagged@test.com", LocalDate.of(2020, 1, 1), null);
         var late = member("membership-late-group@test.com", LocalDate.of(2020, 1, 1), null);
 
@@ -254,7 +254,7 @@ class FinanceDuesMembershipTest extends RepositoryTestBase {
     @Test
     void aLeaversClaimIsReleasedAsLeftAndOwedAgainOnReturn() {
         var group = memberGroupRepo.create(station.id(), "Zahlende 2061");
-        var period = open(fee("Austritt", payers(group), DuesJoinRule.DUE_DATE_CUTS_OFF), 2061);
+        var period = open(fee("Austritt", payers(group), DuesJoinRule.DUE_DATE_CUTS_OFF, 2061), 2061);
         var leaver = member("membership-claim-left@test.com", LocalDate.of(2020, 1, 1), group);
         var waived = member("membership-claim-waived@test.com", LocalDate.of(2020, 1, 1), group);
         periodsOn("2061-02-01").reconcile(station.id(), null);
@@ -298,7 +298,7 @@ class FinanceDuesMembershipTest extends RepositoryTestBase {
     void anEditedJoinDateMovesAMemberInAndOut() {
         var group = memberGroupRepo.create(station.id(), "Zahlende 2053");
         var member = member("membership-edited@test.com", LocalDate.of(2054, 1, 1), group);
-        var period = open(fee("Eintrittsdatum", payers(group), DuesJoinRule.DUE_DATE_CUTS_OFF), 2053);
+        var period = open(fee("Eintrittsdatum", payers(group), DuesJoinRule.DUE_DATE_CUTS_OFF, 2053), 2053);
         assertFalse(memberIdsOf(period).contains(member.id()));
 
         stationMemberRepo.setJoinDate(member.id(), LocalDate.of(2053, 1, 10));
@@ -321,7 +321,7 @@ class FinanceDuesMembershipTest extends RepositoryTestBase {
         var group = memberGroupRepo.create(station.id(), "Zahlende 2054");
         var member = member("membership-part@test.com", LocalDate.of(2020, 1, 1), group);
         var settled = member("membership-settled@test.com", LocalDate.of(2020, 1, 1), group);
-        var period = open(fee("Teilzahlung", payers(group), DuesJoinRule.DUE_DATE_CUTS_OFF), 2054);
+        var period = open(fee("Teilzahlung", payers(group), DuesJoinRule.DUE_DATE_CUTS_OFF, 2054), 2054);
         dues.pay(stationSession(keeper), entryOf(period, member), LocalDate.of(2054, 2, 1), 1000L, null);
         dues.pay(stationSession(keeper), entryOf(period, settled), LocalDate.of(2054, 2, 1), null, null);
 
@@ -345,7 +345,7 @@ class FinanceDuesMembershipTest extends RepositoryTestBase {
     void leavingAfterTheDueDateChangesNothing() {
         var group = memberGroupRepo.create(station.id(), "Zahlende 2055");
         var member = member("membership-after@test.com", LocalDate.of(2020, 1, 1), group);
-        var period = open(fee("Danach", payers(group), DuesJoinRule.DUE_DATE_CUTS_OFF), 2055);
+        var period = open(fee("Danach", payers(group), DuesJoinRule.DUE_DATE_CUTS_OFF, 2055), 2055);
 
         memberGroupRepo.removeMember(group.id(), member.id());
         periodsOn("2055-05-01").reconcile(station.id(), null);
@@ -360,7 +360,7 @@ class FinanceDuesMembershipTest extends RepositoryTestBase {
     void theDueDateItselfStillOwes() {
         var group = memberGroupRepo.create(station.id(), "Zahlende 2058");
         var leaving = member("membership-due-leaving@test.com", LocalDate.of(2020, 1, 1), group);
-        var period = open(fee("Stichtag selbst", payers(group), DuesJoinRule.DUE_DATE_CUTS_OFF), 2058);
+        var period = open(fee("Stichtag selbst", payers(group), DuesJoinRule.DUE_DATE_CUTS_OFF, 2058), 2058);
 
         memberGroupRepo.removeMember(group.id(), leaving.id());
         var joining = member("membership-due-joining@test.com", LocalDate.of(2058, 3, 31), group);
@@ -381,7 +381,7 @@ class FinanceDuesMembershipTest extends RepositoryTestBase {
         var group = memberGroupRepo.create(station.id(), "Zahlende 2059");
         var member = member("membership-hand@test.com", LocalDate.of(2020, 1, 1), group);
         var other = member("membership-other@test.com", LocalDate.of(2020, 1, 1), null);
-        var period = open(fee("Von Hand", payers(group), DuesJoinRule.DUE_DATE_CUTS_OFF), 2059);
+        var period = open(fee("Von Hand", payers(group), DuesJoinRule.DUE_DATE_CUTS_OFF, 2059), 2059);
         var entry = entryOf(period, member);
 
         assertRefused(
@@ -404,8 +404,8 @@ class FinanceDuesMembershipTest extends RepositoryTestBase {
     @Test
     void oneFailingPeriodKeepsNoOtherFromFollowing() {
         var group = memberGroupRepo.create(station.id(), "Zahlende 2060");
-        var brokenFee = fee("Kaputt", payers(group), DuesJoinRule.DUE_DATE_CUTS_OFF);
-        var goodFee = fee("Heil", payers(group), DuesJoinRule.DUE_DATE_CUTS_OFF);
+        var brokenFee = fee("Kaputt", payers(group), DuesJoinRule.DUE_DATE_CUTS_OFF, 2060);
+        var goodFee = fee("Heil", payers(group), DuesJoinRule.DUE_DATE_CUTS_OFF, 2060);
         open(brokenFee, 2060);
         var good = open(goodFee, 2060);
         var member = member("membership-after-failure@test.com", LocalDate.of(2020, 1, 1), group);
@@ -474,7 +474,7 @@ class FinanceDuesMembershipTest extends RepositoryTestBase {
         var owing = member("membership-owing@test.com", LocalDate.of(2020, 1, 1), group);
         var paid = member("membership-paid@test.com", LocalDate.of(2020, 1, 1), group);
         var waived = member("membership-waived@test.com", LocalDate.of(2020, 1, 1), group);
-        var period = open(fee("Erinnerung", payers(group), DuesJoinRule.DUE_DATE_CUTS_OFF), 2057);
+        var period = open(fee("Erinnerung", payers(group), DuesJoinRule.DUE_DATE_CUTS_OFF, 2057), 2057);
         dues.pay(stationSession(keeper), entryOf(period, owing), LocalDate.of(2057, 2, 1), 1000L, null);
         dues.pay(stationSession(keeper), entryOf(period, paid), LocalDate.of(2057, 2, 1), null, null);
         dues.waive(stationSession(keeper), entryOf(period, waived), null);
@@ -515,7 +515,7 @@ class FinanceDuesMembershipTest extends RepositoryTestBase {
     }
 
     private static FinanceDuesPlan open(FinanceDuesFee fee, int year) {
-        assertTrue(periods.openIfDue(fee, LocalDate.of(year, 1, 1)));
+        assertEquals(1, periods.openIfDue(fee, LocalDate.of(year, 1, 1)));
         return plans.findPeriods(station.id(), List.of(fee.id())).getFirst();
     }
 
@@ -525,6 +525,22 @@ class FinanceDuesMembershipTest extends RepositoryTestBase {
                 DuesTarget.own(account.id()),
                 null,
                 new DuesFeeDraft(income.id(), name, 6000L, 1, 1, 3, 31, List.of(), payers, rule, false));
+    }
+
+    /** A fee set up on the first of January of its first year, so no year before it is opened late. */
+    private static FinanceDuesFee fee(String name, RestrictionAudience payers, DuesJoinRule rule, int firstYear) {
+        var then = new FinanceDuesFeeService(
+                new FinanceDuesFeeRepository(),
+                plans,
+                dues,
+                restrictionService,
+                stationRepo,
+                Clock.fixed(Instant.parse(firstYear + "-01-01T12:00:00Z"), ZoneOffset.UTC));
+        return then.create(
+                stationSession(keeper),
+                DuesTarget.own(account.id()),
+                null,
+                new DuesFeeDraft(income.id(), name, 6000L, 1, 1, 3, 31, List.of(), payers, rule, false, firstYear));
     }
 
     private static RestrictionAudience payers(MemberGroup group) {

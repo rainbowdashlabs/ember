@@ -142,6 +142,7 @@ class FinanceDuesFeeRoutesTest {
                 DuesJoinRule.DUE_DATE_CUTS_OFF,
                 false,
                 true,
+                null,
                 List.of(),
                 RestrictionAudience.empty(),
                 List.of(),

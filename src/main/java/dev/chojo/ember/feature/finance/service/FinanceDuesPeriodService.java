@@ -47,13 +47,16 @@ import java.util.Set;
 /**
  * Opens the yearly periods of the standing fees. Each run looks at every active fee on the day it is at the fee's
  * station: once that day has reached the fee's request date of the year and the fee has no period for the year yet,
- * the period opens. A run missed on the request date is made up by the next one within the same year; a period of a
- * year already gone is never opened late.
+ * the period opens. A run missed on the request date is made up by the next one, within the same year and at most
+ * one year back: the year before is opened late where its request date passed while the fee was in use and its
+ * period is missing, so a run missed over New Year loses no year. A fee taken back into use never opens the years it
+ * was archived, and no year before its first year ever opens.
  *
  * <p>The payers are the members the fee's payers take in when the period opens, each whose join date allows it: on
  * or before the due date, or, where the fee takes members in the year they join, in that year or earlier. A fee that
  * cannot open now, because its partner does not answer or its target takes no dues, is logged and looked at again
- * on the next run; one fee never keeps the others from opening.
+ * on the next run; one fee never keeps the others from opening. A period opened late asks its payers as a timely
+ * one does and sends no reminder, since its due date has passed by then.
  *
  * <p>While a period is open, a change of the station's people or of a member's join date brings its entries in line
  * with who pays now ({@link #reconcile}). From the day after its due date, the members still owing are reminded
@@ -258,7 +261,7 @@ public class FinanceDuesPeriodService implements TaskSource {
         for (var fee : candidates) {
             try {
                 var zone = zones.computeIfAbsent(fee.stationId(), this::zoneOf);
-                if (openIfDue(fee, LocalDate.ofInstant(now, zone))) opened++;
+                opened += openIfDue(fee, LocalDate.ofInstant(now, zone));
             } catch (RefusalResponse e) {
                 log.info(
                         "Standing fee {} opened no period this time: {}",
@@ -272,21 +275,43 @@ public class FinanceDuesPeriodService implements TaskSource {
     }
 
     /**
-     * Opens a fee's period of the year a day falls in, once the day has reached the fee's request date, from the
-     * fee's first year on, and while the fee has no period for that year.
+     * Opens the fee's periods that are due on a day: the one of the year before where it was missed, then the one of
+     * the day's year once the day has reached its request date. Each opens on its own, from the fee's first year on
+     * and while the fee has no period for that year. The fee is read again first, so an archive or a taking back
+     * since the run read it counts.
      *
-     * @param fee   the fee; an archived one opens nothing
-     * @param today the day it is at the fee's station
-     * @return whether the period opened
+     * @param candidate the fee as the run read it; an archived one opens nothing
+     * @param today     the day it is at the fee's station
+     * @return how many periods opened, at most two
      */
-    boolean openIfDue(FinanceDuesFee fee, LocalDate today) {
-        if (!fee.active()) return false;
+    int openIfDue(FinanceDuesFee candidate, LocalDate today) {
+        var fee = fees.findFee(candidate.stationId(), candidate.id()).orElse(null);
+        if (fee == null || !fee.active()) return 0;
         int year = today.getYear();
-        if (year < fee.firstYear()) return false;
-        if (today.isBefore(LocalDate.of(year, fee.requestMonth(), fee.requestDay()))) return false;
-        if (plans.hasPeriod(fee.id(), year)) return false;
+        int opened = 0;
+        if (missed(fee, year - 1) && openYearOf(fee, year - 1)) opened++;
+        if (!today.isBefore(requestDateOf(fee, year)) && openYearOf(fee, year)) opened++;
+        return opened;
+    }
+
+    /**
+     * Whether a fee's period of a year gone was missed: its request date passed while the fee was in use, which is
+     * never before the day it was last taken back into use.
+     */
+    private static boolean missed(FinanceDuesFee fee, int year) {
+        var reactivatedOn = fee.reactivatedOn();
+        return reactivatedOn == null || !requestDateOf(fee, year).isBefore(reactivatedOn);
+    }
+
+    /** Opens a fee's period of a year for the payers it has now, from its first year on and only where it is missing. */
+    private boolean openYearOf(FinanceDuesFee fee, int year) {
+        if (year < fee.firstYear() || plans.hasPeriod(fee.id(), year)) return false;
         var dueOn = LocalDate.of(year, fee.dueMonth(), fee.dueDay());
         return dues.openPeriod(fee, year, payersOf(fee, year, dueOn)).isPresent();
+    }
+
+    private static LocalDate requestDateOf(FinanceDuesFee fee, int year) {
+        return LocalDate.of(year, fee.requestMonth(), fee.requestDay());
     }
 
     /**

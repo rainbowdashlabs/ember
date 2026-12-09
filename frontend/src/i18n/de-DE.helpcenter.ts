@@ -3215,7 +3215,9 @@ volumes:
             feeTitle: 'Wiederkehrende Beiträge',
             feeText: 'Einen Mitgliedsbeitrag legst du einmal als wiederkehrenden Beitrag an. Jedes Jahr am Tag der Anforderung '
                 + 'eröffnet er den Zeitraum des Jahres: alle, die dann zahlen, bekommen ihren Beitrag mit Empfänger, IBAN, '
-                + 'Verwendungszweck und Zahlcode. Frühere Jahre bleiben als ihre Zeiträume lesbar.',
+                + 'Verwendungszweck und Zahlcode. Frühere Jahre bleiben als ihre Zeiträume lesbar. Bleibt die Eröffnung '
+                + 'über den Jahreswechsel aus, wird das alte Jahr nachgeholt, mit der Zahlungsaufforderung, aber ohne '
+                + 'Erinnerung.',
             feeDatesText: 'Tag der Anforderung und Fälligkeitstag gibst du als Tag und Monat an; den 29. Februar gibt es nicht. '
                 + 'Das erste Jahr ist „ab diesem Jahr“ oder „ab nächstem Jahr“. Ist der Tag der Anforderung in diesem Jahr '
                 + 'schon vorbei, beginnt der Beitrag ohne Wahl im nächsten, damit kein Jahr doppelt verlangt wird.',
@@ -3229,7 +3231,7 @@ volumes:
                 + 'Rest, den du erlässt oder einforderst. Kommt das Mitglied zurück, gilt der Beitrag wieder.',
             feeReminderText: 'Am Tag nach dem Fälligkeitstag bekommt jedes Mitglied, das noch etwas schuldet, eine einzige '
                 + 'Erinnerung mit den Zahlungsdaten. Archivierst du einen wiederkehrenden Beitrag, eröffnet er keine Zeiträume '
-                + 'mehr; die bisherigen bleiben.',
+                + 'mehr; die bisherigen bleiben. Nimmst du ihn wieder in Gebrauch, holt er die Jahre dazwischen nicht nach.',
             missingTitle: 'Wer noch fehlt',
             missingText: 'Unter „Offene Beiträge“ stehen alle Beiträge aller Pläne, die noch nicht bezahlt sind. Eine '
                 + 'Zahlung buchst du direkt hier mit dem Geldschein.',

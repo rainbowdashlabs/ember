@@ -61,6 +61,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -172,12 +173,12 @@ class FinanceDuesPeriodServiceTest extends RepositoryTestBase {
     void aPeriodOpensOnTheRequestDateAndNotBefore() {
         var group = memberGroupRepo.create(station.id(), "Zahlende 2031");
         var payer = member(group, "period-2031@test.com", LocalDate.of(2020, 1, 1));
-        var fee = fee("Beitrag", group, 2, 1, 3, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, account);
+        var fee = fee(2031, "Beitrag", group, 2, 1, 3, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, account);
 
-        assertFalse(periods.openIfDue(fee, LocalDate.of(2031, 1, 31)));
+        assertEquals(0, periods.openIfDue(fee, LocalDate.of(2031, 1, 31)));
         assertFalse(plans.hasPeriod(fee.id(), 2031));
-        assertTrue(periods.openIfDue(fee, LocalDate.of(2031, 2, 1)));
-        assertFalse(periods.openIfDue(fee, LocalDate.of(2031, 2, 1)));
+        assertEquals(1, periods.openIfDue(fee, LocalDate.of(2031, 2, 1)));
+        assertEquals(0, periods.openIfDue(fee, LocalDate.of(2031, 2, 1)));
 
         var period = only(fee);
         assertEquals("Beitrag 2031", period.name());
@@ -198,7 +199,7 @@ class FinanceDuesPeriodServiceTest extends RepositoryTestBase {
     void aMissedRunOpensLaterInTheYearAndNeverTwice() {
         var group = memberGroupRepo.create(station.id(), "Zahlende 2032");
         member(group, "period-2032@test.com", LocalDate.of(2020, 1, 1));
-        var fee = fee("Nachgeholt", group, 1, 15, 3, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, account);
+        var fee = fee(2032, "Nachgeholt", group, 1, 15, 3, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, account);
 
         assertEquals(1, periods.open(List.of(fee), Instant.parse("2032-06-10T08:00:00Z")));
         assertEquals(0, periods.open(List.of(fee), Instant.parse("2032-12-31T23:00:00Z")));
@@ -207,24 +208,75 @@ class FinanceDuesPeriodServiceTest extends RepositoryTestBase {
     }
 
     /**
-     * A fee requested in December opens nothing for the old year once January has come, and opens the new year on
-     * its own request date.
+     * A December run missed over New Year opens the old year late in January, for the payers of that moment and with
+     * the request to pay; the new year opens on its own request date.
      */
     @Test
-    void theYearsEndOpensNothingForTheOldYear() {
+    void aRunMissedOverNewYearOpensTheOldYearLate() {
         var group = memberGroupRepo.create(station.id(), "Zahlende 2033");
-        member(group, "period-2033@test.com", LocalDate.of(2020, 1, 1));
-        var fee = fee("Dezember", group, 12, 1, 12, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, account);
+        var stays = member(group, "period-2033@test.com", LocalDate.of(2020, 1, 1));
+        var leaves = member(group, "period-2033-gone@test.com", LocalDate.of(2020, 1, 1));
+        var fee = fee(2033, "Dezember", group, 12, 1, 12, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, account);
+        memberGroupRepo.removeMember(group.id(), leaves.id());
 
-        assertFalse(periods.openIfDue(fee, LocalDate.of(2034, 1, 5)));
-        assertFalse(plans.hasPeriod(fee.id(), 2033));
-        assertFalse(periods.openIfDue(fee, LocalDate.of(2034, 11, 30)));
-        assertTrue(periods.openIfDue(fee, LocalDate.of(2034, 12, 1)));
-        assertEquals(
-                List.of(2034),
-                plans.findPeriods(station.id(), List.of(fee.id())).stream()
-                        .map(FinanceDuesPlan::year)
-                        .toList());
+        assertEquals(1, periods.openIfDue(fee, LocalDate.of(2034, 1, 5)));
+        var late = only(fee);
+        assertEquals(2033, late.year());
+        assertEquals(List.of(stays.id()), memberIdsOf(plans.findEntries(late.id())));
+        assertTrue(
+                published.stream().anyMatch(event -> event instanceof DuesOwed notice && notice.planId() == late.id()));
+
+        assertEquals(0, periods.openIfDue(fee, LocalDate.of(2034, 1, 6)));
+        assertEquals(0, periods.openIfDue(fee, LocalDate.of(2034, 11, 30)));
+        assertEquals(1, periods.openIfDue(fee, LocalDate.of(2034, 12, 1)));
+        assertEquals(Set.of(2033, 2034), yearsOf(fee));
+    }
+
+    /**
+     * A late run reaches one year back and never before the fee's first year: two years missed lose the older one,
+     * and a fee in its first year opens nothing for the year before.
+     */
+    @Test
+    void aLateRunReachesOneYearBackFromTheFirstYearOn() {
+        var group = memberGroupRepo.create(station.id(), "Zahlende 2047");
+        member(group, "period-2047@test.com", LocalDate.of(2020, 1, 1));
+        var twoMissed = fee(2047, "Zwei verpasst", group, 3, 1, 3, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, account);
+        var firstYear = fee(2047, "Erstes Jahr", group, 3, 1, 3, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, account);
+
+        assertEquals(2, periods.openIfDue(twoMissed, LocalDate.of(2049, 6, 1)));
+        assertEquals(Set.of(2048, 2049), yearsOf(twoMissed));
+        assertEquals(1, periods.openIfDue(firstYear, LocalDate.of(2047, 6, 1)));
+        assertEquals(Set.of(2047), yearsOf(firstYear));
+    }
+
+    /**
+     * A fee taken back into use opens none of the years it was archived: the year before is caught up only where
+     * its request date came on or after the day the fee was taken back. Taking back a fee still in use keeps that
+     * day, and the run counts every period it opened.
+     */
+    @Test
+    void aFeeTakenBackIntoUseCatchesUpNoArchivedYear() {
+        var group = memberGroupRepo.create(station.id(), "Zahlende 2050");
+        member(group, "period-2050@test.com", LocalDate.of(2020, 1, 1));
+        var afterRequest = fee(2049, "Spät zurück", group, 6, 1, 6, 30, DuesJoinRule.DUE_DATE_CUTS_OFF, account);
+        var beforeRequest = fee(2049, "Früh zurück", group, 6, 1, 6, 30, DuesJoinRule.DUE_DATE_CUTS_OFF, account);
+        var onRequest = fee(2049, "Am Tag zurück", group, 6, 1, 6, 30, DuesJoinRule.DUE_DATE_CUTS_OFF, account);
+        fees.archive(session(keeper), afterRequest);
+        fees.archive(session(keeper), beforeRequest);
+        fees.archive(session(keeper), onRequest);
+        var lateBack = feesAt("2049-06-02T12:00:00Z").reactivate(session(keeper), afterRequest);
+        var earlyBack = feesAt("2049-05-31T12:00:00Z").reactivate(session(keeper), beforeRequest);
+        var sameDayBack = feesAt("2049-06-01T12:00:00Z").reactivate(session(keeper), onRequest);
+        var takenAgain = feesAt("2049-06-05T12:00:00Z").reactivate(session(keeper), earlyBack);
+        assertEquals(LocalDate.of(2049, 6, 2), lateBack.reactivatedOn());
+        assertEquals(LocalDate.of(2049, 5, 31), takenAgain.reactivatedOn());
+
+        assertEquals(1, periods.openIfDue(lateBack, LocalDate.of(2050, 6, 1)));
+        assertEquals(Set.of(2050), yearsOf(lateBack));
+        assertEquals(2, periods.openIfDue(takenAgain, LocalDate.of(2050, 6, 1)));
+        assertEquals(Set.of(2049, 2050), yearsOf(takenAgain));
+        assertEquals(2, periods.open(List.of(sameDayBack), Instant.parse("2050-06-01T08:00:00Z")));
+        assertEquals(Set.of(2049, 2050), yearsOf(sameDayBack));
     }
 
     /**
@@ -245,11 +297,11 @@ class FinanceDuesPeriodServiceTest extends RepositoryTestBase {
         memberGroupRepo.addMember(youth.id(), early.id());
         memberGroupRepo.addMember(youth.id(), between.id());
         var rates = List.of(FinanceDuesRate.group(youth.id(), 2400L), FinanceDuesRate.tag(helpers.id(), 1800L));
-        var cutsOff = fee("Stichtag", group, 2, 1, 3, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, account, rates);
-        var joiningYear = fee("Eintrittsjahr", group, 2, 1, 3, 31, DuesJoinRule.JOINING_YEAR, account, rates);
+        var cutsOff = fee(2035, "Stichtag", group, 2, 1, 3, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, account, rates);
+        var joiningYear = fee(2035, "Eintrittsjahr", group, 2, 1, 3, 31, DuesJoinRule.JOINING_YEAR, account, rates);
 
-        assertTrue(periods.openIfDue(cutsOff, LocalDate.of(2035, 6, 1)));
-        assertTrue(periods.openIfDue(joiningYear, LocalDate.of(2035, 6, 1)));
+        assertEquals(1, periods.openIfDue(cutsOff, LocalDate.of(2035, 6, 1)));
+        assertEquals(1, periods.openIfDue(joiningYear, LocalDate.of(2035, 6, 1)));
 
         var cut = plans.findEntries(only(cutsOff).id());
         assertEquals(Set.of(early.id(), between.id()), Set.copyOf(memberIdsOf(cut)));
@@ -267,13 +319,13 @@ class FinanceDuesPeriodServiceTest extends RepositoryTestBase {
         var group = memberGroupRepo.create(station.id(), "Zahlende 2037");
         member(group, "period-2037@test.com", LocalDate.of(2020, 1, 1));
         var archivedFee = fees.archive(
-                session(keeper), fee("Archiviert", group, 1, 1, 1, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, account));
+                session(keeper), fee(2037, "Archiviert", group, 1, 1, 1, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, account));
         var spare = bankAccount("Sparbuch 2037");
-        var onSpare = fee("Gesperrt", group, 1, 1, 1, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, spare);
+        var onSpare = fee(2037, "Gesperrt", group, 1, 1, 1, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, spare);
         setup.setArchived(spare.id(), true, SYSTEM_ACTOR);
 
-        assertFalse(periods.openIfDue(archivedFee, LocalDate.of(2037, 2, 1)));
-        assertFalse(periods.openIfDue(onSpare, LocalDate.of(2037, 2, 1)));
+        assertEquals(0, periods.openIfDue(archivedFee, LocalDate.of(2037, 2, 1)));
+        assertEquals(0, periods.openIfDue(onSpare, LocalDate.of(2037, 2, 1)));
         assertFalse(plans.hasPeriod(archivedFee.id(), 2037));
         assertFalse(plans.hasPeriod(onSpare.id(), 2037));
     }
@@ -284,9 +336,10 @@ class FinanceDuesPeriodServiceTest extends RepositoryTestBase {
         var group = memberGroupRepo.create(station.id(), "Laufende Gebühren");
         var youth = memberGroupRepo.create(station.id(), "Laufende Jugend");
         var rates = List.of(FinanceDuesRate.group(youth.id(), 2400L));
-        var inUse = fee("In Gebrauch 2038", group, 1, 1, 1, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, account, rates);
+        var inUse = fee(2038, "In Gebrauch 2038", group, 1, 1, 1, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, account, rates);
         var archived = fees.archive(
-                session(keeper), fee("Archiviert 2038", group, 1, 1, 1, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, account));
+                session(keeper),
+                fee(2038, "Archiviert 2038", group, 1, 1, 1, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, account));
 
         var read = new FinanceDuesFeeRepository()
                 .findActive().stream()
@@ -305,9 +358,9 @@ class FinanceDuesPeriodServiceTest extends RepositoryTestBase {
         var group = memberGroupRepo.create(station.id(), "Zahlende 2038");
         var first = member(group, "period-first@test.com", LocalDate.of(2020, 1, 1));
         var second = member(group, "period-second@test.com", LocalDate.of(2020, 1, 1));
-        var fee = fee("Mitgliedsbeitrag", group, 1, 10, 3, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, account);
+        var fee = fee(2038, "Mitgliedsbeitrag", group, 1, 10, 3, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, account);
 
-        assertTrue(periods.openIfDue(fee, LocalDate.of(2038, 1, 10)));
+        assertEquals(1, periods.openIfDue(fee, LocalDate.of(2038, 1, 10)));
 
         var period = only(fee);
         var owed = published.stream()
@@ -334,8 +387,8 @@ class FinanceDuesPeriodServiceTest extends RepositoryTestBase {
     void aPeriodKeepsItsYearAndStays() {
         var group = memberGroupRepo.create(station.id(), "Zahlende 2039");
         member(group, "period-2039@test.com", LocalDate.of(2020, 1, 1));
-        var fee = fee("Fest", group, 1, 1, 3, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, account);
-        assertTrue(periods.openIfDue(fee, LocalDate.of(2039, 1, 1)));
+        var fee = fee(2039, "Fest", group, 1, 1, 3, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, account);
+        assertEquals(1, periods.openIfDue(fee, LocalDate.of(2039, 1, 1)));
         var period = only(fee);
 
         assertRefused(
@@ -351,7 +404,7 @@ class FinanceDuesPeriodServiceTest extends RepositoryTestBase {
     @Test
     void aPeriodComesOnlyFromAFeeOfItsOwnStation() {
         var group = memberGroupRepo.create(station.id(), "Zahlende 2040");
-        var fee = fee("Eigen", group, 1, 1, 3, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, account);
+        var fee = fee(2040, "Eigen", group, 1, 1, 3, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, account);
         int foreignPlan =
                 plans.createPlan(elsewhere.id(), null, null, "Fremd", 2040, 100, LocalDate.of(2040, 3, 31), null);
 
@@ -373,13 +426,13 @@ class FinanceDuesPeriodServiceTest extends RepositoryTestBase {
         var november = december.create(
                 session(keeper), DuesTarget.own(account.id()), null, draft("November", group, 11, 1, null));
         assertEquals(2042, november.firstYear());
-        assertFalse(periods.openIfDue(november, LocalDate.of(2041, 12, 6)));
-        assertTrue(periods.openIfDue(november, LocalDate.of(2042, 11, 1)));
+        assertEquals(0, periods.openIfDue(november, LocalDate.of(2041, 12, 6)));
+        assertEquals(1, periods.openIfDue(november, LocalDate.of(2042, 11, 1)));
 
         var chosen = december.create(
                 session(keeper), DuesTarget.own(account.id()), null, draft("Gewählt", group, 11, 1, 2041));
         assertEquals(2041, chosen.firstYear());
-        assertTrue(periods.openIfDue(chosen, LocalDate.of(2041, 12, 6)));
+        assertEquals(1, periods.openIfDue(chosen, LocalDate.of(2041, 12, 6)));
 
         var january = feesAt("2044-01-02T12:00:00Z")
                 .create(session(keeper), DuesTarget.own(account.id()), null, draft("Januar", group, 1, 15, null));
@@ -405,7 +458,7 @@ class FinanceDuesPeriodServiceTest extends RepositoryTestBase {
         var fee = now.create(session(keeper), target, null, draft("Verschoben", group, 1, 1, 2047));
         var moved = now.update(session(keeper), fee, draft("Verschoben", group, 1, 1, 2046));
         assertEquals(2046, moved.firstYear());
-        assertTrue(periods.openIfDue(moved, LocalDate.of(2046, 6, 1)));
+        assertEquals(1, periods.openIfDue(moved, LocalDate.of(2046, 6, 1)));
 
         assertRefused(
                 FinanceRefusal.DUES_FEE_FIRST_YEAR_FIXED,
@@ -421,7 +474,7 @@ class FinanceDuesPeriodServiceTest extends RepositoryTestBase {
     void oneFeeFailingKeepsNoOtherFeeFromOpening() {
         var group = memberGroupRepo.create(station.id(), "Zahlende 2045");
         member(group, "period-2045@test.com", LocalDate.of(2020, 1, 1));
-        var fee = fee("Weiter", group, 1, 1, 3, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, account);
+        var fee = fee(2045, "Weiter", group, 1, 1, 3, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, account);
         var broken = new FinanceDuesFee(
                 -1,
                 elsewhere.id(),
@@ -440,6 +493,7 @@ class FinanceDuesPeriodServiceTest extends RepositoryTestBase {
                 DuesJoinRule.DUE_DATE_CUTS_OFF,
                 false,
                 true,
+                null,
                 List.of(),
                 RestrictionAudience.empty(),
                 List.of(),
@@ -484,6 +538,7 @@ class FinanceDuesPeriodServiceTest extends RepositoryTestBase {
     }
 
     private static FinanceDuesFee fee(
+            int firstYear,
             String name,
             MemberGroup payers,
             int requestMonth,
@@ -492,10 +547,12 @@ class FinanceDuesPeriodServiceTest extends RepositoryTestBase {
             int dueDay,
             DuesJoinRule rule,
             FinanceAccount target) {
-        return fee(name, payers, requestMonth, requestDay, dueMonth, dueDay, rule, target, List.of());
+        return fee(firstYear, name, payers, requestMonth, requestDay, dueMonth, dueDay, rule, target, List.of());
     }
 
+    /** A fee set up on the first of January of its first year, so no year before it is opened late. */
     private static FinanceDuesFee fee(
+            int firstYear,
             String name,
             MemberGroup payers,
             int requestMonth,
@@ -505,23 +562,25 @@ class FinanceDuesPeriodServiceTest extends RepositoryTestBase {
             DuesJoinRule rule,
             FinanceAccount target,
             List<FinanceDuesRate> rates) {
-        return fees.create(
-                session(keeper),
-                DuesTarget.own(target.id()),
-                null,
-                new DuesFeeDraft(
-                        income.id(),
-                        name,
-                        6000L,
-                        requestMonth,
-                        requestDay,
-                        dueMonth,
-                        dueDay,
-                        rates,
-                        new RestrictionAudience(
-                                List.of(), List.of(payers.id()), List.of(), List.of(), RestrictionMode.OR),
-                        rule,
-                        true));
+        return feesAt(firstYear + "-01-01T12:00:00Z")
+                .create(
+                        session(keeper),
+                        DuesTarget.own(target.id()),
+                        null,
+                        new DuesFeeDraft(
+                                income.id(),
+                                name,
+                                6000L,
+                                requestMonth,
+                                requestDay,
+                                dueMonth,
+                                dueDay,
+                                rates,
+                                new RestrictionAudience(
+                                        List.of(), List.of(payers.id()), List.of(), List.of(), RestrictionMode.OR),
+                                rule,
+                                true,
+                                firstYear));
     }
 
     private static FinanceDuesFeeService feesAt(String instant) {
@@ -575,6 +634,12 @@ class FinanceDuesPeriodServiceTest extends RepositoryTestBase {
         var found = plans.findPeriods(station.id(), List.of(fee.id()));
         assertEquals(1, found.size());
         return found.getFirst();
+    }
+
+    private static Set<Integer> yearsOf(FinanceDuesFee fee) {
+        return plans.findPeriods(station.id(), List.of(fee.id())).stream()
+                .map(FinanceDuesPlan::year)
+                .collect(Collectors.toSet());
     }
 
     private static List<Integer> memberIdsOf(List<FinanceDuesEntry> entries) {

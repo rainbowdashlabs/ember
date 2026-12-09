@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceDuesRate;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -31,7 +32,7 @@ public class FinanceDuesFeeRepository {
     private static final String FEE_COLUMNS = """
             f.id, f.station_id, f.account_id, f.fund_id, f.category_id, f.partner_account_id, f.partner_category_id,
             f.name, f.amount_cents, f.request_month, f.request_day, f.due_month, f.due_day, f.first_year, f.join_rule,
-            f.members_raise, f.active, f.created_at, f.updated_at""";
+            f.members_raise, f.active, f.reactivated_on, f.created_at, f.updated_at""";
 
     /**
      * What a fee asks of its members and when, as it is set up or changed.
@@ -142,15 +143,28 @@ public class FinanceDuesFeeRepository {
     }
 
     /**
-     * Archives a fee or takes it back into use.
+     * Archives a fee, so it opens no more periods.
      *
-     * @param id     the fee
-     * @param active whether it opens periods from now on
+     * @param id the fee
      */
-    public void setActive(int id, boolean active) {
-        query("UPDATE finance_dues_fee SET active = :active, updated_at = now() WHERE id = :id;")
-                .single(call().bind("id", id).bind("active", active))
+    public void archive(int id) {
+        query("UPDATE finance_dues_fee SET active = FALSE, updated_at = now() WHERE id = :id;")
+                .single(call().bind("id", id))
                 .update();
+    }
+
+    /**
+     * Takes an archived fee back into use and records the day, so the years it was archived are not caught up. A fee
+     * still in use is left as it is, keeping the day it was last taken back.
+     *
+     * @param id  the fee
+     * @param day the day it is at the fee's station
+     */
+    public void reactivate(int id, LocalDate day) {
+        query("""
+                UPDATE finance_dues_fee
+                SET active = TRUE, reactivated_on = :day, updated_at = now()
+                WHERE id = :id AND NOT active;""").single(call().bind("id", id).bind("day", day)).update();
     }
 
     /**

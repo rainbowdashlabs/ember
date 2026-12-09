@@ -1310,6 +1310,7 @@ CREATE TABLE ember_schema.finance_dues_fee
         CHECK (join_rule IN ('DUE_DATE_CUTS_OFF', 'JOINING_YEAR')),
     members_raise          BOOLEAN     NOT NULL DEFAULT FALSE,
     active                 BOOLEAN     NOT NULL DEFAULT TRUE,
+    reactivated_on         DATE,
     created_by             INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
     created_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -1350,6 +1351,7 @@ COMMENT ON COLUMN ember_schema.finance_dues_fee.payer_restriction_mode IS 'How t
 COMMENT ON COLUMN ember_schema.finance_dues_fee.join_rule IS 'Whether a member joining after the due date pays from the next year (DUE_DATE_CUTS_OFF) or already in the year of joining (JOINING_YEAR).';
 COMMENT ON COLUMN ember_schema.finance_dues_fee.members_raise IS 'Whether a member may set the amount of their own open dues higher, never below what the period asks of them.';
 COMMENT ON COLUMN ember_schema.finance_dues_fee.active IS 'Whether the fee still opens periods. An archived fee opens none; the periods it opened stay.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee.reactivated_on IS 'The day at the station the fee was last taken back into use after being archived, NULL for a fee never taken back. A missed period of the year before is opened late only where its request date lies on or after this day, so the years the fee was archived stay without a period.';
 COMMENT ON COLUMN ember_schema.finance_dues_fee.created_by IS 'References the member who set the fee up, NULL when unknown.';
 COMMENT ON COLUMN ember_schema.finance_dues_fee.created_at IS 'When the fee was set up.';
 COMMENT ON COLUMN ember_schema.finance_dues_fee.updated_at IS 'When the fee was last changed.';

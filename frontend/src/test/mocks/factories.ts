@@ -347,7 +347,7 @@ export function createFinanceDuesFee(overrides: Partial<FinanceDuesFee> = {}): F
     return {
         id: nextId++, stationId: 'test-station', accountId: 1, fundId: 1, categoryId: 1, partnerAccountId: null, partnerCategoryId: null,
         name: 'Mitgliedsbeitrag', amountCents: 6000, requestMonth: 1, requestDay: 15, dueMonth: 3, dueDay: 31, firstYear: 2025,
-        joinRule: DuesJoinRule.DUE_DATE_CUTS_OFF, membersRaise: false, active: true, rates: [],
+        joinRule: DuesJoinRule.DUE_DATE_CUTS_OFF, membersRaise: false, active: true, reactivatedOn: null, rates: [],
         payers: {userTypes: [], groupIds: [], tagIds: [], memberIds: [], mode: RestrictionMode.AND},
         periods: [
             {planId: 1, year: 2026, dueOn: '2026-03-31', entryCount: 3, openCount: 1, paidCount: 2, missingCents: 6000, paidCents: 12000},

@@ -85263,6 +85263,7 @@ export interface components {
             payers: components["schemas"]["RestrictionAudience"];
             periods: components["schemas"]["FinanceDuesPeriod"][];
             rates: components["schemas"]["FinanceDuesRate"][];
+            reactivatedOn: components["schemas"]["LocalDate"] | null;
             /** Format: int32 */
             requestDay: number;
             /** Format: int32 */

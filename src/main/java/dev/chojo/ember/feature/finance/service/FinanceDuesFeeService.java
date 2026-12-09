@@ -197,7 +197,7 @@ public class FinanceDuesFeeService {
      */
     public FinanceDuesFee archive(StationSession session, FinanceDuesFee fee) {
         requireKeeps(session, fee);
-        fees.setActive(fee.id(), false);
+        fees.archive(fee.id());
         log.info("Archived standing fee {}", fee.id());
         return details(requireStored(session.stationId(), fee.id()));
     }
@@ -216,7 +216,8 @@ public class FinanceDuesFeeService {
 
     /**
      * Takes an archived fee back into use, as long as its target still takes dues: an own account that is not
-     * archived, or a partner's account still shared.
+     * archived, or a partner's account still shared. The day is recorded, so the years it was archived are never
+     * opened late.
      *
      * @param session the caller, who keeps the books of the fee's target
      * @param fee     the fee, already checked by {@link FinanceDuesFeeGuards}
@@ -230,7 +231,7 @@ public class FinanceDuesFeeService {
         } else if (fee.partnerAccountId() == null) {
             throw FinanceRefusal.DUES_TARGET_GONE.raise();
         }
-        fees.setActive(fee.id(), true);
+        fees.reactivate(fee.id(), todayAt(session.stationId()));
         log.info("Took standing fee {} back into use", fee.id());
         return details(requireStored(session.stationId(), fee.id()));
     }

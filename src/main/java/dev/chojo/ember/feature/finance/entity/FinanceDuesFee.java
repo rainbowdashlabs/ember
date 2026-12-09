@@ -10,6 +10,7 @@ import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIMESTAMP;
@@ -35,6 +36,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param joinRule          whether a member joining after the due date pays in the year of joining
  * @param membersRaise      whether a member may set their own open dues higher
  * @param active            whether the fee still opens periods
+ * @param reactivatedOn     the day at the station the fee was last taken back into use, or null where it never was
  * @param rates             other amounts for the members of some groups or the carriers of some tags
  * @param payers            who pays the fee; naming nobody means every member
  * @param periods           the periods it opened, the latest year first
@@ -57,6 +59,7 @@ public record FinanceDuesFee(
         DuesJoinRule joinRule,
         boolean membersRaise,
         boolean active,
+        @Nullable LocalDate reactivatedOn,
         List<FinanceDuesRate> rates,
         RestrictionAudience payers,
         List<FinanceDuesPeriod> periods,
@@ -83,6 +86,7 @@ public record FinanceDuesFee(
                 row.getEnum("join_rule", DuesJoinRule.class),
                 row.getBoolean("members_raise"),
                 row.getBoolean("active"),
+                row.getObject("reactivated_on", LocalDate.class),
                 List.of(),
                 RestrictionAudience.empty(),
                 List.of(),
@@ -118,6 +122,7 @@ public record FinanceDuesFee(
                 joinRule,
                 membersRaise,
                 active,
+                reactivatedOn,
                 List.copyOf(rates),
                 payers,
                 List.copyOf(periods),

@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:be90d373286cb9b9f264a6d2540ccd6e233ed585bab065e5b15f4a38667bb725",
-  "generatedAt": "2026-12-09T06:53:29Z",
+  "schemaHash": "sha256:27d290b156c40a8373378cbb8607d3dc324087422dde83bb9d7a234595e421c6",
+  "generatedAt": "2026-12-09T12:58:27Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -19189,7 +19189,7 @@
     "finance_dues_fee": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:e71618d24052e04bc7569357361ab858c7598c9c7695ed7992adb03cc0ed04d2",
+      "tableHash": "sha256:528f404085ab2adf87986f93ae2e8ef430511e7edaf54787254701fd93bfcd8e",
       "columns": [
         {
           "name": "id",
@@ -19316,6 +19316,13 @@
           "nullable": false,
           "verified": true,
           "description": "Whether the fee still opens periods. An archived fee opens none; the periods it opened stay."
+        },
+        {
+          "name": "reactivated_on",
+          "type": "date",
+          "nullable": true,
+          "verified": true,
+          "description": "The day at the station the fee was last taken back into use after being archived, NULL for a fee never taken back. A missed period of the year before is opened late only where its request date lies on or after this day, so the years the fee was archived stay without a period."
         },
         {
           "name": "created_by",

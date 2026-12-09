@@ -360,6 +360,7 @@ export const SAMPLE_DUES_FEES: readonly FinanceDuesFee[] = [
     {
         id: 1, stationId: STATION, accountId: 1, fundId: 1, categoryId: 1, partnerAccountId: null, partnerCategoryId: null, name: 'Mitgliedsbeitrag', amountCents: 6000,
         requestMonth: 1, requestDay: 15, dueMonth: 3, dueDay: 31, firstYear: 2025, joinRule: DuesJoinRule.DUE_DATE_CUTS_OFF, membersRaise: true, active: true,
+        reactivatedOn: null,
         rates: [{groupId: 1, tagId: null, amountCents: 2400}, {groupId: null, tagId: 1, amountCents: 3000}],
         payers: {userTypes: [], groupIds: [], tagIds: [], memberIds: [], mode: RestrictionMode.AND},
         periods: [
