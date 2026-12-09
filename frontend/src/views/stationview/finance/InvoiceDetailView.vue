@@ -12,11 +12,7 @@ import AsyncSection from '@/components/feedback/AsyncSection.vue'
 import Alert from '@/components/feedback/Alert.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
-import SecondaryButton from '@/components/button/SecondaryButton.vue'
-import ChangeHistory from '@/components/finance/ChangeHistory.vue'
-import InvoiceStatusBadge from '@/components/finance/InvoiceStatusBadge.vue'
 import {
-  ChangeSubject,
   InvoiceAction,
   InvoiceDirection,
   InvoiceStatus,
@@ -51,13 +47,16 @@ import {financialYearOf} from '@/components/finance/financialYear'
 import InvoiceReadingPanel from './invoicedetailview/InvoiceReadingPanel.vue'
 import InvoiceProcurements from './invoicedetailview/InvoiceProcurements.vue'
 import InvoicePositionsPanel from './invoicedetailview/InvoicePositionsPanel.vue'
+import InvoiceDocumentPanel from './invoicedetailview/InvoiceDocumentPanel.vue'
+import InvoiceHeader from './invoicedetailview/InvoiceHeader.vue'
 import CounterpartyDialog from './addressbookview/CounterpartyDialog.vue'
 import {offersAddressBookEntry, readingEntry} from '@/components/finance/invoiceReading'
 
 /**
  * One invoice: its file beside what is known about it. The page offers what the server allows the reader with it:
  * filling in the form, letting it out of the inbox once it names an account, an amount and a category, paying,
- * cancelling, reopening and deleting it, a paid one once it is past its retention. Whoever keeps the books of its
+ * cancelling, reopening and deleting it, a paid one once it is past its retention. An invoice issued here shows its
+ * document, to save and to mail again while it is not cancelled. Whoever keeps the books of its
  * account takes a payment back. Everybody else reads it as it stands, a paid invoice with how it was paid above it. The receipt of the reader's own reimbursement is read as it stands too, with a hint
  * that a second person changes, approves, pays it and takes its payment back.
  */
@@ -85,6 +84,8 @@ function keepsBooksOf(accountId: number | null | undefined, fundId: number | nul
   return accountId != null && booksOn(reach.value, accountId, fundId)
 }
 const handles = computed(() => view.value?.actions.includes(InvoiceAction.EDIT) ?? false)
+/** What the reader may do with the invoice itself; mailing belongs to its document. */
+const invoiceActions = computed(() => view.value?.actions.filter(action => action !== InvoiceAction.SEND) ?? [])
 const accountChoices = computed(() => {
   const invoiceAccount = view.value?.invoice.accountId
   const current = accounts.value.find(readable => readable.account.id === invoiceAccount)?.account
@@ -214,13 +215,7 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
   <ViewContent :title="view?.invoice.counterpartyName || view?.title || t('pages.finance-invoice.title')" :subtitle="t('pages.finance-invoice.subtitle')">
     <AsyncSection :loading="loading" :failure="failure">
       <div v-if="view && draft" class="space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-1">
-            <InvoiceStatusBadge :status="view.invoice.status"/>
-            <ChangeHistory v-if="source.partner === null" :subject="ChangeSubject.INVOICE" :subject-id="view.invoice.id"/>
-          </div>
-          <SecondaryButton :icon="['fas', 'chevron-left']" :to="source.invoicesHref">{{ t('finance.invoices.back') }}</SecondaryButton>
-        </div>
+        <InvoiceHeader :view="view" :own="source.partner === null" :back-href="source.invoicesHref"/>
         <div class="grid gap-4 lg:grid-cols-2">
           <InvoicePreview v-if="!view.fileWithheld" :view="view" :source="source"/>
           <Alert v-else variant="info" data-testid="finance-invoice-file-withheld">{{ t('finance.invoices.fileWithheld') }}</Alert>
@@ -248,11 +243,13 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
               <InvoiceBudgetLine v-if="source.partner === null" :account-id="view.invoice.accountId" :fund-id="view.invoice.fundId" :category-id="view.invoice.categoryId"
                                  :day="budgetDay" :start-month="startMonth"/>
             </template>
-            <template v-if="view.actions.length > 0">
+            <template v-if="invoiceActions.length > 0">
               <FailureAlert :failure="acting.failure.value ?? removeFailure"/>
-              <InvoiceActions :actions="view.actions" :busy="acting.running.value" :savable="savable" :approvable="approvable"
+              <InvoiceActions :actions="invoiceActions" :busy="acting.running.value" :savable="savable" :approvable="approvable"
                               @save="save" @approve="approve" @cancel="cancel" @remove="requestDelete(view)" @pay="payOpen = true"/>
             </template>
+            <InvoiceDocumentPanel v-if="view.issued && source.partner === null" :issued="view.issued" :sends="view.actions.includes(InvoiceAction.SEND)"
+                                  :on-sent="reloadInvoice"/>
             <InvoicePositionsPanel v-if="listsPositions" :invoice-id="view.invoice.id"/>
             <InvoiceProcurements v-if="listsProcurements" :invoice-id="view.invoice.id"/>
           </div>

@@ -817,7 +817,10 @@ public enum FinanceRefusal implements Refusal {
     REIMBURSEMENT_NOT_HANDLED_BY_YOU(
             281,
             HttpStatus.FORBIDDEN,
-            "This reimbursement is handled by the people who keep the books of its account or fund");
+            "This reimbursement is handled by the people who keep the books of its account or fund"),
+
+    /** Mailing an issued invoice that was cancelled, which is no longer owed. */
+    INVOICE_CANCELLED_NOT_SENT(300, HttpStatus.CONFLICT, "A cancelled invoice is not mailed any more");
 
     private final Definition definition;
 

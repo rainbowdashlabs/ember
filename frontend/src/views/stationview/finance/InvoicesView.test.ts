@@ -3,16 +3,27 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import {beforeEach, describe, expect, it, vi} from 'vitest'
-import {flushPromises} from '@vue/test-utils'
-import {mountSuspended} from '@nuxt/test-utils/runtime'
-import {AccountAccess, InvoiceStatus, type ReadableAccount, type ReadableFund} from '@/api/generated/schema'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
+import {computed, ref} from 'vue'
+import {flushPromises, type VueWrapper} from '@vue/test-utils'
+import {mountFinancePage} from '@/test/finance'
+import {
+    AccountAccess,
+    InvoiceDirection,
+    InvoiceOrigin,
+    InvoiceStatus,
+    type FinanceInvoiceHolder,
+    type ReadableAccount,
+    type ReadableFund,
+} from '@/api/generated/schema'
 import {createFinanceAccount, createFinanceFund, createInvoiceView} from '@/test/mocks/factories'
 import InvoicesView from './InvoicesView.vue'
 
-const api = vi.hoisted(() => ({
-    listMyFunds: vi.fn(async (): Promise<ReadableFund[]> => []),
-    listReadableAccounts: vi.fn(async (): Promise<ReadableAccount[]> => []),
+const api = await vi.hoisted(async () => (await import('@/test/finance')).financeApiMock({
+    listCounterparties: vi.fn(async () => []),
+    listFunds: vi.fn(async () => []),
+    listInvoiceHolders: vi.fn(async (): Promise<FinanceInvoiceHolder[]> => []),
+    issueFinanceInvoice: vi.fn(async () => ({})),
 }))
 
 const ledger = vi.hoisted(() => ({
@@ -20,68 +31,139 @@ const ledger = vi.hoisted(() => ({
     uploadInvoice: vi.fn(async () => ({})),
 }))
 
+const roles = vi.hoisted(() => ({sortsInbox: false}))
+
 vi.mock('@/api/ledger', async original => ({...await original<typeof import('@/api/ledger')>(), ledgerEndpoints: vi.fn(() => ledger), ownLedger: ledger}))
 vi.mock('@/api/finance', () => api)
+vi.mock('@/api/stationMembers', () => ({listCompletions: vi.fn(async () => [])}))
+vi.mock('@/api/financeFederation', () => ({listReachedPartnerAccounts: vi.fn(async () => [])}))
+vi.mock('@/api/documentTemplates', () => ({financeTemplatesInUse: vi.fn(async () => [])}))
+vi.mock('@/composables/useSession', () => ({
+    useSession: () => ({sessionInfo: computed(() => ({finance: {...roles}})), stationTimezone: ref(null)}),
+}))
 
 const INBOX = createInvoiceView({id: 1, status: InvoiceStatus.INBOX}, {title: 'Scan Juni'})
 const OVERDUE = createInvoiceView({id: 2, status: InvoiceStatus.OPEN, counterpartyName: 'Müller GmbH', dueDate: '2020-01-31', accountId: 5, amountCents: 5000, paidCents: 2000})
 const PAID = createInvoiceView({id: 3, status: InvoiceStatus.PAID, counterpartyName: 'Gemeinde', dueDate: '2020-01-31'})
+const ISSUED = createInvoiceView({id: 4, status: InvoiceStatus.OPEN, direction: InvoiceDirection.OUTGOING, counterpartyName: 'Schützenverein'},
+    {origin: InvoiceOrigin.ISSUED, issued: {documentId: 9, reference: 'RE-2026-0003', lastSentAt: null}})
+const DUES = createInvoiceView({id: 5, status: InvoiceStatus.PAID, direction: InvoiceDirection.OUTGOING, counterpartyName: 'Paul Becker'}, {origin: InvoiceOrigin.DUES})
+const RECEIPT = createInvoiceView({id: 6, status: InvoiceStatus.OPEN, counterpartyName: 'Anna Schmidt'}, {origin: InvoiceOrigin.RECEIPT})
+const BOOKKEEPER: ReadableAccount = {account: createFinanceAccount({id: 5, name: 'Girokonto'}), access: AccountAccess.BOOKKEEPER, fundId: null}
 
-/** The invoice list: the tabs by status, overdue ones marked, and who may put files into the inbox. */
+let view: VueWrapper | null = null
+
+afterEach(() => {
+    view?.unmount()
+    view = null
+})
+
+async function page(): Promise<VueWrapper> {
+    view = await mountFinancePage(InvoicesView)
+    return view
+}
+
+function rows(wrapper: VueWrapper): string[] {
+    return wrapper.findAll('[data-testid="finance-invoice-row"]').map(row => row.text())
+}
+
+async function openTab(wrapper: VueWrapper, label: string) {
+    const tab = wrapper.findAll('[role="tab"]').find(candidate => candidate.text() === label)
+    await tab!.trigger('click')
+    await flushPromises()
+}
+
+/** The invoice list: the inbox, the incoming and the outgoing tab, markers, and the new outgoing invoice per role. */
 describe('InvoicesView', () => {
     beforeEach(() => {
         vi.clearAllMocks()
-        ledger.invoices.mockResolvedValue([INBOX, OVERDUE, PAID])
+        roles.sortsInbox = false
+        api.listReadableAccounts.mockResolvedValue([])
+        api.listMyFunds.mockResolvedValue([])
+        ledger.invoices.mockResolvedValue([INBOX, OVERDUE, PAID, ISSUED, DUES, RECEIPT])
     })
 
-    it('opens on the inbox and shows each tab the invoices of its status', async () => {
-        const view = await mountSuspended(InvoicesView)
-        await flushPromises()
+    it('opens a sorter on the inbox and lists incoming invoices with receipts and outgoing ones in their tabs', async () => {
+        roles.sortsInbox = true
+        const wrapper = await page()
 
-        expect(view.findAll('[data-testid="finance-invoice-row"]').map(row => row.text()).join()).toContain('Scan Juni')
-        expect(view.findAll('[data-testid="finance-invoice-row"]')).toHaveLength(1)
-        await view.findAll('[role="tab"]')[1]!.trigger('click')
-        expect(view.findAll('[data-testid="finance-invoice-row"]')).toHaveLength(1)
-        expect(view.text()).toContain('Müller GmbH')
-        await view.findAll('[role="tab"]')[4]!.trigger('click')
-        expect(view.findAll('[data-testid="finance-invoice-row"]')).toHaveLength(3)
+        expect(wrapper.findAll('[role="tab"]').map(tab => tab.text())).toEqual(['Eingang', 'Eingehend', 'Ausgehend'])
+        expect(rows(wrapper)).toHaveLength(1)
+        expect(rows(wrapper).join()).toContain('Scan Juni')
+        expect(wrapper.find('[data-testid="finance-invoice-upload"]').exists()).toBe(true)
+
+        await openTab(wrapper, 'Eingehend')
+        expect(rows(wrapper)).toHaveLength(3)
+        expect(wrapper.get('[data-testid="finance-invoice-origin-6"]').text()).toBe('Erstattungsbeleg')
+        expect(wrapper.get('[data-testid="finance-invoice-origin-2"]').text()).toBe('')
+
+        await openTab(wrapper, 'Ausgehend')
+        expect(rows(wrapper)).toHaveLength(2)
+        expect(wrapper.get('[data-testid="finance-invoice-origin-4"]').text()).toBe('Ausgestellt')
+        expect(wrapper.get('[data-testid="finance-invoice-origin-5"]').text()).toBe('Beitrag')
     })
 
-    it('shows the open rest of an invoice paid in part', async () => {
-        const view = await mountSuspended(InvoicesView)
-        await flushPromises()
-        await view.findAll('[role="tab"]')[1]!.trigger('click')
+    it('leaves the inbox out for a reader with nothing there who does not sort it, and opens on the first tab with open invoices', async () => {
+        ledger.invoices.mockResolvedValue([PAID, ISSUED])
+        const wrapper = await page()
 
-        expect(view.text()).toContain('(offen 30,00')
+        expect(wrapper.findAll('[role="tab"]').map(tab => tab.text())).toEqual(['Eingehend', 'Ausgehend'])
+        expect(rows(wrapper).join()).toContain('Schützenverein')
+        expect(wrapper.find('[data-testid="finance-invoice-upload"]').exists()).toBe(false)
+    })
+
+    it('shows an open invoice paid in part with its open rest and its state', async () => {
+        const wrapper = await page()
+        await openTab(wrapper, 'Eingehend')
+
+        expect(wrapper.text()).toContain('(offen 30,00')
+        expect(wrapper.text()).toContain('Teilweise bezahlt')
     })
 
     it('marks an open invoice past its due date, and not a paid one', async () => {
-        const view = await mountSuspended(InvoicesView)
-        await flushPromises()
-        await view.findAll('[role="tab"]')[4]!.trigger('click')
+        const wrapper = await page()
+        await openTab(wrapper, 'Eingehend')
 
-        expect(view.get('[data-testid="finance-invoice-due-2"]').classes()).toContain('text-error')
-        expect(view.get('[data-testid="finance-invoice-due-3"]').classes()).not.toContain('text-error')
+        expect(wrapper.get('[data-testid="finance-invoice-due-2"]').classes()).toContain('text-error')
+        expect(wrapper.get('[data-testid="finance-invoice-due-3"]').classes()).not.toContain('text-error')
     })
 
-    it('lets whoever keeps books put files into the inbox, and nobody else', async () => {
-        const reader = await mountSuspended(InvoicesView)
-        await flushPromises()
-        expect(reader.find('[data-testid="finance-invoice-upload"]').exists()).toBe(false)
+    it('offers a sorter who keeps books the choice of issuing or uploading an outgoing invoice', async () => {
+        roles.sortsInbox = true
+        api.listReadableAccounts.mockResolvedValue([BOOKKEEPER])
+        const wrapper = await page()
+        await openTab(wrapper, 'Ausgehend')
 
-        api.listReadableAccounts.mockResolvedValue([{account: createFinanceAccount({id: 5, name: 'Girokonto'}), access: AccountAccess.BOOKKEEPER, fundId: null}])
-        const bookkeeper = await mountSuspended(InvoicesView)
+        await wrapper.get('[data-testid="finance-invoice-new-outgoing-trigger"]').trigger('click')
         await flushPromises()
-        expect(bookkeeper.find('[data-testid="finance-invoice-upload"]').exists()).toBe(true)
-        expect(bookkeeper.get('[data-testid="finance-invoice-upload"] input[type="file"]').attributes('accept')).toContain('application/xml')
+        globalThis.document.querySelector<HTMLElement>('[data-testid="finance-invoice-new-upload"]')?.click()
+        await flushPromises()
+
+        expect(wrapper.find('[data-testid="finance-invoice-upload"]').exists()).toBe(true)
+        expect(wrapper.get<HTMLSelectElement>('[data-testid="finance-invoice-upload-direction"]').element.value).toBe(InvoiceDirection.OUTGOING)
     })
 
-    it('leaves putting files into the inbox to the keepers of whole accounts, not of one fund', async () => {
-        api.listReadableAccounts.mockResolvedValue([])
-        api.listMyFunds.mockResolvedValue([{account: createFinanceAccount({id: 5, name: 'Kasse'}), fund: createFinanceFund({id: 8, accountId: 5, name: 'Jugend'}), access: AccountAccess.BOOKKEEPER}])
-        const fundKeeper = await mountSuspended(InvoicesView)
+    it('gives the bookkeeper of one fund the issue dialog directly, and no upload', async () => {
+        api.listMyFunds.mockResolvedValue([{account: createFinanceAccount({id: 5, name: 'Kasse'}), fund: createFinanceFund({id: 8, accountId: 5, name: 'Jugend'}), access: AccountAccess.BOOKKEEPER}] as ReadableFund[])
+        const wrapper = await page()
+        await openTab(wrapper, 'Ausgehend')
+
+        expect(wrapper.find('[data-testid="finance-invoice-new-outgoing-trigger"]').exists()).toBe(false)
+        await wrapper.get('[data-testid="finance-invoice-new-issue"]').trigger('click')
         await flushPromises()
 
-        expect(fundKeeper.find('[data-testid="finance-invoice-upload"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-document-issue"]').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="finance-invoice-upload"]').exists()).toBe(false)
+    })
+
+    it('leads a sorter without books from the new outgoing invoice to the upload', async () => {
+        roles.sortsInbox = true
+        const wrapper = await page()
+        await openTab(wrapper, 'Ausgehend')
+
+        await wrapper.get('[data-testid="finance-invoice-new-upload"]').trigger('click')
+        await flushPromises()
+
+        expect(wrapper.find('[data-testid="finance-invoice-upload"]').exists()).toBe(true)
     })
 })

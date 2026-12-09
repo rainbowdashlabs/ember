@@ -92,7 +92,7 @@ public class FinanceDocumentRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/finance/documents",
             methods = HttpMethod.GET,
-            summary = "List the invoices and donation receipts issued on accounts the caller reads",
+            summary = "List the donation receipts issued on accounts the caller keeps the books of",
             tags = {"Finance"},
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceDocument[].class)))
     private void list(Context ctx) {

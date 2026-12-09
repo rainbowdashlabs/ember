@@ -270,15 +270,17 @@ public class FinanceDocumentService {
     }
 
     /**
-     * The documents the caller reads: those of whose accounts or funds they keep all the books.
+     * The donation receipts the caller reads: those of whose accounts or funds they keep all the books. Issued
+     * invoices are listed with the invoices instead.
      *
      * @param session the caller
-     * @return the documents, the newest first
+     * @return the receipts, the newest first
      */
     public List<FinanceDocument> documents(StationSession session) {
         var reach = access.reachOf(session);
         var places = documents.placesByDocument(session.stationId());
         return documents.findByStation(session.stationId()).stream()
+                .filter(document -> document.kind() != FinanceDocumentKind.INVOICE)
                 .filter(document -> keepsAll(reach, places.getOrDefault(document.id(), Set.of())))
                 .toList();
     }
@@ -680,7 +682,8 @@ public class FinanceDocumentService {
     }
 
     /**
-     * Mails a document with its PDF attached through the station's outgoing mail, and logs it.
+     * Mails a document with its PDF attached through the station's outgoing mail, and logs it. A cancelled invoice
+     * is not mailed any more.
      *
      * @param session  the caller, who keeps the books of every account the document concerns
      * @param document the document, already checked by {@link FinanceDocumentGuards}
@@ -689,6 +692,8 @@ public class FinanceDocumentService {
      */
     public FinanceDocument send(StationSession session, FinanceDocument document, @Nullable String to) {
         if (!keepsBooksOf(session, document)) throw FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE.raise();
+        if (document.invoiceStatus() == InvoiceStatus.CANCELLED)
+            throw FinanceRefusal.INVOICE_CANCELLED_NOT_SENT.raise();
         String address = to == null || to.isBlank() ? document.recipientEmail() : to.strip();
         if (!mailable(address)) throw FinanceRefusal.FINANCE_MAIL_ADDRESS_MISSING.raise();
         if (!mail.canStationSend(session.stationId())) throw FinanceRefusal.STATION_SENDS_NO_MAIL.raise();

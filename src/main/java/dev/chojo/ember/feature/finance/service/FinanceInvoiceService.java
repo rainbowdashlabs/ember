@@ -274,6 +274,13 @@ public class FinanceInvoiceService {
         if (handles && !receipt && status == InvoiceStatus.OPEN) allowed.add(InvoiceAction.CANCEL);
         if (handles && !receipt && !issued && status == InvoiceStatus.CANCELLED) allowed.add(InvoiceAction.REOPEN);
         if (handles && !receipt && !issued && !retainedNow(invoice)) allowed.add(InvoiceAction.DELETE);
+        if (issued
+                && !actor.partner()
+                && status != InvoiceStatus.CANCELLED
+                && accountId != null
+                && reader.reach().books(accountId, invoice.fundId())) {
+            allowed.add(InvoiceAction.SEND);
+        }
         return List.copyOf(allowed);
     }
 
@@ -449,7 +456,7 @@ public class FinanceInvoiceService {
         return invoices.findByAccount(stationId, accountId).stream()
                 .filter(view -> !receipts.contains(view.invoice().id())
                         || (books && view.invoice().status() != InvoiceStatus.INBOX))
-                .map(view -> issued.contains(view.invoice().id()) ? view.withoutFile() : view)
+                .map(view -> issued.contains(view.invoice().id()) ? view.withoutFile() : view.withoutIssued())
                 .toList();
     }
 
@@ -470,7 +477,9 @@ public class FinanceInvoiceService {
                 .filter(view -> Integer.valueOf(accountId).equals(view.invoice().accountId()))
                 .filter(view -> !reader.receipts().containsKey(view.invoice().id())
                         || (books && view.invoice().status() != InvoiceStatus.INBOX))
-                .map(view -> books || !reader.issued().contains(view.invoice().id()) ? view : view.withoutFile())
+                .map(view -> books || !reader.issued().contains(view.invoice().id())
+                        ? view.withoutIssued()
+                        : view.withoutFile())
                 .map(view -> acted(reader, view))
                 .orElseThrow(FinanceRefusal.INVOICE_NOT_HERE::raise);
     }
@@ -676,7 +685,7 @@ public class FinanceInvoiceService {
      */
     private InvoiceView viewFor(FinanceActor actor, int invoiceId) {
         if (actor.partner()) {
-            var view = requireView(actor.stationId(), invoiceId);
+            var view = requireView(actor.stationId(), invoiceId).withoutIssued();
             return acted(readerOf(actor, invoiceId), view);
         }
         return findReadable(actor, invoiceId).orElseThrow(FinanceRefusal.INVOICE_NOT_HERE::raise);

@@ -3,13 +3,8 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import {FinanceDocumentKind, type FinanceDocumentRecipient} from '@/api/generated/schema'
+import type {FinanceDocumentRecipient} from '@/api/generated/schema'
 import type {PayeeDraft} from './payee'
-
-/** The kinds of finance document in the order the page offers them. */
-export const FINANCE_DOCUMENT_KINDS: readonly FinanceDocumentKind[] = [
-    FinanceDocumentKind.INVOICE, FinanceDocumentKind.DONATION_RECEIPT, FinanceDocumentKind.COLLECTIVE_RECEIPT,
-]
 
 /** Whom a document goes to as the dialogs edit it: the payee fields, and an address and e-mail to print and mail. */
 export interface RecipientDraft extends PayeeDraft {

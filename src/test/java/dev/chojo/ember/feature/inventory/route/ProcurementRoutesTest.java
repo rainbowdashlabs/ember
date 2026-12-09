@@ -15,6 +15,7 @@ import dev.chojo.ember.api.refusal.InventoryRefusal;
 import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
+import dev.chojo.ember.feature.finance.entity.InvoiceOrigin;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceGuards;
@@ -484,6 +485,8 @@ class ProcurementRoutesTest {
                         null,
                         false,
                         false,
+                        InvoiceOrigin.UPLOADED,
+                        null,
                         List.of(),
                         List.of()));
         when(invoiceGuards.requireInvoice(nullable(FinanceActor.class), eq(21)))
@@ -499,6 +502,8 @@ class ProcurementRoutesTest {
                         null,
                         false,
                         false,
+                        InvoiceOrigin.UPLOADED,
+                        null,
                         List.of(),
                         List.of()));
         var inventories = mock(InventoryService.class);

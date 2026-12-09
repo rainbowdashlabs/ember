@@ -31280,7 +31280,7 @@
     },
     "/api/v1/finance/documents" : {
       "get" : {
-        "summary" : "List the invoices and donation receipts issued on accounts the caller reads",
+        "summary" : "List the donation receipts issued on accounts the caller keeps the books of",
         "tags" : [ "Finance" ],
         "responses" : {
           "200" : {
@@ -84290,7 +84290,7 @@
       },
       "InvoiceAction" : {
         "type" : "string",
-        "enum" : [ "EDIT", "APPROVE", "PAY", "CANCEL", "REOPEN", "DELETE" ]
+        "enum" : [ "EDIT", "APPROVE", "PAY", "CANCEL", "REOPEN", "DELETE", "SEND" ]
       },
       "InvoiceCancelRequest" : {
         "type" : "object",
@@ -84397,6 +84397,10 @@
           }
         },
         "required" : [ "name", "quantity", "unit", "unitPriceCents", "netCents", "vatRatePermille" ]
+      },
+      "InvoiceOrigin" : {
+        "type" : "string",
+        "enum" : [ "UPLOADED", "ISSUED", "DUES", "RECEIPT" ]
       },
       "InvoicePositionDraft" : {
         "type" : "object",
@@ -84546,6 +84550,16 @@
           "fileWithheld" : {
             "type" : "boolean"
           },
+          "origin" : {
+            "$ref" : "#/components/schemas/InvoiceOrigin"
+          },
+          "issued" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/IssuedDocument"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "payments" : {
             "type" : "array",
             "items" : {
@@ -84559,7 +84573,7 @@
             }
           }
         },
-        "required" : [ "invoice", "title", "fileName", "mimeType", "sizeBytes", "bookingYear", "bookingNumber", "bookingReference", "reading", "ownReceipt", "fileWithheld", "payments", "actions" ]
+        "required" : [ "invoice", "title", "fileName", "mimeType", "sizeBytes", "bookingYear", "bookingNumber", "bookingReference", "reading", "ownReceipt", "fileWithheld", "origin", "issued", "payments", "actions" ]
       },
       "IssueFromStockRequest" : {
         "type" : "object",
@@ -84597,6 +84611,26 @@
           }
         },
         "required" : [ "issuerName", "consentedAt", "signedAt", "pictureSha256" ]
+      },
+      "IssuedDocument" : {
+        "type" : "object",
+        "properties" : {
+          "documentId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "lastSentAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "documentId", "reference", "lastSentAt" ]
       },
       "IssuedOneTimePassword" : {
         "type" : "object",

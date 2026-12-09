@@ -33,6 +33,7 @@ import dev.chojo.ember.feature.finance.entity.HolderDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceAction;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
+import dev.chojo.ember.feature.finance.entity.InvoiceOrigin;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.entity.ReadingSource;
@@ -1528,6 +1529,8 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                                 .id()),
                 StationPermission.FINANCE_MANAGER);
         var inbox = upload(keeperSession);
+        assertEquals(InvoiceOrigin.UPLOADED, inbox.origin());
+        assertNull(inbox.issued());
         assertEquals(
                 List.of(InvoiceAction.EDIT, InvoiceAction.APPROVE, InvoiceAction.DELETE),
                 actionsOf(keeperSession, inbox));
@@ -1573,6 +1576,9 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 station.id(), member.id(), open.invoice().id(), "Ausgelegt", 1_300L);
         reimbursementRepo.assign(openReimbursement, account.id(), open.invoice().fundId());
         assertEquals(List.of(InvoiceAction.PAY), actionsOf(keeperSession, open));
+        assertEquals(
+                InvoiceOrigin.RECEIPT,
+                invoiceGuards.requireInvoice(keeperSession, open.invoice().id()).origin());
     }
 
     /**

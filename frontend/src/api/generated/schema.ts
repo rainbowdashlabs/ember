@@ -37881,7 +37881,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the invoices and donation receipts issued on accounts the caller reads */
+        /** List the donation receipts issued on accounts the caller keeps the books of */
         get: {
             parameters: {
                 query?: never;
@@ -87591,7 +87591,7 @@ export interface components {
             sendSetupMail?: boolean;
         };
         /** @enum {string} */
-        InvoiceAction: "EDIT" | "APPROVE" | "PAY" | "CANCEL" | "REOPEN" | "DELETE";
+        InvoiceAction: "EDIT" | "APPROVE" | "PAY" | "CANCEL" | "REOPEN" | "DELETE" | "SEND";
         InvoiceCancelRequest: {
             cancelled?: boolean;
         };
@@ -87632,6 +87632,8 @@ export interface components {
             /** Format: int32 */
             vatRatePermille: number | null;
         };
+        /** @enum {string} */
+        InvoiceOrigin: "UPLOADED" | "ISSUED" | "DUES" | "RECEIPT";
         InvoicePositionDraft: {
             quantity?: number | null;
             text?: string | null;
@@ -87679,7 +87681,9 @@ export interface components {
             fileName: string;
             fileWithheld: boolean;
             invoice: components["schemas"]["FinanceInvoice"];
+            issued: components["schemas"]["IssuedDocument"] | null;
             mimeType: string;
+            origin: components["schemas"]["InvoiceOrigin"];
             ownReceipt: boolean;
             payments: components["schemas"]["ClaimPaymentLine"][];
             reading: components["schemas"]["InvoiceReading"] | null;
@@ -87692,6 +87696,12 @@ export interface components {
             issuerName: string | null;
             pictureSha256: string;
             signedAt: components["schemas"]["Instant"];
+        };
+        IssuedDocument: {
+            /** Format: int32 */
+            documentId: number;
+            lastSentAt: components["schemas"]["Instant"] | null;
+            reference: string;
         };
         IssuedOneTimePassword: {
             /** Format: int32 */
@@ -97187,12 +97197,14 @@ export type InvoiceCancelRequest = components['schemas']['InvoiceCancelRequest']
 export type InvoiceDirection = components['schemas']['InvoiceDirection'];
 export type InvoiceDraft = components['schemas']['InvoiceDraft'];
 export type InvoiceLine = components['schemas']['InvoiceLine'];
+export type InvoiceOrigin = components['schemas']['InvoiceOrigin'];
 export type InvoicePositionDraft = components['schemas']['InvoicePositionDraft'];
 export type InvoiceProcurement = components['schemas']['InvoiceProcurement'];
 export type InvoiceReading = components['schemas']['InvoiceReading'];
 export type InvoiceStatus = components['schemas']['InvoiceStatus'];
 export type InvoiceView = components['schemas']['InvoiceView'];
 export type Issued = components['schemas']['Issued'];
+export type IssuedDocument = components['schemas']['IssuedDocument'];
 export type IssuedOneTimePassword = components['schemas']['IssuedOneTimePassword'];
 export type IssueFromStockRequest = components['schemas']['IssueFromStockRequest'];
 export type IssueFromStockResponse = components['schemas']['IssueFromStockResponse'];
@@ -99152,11 +99164,19 @@ export const InvoiceAction = {
     EDIT: "EDIT",
     PAY: "PAY",
     REOPEN: "REOPEN",
+    SEND: "SEND",
 } as const;
 
 export const InvoiceDirection = {
     INCOMING: "INCOMING",
     OUTGOING: "OUTGOING",
+} as const;
+
+export const InvoiceOrigin = {
+    DUES: "DUES",
+    ISSUED: "ISSUED",
+    RECEIPT: "RECEIPT",
+    UPLOADED: "UPLOADED",
 } as const;
 
 export const InvoiceStatus = {

@@ -12,9 +12,11 @@ import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoicePosition;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
+import dev.chojo.ember.feature.finance.entity.InvoiceOrigin;
 import dev.chojo.ember.feature.finance.entity.InvoiceReading;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
+import dev.chojo.ember.feature.finance.entity.IssuedDocument;
 import dev.chojo.ember.util.Json;
 import dev.chojo.ember.util.sql.SqlSupport;
 import jakarta.inject.Singleton;
@@ -30,6 +32,7 @@ import java.util.Set;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
+import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIMESTAMP;
 import static dev.chojo.ember.util.sql.SqlSupport.exists;
 
 /** Stores the invoices kept with a station's finances. */
@@ -47,6 +50,39 @@ public class FinanceInvoiceRepository {
     private static final String START_MONTH = FinanceBookingSql.startMonthOf("i");
     /** The columns of an invoice in a list, its reading without the positions, which only one invoice shows. */
     private static final String LISTED = QUALIFIED.replace("i.reading", "i.reading - 'lines' AS reading");
+    /** The invoices of a list with their files, read without their positions. */
+    private static final String VIEWS_LISTED = viewsOf(LISTED);
+
+    /**
+     * Reads invoices with their file, the booking that paid them last, how they came to the station and, where they
+     * were issued here, their document with when it was last mailed. The caller adds the conditions.
+     *
+     * @param columns the columns of the invoice
+     * @return the query up to its WHERE clause
+     */
+    private static String viewsOf(String columns) {
+        return """
+                SELECT
+                    %s,
+                    d.title, d.file_name, d.mime_type, d.size_bytes,
+                    b.year AS booking_year, b.number AS booking_number,
+                    %s,
+                    CASE WHEN i.bills_dues THEN 'DUES'
+                         WHEN r.id IS NOT NULL THEN 'RECEIPT'
+                         WHEN f.id IS NOT NULL THEN 'ISSUED'
+                         ELSE 'UPLOADED' END AS origin,
+                    f.id AS issued_id, f.reference AS issued_reference, sent.sent_at AS issued_last_sent_at
+                FROM
+                    %s i
+                    JOIN member_document d ON d.id = i.document_id
+                    LEFT JOIN finance_booking b ON b.id = i.booking_id
+                    LEFT JOIN finance_reimbursement r ON r.invoice_id = i.id
+                    LEFT JOIN finance_document f ON f.invoice_id = i.id
+                    LEFT JOIN LATERAL (SELECT max(m.sent_at) AS sent_at
+                                       FROM finance_document_mail m
+                                       WHERE m.document_id = f.id) sent ON TRUE
+                """.formatted(columns, START_MONTH, INVOICES);
+    }
 
     /**
      * Every invoice of a station with its file, the newest first, each read without its positions.
@@ -55,18 +91,9 @@ public class FinanceInvoiceRepository {
      * @return the invoices
      */
     public List<InvoiceView> findByStation(int stationId) {
-        return query("""
-                SELECT
-                    %s,
-                    d.title, d.file_name, d.mime_type, d.size_bytes,
-                    b.year AS booking_year, b.number AS booking_number,
-                    %s
-                FROM
-                    %s i
-                    JOIN member_document d ON d.id = i.document_id
-                    LEFT JOIN finance_booking b ON b.id = i.booking_id
+        return query(VIEWS_LISTED + """
                 WHERE i.station_id = :station_id
-                ORDER BY i.created_at DESC, i.id DESC;""", LISTED, START_MONTH, INVOICES)
+                ORDER BY i.created_at DESC, i.id DESC;""")
                 .single(call().bind("station_id", stationId))
                 .map(FinanceInvoiceRepository::view)
                 .all();
@@ -99,19 +126,10 @@ public class FinanceInvoiceRepository {
      * @return the invoices, the newest first
      */
     public List<InvoiceView> findByAccount(int stationId, int accountId) {
-        return query("""
-                SELECT
-                    %s,
-                    d.title, d.file_name, d.mime_type, d.size_bytes,
-                    b.year AS booking_year, b.number AS booking_number,
-                    %s
-                FROM
-                    %s i
-                    JOIN member_document d ON d.id = i.document_id
-                    LEFT JOIN finance_booking b ON b.id = i.booking_id
+        return query(VIEWS_LISTED + """
                 WHERE i.station_id = :station_id
                   AND i.account_id = :account_id
-                ORDER BY i.created_at DESC, i.id DESC;""", LISTED, START_MONTH, INVOICES)
+                ORDER BY i.created_at DESC, i.id DESC;""")
                 .single(call().bind("station_id", stationId).bind("account_id", accountId))
                 .map(FinanceInvoiceRepository::view)
                 .all();
@@ -163,18 +181,9 @@ public class FinanceInvoiceRepository {
      * @return the invoice, empty when the station has none of that id
      */
     public Optional<InvoiceView> findView(int stationId, int id) {
-        return query("""
-                SELECT
-                    %s,
-                    d.title, d.file_name, d.mime_type, d.size_bytes,
-                    b.year AS booking_year, b.number AS booking_number,
-                    %s
-                FROM
-                    %s i
-                    JOIN member_document d ON d.id = i.document_id
-                    LEFT JOIN finance_booking b ON b.id = i.booking_id
+        return query(viewsOf(QUALIFIED) + """
                 WHERE i.station_id = :station_id
-                  AND i.id = :id;""", QUALIFIED, START_MONTH, INVOICES)
+                  AND i.id = :id;""")
                 .single(call().bind("station_id", stationId).bind("id", id))
                 .map(FinanceInvoiceRepository::view)
                 .first()
@@ -207,8 +216,17 @@ public class FinanceInvoiceRepository {
                 readingOf(row.getString("reading")),
                 false,
                 false,
+                row.getEnum("origin", InvoiceOrigin.class),
+                issuedOf(row),
                 List.of(),
                 List.of());
+    }
+
+    private static @Nullable IssuedDocument issuedOf(Row row) throws SQLException {
+        Integer id = row.getObject("issued_id", Integer.class);
+        if (id == null) return null;
+        return new IssuedDocument(
+                id, row.getString("issued_reference"), row.get("issued_last_sent_at", INSTANT_TIMESTAMP));
     }
 
     private static @Nullable InvoiceReading readingOf(@Nullable String json) {

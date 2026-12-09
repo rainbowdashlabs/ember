@@ -2681,10 +2681,10 @@ volumes:
                 + 'Erstattungen, deine Spenden mit ihren Bestätigungen und deine Bankverbindung.',
             pageReimbursements: 'Erstattungen der Mitglieder freigeben, auszahlen oder ablehnen. Nur für Kassenwarte.',
             pageDues: 'Mitgliedsbeiträge planen, Zahlungen buchen und sehen, wer noch fehlt. Für alle, die ein Konto lesen, auf das Beiträge gezahlt werden.',
-            pageDocuments: 'Rechnungen schreiben, Zuwendungsbestätigungen ausstellen und beides per E-Mail verschicken. Für Kassenwarte.',
+            pageDocuments: 'Zuwendungsbestätigungen ausstellen und per E-Mail verschicken. Für Kassenwarte.',
             pageAccounts: 'Die Konten, deren Bücher du führst oder die du einsehen darfst.',
             pageAddressBook: 'An wen die Organisation zahlt, mit Bankverbindung und Zahlcode. Nur für Kassenwarte.',
-            pageInvoices: 'Erhaltene und gestellte Rechnungen, vom Eingang bis zur Zahlung.',
+            pageInvoices: 'Erhaltene und gestellte Rechnungen, vom Eingang bis zur Zahlung. Hier stellen Kassenwarte auch Rechnungen aus.',
             pageBudgets: 'Was die Organisation in einem Geschäftsjahr ausgeben will und einzunehmen erwartet, soweit sie es dir zeigt. Hier plant auch die Finanzverwaltung die Budgets.',
             pageSetup: 'Kontoinhaber, Konten und Kategorien anlegen, festlegen, wer welches Konto nutzt, wann das '
                 + 'Geschäftsjahr beginnt und wer die Budgets sieht.',
@@ -3071,13 +3071,16 @@ volumes:
             title: 'Rechnungen',
             subtitle: 'Vom Eingang bis zur Zahlung',
             whatIs: 'Was ist das?',
-            whatIsText: 'Hier liegen die Rechnungen der Organisation: die sie erhalten hat und die sie selbst gestellt hat. '
-                + 'Jede Rechnung ist eine Datei, zu der nach und nach Konto, Betrag und Kategorie kommen.',
+            whatIsText: 'Hier liegen die Rechnungen der Organisation in drei Reitern. Im Eingang warten Dateien, die noch '
+                + 'geprüft werden. Unter Eingehend stehen die erhaltenen Rechnungen und die Belege von Erstattungen, unter '
+                + 'Ausgehend die gestellten, ob hochgeladen oder hier ausgestellt. Jede Rechnung ist eine Datei, zu der nach '
+                + 'und nach Konto, Betrag und Kategorie kommen.',
             whoText: 'Eine Rechnung auf einem Konto sieht, wer das Konto einsehen darf. Rechnungen im Eingang ohne '
-                + 'Konto sehen alle, die Bücher führen oder die Finanzen einrichten.',
+                + 'Konto sehen alle, die den Eingang sortieren: die Kassenwarte ganzer Konten und wer die Finanzen '
+                + 'einrichtet. Den Reiter Eingang hat außerdem, wer dort eine Rechnung seines Kontos oder Topfs liegen hat.',
             uploadTitle: 'Rechnungen in den Eingang legen',
-            uploadText: 'Wähle oben, ob die Rechnungen erhalten oder gestellt sind, und ziehe die Dateien in das Feld '
-                + 'oder wähle sie aus. Jede Datei wird eine Rechnung im Eingang.',
+            uploadText: 'Wähle im Reiter Eingang, ob die Rechnungen erhalten oder gestellt sind, und ziehe die Dateien in '
+                + 'das Feld oder wähle sie aus. Jede Datei wird eine Rechnung im Eingang.',
             mailText: 'Rechnungen können auch per Mail ankommen: Unter Verwalten im Post-Import legt eine Regel für den '
                 + 'Rechnungseingang jeden passenden Anhang als Rechnung in den Eingang.',
             readingTitle: 'Was aus der Datei gelesen wird',
@@ -3094,10 +3097,40 @@ volumes:
                 + 'Adressbuch, wird dieser als Zahlungspartner gewählt. Betrag und Umsatzsteuer werden nur in Euro übernommen, '
                 + 'ein Steuersatz nur, wenn die Rechnung einen einzigen hat.',
             listTitle: 'Die Liste',
-            tabsText: 'Die Reiter teilen die Rechnungen nach ihrem Stand: Eingang, Offen, Bezahlt, Storniert und Alle. '
-                + 'Im Eingang und bei den offenen liegt die Arbeit.',
+            tabsText: 'Die Seite öffnet im Eingang, wenn dort etwas liegt, sonst im ersten Reiter mit offenen Rechnungen. '
+                + 'Jeder Reiter behält seine eigenen Filter. Über die Spalte Stand zeigst du etwa nur die offenen oder '
+                + 'die teilweise bezahlten.',
             columnsText: 'Ein roter Pfeil nach links steht für eine erhaltene Rechnung, ein grüner nach rechts für eine gestellte. Ist eine '
                 + 'offene Rechnung überfällig, steht ihr Fälligkeitstag rot da. Klicke auf den Namen, um sie zu öffnen.',
+            originText: 'Die Spalte Herkunft markiert, was nicht einfach hochgeladen wurde: eine hier ausgestellte '
+                + 'Rechnung, eine Rechnung für einen Beitrag und den Beleg einer Erstattung. Daneben stehen Konto, '
+                + 'Kategorie und der Stand: im Eingang, offen, teilweise bezahlt, bezahlt oder storniert.',
+            newTitle: 'Eine Ausgangsrechnung anlegen',
+            newText: 'Im Reiter Ausgehend legt „Neue Ausgangsrechnung“ eine Rechnung an. Wer die Bücher eines Kontos oder '
+                + 'Topfs führt, stellt sie hier aus. Wer den Eingang sortiert, lädt stattdessen eine fertige Rechnung als '
+                + 'Datei hoch; sie landet im Eingang. Wer beides darf, wählt.',
+            numbersText: 'Eine ausgestellte Rechnung entsteht aus der Vorlage für Rechnungen und bekommt je Kontoinhaber '
+                + 'und Jahr eine laufende Nummer wie RE-2026-0012. Eine vergebene Nummer wird nie wieder vergeben.',
+            issueText: 'Beim Ausstellen wählst du Empfänger, das Konto, auf das gezahlt wird, die Kategorie und den '
+                + 'Zweck, den die Überweisung angibt. Wer nur die Bücher eines Topfs führt, stellt Rechnungen für diesen '
+                + 'Topf aus, mit seinem Inhaber als Aussteller. Die Rechnung steht danach offen unter Ausgehend, bis eine '
+                + 'Zahlung sie begleicht.',
+            issuePositionsText: 'Was die Rechnung berechnet, trägst du als Positionen ein: Bezeichnung, Menge, Einheit und '
+                + 'Einzelpreis ohne Umsatzsteuer, etwa 2,5 Tage Saalmiete zu 40,00 €. Mit dem Plus kommt eine Position '
+                + 'dazu, mit dem Papierkorb fällt eine weg, und mit den Pfeilen änderst du die Reihenfolge. Darunter '
+                + 'steht laufend, was die Rechnung ausmacht.',
+            issueVatText: 'Ist der Kontoinhaber umsatzsteuerpflichtig, wählst du je Position 0, 7 oder 19 %. Die Rechnung '
+                + 'zeigt dann den Nettobetrag, die Umsatzsteuer je Steuersatz und den Gesamtbetrag. Ist er es nicht, '
+                + 'gibt es keinen Steuersatz: Die Rechnung weist keine Umsatzsteuer aus und trägt stattdessen seinen '
+                + 'Hinweis zur Umsatzsteuer. Fehlt dieser Hinweis, lässt sich die Rechnung erst nach dem Eintragen '
+                + 'beim Kontoinhaber ausstellen.',
+            issueTotalText: 'Was gezahlt, gebucht und gestempelt wird, ist immer der Gesamtbetrag. Gerundet wird je Position '
+                + 'auf den Cent und die Umsatzsteuer einmal je Steuersatz, genau wie auf der gedruckten Rechnung.',
+            issueDuesText: 'Für einen offenen Beitrag stellst du die Rechnung auf der Seite seiner Liste aus. Sie gilt als '
+                + 'bezahlt, sobald der Beitrag ganz bezahlt ist. Wird der Beitrag erlassen, wird die Rechnung storniert; '
+                + 'ist er danach wieder offen, stellst du eine neue aus.',
+            keptText: 'Eine ausgestellte Rechnung bleibt, wie sie ist: Sie lässt sich weder ändern noch löschen, nur '
+                + 'endgültig stornieren.',
             tip: 'Lege eine Rechnung gleich nach dem Erhalt in den Eingang. So geht keine verloren, auch wenn sie erst '
                 + 'später geprüft wird.',
         },
@@ -3107,7 +3140,13 @@ volumes:
             whatIs: 'Was zeigt diese Seite?',
             whatIsText: 'Links siehst du die Datei der Rechnung, rechts, was über sie bekannt ist. Ein PDF oder ein Bild '
                 + 'erscheint gleich hier, jede Datei kannst du auch speichern.',
-            statusText: 'Oben steht, wo die Rechnung steht: im Eingang, offen, bezahlt oder storniert.',
+            statusText: 'Oben steht, wo die Rechnung steht: im Eingang, offen, teilweise bezahlt, bezahlt oder storniert. '
+                + 'Daneben ist markiert, wenn sie hier ausgestellt wurde, für einen Beitrag oder als Beleg einer Erstattung.',
+            documentTitle: 'Eine ausgestellte Rechnung',
+            documentText: 'Eine hier ausgestellte Rechnung zeigt ihre Nummer und wann sie zuletzt per E-Mail verschickt '
+                + 'wurde. Wer die Bücher ihres Kontos oder Topfs führt, speichert ihr PDF und schickt sie mit „Per E-Mail '
+                + 'senden“ an den Empfänger oder an eine andere Adresse, solange sie nicht storniert ist. Stornieren ist '
+                + 'bei ihr endgültig; für einen Beitrag wird danach eine neue Rechnung ausgestellt.',
             formTitle: 'Die Angaben',
             formText: 'Trage Richtung, Konto, Kategorie, Zahlungspartner, Rechnungsnummer und die Tage ein. Als Konto '
                 + 'stehen die Konten zur Wahl, deren Bücher du führst.',
@@ -3160,16 +3199,14 @@ volumes:
                 + 'Kontoauszug.',
         },
         financeDocuments: {
-            title: 'Rechnungen & Bestätigungen',
-            subtitle: 'Rechnungen und Zuwendungsbestätigungen ausstellen und verschicken',
+            title: 'Bestätigungen',
+            subtitle: 'Zuwendungsbestätigungen ausstellen und verschicken',
             whatIs: 'Was ist das?',
-            whatIsText: 'Hier stehen alle Rechnungen und Zuwendungsbestätigungen, die die Kontoinhaber der Organisation ausgestellt '
-                + 'haben, mit Nummer, Empfänger, Betrag und wann sie zuletzt verschickt wurden.',
-            whoText: 'Ein Dokument sieht, stellt aus und verschickt, wer die Bücher aller Konten oder Töpfe führt, die es '
-                + 'betrifft. Wer nur die Bücher eines Topfs führt, stellt Rechnungen für diesen Topf aus, mit seinem Inhaber '
-                + 'als Aussteller; Zuwendungsbestätigungen stellen nur die Kassenwarte ganzer Konten aus. Wer ein Konto nur '
-                + 'einsieht, sieht eine ausgestellte Rechnung als Zeile bei den Rechnungen, ohne die Datei mit der Anschrift '
-                + 'des Empfängers.',
+            whatIsText: 'Hier stehen alle Zuwendungsbestätigungen, die die Kontoinhaber der Organisation ausgestellt '
+                + 'haben, mit Nummer, Empfänger, Betrag und wann sie zuletzt verschickt wurden. Ausgestellte Rechnungen '
+                + 'stehen bei den Rechnungen unter Ausgehend.',
+            whoText: 'Eine Bestätigung sieht und verschickt, wer die Bücher aller Konten oder Töpfe führt, die sie '
+                + 'betrifft. Zuwendungsbestätigungen stellen nur die Kassenwarte ganzer Konten aus.',
             templatesTitle: 'Vorlagen und Nummern',
             templatesText: 'Jedes Dokument entsteht aus einer Dokumentvorlage. Wer die Finanzen einrichtet, legt im Editor '
                 + 'unter „Art der Vorlage“ fest, dass sie Rechnungen, Zuwendungsbestätigungen oder Sammelbestätigungen '
@@ -3179,24 +3216,6 @@ volumes:
                 + 'Betrag, Betrag in Worten, Empfänger und die Angaben zum Freistellungsbescheid.',
             numbersText: 'Rechnungen bekommen je Kontoinhaber und Jahr eine laufende Nummer wie RE-2026-0012, '
                 + 'Zuwendungsbestätigungen eine eigene wie SP-2026-0007. Eine vergebene Nummer wird nie wieder vergeben.',
-            invoicesTitle: 'Rechnungen',
-            invoicesText: 'Mit „Rechnung schreiben“ wählst du Empfänger, das Konto, auf das gezahlt wird, die Kategorie '
-                + 'und den Zweck, den die Überweisung angibt. Die Rechnung steht danach offen bei den Rechnungen des '
-                + 'Kontos, bis eine Zahlung sie begleicht.',
-            positionsText: 'Was die Rechnung berechnet, trägst du als Positionen ein: Bezeichnung, Menge, Einheit und '
-                + 'Einzelpreis ohne Umsatzsteuer, etwa 2,5 Tage Saalmiete zu 40,00 €. Mit dem Plus kommt eine Position '
-                + 'dazu, mit dem Papierkorb fällt eine weg, und mit den Pfeilen änderst du die Reihenfolge. Darunter '
-                + 'steht laufend, was die Rechnung ausmacht.',
-            vatText: 'Ist der Kontoinhaber umsatzsteuerpflichtig, wählst du je Position 0, 7 oder 19 %. Die Rechnung '
-                + 'zeigt dann den Nettobetrag, die Umsatzsteuer je Steuersatz und den Gesamtbetrag. Ist er es nicht, '
-                + 'gibt es keinen Steuersatz: Die Rechnung weist keine Umsatzsteuer aus und trägt stattdessen seinen '
-                + 'Hinweis zur Umsatzsteuer. Fehlt dieser Hinweis, lässt sich die Rechnung erst nach dem Eintragen '
-                + 'beim Kontoinhaber ausstellen.',
-            totalText: 'Was gezahlt, gebucht und gestempelt wird, ist immer der Gesamtbetrag. Gerundet wird je Position '
-                + 'auf den Cent und die Umsatzsteuer einmal je Steuersatz, genau wie auf der gedruckten Rechnung.',
-            duesText: 'Für einen offenen Beitrag stellst du die Rechnung auf der Seite seiner Liste aus. Sie gilt als '
-                + 'bezahlt, sobald der Beitrag ganz bezahlt ist. Wird der Beitrag erlassen, wird die Rechnung storniert; '
-                + 'ist er danach wieder offen, stellst du eine neue aus.',
             receiptsTitle: 'Zuwendungsbestätigungen',
             receiptsText: 'Zuwendungen sind Einnahmen in einer Kategorie, bei der in der Einrichtung „Zuwendungsbestätigungen“ '
                 + 'eingeschaltet ist. Für eine solche Buchung stellst du auf der Seite des Kontos eine '
@@ -3211,11 +3230,10 @@ volumes:
                 + 'ausstellt, bekommt deshalb eine Nummer des neuen Jahres. Eine Spende, die erst nach heute gebucht '
                 + 'ist, lässt sich noch nicht bestätigen.',
             mailTitle: 'Verschicken und Aufbewahren',
-            mailText: 'Über das Menü mit den drei Punkten geht ein Dokument als PDF über den E-Mail-Versand der Organisation an den Empfänger oder '
+            mailText: 'Über das Menü mit den drei Punkten geht eine Bestätigung als PDF über den E-Mail-Versand der Organisation an den Empfänger oder '
                 + 'an eine Adresse, die du eingibst. Jeder Versand wird mit Zeit und Adresse festgehalten.',
-            keptText: 'Ausgestellte Dokumente bleiben gespeichert und lassen sich weder ändern noch löschen, wie es die '
-                + 'Aufbewahrungsfrist für Buchungsbelege verlangt. Eine ausgestellte Rechnung lässt sich nur endgültig '
-                + 'stornieren.',
+            keptText: 'Ausgestellte Bestätigungen bleiben gespeichert und lassen sich weder ändern noch löschen, wie es '
+                + 'die Aufbewahrungsfrist für Buchungsbelege verlangt.',
             tip: 'Prüfe eine neue Vorlage mit einem ersten Dokument an dich selbst, bevor du sie für Empfänger verwendest.',
         },
         financeDues: {

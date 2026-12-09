@@ -13,13 +13,12 @@ import type {FinanceDocument} from '@/api/generated/schema'
 import {useDataTable} from '@/composables/useDataTable'
 import {documentColumns} from '@/views/stationview/finance/documentsview/documentColumns'
 import DocumentTable from '@/views/stationview/finance/documentsview/DocumentTable.vue'
-import InvoicePositionsTable from '@/components/finance/InvoicePositionsTable.vue'
-import {SAMPLE_DOCUMENTS, SAMPLE_INVOICE_POSITIONS} from './sampleFinance'
+import {SAMPLE_DOCUMENTS} from './sampleFinance'
 
 /**
- * Invoices and donation receipts: the templates they are drawn from, their numbers, writing an invoice,
- * invoices for dues, donation receipts for one donation and for a year, mailing them, and how long they are
- * kept. The sample sits in an inert block.
+ * Donation receipts: the templates they are drawn from, their numbers, receipts for one donation and for a year,
+ * mailing them, and how long they are kept. Issued invoices are explained with the invoices. The sample sits in an
+ * inert block.
  */
 const {t} = useI18n()
 
@@ -44,18 +43,6 @@ const table = useDataTable<FinanceDocument>({
     <HelpSection :title="t('helpCenter.financeDocuments.templatesTitle')">
       <p>{{ t('helpCenter.financeDocuments.templatesText') }}</p>
       <p>{{ t('helpCenter.financeDocuments.numbersText') }}</p>
-    </HelpSection>
-
-    <HelpSection :title="t('helpCenter.financeDocuments.invoicesTitle')">
-      <p>{{ t('helpCenter.financeFunds.recordText') }}</p>
-      <p>{{ t('helpCenter.financeDocuments.invoicesText') }}</p>
-      <p>{{ t('helpCenter.financeDocuments.positionsText') }}</p>
-      <div inert>
-        <InvoicePositionsTable :positions="SAMPLE_INVOICE_POSITIONS"/>
-      </div>
-      <p>{{ t('helpCenter.financeDocuments.vatText') }}</p>
-      <p>{{ t('helpCenter.financeDocuments.totalText') }}</p>
-      <p>{{ t('helpCenter.financeDocuments.duesText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.financeDocuments.receiptsTitle')">

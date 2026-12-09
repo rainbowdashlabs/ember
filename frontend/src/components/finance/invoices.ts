@@ -16,23 +16,47 @@ import {categoryTree} from './categories'
 import {centsAsInput, parseEuro} from './money'
 import {payeeKindOf, payeeRequest, type PayeeDraft} from './payee'
 
-/** The views of the invoice list: one per status, and all of them. */
-export type InvoiceTab = 'INBOX' | 'OPEN' | 'PAID' | 'CANCELLED' | 'ALL'
-
-/** The tabs in the order the list shows them, the working ones first. */
-export const INVOICE_TABS: readonly InvoiceTab[] = ['INBOX', 'OPEN', 'PAID', 'CANCELLED', 'ALL']
-
-/** The statuses in the order a filter offers them. */
-export const INVOICE_STATUS_ORDER: readonly InvoiceStatus[] = [InvoiceStatus.INBOX, InvoiceStatus.OPEN, InvoiceStatus.PAID, InvoiceStatus.CANCELLED]
+/** The tabs of the invoice list: the inbox, the invoices received and the invoices sent. */
+export type InvoiceTab = 'INBOX' | 'INCOMING' | 'OUTGOING'
 
 /**
- * The invoices a tab shows.
+ * The tab an invoice is listed in: the inbox while it waits there, else the tab of its direction. A reimbursement's
+ * receipt is an invoice received, so it is listed with those.
  *
- * @param views the invoices the reader sees
- * @param tab   the tab
+ * @param invoice the invoice
  */
-export function invoicesIn(views: readonly InvoiceView[], tab: InvoiceTab): InvoiceView[] {
-    return tab === 'ALL' ? [...views] : views.filter(view => view.invoice.status === tab)
+export function invoiceTabOf(invoice: Pick<FinanceInvoice, 'status' | 'direction'>): InvoiceTab {
+    if (invoice.status === InvoiceStatus.INBOX) return 'INBOX'
+    return invoice.direction === InvoiceDirection.INCOMING ? 'INCOMING' : 'OUTGOING'
+}
+
+/**
+ * The tab the list opens on where the address names none: the inbox where it is offered and holds something, then the
+ * first tab with an invoice waiting for payment, else the invoices received.
+ *
+ * @param views   the invoices the reader sees
+ * @param offered the tabs offered, in their order
+ */
+export function openingInvoiceTab(views: readonly InvoiceView[], offered: readonly InvoiceTab[]): InvoiceTab {
+    const holds = (tab: InvoiceTab, wanted: (view: InvoiceView) => boolean) =>
+        views.some(view => invoiceTabOf(view.invoice) === tab && wanted(view))
+    if (offered.includes('INBOX') && holds('INBOX', () => true)) return 'INBOX'
+    return offered.find(tab => tab !== 'INBOX' && holds(tab, view => view.invoice.status === InvoiceStatus.OPEN)) ?? 'INCOMING'
+}
+
+/** Where an invoice stands as its list shows it: its status, so as to distinguish an open invoice paid in part. */
+export type InvoiceState = InvoiceStatus | 'PARTLY_PAID'
+
+/** The states in the order a filter offers them. */
+export const INVOICE_STATE_ORDER: readonly InvoiceState[] = [InvoiceStatus.INBOX, InvoiceStatus.OPEN, 'PARTLY_PAID', InvoiceStatus.PAID, InvoiceStatus.CANCELLED]
+
+/**
+ * Where an invoice stands: an open one with a payment on it is paid in part.
+ *
+ * @param invoice the invoice
+ */
+export function invoiceState(invoice: Pick<FinanceInvoice, 'status' | 'paidCents'>): InvoiceState {
+    return invoice.status === InvoiceStatus.OPEN && invoice.paidCents > 0 ? 'PARTLY_PAID' : invoice.status
 }
 
 /**

@@ -11,25 +11,29 @@ import HelpSection from '@/components/helpcenter/HelpSection.vue'
 import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import TabBar from '@/components/navigation/TabBar.vue'
 import FileUploadField from '@/components/input/FileUploadField.vue'
+import PrimaryButton from '@/components/button/PrimaryButton.vue'
+import InvoicePositionsTable from '@/components/finance/InvoicePositionsTable.vue'
 import type {InvoiceView} from '@/api/generated/schema'
-import {INVOICE_TABS} from '@/components/finance/invoices'
+import {invoiceTabOf, type InvoiceTab} from '@/components/finance/invoices'
 import {INVOICE_MAX_BYTES} from '@/components/finance/uploads'
 import {useDataTable} from '@/composables/useDataTable'
 import {invoiceColumns} from '@/views/stationview/finance/invoicesview/invoiceColumns'
 import InvoiceTable from '@/views/stationview/finance/invoicesview/InvoiceTable.vue'
-import {SAMPLE_INVOICES, SAMPLE_TODAY} from './sampleFinance'
+import {SAMPLE_CATEGORIES, SAMPLE_INVOICE_POSITIONS, SAMPLE_INVOICES, SAMPLE_TODAY} from './sampleFinance'
 
 /**
- * The invoice list: what each tab holds, how files get into the inbox, and what the columns show. The
- * samples sit in an inert block.
+ * The invoice list: what each tab holds, how files get into the inbox, what the columns and markers show, and how an
+ * invoice to send is issued or uploaded, with its positions, VAT, numbers and the invoices for dues. The samples sit
+ * in an inert block.
  */
 const {t} = useI18n()
-const tabs = computed(() => INVOICE_TABS.map(key => ({key, label: t(`finance.invoices.tab.${key}`)})))
+const TABS: readonly InvoiceTab[] = ['INBOX', 'INCOMING', 'OUTGOING']
+const tabs = computed(() => TABS.map(key => ({key, label: t(`finance.invoices.tab.${key}`)})))
 
 const table = useDataTable<InvoiceView>({
   id: 'help-finance-invoices',
-  rows: SAMPLE_INVOICES,
-  columns: computed(() => invoiceColumns(t, () => 'Girokonto Förderverein')),
+  rows: SAMPLE_INVOICES.filter(view => invoiceTabOf(view.invoice) === 'OUTGOING'),
+  columns: computed(() => invoiceColumns(t, () => 'Girokonto Förderverein', id => SAMPLE_CATEGORIES.find(category => category.id === id)?.name ?? '')),
   rowKey: view => view.invoice.id,
 })
 </script>
@@ -58,10 +62,29 @@ const table = useDataTable<InvoiceView>({
     <HelpSection :title="t('helpCenter.financeInvoices.listTitle')">
       <p>{{ t('helpCenter.financeInvoices.tabsText') }}</p>
       <p>{{ t('helpCenter.financeInvoices.columnsText') }}</p>
+      <p>{{ t('helpCenter.financeInvoices.originText') }}</p>
       <div inert class="space-y-2">
-        <TabBar :model-value="'ALL'" :tabs="tabs"/>
+        <TabBar :model-value="'OUTGOING'" :tabs="tabs"/>
         <InvoiceTable :table="table" :today="SAMPLE_TODAY"/>
       </div>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.financeInvoices.newTitle')">
+      <p>{{ t('helpCenter.financeInvoices.newText') }}</p>
+      <div inert>
+        <PrimaryButton :icon="['fas', 'plus']">{{ t('finance.invoices.newOutgoing') }}</PrimaryButton>
+      </div>
+      <p>{{ t('helpCenter.financeInvoices.issueText') }}</p>
+      <p>{{ t('helpCenter.financeFunds.recordText') }}</p>
+      <p>{{ t('helpCenter.financeInvoices.numbersText') }}</p>
+      <p>{{ t('helpCenter.financeInvoices.issuePositionsText') }}</p>
+      <div inert>
+        <InvoicePositionsTable :positions="SAMPLE_INVOICE_POSITIONS"/>
+      </div>
+      <p>{{ t('helpCenter.financeInvoices.issueVatText') }}</p>
+      <p>{{ t('helpCenter.financeInvoices.issueTotalText') }}</p>
+      <p>{{ t('helpCenter.financeInvoices.issueDuesText') }}</p>
+      <p>{{ t('helpCenter.financeInvoices.keptText') }}</p>
     </HelpSection>
 
     <HelpTip>{{ t('helpCenter.financeInvoices.tip') }}</HelpTip>

@@ -10,6 +10,7 @@ import dev.chojo.ember.api.TestUploads;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.event.DomainEventBus;
+import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.BookingAction;
@@ -17,11 +18,13 @@ import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.ChangeAction;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.DuesEntryAction;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
 import dev.chojo.ember.feature.finance.entity.ExemptionKind;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceDocument;
@@ -31,11 +34,14 @@ import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoicePosition;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
+import dev.chojo.ember.feature.finance.entity.InvoiceAction;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
+import dev.chojo.ember.feature.finance.entity.InvoiceOrigin;
 import dev.chojo.ember.feature.finance.entity.InvoicePositionDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
+import dev.chojo.ember.feature.finance.entity.IssuedDocument;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.entity.ReceiptKind;
 import dev.chojo.ember.feature.finance.entity.StatementAction;
@@ -86,6 +92,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Supplier;
 import java.util.zip.ZipInputStream;
 
@@ -498,7 +505,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         var issued = documents.issueDuesInvoice(
                 session(keeper), entry, new FinanceDuesInvoiceIssue(ISSUED, null, null, null));
 
-        assertTrue(documents.documents(session(keeper)).stream().anyMatch(found -> found.id() == issued.id()));
+        assertTrue(documents.documents(session(keeper)).stream().noneMatch(found -> found.id() == issued.id()));
         assertEquals(
                 issued.id(),
                 documentGuards.requireDocument(session(keeper), issued.id()).id());
@@ -832,7 +839,6 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         var invoiceGuards = new FinanceInvoiceGuards(invoiceService, financeAccess());
 
         for (var reader : List.of(other, donor)) {
-            assertTrue(documents.documents(session(reader)).stream().noneMatch(found -> found.id() == issued.id()));
             assertRefused(
                     FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE,
                     () -> documentGuards.requireDocument(session(reader), issued.id()));
@@ -846,6 +852,17 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                     FinanceRefusal.INVOICE_NOT_HERE,
                     () -> invoiceGuards.requireInvoiceFile(session(reader), issued.invoiceId()));
         }
+        var asViewer = invoiceService
+                .findReadable(financeActor(session(other)), issued.invoiceId())
+                .orElseThrow();
+        assertEquals(InvoiceOrigin.ISSUED, asViewer.origin());
+        assertNull(asViewer.issued());
+        assertFalse(asViewer.actions().contains(InvoiceAction.SEND));
+        var listed = invoiceService.invoices(session(other)).stream()
+                .filter(view -> view.invoice().id() == issued.invoiceId())
+                .findFirst()
+                .orElseThrow();
+        assertNull(listed.issued());
         assertEquals(
                 issued.id(),
                 documentGuards.requireDocument(session(keeper), issued.id()).id());
@@ -1038,6 +1055,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         var first = documents.issueDuesInvoice(
                 session(keeper), billed, new FinanceDuesInvoiceIssue(ISSUED, null, null, null));
         assertEquals(2500L, first.amountCents());
+        assertEquals(InvoiceOrigin.DUES, invoiceView(first.invoiceId()).origin());
 
         duesService.update(
                 session(keeper),
@@ -1300,6 +1318,59 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         anyString());
         assertEquals("doc-donor@test.com", sent.lastSentTo());
         assertEquals(1, documents.mails(sent).size());
+    }
+
+    /**
+     * An issued invoice shows its keepers where it came from, its document with when it was last mailed, and offers
+     * mailing it until it is cancelled; mailing a cancelled one is refused. A partner station sees the mark, never the
+     * document, also in what it gets back after acting on the invoice.
+     */
+    @Test
+    void anIssuedInvoiceOffersMailingUntilCancelled() {
+        var issued = documents.issueInvoice(session(keeper), invoice(2100));
+        var keeperActor = financeActor(session(keeper));
+
+        var fresh = invoiceService.findReadable(keeperActor, issued.invoiceId()).orElseThrow();
+        assertEquals(InvoiceOrigin.ISSUED, fresh.origin());
+        assertEquals(new IssuedDocument(issued.id(), issued.reference(), null), fresh.issued());
+        assertTrue(fresh.actions().contains(InvoiceAction.SEND));
+
+        var sent = documents.send(session(keeper), issued, null);
+        var mailed =
+                invoiceService.findReadable(keeperActor, issued.invoiceId()).orElseThrow();
+        assertEquals(sent.lastSentAt(), Objects.requireNonNull(mailed.issued()).lastSentAt());
+        assertTrue(invoiceService.invoices(session(keeper)).stream()
+                .anyMatch(view -> view.invoice().id() == issued.invoiceId()
+                        && view.origin() == InvoiceOrigin.ISSUED
+                        && view.issued() != null));
+
+        var partnerView = invoiceService.invoicesOn(wiring.station().id(), giro.id(), true).stream()
+                .filter(view -> view.invoice().id() == issued.invoiceId())
+                .findFirst()
+                .orElseThrow();
+        assertEquals(InvoiceOrigin.ISSUED, partnerView.origin());
+        assertNull(partnerView.issued());
+        var partner = FinanceActor.ofPartner(
+                wiring.station().id(),
+                List.of(new ReadableAccount(giro, AccountAccess.BOOKKEEPER)),
+                List.of(),
+                List.of(),
+                new ChangeActor.Partner(UUID.randomUUID(), "Partner", "Erika Partner"));
+        var onPartner = invoiceService.requireOn(partner, giro.id(), issued.invoiceId(), true);
+        assertNull(onPartner.issued());
+        assertFalse(onPartner.actions().contains(InvoiceAction.SEND));
+        var partnerIssued = documents.issueInvoice(session(keeper), invoice(2200));
+        var cancelledByPartner = invoiceService.setCancelled(
+                partner, invoiceService.requireOn(partner, giro.id(), partnerIssued.invoiceId(), true), true);
+        assertEquals(InvoiceStatus.CANCELLED, cancelledByPartner.invoice().status());
+        assertNull(cancelledByPartner.issued());
+
+        var cancelled = invoiceService.setCancelled(keeperActor, mailed, true);
+        assertFalse(cancelled.actions().contains(InvoiceAction.SEND));
+        var gone = new FinanceDocumentRepository()
+                .findById(wiring.station().id(), issued.id())
+                .orElseThrow();
+        assertRefused(FinanceRefusal.INVOICE_CANCELLED_NOT_SENT, () -> documents.send(session(keeper), gone, null));
     }
 
     /** A finance template is set up by whoever manages the finances, names finance values, and is meant for no member. */
@@ -1585,8 +1656,27 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         var seen = documents.documents(session(fundKeeper)).stream()
                 .map(FinanceDocument::id)
                 .toList();
-        assertTrue(seen.contains(invoice.id()), seen::toString);
-        assertFalse(seen.contains(elsewhere.id()), seen::toString);
+        assertFalse(seen.contains(invoice.id()), seen::toString);
+        var asFundKeeper = invoiceService
+                .findReadable(financeActor(session(fundKeeper)), invoice.invoiceId())
+                .orElseThrow();
+        assertEquals(new IssuedDocument(invoice.id(), invoice.reference(), null), asFundKeeper.issued());
+        assertTrue(asFundKeeper.actions().contains(InvoiceAction.SEND));
+        assertEquals(
+                invoice.id(), documents.send(session(fundKeeper), invoice, null).id());
+        var youthKeeper = stationMemberRepo.create(
+                wiring.station().id(),
+                accountRepo.create("doc-youth@test.com", "Jana", "Jugend").id());
+        restrictionService.setAudience(RestrictionType.FINANCE_FUND_BOOKKEEPERS, youthFund.id(), only(youthKeeper));
+        assertTrue(invoiceService
+                .findReadable(financeActor(session(youthKeeper)), invoice.invoiceId())
+                .map(view -> view.issued() == null && !view.actions().contains(InvoiceAction.SEND))
+                .orElse(true));
+        assertRefused(
+                FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE,
+                () -> documentGuards.requireDocument(session(youthKeeper), invoice.id()));
+        assertRefused(
+                FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE, () -> documents.send(session(youthKeeper), invoice, null));
         assertEquals(
                 invoice.id(),
                 documentGuards
@@ -1620,7 +1710,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 session(fundKeeper),
                 duesService.entries(session(keeper), onFund).getFirst(),
                 new FinanceDuesInvoiceIssue(ISSUED, null, null, null));
-        assertTrue(documents.documents(session(fundKeeper)).stream().anyMatch(found -> found.id() == duesInvoice.id()));
+        assertTrue(
+                documents.documents(session(fundKeeper)).stream().noneMatch(found -> found.id() == duesInvoice.id()));
         assertEquals(
                 duesInvoice.id(),
                 documentGuards

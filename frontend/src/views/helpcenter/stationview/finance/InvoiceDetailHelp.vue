@@ -9,18 +9,21 @@ import HelpArticle from '@/components/helpcenter/HelpArticle.vue'
 import HelpSection from '@/components/helpcenter/HelpSection.vue'
 import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import InvoiceStatusBadge from '@/components/finance/InvoiceStatusBadge.vue'
-import {InvoiceAction, InvoiceStatus} from '@/api/generated/schema'
+import InvoiceOriginBadge from '@/components/finance/InvoiceOriginBadge.vue'
+import InvoiceDocumentPanel from '@/views/stationview/finance/invoicedetailview/InvoiceDocumentPanel.vue'
+import {InvoiceAction, InvoiceOrigin, InvoiceStatus} from '@/api/generated/schema'
 import {invoiceDraft} from '@/components/finance/invoices'
 import InvoiceActions from '@/views/stationview/finance/invoicedetailview/InvoiceActions.vue'
 import InvoiceForm from '@/views/stationview/finance/invoicedetailview/InvoiceForm.vue'
 import PaidNote from '@/views/stationview/finance/invoicedetailview/PaidNote.vue'
 import InvoiceReadingPanel from '@/views/stationview/finance/invoicedetailview/InvoiceReadingPanel.vue'
-import {SAMPLE_CATEGORIES, SAMPLE_COUNTERPARTIES, SAMPLE_INVOICES, SAMPLE_READING, SAMPLE_SETUPS} from './sampleFinance'
+import {SAMPLE_CATEGORIES, SAMPLE_COUNTERPARTIES, SAMPLE_INVOICES, SAMPLE_ISSUED, SAMPLE_READING, SAMPLE_SETUPS} from './sampleFinance'
 
 /**
  * One invoice: the file beside the form, what was read from an e-invoice or payment code, how the VAT is
  * suggested, letting an invoice out of the inbox, paying it with its stamped copy, taking a payment back,
- * cancelling and deleting, how long a paid invoice is kept, and what a reader who only reads sees. The samples
+ * cancelling and deleting, the document of an invoice issued here with mailing it, how long a paid invoice is kept,
+ * and what a reader who only reads sees. The samples
  * sit in an inert block.
  */
 const {t} = useI18n()
@@ -40,8 +43,19 @@ const accountName = SAMPLE_SETUPS[0]?.account.name ?? ''
       <div inert class="flex flex-wrap gap-2">
         <InvoiceStatusBadge :status="InvoiceStatus.INBOX"/>
         <InvoiceStatusBadge :status="InvoiceStatus.OPEN"/>
+        <InvoiceStatusBadge status="PARTLY_PAID"/>
         <InvoiceStatusBadge :status="InvoiceStatus.PAID"/>
         <InvoiceStatusBadge :status="InvoiceStatus.CANCELLED"/>
+        <InvoiceOriginBadge :origin="InvoiceOrigin.ISSUED"/>
+        <InvoiceOriginBadge :origin="InvoiceOrigin.DUES"/>
+        <InvoiceOriginBadge :origin="InvoiceOrigin.RECEIPT"/>
+      </div>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.financeInvoice.documentTitle')">
+      <p>{{ t('helpCenter.financeInvoice.documentText') }}</p>
+      <div inert>
+        <InvoiceDocumentPanel :issued="SAMPLE_ISSUED" sends :on-sent="() => undefined"/>
       </div>
     </HelpSection>
 

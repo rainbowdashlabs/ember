@@ -16,7 +16,9 @@ import {
     FinanceDocumentKind,
     FinanceReceiptBlocker,
     InvoiceDirection,
+    InvoiceOrigin,
     InvoiceStatus,
+    type IssuedDocument,
     ReadingSource,
     ReimbursementAction,
     ReimbursementStatus,
@@ -244,7 +246,8 @@ export const SAMPLE_BOOKINGS: readonly BookingLine[] = [
     {...line(4, 4, '2026-04-28', -12000, 2, 'Gemeinde Musterstadt', 'G-4411'), invoiceId: 3},
 ]
 
-function invoice(id: number, status: InvoiceStatus, parts: Partial<FinanceInvoice>, title: string, booking: {year: number, number: number, reference: string} | null = null): InvoiceView {
+function invoice(id: number, status: InvoiceStatus, parts: Partial<FinanceInvoice>, title: string, booking: {year: number, number: number, reference: string} | null = null,
+    issued: IssuedDocument | null = null): InvoiceView {
     return {
         invoice: {
             id, stationId: STATION, documentId: id, direction: InvoiceDirection.INCOMING, status, accountId: null, fundId: null, categoryId: null,
@@ -256,7 +259,7 @@ function invoice(id: number, status: InvoiceStatus, parts: Partial<FinanceInvoic
         },
         title, fileName: `${title}.pdf`, mimeType: 'application/pdf', sizeBytes: 48213,
         bookingYear: booking?.year ?? null, bookingNumber: booking?.number ?? null, bookingReference: booking?.reference ?? null, reading: null, ownReceipt: false, fileWithheld: false,
-        payments: [], actions: [],
+        origin: issued ? InvoiceOrigin.ISSUED : InvoiceOrigin.UPLOADED, issued, payments: [], actions: [],
     }
 }
 
@@ -271,7 +274,13 @@ export const SAMPLE_READING: InvoiceReading = {
     ],
 }
 
-/** A fresh scan in the inbox, the outfitter's invoice for boots waiting and overdue, and the town hall's paid. */
+/** The document the sample invoice to the shooting club was issued as, mailed once. */
+export const SAMPLE_ISSUED: IssuedDocument = {documentId: 1, reference: 'RE-2026-0003', lastSentAt: '2026-06-01T10:00:00Z'}
+
+/**
+ * A fresh scan in the inbox, the outfitter's invoice for boots waiting and overdue, the town hall's paid, an invoice
+ * issued to the shooting club, paid in part, and a member's paid invoice for dues.
+ */
 export const SAMPLE_INVOICES: readonly InvoiceView[] = [
     invoice(1, InvoiceStatus.INBOX, {}, 'Scan 2026-06-12'),
     invoice(2, InvoiceStatus.OPEN, {
@@ -282,6 +291,17 @@ export const SAMPLE_INVOICES: readonly InvoiceView[] = [
         accountId: 1, categoryId: 2, counterpartyName: 'Gemeinde Musterstadt', invoiceNumber: 'G-4411', dueDate: '2026-04-30', amountCents: 12000,
         bookingId: 4, paidOn: '2026-04-28', paidCopy: true,
     }, 'Gebührenbescheid', {year: 2026, number: 4, reference: '2026-0004'}),
+    invoice(4, InvoiceStatus.OPEN, {
+        direction: InvoiceDirection.OUTGOING, accountId: 1, categoryId: 4, counterpartyName: 'Schützenverein Musterstadt', invoiceNumber: 'RE-2026-0003',
+        dueDate: '2026-06-30', amountCents: 15000, paidCents: 5000,
+    }, 'RE-2026-0003', null, SAMPLE_ISSUED),
+    {
+        ...invoice(5, InvoiceStatus.PAID, {
+            direction: InvoiceDirection.OUTGOING, accountId: 1, categoryId: 1, counterpartyName: 'Paul Becker', invoiceNumber: 'RE-2026-0002',
+            dueDate: '2026-03-31', amountCents: 6000, billsDues: true, paidOn: '2026-03-20',
+        }, 'RE-2026-0002', {year: 2026, number: 3, reference: '2026-0003'}),
+        origin: InvoiceOrigin.DUES,
+    },
 ]
 
 /**
@@ -525,10 +545,9 @@ function financeDocument(id: number, kind: FinanceDocumentKind, reference: strin
 
 /** An invoice for hiring the hall waiting for payment and mailed, a donation receipt, and a collective receipt for last year. */
 export const SAMPLE_DOCUMENTS: readonly FinanceDocument[] = [
-    financeDocument(1, FinanceDocumentKind.INVOICE, 'RE-2026-0003', 'Schützenverein Musterstadt', 15000, {
-        invoiceId: 20, invoiceStatus: InvoiceStatus.OPEN, accountId: 1, lastSentTo: 'kasse@schuetzen.example', lastSentAt: '2026-06-01T10:00:00Z',
+    financeDocument(2, FinanceDocumentKind.DONATION_RECEIPT, 'SP-2026-0007', 'Bäckerei Korn', 25000, {
+        lastSentTo: 'info@baeckerei-korn.example', lastSentAt: '2026-06-01T10:00:00Z',
     }),
-    financeDocument(2, FinanceDocumentKind.DONATION_RECEIPT, 'SP-2026-0007', 'Bäckerei Korn', 25000),
     financeDocument(3, FinanceDocumentKind.COLLECTIVE_RECEIPT, 'SP-2026-0001', 'Paul Becker', 12000, {issuedOn: '2026-01-20'}),
 ]
 

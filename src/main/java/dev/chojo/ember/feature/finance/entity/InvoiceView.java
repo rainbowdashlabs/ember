@@ -26,6 +26,9 @@ import java.util.List;
  * @param fileWithheld  whether the reader gets the invoice without its file: an invoice the station issued shows a
  *                      reader who does not keep the books of its account only its row, since the file carries the
  *                      recipient's postal address
+ * @param origin        how it came to the station: uploaded, issued, issued for dues, or a reimbursement's receipt
+ * @param issued        the document it was issued as, where it was issued here, for a reader who keeps the books of its account
+ *                      or fund; null for any other invoice and reader, and always for the people of a partner station
  * @param payments      the bookings that paid on it, the earliest first; empty in lists
  * @param actions       what the reader may do with it; empty in lists, which offer nothing to do
  */
@@ -41,6 +44,8 @@ public record InvoiceView(
         @Nullable InvoiceReading reading,
         boolean ownReceipt,
         boolean fileWithheld,
+        InvoiceOrigin origin,
+        @Nullable IssuedDocument issued,
         List<ClaimPaymentLine> payments,
         List<InvoiceAction> actions) {
 
@@ -63,12 +68,14 @@ public record InvoiceView(
                 reading,
                 own,
                 fileWithheld,
+                origin,
+                issued,
                 payments,
                 actions);
     }
 
     /**
-     * The same invoice without anything of its file, for a reader who only gets its row.
+     * The same invoice without anything of its file and its document, for a reader who only gets its row.
      *
      * @return the invoice without its file
      */
@@ -85,6 +92,32 @@ public record InvoiceView(
                 null,
                 ownReceipt,
                 true,
+                origin,
+                null,
+                payments,
+                actions);
+    }
+
+    /**
+     * The same invoice without the document it was issued as, for a reader who does not keep its books.
+     *
+     * @return the invoice without its document
+     */
+    public InvoiceView withoutIssued() {
+        return new InvoiceView(
+                invoice,
+                title,
+                fileName,
+                mimeType,
+                sizeBytes,
+                bookingYear,
+                bookingNumber,
+                bookingReference,
+                reading,
+                ownReceipt,
+                fileWithheld,
+                origin,
+                null,
                 payments,
                 actions);
     }
@@ -108,6 +141,8 @@ public record InvoiceView(
                 reading,
                 ownReceipt,
                 fileWithheld,
+                origin,
+                issued,
                 List.copyOf(paid),
                 actions);
     }
@@ -131,6 +166,8 @@ public record InvoiceView(
                 reading,
                 ownReceipt,
                 fileWithheld,
+                origin,
+                issued,
                 payments,
                 List.copyOf(allowed));
     }

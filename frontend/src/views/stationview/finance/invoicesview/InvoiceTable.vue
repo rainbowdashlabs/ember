@@ -10,15 +10,16 @@ import AppIcon from '@/components/display/AppIcon.vue'
 import AppLink from '@/components/navigation/AppLink.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import InvoiceStatusBadge from '@/components/finance/InvoiceStatusBadge.vue'
+import InvoiceOriginBadge from '@/components/finance/InvoiceOriginBadge.vue'
 import {InvoiceDirection, type InvoiceView} from '@/api/generated/schema'
-import {isOverdue} from '@/components/finance/invoices'
+import {invoiceState, isOverdue} from '@/components/finance/invoices'
 import type {DataTableApi} from '@/composables/useDataTable'
 import {formatDate} from '@/util/format'
 
 /**
  * The invoices of one tab as a table, each payee a link to the invoice. A received invoice shows an
- * arrow coming in, a sent one an arrow going out, and an open invoice past its due date shows that
- * date in red.
+ * arrow coming in, a sent one an arrow going out, an invoice issued here, for dues or as a receipt is
+ * marked so, and an open invoice past its due date shows that date in red.
  */
 defineProps<{
   table: DataTableApi<InvoiceView>
@@ -46,8 +47,11 @@ const {t} = useI18n()
     <template #cell-payee="{row}">
       <AppLink :href="`/station/finance/invoices/${row.invoice.id}`" class="font-medium">{{ row.invoice.counterpartyName || row.title }}</AppLink>
     </template>
+    <template #cell-origin="{row}">
+      <span :data-testid="`finance-invoice-origin-${row.invoice.id}`"><InvoiceOriginBadge :origin="row.origin"/></span>
+    </template>
     <template #cell-status="{row}">
-      <InvoiceStatusBadge :status="row.invoice.status"/>
+      <InvoiceStatusBadge :status="invoiceState(row.invoice)"/>
     </template>
     <template #empty>
       <EmptyState :message="t('finance.invoices.emptyTab')"/>

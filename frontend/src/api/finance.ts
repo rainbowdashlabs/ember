@@ -639,6 +639,12 @@ export async function issueCollectiveReceipt(request: FinanceCollectiveReceiptIs
     return res.data
 }
 
+/** One issued invoice or donation receipt, with its recipient and when it was last mailed. */
+export async function getFinanceDocument(id: number): Promise<FinanceDocument> {
+    const res = await client.get<FinanceDocument>(`/finance/documents/${id}`)
+    return res.data
+}
+
 /** The PDF of an issued invoice or donation receipt. */
 export async function getFinanceDocumentFile(id: number): Promise<Blob> {
     const res = await withReadableRefusal(client.get<Blob>(`/finance/documents/${id}/file`, {responseType: 'blob'}))

@@ -10,6 +10,7 @@ import {
     DuesJoinRule,
     DuesStatus,
     InvoiceDirection,
+    InvoiceOrigin,
     InvoiceStatus,
     ReimbursementStatus,
     RestrictionMode,
@@ -327,7 +328,7 @@ export function createInvoiceView(invoice: Partial<FinanceInvoice> = {}, overrid
     const created = createFinanceInvoice(invoice)
     return {
         invoice: created, title: `Rechnung ${created.id}`, fileName: `rechnung-${created.id}.pdf`, mimeType: 'application/pdf', sizeBytes: 20480,
-        bookingYear: null, bookingNumber: null, bookingReference: null, reading: null, ownReceipt: false, fileWithheld: false, payments: [], actions: [], ...overrides,
+        bookingYear: null, bookingNumber: null, bookingReference: null, reading: null, ownReceipt: false, fileWithheld: false, origin: InvoiceOrigin.UPLOADED, issued: null, payments: [], actions: [], ...overrides,
     }
 }
 

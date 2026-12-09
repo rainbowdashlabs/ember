@@ -569,8 +569,9 @@ test.describe('Finance', () => {
     })
 
     /**
-     * The bookkeeper of the youth fund alone issues an invoice within the fund, finds it among the documents, takes in
-     * a first part of the money and then the rest, and the invoice ends up paid.
+     * The bookkeeper of the youth fund alone issues an invoice within the fund, finds it marked as issued among the
+     * outgoing invoices with its document, takes in a first part of the money and then the rest, and the invoice ends
+     * up paid.
      */
     test('a fund\'s bookkeeper issues an invoice, takes a part payment and then the rest', async ({browser, request}) => {
         const {person, accountId, fundId} = await fundKeeper(request)
@@ -588,8 +589,8 @@ test.describe('Finance', () => {
         expect(issued.ok(), `issuing answered ${issued.status()}: ${await issued.text()}`).toBe(true)
         const document = await issued.json() as {reference: string; invoiceId: number}
 
-        await page.goto('/station/finance/documents')
-        await expect(page.getByTestId('finance-documents')).toContainText(document.reference)
+        await page.goto('/station/finance/invoices#OUTGOING')
+        await expect(page.getByTestId(`finance-invoice-origin-${document.invoiceId}`)).toHaveText('Ausgestellt')
 
         const items = await getJson<OpenItem[]>(page, `/finance/accounts/${accountId}/claims?fundId=${fundId}`)
         const item = must(items.find(open => open.invoiceId === document.invoiceId), 'the invoice among the open items')
@@ -600,6 +601,7 @@ test.describe('Finance', () => {
         expect(part.ok(), `the part payment answered ${part.status()}`).toBe(true)
 
         await page.goto(`/station/finance/invoices/${document.invoiceId}`)
+        await expect(page.getByTestId('finance-invoice-document')).toContainText(document.reference)
         await page.getByTestId('finance-invoice-pay').click()
         await page.getByTestId('finance-payment-submit').click()
         await expect(page.getByTestId('finance-invoice-paid-line')).toBeVisible()

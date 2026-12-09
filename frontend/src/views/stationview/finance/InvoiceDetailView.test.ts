@@ -6,7 +6,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
-import {ClaimAction, AccountAccess, CategoryDirection, InvoiceAction, InvoiceStatus, InvoiceDirection, ReadingSource, type Counterparty, type FinanceInvoicePosition, type InvoiceView, type ReadableAccount} from '@/api/generated/schema'
+import {ClaimAction, AccountAccess, CategoryDirection, InvoiceAction, InvoiceOrigin, InvoiceStatus, InvoiceDirection, ReadingSource, type Counterparty, type FinanceInvoicePosition, type InvoiceView, type ReadableAccount} from '@/api/generated/schema'
 import {createCounterparty, createFinanceAccount, createFinanceCategory, createInvoiceView, createFinanceFund} from '@/test/mocks/factories'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import InvoiceDetailView from './InvoiceDetailView.vue'
@@ -22,6 +22,10 @@ const api = await vi.hoisted(async () => (await import('@/test/finance')).financ
     matchBudget: vi.fn(async () => ({budget: {budgetId: 4, name: null, categoryName: 'Ausrüstung', year: 2026}})),
     getPaymentCode: vi.fn(async () => new Blob()),
     listInvoicePositions: vi.fn(async (): Promise<FinanceInvoicePosition[]> => []),
+    getFinanceDocument: vi.fn(),
+    getFinanceDocumentFile: vi.fn(async () => new Blob()),
+    listFinanceDocumentMails: vi.fn(async () => []),
+    sendFinanceDocument: vi.fn(async () => ({})),
 }))
 
 const ledger = vi.hoisted(() => ({
@@ -157,6 +161,41 @@ describe('the invoice page', () => {
         expect(panel.get('[data-testid="invoice-position-0"]').text()).toContain('Saalmiete')
         expect(panel.get('[data-testid="invoice-position-0"]').text()).toContain('2,5')
         expect(panel.get('[data-testid="invoice-totals-gross"]').text()).toContain('130,45')
+    })
+
+    it('shows the document of an issued invoice and mails it where the server allows', async () => {
+        api.getFinanceDocument.mockResolvedValue({id: 9, reference: 'RE-2026-0003', recipientEmail: 'kasse@schuetzen.example'})
+        const issued = createInvoiceView({id: 7, direction: InvoiceDirection.OUTGOING, status: InvoiceStatus.OPEN}, {
+            origin: InvoiceOrigin.ISSUED,
+            issued: {documentId: 9, reference: 'RE-2026-0003', lastSentAt: null},
+            actions: [InvoiceAction.PAY, InvoiceAction.CANCEL, InvoiceAction.SEND],
+        })
+        const wrapper = await page(issued, AccountAccess.BOOKKEEPER)
+
+        const panel = wrapper.get('[data-testid="finance-invoice-document"]')
+        expect(panel.text()).toContain('RE-2026-0003')
+        expect(panel.get('[data-testid="finance-invoice-document-sent"]').text()).toBe('Noch nicht per E-Mail verschickt')
+        expect(wrapper.text()).toContain('Ausgestellt')
+        await panel.get('[data-testid="finance-invoice-document-send"]').trigger('click')
+        await flushPromises()
+        await flushPromises()
+        expect(api.getFinanceDocument).toHaveBeenCalledWith(9)
+        expect(globalThis.document.querySelector<HTMLInputElement>('[data-testid="finance-document-send-email"]')?.value).toBe('kasse@schuetzen.example')
+    })
+
+    it('offers no mailing of a cancelled issued invoice, and shows a reader without books no document', async () => {
+        const cancelled = createInvoiceView({id: 7, direction: InvoiceDirection.OUTGOING, status: InvoiceStatus.CANCELLED}, {
+            origin: InvoiceOrigin.ISSUED,
+            issued: {documentId: 9, reference: 'RE-2026-0003', lastSentAt: '2026-06-01T10:00:00Z'},
+            actions: [],
+        })
+        const keeper = await page(cancelled, AccountAccess.BOOKKEEPER)
+        expect(keeper.find('[data-testid="finance-invoice-document"]').exists()).toBe(true)
+        expect(keeper.find('[data-testid="finance-invoice-document-send"]').exists()).toBe(false)
+        keeper.unmount()
+
+        const reader = await page({...cancelled, issued: null, fileWithheld: true}, AccountAccess.VIEWER)
+        expect(reader.find('[data-testid="finance-invoice-document"]').exists()).toBe(false)
     })
 
     it('lists no positions for an invoice that came in', async () => {

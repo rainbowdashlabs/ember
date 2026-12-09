@@ -12,8 +12,10 @@ import {
     invoiceDraft,
     invoiceProblem,
     invoiceRequest,
-    invoicesIn,
+    invoiceState,
+    invoiceTabOf,
     isOverdue,
+    openingInvoiceTab,
     parsePercent,
     percentAsInput,
     readyForApproval,
@@ -22,14 +24,30 @@ import {
 
 const TODAY = '2026-06-15'
 
-describe('invoicesIn and isOverdue', () => {
-    const inbox = createInvoiceView({status: InvoiceStatus.INBOX})
+describe('the tabs, the state and isOverdue', () => {
+    const inbox = createInvoiceView({status: InvoiceStatus.INBOX, direction: InvoiceDirection.OUTGOING})
     const open = createInvoiceView({status: InvoiceStatus.OPEN, dueDate: '2026-06-14'})
     const paid = createInvoiceView({status: InvoiceStatus.PAID, dueDate: '2026-01-01'})
+    const sentOpen = createInvoiceView({status: InvoiceStatus.OPEN, direction: InvoiceDirection.OUTGOING})
+    const sentPaid = createInvoiceView({status: InvoiceStatus.PAID, direction: InvoiceDirection.OUTGOING})
 
-    it('shows a tab the invoices of its status, and every invoice under all', () => {
-        expect(invoicesIn([inbox, open, paid], 'OPEN')).toEqual([open])
-        expect(invoicesIn([inbox, open, paid], 'ALL')).toHaveLength(3)
+    it('lists an invoice in the inbox while it waits there, else by its direction', () => {
+        expect(invoiceTabOf(inbox.invoice)).toBe('INBOX')
+        expect(invoiceTabOf(open.invoice)).toBe('INCOMING')
+        expect(invoiceTabOf(sentPaid.invoice)).toBe('OUTGOING')
+    })
+
+    it('opens on the inbox where it holds something, then on the first tab with an open invoice', () => {
+        expect(openingInvoiceTab([inbox, open], ['INBOX', 'INCOMING', 'OUTGOING'])).toBe('INBOX')
+        expect(openingInvoiceTab([inbox, sentOpen], ['INCOMING', 'OUTGOING'])).toBe('OUTGOING')
+        expect(openingInvoiceTab([paid, sentOpen], ['INBOX', 'INCOMING', 'OUTGOING'])).toBe('OUTGOING')
+        expect(openingInvoiceTab([paid, sentPaid], ['INBOX', 'INCOMING', 'OUTGOING'])).toBe('INCOMING')
+    })
+
+    it('tells an open invoice paid in part from one with nothing paid', () => {
+        expect(invoiceState({status: InvoiceStatus.OPEN, paidCents: 0})).toBe(InvoiceStatus.OPEN)
+        expect(invoiceState({status: InvoiceStatus.OPEN, paidCents: 100})).toBe('PARTLY_PAID')
+        expect(invoiceState({status: InvoiceStatus.PAID, paidCents: 100})).toBe(InvoiceStatus.PAID)
     })
 
     it('marks an open invoice past its due date, and nothing else', () => {

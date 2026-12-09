@@ -222,4 +222,5 @@ export default {
     'FI-261': 'Diese Zeile ist noch nicht bestätigt, es gibt keine Zuordnung zu lösen.',
     'FI-280': 'Erstattungen ordnen die Personen zu, die die Finanzen einrichten oder die Bücher eines Kontos führen',
     'FI-281': 'Diese Erstattung bearbeiten die Personen, die die Bücher ihres Kontos oder Topfs führen',
+    'FI-300': 'Eine stornierte Rechnung wird nicht mehr versendet.',
 }

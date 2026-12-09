@@ -18,5 +18,7 @@ public enum InvoiceAction {
     /** Take a cancelled invoice back into the open ones. */
     REOPEN,
     /** Remove it with its file; one with a payment only once it is past its retention. */
-    DELETE
+    DELETE,
+    /** Mail the document it was issued as, while it is not cancelled. */
+    SEND
 }

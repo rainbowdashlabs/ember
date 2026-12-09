@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed, ref} from 'vue'
+import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
@@ -27,9 +27,11 @@ const props = withDefaults(defineProps<{
   source?: FinanceSource
 }>(), {source: () => localFinanceSource()})
 
+/** Whether the files are invoices received or sent; a screen may set it, as when it leads here for one sent. */
+const direction = defineModel<InvoiceDirection>('direction', {default: InvoiceDirection.INCOMING})
+
 const {t} = useI18n()
 const DIRECTIONS = [InvoiceDirection.INCOMING, InvoiceDirection.OUTGOING]
-const direction = ref<InvoiceDirection>(InvoiceDirection.INCOMING)
 
 const directionValue = computed({
   get: () => direction.value,

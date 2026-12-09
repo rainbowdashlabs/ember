@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoicePosition;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
+import dev.chojo.ember.feature.finance.entity.InvoiceOrigin;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.service.FinanceAccessService;
@@ -248,6 +249,8 @@ class FinanceInvoiceRoutesTest {
                 null,
                 false,
                 false,
+                InvoiceOrigin.UPLOADED,
+                null,
                 List.of(),
                 List.of());
     }

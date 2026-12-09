@@ -3,15 +3,17 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import type {FinanceDocument} from '@/api/generated/schema'
-import {FINANCE_DOCUMENT_KINDS} from '@/components/finance/financeDocuments'
+import {FinanceDocumentKind, type FinanceDocument} from '@/api/generated/schema'
 import {formatCents} from '@/components/finance/money'
 import {ColumnTypes, enumOptions, type TableColumn} from '@/components/table/tableColumn'
 import type {Translate} from '@/util/failure'
 import {stationDayOf} from '@/util/format'
 
+/** The kinds of receipt in the order a filter offers them. */
+const RECEIPT_KINDS: readonly FinanceDocumentKind[] = [FinanceDocumentKind.DONATION_RECEIPT, FinanceDocumentKind.COLLECTIVE_RECEIPT]
+
 /**
- * The columns of issued invoices and donation receipts: the number, what it is, to whom, the amount, the day of
+ * The columns of issued donation receipts: the number, which kind of receipt it is, to whom, the amount, the day of
  * issue and when it was last mailed. The day of mailing is the day at the station, so the column shows and filters
  * the same day the station had.
  *
@@ -26,7 +28,7 @@ export function documentColumns(t: Translate, timezone?: string | null): TableCo
             label: t('finance.documents.kindLabel'),
             type: ColumnTypes.ENUM,
             value: document => document.kind,
-            options: enumOptions(FINANCE_DOCUMENT_KINDS, kind => t(`finance.documents.kind.${kind}`)),
+            options: enumOptions(RECEIPT_KINDS, kind => t(`finance.documents.kind.${kind}`)),
         },
         {key: 'recipient', label: t('finance.documents.recipient'), type: ColumnTypes.TEXT, value: document => document.recipientName},
         {
