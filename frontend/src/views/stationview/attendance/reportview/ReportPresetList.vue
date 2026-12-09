@@ -21,13 +21,17 @@ const emit = defineEmits<{
 
 const {t} = useI18n()
 
-/** The preset's name, followed by every user type and every group it selects that still exists. */
+/**
+ * The preset's name, followed by every user type and every group it selects that still exists, and its caregiver
+ * key when it bills with one.
+ */
 function presetLabel(preset: AttendanceReportPreset): string {
   const types = preset.userTypes.map(type => StationUserTypeLabels[type] ?? type)
   const groups = preset.groupIds
       .map(id => props.groups.find(g => g.id === id)?.name)
       .filter((name): name is string => !!name)
   const parts = [...types, ...groups]
+  if (preset.caregiverKey) parts.push(t('attendanceReport.billing.presetKey', {children: preset.caregiverKey.childrenPerCaregiver}))
   return parts.length > 0 ? `${preset.name} (${parts.join(', ')})` : preset.name
 }
 </script>

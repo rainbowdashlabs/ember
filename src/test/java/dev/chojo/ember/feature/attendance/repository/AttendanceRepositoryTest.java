@@ -478,7 +478,8 @@ class AttendanceRepositoryTest extends RepositoryTestBase {
                 List.of(StationUserType.MEMBER, StationUserType.TEAM),
                 List.of(presetGroupA.id(), presetGroupB.id()),
                 "week",
-                "exact");
+                "exact",
+                null);
         assertNotNull(preset);
         assertEquals("Weekly Report", preset.name());
         assertEquals(List.of(StationUserType.MEMBER, StationUserType.TEAM), preset.userTypes());
@@ -514,7 +515,7 @@ class AttendanceRepositoryTest extends RepositoryTestBase {
     @Test
     @Order(46)
     void createPresetWithoutSelectionStoresEmptyLists() {
-        var preset = attendanceRepo.createPreset(station.id(), "Empty", List.of(), List.of(), "month", "exact");
+        var preset = attendanceRepo.createPreset(station.id(), "Empty", List.of(), List.of(), "month", "exact", null);
         assertTrue(preset.userTypes().isEmpty());
         assertTrue(preset.groupIds().isEmpty());
         assertTrue(attendanceRepo.deletePreset(preset.id()));

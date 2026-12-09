@@ -117,6 +117,7 @@ describe('ReportView presets', () => {
             groupIds: [YOUTH.id, ACTIVE.id],
             period: 'month',
             rounding: 'exact',
+            caregiverKey: null,
         })
     })
 })
@@ -148,5 +149,23 @@ describe('ReportView billing', () => {
         expect(params.get('participants')).toBe('true')
         expect(params.getAll('childTypes')).toEqual(['MEMBER'])
         expect(params.getAll('userTypes')).toEqual(['TEAM', 'MANAGER'])
+    })
+
+    it('restores the caregiver key a preset was saved with', async () => {
+        listPresets.mockResolvedValue([{
+            ...BOTH,
+            caregiverKey: {childTypes: ['MEMBER'], childGroupIds: [YOUTH.id, DELETED_GROUP_ID], childrenPerCaregiver: 6, listParticipants: true},
+        }])
+        const wrapper = await mountLoaded()
+
+        wrapper.findComponent(ReportPresetList).vm.$emit('apply', (await listPresets())[0])
+        await settle(wrapper)
+
+        const filters = wrapper.findComponent(ReportFilters)
+        expect(filters.props('billing')).toBe(true)
+        expect(filters.props('childGroupIds')).toEqual([String(YOUTH.id)])
+        expect(filters.props('childrenPerCaregiver')).toBe(6)
+        expect(filters.props('participants')).toBe(true)
+        expect(wrapper.findComponent(ReportPresetList).text()).toContain('Betreuerschlüssel 6:1')
     })
 })

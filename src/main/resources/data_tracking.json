@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:bab8f11de351c7e1959c7725835196ba869d26f5a8d647b5fb9005c044fc50fa",
-  "generatedAt": "2026-12-09T11:42:57Z",
+  "schemaHash": "sha256:584ac7d216d4109892905b094beeb347bb0aaa91a27670332074594aed2ca0d0",
+  "generatedAt": "2026-12-09T16:42:34Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -1771,7 +1771,7 @@
     "attendance_report_preset": {
       "feature": "attendance",
       "scope": "STATION",
-      "tableHash": "sha256:3c00bcdcfbb0882ba868df4909d31bc8513a73fc68637afd52eb6215659340e3",
+      "tableHash": "sha256:9dbd87e80e275cfc9c30a869a477b12097f089a0293ffde95afc9c927099473f",
       "columns": [
         {
           "name": "id",
@@ -1821,6 +1821,34 @@
           "nullable": false,
           "verified": true,
           "description": "Every group the saved filter selects. Not a foreign key, so deleting a group keeps the preset; an identifier that no longer resolves is ignored when the preset is shown or applied."
+        },
+        {
+          "name": "child_user_types",
+          "type": "_text",
+          "nullable": false,
+          "verified": true,
+          "description": "Every user type that counts as a child under the saved caregiver key, by name. Empty without a key or when only groups name the children."
+        },
+        {
+          "name": "child_group_ids",
+          "type": "_int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Every group whose members count as children under the saved caregiver key. Not a foreign key, so deleting a group keeps the preset; an identifier that no longer resolves is ignored."
+        },
+        {
+          "name": "children_per_caregiver",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "How many children one billable caregiver stands for under the saved caregiver key, at least one. NULL when the preset bills with no key."
+        },
+        {
+          "name": "list_participants",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether the report billed with the saved caregiver key names the children present at each session."
         }
       ],
       "foreignKeys": [

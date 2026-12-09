@@ -8,8 +8,8 @@ package dev.chojo.ember.feature.attendance.service;
 import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.attendance.entity.AttendanceEntry;
+import dev.chojo.ember.feature.attendance.entity.CaregiverKey;
 import dev.chojo.ember.feature.attendance.repository.AttendanceTimeRuleRepository;
-import dev.chojo.ember.feature.attendance.service.AttendanceReportService.CaregiverKey;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
@@ -162,7 +162,7 @@ class AttendanceReportBillingTest extends RepositoryTestBase {
 
         for (String locale : List.of("de-DE", "en")) {
             stationRepo.updateLocale(station.id(), locale);
-            for (String period : List.of("custom", "year")) {
+            for (String period : List.of("custom", "quarter", "year")) {
                 var pdf = service.exportReportPdf(
                         station.id(),
                         List.of(),
@@ -192,6 +192,9 @@ class AttendanceReportBillingTest extends RepositoryTestBase {
         assertEquals(1.0, CaregiverKey.fullHours(1.0000000001));
         assertEquals(2.0, CaregiverKey.fullHours(1.2));
         assertEquals(0.0, CaregiverKey.fullHours(0));
+        assertEquals("attendance-report-quarter.typ", AttendanceReportService.reportTemplate("quarter"));
+        assertEquals("attendance-report-year.typ", AttendanceReportService.reportTemplate("year"));
+        assertEquals("attendance-report-period.typ", AttendanceReportService.reportTemplate("month"));
         assertEquals("1,33", AttendanceReportService.exactHoursIn(4.0 / 3, "de"));
         assertEquals("0,66", AttendanceReportService.exactHoursIn(2.0 / 3, "de"));
         assertEquals("0.29", AttendanceReportService.exactHoursIn(0.29, "en"));

@@ -22,6 +22,7 @@ import dev.chojo.ember.feature.attendance.entity.AttendanceSession;
 import dev.chojo.ember.feature.attendance.entity.AttendanceSessionField;
 import dev.chojo.ember.feature.attendance.entity.AttendanceTemplate;
 import dev.chojo.ember.feature.attendance.entity.AttendanceTemplateField;
+import dev.chojo.ember.feature.attendance.entity.CaregiverKey;
 import dev.chojo.ember.feature.attendance.entity.SessionAudience;
 import dev.chojo.ember.feature.attendance.entity.SessionSummary;
 import dev.chojo.ember.feature.attendance.entity.TemplateGroup;
@@ -1125,7 +1126,7 @@ public class AttendanceRoutes implements Routes {
      * that count as children, how many children one caregiver stands for (eight unless given) and whether the
      * children present are named.
      */
-    private static AttendanceReportService.@Nullable CaregiverKey caregiverKeyOf(Context ctx) {
+    private static @Nullable CaregiverKey caregiverKeyOf(Context ctx) {
         if (!"true".equals(ctx.queryParam("billing"))) return null;
         var childTypes = ctx.queryParams("childTypes").stream()
                 .filter(s -> !s.isBlank())
@@ -1139,10 +1140,9 @@ public class AttendanceRoutes implements Routes {
             throw AttendanceRefusal.ATTENDANCE_BILLING_AUDIENCE_MISSING.raise();
         }
         int perCaregiver = ctx.queryParamAsClass("childrenPerCaregiver", Integer.class)
-                .getOrDefault(AttendanceReportService.CaregiverKey.DEFAULT_CHILDREN_PER_CAREGIVER);
+                .getOrDefault(CaregiverKey.DEFAULT_CHILDREN_PER_CAREGIVER);
         if (perCaregiver < 1) throw AttendanceRefusal.ATTENDANCE_BILLING_KEY_INVALID.raise();
-        return new AttendanceReportService.CaregiverKey(
-                childTypes, childGroupIds, perCaregiver, "true".equals(ctx.queryParam("participants")));
+        return new CaregiverKey(childTypes, childGroupIds, perCaregiver, "true".equals(ctx.queryParam("participants")));
     }
 
     @OpenApi(
@@ -1254,7 +1254,8 @@ public class AttendanceRoutes implements Routes {
                         request.userTypes(),
                         request.groupIds(),
                         request.period(),
-                        request.rounding()));
+                        request.rounding(),
+                        request.caregiverKey()));
     }
 
     @OpenApi(
@@ -1583,7 +1584,7 @@ public class AttendanceRoutes implements Routes {
             Instant from,
             Instant to,
             String rounding,
-            AttendanceReportService.@Nullable CaregiverKey key) {}
+            @Nullable CaregiverKey key) {}
 
     /**
      * Response confirming a check-in or check-out timestamp was recorded.
@@ -1620,9 +1621,16 @@ public class AttendanceRoutes implements Routes {
 
     /**
      * Request body for creating a report preset. An unknown user type is refused as a bad request.
+     *
+     * @param caregiverKey the caregiver key the report is billed with, absent for a plain report
      */
     public record CreatePresetRequest(
-            String name, List<StationUserType> userTypes, List<Integer> groupIds, String period, String rounding) {}
+            String name,
+            List<StationUserType> userTypes,
+            List<Integer> groupIds,
+            String period,
+            String rounding,
+            @Nullable CaregiverKey caregiverKey) {}
 
     /**
      * Absence response enriched with the creator's display name.

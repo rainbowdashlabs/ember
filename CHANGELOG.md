@@ -6,7 +6,9 @@ The attendance report can be billed with a caregiver key.
 
 ### Improvements
 
-- **Attendance report with a caregiver key.** The attendance report can be billed with a caregiver key: the chosen members count as caregivers, and children, by default members, are counted per session. One caregiver per started group of children is billable, eight by default and adjustable. Where more caregivers were present, each one's hours count by their share. The shares are added up per caregiver and rounded up to full hours once, while each session shows its share cut to two decimals. The children present can be listed by name as participants, and the preview, the printout and the spreadsheet show the billable hours.
+- **Quarterly attendance report by month.** The printout of a quarter shows the whole quarter as a summary on its first page. Each month follows on a page of its own with its summary and sessions.
+
+- **Attendance report with a caregiver key.** The attendance report can be billed with a caregiver key: the chosen members count as caregivers, and children, by default members, are counted per session. One caregiver per started group of children is billable, eight by default and adjustable. Where more caregivers were present, each one's hours count by their share. The shares are added up per caregiver and rounded up to full hours once, while each session shows its share cut to two decimals. The children present can be listed by name as participants, and the preview, the printout and the spreadsheet show the billable hours. A saved filter keeps the caregiver key.
 
 ## v26.28.0
 

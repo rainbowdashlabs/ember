@@ -4254,6 +4254,7 @@ export default {
             billableHours: 'Abrechenbar',
             sessionLine: 'Kinder: {children} · Betreuer abrechenbar: {billable} von {present}',
             participantList: 'Teilnehmer: {names}',
+            presetKey: 'Betreuerschlüssel {children}:1',
         },
     },
     attendanceNew: {

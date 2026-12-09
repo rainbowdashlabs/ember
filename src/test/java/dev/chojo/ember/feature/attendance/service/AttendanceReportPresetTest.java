@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.attendance.service;
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.conf.file.elements.Api;
+import dev.chojo.ember.feature.attendance.entity.CaregiverKey;
 import dev.chojo.ember.feature.attendance.repository.AttendanceTimeRuleRepository;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
@@ -19,6 +20,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -63,7 +65,8 @@ class AttendanceReportPresetTest extends RepositoryTestBase {
                 List.of(StationUserType.MEMBER, StationUserType.GUARDIAN),
                 List.of(firstGroupId, secondGroupId),
                 "quarter",
-                "round");
+                "round",
+                null);
 
         var read = service.findPresets(station.id()).stream()
                 .filter(p -> p.id() == saved.id())
@@ -76,9 +79,48 @@ class AttendanceReportPresetTest extends RepositoryTestBase {
         assertEquals("round", read.rounding());
     }
 
+    /** A preset keeps the caregiver key it was saved with, and one without a key reads back without one. */
+    @Test
+    void theCaregiverKeyComesBackWholeAndIsCheckedLikeTheReport() {
+        var key = new CaregiverKey(List.of(StationUserType.MEMBER), List.of(firstGroupId), 6, true);
+        var saved = service.createPreset(
+                station.id(), "Abrechnung", List.of(StationUserType.TEAM), List.of(), "month", "exact", key);
+
+        var read = service.findPresets(station.id()).stream()
+                .filter(p -> p.id() == saved.id())
+                .findFirst()
+                .orElseThrow();
+        assertEquals(key, read.caregiverKey());
+
+        var plain = service.createPreset(
+                station.id(), "Ohne", List.of(StationUserType.TEAM), List.of(), "month", "exact", null);
+        assertNull(plain.caregiverKey());
+
+        assertThrows(
+                RefusalResponse.class,
+                () -> service.createPreset(
+                        station.id(),
+                        "Keine Kinder",
+                        List.of(StationUserType.TEAM),
+                        List.of(),
+                        "month",
+                        "exact",
+                        new CaregiverKey(List.of(), List.of(), 8, false)));
+        assertThrows(
+                RefusalResponse.class,
+                () -> service.createPreset(
+                        station.id(),
+                        "Null",
+                        List.of(StationUserType.TEAM),
+                        List.of(),
+                        "month",
+                        "exact",
+                        new CaregiverKey(List.of(StationUserType.MEMBER), List.of(), 0, false)));
+    }
+
     @Test
     void aPresetOfGroupsAloneNeedsNoUserType() {
-        var saved = service.createPreset(station.id(), "Groups", null, List.of(firstGroupId), "month", "exact");
+        var saved = service.createPreset(station.id(), "Groups", null, List.of(firstGroupId), "month", "exact", null);
 
         assertTrue(saved.userTypes().isEmpty());
         assertEquals(List.of(firstGroupId), saved.groupIds());
@@ -87,7 +129,7 @@ class AttendanceReportPresetTest extends RepositoryTestBase {
     @Test
     void aGroupNamedTwiceIsKeptOnce() {
         var saved = service.createPreset(
-                station.id(), "Twice", List.of(), List.of(firstGroupId, firstGroupId), "month", "exact");
+                station.id(), "Twice", List.of(), List.of(firstGroupId, firstGroupId), "month", "exact", null);
 
         assertEquals(List.of(firstGroupId), saved.groupIds());
     }
@@ -96,10 +138,10 @@ class AttendanceReportPresetTest extends RepositoryTestBase {
     void aPresetSelectingNobodyIsRefused() {
         assertThrows(
                 RefusalResponse.class,
-                () -> service.createPreset(station.id(), "Nobody", List.of(), List.of(), "month", "exact"));
+                () -> service.createPreset(station.id(), "Nobody", List.of(), List.of(), "month", "exact", null));
         assertThrows(
                 RefusalResponse.class,
-                () -> service.createPreset(station.id(), "Nobody", null, null, "month", "exact"));
+                () -> service.createPreset(station.id(), "Nobody", null, null, "month", "exact", null));
     }
 
     @Test
@@ -112,6 +154,7 @@ class AttendanceReportPresetTest extends RepositoryTestBase {
                         Arrays.asList(StationUserType.MEMBER, null),
                         List.of(),
                         "month",
-                        "exact"));
+                        "exact",
+                        null));
     }
 }

@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.account.repository.AccountRepository;
 import dev.chojo.ember.feature.attendance.entity.AttendanceEntry;
 import dev.chojo.ember.feature.attendance.entity.AttendanceReportPreset;
 import dev.chojo.ember.feature.attendance.entity.AttendanceSession;
+import dev.chojo.ember.feature.attendance.entity.CaregiverKey;
 import dev.chojo.ember.feature.attendance.entity.ExtraTime;
 import dev.chojo.ember.feature.attendance.entity.TimeRule;
 import dev.chojo.ember.feature.attendance.repository.AttendanceRepository;
@@ -117,8 +118,12 @@ public class AttendanceReportService {
      * <p>A missing list counts as an empty one, but a preset needs at least one user type or at
      * least one group: a filter that selects nobody is not worth saving.
      *
-     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the preset selects neither, or a list carries
-     *                                             an empty entry
+     * <p>A caregiver key, when given, needs at least one user type or group for the children and stands for at
+     * least one child per caregiver, as a report billed with it does.
+     *
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the preset selects neither, a list carries an
+     *                                             empty entry, or the caregiver key names no children or fewer
+     *                                             than one per caregiver
      */
     public AttendanceReportPreset createPreset(
             int stationId,
@@ -126,13 +131,24 @@ public class AttendanceReportService {
             List<StationUserType> userTypes,
             List<Integer> groupIds,
             String period,
-            String rounding) {
+            String rounding,
+            @Nullable CaregiverKey key) {
         var types = presetSelection(userTypes);
         var groups = presetSelection(groupIds);
         if (types.isEmpty() && groups.isEmpty()) {
             throw AttendanceRefusal.ATTENDANCE_REPORT_PRESET_SELECTS_NOBODY.raise();
         }
-        var preset = attendanceRepository.createPreset(stationId, name, types, groups, period, rounding);
+        CaregiverKey checkedKey = null;
+        if (key != null) {
+            var childTypes = presetSelection(key.childTypes());
+            var childGroups = presetSelection(key.childGroupIds());
+            if (childTypes.isEmpty() && childGroups.isEmpty()) {
+                throw AttendanceRefusal.ATTENDANCE_BILLING_AUDIENCE_MISSING.raise();
+            }
+            if (key.childrenPerCaregiver() < 1) throw AttendanceRefusal.ATTENDANCE_BILLING_KEY_INVALID.raise();
+            checkedKey = new CaregiverKey(childTypes, childGroups, key.childrenPerCaregiver(), key.listParticipants());
+        }
+        var preset = attendanceRepository.createPreset(stationId, name, types, groups, period, rounding, checkedKey);
         log.info("Created attendance report preset {} for station {}", preset.id(), stationId);
         return preset;
     }
@@ -503,8 +519,7 @@ public class AttendanceReportService {
 
         try {
             var logo = logoService.original(stationId);
-            String templateName = language + "/"
-                    + ("year".equals(period) ? "attendance-report-year.typ" : "attendance-report-period.typ");
+            String templateName = language + "/" + reportTemplate(period);
             String filename = reportFileName(period, from, zone, language, report.filterLabel());
             return Optional.of(new ExportedDocument(renderPdf(data, templateName, logo.orElse(null)), filename));
         } catch (Exception e) {
@@ -532,6 +547,19 @@ public class AttendanceReportService {
             String period,
             CsvWriter.Separator separator) {
         return exportReportCsv(stationId, userTypes, groupIds, from, to, rounding, period, separator, null);
+    }
+
+    /**
+     * The printout a period is laid out as: a year opens with a table of contents and its summary, a quarter with its
+     * summary on the first page, and both give every month a page of its own; any other period is one summary
+     * followed by its sessions.
+     */
+    static String reportTemplate(String period) {
+        return switch (period) {
+            case "year" -> "attendance-report-year.typ";
+            case "quarter" -> "attendance-report-quarter.typ";
+            default -> "attendance-report-period.typ";
+        };
     }
 
     /**
@@ -791,47 +819,6 @@ public class AttendanceReportService {
             List<SessionData> sessions,
             List<MonthSummary> monthlySummaries,
             @Nullable Integer childrenPerCaregiver) {}
-
-    /**
-     * How caregivers are billed against the children present: one caregiver per started group of children.
-     *
-     * @param childTypes           the kinds of member that count as children
-     * @param childGroupIds        the groups whose members count as children
-     * @param childrenPerCaregiver how many children one billable caregiver stands for, at least one
-     * @param listParticipants     whether each session names the children present
-     */
-    public record CaregiverKey(
-            List<StationUserType> childTypes,
-            List<Integer> childGroupIds,
-            int childrenPerCaregiver,
-            boolean listParticipants) {
-        public static final int DEFAULT_CHILDREN_PER_CAREGIVER = 8;
-
-        /** The caregivers billable for so many children: one per started group, none without children. */
-        public static int billableCaregivers(int children, int childrenPerCaregiver) {
-            if (children <= 0 || childrenPerCaregiver <= 0) return 0;
-            return (children + childrenPerCaregiver - 1) / childrenPerCaregiver;
-        }
-
-        /**
-         * A caregiver's billable hours as billed: only full hours count, so the exact shares of all sessions are
-         * added up first and the sum is rounded up once, which keeps the gap to the real time as small as it gets.
-         * A sum a hair above a whole number from adding fractions is taken as that number.
-         */
-        public static double fullHours(double exactHours) {
-            if (exactHours <= 0) return 0;
-            return Math.ceil(exactHours - 1e-9);
-        }
-
-        /**
-         * The share of their hours each present caregiver is billed for: all of them while no more were present than
-         * are billable, otherwise the billable ones spread over everybody present.
-         */
-        public static double share(int billableCaregivers, int presentCaregivers) {
-            if (presentCaregivers <= 0) return 0;
-            return Math.min(1.0, (double) billableCaregivers / presentCaregivers);
-        }
-    }
 
     /**
      * Summary of a member's attendance across all sessions in the report period.

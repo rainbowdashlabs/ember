@@ -10,7 +10,7 @@ import SelectInput from '@/components/input/select/SelectInput.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import { QuizQuestionSource, type QuizCategory } from '@/api/generated/schema'
-import { DIFFICULTY_BANDS } from '@/components/quiz/difficultySpread'
+import { DIFFICULTY_BANDS } from '@/components/quiz/difficultySpreadCounts'
 
 const type = defineModel<string>('type', {required: true})
 const category = defineModel<string>('category', {required: true})

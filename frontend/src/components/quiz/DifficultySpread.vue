@@ -7,7 +7,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { DifficultyRange } from '@/api/generated/schema'
-import { difficultySpread } from './difficultySpread'
+import { difficultySpread } from './difficultySpreadCounts'
 
 /**
  * How the rated questions of a catalog spread around its difficulty, as one bar: below, within and above the

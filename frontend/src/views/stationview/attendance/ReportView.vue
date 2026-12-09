@@ -240,6 +240,14 @@ async function savePreset() {
       groupIds: selectedGroupIds.value.map(Number),
       period: selectedPeriod.value,
       rounding: selectedRounding.value,
+      caregiverKey: billing.value
+          ? {
+              childTypes: childTypes.value.filter(isStationUserType),
+              childGroupIds: childGroupIds.value.map(Number),
+              childrenPerCaregiver: childrenPerCaregiver.value,
+              listParticipants: participants.value,
+            }
+          : null,
     })
     presets.value = await attendance.listPresets()
     showSavePreset.value = false
@@ -251,8 +259,8 @@ async function savePreset() {
 }
 
 /**
- * Restores the filter a preset was saved with. Groups deleted since are left out, and the point in
- * time is always the current one, because a saved filter is a question asked again about now.
+ * Restores the filter a preset was saved with, its caregiver key included. Groups deleted since are left out, and
+ * the point in time is always the current one, because a saved filter is a question asked again about now.
  */
 function applyPreset(preset: AttendanceReportPreset) {
   const knownGroupIds = new Set(groupOptions.value.map(g => g.value))
@@ -260,6 +268,12 @@ function applyPreset(preset: AttendanceReportPreset) {
   selectedGroupIds.value = preset.groupIds.map(String).filter(id => knownGroupIds.has(id))
   selectedPeriod.value = preset.period
   selectedRounding.value = preset.rounding
+  const key = preset.caregiverKey
+  billing.value = !!key
+  childTypes.value = key ? [...key.childTypes] : [StationUserType.MEMBER]
+  childGroupIds.value = key ? key.childGroupIds.map(String).filter(id => knownGroupIds.has(id)) : []
+  childrenPerCaregiver.value = key?.childrenPerCaregiver ?? 8
+  participants.value = key?.listParticipants ?? false
   const now = currentPointInTime()
   selectedYear.value = now.year
   selectedMonth.value = now.month

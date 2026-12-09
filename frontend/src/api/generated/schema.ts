@@ -78020,6 +78020,7 @@ export interface components {
             sessions: number;
         };
         AttendanceReportPreset: {
+            caregiverKey: components["schemas"]["CaregiverKey"] | null;
             groupIds: number[];
             /** Format: int32 */
             id: number;
@@ -78859,6 +78860,13 @@ export interface components {
         };
         /** @enum {string} */
         CapabilityType: "KB_SHARE" | "QUIZ_SHARE" | "PROTOCOL_SHARE" | "INVENTORY_LEND" | "EVENT_SHARE" | "BOARD_SHARE" | "NEWS_SHARE";
+        CaregiverKey: {
+            childGroupIds: number[];
+            /** Format: int32 */
+            childrenPerCaregiver: number;
+            childTypes: components["schemas"]["StationUserType"][];
+            listParticipants: boolean;
+        };
         CartDetails: {
             dateFrom?: components["schemas"]["LocalDate"] | null;
             dateTo?: components["schemas"]["LocalDate"] | null;
@@ -79960,6 +79968,7 @@ export interface components {
             title?: string;
         };
         CreatePresetRequest: {
+            caregiverKey?: components["schemas"]["CaregiverKey"] | null;
             groupIds?: number[];
             name?: string;
             period?: string;
@@ -92340,6 +92349,7 @@ export type CandidateResponse = components['schemas']['CandidateResponse'];
 export type CanEditResponse = components['schemas']['CanEditResponse'];
 export type CapabilityRequest = components['schemas']['CapabilityRequest'];
 export type CapabilityType = components['schemas']['CapabilityType'];
+export type CaregiverKey = components['schemas']['CaregiverKey'];
 export type CartDetails = components['schemas']['CartDetails'];
 export type CartLineCheck = components['schemas']['CartLineCheck'];
 export type CartLineState = components['schemas']['CartLineState'];

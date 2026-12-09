@@ -1020,7 +1020,8 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
                 List.of(StationUserType.MEMBER, StationUserType.TEAM),
                 List.of(group),
                 "month",
-                "exact");
+                "exact",
+                null);
         savedFilterRepo.create(account.id(), FilterTableType.MEMBERS, "Nur Atemschutz", "{\"groups\":[]}", 0);
         int field = profileFieldRepo
                 .create(source.id(), "Führerschein", FieldType.TEXT, ProfileFieldConfig.empty(), false, false, null)

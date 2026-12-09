@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.attendance.entity.AttendanceSession;
 import dev.chojo.ember.feature.attendance.entity.AttendanceSessionField;
 import dev.chojo.ember.feature.attendance.entity.AttendanceTemplate;
 import dev.chojo.ember.feature.attendance.entity.AttendanceTemplateField;
+import dev.chojo.ember.feature.attendance.entity.CaregiverKey;
 import dev.chojo.ember.feature.attendance.entity.SessionAudience;
 import dev.chojo.ember.feature.attendance.entity.SessionSummary;
 import dev.chojo.ember.feature.attendance.entity.TemplateGroup;
@@ -52,7 +53,8 @@ public class AttendanceRepository {
     private static final String ATTENDANCE_ENTRY_COLUMNS =
             "id, session_id, member_id, status, check_in, check_out, source, skip_extra_time";
     private static final String ATTENDANCE_REPORT_PRESET_COLUMNS =
-            "id, station_id, name, user_types, group_ids, period, rounding";
+            "id, station_id, name, user_types, group_ids, period, rounding, child_user_types, child_group_ids, "
+                    + "children_per_caregiver, list_participants";
     private static final String MEMBER_ABSENCE_COLUMNS =
             "id, member_id, absent_from, absent_until, reason, created_at, created_by";
 
@@ -1021,6 +1023,7 @@ public class AttendanceRepository {
      * @param groupIds  every group the filter selects
      * @param period    time period granularity
      * @param rounding  hour rounding mode
+     * @param key       the caregiver key the report is billed with, or {@code null} for none
      * @return the created preset
      */
     public AttendanceReportPreset createPreset(
@@ -1029,18 +1032,36 @@ public class AttendanceRepository {
             List<StationUserType> userTypes,
             List<Integer> groupIds,
             String period,
-            String rounding) {
+            String rounding,
+            @Nullable CaregiverKey key) {
         return SqlSupport.insertReturning(
                 """
-                INSERT INTO attendance_report_preset(station_id, name, user_types, group_ids, period, rounding)
-                VALUES(:station_id, :name, :user_types, :group_ids, :period, :rounding)
+                INSERT INTO attendance_report_preset(station_id, name, user_types, group_ids, period, rounding,
+                                                     child_user_types, child_group_ids, children_per_caregiver,
+                                                     list_participants)
+                VALUES(:station_id, :name, :user_types, :group_ids, :period, :rounding,
+                       :child_user_types, :child_group_ids, :children_per_caregiver, :list_participants)
                 RETURNING %s;""",
                 call().bind("station_id", stationId)
                         .bind("name", name)
                         .bind("user_types", userTypes.stream().map(Enum::name).toList(), PostgreSqlTypes.TEXT)
                         .bind("group_ids", groupIds, PostgreSqlTypes.INTEGER)
                         .bind("period", period)
-                        .bind("rounding", rounding),
+                        .bind("rounding", rounding)
+                        .bind(
+                                "child_user_types",
+                                key == null
+                                        ? List.<String>of()
+                                        : key.childTypes().stream()
+                                                .map(Enum::name)
+                                                .toList(),
+                                PostgreSqlTypes.TEXT)
+                        .bind(
+                                "child_group_ids",
+                                key == null ? List.<Integer>of() : key.childGroupIds(),
+                                PostgreSqlTypes.INTEGER)
+                        .bind("children_per_caregiver", key == null ? null : key.childrenPerCaregiver())
+                        .bind("list_participants", key != null && key.listParticipants()),
                 AttendanceReportPreset.map(),
                 ATTENDANCE_REPORT_PRESET_COLUMNS);
     }

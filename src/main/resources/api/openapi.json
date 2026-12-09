@@ -62536,9 +62536,16 @@
           },
           "rounding" : {
             "type" : "string"
+          },
+          "caregiverKey" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/CaregiverKey"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "id", "stationId", "name", "userTypes", "groupIds", "period", "rounding" ]
+        "required" : [ "id", "stationId", "name", "userTypes", "groupIds", "period", "rounding", "caregiverKey" ]
       },
       "AttendanceSession" : {
         "type" : "object",
@@ -65003,6 +65010,32 @@
       "CapabilityType" : {
         "type" : "string",
         "enum" : [ "KB_SHARE", "QUIZ_SHARE", "PROTOCOL_SHARE", "INVENTORY_LEND", "EVENT_SHARE", "BOARD_SHARE", "NEWS_SHARE" ]
+      },
+      "CaregiverKey" : {
+        "type" : "object",
+        "properties" : {
+          "childTypes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StationUserType"
+            }
+          },
+          "childGroupIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "childrenPerCaregiver" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "listParticipants" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "childTypes", "childGroupIds", "childrenPerCaregiver", "listParticipants" ]
       },
       "CartDetails" : {
         "type" : "object",
@@ -68298,6 +68331,13 @@
           },
           "rounding" : {
             "type" : "string"
+          },
+          "caregiverKey" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/CaregiverKey"
+            }, {
+              "type" : "null"
+            } ]
           }
         }
       },

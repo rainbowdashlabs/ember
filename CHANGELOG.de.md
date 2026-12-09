@@ -6,7 +6,9 @@ Der Anwesenheitsbericht lässt sich mit einem Betreuerschlüssel abrechnen.
 
 ### Verbesserungen
 
-- **Anwesenheitsbericht mit Betreuerschlüssel.** Der Anwesenheitsbericht lässt sich mit einem Betreuerschlüssel abrechnen: Die gewählten Mitglieder gelten als Betreuer, Kinder, standardmäßig Mitglieder, werden je Termin gezählt. Je angefangene Gruppe von Kindern ist ein Betreuer abrechenbar, standardmäßig acht, einstellbar. Waren mehr Betreuer da, zählen die Stunden jedes Betreuers anteilig. Die Anteile werden je Betreuer zusammengezählt und einmal auf volle Stunden aufgerundet, bei jedem Termin steht der Anteil auf zwei Nachkommastellen gekürzt. Die anwesenden Kinder lassen sich namentlich als Teilnehmer aufführen, und Vorschau, Ausdruck und Tabelle zeigen die abrechenbaren Stunden.
+- **Quartalsbericht der Anwesenheit nach Monaten.** Der Ausdruck eines Quartals zeigt auf der ersten Seite das ganze Quartal als Übersicht. Jeder Monat folgt auf einer eigenen Seite mit seiner Übersicht und seinen Terminen.
+
+- **Anwesenheitsbericht mit Betreuerschlüssel.** Der Anwesenheitsbericht lässt sich mit einem Betreuerschlüssel abrechnen: Die gewählten Mitglieder gelten als Betreuer, Kinder, standardmäßig Mitglieder, werden je Termin gezählt. Je angefangene Gruppe von Kindern ist ein Betreuer abrechenbar, standardmäßig acht, einstellbar. Waren mehr Betreuer da, zählen die Stunden jedes Betreuers anteilig. Die Anteile werden je Betreuer zusammengezählt und einmal auf volle Stunden aufgerundet, bei jedem Termin steht der Anteil auf zwei Nachkommastellen gekürzt. Die anwesenden Kinder lassen sich namentlich als Teilnehmer aufführen, und Vorschau, Ausdruck und Tabelle zeigen die abrechenbaren Stunden. Eine gespeicherte Vorlage behält den Betreuerschlüssel.
 
 ## v26.28.0
 
