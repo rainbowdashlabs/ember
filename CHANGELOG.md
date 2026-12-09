@@ -48,6 +48,7 @@ Inventories, their kinds and their pieces carry documents from the media library
 - **Questions changed by AI kept their checked mark.** Wrong answers, matching distractors and explanations an AI wrote into a question left it as a person's question or as a checked AI question. Such a question is now saved as an unchecked AI question and has to be checked again. The same holds for imported questions that received wrong answers from an AI.
 - **Picture solution missing in the test review.** When a test was reviewed, a "picture and text" question showed the answer given but not the solution written with the question. The solution now shows below the answer.
 - **Enumerations counted points for every accepted answer.** An enumeration that expects three items but accepts ten earned points for all ten, more than a member could ever reach. Its automatic points now count the expected items only, and further answers count as right alternatives. The question editor sets the number of expected items and whether their order counts.
+- **Enumeration answers in tests were lost.** The lines written for an enumeration in a test were not kept, so the review showed no answer and the question earned no points. Enumeration answers are now kept line by line and graded, and empty lines are ignored.
 
 ## v26.27.5
 

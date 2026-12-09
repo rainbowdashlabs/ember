@@ -35,5 +35,8 @@ export function defaultAnswerFor(question: QuizQuestionRead, order: QuestionOrde
   if (question.quizQuestionType === QuizQuestionType.IMAGE_MATCH) {
     return JSON.stringify({ matches: {} })
   }
+  if (question.quizQuestionType === QuizQuestionType.ENUMERATION) {
+    return JSON.stringify({ items: [] })
+  }
   return JSON.stringify({ text: '' })
 }

@@ -151,6 +151,7 @@ class QuizAnswerGraderTest {
         assertEquals(3, grader.autoGrade(q, "{\"items\":[\"green\",\"red\",\"blue\"]}"));
         assertEquals(1, grader.autoGrade(q, "{\"items\":[\"red\",\"pink\",\"grey\"]}"));
         assertEquals(0, grader.autoGrade(q, EMPTY_CONFIG));
+        assertEquals(3, grader.autoGrade(q, "{\"items\":[\"\",\"green\",\" \",\"red\",\"blue\",\"\"]}"));
     }
 
     @Test

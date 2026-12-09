@@ -28,6 +28,7 @@ const emit = defineEmits<{
   setFreeAnswer: [text: string]
   setConnectPair: [leftIndex: number, rightValue: string]
   setImageTextAnswer: [text: string]
+  setEnumerationAnswer: [text: string]
   setImageLabelAnswer: [answer: LabelAnswer]
   setImageMatchAnswer: [answer: MatchAnswer]
   setTrueFalse: [value: boolean]
@@ -45,7 +46,8 @@ const tfAnswer = computed<boolean | null>(() => {
 })
 
 const freeAnswer = computed<string>(() => {
-  return (props.answerParsed as { text?: string }).text ?? ''
+  const parsed = props.answerParsed as { text?: string; items?: string[] }
+  return parsed.items ? parsed.items.join('\n') : parsed.text ?? ''
 })
 
 const fillGaps = computed<Record<string, string>>(() => {
@@ -90,6 +92,8 @@ function handleToggleMc(idx: number) {
 function handleFreeAnswer(text: string) {
   if (props.questionDetail.quizQuestionType === 'IMAGE_TEXT') {
     emit('setImageTextAnswer', text)
+  } else if (props.questionDetail.quizQuestionType === 'ENUMERATION') {
+    emit('setEnumerationAnswer', text)
   } else {
     emit('setFreeAnswer', text)
   }

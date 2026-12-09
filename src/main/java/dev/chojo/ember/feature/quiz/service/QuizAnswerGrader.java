@@ -231,8 +231,12 @@ public class QuizAnswerGrader {
         boolean ordered =
                 config.has("orderedRequired") && config.get("orderedRequired").asBoolean();
 
-        var items = answer.get("items");
-        if (items == null || !items.isArray()) return 0;
+        var written = answer.get("items");
+        if (written == null || !written.isArray()) return 0;
+        var items = new ArrayList<JsonNode>();
+        for (var item : written) {
+            if (!item.asString().isBlank()) items.add(item);
+        }
 
         var correctSet = new ArrayList<String>();
         for (var a : correctAnswers) correctSet.add(a.asString().trim().toLowerCase());

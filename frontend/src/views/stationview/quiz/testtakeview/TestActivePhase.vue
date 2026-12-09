@@ -46,6 +46,7 @@ const emit = defineEmits<{
   setFreeAnswer: [text: string]
   setConnectPair: [leftIndex: number, rightValue: string]
   setImageTextAnswer: [text: string]
+  setEnumerationAnswer: [text: string]
   setImageLabelAnswer: [answer: LabelAnswer]
   setImageMatchAnswer: [answer: MatchAnswer]
   setTrueFalse: [value: boolean]
@@ -99,6 +100,7 @@ const { t } = useI18n()
     @set-free-answer="(v) => emit('setFreeAnswer', v)"
     @set-connect-pair="(i, v) => emit('setConnectPair', i, v)"
     @set-image-text-answer="(v) => emit('setImageTextAnswer', v)"
+    @set-enumeration-answer="(v) => emit('setEnumerationAnswer', v)"
     @set-image-label-answer="(v) => emit('setImageLabelAnswer', v)"
     @set-image-match-answer="(v) => emit('setImageMatchAnswer', v)"
     @set-true-false="(v) => emit('setTrueFalse', v)"

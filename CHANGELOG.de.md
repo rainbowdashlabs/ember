@@ -48,6 +48,7 @@ Inventare, ihre Arten und ihre Stücke tragen Dokumente aus der Mediathek, etwa 
 - **Von KI geänderte Fragen blieben als geprüft markiert.** Falsche Antworten, Ablenker beim Zuordnen und Erklärungen, die eine KI in eine Frage schrieb, ließen sie als Frage einer Person oder als geprüfte KI-Frage stehen. Eine solche Frage wird jetzt als ungeprüfte KI-Frage gespeichert und muss erneut geprüft werden. Das gilt auch für importierte Fragen, die falsche Antworten von einer KI erhalten haben.
 - **Lösung bei Bildfragen fehlte in der Testauswertung.** In der Auswertung eines Tests zeigte eine „Bild & Text“-Frage die gegebene Antwort, aber nicht die Lösung der Frage. Die Lösung steht jetzt unter der Antwort.
 - **Aufzählungen zählten Punkte für jede erlaubte Antwort.** Eine Aufzählung, die drei Antworten erwartet, aber zehn gelten lässt, brachte Punkte für alle zehn, mehr als je erreichbar war. Die automatischen Punkte zählen jetzt nur die erwarteten Antworten, weitere Antworten gelten als richtige Alternativen. Im Frageneditor lassen sich die Zahl der erwarteten Antworten und die Reihenfolge einstellen.
+- **Antworten auf Aufzählungen gingen in Tests verloren.** Die Zeilen, die in einem Test zu einer Aufzählung geschrieben wurden, wurden nicht gespeichert, sodass die Auswertung keine Antwort zeigte und die Frage keine Punkte brachte. Aufzählungen werden jetzt Zeile für Zeile gespeichert und bewertet, leere Zeilen zählen nicht.
 
 ## v26.27.5
 

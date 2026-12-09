@@ -152,6 +152,11 @@ export function useQuizAnswers(
     currentAnswer.value = JSON.stringify({ pairs })
   }
 
+  /** Keeps an enumeration as the lines written, one item each, which is the form the server grades. */
+  function setEnumerationAnswer(text: string) {
+    currentAnswer.value = JSON.stringify({ items: text.split('\n') })
+  }
+
   function setImageTextAnswer(text: string) {
     currentAnswer.value = JSON.stringify({ text })
   }
@@ -195,6 +200,7 @@ export function useQuizAnswers(
     setFreeAnswer,
     setConnectPair,
     setImageTextAnswer,
+    setEnumerationAnswer,
     setImageLabelAnswer,
     setImageMatchAnswer,
     setTrueFalse,
