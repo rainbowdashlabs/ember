@@ -78,14 +78,15 @@ public class QuizQuestionService {
 
     /**
      * Creates a question from a {@link CreateQuestionCommand}. When the command asks for
-     * automatic points, the point value is derived from the config instead of the value
-     * the command carries.
+     * automatic points, or the type is graded part by part, the point value is derived from the config instead of the
+     * value the command carries.
      */
     public QuizQuestion createQuestion(CreateQuestionCommand given) {
         var command = withGapText(given);
         requireFittingConfig(command.config());
         String configStr = serializeConfig(command.config());
-        double effectivePoints = command.autoPoints()
+        boolean autoPoints = command.autoPoints() || command.questionType().scoresByParts();
+        double effectivePoints = autoPoints
                 ? calculateAutoPoints(command.questionType(), configStr, command.points())
                 : command.points();
         var question = catalogRepository.createQuestion(
@@ -96,7 +97,7 @@ public class QuizQuestionService {
                 command.description(),
                 command.imageUrl(),
                 effectivePoints,
-                command.autoPoints(),
+                autoPoints,
                 configStr,
                 command.position(),
                 command.source(),
@@ -131,11 +132,14 @@ public class QuizQuestionService {
                         catalogRepository.findLanguage(stored.get().catalogId()))
                 : givenTitle;
         if (config != null) stored.ifPresent(question -> requireFittingConfig(id, question.quizQuestionType(), config));
-        if (autoPoints && config != null && stored.isPresent()) {
+        boolean auto = autoPoints
+                || stored.map(question -> question.quizQuestionType().scoresByParts())
+                        .orElse(false);
+        if (auto && config != null && stored.isPresent()) {
             effectivePoints = calculateAutoPoints(stored.get().quizQuestionType(), config, points);
         }
         boolean updated = catalogRepository.updateQuestion(
-                id, categoryId, title, description, imageUrl, effectivePoints, autoPoints, config, position);
+                id, categoryId, title, description, imageUrl, effectivePoints, auto, config, position);
         if (updated) {
             log.info("Updated quiz question {}", id);
         } else {

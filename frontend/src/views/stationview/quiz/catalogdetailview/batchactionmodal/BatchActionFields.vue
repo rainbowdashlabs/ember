@@ -10,6 +10,7 @@ import SelectInput from '@/components/input/select/SelectInput.vue'
 import NumberInput from '@/components/input/number/NumberInput.vue'
 import DecimalInput from '@/components/input/number/DecimalInput.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
+import MutedText from '@/components/typography/MutedText.vue'
 import type {QuizCategory} from '@/api/generated/schema'
 
 const {t} = useI18n()
@@ -31,12 +32,14 @@ defineProps<{
       <ToggleInput v-model="autoPoints"/>
       <span class="text-sm">{{ t('quiz.batch.autoPointsLabel') }}</span>
     </div>
+    <MutedText tag="p" size="sm">{{ t('quiz.batch.pointsFromPartsHint') }}</MutedText>
   </template>
   <template v-else-if="action === 'setPoints'">
     <div class="flex items-center gap-2">
       <FieldLabel>{{ t('quiz.questions.points') }}</FieldLabel>
       <NumberInput v-model="points" class="w-20"/>
     </div>
+    <MutedText tag="p" size="sm">{{ t('quiz.batch.pointsFromPartsHint') }}</MutedText>
   </template>
   <template v-else-if="action === 'pointsPerCorrect'">
     <div class="flex items-center gap-2">

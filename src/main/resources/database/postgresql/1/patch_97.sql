@@ -360,3 +360,42 @@ SET config = jsonb_set(config, '{orderPoints}', '1'::jsonb),
 WHERE question_type = 'ENUMERATION'
   AND (config ->> 'orderedRequired')::BOOLEAN IS TRUE
   AND COALESCE((config ->> 'orderPoints')::NUMERIC, 0) <= 0;
+
+-- Questions graded part by part always take their points from their parts. A question whose points were set by hand
+-- keeps its total: its points per part become that total, less the points for the order, spread over its parts.
+WITH parts AS (SELECT id,
+                      CASE question_type
+                          WHEN 'MULTIPLE_CHOICE' THEN (SELECT COUNT(*)
+                                                       FROM jsonb_array_elements(
+                                                                    CASE WHEN jsonb_typeof(config -> 'options') = 'array'
+                                                                             THEN config -> 'options'
+                                                                         ELSE '[]'::jsonb END) option
+                                                       WHERE (option ->> 'correct')::BOOLEAN IS TRUE)
+                          WHEN 'FILL_IN_THE_BLANK' THEN jsonb_array_length(
+                                  CASE WHEN jsonb_typeof(config -> 'answers') = 'array' THEN config -> 'answers' ELSE '[]'::jsonb END)
+                          WHEN 'CONNECT' THEN jsonb_array_length(
+                                  CASE WHEN jsonb_typeof(config -> 'pairs') = 'array' THEN config -> 'pairs' ELSE '[]'::jsonb END)
+                          WHEN 'IMAGE_LABEL' THEN jsonb_array_length(
+                                  CASE WHEN jsonb_typeof(config -> 'places') = 'array' THEN config -> 'places' ELSE '[]'::jsonb END)
+                          WHEN 'ENUMERATION' THEN LEAST(
+                                  COALESCE((config ->> 'requiredCount')::INTEGER, 0),
+                                  jsonb_array_length(
+                                          CASE WHEN jsonb_typeof(config -> 'answers') = 'array' THEN config -> 'answers' ELSE '[]'::jsonb END))
+                          ELSE jsonb_array_length(
+                                  CASE WHEN jsonb_typeof(config -> 'items') = 'array' THEN config -> 'items' ELSE '[]'::jsonb END)
+                          END AS count,
+                      CASE WHEN question_type = 'ENUMERATION' AND (config ->> 'orderedRequired')::BOOLEAN IS TRUE
+                               THEN COALESCE((config ->> 'orderPoints')::NUMERIC, 1)
+                           ELSE 0 END AS bonus
+               FROM ember_schema.quiz_question
+               WHERE NOT auto_points
+                 AND question_type IN ('MULTIPLE_CHOICE', 'FILL_IN_THE_BLANK', 'CONNECT', 'ORDERING', 'ENUMERATION',
+                                       'IMAGE_LABEL', 'IMAGE_MATCH'))
+UPDATE ember_schema.quiz_question question
+SET config      = CASE WHEN parts.count > 0 AND question.points > parts.bonus
+                           THEN jsonb_set(question.config, '{pointsPerCorrect}',
+                                          to_jsonb(ROUND((question.points - parts.bonus) / parts.count, 4)))
+                       ELSE question.config END,
+    auto_points = TRUE
+FROM parts
+WHERE question.id = parts.id;

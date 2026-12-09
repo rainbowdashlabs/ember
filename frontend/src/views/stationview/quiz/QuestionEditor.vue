@@ -25,6 +25,7 @@ import FillBlankConfigEditor from './FillBlankConfigEditor.vue'
 import FreeAnswerConfigEditor from './FreeAnswerConfigEditor.vue'
 import {expectedItemsOf} from '@/components/quiz/enumerationItems'
 import {orderBonusOf} from '@/components/quiz/enumerationMatch'
+import {scoresByParts} from '@/components/quiz/scoresByParts'
 import {pointsPerCorrectOf} from './catalogdetailview/questionsection/questionDefaultConfig'
 import ConnectConfigEditor from './ConnectConfigEditor.vue'
 import OrderingConfigEditor from './OrderingConfigEditor.vue'
@@ -145,6 +146,12 @@ const calculatedPoints = computed(() => {
   }
 })
 
+const pointsFromParts = computed(() => scoresByParts(questionType.value))
+
+watch(pointsFromParts, (fromParts) => {
+  if (fromParts) autoPoints.value = true
+}, {immediate: true})
+
 watch(calculatedPoints, (val) => {
   if (autoPoints.value) {
     points.value = val
@@ -202,10 +209,11 @@ function onTypeChange(val: string | number | null | undefined) {
       </div>
     </div>
     <div class="flex items-center gap-4 flex-wrap">
-      <FieldLabel inline>
+      <FieldLabel v-if="!pointsFromParts" inline>
         <ToggleInput v-model="autoPoints" />
         {{ t('quiz.questions.autoPoints') }}
       </FieldLabel>
+      <FieldHint v-else>{{ t('quiz.questions.points') }}</FieldHint>
       <span v-if="autoPoints" class="text-sm text-(--text-muted)">= {{ calculatedPoints }} {{ t('quiz.points') }}</span>
       <div v-else class="flex items-center gap-2">
         <FieldHint>{{ t('quiz.questions.points') }}</FieldHint>

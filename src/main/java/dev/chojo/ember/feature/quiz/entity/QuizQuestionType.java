@@ -38,6 +38,14 @@ public enum QuizQuestionType {
     }
 
     /**
+     * Whether a question of this type is graded part by part, so its points always follow from its parts and the
+     * points per part. Only free answers, pictures with text and true or false take points of their own.
+     */
+    public boolean scoresByParts() {
+        return this != FREE_ANSWER && this != IMAGE_TEXT && this != TRUE_FALSE;
+    }
+
+    /**
      * Whether an AI provider can write questions of this type. A type built around a picture cannot be
      * written from text alone.
      */
