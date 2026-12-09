@@ -75,6 +75,24 @@ class GroupHostClientTest {
     }
 
     @Test
+    void aHandoverWithoutTheRouteIsNotTakenAndAFailureMayPass() {
+        var transfer = new GroupTransfer(null, new SignedRoster("{}", "s"));
+
+        answers(new JsonPost.Answered(404, "Not Found"));
+        assertEquals(
+                FederationRefusal.GROUP_HANDOVER_NOT_TAKEN,
+                refusalOf(() -> client.transfer("https://next.example", transfer)));
+        answers(new JsonPost.Answered(403, "{\"code\":\"X-130\"}"));
+        assertEquals(
+                FederationRefusal.GROUP_ROSTER_NOT_GOOD,
+                refusalOf(() -> client.transfer("https://next.example", transfer)));
+        answers(new JsonPost.Answered(503, ""));
+        assertEquals(
+                FederationRefusal.GROUP_HOST_UNREACHABLE,
+                refusalOf(() -> client.transfer("https://next.example", transfer)));
+    }
+
+    @Test
     void aDeliveryIsTakenRefusedOrWorthAnotherTry() {
         var roster = new SignedRoster("{}", "s");
 

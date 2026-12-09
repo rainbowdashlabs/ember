@@ -7,6 +7,8 @@ package dev.chojo.ember.feature.federationgroup.service;
 
 import dev.chojo.ember.feature.federationgroup.entity.GroupJoinRequest;
 import dev.chojo.ember.feature.federationgroup.repository.GroupAdmissionRepository;
+import dev.chojo.ember.feature.federationgroup.repository.GroupHandoverRepository;
+import dev.chojo.ember.feature.federationgroup.transport.GroupHandovers;
 import dev.chojo.ember.lifecycle.Schedule;
 import dev.chojo.ember.lifecycle.ScheduledTask;
 import dev.chojo.ember.lifecycle.TaskSource;
@@ -21,8 +23,8 @@ import java.util.List;
 
 /**
  * Keeps the admissions of the groups this instance hosts tidy: a request nobody answered for too long is
- * declined, an answered one goes once its cooldown has passed, and an invite goes some time after it was used
- * or ran out.
+ * declined, an answered one goes once its cooldown has passed, an invite goes some time after it was used
+ * or ran out, and the record of a group handed to another host goes once members had time to follow it.
  */
 @Singleton
 public class GroupHousekeeping implements TaskSource {
@@ -32,10 +34,12 @@ public class GroupHousekeeping implements TaskSource {
     private static final Logger log = LoggerFactory.getLogger(GroupHousekeeping.class);
 
     private final GroupAdmissionRepository admissions;
+    private final GroupHandoverRepository handovers;
 
     @Inject
-    public GroupHousekeeping(GroupAdmissionRepository admissions) {
+    public GroupHousekeeping(GroupAdmissionRepository admissions, GroupHandoverRepository handovers) {
         this.admissions = admissions;
+        this.handovers = handovers;
     }
 
     @Override
@@ -57,12 +61,14 @@ public class GroupHousekeeping implements TaskSource {
                 .size();
         int answered = admissions.deleteAnsweredBefore(now.minus(GroupJoinRequest.DECLINE_COOLDOWN));
         int invites = admissions.deleteClosedBefore(now.minus(CLOSED_INVITES_KEPT));
-        if (declined + answered + invites > 0) {
+        int handedOver = handovers.deleteBefore(now.minus(GroupHandovers.REDIRECT_FOR));
+        if (declined + answered + invites + handedOver > 0) {
             log.info(
-                    "Federation group housekeeping declined {} old requests, removed {} answered requests and {} invites",
+                    "Federation group housekeeping declined {} old requests, removed {} answered requests, {} invites and {} handover records",
                     declined,
                     answered,
-                    invites);
+                    invites,
+                    handedOver);
         }
     }
 }

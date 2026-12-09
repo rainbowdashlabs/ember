@@ -35,7 +35,8 @@ class GroupSyncTest {
     private final GroupJoinRepository joins = mock(GroupJoinRepository.class);
     private final GroupPairConfirmer confirmer = mock(GroupPairConfirmer.class);
     private final GroupPairing pairing = mock(GroupPairing.class);
-    private final GroupSync sync = new GroupSync(groups, joins, remote, service, confirmer, pairing);
+    private final GroupSync sync =
+            new GroupSync(groups, joins, remote, service, confirmer, pairing, mock(GroupHandovers.class));
 
     private static FederationGroup copy(int id) {
         return new FederationGroup(
@@ -86,6 +87,6 @@ class GroupSyncTest {
 
     @Test
     void everyRoundIsScheduled() {
-        assertEquals(5, sync.scheduledTasks().size());
+        assertEquals(6, sync.scheduledTasks().size());
     }
 }

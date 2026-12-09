@@ -77,7 +77,7 @@ class GroupRosterPushTest {
     void everyOtherInstanceHearsOnceIncludingThoseWhoseMembersLeft() {
         var roster = roster(List.of(
                 member(null), member("https://a.example"), member("https://a.example/"), member("https://b.example")));
-        when(seal.seal(roster, false)).thenReturn(sealed);
+        when(seal.sealAs(roster, false, roster.group().hostStationUid())).thenReturn(sealed);
         when(client.deliver(anyString(), eq(sealed))).thenReturn(GroupHostClient.Delivery.TAKEN);
 
         push.publish(roster, false, List.of("https://c.example", "https://b.example"));
@@ -93,7 +93,7 @@ class GroupRosterPushTest {
     @Test
     void aRefusedPushIsNotTriedAgain() {
         var roster = roster(List.of(member("https://a.example")));
-        when(seal.seal(roster, false)).thenReturn(sealed);
+        when(seal.sealAs(roster, false, roster.group().hostStationUid())).thenReturn(sealed);
         when(client.deliver(anyString(), any())).thenReturn(GroupHostClient.Delivery.REFUSED);
 
         push.publish(roster, false, List.of());
@@ -106,14 +106,14 @@ class GroupRosterPushTest {
     void aGroupWithOnlyLocalMembersSendsNothing() {
         push.publish(roster(List.of(member(null))), false, List.of());
 
-        verify(seal, never()).seal(any(), eq(false));
+        verify(seal, never()).sealAs(any(), eq(false), any());
         verify(client, never()).deliver(anyString(), any());
     }
 
     @Test
     void aPushThatDoesNotArriveIsTriedAgainAndThenGivenUp() {
         var roster = roster(List.of(member("https://a.example")));
-        when(seal.seal(roster, true)).thenReturn(sealed);
+        when(seal.sealAs(roster, true, roster.group().hostStationUid())).thenReturn(sealed);
         when(client.deliver(anyString(), any())).thenReturn(GroupHostClient.Delivery.FAILED);
         var retry = ArgumentCaptor.forClass(Runnable.class);
 

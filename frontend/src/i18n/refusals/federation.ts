@@ -149,4 +149,8 @@ export default {
     'X-131': 'Die Instanz, die die Föderationsgruppe betreibt, hat nicht geantwortet, versuch es später noch einmal',
     'X-132': 'Von dieser Instanz kamen zu viele Beitrittsanfragen',
     'X-133': 'Diese Verbindung gehört zu einer Föderationsgruppe und endet erst, wenn die Organisation die Gruppe verlässt, es wurde nichts geändert',
+    'X-134': 'Die Föderationsgruppe wird inzwischen von einer anderen Instanz betrieben',
+    'X-135': 'Nur eine verwaltende Organisation kann die Föderationsgruppe betreiben, es wurde nichts geändert',
+    'X-136': 'Die Föderationsgruppe wird gerade an eine andere Instanz übergeben und nimmt solange keine Änderungen an, es wurde nichts gespeichert',
+    'X-137': 'Die andere Instanz kann die Föderationsgruppe nicht übernehmen, sie bleibt hier',
 }

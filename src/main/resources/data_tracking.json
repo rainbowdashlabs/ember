@@ -15017,7 +15017,7 @@
       "foreignKeys": [],
       "stationTransfer": {
         "status": "IGNORED",
-        "reason": "A member instance fetches the roster from the host again after a move. Groups the station hosts are carried by the host handover, not by the transfer."
+        "reason": "Carried in the station page of the move, not row by row: the destination hosts the groups the moving station hosted and announces its new address to the hosts of the others."
       },
       "gdprExport": {
         "status": "IGNORED",
@@ -15080,7 +15080,7 @@
       ],
       "stationTransfer": {
         "status": "IGNORED",
-        "reason": "Host-side state of a group, carried by the host handover, not by the transfer."
+        "reason": "Carried in the station page of the move, not row by row: the destination hosts the groups the moving station hosted and announces its new address to the hosts of the others."
       },
       "gdprExport": {
         "status": "IGNORED",
@@ -15147,6 +15147,76 @@
         "reason": "Federation metadata, no personal data"
       },
       "description": "Members of a federation group that a member station does not want to be paired with. Neither side gets a group pair across it, and shares to the group do not reach across it in either direction."
+    },
+    "federation_group_handover": {
+      "feature": "federation",
+      "scope": "INSTANCE",
+      "tableHash": "sha256:7461f88e88ff463033287f444b652b286e941c29f0b4ab7d198d01cc2a980116",
+      "columns": [
+        {
+          "name": "group_uid",
+          "type": "uuid",
+          "nullable": false,
+          "verified": true,
+          "description": "The group."
+        },
+        {
+          "name": "new_host_base_url",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Where the instance hosting the group after the change is reached."
+        },
+        {
+          "name": "roster_payload",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The last roster this instance sealed for the group, naming the new host, as it travels."
+        },
+        {
+          "name": "roster_signature",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The signature of the old host station over that roster."
+        },
+        {
+          "name": "state_payload",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "Everything the old host kept of the group, as it travels to the new host, while the handover waits for its answer. NULL once it is done."
+        },
+        {
+          "name": "pending",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "TRUE while the new host has not confirmed the handover yet; the group takes no changes meanwhile."
+        },
+        {
+          "name": "handed_over_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the group was handed over. After 90 days the record is removed."
+        }
+      ],
+      "foreignKeys": [],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "A record of a group this instance handed over stays with this instance, which keeps pointing members to the new host."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "The last host change of a federation group this instance hosts or hosted: the roster the old host sealed naming the new host. For a while it is handed to members fetching the roster here, so a member that missed it follows the group. While a handover to another instance waits for its answer, the group takes no changes."
     },
     "federation_group_invite": {
       "feature": "federation",
@@ -15220,7 +15290,7 @@
       ],
       "stationTransfer": {
         "status": "IGNORED",
-        "reason": "Host-side state of a group, carried by the host handover, not by the transfer."
+        "reason": "Carried in the station page of the move, not row by row: the destination hosts the groups the moving station hosted and announces its new address to the hosts of the others."
       },
       "gdprExport": {
         "status": "IGNORED",
@@ -15507,7 +15577,7 @@
       ],
       "stationTransfer": {
         "status": "IGNORED",
-        "reason": "Host-side state of a group, carried by the host handover, not by the transfer."
+        "reason": "Carried in the station page of the move, not row by row: the destination hosts the groups the moving station hosted and announces its new address to the hosts of the others."
       },
       "gdprExport": {
         "status": "IGNORED",

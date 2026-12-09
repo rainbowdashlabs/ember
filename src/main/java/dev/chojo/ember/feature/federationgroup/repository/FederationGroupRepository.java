@@ -411,4 +411,82 @@ public class FederationGroupRepository {
                 .map(FederationGroup.map())
                 .all();
     }
+
+    /**
+     * The groups a station of this instance hosts.
+     *
+     * @param hostStationUid the station
+     * @return its hosted groups
+     */
+    public List<FederationGroup> findHostedBy(UUID hostStationUid) {
+        return query("""
+                SELECT %s FROM federation_group
+                WHERE host_station_uid = :host::UUID AND host_remote_host IS NULL
+                ORDER BY id;""", COLUMNS)
+                .single(call().bind("host", hostStationUid, UUID_STRING))
+                .map(FederationGroup.map())
+                .all();
+    }
+
+    /**
+     * Makes a group this instance hosted a copy of the group hosted elsewhere. Its roster is due for a fetch
+     * at once.
+     *
+     * @param id   the group
+     * @param host where it is hosted now, with the key this instance still checks the next roster against
+     */
+    public void turnIntoMirror(int id, Host host) {
+        query("""
+                UPDATE federation_group
+                SET host_station_uid = :host_station_uid::UUID, host_remote_host = :host_remote_host,
+                    host_public_key = :host_public_key, roster_fetched_at = NULL
+                WHERE id = :id;""")
+                .single(call().bind("id", id)
+                        .bind("host_station_uid", host.stationUid(), UUID_STRING)
+                        .bind("host_remote_host", host.remoteHost())
+                        .bind("host_public_key", host.publicKey()))
+                .update();
+    }
+
+    /**
+     * Makes this instance the host of a group: a copy it held becomes the hosted group, or the group is created
+     * here, with the given settings and version.
+     *
+     * @param uid      the group
+     * @param host     the host station, which lives here
+     * @param settings the group's settings
+     * @param logoKey  the storage key of its logo, or {@code null}
+     * @param version  the roster version it continues at
+     * @return the hosted group
+     */
+    public FederationGroup adoptHosted(UUID uid, Host host, Settings settings, @Nullable String logoKey, long version) {
+        return query("""
+                INSERT INTO federation_group(uid, name, description, logo_key, host_station_uid, host_remote_host,
+                                             host_public_key, roster_version, join_policy, discovery_visibility,
+                                             intended_capabilities)
+                VALUES (:uid::UUID, :name, :description, :logo_key, :host_station_uid::UUID, NULL,
+                        :host_public_key, :roster_version, :join_policy, :discovery_visibility,
+                        :intended_capabilities::TEXT[])
+                ON CONFLICT (uid) DO UPDATE
+                SET name                  = excluded.name,
+                    description           = excluded.description,
+                    logo_key              = excluded.logo_key,
+                    host_station_uid      = excluded.host_station_uid,
+                    host_remote_host      = NULL,
+                    host_public_key       = excluded.host_public_key,
+                    roster_version        = excluded.roster_version,
+                    join_policy           = excluded.join_policy,
+                    discovery_visibility  = excluded.discovery_visibility,
+                    intended_capabilities = excluded.intended_capabilities,
+                    roster_fetched_at     = NULL
+                RETURNING %s;""", COLUMNS)
+                .single(bindSettings(call().bind("uid", uid, UUID_STRING), settings)
+                        .bind("logo_key", logoKey)
+                        .bind("host_station_uid", host.stationUid(), UUID_STRING)
+                        .bind("host_public_key", host.publicKey())
+                        .bind("roster_version", version))
+                .map(FederationGroup.map())
+                .first()
+                .orElseThrow();
+    }
 }

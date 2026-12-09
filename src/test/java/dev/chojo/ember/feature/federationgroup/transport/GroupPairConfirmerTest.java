@@ -38,8 +38,8 @@ import java.util.Set;
 import java.util.UUID;
 
 import static dev.chojo.ember.feature.federationgroup.transport.GroupTransportTestKit.HOST_URL;
-import static dev.chojo.ember.feature.federationgroup.transport.GroupTransportTestKit.SIGNATURES;
 import static dev.chojo.ember.feature.federationgroup.transport.GroupTransportTestKit.SIGNING;
+import static dev.chojo.ember.feature.federationgroup.transport.GroupTransportTestKit.signatures;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -97,7 +97,7 @@ class GroupPairConfirmerTest extends RepositoryTestBase {
                         null,
                         1)
                 .orElseThrow();
-        var mine = SIGNATURES.signMembership(here.id(), here.uid(), groupUid);
+        var mine = signatures().signMembership(here.id(), here.uid(), groupUid);
         memberships.saveMember(
                 group.id(),
                 new GroupMembershipRepository.NewMember(

@@ -46,6 +46,16 @@ public class GroupSignatures {
     }
 
     /**
+     * The federation key of a station of this instance.
+     *
+     * @param stationId the station
+     * @return its public key
+     */
+    public String publicKeyOf(int stationId) {
+        return signer.ensurePublicKey(stationId);
+    }
+
+    /**
      * Whether a membership statement fits the key it names.
      *
      * @param groupUid   the group

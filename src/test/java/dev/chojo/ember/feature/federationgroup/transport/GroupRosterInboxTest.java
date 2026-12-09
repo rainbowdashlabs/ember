@@ -36,9 +36,9 @@ import java.util.UUID;
 
 import static dev.chojo.ember.feature.federationgroup.transport.GroupTransportTestKit.HOST_URL;
 import static dev.chojo.ember.feature.federationgroup.transport.GroupTransportTestKit.MEMBER_URL;
-import static dev.chojo.ember.feature.federationgroup.transport.GroupTransportTestKit.SIGNATURES;
 import static dev.chojo.ember.feature.federationgroup.transport.GroupTransportTestKit.SIGNING;
 import static dev.chojo.ember.feature.federationgroup.transport.GroupTransportTestKit.api;
+import static dev.chojo.ember.feature.federationgroup.transport.GroupTransportTestKit.signatures;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -67,7 +67,7 @@ class GroupRosterInboxTest extends RepositoryTestBase {
             joins,
             GroupPairingFixture.over(stationRepo),
             mock(GroupPairConfirmer.class),
-            SIGNATURES,
+            signatures(),
             stationRepo,
             TestStationKeys.signer());
 
@@ -94,7 +94,7 @@ class GroupRosterInboxTest extends RepositoryTestBase {
     }
 
     private GroupMember signed(Station station, String remoteHost, GroupRole role) {
-        var membership = SIGNATURES.signMembership(station.id(), station.uid(), groupUid);
+        var membership = signatures().signMembership(station.id(), station.uid(), groupUid);
         return new GroupMember(
                 0,
                 station.uid(),
@@ -288,6 +288,46 @@ class GroupRosterInboxTest extends RepositoryTestBase {
                 GroupRosterInbox.RosterIntake.UNCHANGED,
                 inbox.receive(hostSeal.seal(roster(host, 1, everyone()), false)));
         assertTrue(joins.findOpen(groupUid).isEmpty());
+    }
+
+    @Test
+    void aRosterTheKnownHostSealedMayNameAnotherManagingHost() {
+        inbox.receive(hostSeal.seal(roster(host, 1, everyone()), false));
+        var farManager = new GroupMember(
+                0,
+                farUid,
+                "https://far.example",
+                "Fern",
+                GroupTransportTestKit.encoded(farKey),
+                GroupRole.MANAGER,
+                Instant.now().truncatedTo(ChronoUnit.MILLIS),
+                GroupTransportTestKit.membershipOf(groupUid, farUid, farKey),
+                Instant.now());
+        var next =
+                List.of(signed(host, null, GroupRole.MANAGER), signed(here, MEMBER_URL, GroupRole.MEMBER), farManager);
+
+        assertEquals(
+                GroupRosterInbox.RosterIntake.TAKEN,
+                inbox.receive(hostSeal.sealHandover(
+                        roster(host, 1, next),
+                        2,
+                        farUid,
+                        GroupTransportTestKit.encoded(farKey),
+                        "https://far.example")));
+
+        var copy = groups.findByUid(groupUid).orElseThrow();
+        assertEquals(farUid, copy.hostStationUid());
+        assertEquals("https://far.example", copy.hostRemoteHost());
+        assertEquals(GroupTransportTestKit.encoded(farKey), copy.hostPublicKey());
+        refused(() -> inbox.receive(hostSeal.seal(roster(host, 3, next), false)));
+    }
+
+    @Test
+    void aRosterNamingAHostThatDoesNotManageTheGroupIsRefused() {
+        inbox.receive(hostSeal.seal(roster(host, 1, everyone()), false));
+
+        refused(() -> inbox.receive(hostSeal.sealHandover(
+                roster(host, 1, everyone()), 2, farUid, GroupTransportTestKit.encoded(farKey), "https://far.example")));
     }
 
     @Test

@@ -12,6 +12,7 @@ import dev.chojo.ember.auth.signing.SignedRequests;
 import dev.chojo.ember.feature.federation.service.PairRequestPeers;
 import dev.chojo.ember.feature.federation.service.PairRequestRateLimiter;
 import dev.chojo.ember.feature.federation.service.RemoteUrlValidator;
+import dev.chojo.ember.feature.federationgroup.entity.FederationGroup;
 import dev.chojo.ember.feature.federationgroup.entity.GroupMember;
 import dev.chojo.ember.feature.federationgroup.repository.FederationGroupRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupMembershipRepository;
@@ -58,6 +59,7 @@ public class GroupCallDesk {
     private final PairRequestPeers peers;
     private final PairRequestRateLimiter limiter;
     private final RemoteUrlValidator urls;
+    private final GroupHandovers handovers;
 
     @Inject
     public GroupCallDesk(
@@ -69,7 +71,8 @@ public class GroupCallDesk {
             DatabaseReplayStore replays,
             PairRequestPeers peers,
             PairRequestRateLimiter limiter,
-            RemoteUrlValidator urls) {
+            RemoteUrlValidator urls,
+            GroupHandovers handovers) {
         this.service = service;
         this.groups = groups;
         this.memberships = memberships;
@@ -79,6 +82,7 @@ public class GroupCallDesk {
         this.peers = peers;
         this.limiter = limiter;
         this.urls = urls;
+        this.handovers = handovers;
     }
 
     /**
@@ -98,11 +102,21 @@ public class GroupCallDesk {
                 call.issuedAt().plus(MAX_DRIFT).plus(MAX_DRIFT))) {
             throw FederationRefusal.GROUP_CALL_OUT_OF_TIME.raise();
         }
+        if (groups.findByUid(call.groupUid())
+                .filter(FederationGroup::hostedHere)
+                .isEmpty()) {
+            var movedTo = handovers.movedTo(call.groupUid());
+            if (movedTo.isPresent()) return movedAway(call, movedTo.get());
+        }
         if (GroupCallSigner.joining(call.action())) return join(call);
         var member = requireSignedMember(call);
         groups.findByUid(call.groupUid()).ifPresent(group -> memberships.markSeen(group.id(), member.remoteHost()));
         return switch (call.action()) {
-            case PULL -> answer(service.roster(call.groupUid()), null);
+            case PULL ->
+                new GroupAnswer(
+                        seal.seal(service.roster(call.groupUid()), false),
+                        null,
+                        handovers.redirect(call.groupUid()).orElse(null));
             case LEAVE -> {
                 var after = service.leave(call.groupUid(), call.stationUid());
                 yield new GroupAnswer(seal.seal(after, after.members().isEmpty()), null);
@@ -115,6 +129,20 @@ public class GroupCallDesk {
                         null);
             }
             case MANAGE -> manage(call, read(call.payload(), ManageCommand.class));
+            case ANNOUNCE -> {
+                var announce = read(call.payload(), AnnouncePayload.class);
+                String moved = announce.baseUrl();
+                if (moved == null
+                        || moved.isBlank()
+                        || moved.length() > MAX_URL_LENGTH
+                        || !urls.isAllowed(moved)
+                        || WebOrigins.sameOrigin(moved, seal.localBaseUrl())) {
+                    throw FederationRefusal.GROUP_CALL_INCOMPLETE.raise();
+                }
+                yield answer(
+                        service.relocate(call.groupUid(), call.stationUid(), WebOrigins.stripTrailingSlash(moved)),
+                        null);
+            }
             case REQUEST, JOIN -> throw new IllegalStateException("Handled above");
         };
     }
@@ -191,7 +219,31 @@ public class GroupCallDesk {
             }
             case SETTINGS -> answer(service.updateSettings(group, manager, settings(command)), null);
             case DISSOLVE -> new GroupAnswer(seal.seal(service.dissolve(group, manager), true), null);
+            case HAND_OVER -> {
+                handovers.handOver(group, manager, requireStation(command));
+                yield new GroupAnswer(handovers.redirect(group).orElse(null), null);
+            }
         };
+    }
+
+    /**
+     * Answers a call about a group this instance handed to another host. A station asking to join learns where
+     * the group went. A member fetching the roster gets the roster that names the new host, once its signature
+     * fits the key that roster holds for it; any other member call is turned away with the new address. Anybody
+     * else learns nothing about the group.
+     */
+    private GroupAnswer movedAway(GroupCall call, String newHostBaseUrl) {
+        if (GroupCallSigner.joining(call.action())) throw FederationRefusal.GROUP_MOVED.raise(newHostBaseUrl);
+        var handover = handovers.redirect(call.groupUid()).orElseThrow(FederationRefusal.GROUP_NOT_HERE::raise);
+        boolean member = seal.open(handover)
+                .flatMap(document -> document.members().stream()
+                        .filter(found -> found.stationUid().equals(call.stationUid()))
+                        .findFirst())
+                .filter(found -> signer.stationHolds(call, found.stationPublicKey()))
+                .isPresent();
+        if (!member) throw FederationRefusal.GROUP_NOT_HERE.raise();
+        if (call.action() == GroupAction.PULL) return new GroupAnswer(null, null, handover);
+        throw FederationRefusal.GROUP_MOVED.raise(newHostBaseUrl);
     }
 
     private GroupMember requireSignedMember(GroupCall call) {
@@ -212,18 +264,16 @@ public class GroupCallDesk {
     }
 
     private static FederationGroupRepository.Settings settings(ManageCommand command) {
-        if (command.name() == null
-                || command.joinPolicy() == null
-                || command.discoveryVisibility() == null
-                || command.intendedCapabilities() == null) {
+        String name = command.name();
+        String description = command.description();
+        var joinPolicy = command.joinPolicy();
+        var visibility = command.discoveryVisibility();
+        var capabilities = command.intendedCapabilities();
+        if (name == null || joinPolicy == null || visibility == null || capabilities == null) {
             throw FederationRefusal.GROUP_CALL_INCOMPLETE.raise();
         }
         return new FederationGroupRepository.Settings(
-                command.name(),
-                command.description() == null ? "" : command.description(),
-                command.joinPolicy(),
-                command.discoveryVisibility(),
-                command.intendedCapabilities());
+                name, description == null ? "" : description, joinPolicy, visibility, capabilities);
     }
 
     private static int requireId(@Nullable Integer id) {

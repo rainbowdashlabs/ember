@@ -48614,6 +48614,43 @@
         }
       }
     },
+    "/api/v1/public/federation-groups/handover" : {
+      "post" : {
+        "summary" : "Take over a federation group its host hands to a station of this instance",
+        "tags" : [ "Federation" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TransferTaken"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GroupTransfer"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/public/federation-groups/roster" : {
       "post" : {
         "summary" : "Take the sealed roster of a federation group hosted by another instance",
@@ -58926,6 +58963,16 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/DeleteRequestResponse"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
                 }
               }
             }
@@ -73347,6 +73394,19 @@
         },
         "required" : [ "memberId", "name" ]
       },
+      "Exclusion" : {
+        "type" : "object",
+        "properties" : {
+          "stationUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "excludedStationUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
       "Expected" : {
         "type" : "string",
         "enum" : [ "ITS_OWN", "THE_CLUSTERS", "INSTANCE_DEFAULT", "WHEREVER_IT_IS" ]
@@ -76702,7 +76762,7 @@
       },
       "GroupAction" : {
         "type" : "string",
-        "enum" : [ "REQUEST", "JOIN", "LEAVE", "PULL", "MANAGE", "EXCLUDE" ]
+        "enum" : [ "REQUEST", "JOIN", "LEAVE", "PULL", "MANAGE", "EXCLUDE", "ANNOUNCE" ]
       },
       "GroupAnswer" : {
         "type" : "object",
@@ -76716,9 +76776,39 @@
           },
           "data" : {
             "type" : [ "string", "null" ]
+          },
+          "handover" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/SignedRoster"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "roster", "data" ]
+        "required" : [ "roster", "data", "handover" ]
+      },
+      "GroupBan" : {
+        "type" : "object",
+        "properties" : {
+          "groupId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stationUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stationName" : {
+            "type" : "string"
+          },
+          "bannedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          }
+        }
       },
       "GroupCall" : {
         "type" : "object",
@@ -76809,6 +76899,106 @@
         },
         "required" : [ "id", "name" ]
       },
+      "GroupInvite" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "groupId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tokenHash" : {
+            "type" : "string"
+          },
+          "createdBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "expiresAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "usedAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "usedBy" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        }
+      },
+      "GroupJoinPolicy" : {
+        "type" : "string",
+        "enum" : [ "REQUEST", "INVITE" ]
+      },
+      "GroupJoinRequest" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "groupId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stationUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "remoteHost" : {
+            "type" : [ "string", "null" ]
+          },
+          "stationName" : {
+            "type" : "string"
+          },
+          "stationPublicKey" : {
+            "type" : "string"
+          },
+          "remoteInstanceKey" : {
+            "type" : [ "string", "null" ]
+          },
+          "contract" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/FederationContract"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "membershipSignature" : {
+            "type" : "string"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/GroupRequestStatus"
+          },
+          "answeredBy" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "answeredAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        }
+      },
       "GroupRequest" : {
         "type" : "object",
         "properties" : {
@@ -76833,6 +77023,14 @@
             "type" : "boolean"
           }
         }
+      },
+      "GroupRequestStatus" : {
+        "type" : "string",
+        "enum" : [ "PENDING", "ACCEPTED", "DECLINED" ]
+      },
+      "GroupRole" : {
+        "type" : "string",
+        "enum" : [ "MEMBER", "MANAGER" ]
       },
       "GroupRuleRefusedBody" : {
         "type" : "object",
@@ -76875,6 +77073,17 @@
         "properties" : {
           "name" : {
             "type" : "string"
+          }
+        }
+      },
+      "GroupTransfer" : {
+        "type" : "object",
+        "properties" : {
+          "state" : {
+            "$ref" : "#/components/schemas/HostedGroupState"
+          },
+          "roster" : {
+            "$ref" : "#/components/schemas/SignedRoster"
           }
         }
       },
@@ -77165,6 +77374,70 @@
           }
         },
         "required" : [ "id", "itemId", "memberId", "memberName", "memberIdentity", "givenOut", "returned", "corrected" ]
+      },
+      "HostedGroupState" : {
+        "type" : "object",
+        "properties" : {
+          "groupUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "logoKey" : {
+            "type" : [ "string", "null" ]
+          },
+          "joinPolicy" : {
+            "$ref" : "#/components/schemas/GroupJoinPolicy"
+          },
+          "discoveryVisibility" : {
+            "$ref" : "#/components/schemas/DiscoveryVisibility"
+          },
+          "intendedCapabilities" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CapabilityType"
+            }
+          },
+          "rosterVersion" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "members" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Member"
+            }
+          },
+          "exclusions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Exclusion"
+            }
+          },
+          "requests" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GroupJoinRequest"
+            }
+          },
+          "invites" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GroupInvite"
+            }
+          },
+          "bans" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GroupBan"
+            }
+          }
+        }
       },
       "HourlyStats" : {
         "type" : "object",
@@ -82428,6 +82701,33 @@
           },
           "color" : {
             "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "Member" : {
+        "type" : "object",
+        "properties" : {
+          "stationUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "baseUrl" : {
+            "type" : "string"
+          },
+          "stationName" : {
+            "type" : "string"
+          },
+          "stationPublicKey" : {
+            "type" : "string"
+          },
+          "role" : {
+            "$ref" : "#/components/schemas/GroupRole"
+          },
+          "joinedAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "membershipSignature" : {
+            "type" : "string"
           }
         }
       },
@@ -101951,6 +102251,15 @@
           }
         },
         "required" : [ "readOnly", "targetInstanceUrl" ]
+      },
+      "TransferTaken" : {
+        "type" : "object",
+        "properties" : {
+          "signature" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "signature" ]
       },
       "TransientKeyRequest" : {
         "type" : "object",

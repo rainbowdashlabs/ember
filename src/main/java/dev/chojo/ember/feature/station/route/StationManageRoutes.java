@@ -685,9 +685,13 @@ public class StationManageRoutes implements Routes {
             description = "Sends a confirmation link and waits for it. On an instance that cannot send at all "
                     + "there is nobody to ask, so the station is deleted straight away and the answer says so.",
             tags = {"Station Manage"},
-            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = DeleteRequestResponse.class)))
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = DeleteRequestResponse.class)),
+                @OpenApiResponse(status = "409", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
     private void requestDelete(Context ctx) {
         StationSession session = StationSession.from(ctx);
+        stationService.requireDeletable(session.stationId());
         var deleteNow = authService.requestStationDeletion(session.accountId(), session.stationId());
         if (deleteNow.isPresent()) {
             stationService.delete(deleteNow.get());

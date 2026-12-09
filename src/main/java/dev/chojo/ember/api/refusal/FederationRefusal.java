@@ -549,7 +549,24 @@ public enum FederationRefusal implements Refusal {
     FEDERATION_GROUP_PARTNER_NOT_DELETABLE(
             133,
             HttpStatus.CONFLICT,
-            "A federation group holds this connection, it ends when the station leaves the group, so nothing was changed");
+            "A federation group holds this connection, it ends when the station leaves the group, so nothing was changed"),
+
+    /** A call about a federation group that this instance handed to another host. */
+    GROUP_MOVED(134, HttpStatus.GONE, "The federation group is hosted by another instance now"),
+
+    /** A host handed to a member that does not manage the group. */
+    GROUP_NEW_HOST_NOT_MANAGER(
+            135, HttpStatus.CONFLICT, "Only a managing station can host the group, so nothing was changed"),
+
+    /** A change to a federation group while its handover to another host waits for an answer. */
+    GROUP_HANDOVER_RUNNING(
+            136,
+            HttpStatus.CONFLICT,
+            "The group is being handed to another host and takes no changes meanwhile, so nothing was saved"),
+
+    /** A handover the other instance cannot take: it answered without the route, or refused it outright. */
+    GROUP_HANDOVER_NOT_TAKEN(
+            137, HttpStatus.BAD_GATEWAY, "The other instance cannot take the group over, so it stays here");
 
     private static final Map<String, FederationRefusal> BY_CODE =
             Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(FederationRefusal::code, Function.identity()));

@@ -21,6 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Hands the roster of a group this instance hosts to every other instance with a member in it, once per
@@ -60,6 +61,19 @@ public class GroupRosterPush {
      *     members are gone
      */
     public void publish(Roster roster, boolean ended, Collection<String> formerHosts) {
+        publish(roster, ended, formerHosts, roster.group().hostStationUid());
+    }
+
+    /**
+     * Hands a roster to the instances concerned, sealed by a given station of this instance: the host as it
+     * was before the change, so members that hold its key take a roster that names another host.
+     *
+     * @param roster      the roster at its new version
+     * @param ended       whether the group is gone with it
+     * @param formerHosts the instances of members before the change
+     * @param sealer      the station sealing it
+     */
+    public void publish(Roster roster, boolean ended, Collection<String> formerHosts, UUID sealer) {
         Map<String, String> targets = new LinkedHashMap<>();
         roster.members().stream()
                 .map(GroupMember::remoteHost)
@@ -67,17 +81,31 @@ public class GroupRosterPush {
                 .forEach(host -> targets.putIfAbsent(WebOrigins.hostAndPort(host), host));
         formerHosts.forEach(host -> targets.putIfAbsent(WebOrigins.hostAndPort(host), host));
         if (targets.isEmpty()) return;
-        var sealed = seal.seal(roster, ended);
+        var sealed = seal.sealAs(roster, ended, sealer);
         int groupId = roster.group().id();
         for (String target : targets.values()) {
             scheduler.background("federation-group-roster", () -> deliver(groupId, target, sealed, 0));
         }
     }
 
+    /**
+     * Hands an already sealed roster to the given instances, with the same retries.
+     *
+     * @param sealed  the roster
+     * @param targets where the instances are reached
+     */
+    public void deliverSealed(SignedRoster sealed, Collection<String> targets) {
+        Map<String, String> distinct = new LinkedHashMap<>();
+        targets.forEach(host -> distinct.putIfAbsent(WebOrigins.hostAndPort(host), host));
+        for (String target : distinct.values()) {
+            scheduler.background("federation-group-roster", () -> deliver(-1, target, sealed, 0));
+        }
+    }
+
     private void deliver(int groupId, String target, SignedRoster sealed, int retriesSpent) {
         switch (client.deliver(target, sealed)) {
             case TAKEN -> {
-                memberships.markSeen(groupId, target);
+                if (groupId > 0) memberships.markSeen(groupId, target);
                 return;
             }
             case REFUSED -> {

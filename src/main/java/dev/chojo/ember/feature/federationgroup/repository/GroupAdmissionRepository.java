@@ -94,11 +94,7 @@ public class GroupAdmissionRepository {
                         .bind("station_name", request.stationName())
                         .bind("station_public_key", request.stationPublicKey())
                         .bind("remote_instance_key", request.remoteInstanceKey())
-                        .bind(
-                                "contract",
-                                request.contract() == null
-                                        ? null
-                                        : request.contract().toJson())
+                        .bind("contract", contractJson(request.contract()))
                         .bind("message", request.message())
                         .bind("membership_signature", request.membershipSignature()),
                 GroupJoinRequest.map(),
@@ -326,5 +322,104 @@ public class GroupAdmissionRepository {
                 .single(call().bind("before", before, INSTANT_TIMESTAMP))
                 .delete()
                 .rows();
+    }
+
+    /**
+     * Removes every request and invite of a group, once another instance hosts it.
+     *
+     * @param groupId the group
+     */
+    public void deleteAllOf(int groupId) {
+        query("DELETE FROM federation_group_request WHERE group_id = :group_id;")
+                .single(call().bind("group_id", groupId))
+                .delete();
+        query("DELETE FROM federation_group_invite WHERE group_id = :group_id;")
+                .single(call().bind("group_id", groupId))
+                .delete();
+    }
+
+    /**
+     * Every request of a group, answered or not, for handing the group to another host.
+     *
+     * @param groupId the group
+     * @return the requests
+     */
+    public List<GroupJoinRequest> findAllRequests(int groupId) {
+        return query("SELECT %s FROM federation_group_request WHERE group_id = :group_id ORDER BY id;", REQUEST_COLUMNS)
+                .single(call().bind("group_id", groupId))
+                .map(GroupJoinRequest.map())
+                .all();
+    }
+
+    /**
+     * Every invite of a group, used or not, for handing the group to another host.
+     *
+     * @param groupId the group
+     * @return the invites
+     */
+    public List<GroupInvite> findAllInvites(int groupId) {
+        return query("SELECT %s FROM federation_group_invite WHERE group_id = :group_id ORDER BY id;", INVITE_COLUMNS)
+                .single(call().bind("group_id", groupId))
+                .map(GroupInvite.map())
+                .all();
+    }
+
+    /**
+     * Takes over a request as the previous host kept it.
+     *
+     * @param groupId the group
+     * @param request the request
+     */
+    public void restoreRequest(int groupId, GroupJoinRequest request) {
+        query("""
+                INSERT INTO federation_group_request(group_id, station_uid, remote_host, station_name,
+                                                     station_public_key, remote_instance_key, contract, message,
+                                                     membership_signature, status, answered_by, created_at,
+                                                     answered_at)
+                VALUES (:group_id, :station_uid::UUID, :remote_host, :station_name, :station_public_key,
+                        :remote_instance_key, :contract::JSONB, :message, :membership_signature, :status,
+                        :answered_by::UUID, :created_at, :answered_at)
+                ON CONFLICT (group_id, station_uid) DO NOTHING;""")
+                .single(call().bind("group_id", groupId)
+                        .bind("station_uid", request.stationUid(), UUID_STRING)
+                        .bind("remote_host", request.remoteHost())
+                        .bind("station_name", request.stationName())
+                        .bind("station_public_key", request.stationPublicKey())
+                        .bind("remote_instance_key", request.remoteInstanceKey())
+                        .bind("contract", contractJson(request.contract()))
+                        .bind("message", request.message())
+                        .bind("membership_signature", request.membershipSignature())
+                        .bind("status", request.status())
+                        .bind("answered_by", request.answeredBy(), UUID_STRING)
+                        .bind("created_at", request.createdAt(), INSTANT_TIMESTAMP)
+                        .bind("answered_at", request.answeredAt(), INSTANT_TIMESTAMP))
+                .insert();
+    }
+
+    /**
+     * Takes over an invite as the previous host kept it.
+     *
+     * @param groupId the group
+     * @param invite  the invite
+     */
+    public void restoreInvite(int groupId, GroupInvite invite) {
+        query("""
+                INSERT INTO federation_group_invite(group_id, token_hash, created_by, created_at, expires_at,
+                                                    used_at, used_by)
+                VALUES (:group_id, :token_hash, :created_by::UUID, :created_at, :expires_at, :used_at,
+                        :used_by::UUID)
+                ON CONFLICT (token_hash) DO NOTHING;""")
+                .single(call().bind("group_id", groupId)
+                        .bind("token_hash", invite.tokenHash())
+                        .bind("created_by", invite.createdBy(), UUID_STRING)
+                        .bind("created_at", invite.createdAt(), INSTANT_TIMESTAMP)
+                        .bind("expires_at", invite.expiresAt(), INSTANT_TIMESTAMP)
+                        .bind("used_at", invite.usedAt(), INSTANT_TIMESTAMP)
+                        .bind("used_by", invite.usedBy(), UUID_STRING))
+                .insert();
+    }
+
+    private static @Nullable String contractJson(@Nullable FederationContract contract) {
+        return contract == null ? null : contract.toJson();
     }
 }

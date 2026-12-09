@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.federationgroup.transport;
 
 import dev.chojo.ember.api.refusal.FederationRefusal;
+import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.federation.service.OutboundHttp;
 import dev.chojo.ember.feature.federation.service.OutboundHttp.JsonPost;
 import jakarta.inject.Inject;
@@ -104,6 +105,40 @@ public class GroupHostClient {
     }
 
     /**
+     * Hands a group to its new host.
+     *
+     * @param baseUrl  where the new host's instance is reached
+     * @param transfer the group and the roster that hands it over
+     * @return the new host's word that it took the group
+     */
+    public TransferTaken transfer(String baseUrl, GroupTransfer transfer) {
+        String url = OutboundHttp.join(baseUrl, "/api/v1" + GroupHandovers.HANDOVER);
+        return switch (outbound.postJson(url, mapper.writeValueAsString(transfer), TIMEOUT)) {
+            case JsonPost.Answered answered
+            when answered.status() >= 200 && answered.status() < 300 -> {
+                try {
+                    yield mapper.readValue(answered.body(), TransferTaken.class);
+                } catch (RuntimeException e) {
+                    throw FederationRefusal.GROUP_HOST_UNREACHABLE.raise();
+                }
+            }
+            case JsonPost.Answered answered when answered.status() >= 500 -> throw refusalIn(answered);
+            case JsonPost.Answered answered -> {
+                var refused = refusalIn(answered);
+                if (refused instanceof RefusalResponse response
+                        && response.refusal() == FederationRefusal.GROUP_HOST_UNREACHABLE) {
+                    throw FederationRefusal.GROUP_HANDOVER_NOT_TAKEN.raise();
+                }
+                throw refused;
+            }
+            case JsonPost.Failed failed -> {
+                log.warn("A group did not reach its new host at {}: {}", url, failed.failure());
+                throw FederationRefusal.GROUP_HOST_UNREACHABLE.raise();
+            }
+        };
+    }
+
+    /**
      * Asks another instance to confirm a group pair with one of its stations.
      *
      * @param baseUrl where that instance is reached
@@ -144,10 +179,16 @@ public class GroupHostClient {
 
     private RuntimeException refusalIn(JsonPost.Answered answered) {
         try {
-            String code = mapper.readTree(answered.body()).path("code").asString();
-            return FederationRefusal.byCode(code)
-                    .orElse(FederationRefusal.GROUP_HOST_UNREACHABLE)
-                    .raise();
+            var body = mapper.readTree(answered.body());
+            String code = body.path("code").asString();
+            var detail = body.path("detail");
+            String text = "TEXT".equals(detail.path("kind").asString(""))
+                    ? detail.path("text").asString(null)
+                    : null;
+            var refusal = FederationRefusal.byCode(code).orElse(FederationRefusal.GROUP_HOST_UNREACHABLE);
+            return text == null || refusal == FederationRefusal.GROUP_HOST_UNREACHABLE
+                    ? refusal.raise()
+                    : refusal.raise(text);
         } catch (RuntimeException notJson) {
             return FederationRefusal.GROUP_HOST_UNREACHABLE.raise();
         }

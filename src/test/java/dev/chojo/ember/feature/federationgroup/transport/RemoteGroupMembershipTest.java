@@ -18,6 +18,7 @@ import dev.chojo.ember.feature.federationgroup.entity.GroupMember;
 import dev.chojo.ember.feature.federationgroup.entity.GroupRole;
 import dev.chojo.ember.feature.federationgroup.repository.FederationGroupRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupAdmissionRepository;
+import dev.chojo.ember.feature.federationgroup.repository.GroupHandoverRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupJoinRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupMembershipRepository;
 import dev.chojo.ember.feature.federationgroup.service.FederationGroupService;
@@ -45,9 +46,9 @@ import java.util.UUID;
 
 import static dev.chojo.ember.feature.federationgroup.transport.GroupTransportTestKit.HOST_URL;
 import static dev.chojo.ember.feature.federationgroup.transport.GroupTransportTestKit.MEMBER_URL;
-import static dev.chojo.ember.feature.federationgroup.transport.GroupTransportTestKit.SIGNATURES;
 import static dev.chojo.ember.feature.federationgroup.transport.GroupTransportTestKit.SIGNING;
 import static dev.chojo.ember.feature.federationgroup.transport.GroupTransportTestKit.api;
+import static dev.chojo.ember.feature.federationgroup.transport.GroupTransportTestKit.signatures;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -97,7 +98,7 @@ class RemoteGroupMembershipTest extends RepositoryTestBase {
                 joins,
                 GroupPairingFixture.over(stationRepo),
                 mock(GroupPairConfirmer.class),
-                SIGNATURES,
+                signatures(),
                 stationRepo,
                 TestStationKeys.signer());
         var service = new FederationGroupService(
@@ -106,10 +107,11 @@ class RemoteGroupMembershipTest extends RepositoryTestBase {
                 new GroupAdmissionRepository(),
                 stationRepo,
                 clusterRepo,
-                SIGNATURES,
+                signatures(),
                 mock(GroupRosterPush.class),
                 GroupPairingFixture.over(stationRepo),
                 mock(GroupPairConfirmer.class),
+                new GroupHandoverRepository(),
                 api(MEMBER_URL));
         remote = new RemoteGroupMembership(
                 client,
@@ -118,7 +120,7 @@ class RemoteGroupMembershipTest extends RepositoryTestBase {
                         SIGNING,
                         new DiscoverySigningService(new DiscoveryKeyService(memberKeys))),
                 inbox,
-                SIGNATURES,
+                signatures(),
                 memberships,
                 joins,
                 service,
@@ -139,7 +141,7 @@ class RemoteGroupMembershipTest extends RepositoryTestBase {
     }
 
     private GroupMember signed(Station station, String remoteHost, GroupRole role) {
-        var membership = SIGNATURES.signMembership(station.id(), station.uid(), groupUid);
+        var membership = signatures().signMembership(station.id(), station.uid(), groupUid);
         return new GroupMember(
                 0,
                 station.uid(),
@@ -297,6 +299,72 @@ class RemoteGroupMembershipTest extends RepositoryTestBase {
         var kept = groups.findByUid(groupUid).orElseThrow();
         assertTrue(memberships.findMember(kept.id(), second.uid()).isEmpty());
         assertTrue(memberships.findMember(kept.id(), here.uid()).isPresent());
+    }
+
+    @Test
+    void aFetchTakesTheHandoverRosterBeforeTheNewHostsRoster() {
+        var next = stationRepo.create("Nachfolger " + UUID.randomUUID());
+        try {
+            var copy = copyWith(here);
+            var nextKey = TestStationKeys.signer().ensurePublicKey(next.id());
+            var before = new ArrayList<GroupMember>();
+            before.add(signed(host, null, GroupRole.MANAGER));
+            before.add(signed(here, MEMBER_URL, GroupRole.MEMBER));
+            before.add(signed(next, null, GroupRole.MANAGER));
+            var oldGroup = new FederationGroup(
+                    0,
+                    groupUid,
+                    "Kreis",
+                    "",
+                    null,
+                    host.uid(),
+                    null,
+                    TestStationKeys.signer().ensurePublicKey(host.id()),
+                    1,
+                    GroupJoinPolicy.REQUEST,
+                    DiscoveryVisibility.NONE,
+                    Set.of(),
+                    null,
+                    Instant.now());
+            var handover =
+                    hostSeal.sealHandover(new Roster(oldGroup, before, List.of()), 2, next.uid(), nextKey, HOST_URL);
+            var newGroup = new FederationGroup(
+                    0,
+                    groupUid,
+                    "Kreis",
+                    "",
+                    null,
+                    next.uid(),
+                    null,
+                    nextKey,
+                    3,
+                    GroupJoinPolicy.REQUEST,
+                    DiscoveryVisibility.NONE,
+                    Set.of(),
+                    null,
+                    Instant.now());
+            var current = hostSeal.seal(new Roster(newGroup, before, List.of()), false);
+            reset(client);
+            when(client.call(anyString(), any())).thenReturn(new GroupAnswer(current, null, handover));
+
+            assertEquals(GroupRosterInbox.RosterIntake.TAKEN, remote.pull(copy));
+
+            var now = groups.findByUid(groupUid).orElseThrow();
+            assertEquals(next.uid(), now.hostStationUid());
+            assertEquals(3, now.rosterVersion());
+        } finally {
+            groups.findByUid(groupUid).ifPresent(group -> groups.delete(group.id()));
+            stationRepo.delete(next.id());
+        }
+    }
+
+    @Test
+    void aCodeForAGroupThatMovedIsFollowedToTheNewHostOnce() {
+        when(client.call(eq(HOST_URL), any())).thenThrow(FederationRefusal.GROUP_MOVED.raise("https://8.8.8.8"));
+        when(client.call(eq("https://8.8.8.8"), any())).thenReturn(new GroupAnswer(null, "{\"requestId\":3}"));
+
+        assertEquals(Optional.of(3), remote.join(here.id(), new GroupCodes.Parts(groupUid, HOST, null), ""));
+        assertEquals("https://8.8.8.8", joins.findOpen(groupUid).getFirst().hostBaseUrl());
     }
 
     @Test

@@ -208,3 +208,24 @@ COMMENT ON COLUMN ember_schema.federation_group_join.group_uid IS 'The group it 
 COMMENT ON COLUMN ember_schema.federation_group_join.host_base_url IS 'Where the instance hosting the group is reached, as the group code named it.';
 COMMENT ON COLUMN ember_schema.federation_group_join.created_at IS 'When the station asked. A roster sealed before this is not taken for it.';
 COMMENT ON COLUMN ember_schema.federation_group_join.checked_at IS 'When this instance last asked the host whether the station got in. NULL before the first time.';
+
+CREATE TABLE IF NOT EXISTS ember_schema.federation_group_handover
+(
+    group_uid         UUID        PRIMARY KEY,
+    new_host_base_url TEXT        NOT NULL,
+    roster_payload    TEXT        NOT NULL,
+    roster_signature  TEXT        NOT NULL,
+    state_payload     TEXT        NULL,
+    pending           BOOLEAN     NOT NULL DEFAULT FALSE,
+    handed_over_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+COMMENT ON TABLE ember_schema.federation_group_handover IS
+    'The last host change of a federation group this instance hosts or hosted: the roster the old host sealed naming the new host. For a while it is handed to members fetching the roster here, so a member that missed it follows the group. While a handover to another instance waits for its answer, the group takes no changes.';
+COMMENT ON COLUMN ember_schema.federation_group_handover.group_uid IS 'The group.';
+COMMENT ON COLUMN ember_schema.federation_group_handover.new_host_base_url IS 'Where the instance hosting the group after the change is reached.';
+COMMENT ON COLUMN ember_schema.federation_group_handover.roster_payload IS 'The last roster this instance sealed for the group, naming the new host, as it travels.';
+COMMENT ON COLUMN ember_schema.federation_group_handover.roster_signature IS 'The signature of the old host station over that roster.';
+COMMENT ON COLUMN ember_schema.federation_group_handover.state_payload IS 'Everything the old host kept of the group, as it travels to the new host, while the handover waits for its answer. NULL once it is done.';
+COMMENT ON COLUMN ember_schema.federation_group_handover.pending IS 'TRUE while the new host has not confirmed the handover yet; the group takes no changes meanwhile.';
+COMMENT ON COLUMN ember_schema.federation_group_handover.handed_over_at IS 'When the group was handed over. After 90 days the record is removed.';

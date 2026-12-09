@@ -27,6 +27,7 @@ import java.util.List;
  *
  * <p>This instance fetches the roster of every group hosted elsewhere once it is older than {@link #PULL_AFTER},
  * follows up the requests to join its stations sent, asks again for the confirmation of group pairs that wait,
+ * sends the handovers to another host that still wait for their answer again,
  * and brings the pairs of every group in line again, which also ends pairs with an instance blocked since. As a
  * host it lets go of the members whose instance it has not heard from in {@link #UNSEEN_LIMIT}.
  */
@@ -49,6 +50,7 @@ public class GroupSync implements TaskSource {
     private final FederationGroupService service;
     private final GroupPairConfirmer confirmer;
     private final GroupPairing pairing;
+    private final GroupHandovers handovers;
 
     @Inject
     public GroupSync(
@@ -57,13 +59,15 @@ public class GroupSync implements TaskSource {
             RemoteGroupMembership remote,
             FederationGroupService service,
             GroupPairConfirmer confirmer,
-            GroupPairing pairing) {
+            GroupPairing pairing,
+            GroupHandovers handovers) {
         this.groups = groups;
         this.joins = joins;
         this.remote = remote;
         this.service = service;
         this.confirmer = confirmer;
         this.pairing = pairing;
+        this.handovers = handovers;
     }
 
     @Override
@@ -85,6 +89,10 @@ public class GroupSync implements TaskSource {
                         "federation-group-pairs",
                         Schedule.fixedDelay(Duration.ofMinutes(15), Duration.ofHours(6)),
                         this::reapplyPairs),
+                new ScheduledTask(
+                        "federation-group-handovers",
+                        Schedule.fixedDelay(Duration.ofMinutes(4), Duration.ofMinutes(30)),
+                        handovers::resendPending),
                 new ScheduledTask(
                         "federation-group-unseen",
                         Schedule.fixedDelay(Duration.ofMinutes(30), Duration.ofHours(6)),

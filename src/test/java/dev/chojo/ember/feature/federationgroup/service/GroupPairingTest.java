@@ -22,6 +22,7 @@ import dev.chojo.ember.feature.federation.service.FederationSigningService;
 import dev.chojo.ember.feature.federationgroup.entity.GroupJoinPolicy;
 import dev.chojo.ember.feature.federationgroup.repository.FederationGroupRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupAdmissionRepository;
+import dev.chojo.ember.feature.federationgroup.repository.GroupHandoverRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupMembershipRepository;
 import dev.chojo.ember.feature.federationgroup.transport.GroupPairConfirmer;
 import dev.chojo.ember.feature.federationgroup.transport.GroupRosterPush;
@@ -86,6 +87,7 @@ class GroupPairingTest extends RepositoryTestBase {
                 mock(GroupRosterPush.class),
                 GroupPairingFixture.over(stationRepo),
                 confirmer,
+                new GroupHandoverRepository(),
                 new Api());
         federation = TestFederationServices.of(partners, stationRepo);
     }

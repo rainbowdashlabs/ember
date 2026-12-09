@@ -388,4 +388,34 @@ public class GroupMembershipRepository {
                 .delete()
                 .changed();
     }
+
+    /**
+     * Removes every ban of a group, once another instance hosts it.
+     *
+     * @param groupId the group
+     */
+    public void deleteBansOf(int groupId) {
+        query("DELETE FROM federation_group_ban WHERE group_id = :group_id;")
+                .single(call().bind("group_id", groupId))
+                .delete();
+    }
+
+    /**
+     * Changes where a member's instance is reached, after the station moved.
+     *
+     * @param groupId    the group
+     * @param stationUid the member
+     * @param remoteHost where its instance is reached now, or {@code null} when it lives here now
+     * @return true when it was a member
+     */
+    public boolean moveMember(int groupId, UUID stationUid, @Nullable String remoteHost) {
+        return query("""
+                UPDATE federation_group_member SET remote_host = :remote_host, last_seen_at = now()
+                WHERE group_id = :group_id AND station_uid = :station_uid::UUID;""")
+                .single(call().bind("group_id", groupId)
+                        .bind("station_uid", stationUid, UUID_STRING)
+                        .bind("remote_host", remoteHost))
+                .update()
+                .changed();
+    }
 }

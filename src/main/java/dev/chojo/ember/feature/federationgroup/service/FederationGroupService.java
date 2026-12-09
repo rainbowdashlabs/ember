@@ -20,6 +20,7 @@ import dev.chojo.ember.feature.federationgroup.entity.GroupRequestStatus;
 import dev.chojo.ember.feature.federationgroup.entity.GroupRole;
 import dev.chojo.ember.feature.federationgroup.repository.FederationGroupRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupAdmissionRepository;
+import dev.chojo.ember.feature.federationgroup.repository.GroupHandoverRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupMembershipRepository;
 import dev.chojo.ember.feature.federationgroup.transport.GroupPairConfirmer;
 import dev.chojo.ember.feature.federationgroup.transport.GroupRosterPush;
@@ -85,6 +86,7 @@ public class FederationGroupService {
     private final GroupRosterPush push;
     private final GroupPairing pairing;
     private final GroupPairConfirmer confirmer;
+    private final GroupHandoverRepository handovers;
     private final String instanceHost;
 
     @Inject
@@ -98,6 +100,7 @@ public class FederationGroupService {
             GroupRosterPush push,
             GroupPairing pairing,
             GroupPairConfirmer confirmer,
+            GroupHandoverRepository handovers,
             Api api) {
         this.groups = groups;
         this.memberships = memberships;
@@ -108,6 +111,7 @@ public class FederationGroupService {
         this.push = push;
         this.pairing = pairing;
         this.confirmer = confirmer;
+        this.handovers = handovers;
         this.instanceHost = WebOrigins.hostAndPort(api.baseUrl());
     }
 
@@ -598,6 +602,12 @@ public class FederationGroupService {
     private <T> T change(FederationGroup group, Supplier<T> body) {
         return Transactions.call(() -> {
             if (groups.raiseVersion(group.id()).isEmpty()) throw FederationRefusal.GROUP_NOT_HERE.raise();
+            if (handovers
+                    .find(group.uid())
+                    .filter(GroupHandoverRepository.Handover::pending)
+                    .isPresent()) {
+                throw FederationRefusal.GROUP_HANDOVER_RUNNING.raise();
+            }
             var formerHosts = memberships.findMembers(group.id()).stream()
                     .map(GroupMember::remoteHost)
                     .filter(Objects::nonNull)
@@ -605,10 +615,10 @@ public class FederationGroupService {
             T result = body.get();
             Transactions.afterCommit(() -> {
                 if (result instanceof Ended ended) {
-                    push.publish(ended.last(), true, formerHosts);
+                    push.publish(ended.last(), true, formerHosts, group.hostStationUid());
                     pairing.release(ended.heldPairs());
                 } else {
-                    push.publish(roster(group), false, formerHosts);
+                    push.publish(roster(group), false, formerHosts, group.hostStationUid());
                     groups.findById(group.id()).ifPresent(now -> confirmer.confirmLater(pairing.apply(now)));
                 }
             });
@@ -634,6 +644,52 @@ public class FederationGroupService {
 
     private static Roster withoutMembers(Roster last) {
         return new Roster(last.group(), List.of(), List.of());
+    }
+
+    /**
+     * Hands the host role to another managing station of this instance. The roster that names it is sealed by
+     * the host it leaves, so the members take it.
+     *
+     * @param groupUid   the group
+     * @param managerUid the manager station deciding
+     * @param newHostUid the managing station that hosts the group from now on
+     * @return the roster with the new host
+     */
+    public Roster handOverHere(UUID groupUid, UUID managerUid, UUID newHostUid) {
+        var group = requireHosted(groupUid);
+        change(group, () -> {
+            requireManager(group, managerUid);
+            var next = requireMember(group, newHostUid);
+            if (!next.manager()) throw FederationRefusal.GROUP_NEW_HOST_NOT_MANAGER.raise();
+            boolean here = next.local()
+                    && stations.findByUid(newHostUid)
+                            .map(station -> signatures.publicKeyOf(station.id()).equals(next.stationPublicKey()))
+                            .orElse(false);
+            if (!here) throw FederationRefusal.GROUP_NOT_A_MEMBER.raise();
+            groups.moveHost(group.id(), new FederationGroupRepository.Host(newHostUid, null, next.stationPublicKey()));
+            return null;
+        });
+        log.info("Federation group {} is hosted by station {} now", groupUid, newHostUid);
+        return roster(group);
+    }
+
+    /**
+     * Records that a member station moved to another instance, or to this one.
+     *
+     * @param groupUid   the group
+     * @param stationUid the member
+     * @param remoteHost where its instance is reached now, or {@code null} for this instance
+     * @return the roster with the member at its new address
+     */
+    public Roster relocate(UUID groupUid, UUID stationUid, @Nullable String remoteHost) {
+        var group = requireHosted(groupUid);
+        change(group, () -> {
+            requireMember(group, stationUid);
+            memberships.moveMember(group.id(), stationUid, remoteHost);
+            return null;
+        });
+        log.info("Station {} of federation group {} moved to {}", stationUid, groupUid, remoteHost);
+        return roster(group);
     }
 
     /**

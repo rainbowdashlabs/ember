@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.federationgroup.entity.GroupRequestStatus;
 import dev.chojo.ember.feature.federationgroup.entity.GroupRole;
 import dev.chojo.ember.feature.federationgroup.repository.FederationGroupRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupAdmissionRepository;
+import dev.chojo.ember.feature.federationgroup.repository.GroupHandoverRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupMembershipRepository;
 import dev.chojo.ember.feature.federationgroup.transport.GroupPairConfirmer;
 import dev.chojo.ember.feature.federationgroup.transport.GroupRosterPush;
@@ -86,6 +87,7 @@ class FederationGroupServiceTest extends RepositoryTestBase {
                 push,
                 GroupPairingFixture.over(stationRepo),
                 mock(GroupPairConfirmer.class),
+                new GroupHandoverRepository(),
                 new Api());
     }
 
@@ -292,10 +294,10 @@ class FederationGroupServiceTest extends RepositoryTestBase {
                 group.uid(),
                 founder.uid(),
                 service.request(group.uid(), applicant).id());
-        verify(push).publish(eq(accepted), eq(false), eq(List.of()));
+        verify(push).publish(eq(accepted), eq(false), eq(List.of()), eq(founder.uid()));
 
         var removed = service.remove(group.uid(), founder.uid(), applicant.stationUid());
-        verify(push).publish(eq(removed), eq(false), eq(List.of("https://far.example")));
+        verify(push).publish(eq(removed), eq(false), eq(List.of("https://far.example")), eq(founder.uid()));
 
         clearInvocations(push);
         refused(
@@ -304,10 +306,10 @@ class FederationGroupServiceTest extends RepositoryTestBase {
         refused(
                 FederationRefusal.GROUP_NOT_A_MEMBER,
                 () -> service.remove(group.uid(), founder.uid(), applicant.stationUid()));
-        verify(push, never()).publish(any(), eq(false), any());
+        verify(push, never()).publish(any(), eq(false), any(), any());
 
         var last = service.dissolve(group.uid(), founder.uid());
-        verify(push).publish(eq(last), eq(true), eq(List.of()));
+        verify(push).publish(eq(last), eq(true), eq(List.of()), eq(founder.uid()));
     }
 
     @Test

@@ -54,7 +54,8 @@ public record ManageCommand(
         LIFT_BAN,
         SET_ROLE,
         SETTINGS,
-        DISSOLVE
+        DISSOLVE,
+        HAND_OVER
     }
 
     /**

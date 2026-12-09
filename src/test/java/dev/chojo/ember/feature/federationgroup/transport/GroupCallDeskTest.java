@@ -20,14 +20,18 @@ import dev.chojo.ember.feature.federation.contract.FederationContractVersions;
 import dev.chojo.ember.feature.federation.service.PairRequestPeers;
 import dev.chojo.ember.feature.federation.service.PairRequestRateLimiter;
 import dev.chojo.ember.feature.federation.service.RemoteUrlValidator;
+import dev.chojo.ember.feature.federationgroup.entity.FederationGroup;
 import dev.chojo.ember.feature.federationgroup.entity.GroupJoinPolicy;
+import dev.chojo.ember.feature.federationgroup.entity.GroupMember;
 import dev.chojo.ember.feature.federationgroup.entity.GroupRole;
 import dev.chojo.ember.feature.federationgroup.repository.FederationGroupRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupAdmissionRepository;
+import dev.chojo.ember.feature.federationgroup.repository.GroupHandoverRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupMembershipRepository;
 import dev.chojo.ember.feature.federationgroup.service.FederationGroupService;
 import dev.chojo.ember.feature.federationgroup.service.GroupCodes;
 import dev.chojo.ember.feature.federationgroup.service.GroupPairingFixture;
+import dev.chojo.ember.feature.federationgroup.service.Roster;
 import dev.chojo.ember.feature.station.entity.DiscoveryVisibility;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
@@ -41,6 +45,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -49,15 +54,16 @@ import java.util.function.Function;
 
 import static dev.chojo.ember.feature.federationgroup.transport.GroupTransportTestKit.HOST_URL;
 import static dev.chojo.ember.feature.federationgroup.transport.GroupTransportTestKit.MEMBER_URL;
-import static dev.chojo.ember.feature.federationgroup.transport.GroupTransportTestKit.SIGNATURES;
 import static dev.chojo.ember.feature.federationgroup.transport.GroupTransportTestKit.SIGNING;
 import static dev.chojo.ember.feature.federationgroup.transport.GroupTransportTestKit.api;
+import static dev.chojo.ember.feature.federationgroup.transport.GroupTransportTestKit.signatures;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -80,6 +86,7 @@ class GroupCallDeskTest extends RepositoryTestBase {
 
     private FederationGroupService service;
     private GroupCallDesk desk;
+    private final GroupHandovers handovers = mock(GroupHandovers.class);
     private RosterSeal hostSeal;
     private GroupCallSigner memberSigner;
     private DiscoverySigningService memberDiscovery;
@@ -100,10 +107,11 @@ class GroupCallDeskTest extends RepositoryTestBase {
                 new GroupAdmissionRepository(),
                 stationRepo,
                 clusterRepo,
-                SIGNATURES,
+                signatures(),
                 mock(GroupRosterPush.class),
                 GroupPairingFixture.over(stationRepo),
                 mock(GroupPairConfirmer.class),
+                new GroupHandoverRepository(),
                 api(HOST_URL));
         desk = desk(new PairRequestRateLimiter(Clock.systemUTC()));
         memberSigner = new GroupCallSigner(TestStationKeys.signer(), SIGNING, memberDiscovery);
@@ -129,7 +137,8 @@ class GroupCallDeskTest extends RepositoryTestBase {
                 new DatabaseReplayStore(new SignedRequestNonceRepository()),
                 new PairRequestPeers(peerRepo, new DiscoveryBlocklistRepository()),
                 limiter,
-                new RemoteUrlValidator(new Federation(), new Demo()));
+                new RemoteUrlValidator(new Federation(), new Demo()),
+                handovers);
     }
 
     @AfterEach
@@ -140,7 +149,7 @@ class GroupCallDeskTest extends RepositoryTestBase {
     }
 
     private GroupCall joinCall(Station station, GroupCallSigner signer, String token) {
-        var membership = SIGNATURES.signMembership(station.id(), station.uid(), groupUid);
+        var membership = signatures().signMembership(station.id(), station.uid(), groupUid);
         var payload = new JoinPayload(
                 MEMBER_URL,
                 station.name(),
@@ -280,6 +289,126 @@ class GroupCallDeskTest extends RepositoryTestBase {
         var left = opened(desk.handle(memberCall(joiner, GroupAction.LEAVE, "")));
         assertTrue(left.members().stream().noneMatch(found -> found.stationUid().equals(joiner.uid())));
         assertTrue(left.exclusions().isEmpty());
+    }
+
+    @Test
+    void aMemberThatMovedTellsTheHostItsNewAddress() {
+        letIn(joiner);
+
+        var roster = opened(desk.handle(memberCall(
+                joiner, GroupAction.ANNOUNCE, Json.MAPPER.writeValueAsString(new AnnouncePayload("https://8.8.4.4")))));
+
+        assertEquals(
+                "https://8.8.4.4",
+                roster.members().stream()
+                        .filter(member -> member.stationUid().equals(joiner.uid()))
+                        .findFirst()
+                        .orElseThrow()
+                        .baseUrl());
+        refused(
+                FederationRefusal.GROUP_CALL_INCOMPLETE,
+                () -> desk.handle(memberCall(
+                        joiner,
+                        GroupAction.ANNOUNCE,
+                        Json.MAPPER.writeValueAsString(new AnnouncePayload("http://127.0.0.1")))));
+    }
+
+    @Test
+    void aGroupHandedAwayPointsItsMembersToTheNewHostAndTellsNobodyElse() {
+        var moved = UUID.randomUUID();
+        var joinerKey = TestStationKeys.signer().ensurePublicKey(joiner.id());
+        var handedAway = new FederationGroup(
+                0,
+                moved,
+                "Kreis",
+                "",
+                null,
+                founder.uid(),
+                null,
+                TestStationKeys.signer().ensurePublicKey(founder.id()),
+                3,
+                GroupJoinPolicy.REQUEST,
+                DiscoveryVisibility.NONE,
+                Set.of(),
+                null,
+                Instant.now());
+        var pointer = hostSeal.seal(
+                new Roster(
+                        handedAway,
+                        List.of(new GroupMember(
+                                0,
+                                joiner.uid(),
+                                MEMBER_URL,
+                                joiner.name(),
+                                joinerKey,
+                                GroupRole.MEMBER,
+                                Instant.now(),
+                                "sig",
+                                Instant.now())),
+                        List.of()),
+                false);
+        when(handovers.movedTo(moved)).thenReturn(Optional.of("https://new.example"));
+        when(handovers.redirect(moved)).thenReturn(Optional.of(pointer));
+
+        var answer = desk.handle(memberSigner.sign(joiner.id(), joiner.uid(), moved, GroupAction.PULL, ""));
+        assertEquals(pointer, answer.handover());
+        assertNull(answer.roster());
+        var leaving = assertThrows(
+                RefusalResponse.class,
+                () -> desk.handle(memberSigner.sign(joiner.id(), joiner.uid(), moved, GroupAction.LEAVE, "")));
+        assertEquals(FederationRefusal.GROUP_MOVED, leaving.refusal());
+        assertTrue(leaving.getMessage().contains("https://new.example"));
+        refused(
+                FederationRefusal.GROUP_NOT_HERE,
+                () -> desk.handle(memberSigner.sign(other.id(), other.uid(), moved, GroupAction.PULL, "")));
+        refused(
+                FederationRefusal.GROUP_NOT_HERE,
+                () -> desk.handle(memberSigner.sign(other.id(), joiner.uid(), moved, GroupAction.PULL, "")));
+        var original = groupUid;
+        groupUid = moved;
+        try {
+            refused(FederationRefusal.GROUP_MOVED, () -> desk.handle(joinCall(other, memberSigner, null)));
+        } finally {
+            groupUid = original;
+        }
+    }
+
+    @Test
+    void aFetchCarriesTheLastHandoverRosterAlong() {
+        letIn(joiner);
+        var pointer = new SignedRoster("{}", "sealed by the previous host");
+        when(handovers.redirect(groupUid)).thenReturn(Optional.of(pointer));
+
+        var answer = desk.handle(memberCall(joiner, GroupAction.PULL, ""));
+
+        assertEquals(pointer, answer.handover());
+        assertNotNull(answer.roster());
+    }
+
+    @Test
+    void aMemberCannotAnnounceThisInstancesOwnAddressAndAManagerHandsOverThroughTheDesk() {
+        letIn(joiner);
+        refused(
+                FederationRefusal.GROUP_CALL_INCOMPLETE,
+                () -> desk.handle(memberCall(
+                        joiner, GroupAction.ANNOUNCE, Json.MAPPER.writeValueAsString(new AnnouncePayload(HOST_URL)))));
+
+        service.setRole(groupUid, founder.uid(), joiner.uid(), GroupRole.MANAGER);
+        desk.handle(memberCall(
+                joiner,
+                GroupAction.MANAGE,
+                Json.MAPPER.writeValueAsString(new ManageCommand(
+                        ManageCommand.Operation.HAND_OVER,
+                        null,
+                        founder.uid(),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null))));
+        verify(handovers).handOver(groupUid, joiner.uid(), founder.uid());
     }
 
     @Test

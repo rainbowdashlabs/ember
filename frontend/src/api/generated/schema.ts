@@ -60690,6 +60690,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/federation-groups/handover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take over a federation group its host hands to a station of this instance */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["GroupTransfer"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TransferTaken"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/federation-groups/roster": {
         parameters: {
             query?: never;
@@ -74946,6 +74995,15 @@ export interface paths {
                         "application/json": components["schemas"]["DeleteRequestResponse"];
                     };
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -81799,6 +81857,12 @@ export interface components {
             memberId: number;
             name: string;
         };
+        Exclusion: {
+            /** Format: uuid */
+            excludedStationUid?: string;
+            /** Format: uuid */
+            stationUid?: string;
+        };
         /** @enum {string} */
         Expected: "ITS_OWN" | "THE_CLUSTERS" | "INSTANCE_DEFAULT" | "WHEREVER_IT_IS";
         /** @enum {string} */
@@ -82889,10 +82953,21 @@ export interface components {
             userType?: components["schemas"]["StationUserType"];
         };
         /** @enum {string} */
-        GroupAction: "REQUEST" | "JOIN" | "LEAVE" | "PULL" | "MANAGE" | "EXCLUDE";
+        GroupAction: "REQUEST" | "JOIN" | "LEAVE" | "PULL" | "MANAGE" | "EXCLUDE" | "ANNOUNCE";
         GroupAnswer: {
             data: string | null;
+            handover: components["schemas"]["SignedRoster"] | null;
             roster: components["schemas"]["SignedRoster"] | null;
+        };
+        GroupBan: {
+            /** Format: uuid */
+            bannedBy?: string;
+            createdAt?: components["schemas"]["Instant"];
+            /** Format: int32 */
+            groupId?: number;
+            stationName?: string;
+            /** Format: uuid */
+            stationUid?: string;
         };
         GroupCall: {
             action?: components["schemas"]["GroupAction"];
@@ -82926,6 +83001,42 @@ export interface components {
             id: number;
             name: string;
         };
+        GroupInvite: {
+            createdAt?: components["schemas"]["Instant"];
+            /** Format: uuid */
+            createdBy?: string;
+            expiresAt?: components["schemas"]["Instant"];
+            /** Format: int32 */
+            groupId?: number;
+            /** Format: int32 */
+            id?: number;
+            tokenHash?: string;
+            usedAt?: components["schemas"]["Instant"] | null;
+            /** Format: uuid */
+            usedBy?: string | null;
+        };
+        /** @enum {string} */
+        GroupJoinPolicy: "REQUEST" | "INVITE";
+        GroupJoinRequest: {
+            answeredAt?: components["schemas"]["Instant"] | null;
+            /** Format: uuid */
+            answeredBy?: string | null;
+            contract?: components["schemas"]["FederationContract"] | null;
+            createdAt?: components["schemas"]["Instant"];
+            /** Format: int32 */
+            groupId?: number;
+            /** Format: int32 */
+            id?: number;
+            membershipSignature?: string;
+            message?: string;
+            remoteHost?: string | null;
+            remoteInstanceKey?: string | null;
+            stationName?: string;
+            stationPublicKey?: string;
+            /** Format: uuid */
+            stationUid?: string;
+            status?: components["schemas"]["GroupRequestStatus"];
+        };
         GroupRequest: {
             color?: string | null;
             name?: string | null;
@@ -82934,6 +83045,10 @@ export interface components {
             removeNonMatching?: boolean;
             rules?: components["schemas"]["GroupRulesRequest"] | null;
         };
+        /** @enum {string} */
+        GroupRequestStatus: "PENDING" | "ACCEPTED" | "DECLINED";
+        /** @enum {string} */
+        GroupRole: "MEMBER" | "MANAGER";
         GroupRuleRefusedBody: {
             code?: string;
             conflicts?: components["schemas"]["GroupConflict"][];
@@ -82947,6 +83062,10 @@ export interface components {
         };
         GroupSetRequest: {
             name?: string;
+        };
+        GroupTransfer: {
+            roster?: components["schemas"]["SignedRoster"];
+            state?: components["schemas"]["HostedGroupState"];
         };
         GrowthDay: {
             /** Format: int32 */
@@ -83046,6 +83165,23 @@ export interface components {
             memberIdentity: components["schemas"]["MemberIdentity"] | null;
             memberName: string;
             returned: components["schemas"]["Instant"] | null;
+        };
+        HostedGroupState: {
+            bans?: components["schemas"]["GroupBan"][];
+            description?: string;
+            discoveryVisibility?: components["schemas"]["DiscoveryVisibility"];
+            exclusions?: components["schemas"]["Exclusion"][];
+            /** Format: uuid */
+            groupUid?: string;
+            intendedCapabilities?: components["schemas"]["CapabilityType"][];
+            invites?: components["schemas"]["GroupInvite"][];
+            joinPolicy?: components["schemas"]["GroupJoinPolicy"];
+            logoKey?: string | null;
+            members?: components["schemas"]["Member"][];
+            name?: string;
+            requests?: components["schemas"]["GroupJoinRequest"][];
+            /** Format: int64 */
+            rosterVersion?: number;
         };
         HourlyStats: {
             avgDurationMs: number;
@@ -84964,6 +85100,16 @@ export interface components {
         MediaTagRequest: {
             color?: string | null;
             name?: string;
+        };
+        Member: {
+            baseUrl?: string;
+            joinedAt?: components["schemas"]["Instant"];
+            membershipSignature?: string;
+            role?: components["schemas"]["GroupRole"];
+            stationName?: string;
+            stationPublicKey?: string;
+            /** Format: uuid */
+            stationUid?: string;
         };
         MemberAbsence: {
             absentFrom: components["schemas"]["LocalDate"];
@@ -91618,6 +91764,9 @@ export interface components {
             readOnly: boolean;
             targetInstanceUrl: string | null;
         };
+        TransferTaken: {
+            signature: string;
+        };
         TransientKeyRequest: {
             apiKey?: string | null;
         };
@@ -92964,6 +93113,7 @@ export type EventTemplateFieldData = components['schemas']['EventTemplateFieldDa
 export type EventType = components['schemas']['EventType'];
 export type EvidenceSummary = components['schemas']['EvidenceSummary'];
 export type ExaminerCandidate = components['schemas']['ExaminerCandidate'];
+export type Exclusion = components['schemas']['Exclusion'];
 export type Expected = components['schemas']['Expected'];
 export type ExpiryState = components['schemas']['ExpiryState'];
 export type ExplainBatchRequest = components['schemas']['ExplainBatchRequest'];
@@ -93130,14 +93280,21 @@ export type GradingScope = components['schemas']['GradingScope'];
 export type GrantRequest = components['schemas']['GrantRequest'];
 export type GroupAction = components['schemas']['GroupAction'];
 export type GroupAnswer = components['schemas']['GroupAnswer'];
+export type GroupBan = components['schemas']['GroupBan'];
 export type GroupCall = components['schemas']['GroupCall'];
 export type GroupConflict = components['schemas']['GroupConflict'];
 export type GroupDetail = components['schemas']['GroupDetail'];
 export type GroupEntry = components['schemas']['GroupEntry'];
+export type GroupInvite = components['schemas']['GroupInvite'];
+export type GroupJoinPolicy = components['schemas']['GroupJoinPolicy'];
+export type GroupJoinRequest = components['schemas']['GroupJoinRequest'];
 export type GroupRequest = components['schemas']['GroupRequest'];
+export type GroupRequestStatus = components['schemas']['GroupRequestStatus'];
+export type GroupRole = components['schemas']['GroupRole'];
 export type GroupRuleRefusedBody = components['schemas']['GroupRuleRefusedBody'];
 export type GroupRulesRequest = components['schemas']['GroupRulesRequest'];
 export type GroupSetRequest = components['schemas']['GroupSetRequest'];
+export type GroupTransfer = components['schemas']['GroupTransfer'];
 export type GrowthDay = components['schemas']['GrowthDay'];
 export type GrowthSeries = components['schemas']['GrowthSeries'];
 export type GuardianCondition = components['schemas']['GuardianCondition'];
@@ -93153,6 +93310,7 @@ export type HibpConfigRequest = components['schemas']['HibpConfigRequest'];
 export type HibpConfigResponse = components['schemas']['HibpConfigResponse'];
 export type HiddenCategories = components['schemas']['HiddenCategories'];
 export type HistoryResponse = components['schemas']['HistoryResponse'];
+export type HostedGroupState = components['schemas']['HostedGroupState'];
 export type HourlyStats = components['schemas']['HourlyStats'];
 export type HourlyTotal = components['schemas']['HourlyTotal'];
 export type HourlyTrafficResponse = components['schemas']['HourlyTrafficResponse'];
@@ -93410,6 +93568,7 @@ export type MediaFileMetaRequest = components['schemas']['MediaFileMetaRequest']
 export type MediaFolderRequest = components['schemas']['MediaFolderRequest'];
 export type MediaPruneResult = components['schemas']['MediaPruneResult'];
 export type MediaTagRequest = components['schemas']['MediaTagRequest'];
+export type Member = components['schemas']['Member'];
 export type MemberAbsence = components['schemas']['MemberAbsence'];
 export type MemberCard = components['schemas']['MemberCard'];
 export type MemberCardLabel = components['schemas']['MemberCardLabel'];
@@ -94327,6 +94486,7 @@ export type TransferContext = components['schemas']['TransferContext'];
 export type TransferImportRequest = components['schemas']['TransferImportRequest'];
 export type TransferOwnershipRequest = components['schemas']['TransferOwnershipRequest'];
 export type TransferStatusResponse = components['schemas']['TransferStatusResponse'];
+export type TransferTaken = components['schemas']['TransferTaken'];
 export type TransientKeyRequest = components['schemas']['TransientKeyRequest'];
 export type TrashEntry = components['schemas']['TrashEntry'];
 export type TrashView = components['schemas']['TrashView'];
@@ -94989,12 +95149,29 @@ export const GeocodingProvider = {
 } as const;
 
 export const GroupAction = {
+    ANNOUNCE: "ANNOUNCE",
     EXCLUDE: "EXCLUDE",
     JOIN: "JOIN",
     LEAVE: "LEAVE",
     MANAGE: "MANAGE",
     PULL: "PULL",
     REQUEST: "REQUEST",
+} as const;
+
+export const GroupJoinPolicy = {
+    INVITE: "INVITE",
+    REQUEST: "REQUEST",
+} as const;
+
+export const GroupRequestStatus = {
+    ACCEPTED: "ACCEPTED",
+    DECLINED: "DECLINED",
+    PENDING: "PENDING",
+} as const;
+
+export const GroupRole = {
+    MANAGER: "MANAGER",
+    MEMBER: "MEMBER",
 } as const;
 
 export const GuardianCondition = {

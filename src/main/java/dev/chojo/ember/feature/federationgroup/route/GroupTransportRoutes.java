@@ -10,12 +10,15 @@ import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.feature.federationgroup.transport.GroupAnswer;
 import dev.chojo.ember.feature.federationgroup.transport.GroupCall;
 import dev.chojo.ember.feature.federationgroup.transport.GroupCallDesk;
+import dev.chojo.ember.feature.federationgroup.transport.GroupHandovers;
 import dev.chojo.ember.feature.federationgroup.transport.GroupHostClient;
 import dev.chojo.ember.feature.federationgroup.transport.GroupPairConfirmer;
 import dev.chojo.ember.feature.federationgroup.transport.GroupRosterInbox;
+import dev.chojo.ember.feature.federationgroup.transport.GroupTransfer;
 import dev.chojo.ember.feature.federationgroup.transport.PairConfirmation;
 import dev.chojo.ember.feature.federationgroup.transport.PairConfirmed;
 import dev.chojo.ember.feature.federationgroup.transport.SignedRoster;
+import dev.chojo.ember.feature.federationgroup.transport.TransferTaken;
 import io.javalin.http.Context;
 import io.javalin.openapi.HttpMethod;
 import io.javalin.openapi.OpenApi;
@@ -41,12 +44,15 @@ public class GroupTransportRoutes implements Routes {
     private final GroupCallDesk desk;
     private final GroupRosterInbox inbox;
     private final GroupPairConfirmer confirmer;
+    private final GroupHandovers handovers;
 
     @Inject
-    public GroupTransportRoutes(GroupCallDesk desk, GroupRosterInbox inbox, GroupPairConfirmer confirmer) {
+    public GroupTransportRoutes(
+            GroupCallDesk desk, GroupRosterInbox inbox, GroupPairConfirmer confirmer, GroupHandovers handovers) {
         this.desk = desk;
         this.inbox = inbox;
         this.confirmer = confirmer;
+        this.handovers = handovers;
     }
 
     @Override
@@ -54,6 +60,7 @@ public class GroupTransportRoutes implements Routes {
         routes.post(prefix + GroupHostClient.CALL, this::call);
         routes.post(prefix + GroupHostClient.ROSTER, this::roster);
         routes.post(prefix + GroupPairConfirmer.CONFIRM, this::confirm);
+        routes.post(prefix + GroupHandovers.HANDOVER, this::handover);
     }
 
     /**
@@ -112,5 +119,20 @@ public class GroupTransportRoutes implements Routes {
             })
     private void confirm(Context ctx) {
         ctx.json(confirmer.answer(ctx.bodyAsClass(PairConfirmation.class)));
+    }
+
+    /** The host of a group hands it to a managing station of this instance. */
+    @OpenApi(
+            path = "/api/v1/public/federation-groups/handover",
+            methods = HttpMethod.POST,
+            summary = "Take over a federation group its host hands to a station of this instance",
+            tags = {"Federation"},
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = GroupTransfer.class)),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = TransferTaken.class)),
+                @OpenApiResponse(status = "403", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void handover(Context ctx) {
+        ctx.json(handovers.takeOver(ctx.bodyAsClass(GroupTransfer.class)));
     }
 }

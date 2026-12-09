@@ -10,6 +10,7 @@ import dev.chojo.ember.feature.federation.service.StationSigner;
 import dev.chojo.ember.feature.federationgroup.entity.FederationGroup;
 import dev.chojo.ember.feature.federationgroup.entity.GroupExclusion;
 import dev.chojo.ember.feature.federationgroup.entity.GroupJoin;
+import dev.chojo.ember.feature.federationgroup.entity.GroupRole;
 import dev.chojo.ember.feature.federationgroup.repository.FederationGroupRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupJoinRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupMembershipRepository;
@@ -32,7 +33,9 @@ import java.util.Optional;
 /**
  * Takes the rosters of groups hosted elsewhere into this instance's copy.
  *
- * <p>A roster is taken only when the key this instance holds for the group's host sealed it, when every
+ * <p>A roster is taken only when the key this instance holds for the group's host sealed it, when the host it
+ * names is a managing member under that host's key and address (a roster sealed by the known host may hand the
+ * group to another host, whose key counts from then on), when every
  * membership in it is signed by the station it names, and when every member it places on this instance is a
  * station here under its own key with its own signature over the membership. The very first roster of a group
  * has no key to check against yet; it is taken only while a station here has an open request to join that group
@@ -112,7 +115,7 @@ public class GroupRosterInbox {
             throw FederationRefusal.GROUP_ROSTER_NOT_GOOD.raise();
         }
         String trusted = existing.map(FederationGroup::hostPublicKey).orElse(document.hostPublicKey());
-        if (!trusted.equals(document.hostPublicKey()) || !seal.sealedBy(signed, trusted)) {
+        if (!seal.sealedBy(signed, trusted) || !hostIsAManagingMember(document)) {
             throw FederationRefusal.GROUP_ROSTER_NOT_GOOD.raise();
         }
         if (existing.isPresent() && existing.get().rosterVersion() >= document.rosterVersion()) {
@@ -216,6 +219,19 @@ public class GroupRosterInbox {
 
     private Optional<String> ownKeyOf(RosterDocument.Member member) {
         return stations.findByUid(member.stationUid()).map(station -> signer.ensurePublicKey(station.id()));
+    }
+
+    /**
+     * Whether the host a roster names is one of its managing members, under the key and at the address the
+     * roster gives the host. A roster sealed by the host this instance knows may name another host; the group
+     * then moved, and the next roster is checked against the new host's key.
+     */
+    private static boolean hostIsAManagingMember(RosterDocument document) {
+        return document.members().stream()
+                .anyMatch(member -> member.stationUid().equals(document.hostStationUid())
+                        && member.role() == GroupRole.MANAGER
+                        && member.stationPublicKey().equals(document.hostPublicKey())
+                        && WebOrigins.sameOrigin(member.baseUrl(), document.hostBaseUrl()));
     }
 
     /** Whether every member the roster places on this instance is one of the genuine stations here. */

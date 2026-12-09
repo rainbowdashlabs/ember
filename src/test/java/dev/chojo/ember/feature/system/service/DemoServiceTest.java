@@ -68,6 +68,7 @@ import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.federation.service.OutboundHttp;
 import dev.chojo.ember.feature.federation.service.RemoteUrlValidator;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
+import dev.chojo.ember.feature.federationgroup.transport.GroupDeparture;
 import dev.chojo.ember.feature.feed.entity.StationFeedLevel;
 import dev.chojo.ember.feature.feed.repository.StationCalendarFeedRepository;
 import dev.chojo.ember.feature.feed.service.FeedCategoryFilter;
@@ -334,7 +335,8 @@ class DemoServiceTest extends RepositoryTestBase {
                         TestAccountLinks.service(accountRepo, stationRepo, stationMemberRepo),
                         new DomainEventBus(Set.of())),
                 clusterRepo,
-                new ModuleAvailability(stationRepo, clusterRepo));
+                new ModuleAvailability(stationRepo, clusterRepo),
+                mock(GroupDeparture.class));
 
         var groupService = newMemberGroupService();
         var tagService = new UserTagService(

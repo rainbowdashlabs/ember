@@ -18,5 +18,7 @@ public enum GroupAction {
     /** Act as a managing station. */
     MANAGE,
     /** Mark or unmark another member as not to be paired with. */
-    EXCLUDE
+    EXCLUDE,
+    /** Tell the host the station moved to another instance. */
+    ANNOUNCE
 }

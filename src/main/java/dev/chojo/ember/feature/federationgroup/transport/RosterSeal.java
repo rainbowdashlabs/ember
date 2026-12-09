@@ -21,6 +21,7 @@ import org.slf4j.LoggerFactory;
 
 import java.time.Instant;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Seals the rosters of the groups this instance hosts with the host station's key, and opens the rosters other
@@ -62,11 +63,68 @@ public class RosterSeal {
     }
 
     SignedRoster seal(Roster roster, boolean ended, Instant issuedAt) {
+        return sealAs(roster.group().hostStationUid(), document(roster, ended, issuedAt));
+    }
+
+    /**
+     * Seals a roster with the key of a given station of this instance, which is the host as it was before a
+     * change: members check a roster against the host key they hold, so a roster that hands the group to
+     * another host is sealed by the host it leaves.
+     *
+     * @param roster the roster
+     * @param ended  whether the group is gone with this version
+     * @param sealer the station sealing it
+     * @return the sealed roster
+     */
+    public SignedRoster sealAs(Roster roster, boolean ended, UUID sealer) {
+        return sealAs(sealer, document(roster, ended, Instant.now()));
+    }
+
+    /**
+     * The roster that hands a group this instance hosts to a new host, sealed by the host it leaves.
+     *
+     * @param roster        the roster as it stands
+     * @param version       the version that hands the group over
+     * @param newHost       the new host station
+     * @param newHostKey    its key, which seals the rosters from then on
+     * @param newHostBaseUrl where its instance is reached
+     * @return the sealed roster
+     */
+    public SignedRoster sealHandover(
+            Roster roster, long version, UUID newHost, String newHostKey, String newHostBaseUrl) {
+        var current = document(roster, false, Instant.now());
+        var handed = new RosterDocument(
+                current.groupUid(),
+                current.name(),
+                current.description(),
+                newHost,
+                WebOrigins.stripTrailingSlash(newHostBaseUrl),
+                newHostKey,
+                version,
+                current.joinPolicy(),
+                current.discoveryVisibility(),
+                current.intendedCapabilities(),
+                false,
+                current.members().stream()
+                        .map(member -> member.stationUid().equals(newHost)
+                                ? new RosterDocument.Member(
+                                        member.stationUid(),
+                                        WebOrigins.stripTrailingSlash(newHostBaseUrl),
+                                        member.stationName(),
+                                        member.stationPublicKey(),
+                                        member.role(),
+                                        member.joinedAt(),
+                                        member.membershipSignature())
+                                : member)
+                        .toList(),
+                current.exclusions(),
+                current.issuedAt());
+        return sealAs(roster.group().hostStationUid(), handed);
+    }
+
+    private RosterDocument document(Roster roster, boolean ended, Instant issuedAt) {
         var group = roster.group();
-        int hostStationId = stations.findByUid(group.hostStationUid())
-                .orElseThrow(() -> new IllegalStateException("The host of group " + group.uid() + " is not here"))
-                .id();
-        var document = new RosterDocument(
+        return new RosterDocument(
                 group.uid(),
                 group.name(),
                 group.description(),
@@ -84,8 +142,14 @@ public class RosterSeal {
                                 new RosterDocument.Exclusion(exclusion.stationUid(), exclusion.excludedStationUid()))
                         .toList(),
                 issuedAt);
+    }
+
+    private SignedRoster sealAs(UUID sealer, RosterDocument document) {
+        int stationId = stations.findByUid(sealer)
+                .orElseThrow(() -> new IllegalStateException("Station " + sealer + " cannot seal here"))
+                .id();
         String payload = Json.MAPPER.writeValueAsString(document);
-        return new SignedRoster(payload, signer.signEnrollment(hostStationId, DOMAIN + payload));
+        return new SignedRoster(payload, signer.signEnrollment(stationId, DOMAIN + payload));
     }
 
     private RosterDocument.Member member(GroupMember member) {

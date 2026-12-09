@@ -10,6 +10,7 @@ import dev.chojo.ember.feature.federationgroup.entity.GroupJoinRequest;
 import dev.chojo.ember.feature.federationgroup.entity.GroupRequestStatus;
 import dev.chojo.ember.feature.federationgroup.repository.FederationGroupRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupAdmissionRepository;
+import dev.chojo.ember.feature.federationgroup.repository.GroupHandoverRepository;
 import dev.chojo.ember.feature.station.entity.DiscoveryVisibility;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import org.junit.jupiter.api.Test;
@@ -26,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class GroupHousekeepingTest extends RepositoryTestBase {
     private final FederationGroupRepository groups = new FederationGroupRepository();
     private final GroupAdmissionRepository admissions = new GroupAdmissionRepository();
-    private final GroupHousekeeping housekeeping = new GroupHousekeeping(admissions);
+    private final GroupHousekeeping housekeeping = new GroupHousekeeping(admissions, new GroupHandoverRepository());
 
     @Test
     void oldRequestsAreDeclinedKeptThroughTheCooldownAndThenGo() {

@@ -30,7 +30,13 @@ final class GroupTransportTestKit {
     static final String MEMBER_URL = "https://104.16.5.7:8443";
 
     static final FederationSigningService SIGNING = new FederationSigningService();
-    static final GroupSignatures SIGNATURES = new GroupSignatures(TestStationKeys.signer(), SIGNING);
+    /**
+     * Membership signatures over a fresh key store. The store keeps decoded keys by station id, and test classes
+     * reuse station ids in their own schemas, so a store kept across classes would sign with another schema's key.
+     */
+    static GroupSignatures signatures() {
+        return new GroupSignatures(TestStationKeys.signer(), SIGNING);
+    }
 
     private GroupTransportTestKit() {}
 

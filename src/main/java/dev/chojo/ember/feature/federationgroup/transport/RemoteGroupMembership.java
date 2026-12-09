@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.federationgroup.transport;
 
 import dev.chojo.ember.api.refusal.FederationRefusal;
+import dev.chojo.ember.api.refusal.RefusalDetail;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.conf.file.elements.Federation;
 import dev.chojo.ember.feature.federation.contract.FederationContractVersions;
@@ -21,9 +22,12 @@ import dev.chojo.ember.feature.federationgroup.service.GroupSignatures;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.util.Json;
+import dev.chojo.ember.util.WebOrigins;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -35,6 +39,8 @@ import java.util.UUID;
  */
 @Singleton
 public class RemoteGroupMembership {
+    private static final Logger log = LoggerFactory.getLogger(RemoteGroupMembership.class);
+
     private final GroupHostClient client;
     private final GroupCallSigner signer;
     private final GroupRosterInbox inbox;
@@ -83,10 +89,24 @@ public class RemoteGroupMembership {
      */
     public Optional<Integer> join(int stationId, GroupCodes.Parts code, String message) {
         service.requireMayJoinAnother(stationId);
-        Station station = requireStation(stationId);
-        String hostBaseUrl = remoteScheme + code.host();
+        return joinAt(stationId, remoteScheme + code.host(), code.groupUid(), code.token(), message, true);
+    }
+
+    /**
+     * Sends the request to join to the host at an address. A host that handed the group to another instance
+     * answers with the new address, which is asked once in its place, so a code a station holds keeps working
+     * after the group moved.
+     */
+    private Optional<Integer> joinAt(
+            int stationId,
+            String hostBaseUrl,
+            UUID groupUid,
+            @Nullable String token,
+            String message,
+            boolean followMove) {
         if (!urls.isAllowed(hostBaseUrl)) throw FederationRefusal.GROUP_HOST_UNREACHABLE.raise();
-        var membership = signatures.signMembership(stationId, station.uid(), code.groupUid());
+        Station station = requireStation(stationId);
+        var membership = signatures.signMembership(stationId, station.uid(), groupUid);
         var payload = new JoinPayload(
                 seal.localBaseUrl(),
                 station.name(),
@@ -94,21 +114,23 @@ public class RemoteGroupMembership {
                 FederationContractVersions.current(),
                 message.strip(),
                 membership.signature(),
-                code.token());
-        GroupAction action = code.token() == null ? GroupAction.REQUEST : GroupAction.JOIN;
-        joins.open(stationId, code.groupUid(), hostBaseUrl);
+                token);
+        GroupAction action = token == null ? GroupAction.REQUEST : GroupAction.JOIN;
+        joins.open(stationId, groupUid, hostBaseUrl);
         GroupAnswer answer;
         try {
             answer = client.call(
                     hostBaseUrl,
-                    signer.sign(
-                            stationId,
-                            station.uid(),
-                            code.groupUid(),
-                            action,
-                            Json.MAPPER.writeValueAsString(payload)));
+                    signer.sign(stationId, station.uid(), groupUid, action, Json.MAPPER.writeValueAsString(payload)));
         } catch (RefusalResponse refused) {
-            if (refused.refusal() != FederationRefusal.GROUP_HOST_UNREACHABLE) joins.close(stationId, code.groupUid());
+            if (refused.refusal() != FederationRefusal.GROUP_HOST_UNREACHABLE) joins.close(stationId, groupUid);
+            var detail = refused.detail();
+            if (followMove
+                    && refused.refusal() == FederationRefusal.GROUP_MOVED
+                    && detail instanceof RefusalDetail.TextDetail(String movedTo)
+                    && !WebOrigins.sameOrigin(movedTo, hostBaseUrl)) {
+                return joinAt(stationId, WebOrigins.stripTrailingSlash(movedTo), groupUid, token, message, false);
+            }
             throw refused;
         }
         take(answer);
@@ -144,6 +166,28 @@ public class RemoteGroupMembership {
     }
 
     /**
+     * Tells the host of a group a station of this instance is a member of that the station lives here now, after
+     * it moved, and opens the way for the roster that names it here.
+     *
+     * @param stationId   the station that moved here
+     * @param groupUid    the group
+     * @param hostBaseUrl where the host is reached
+     */
+    public void announce(int stationId, UUID groupUid, String hostBaseUrl) {
+        Station station = requireStation(stationId);
+        joins.open(stationId, groupUid, hostBaseUrl);
+        var answer = client.call(
+                hostBaseUrl,
+                signer.sign(
+                        stationId,
+                        station.uid(),
+                        groupUid,
+                        GroupAction.ANNOUNCE,
+                        Json.MAPPER.writeValueAsString(new AnnouncePayload(seal.localBaseUrl()))));
+        take(answer);
+    }
+
+    /**
      * Leaves a group hosted elsewhere.
      *
      * @param stationId the leaving station
@@ -169,7 +213,16 @@ public class RemoteGroupMembership {
                 .toList();
         for (Station member : locals) {
             try {
-                var roster = call(member.id(), group, GroupAction.PULL, "").roster();
+                var answer = call(member.id(), group, GroupAction.PULL, "");
+                var handover = answer.handover();
+                if (handover != null) {
+                    try {
+                        inbox.receive(handover);
+                    } catch (RefusalResponse refused) {
+                        log.debug("The handover roster of group {} was not taken", group.uid());
+                    }
+                }
+                var roster = answer.roster();
                 return roster == null ? GroupRosterInbox.RosterIntake.UNCHANGED : inbox.receive(roster);
             } catch (RefusalResponse refused) {
                 if (refused.refusal() == FederationRefusal.GROUP_NOT_HERE) break;
@@ -219,6 +272,14 @@ public class RemoteGroupMembership {
     }
 
     private void take(GroupAnswer answer) {
+        var handover = answer.handover();
+        if (handover != null) {
+            try {
+                inbox.receive(handover);
+            } catch (RefusalResponse refused) {
+                log.debug("The handover roster of a group was not taken: {}", refused.getMessage());
+            }
+        }
         var roster = answer.roster();
         if (roster != null) inbox.receive(roster);
     }
