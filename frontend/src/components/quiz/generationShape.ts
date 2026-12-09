@@ -17,16 +17,6 @@ export type ShapeField =
     | {kind: 'range'; part: RangePart; lowest: number; highest: number; shownWith?: TogglePart}
     | {kind: 'toggle'; part: TogglePart}
 
-/** Every type an AI can write, which the server accepts for generation; the picture types are left out. */
-export const AI_WRITTEN_TYPES: readonly QuizQuestionType[] = [
-    QuizQuestionType.MULTIPLE_CHOICE,
-    QuizQuestionType.TRUE_FALSE,
-    QuizQuestionType.FREE_ANSWER,
-    QuizQuestionType.ENUMERATION,
-    QuizQuestionType.FILL_IN_THE_BLANK,
-    QuizQuestionType.CONNECT,
-    QuizQuestionType.ORDERING,
-]
 
 /**
  * The parts an AI builds a question of per type, as the generation page and the regenerate dialog offer them. The

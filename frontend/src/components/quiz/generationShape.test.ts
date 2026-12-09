@@ -6,7 +6,8 @@
 /** @vitest-environment happy-dom */
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {QuizQuestionType} from '@/api/generated/schema'
-import {AI_WRITTEN_TYPES, SHAPES_STORAGE_KEY, defaultShapeOf, rememberShape, rememberedShapeOf, shapeFits} from './generationShape'
+import {AI_WRITTEN_TYPES} from './aiWrittenTypes'
+import {SHAPES_STORAGE_KEY, defaultShapeOf, rememberShape, rememberedShapeOf, shapeFits} from './generationShape'
 
 const stored = vi.hoisted(() => new Map<string, string>())
 vi.mock('@/api/storage', () => ({

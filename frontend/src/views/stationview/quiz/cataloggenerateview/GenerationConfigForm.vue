@@ -20,7 +20,8 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import GenerationShapeFields from '@/components/quiz/GenerationShapeFields.vue'
 import type {Failure} from '@/util/failure'
 import {QuizQuestionType, type GenerationShape} from '@/api/generated/schema'
-import {AI_WRITTEN_TYPES, rememberShape, rememberedShapeOf, shapeFits} from '@/components/quiz/generationShape'
+import {rememberShape, rememberedShapeOf, shapeFits} from '@/components/quiz/generationShape'
+import {AI_WRITTEN_TYPES} from '@/components/quiz/aiWrittenTypes'
 
 interface Category {
   id: number
