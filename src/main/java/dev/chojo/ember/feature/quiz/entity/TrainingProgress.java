@@ -39,7 +39,12 @@ public record TrainingProgress(
 
     /** How long a question waits in each box before it is due again, from the first box to the last. */
     private static final List<Duration> WAIT =
-            List.of(Duration.ZERO, Duration.ofDays(2), Duration.ofDays(4), Duration.ofDays(8), Duration.ofDays(16));
+            List.of(Duration.ZERO, Duration.ofDays(3), Duration.ofDays(7), Duration.ofDays(14), Duration.ofDays(30));
+
+    /** The days a question waits in the given box before it is due again. */
+    public static int waitDays(int box) {
+        return (int) WAIT.get(Math.clamp(box, FIRST_BOX, LAST_BOX) - 1).toDays();
+    }
 
     /** The progress of a question never answered before, which an answer then moves on from. */
     public static TrainingProgress first(int memberId, int questionId, Instant now) {

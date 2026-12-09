@@ -17,7 +17,7 @@ JSON-Schema:
 
 Regeln:
 - lines gibt an, wie viele Zeilen der Antwortbereich hat (2-5 je nach Komplexität)
-- answers enthält mindestens 1 mögliche korrekte Antwort
+{shape}
 - Verwende die Sprache des Nutzerprompts
 - Formuliere Fragen und Antworten in informeller Sprache (du-Form)
 - Erstelle keine Duplikate oder nahezu identische Fragen. Jede Frage muss sich inhaltlich deutlich von den anderen unterscheiden.

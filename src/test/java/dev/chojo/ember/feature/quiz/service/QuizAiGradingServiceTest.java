@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.feature.quiz.entity.AttemptStatus;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
+import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
@@ -29,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
@@ -50,7 +52,7 @@ class QuizAiGradingServiceTest {
     private final QuizTestRepository tests = mock(QuizTestRepository.class);
     private final TaskScheduler scheduler = mock(TaskScheduler.class);
     private final QuizAiGradingService service = new QuizAiGradingService(ai, catalogs, questions, tests, scheduler);
-    private final AiCatalogContext context = new AiCatalogContext("Grundwissen", "", 4, "de");
+    private final AiCatalogContext context = new AiCatalogContext("Grundwissen", "", DifficultyRange.level(4), "de");
 
     @BeforeEach
     void setUp() {
@@ -85,7 +87,7 @@ class QuizAiGradingServiceTest {
     }
 
     private static QuizTestAnswer answer(int id, String json) {
-        return new QuizTestAnswer(id, 3, 7, null, json, null, false, 0, null, null, false, null);
+        return new QuizTestAnswer(id, 3, 7, null, json, null, false, 0, null, null, false, null, null);
     }
 
     private static QuizTestAttempt attempt() {
@@ -95,7 +97,7 @@ class QuizAiGradingServiceTest {
 
     @Test
     void aProposalIsKeptBesideTheAnswerAndABlankAnswerGetsNone() {
-        when(tests.findOpenFreeAnswers(List.of(3)))
+        when(tests.findAnswersForAiGrading(List.of(3)))
                 .thenReturn(List.of(answer(11, "{\"text\":\"Schutzkleidung\"}"), answer(12, "{\"text\":\" \"}")));
         when(ai.gradeAnswer(
                         eq(STATION),
@@ -125,11 +127,57 @@ class QuizAiGradingServiceTest {
     }
 
     @Test
+    void typedGapsAreJudgedGapByGapAndTheirPointsFollowTheVerdicts() {
+        when(questions.findQuestion(8))
+                .thenReturn(Optional.of(new QuizQuestion(
+                        8,
+                        CATALOG,
+                        null,
+                        QuizQuestionType.FILL_IN_THE_BLANK,
+                        "Ergänze den Lückentext.",
+                        "",
+                        null,
+                        2,
+                        true,
+                        new QuestionConfig.FillInTheBlank(
+                                "Die Feuerwehr löscht [Brände] und rettet [Menschen].",
+                                List.of("Brände", "Menschen"),
+                                List.of(),
+                                0),
+                        0,
+                        Instant.EPOCH,
+                        Instant.EPOCH,
+                        QuizQuestionSource.HUMAN,
+                        null)));
+        String given = "{\"gaps\":{\"0\":\"Feuer\",\"1\":\"Leben\"}}";
+        when(tests.findAnswersForAiGrading(List.of(3)))
+                .thenReturn(List.of(
+                        new QuizTestAnswer(13, 3, 8, null, given, 0.0, true, 0, null, null, false, null, null)));
+        when(ai.gradeParts(
+                        eq(STATION),
+                        eq(ACCOUNT),
+                        any(),
+                        any(),
+                        anyString(),
+                        eq(List.of("Feuer", "Leben")),
+                        eq(context)))
+                .thenReturn(new AiService.AiPartsGrade(List.of(true, false), "Feuer passt, Leben nicht."));
+        when(tests.proposeGrade(13, given, 1.0, "Feuer passt, Leben nicht.", false, List.of(true, false)))
+                .thenReturn(true);
+
+        var polled = service.poll(
+                STATION, service.startForAttempt(STATION, ACCOUNT, attempt(), new GradeRequest(null, null)));
+
+        assertEquals(
+                List.of(new GradeProposal(13, 3, 1.0, "Feuer passt, Leben nicht.", false, null)), polled.results());
+    }
+
+    @Test
     void aTestGradesOnlyHandedInAttemptsAndAFailureIsNamed() {
         var running = new QuizTestAttempt(
                 4, 1, 6, AttemptStatus.IN_PROGRESS, Instant.EPOCH, null, null, null, 0, 2, false, 0, false);
         when(tests.findAttempts(1)).thenReturn(List.of(attempt(), running));
-        when(tests.findOpenFreeAnswers(List.of(3))).thenReturn(List.of(answer(11, "{\"text\":\"Schutz\"}")));
+        when(tests.findAnswersForAiGrading(List.of(3))).thenReturn(List.of(answer(11, "{\"text\":\"Schutz\"}")));
         when(ai.gradeAnswer(
                         any(Integer.class),
                         any(Integer.class),
@@ -146,12 +194,12 @@ class QuizAiGradingServiceTest {
 
         var result = service.poll(STATION, job).results().getFirst();
         assertNotNull(result.failure());
-        verify(tests).findOpenFreeAnswers(List.of(3));
+        verify(tests).findAnswersForAiGrading(List.of(3));
     }
 
     @Test
     void aProposalForAnAnswerChangedMeanwhileIsNotReported() {
-        when(tests.findOpenFreeAnswers(List.of(3))).thenReturn(List.of(answer(11, "{\"text\":\"Schutz\"}")));
+        when(tests.findAnswersForAiGrading(List.of(3))).thenReturn(List.of(answer(11, "{\"text\":\"Schutz\"}")));
         when(ai.gradeAnswer(
                         any(Integer.class),
                         any(Integer.class),
@@ -169,5 +217,49 @@ class QuizAiGradingServiceTest {
         String job = service.startForAttempt(STATION, ACCOUNT, attempt(), new GradeRequest(null, null));
 
         assertTrue(service.poll(STATION, job).results().isEmpty());
+    }
+
+    @Test
+    void anEnumerationIsSplitIntoItsWrittenLinesAndEarnsTheShareOfItsExpectedItems() {
+        var enumeration = new QuizQuestion(
+                9,
+                CATALOG,
+                null,
+                QuizQuestionType.ENUMERATION,
+                "Nenne zwei Löschmittel.",
+                "",
+                null,
+                2,
+                true,
+                new QuestionConfig.Enumeration(List.of("Wasser", "Schaum", "Pulver"), 2, false, 0),
+                0,
+                Instant.EPOCH,
+                Instant.EPOCH,
+                QuizQuestionSource.HUMAN,
+                null);
+
+        when(questions.findQuestion(9)).thenReturn(Optional.of(enumeration));
+        String given = "{\"items\":[\"Wasser\",\" \",\"Sand\"]}";
+        when(tests.findAnswersForAiGrading(List.of(3)))
+                .thenReturn(List.of(
+                        new QuizTestAnswer(14, 3, 9, null, given, 1.0, true, 0, null, null, false, null, null)));
+        when(ai.gradeParts(anyInt(), anyInt(), any(), any(), anyString(), eq(List.of("Wasser", "Sand")), any()))
+                .thenReturn(new AiService.AiPartsGrade(List.of(true, true), "Sand löscht auch."));
+        when(tests.proposeGrade(14, given, 2.0, "Sand löscht auch.", false, List.of(true, true)))
+                .thenReturn(true);
+
+        var polled = service.poll(
+                STATION, service.startForAttempt(STATION, ACCOUNT, attempt(), new GradeRequest(null, null)));
+
+        assertEquals(List.of(new GradeProposal(14, 3, 2.0, "Sand löscht auch.", false, null)), polled.results());
+        assertEquals(
+                List.of("Wasser", "Sand"),
+                QuizAiGradingService.partsOf(enumeration.config(), "{\"items\":[\"Wasser\",\" \",\"Sand\"]}"));
+        assertEquals(
+                1.0, QuizAiGradingService.pointsOfParts(enumeration, List.of(true, false), List.of("Wasser", "Sand")));
+        assertEquals(
+                2.0,
+                QuizAiGradingService.pointsOfParts(
+                        enumeration, List.of(true, true, true), List.of("Wasser", "Sand", "Erde")));
     }
 }

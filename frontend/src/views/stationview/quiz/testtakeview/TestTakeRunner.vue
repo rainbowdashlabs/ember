@@ -81,6 +81,7 @@ const {
   setFreeAnswer,
   setConnectPair,
   setImageTextAnswer,
+  setEnumerationAnswer,
   setImageLabelAnswer,
   setImageMatchAnswer,
   setTrueFalse,
@@ -193,6 +194,7 @@ const { loading, failure } = useAsyncLoader(async () => {
       @set-free-answer="setFreeAnswer"
       @set-connect-pair="setConnectPair"
       @set-image-text-answer="setImageTextAnswer"
+      @set-enumeration-answer="setEnumerationAnswer"
       @set-image-label-answer="setImageLabelAnswer"
       @set-image-match-answer="setImageMatchAnswer"
       @set-true-false="setTrueFalse"

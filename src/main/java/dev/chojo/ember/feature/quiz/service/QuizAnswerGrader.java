@@ -16,6 +16,7 @@ import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -87,6 +88,11 @@ public class QuizAnswerGrader {
         return correct == given ? maxPoints : 0;
     }
 
+    /**
+     * The question's points when every pair is right, else the points per correct pair up to them, or the share of
+     * pairs right when the question sets no points per pair. Every pair right earns all points even where the points
+     * per pair, multiplied out, fall short of them.
+     */
     private double gradeConnect(JsonNode config, JsonNode answer, double maxPoints) {
         var pairs = config.get("pairs");
         var givenPairs = answer.get("pairs");
@@ -104,8 +110,9 @@ public class QuizAnswerGrader {
             }
         }
 
-        if (ppc > 0) return Math.min(correct * ppc, maxPoints);
         int totalPairs = pairs.size();
+        if (totalPairs > 0 && correct == totalPairs) return maxPoints;
+        if (ppc > 0) return Math.min(correct * ppc, maxPoints);
         return totalPairs == 0 ? 0 : (double) correct / totalPairs * maxPoints;
     }
 
@@ -155,6 +162,11 @@ public class QuizAnswerGrader {
         return zone != null && x != null && y != null && zone.contains(x, y);
     }
 
+    /**
+     * The question's points when every item is in place, else the points per item in place up to them, or nothing
+     * when the question sets no points per item. Every item in place earns all points even where the points per
+     * item, multiplied out, fall short of them.
+     */
     private double gradeOrdering(JsonNode config, JsonNode answer, double maxPoints) {
         var items = config.get("items");
         var order = answer.get("order");
@@ -168,16 +180,27 @@ public class QuizAnswerGrader {
             if (order.get(i).asInt() == i) correct++;
         }
 
-        if (ppc > 0) return Math.min(correct * ppc, maxPoints);
-        return correct == items.size() ? maxPoints : 0;
+        if (correct == items.size()) return maxPoints;
+        return ppc > 0 ? Math.min(correct * ppc, maxPoints) : 0;
+    }
+
+    /** Whether a written gap matches one of its right variants, regardless of case and surrounding space. */
+    private static boolean accepts(List<String> variants, String given) {
+        String written = given.trim();
+        return variants.stream().anyMatch(variant -> variant.trim().equalsIgnoreCase(written));
     }
 
     /**
      * Scores a fill-in-the-blank answer. Answers arrive either as a map of gap index to
-     * text, or as a single text for the one-gap questions that predate the map form.
+     * text, or as a single text for the one-gap questions that predate the map form. A gap counts when it matches
+     * any of the variants written in its brackets.
      */
     private double gradeFillBlank(JsonNode config, JsonNode answer, double maxPoints) {
         var correctAnswers = config.get("answers");
+        if ((correctAnswers == null || !correctAnswers.isArray() || correctAnswers.isEmpty()) && config.has("text")) {
+            correctAnswers = Json.MAPPER.valueToTree(
+                    QuizGapText.answersOf(config.path("text").asString(null)));
+        }
         if (correctAnswers == null || !correctAnswers.isArray()) return -1;
         if (correctAnswers.isEmpty()) return -1;
 
@@ -186,57 +209,70 @@ public class QuizAnswerGrader {
 
         var gaps = answer.get("gaps");
         if (gaps != null && gaps.isObject()) {
+            var variants = QuizGapText.variantsOf(config.path("text").asString(null));
+            var shown = new ArrayList<String>();
+            for (var answerNode : correctAnswers) shown.add(answerNode.asString());
             int correct = 0;
             for (int i = 0; i < correctAnswers.size(); i++) {
                 var given = gaps.get(String.valueOf(i));
-                if (given != null
-                        && given.asString()
-                                .trim()
-                                .equalsIgnoreCase(
-                                        correctAnswers.get(i).asString().trim())) {
-                    correct++;
-                }
+                var accepted = QuizGapText.acceptedAt(variants, shown, i);
+                if (given != null && accepts(accepted, given.asString())) correct++;
             }
-            if (ppc > 0) return Math.min(correct * ppc, maxPoints);
-            int total = correctAnswers.size();
-            return total == 0 ? 0 : (double) correct / total * maxPoints;
+            return gapPoints(correct, correctAnswers.size(), ppc, maxPoints);
         }
 
         String given = answer.has("text") ? answer.get("text").asString().trim() : "";
         if (given.isEmpty()) return 0;
-        for (var a : correctAnswers) {
-            if (a.asString().trim().equalsIgnoreCase(given)) {
-                return ppc > 0 ? ppc : maxPoints;
-            }
-        }
-        return 0;
+        var anyVariant = new ArrayList<String>();
+        for (var a : correctAnswers) anyVariant.add(a.asString());
+        QuizGapText.variantsOf(config.path("text").asString(null)).forEach(anyVariant::addAll);
+        return accepts(anyVariant, given) ? (ppc > 0 ? ppc : maxPoints) : 0;
+    }
+
+    /** The points of an enumeration with this many items named right: their share of the expected items. */
+    static double enumerationPoints(int right, int expected, double maxPoints) {
+        return expected == 0 ? 0 : (double) Math.min(right, expected) / expected * maxPoints;
+    }
+
+    /**
+     * The points of an enumeration: the share of expected items named of the points left beside the order points, plus
+     * the order points when every expected item is named in its order.
+     */
+    static double enumerationPoints(int right, int expected, double maxPoints, double orderBonus, boolean inOrder) {
+        double bonus = Math.min(Math.max(orderBonus, 0), maxPoints);
+        return enumerationPoints(right, expected, maxPoints - bonus) + (inOrder ? bonus : 0);
+    }
+
+    /**
+     * The points of a gap text with this many gaps right: the points per gap when the question sets them, up to its
+     * points, otherwise the share of its gaps.
+     */
+    static double gapPoints(int right, int gaps, double perGap, double maxPoints) {
+        if (perGap > 0) return Math.min(right * perGap, maxPoints);
+        return gaps == 0 ? 0 : (double) right / gaps * maxPoints;
     }
 
     private double gradeEnumeration(JsonNode config, JsonNode answer, double maxPoints) {
         var correctAnswers = config.get("answers");
         if (correctAnswers == null || !correctAnswers.isArray()) return -1;
-        int requiredCount =
-                config.has("requiredCount") ? config.get("requiredCount").asInt() : correctAnswers.size();
+        int requiredCount = config.path("requiredCount").asInt(0) > 0
+                ? config.get("requiredCount").asInt()
+                : correctAnswers.size();
         boolean ordered =
                 config.has("orderedRequired") && config.get("orderedRequired").asBoolean();
+        double orderPoints = config.path("orderPoints").asDouble(0) > 0
+                ? config.get("orderPoints").asDouble()
+                : QuestionConfig.ORDER_POINTS;
 
-        var items = answer.get("items");
-        if (items == null || !items.isArray()) return 0;
+        var written = answer.get("items");
+        if (written == null || !written.isArray()) return 0;
+        var lines = new ArrayList<String>();
+        for (var item : written) lines.add(item.asString(""));
+        var accepted = new ArrayList<String>();
+        for (var a : correctAnswers) accepted.add(a.asString(""));
 
-        var correctSet = new ArrayList<String>();
-        for (var a : correctAnswers) correctSet.add(a.asString().trim().toLowerCase());
-
-        int correct = 0;
-        for (int i = 0; i < Math.min(items.size(), requiredCount); i++) {
-            String given = items.get(i).asString().trim().toLowerCase();
-            if (ordered) {
-                if (i < correctSet.size() && correctSet.get(i).equals(given)) {
-                    correct++;
-                }
-            } else if (correctSet.contains(given)) {
-                correct++;
-            }
-        }
-        return requiredCount == 0 ? 0 : (double) correct / requiredCount * maxPoints;
+        var match = EnumerationMatch.of(accepted, lines, requiredCount);
+        return enumerationPoints(
+                match.right(), requiredCount, maxPoints, ordered ? orderPoints : 0, match.inOrder(requiredCount));
     }
 }

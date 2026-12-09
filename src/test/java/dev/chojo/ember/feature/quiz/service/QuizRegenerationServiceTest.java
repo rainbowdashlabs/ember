@@ -9,6 +9,7 @@ import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
+import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
@@ -34,11 +35,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -59,7 +63,7 @@ class QuizRegenerationServiceTest {
     private final TaskScheduler scheduler = mock(TaskScheduler.class);
     private final QuizRegenerationService service = new QuizRegenerationService(
             ai, catalogs, questions, new QuizExplanationService(ai, catalogs, questions, scheduler), scheduler);
-    private final AiCatalogContext context = new AiCatalogContext("Grundwissen", "", 5, "de");
+    private final AiCatalogContext context = new AiCatalogContext("Grundwissen", "", DifficultyRange.level(5), "de");
 
     @BeforeEach
     void runBackgroundWorkAtOnce() {
@@ -81,6 +85,10 @@ class QuizRegenerationServiceTest {
     }
 
     private static QuizQuestion question(int id, int catalogId, QuizQuestionType type) {
+        return question(id, catalogId, type, null);
+    }
+
+    private static QuizQuestion question(int id, int catalogId, QuizQuestionType type, Integer difficulty) {
         return new QuizQuestion(
                 id,
                 catalogId,
@@ -96,7 +104,7 @@ class QuizRegenerationServiceTest {
                 Instant.EPOCH,
                 Instant.EPOCH,
                 QuizQuestionSource.HUMAN,
-                null);
+                difficulty);
     }
 
     @Test
@@ -109,8 +117,10 @@ class QuizRegenerationServiceTest {
                         any(),
                         contains("Wofür steht PSA?"),
                         eq(QuizQuestionType.FREE_ANSWER),
+                        any(),
                         eq("Gemeint ist die Ausrüstung"),
-                        eq(context)))
+                        eq(context),
+                        isNull()))
                 .thenReturn(new AiService.GeneratedQuestion("Was heißt PSA?", "{}"));
 
         var proposal = service.propose(
@@ -118,17 +128,136 @@ class QuizRegenerationServiceTest {
                 ACCOUNT,
                 new RegenerateQuestionRequest(7, AiVendor.CLAUDE, null, "Gemeint ist die Ausrüstung"));
 
-        assertEquals(new RegeneratedQuestion(7, QuizQuestionType.FREE_ANSWER, "Was heißt PSA?", "{}", null), proposal);
+        assertEquals(
+                new RegeneratedQuestion(7, QuizQuestionType.FREE_ANSWER, "Was heißt PSA?", "{}", null, null), proposal);
         verify(questions, never())
                 .updateQuestion(
                         anyInt(), any(), any(), any(), any(), any(Double.class), any(Boolean.class), any(), anyInt());
     }
 
     @Test
+    void aChosenShapeIsCheckedAndWrittenWithInsteadOfTheQuestionsOwn() {
+        when(questions.findQuestion(7)).thenReturn(Optional.of(question(7, CATALOG, QuizQuestionType.FREE_ANSWER)));
+        when(ai.regenerateQuestion(anyInt(), anyInt(), any(), any(), anyString(), any(), any(), any(), any(), any()))
+                .thenReturn(new AiService.GeneratedQuestion("Was heißt PSA?", "{}"));
+        var three = new GenerationShape(
+                null, null, new GenerationShape.ShapeRange(3, 3), null, null, null, null, null, null, null, null, null);
+        var turnedRound = new GenerationShape(
+                null, null, new GenerationShape.ShapeRange(3, 1), null, null, null, null, null, null, null, null, null);
+
+        service.propose(STATION, ACCOUNT, new RegenerateQuestionRequest(7, null, null, null, three));
+
+        verify(ai)
+                .regenerateQuestion(
+                        anyInt(),
+                        anyInt(),
+                        any(),
+                        any(),
+                        anyString(),
+                        any(),
+                        argThat(shape -> new GenerationShape.ShapeRange(3, 3).equals(shape.samples())),
+                        any(),
+                        any(),
+                        any());
+        assertThrows(
+                RefusalResponse.class,
+                () -> service.propose(
+                        STATION, ACCOUNT, new RegenerateQuestionRequest(7, null, null, null, turnedRound)));
+    }
+
+    @Test
+    void aBatchWritesTheQuestionsOfATypeWithItsChosenPartsAndRefusesUnfitOnesBeforeStarting() {
+        when(questions.findQuestion(7)).thenReturn(Optional.of(question(7, CATALOG, QuizQuestionType.FREE_ANSWER)));
+        when(ai.regenerateQuestion(anyInt(), anyInt(), any(), any(), anyString(), any(), any(), any(), any(), any()))
+                .thenReturn(new AiService.GeneratedQuestion("Was heißt PSA?", "{}"));
+        var three = new GenerationShape(
+                null, null, new GenerationShape.ShapeRange(3, 3), null, null, null, null, null, null, null, null, null);
+        var turnedRound = new GenerationShape(
+                null, null, new GenerationShape.ShapeRange(3, 1), null, null, null, null, null, null, null, null, null);
+
+        service.poll(
+                STATION,
+                service.startBatch(
+                        STATION,
+                        ACCOUNT,
+                        new RegenerateBatchRequest(
+                                List.of(7), null, null, null, null, Map.of(QuizQuestionType.FREE_ANSWER, three))));
+
+        verify(ai)
+                .regenerateQuestion(
+                        anyInt(),
+                        anyInt(),
+                        any(),
+                        any(),
+                        anyString(),
+                        any(),
+                        argThat(shape -> new GenerationShape.ShapeRange(3, 3).equals(shape.samples())),
+                        any(),
+                        any(),
+                        any());
+        assertThrows(
+                RefusalResponse.class,
+                () -> service.startBatch(
+                        STATION,
+                        ACCOUNT,
+                        new RegenerateBatchRequest(
+                                List.of(7),
+                                null,
+                                null,
+                                null,
+                                null,
+                                Map.of(QuizQuestionType.FREE_ANSWER, turnedRound))));
+    }
+
+    /** A chosen level is asked for and carried by the proposal; without one the question's own level is kept. */
+    @Test
+    void aTargetLevelIsAskedForAndAQuestionKeepsItsOwnWithoutOne() {
+        when(questions.findQuestion(7)).thenReturn(Optional.of(question(7, CATALOG, QuizQuestionType.FREE_ANSWER)));
+        when(questions.findQuestion(8)).thenReturn(Optional.of(question(8, CATALOG, QuizQuestionType.FREE_ANSWER, 4)));
+        when(ai.levelRequest(anyInt(), any(), any())).thenAnswer(call -> "level " + call.getArgument(0));
+        when(ai.regenerateQuestion(anyInt(), anyInt(), any(), any(), anyString(), any(), any(), any(), any(), any()))
+                .thenReturn(new AiService.GeneratedQuestion("Was heißt PSA?", "{}"));
+
+        var chosen = service.propose(STATION, ACCOUNT, new RegenerateQuestionRequest(7, null, null, null, null, 6));
+        var own = service.propose(STATION, ACCOUNT, new RegenerateQuestionRequest(8, null, null, null));
+        var none = service.propose(STATION, ACCOUNT, new RegenerateQuestionRequest(7, null, null, null));
+
+        assertEquals(6, chosen.difficulty());
+        assertEquals(4, own.difficulty());
+        assertNull(none.difficulty());
+        verify(ai)
+                .regenerateQuestion(
+                        anyInt(), anyInt(), any(), any(), anyString(), any(), any(), any(), any(), eq("level 6"));
+        verify(ai)
+                .regenerateQuestion(
+                        anyInt(), anyInt(), any(), any(), anyString(), any(), any(), any(), any(), eq("level 4"));
+        assertThrows(
+                RefusalResponse.class,
+                () -> service.propose(STATION, ACCOUNT, new RegenerateQuestionRequest(7, null, null, null, null, 11)));
+
+        var batch = service.poll(
+                STATION,
+                service.startBatch(
+                        STATION, ACCOUNT, new RegenerateBatchRequest(List.of(7, 8), null, null, null, null, null, 2)));
+        assertEquals(
+                List.of(2, 2),
+                batch.results().stream()
+                        .map(result -> result.proposal().difficulty())
+                        .toList());
+        verify(ai, times(2))
+                .regenerateQuestion(
+                        anyInt(), anyInt(), any(), any(), anyString(), any(), any(), any(), any(), eq("level 2"));
+        assertThrows(
+                RefusalResponse.class,
+                () -> service.startBatch(
+                        STATION, ACCOUNT, new RegenerateBatchRequest(List.of(7), null, null, null, null, null, 11)));
+    }
+
+    @Test
     void aQuestionWithAnExplanationGetsOneForItsNewWording() {
         var explained = question(7, CATALOG, QuizQuestionType.FREE_ANSWER).withExplanation("Alte Erklärung");
         when(questions.findQuestion(7)).thenReturn(Optional.of(explained));
-        when(ai.regenerateQuestion(anyInt(), anyInt(), any(), any(), anyString(), any(), any(), any()))
+        when(ai.regenerateQuestion(anyInt(), anyInt(), any(), any(), anyString(), any(), any(), any(), any(), any()))
                 .thenReturn(new AiService.GeneratedQuestion("Was heißt PSA?", "{}"));
         when(ai.draftExplanation(anyInt(), anyInt(), any(), any(), contains("Was heißt PSA?"), eq(context)))
                 .thenReturn("Neue Erklärung");
@@ -174,8 +303,10 @@ class QuizRegenerationServiceTest {
                         any(),
                         any(),
                         eq(QuizQuestionType.FREE_ANSWER),
+                        argThat(shape -> new GenerationShape.ShapeRange(1, 1).equals(shape.samples())),
                         eq("kürzer\nDie Abkürzung fehlt"),
-                        eq(context)))
+                        eq(context),
+                        isNull()))
                 .thenReturn(new AiService.GeneratedQuestion("Was heißt PSA?", "{}"));
 
         String job = service.startBatch(
@@ -189,7 +320,7 @@ class QuizRegenerationServiceTest {
         assertTrue(polled.done());
         assertEquals(3, polled.results().size());
         assertEquals(
-                new RegeneratedQuestion(7, QuizQuestionType.FREE_ANSWER, "Was heißt PSA?", "{}", null),
+                new RegeneratedQuestion(7, QuizQuestionType.FREE_ANSWER, "Was heißt PSA?", "{}", null, null),
                 polled.results().getFirst().proposal());
         assertNull(polled.results().get(1).proposal());
         assertNotNull(polled.results().get(1).failure());

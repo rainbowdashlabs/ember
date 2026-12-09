@@ -28,6 +28,9 @@ public sealed interface QuestionConfig {
      */
     double PARTIAL_POINTS_PER_CORRECT = 0.5;
 
+    /** The points an enumeration adds for the right order unless it sets others. */
+    double ORDER_POINTS = 1;
+
     default double pointsPerCorrect() {
         return 1;
     }
@@ -194,17 +197,55 @@ public sealed interface QuestionConfig {
         }
     }
 
+    /**
+     * @param orderPoints the points added for naming every expected answer in its order, when the order counts; one
+     *                    when none are set
+     */
     record Enumeration(
-            @Nullable List<String> answers, int requiredCount, boolean orderedRequired, double pointsPerCorrect)
+            @Nullable List<String> answers,
+            int requiredCount,
+            boolean orderedRequired,
+            double pointsPerCorrect,
+            double orderPoints)
             implements QuestionConfig {
+        /**
+         * An enumeration always states how many items it expects: without a number every accepted answer is expected.
+         * The number gives the fields a member fills and the points it can reach.
+         */
+        public Enumeration {
+            if (requiredCount <= 0 && answers != null) requiredCount = answers.size();
+            if (orderPoints <= 0) orderPoints = ORDER_POINTS;
+        }
+
+        /** An enumeration with the default points for the order. */
+        public Enumeration(
+                @Nullable List<String> answers, int requiredCount, boolean orderedRequired, double pointsPerCorrect) {
+            this(answers, requiredCount, orderedRequired, pointsPerCorrect, ORDER_POINTS);
+        }
+
+        /** The points for the order a member can earn on top of the answers: none where the order does not count. */
+        public double orderBonus() {
+            return orderedRequired ? orderPoints : 0;
+        }
+
+        @Override
+        public double autoPoints() {
+            return gradableItemCount() * pointsPerCorrect() + orderBonus();
+        }
+
         @Override
         public double pointsPerCorrect() {
             return pointsPerCorrect > 0 ? pointsPerCorrect : PARTIAL_POINTS_PER_CORRECT;
         }
 
+        /**
+         * The items a member names and earns points for: the expected number when one is set, every answer otherwise.
+         * Answers beyond the expected number are alternatives that count as right, not further points.
+         */
         @Override
         public int gradableItemCount() {
-            return answers == null ? 0 : answers.size();
+            int all = answers == null ? 0 : answers.size();
+            return requiredCount > 0 ? Math.min(requiredCount, all) : all;
         }
     }
 

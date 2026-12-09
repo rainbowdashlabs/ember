@@ -303,7 +303,10 @@ public class QuizQuestionRoutes implements Routes {
                 .autoPoints(req.autoPoints())
                 .configJson(req.configString())
                 .position(req.position())
-                .source(QuizQuestionSource.forCreation(req.source()))
+                .source(
+                        req.writtenByAi()
+                                ? QuizQuestionSource.AI_GENERATED
+                                : QuizQuestionSource.forCreation(req.source()))
                 .difficulty(req.difficulty())
                 .explanation(req.explanation())
                 .build());
@@ -367,6 +370,7 @@ public class QuizQuestionRoutes implements Routes {
         guards.requireOwnedQuestion(ctx, id);
         var req = ctx.bodyAsClass(QuizExplanationRequest.class);
         questionService.setExplanation(id, Objects.requireNonNullElse(req.explanation(), ""));
+        if (Boolean.TRUE.equals(req.writtenByAi())) questionService.markRewrittenByAi(id);
         questionService.findQuestion(id).ifPresentOrElse(ctx::json, () -> {
             throw QuizRefusal.QUIZ_QUESTION_NOT_HERE_AFTER_CHANGE.raise();
         });
@@ -382,7 +386,7 @@ public class QuizQuestionRoutes implements Routes {
         guards.requireOwnedQuestion(ctx, id);
         var req = ctx.bodyAsClass(QuizQuestionRequest.class);
         AiDifficulty.checked(req.difficulty());
-        boolean rewrittenByAi = Boolean.TRUE.equals(req.rewrittenByAi());
+        boolean rewrittenByAi = req.writtenByAi();
         var source = req.source();
         if (source != null && !rewrittenByAi) questionService.requireSourceChange(id, source);
         boolean typeChanged = changeTypeIfAsked(id, req);
@@ -570,6 +574,8 @@ public class QuizQuestionRoutes implements Routes {
      *                      update an AI question checked or unchecked; absent keeps what is stored
      * @param rewrittenByAi set when an AI wrote the answers sent, which makes the question an unchecked AI
      *                      question whatever it was; it can only lower the trust in a question, never raise it
+     * @param editedByAi    set when an AI wrote part of what is sent, such as wrong answers or an explanation, without
+     *                      changing the type: the question becomes or is created as an unchecked AI question
      * @param resolvesReports the reports of the question the saved version answers, acknowledged with the save;
      *                        reports of other questions named here stay open
      * @param difficulty      how hard the question is, 1 to 10; a save without it keeps the level the question has,
@@ -590,6 +596,7 @@ public class QuizQuestionRoutes implements Routes {
             @Nullable Integer position,
             @Nullable QuizQuestionSource source,
             @Nullable Boolean rewrittenByAi,
+            @Nullable Boolean editedByAi,
             @Nullable List<Integer> resolvesReports,
             @Nullable Integer difficulty,
             @Nullable Boolean clearDifficulty,
@@ -597,6 +604,11 @@ public class QuizQuestionRoutes implements Routes {
 
         public String configString() {
             return config != null ? config.toString() : "{}";
+        }
+
+        /** Whether an AI wrote any of what is sent, by rewriting the question or by filling part of it. */
+        public boolean writtenByAi() {
+            return Boolean.TRUE.equals(rewrittenByAi) || Boolean.TRUE.equals(editedByAi);
         }
     }
 
@@ -629,6 +641,10 @@ public class QuizQuestionRoutes implements Routes {
     /** @param copied how many questions were copied */
     public record QuizCopyResponse(int copied) {}
 
-    /** @param explanation why the answer is right; empty or absent takes the explanation away */
-    public record QuizExplanationRequest(@Nullable String explanation) {}
+    /**
+     * @param explanation why the answer is right; empty or absent takes the explanation away
+     * @param writtenByAi set when an AI wrote the explanation, which makes the question an unchecked AI question
+     */
+    public record QuizExplanationRequest(
+            @Nullable String explanation, @Nullable Boolean writtenByAi) {}
 }

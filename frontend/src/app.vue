@@ -33,6 +33,7 @@ useHead({
   </NuxtLayout>
   <ClientOnly><ToastContainer /></ClientOnly>
   <ClientOnly><StepUpModal /></ClientOnly>
+  <ClientOnly><AiSettingsModal /></ClientOnly>
   <ClientOnly><ConsentModal /></ClientOnly>
   <ClientOnly><LinkRequestPrompt /></ClientOnly>
   <ClientOnly><ProblemReportModal /></ClientOnly>

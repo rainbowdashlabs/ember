@@ -3,7 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import type {CatalogMetadata, CatalogTransfer, CatalogTransferCategory} from '@/api/generated/schema'
+import type {CatalogMetadata, CatalogTransfer, CatalogTransferCategory, DifficultyRange} from '@/api/generated/schema'
 import type {ImportDraft} from '../csvimportview/quizCsvImport'
 
 const FORMAT_VERSION = 2
@@ -40,7 +40,7 @@ export function usedCategories(
  * renumbered over the questions actually going in, so leaving one out closes the gap it left.
  */
 export function toTransfer(
-    catalog: {name: string; description: string; trainingEnabled: boolean; metadata: CatalogMetadata; aiDifficulty: number | null},
+    catalog: {name: string; description: string; trainingEnabled: boolean; metadata: CatalogMetadata; aiDifficulty: DifficultyRange},
     categories: CatalogTransferCategory[],
     drafts: ImportDraft[],
 ): CatalogTransfer {

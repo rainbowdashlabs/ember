@@ -22,8 +22,7 @@ JSON-Schema:
 ]
 
 Regeln:
-- Jede Frage muss mindestens 4 Antwortmöglichkeiten haben
-- Mindestens 1 richtige und mindestens 2 falsche Antworten pro Frage
+{shape}
 - pointsPerCorrect ist immer 0.5
 - Verwende die Sprache des Nutzerprompts
 - Formuliere Fragen und Antworten in informeller Sprache (du-Form)

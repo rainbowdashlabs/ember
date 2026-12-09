@@ -5,6 +5,7 @@
  */
 <script setup lang="ts">
 import { useQuizCatalog } from '@/components/quiz/quizCatalogScope'
+import { useAiEditMark } from '@/components/quiz/aiEditScope'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import QuestionOptionsEditor from '@/components/input/QuestionOptionsEditor.vue'
@@ -12,7 +13,7 @@ import ToggleSwitch from '@/components/input/toggle/ToggleSwitch.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import { ai } from '@/api'
-import { loadAiCredentials } from '@/util/aiCredentials'
+import { ensureAiCredentials } from '@/util/aiCredentials'
 import { useAsyncAction } from '@/composables/useAsyncAction'
 import { distractorSideOf, distractorsOf, type ConnectPair, type ConnectSide } from '@/components/quiz/connectEntries'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
@@ -37,6 +38,7 @@ const props = defineProps<{
 }>()
 
 const catalogId = useQuizCatalog()
+const markAiEdited = useAiEditMark()
 
 const distractors = computed<string[]>({
   get: () => distractorsOf(config.value),
@@ -58,7 +60,7 @@ const {running: suggesting, failure: suggestFailure, run: suggestDistractors} = 
   noKey.value = false
   const pairs = ((config.value.pairs as ConnectPair[]) ?? []).filter(pair => pair.left.trim() && pair.right.trim())
   if (pairs.length === 0) return
-  const {provider, model, available} = await loadAiCredentials()
+  const {provider, model, available} = await ensureAiCredentials()
   if (!available) {
     noKey.value = true
     return
@@ -68,7 +70,10 @@ const {running: suggesting, failure: suggestFailure, run: suggestDistractors} = 
     title: props.questionTitle ?? '', pairs, distractors: distractors.value, distractorSide: side.value, count: 2,
     catalogId: catalogId.value,
   })
-  if (suggested.length > 0) distractors.value = [...distractors.value, ...suggested]
+  if (suggested.length > 0) {
+    distractors.value = [...distractors.value, ...suggested]
+    markAiEdited()
+  }
 })
 
 function updateConfig(patch: Record<string, unknown>) {

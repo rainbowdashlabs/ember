@@ -18,6 +18,7 @@ import ImageLabelInput from './questioninputcard/ImageLabelInput.vue'
 import {emptyLabelAnswer, type LabelAnswer} from './questioninputcard/imagelabelinput/imageLabel'
 import ImageMatchInput from './questioninputcard/ImageMatchInput.vue'
 import MarkedEnumeration from './questioninputcard/MarkedEnumeration.vue'
+import EnumerationInput from './questioninputcard/EnumerationInput.vue'
 import { markClass, trueFalseMarks, type Mark } from '@/components/quiz/answerMarks'
 import {emptyMatchAnswer, type MatchAnswer} from './questioninputcard/imagematchinput/imageMatch'
 
@@ -108,7 +109,11 @@ function trueFalseMark(value: boolean): Mark | null {
       <MarkedEnumeration :config="config" :text="freeAnswer" />
     </template>
 
-    <template v-else-if="question.quizQuestionType === QuizQuestionType.FREE_ANSWER || question.quizQuestionType === QuizQuestionType.ENUMERATION || question.quizQuestionType === QuizQuestionType.IMAGE_TEXT">
+    <template v-else-if="question.quizQuestionType === QuizQuestionType.ENUMERATION">
+      <EnumerationInput v-model="freeAnswer" :config="config" :disabled="disabled" :label="question.title" />
+    </template>
+
+    <template v-else-if="question.quizQuestionType === QuizQuestionType.FREE_ANSWER || question.quizQuestionType === QuizQuestionType.IMAGE_TEXT">
       <TextAreaInput
         v-model="freeAnswer"
         :aria-label="question.title"

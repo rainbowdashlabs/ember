@@ -13,13 +13,17 @@ import Spinner from '@/components/feedback/Spinner.vue'
 import GenPreviewCard from './GenPreviewCard.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import type {Failure} from '@/util/failure'
-import type {QuizQuestionType} from '@/api/generated/schema'
+import type {GenerationShape, QuizQuestionType} from '@/api/generated/schema'
 
 export interface GenPreview {
   title: string
   config: string
   quizQuestionType: QuizQuestionType
   categoryId: number | null
+  /** The parts the question was asked with, which writing it again asks for once more. */
+  shape: GenerationShape | null
+  /** The level the question was written at, which it is saved with; none without a range. */
+  difficulty: number | null
   accepted: boolean
 }
 

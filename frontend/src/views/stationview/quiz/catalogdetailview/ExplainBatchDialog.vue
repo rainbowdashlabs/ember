@@ -13,11 +13,12 @@ import ButtonRow from '@/components/button/ButtonRow.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import FieldHint from '@/components/typography/FieldHint.vue'
+import MutedText from '@/components/typography/MutedText.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import { ai, quiz } from '@/api'
 import type { ExplanationDraft, QuizQuestion } from '@/api/generated/schema'
 import { useAsyncAction } from '@/composables/useAsyncAction'
-import { loadAiCredentials } from '@/util/aiCredentials'
+import { ensureAiCredentials } from '@/util/aiCredentials'
 import { pollAiJob } from '@/components/quiz/pollAiJob'
 import { FailureKind, type Failure } from '@/util/failure'
 import ExplanationDraftRow from './explainbatchdialog/ExplanationDraftRow.vue'
@@ -30,9 +31,11 @@ const show = defineModel<boolean>('show', {required: true})
 
 const props = withDefaults(defineProps<{
   questions: QuizQuestion[]
+  /** How many selected questions were left out, being built around a picture the AI cannot read. */
+  leftOut?: number
   /** How long to wait between two polls, shorter in tests. */
   pollMillis?: number
-}>(), {pollMillis: 1500})
+}>(), {pollMillis: 1500, leftOut: 0})
 
 const emit = defineEmits<{
   saved: []
@@ -61,7 +64,7 @@ function collect(batch: ExplanationDraft[]) {
 }
 
 const { running, failure, clearError, run } = useAsyncAction(async () => {
-  const credentials = await loadAiCredentials()
+  const credentials = await ensureAiCredentials()
   if (!credentials.available) {
     noKey.value = {kind: FailureKind.REJECTED, message: t('quiz.ai.noKeyConfigured'), guidance: '', reportable: false}
     return false
@@ -80,7 +83,7 @@ const { running, failure, clearError, run } = useAsyncAction(async () => {
 })
 
 const { running: saving, failure: saveFailure, run: save } = useAsyncAction(async () => {
-  for (const review of taken.value) await quiz.saveExplanation(review.question.id, review.draft.trim())
+  for (const review of taken.value) await quiz.saveExplanation(review.question.id, review.draft.trim(), true)
   emit('saved')
   show.value = false
   return true
@@ -105,6 +108,7 @@ watch(show, open => {
     <div class="space-y-4">
       <SubHeader>{{ t('quiz.explain.batchTitle') }}</SubHeader>
       <FieldHint>{{ t('quiz.explain.batchHint') }}</FieldHint>
+      <MutedText v-if="leftOut" tag="p" size="sm" data-testid="ai-pictures-left-out">{{ t('quiz.ai.picturesLeftOut', {count: leftOut}) }}</MutedText>
       <ExplanationDraftRow
         v-for="review in reviews"
         :key="review.question.id"

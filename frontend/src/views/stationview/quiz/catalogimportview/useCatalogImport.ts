@@ -4,15 +4,18 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {computed, ref} from 'vue'
+import {NO_DIFFICULTY} from '@/components/quiz/difficultyRange'
 import {useI18n} from 'vue-i18n'
 import {ai, quiz, util} from '@/api'
-import {loadAiCredentials} from '@/util/aiCredentials'
+import {ensureAiCredentials, loadAiCredentials} from '@/util/aiCredentials'
 import {
+    QuizQuestionSource,
     QuizQuestionType,
     type CatalogMetadata,
     type CatalogTransfer,
     type CatalogTransferCategory,
     type CatalogTransferProblem,
+    type DifficultyRange,
 } from '@/api/generated/schema'
 import {createQuizCsvMapping, type ImportDraft} from '../csvimportview/quizCsvImport'
 import {NO_METADATA, isCatalogFile, toTransfer, usedCategories} from './catalogImport'
@@ -65,7 +68,7 @@ export function useCatalogImport(catalogId: () => number | null) {
     const catalogDescription = ref('')
     const trainingEnabled = ref(false)
     const catalogMetadata = ref<CatalogMetadata>(NO_METADATA)
-    const catalogAiDifficulty = ref<number | null>(null)
+    const catalogAiDifficulty = ref<DifficultyRange>(NO_DIFFICULTY)
 
     const generateWrongAnswers = ref(false)
     const wrongAnswerCount = ref(3)
@@ -118,7 +121,7 @@ export function useCatalogImport(catalogId: () => number | null) {
         catalogDescription.value = transfer.catalog?.description ?? ''
         trainingEnabled.value = transfer.catalog?.trainingEnabled ?? false
         catalogMetadata.value = transfer.catalog?.metadata ?? NO_METADATA
-        catalogAiDifficulty.value = transfer.catalog?.aiDifficulty ?? null
+        catalogAiDifficulty.value = transfer.catalog?.aiDifficulty ?? NO_DIFFICULTY
     }
 
     async function advanceFromSource() {
@@ -170,11 +173,12 @@ export function useCatalogImport(catalogId: () => number | null) {
 
     /**
      * Fills the wrong answers in before the preview rather than after the import, so what the model
-     * invented is looked at and corrected on screen instead of landing unseen in the catalog.
+     * invented is looked at and corrected on screen instead of landing unseen in the catalog. A question that
+     * received answers is imported as an unchecked AI question.
      */
     async function generateMissingAnswers() {
         if (!generateWrongAnswers.value) return
-        const {provider, model, available} = await loadAiCredentials()
+        const {provider, model, available} = await ensureAiCredentials()
         if (!available) return
         const catalogContext = t('quiz.csv.aiCatalogContext', {name: catalogName.value})
         const context = aiPrompt.value ? `${aiPrompt.value}\n${catalogContext}` : catalogContext
@@ -199,6 +203,7 @@ export function useCatalogImport(catalogId: () => number | null) {
                 })
                 for (const wrong of wrongAnswers) options.push({text: wrong, correct: false})
                 config.options = options
+                if (wrongAnswers.length > 0) draft.question.source = QuizQuestionSource.AI_GENERATED
             } catch {
                 continue
             }

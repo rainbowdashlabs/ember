@@ -1,0 +1,1 @@
+Write exactly this question at this difficulty: {level}

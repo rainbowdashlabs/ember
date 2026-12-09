@@ -5,19 +5,20 @@
  */
 <script setup lang="ts">
 import { useQuizCatalog } from '@/components/quiz/quizCatalogScope'
+import { useAiEditMark } from '@/components/quiz/aiEditScope'
 import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import IconButton from '@/components/button/IconButton.vue'
 import QuestionOptionsEditor from '@/components/input/QuestionOptionsEditor.vue'
 import DecimalInput from '@/components/input/number/DecimalInput.vue'
-import NumberInput from '@/components/input/number/NumberInput.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
-import ToggleSwitch from '@/components/input/toggle/ToggleSwitch.vue'
+import WrongAnswerCountPicker from '@/components/quiz/WrongAnswerCountPicker.vue'
+import {missingWrongAnswers, type WrongAnswerMode} from '@/components/quiz/wrongAnswerCount'
 import FieldHint from '@/components/typography/FieldHint.vue'
 import {ai} from '@/api'
-import {loadAiCredentials} from '@/util/aiCredentials'
+import {ensureAiCredentials} from '@/util/aiCredentials'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 
@@ -30,6 +31,7 @@ const props = defineProps<{
 }>()
 
 const catalogId = useQuizCatalog()
+const markAiEdited = useAiEditMark()
 
 function updateConfig(patch: Record<string, unknown>) {
   config.value = {...config.value, ...patch}
@@ -50,7 +52,7 @@ function toggleMcOptionCorrect(option: McOption) {
   })
 }
 
-const aiCountMode = ref<'add' | 'fillTo'>('add')
+const aiCountMode = ref<WrongAnswerMode>('add')
 const aiCount = ref(3)
 
 /** No key is set for the generator, which is a setting of the reader's and not a fault in Ember. */
@@ -62,15 +64,13 @@ const {running: aiGenerating, failure: aiFailure, run: generateWrongAnswers} = u
   const correctAnswer = options.filter(o => o.correct).map(o => o.text).join(', ')
   if (!correctAnswer || !props.questionTitle) return
 
-  const {provider, model, available} = await loadAiCredentials()
+  const {provider, model, available} = await ensureAiCredentials()
   if (!available) {
     noKey.value = true
     return
   }
 
-  const count = aiCountMode.value === 'fillTo'
-      ? Math.max(0, aiCount.value - options.length)
-      : aiCount.value
+  const count = missingWrongAnswers(aiCountMode.value, aiCount.value, options.length, options.filter(o => !o.correct).length)
   if (count <= 0) return
 
   const results = await ai.generate({
@@ -81,6 +81,7 @@ const {running: aiGenerating, failure: aiFailure, run: generateWrongAnswers} = u
   if (results.length > 0) {
     const newOptions = [...options, ...results.map(text => ({text, correct: false}))]
     config.value = {...config.value, options: newOptions}
+    markAiEdited()
   }
 })
 </script>
@@ -117,9 +118,7 @@ const {running: aiGenerating, failure: aiFailure, run: generateWrongAnswers} = u
           <font-awesome-icon v-else :icon="['fas', 'brain']" class="mr-1"/>
           {{ t('quiz.ai.generate') }}
         </SecondaryButton>
-        <ToggleSwitch v-model="aiCountMode" :label-a="t('quiz.ai.modeAdd')" :label-b="t('quiz.ai.modeFillTo')"
-                      option-a="add" option-b="fillTo"/>
-        <NumberInput v-model="aiCount" class="w-14"/>
+        <WrongAnswerCountPicker v-model:mode="aiCountMode" v-model:count="aiCount" />
       </template>
     </QuestionOptionsEditor>
     <FailureAlert v-if="noKey" :message="t('quiz.ai.noKeyConfigured')" expected/>

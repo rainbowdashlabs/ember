@@ -21,7 +21,7 @@ function answer(beyond: boolean): QuizTestAnswer {
     return {
         id: 1, attemptId: 1, questionId: 7, sectionId: null, position: 0, answer: '{"text":"Schutzkleidung"}',
         points: null, graded: false, aiPoints: 1.5, aiReason: 'Richtig, aber nicht in der Musterlösung.',
-        aiBeyondSamples: beyond, aiProposedAt: '2026-12-08T10:00:00Z',
+        aiBeyondSamples: beyond, aiProposedAt: '2026-12-08T10:00:00Z', aiParts: null,
     }
 }
 
@@ -48,5 +48,16 @@ describe('AiProposal', () => {
         const reviewer = mount(AiProposal, {props: {question, answer: answer(true), points: 1.5}})
         expect(reviewer.find('[data-testid="ai-proposal-sample"]').exists()).toBe(false)
         session.canEdit = true
+    })
+
+    it('takes the marks of each part with the points of a proposal made part by part', async () => {
+        const gapQuestion = {id: 8, quizQuestionType: QuizQuestionType.FILL_IN_THE_BLANK, points: 3} as unknown as QuizQuestion
+        const view = mount(AiProposal, {props: {question: gapQuestion, answer: {...answer(false), aiPoints: 2, aiParts: [true, false, true]}, points: 0}})
+
+        expect(view.get('[data-testid="ai-proposal-parts"]').text()).toBeTruthy()
+        await view.get('[data-testid="ai-proposal-take"]').trigger('click')
+
+        expect(view.emitted('takeParts')).toEqual([[[0, 2]]])
+        expect(view.emitted('take')).toEqual([[2]])
     })
 })

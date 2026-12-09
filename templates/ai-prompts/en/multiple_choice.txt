@@ -22,8 +22,7 @@ JSON Schema:
 ]
 
 Rules:
-- Each question must have at least 4 answer options
-- At least 1 correct and at least 2 wrong answers per question
+{shape}
 - pointsPerCorrect is always 0.5
 - Use the same language as the user prompt
 - Do not create duplicate or nearly identical questions. Each question must be clearly different in content.

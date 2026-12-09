@@ -16,6 +16,7 @@ import com.openai.client.OpenAIClient;
 import com.openai.models.chat.completions.ChatCompletionCreateParams;
 import dev.chojo.ember.feature.quiz.entity.AiDifficulty;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
+import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.entity.StationAiProvider;
@@ -33,9 +34,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -124,11 +127,13 @@ public class AiService {
     }
 
     /**
-     * Opens a conversation that produces one question per turn.
+     * Opens a conversation that produces one question per turn, the first of them at the given level.
      *
      * <p>The first user message carries the station's instructions and every existing title, so
      * the model has the whole context from the start and each later turn only asks for one more.
      *
+     * @param firstLevel the level the first question is written at, from {@link #levelRequest}; none leaves it to
+     *                   the catalog's difficulty
      * @throws IllegalArgumentException when no API key is available
      */
     public ChatSession createQuestionSession(
@@ -137,18 +142,20 @@ public class AiService {
             AiVendor vendor,
             @Nullable String model,
             QuizQuestionType quizQuestionType,
+            GenerationShape shape,
             @Nullable String userPrompt,
             @Nullable String locale,
             @Nullable AiCatalogContext catalog,
             @Nullable String categoryName,
             @Nullable String categoryDescription,
-            List<String> existingTitles) {
+            List<String> existingTitles,
+            @Nullable String firstLevel) {
         String apiKey = storedKey(stationId, accountId, vendor);
         if (apiKey == null || apiKey.isBlank()) throw new IllegalArgumentException("No API key available");
         String resolvedModel = resolveModel(stationId, vendor, model);
         String effectiveLocale = localeOf(catalog, locale);
 
-        String systemPrompt = typePrompt(quizQuestionType, effectiveLocale)
+        String systemPrompt = typePrompt(quizQuestionType, shape, effectiveLocale)
                 + difficultyOf(catalog, effectiveLocale)
                 + loadPromptFile("no_repeats", effectiveLocale).stripTrailing();
 
@@ -171,22 +178,28 @@ public class AiService {
             }
         }
         context.append("\n\nErstelle genau 1 neue, einzigartige Frage.");
+        if (firstLevel != null) context.append("\n").append(firstLevel);
         session.addUserMessage(context.toString());
 
         return session;
     }
 
     /**
-     * Runs one turn of the conversation and, when it produced a usable question, queues the request
-     * for the next one. The model already holds the whole context, so that request is short.
+     * Runs one turn of the conversation and, when it produced a usable question, queues the request for the next
+     * one at the given level.
+     *
+     * @param nextLevel the level the next question is written at, from {@link #levelRequest}; none leaves it to the
+     *                  catalog's difficulty
      */
-    public List<GeneratedQuestion> generateNextQuestion(ChatSession session, QuizQuestionType quizQuestionType) {
+    public List<GeneratedQuestion> generateNextQuestion(
+            ChatSession session, QuizQuestionType quizQuestionType, @Nullable String nextLevel) {
         try {
             String text = chatWithSession(session);
             session.addAssistantMessage(text);
             var parsed = parseAndValidate(text, quizQuestionType);
             if (!parsed.isEmpty()) {
-                session.addUserMessage("Erstelle eine weitere einzigartige Frage. Wiederhole keine der bisherigen.");
+                session.addUserMessage("Erstelle eine weitere einzigartige Frage. Wiederhole keine der bisherigen."
+                        + (nextLevel == null ? "" : "\n" + nextLevel));
             }
             return parsed;
         } catch (Exception e) {
@@ -225,8 +238,10 @@ public class AiService {
      *
      * @param question   the existing question, written out as text with its type and answers
      * @param type       the question's type, which the rewrite keeps
+     * @param shape      the parts the rewrite is built of, completed for the type
      * @param correction what a person wants corrected, or {@code null}
      * @param catalog    the catalog the question belongs to
+     * @param level      the level to write it at, from {@link #levelRequest}; none leaves it to the catalog's range
      * @return the rewritten question
      * @throws IllegalArgumentException when no API key is available
      * @throws IllegalStateException    when the provider answered nothing that fits the type
@@ -238,11 +253,13 @@ public class AiService {
             @Nullable String model,
             String question,
             QuizQuestionType type,
+            GenerationShape shape,
             @Nullable String correction,
-            @Nullable AiCatalogContext catalog) {
+            @Nullable AiCatalogContext catalog,
+            @Nullable String level) {
         String locale = localeOf(catalog, null);
         String systemPrompt =
-                loadPromptFile("regenerate", locale) + typePrompt(type, locale) + difficultyOf(catalog, locale);
+                loadPromptFile("regenerate", locale) + typePrompt(type, shape, locale) + difficultyOf(catalog, locale);
         var userMessage = new StringBuilder(getPrompt(stationId))
                 .append(catalogLines(catalog))
                 .append("\n\n")
@@ -253,6 +270,7 @@ public class AiService {
                     .append("en".equals(locale) ? "Correction: " : "Korrektur: ")
                     .append(correction.strip());
         }
+        if (level != null) userMessage.append("\n\n").append(level);
         return writeOne(
                 stationId, accountId, vendor, model, systemPrompt, userMessage.toString(), type, "regeneration");
     }
@@ -399,6 +417,68 @@ public class AiService {
      * @param beyondSamples whether the answer is right in substance but not among the sample answers
      */
     public record AiGrade(double points, String reason, boolean beyondSamples) {}
+
+    /**
+     * Has the AI judge each part of an answer on its own: the words in the gaps of a gap text, or the lines of an
+     * enumeration.
+     *
+     * @param question the question, written out as text with its solution
+     * @param parts    the parts of the answer in order, an empty one for a gap left open
+     * @param catalog  the catalog the question belongs to, whose language the prompt follows
+     * @return a verdict per part, as many as there are parts, and one sentence on why
+     * @throws IllegalArgumentException when no API key is available
+     * @throws IllegalStateException    when the provider answered nothing readable
+     */
+    public AiPartsGrade gradeParts(
+            int stationId,
+            int accountId,
+            AiVendor vendor,
+            @Nullable String model,
+            String question,
+            List<String> parts,
+            @Nullable AiCatalogContext catalog) {
+        String locale = localeOf(catalog, null);
+        String systemPrompt = loadPromptFile("grade_parts", locale) + difficultyOf(catalog, locale);
+        var userMessage = new StringBuilder(catalogLines(catalog).strip())
+                .append("\n\n")
+                .append(question)
+                .append("\n\n")
+                .append("en".equals(locale) ? "Parts:" : "Teile:");
+        for (int i = 0; i < parts.size(); i++) {
+            userMessage.append("\n").append(i + 1).append(". ").append(parts.get(i));
+        }
+        String reply = askOnce(
+                stationId,
+                accountId,
+                vendor,
+                model,
+                systemPrompt,
+                userMessage.toString().strip(),
+                "grading");
+        try {
+            return parseParts(reply, parts.size());
+        } catch (RuntimeException e) {
+            log.warn("AI grading by parts answered nothing readable for provider {}: {}", vendor, e.getMessage());
+            throw new IllegalStateException("AI grading failed: " + e.getMessage(), e);
+        }
+    }
+
+    /** Reads a verdict per part; a part the AI left out counts as wrong, one too many is dropped. */
+    static AiPartsGrade parseParts(String reply, int count) {
+        var node = Json.MAPPER.readTree(withoutFence(reply));
+        var given = node.path("parts");
+        if (!given.isArray()) throw new IllegalStateException("The AI answered no parts");
+        var parts = new ArrayList<Boolean>();
+        for (int i = 0; i < count; i++)
+            parts.add(i < given.size() && given.get(i).asBoolean(false));
+        return new AiPartsGrade(parts, node.path("reason").asString("").strip());
+    }
+
+    /**
+     * @param parts  whether each part is right, in the order of the parts
+     * @param reason one sentence on why
+     */
+    public record AiPartsGrade(List<Boolean> parts, String reason) {}
 
     /**
      * Writes why the answer of a question is right, to be shown once it is answered.
@@ -623,26 +703,88 @@ public class AiService {
         }
     }
 
-    /**
-     * The prompt describing a question type, with the rules for wrong answers where the type carries any, so that
-     * they are hard to tell from the right ones.
-     */
+    /** The prompt describing a question type with the parts the type is written with when nobody chose them. */
     String typePrompt(QuizQuestionType type, String locale) {
-        String prompt = loadPromptFile(type.promptFile(), locale).replace("{count}", "1");
-        return type.carriesWrongAnswers() ? prompt + loadPromptFile("distractor_rules", locale) : prompt;
+        return typePrompt(type, GenerationShape.defaultsFor(type), locale);
     }
 
     /**
-     * The sentence telling the AI how hard the questions are meant to be: only the catalog's own level, never the
-     * scale around it. Empty when the catalog has no difficulty.
+     * The prompt describing a question type, with the rules its parts set and the rules for wrong answers where the
+     * type carries any, so that they are hard to tell from the right ones.
+     *
+     * @param shape the parts the question is built of, completed for the type
+     */
+    String typePrompt(QuizQuestionType type, GenerationShape shape, String locale) {
+        String prompt = loadPromptFile(type.promptFile(), locale)
+                .replace("{count}", "1")
+                .replace("{shape}", shapeRules(type, shape, locale));
+        return type.carriesWrongAnswers() ? prompt + loadPromptFile("distractor_rules", locale) : prompt;
+    }
+
+    /** The template of a rule: its exact form where the range holds one number and the language has one. */
+    private static String exactOrRange(Map<String, String> templates, GenerationShape.Rule rule) {
+        String exact = rule.min() == rule.max() ? templates.get(rule.part() + ".exact") : null;
+        return exact != null ? exact : templates.getOrDefault(rule.part(), "");
+    }
+
+    /** The rules the parts of a question set, one line each, in the prompt's language. */
+    String shapeRules(QuizQuestionType type, GenerationShape shape, String locale) {
+        Map<String, String> templates = loadPromptFile("shape", locale)
+                .lines()
+                .filter(line -> line.contains("="))
+                .collect(Collectors.toMap(
+                        line -> line.substring(0, line.indexOf('=')).strip(),
+                        line -> line.substring(line.indexOf('=') + 1).strip(),
+                        (first, second) -> first));
+        return shape.rulesFor(type).stream()
+                .map(rule -> exactOrRange(templates, rule)
+                        .replace("{min}", String.valueOf(rule.min()))
+                        .replace("{max}", String.valueOf(rule.max())))
+                .filter(line -> !line.isBlank())
+                .map(line -> "- " + line)
+                .collect(Collectors.joining("\n"));
+    }
+
+    /**
+     * The lines telling the AI how hard the questions are meant to be: only the levels of the catalog's range, never
+     * the scale around it, the one level alone when both bounds are equal. Empty when the catalog has no difficulty.
      */
     String difficultyOf(@Nullable AiCatalogContext catalog, String locale) {
-        Integer difficulty = catalog == null ? null : catalog.difficulty();
-        if (difficulty == null) return "";
+        var range = catalog == null ? DifficultyRange.ANY : catalog.difficulty();
+        Integer min = range.min();
+        Integer max = range.max();
+        if (min == null || max == null) return "";
+        String from = levelLine(min, locale);
+        String to = levelLine(max, locale);
+        if (from.isEmpty() || to.isEmpty()) return "";
+        if (min.equals(max)) return "\n\n" + from;
+        return "\n\n"
+                + loadPromptFile("difficulty_range", locale)
+                        .strip()
+                        .replace("{from}", withoutLabel(from))
+                        .replace("{to}", withoutLabel(to));
+    }
+
+    /**
+     * The request to write one question at a level of the scale, in the language the session is written in: the
+     * catalog's, or the request's without a catalog. Empty for a level off the scale.
+     */
+    public String levelRequest(int level, @Nullable AiCatalogContext catalog, @Nullable String requestLocale) {
+        String locale = localeOf(catalog, requestLocale);
+        String line = levelLine(level, locale);
+        if (line.isEmpty()) return "";
+        return loadPromptFile("question_level", locale).strip().replace("{level}", withoutLabel(line));
+    }
+
+    /** A line of the scale without its leading label, which the range prompt names itself. */
+    private static String withoutLabel(String line) {
+        return line.replaceFirst("^[^:]+:\\s*", "");
+    }
+
+    /** The line of the scale describing one level, empty for a level outside it. */
+    String levelLine(int level, String locale) {
         var levels = loadPromptFile("difficulty", locale).lines().toList();
-        int level = difficulty;
-        if (level < 1 || level > levels.size()) return "";
-        return "\n\n" + levels.get(level - 1);
+        return level < 1 || level > levels.size() ? "" : levels.get(level - 1);
     }
 
     /** The catalog's name and description as context for the user message, empty without a catalog. */

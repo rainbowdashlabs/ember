@@ -34,8 +34,11 @@ import { useRegenerationReview } from './questionsection/useRegenerationReview'
 import type { ReviewedProposal } from './regenerationreview/regenerationReview'
 import type { QuestionAiAction } from '@/components/quiz/questionAiAction'
 import { useQuizCatalogDifficulty } from '@/components/quiz/quizCatalogScope'
+import { singleLevel } from '@/components/quiz/difficultyRange'
+import { provideAiEditMark } from '@/components/quiz/aiEditScope'
 import type { QuizCategory, QuizQuestion, QuizQuestionReport } from '@/api/generated/schema'
 import { quiz } from '@/api'
+import { AI_WRITTEN_TYPES } from '@/components/quiz/aiWrittenTypes'
 import { getItem, setItem } from '@/api/storage'
 import type { Failure } from '@/util/failure'
 
@@ -60,7 +63,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-const catalogDifficulty = useQuizCatalogDifficulty()
+const catalogDifficultyRange = useQuizCatalogDifficulty()
+const catalogDifficulty = computed(() => singleLevel(catalogDifficultyRange.value))
 
 const {
   expandedQuestion,
@@ -81,6 +85,7 @@ const {
   questionExists,
   questionDirty,
   questionConverted,
+  questionAiEdited,
   questionRewrittenFrom,
   expandConvertedQuestion,
   expandRegeneratedQuestion,
@@ -92,6 +97,9 @@ const {
   removeImage,
   saveQuestion,
 } = useQuestionForm(toRef(props, 'catalogId'), () => emit('updated'), refused => emit('error', refused), catalogDifficulty)
+provideAiEditMark(() => {
+  questionAiEdited.value = true
+})
 
 const {
   filterType,
@@ -180,7 +188,14 @@ const batchQuestions = ref<QuizQuestion[]>([])
 const batchNotes = ref<Record<number, string> | undefined>(undefined)
 const batchReports = ref<Map<number, number[]>>(new Map())
 
-function openBatchRegeneration(questions: QuizQuestion[], fromReports: boolean) {
+/** The selected questions an AI can read, leaving out those built around a picture, as the menu of one question does. */
+const aiSelection = computed(() => selectedQuestions.value.filter(question => AI_WRITTEN_TYPES.includes(question.quizQuestionType)))
+const picturesLeftOut = computed(() => selectedQuestions.value.length - aiSelection.value.length)
+const batchLeftOut = ref(0)
+
+function openBatchRegeneration(given: QuizQuestion[], fromReports: boolean) {
+  const questions = given.filter(question => AI_WRITTEN_TYPES.includes(question.quizQuestionType))
+  batchLeftOut.value = given.length - questions.length
   batchQuestions.value = questions
   batchNotes.value = fromReports
     ? Object.fromEntries(questions.map(question => [question.id, reportsFor(question.id).map(report => report.note).join('\n')]))
@@ -435,13 +450,14 @@ function onBatchDone() {
       @confirm="discardChanges"
   />
 
-  <AiBatchDialog v-model:show="showAiBatch" :mode="aiBatchMode" :questions="selectedQuestions" @finished="emit('updated')" />
-  <ExplainBatchDialog v-model:show="showExplainBatch" :questions="selectedQuestions" @saved="emit('updated')" />
+  <AiBatchDialog v-model:show="showAiBatch" :mode="aiBatchMode" :questions="aiSelection" :left-out="picturesLeftOut" @finished="emit('updated')" />
+  <ExplainBatchDialog v-model:show="showExplainBatch" :questions="aiSelection" :left-out="picturesLeftOut" @saved="emit('updated')" />
   <MoveQuestionsDialog v-model:show="showMove" :mode="moveMode" :catalog-id="catalogId" :questions="selectedQuestions" @done="emit('updated')" />
 
   <RegenerateBatchDialog
       v-model:show="showRegenerateBatch"
       :questions="batchQuestions"
+      :left-out="batchLeftOut"
       :notes="batchNotes"
       :report-ids="batchReports"
       @finished="(results, reportIds) => review.receive(results, reportIds)"

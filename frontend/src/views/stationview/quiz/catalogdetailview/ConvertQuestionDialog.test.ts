@@ -10,7 +10,7 @@ import ConvertQuestionDialog from './ConvertQuestionDialog.vue'
 import {AiVendor, QuizQuestionSource, QuizQuestionType, type QuizQuestion} from '@/api/generated/schema'
 
 const api = vi.hoisted(() => ({convertQuestion: vi.fn()}))
-const credentials = vi.hoisted(() => ({loadAiCredentials: vi.fn()}))
+const credentials = vi.hoisted(() => ({ensureAiCredentials: vi.fn()}))
 
 vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key})}))
 vi.mock('@/api', () => ({ai: api}))
@@ -66,7 +66,7 @@ describe('ConvertQuestionDialog', () => {
     })
 
     it('hands on the rewritten question for review', async () => {
-        credentials.loadAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
+        credentials.ensureAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
         const proposal = {quizQuestionType: QuizQuestionType.MULTIPLE_CHOICE, title: 'Wofür steht PSA?', config: '{}'}
         api.convertQuestion.mockResolvedValue(proposal)
         const dialog = await open()
@@ -80,7 +80,7 @@ describe('ConvertQuestionDialog', () => {
     })
 
     it('drops a rewrite that arrives after the dialog was closed', async () => {
-        credentials.loadAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
+        credentials.ensureAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
         let answer: (value: unknown) => void = () => {}
         api.convertQuestion.mockReturnValue(new Promise(resolve => { answer = resolve }))
         const dialog = await open()
@@ -106,7 +106,7 @@ describe('ConvertQuestionDialog', () => {
 
     it('shows that no key is set instead of asking the AI', async () => {
         api.convertQuestion.mockClear()
-        credentials.loadAiCredentials.mockResolvedValue({provider: AiVendor.OPENAI, model: '', available: false})
+        credentials.ensureAiCredentials.mockResolvedValue({provider: AiVendor.OPENAI, model: '', available: false})
         const dialog = await open()
 
         await start()

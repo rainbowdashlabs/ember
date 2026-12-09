@@ -18,9 +18,9 @@ describe('training summary and progress', () => {
         const finished = mount(TrainingFinished, {
             props: {
                 verdicts: [
-                    {outcome: TrainingOutcome.RIGHT, share: 1, boxBefore: 1, boxAfter: 2},
-                    {outcome: TrainingOutcome.PARTLY, share: 0.5, boxBefore: 2, boxAfter: 2},
-                    {outcome: TrainingOutcome.WRONG, share: 0, boxBefore: 3, boxAfter: 1},
+                    {outcome: TrainingOutcome.RIGHT, share: 1, boxBefore: 1, boxAfter: 2, waitDays: 3},
+                    {outcome: TrainingOutcome.PARTLY, share: 0.5, boxBefore: 2, boxAfter: 2, waitDays: 3},
+                    {outcome: TrainingOutcome.WRONG, share: 0, boxBefore: 3, boxAfter: 1, waitDays: 0},
                 ],
             },
         })

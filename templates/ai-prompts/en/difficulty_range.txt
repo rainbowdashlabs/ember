@@ -1,0 +1,3 @@
+The questions of this catalog lie in difficulty between these two levels, both included.
+Easiest level: {from}
+Hardest level: {to}

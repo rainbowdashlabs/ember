@@ -11,6 +11,7 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.BodyRefusal;
 import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
+import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.entity.StationAiProvider;
@@ -200,7 +201,7 @@ class AiRoutesTest {
         var request = new QuizRegenerationService.RegenerateQuestionRequest(7, AiVendor.CLAUDE, null, "15 Meter");
         when(regeneration.propose(STATION, TestSessions.ACCOUNT_ID, request))
                 .thenReturn(new QuizRegenerationService.RegeneratedQuestion(
-                        7, QuizQuestionType.FREE_ANSWER, "Wie lang?", "{}", null));
+                        7, QuizQuestionType.FREE_ANSWER, "Wie lang?", "{}", null, null));
         when(regeneration.propose(
                         STATION,
                         TestSessions.ACCOUNT_ID,
@@ -347,7 +348,7 @@ class AiRoutesTest {
     /** Wrong answers take the named catalog along as context, and a catalog of another station is refused as such. */
     @Test
     void wrongAnswersTakeTheirCatalogAlongAndRefuseAForeignOne() {
-        var context = new AiCatalogContext("Brandlehre", "", 4, "de");
+        var context = new AiCatalogContext("Brandlehre", "", DifficultyRange.level(4), "de");
         when(generation.catalogContext(STATION, 30)).thenReturn(context);
         when(generation.catalogContext(STATION, 99)).thenThrow(QuizRefusal.AI_GENERATION_CATALOG_NOT_HERE.raise());
         when(ai.generate(STATION, TestSessions.ACCOUNT_ID, AiVendor.CLAUDE, null, "Q", "A", 3, context))

@@ -14,6 +14,7 @@ import com.openai.models.chat.completions.ChatCompletion;
 import com.openai.models.chat.completions.ChatCompletionCreateParams;
 import com.openai.models.models.Model;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
+import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.repository.AiProviderRepository;
@@ -150,9 +151,21 @@ class AiServiceTest {
         when(client.chat().completions().create(any(ChatCompletionCreateParams.class)))
                 .thenThrow(new IllegalStateException("offline"));
         var session = service.createQuestionSession(
-                1, 1, AiVendor.OPENAI, null, QuizQuestionType.TRUE_FALSE, "prompt", "de", null, null, null, List.of());
+                1,
+                1,
+                AiVendor.OPENAI,
+                null,
+                QuizQuestionType.TRUE_FALSE,
+                GenerationShape.none(),
+                "prompt",
+                "de",
+                null,
+                null,
+                null,
+                List.of(),
+                null);
 
-        assertTrue(service.generateNextQuestion(session, QuizQuestionType.TRUE_FALSE)
+        assertTrue(service.generateNextQuestion(session, QuizQuestionType.TRUE_FALSE, null)
                 .isEmpty());
 
         verify(client).close();
@@ -213,21 +226,25 @@ class AiServiceTest {
                 vendor,
                 "chosen-model",
                 QuizQuestionType.TRUE_FALSE,
+                GenerationShape.none(),
                 "Brandschutz",
                 "de",
                 null,
                 null,
                 null,
-                List.of());
+                List.of(),
+                "Erste Stufe");
 
-        var first = service.generateNextQuestion(session, QuizQuestionType.TRUE_FALSE);
-        service.generateNextQuestion(session, QuizQuestionType.TRUE_FALSE);
+        var first = service.generateNextQuestion(session, QuizQuestionType.TRUE_FALSE, "Zweite Stufe");
+        service.generateNextQuestion(session, QuizQuestionType.TRUE_FALSE, null);
 
         assertEquals("Wasser löscht Fettbrände", first.getFirst().title());
         var sent = ArgumentCaptor.forClass(ChatCompletionCreateParams.class);
         verify(client.chat().completions(), times(2)).create(sent.capture());
         assertEquals("chosen-model", sent.getValue().model().asString());
         assertEquals(4, sent.getValue().messages().size(), "system, first ask, the answer, the next ask");
+        assertTrue(session.messages().getFirst().content().endsWith("Erste Stufe"));
+        assertTrue(session.messages().get(2).content().endsWith("Zweite Stufe"));
         assertOnlyWhatEveryOpenAiCompatibleVendorTakes(sent.getValue());
         verify(client, times(2)).close();
     }
@@ -341,15 +358,41 @@ class AiServiceTest {
 
     @Test
     void thePromptNamesOnlyTheCatalogsOwnLevel() {
-        var catalog = new AiCatalogContext("Brandlehre", "", 3, "de");
+        var catalog = new AiCatalogContext("Brandlehre", "", DifficultyRange.level(3), "de");
 
         String difficulty = service.difficultyOf(catalog, "de");
 
         assertTrue(difficulty.contains("Jugendfeuerwehr, erstes Jahr"));
         assertFalse(difficulty.contains("Allgemeinwissen"));
         assertFalse(difficulty.contains("Experte"));
-        assertEquals("", service.difficultyOf(new AiCatalogContext("Brandlehre", "", null, "de"), "de"));
+        assertEquals("", service.difficultyOf(new AiCatalogContext("Brandlehre", "", DifficultyRange.ANY, "de"), "de"));
         assertEquals("", service.difficultyOf(null, "de"));
+    }
+
+    /** One question is asked for at one level, named in the catalog's language without the scale's label. */
+    @Test
+    void aQuestionIsAskedForAtOneLevel() {
+        String request =
+                service.levelRequest(5, new AiCatalogContext("Brandlehre", "", DifficultyRange.ANY, "de"), "en");
+
+        assertTrue(request.startsWith("Schreibe genau diese Frage auf dieser Schwierigkeit: Truppmann Teil 1"));
+        assertEquals("", service.levelRequest(11, null, null));
+        assertTrue(service.levelRequest(5, null, "en").startsWith("Write exactly this question"));
+    }
+
+    /** A range gives the AI its easiest and its hardest level, and nothing of the scale beyond them. */
+    @Test
+    void thePromptNamesBothBoundsOfTheCatalogsRange() {
+        var catalog = new AiCatalogContext("Brandlehre", "", new DifficultyRange(3, 5), "de");
+
+        String difficulty = service.difficultyOf(catalog, "de");
+
+        assertTrue(difficulty.contains("zwischen diesen beiden Stufen"));
+        assertFalse(difficulty.contains("Stufe: Schwierigkeit:"));
+        assertTrue(difficulty.contains("Jugendfeuerwehr, erstes Jahr"));
+        assertTrue(difficulty.contains("Truppmann Teil 1"));
+        assertFalse(difficulty.contains("Jugendflamme Stufe 3"));
+        assertFalse(difficulty.contains("Experte"));
     }
 
     @Test
@@ -360,12 +403,56 @@ class AiServiceTest {
     }
 
     @Test
+    void theChosenPartsReplaceTheFixedNumbersOfEveryTypePrompt() {
+        var choice = new GenerationShape(
+                        new GenerationShape.ShapeRange(2, 3),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null)
+                .completedFor(QuizQuestionType.MULTIPLE_CHOICE);
+        String prompt = service.typePrompt(QuizQuestionType.MULTIPLE_CHOICE, choice, "de");
+
+        assertTrue(prompt.contains("- Jede Frage hat 2 bis 3 richtige Antworten."));
+        assertTrue(prompt.contains("- Jede Frage hat 2 bis 3 falsche Antworten."));
+        for (var type : QuizQuestionType.values()) {
+            if (!type.writtenByAi()) continue;
+            for (var locale : List.of("de", "en")) {
+                assertFalse(service.typePrompt(type, locale).contains("{shape}"), type + " " + locale);
+            }
+        }
+        assertTrue(service.typePrompt(QuizQuestionType.ENUMERATION, "en").contains("- requiredCount is 3:"));
+    }
+
+    @Test
+    void aGapTextWithoutWrongWordsLeavesThemOutInBothLanguages() {
+        var typedGaps = new GenerationShape(null, null, null, null, null, null, null, null, false, null, null, null)
+                .completedFor(QuizQuestionType.FILL_IN_THE_BLANK);
+
+        assertTrue(service.typePrompt(QuizQuestionType.FILL_IN_THE_BLANK, typedGaps, "de")
+                .contains("- Es gibt keine falschen Wörter: \"distractors\" weglassen."));
+        assertTrue(service.typePrompt(QuizQuestionType.FILL_IN_THE_BLANK, typedGaps, "en")
+                .contains("- There are no wrong words: leave out \"distractors\"."));
+        assertTrue(service.typePrompt(QuizQuestionType.FILL_IN_THE_BLANK, typedGaps, "en")
+                .contains("- config.text consists of 1 to 5 sentences."));
+    }
+
+    @Test
     void theCatalogIsNamedInTheMessage() {
         assertEquals(
                 "\n\nKatalog: Brandlehre\nBeschreibung: Für die Jugendflamme",
-                AiService.catalogLines(new AiCatalogContext("Brandlehre", "Für die Jugendflamme", null, "de")));
+                AiService.catalogLines(
+                        new AiCatalogContext("Brandlehre", "Für die Jugendflamme", DifficultyRange.ANY, "de")));
         assertEquals(
-                "\n\nKatalog: Brandlehre", AiService.catalogLines(new AiCatalogContext("Brandlehre", "", 5, "de")));
+                "\n\nKatalog: Brandlehre",
+                AiService.catalogLines(new AiCatalogContext("Brandlehre", "", DifficultyRange.level(5), "de")));
         assertEquals("", AiService.catalogLines(null));
     }
 
@@ -376,7 +463,14 @@ class AiServiceTest {
         when(clients.openAi(AiVendor.OPENAI, "key")).thenReturn(client);
 
         service.generate(
-                1, 1, AiVendor.OPENAI, null, "Farbe?", "Rot", 1, new AiCatalogContext("Farbenlehre", "", 9, "de"));
+                1,
+                1,
+                AiVendor.OPENAI,
+                null,
+                "Farbe?",
+                "Rot",
+                1,
+                new AiCatalogContext("Farbenlehre", "", DifficultyRange.level(9), "de"));
 
         var sent = ArgumentCaptor.forClass(ChatCompletionCreateParams.class);
         verify(client.chat().completions()).create(sent.capture());
@@ -402,7 +496,7 @@ class AiServiceTest {
                         null,
                         "Frage",
                         QuizQuestionType.MULTIPLE_CHOICE,
-                        new AiCatalogContext("Farbenlehre", "", 9, "de")));
+                        new AiCatalogContext("Farbenlehre", "", DifficultyRange.level(9), "de")));
 
         var sent = ArgumentCaptor.forClass(ChatCompletionCreateParams.class);
         verify(client.chat().completions()).create(sent.capture());
@@ -426,13 +520,16 @@ class AiServiceTest {
                         null,
                         "Frage: Wofür steht PSA?",
                         QuizQuestionType.MULTIPLE_CHOICE,
+                        GenerationShape.defaultsFor(QuizQuestionType.MULTIPLE_CHOICE),
                         "Die richtige Antwort ist Schutzausrüstung",
-                        new AiCatalogContext("Grundwissen", "", 2, "de")));
+                        new AiCatalogContext("Grundwissen", "", DifficultyRange.level(2), "de"),
+                        "Stufe zwei"));
 
         var sent = ArgumentCaptor.forClass(ChatCompletionCreateParams.class);
         verify(client.chat().completions()).create(sent.capture());
         String messages = sent.getValue().messages().toString();
         assertTrue(messages.contains("Der Fragetyp bleibt gleich"));
+        assertTrue(messages.contains("Stufe zwei"));
         assertTrue(messages.contains("typische Verwechslungen"));
         assertTrue(messages.contains("Einstieg"));
         assertTrue(messages.contains("Korrektur: Die richtige Antwort ist Schutzausrüstung"));
@@ -489,5 +586,14 @@ class AiServiceTest {
                 AiService.parseGrade("{\"points\": 9, \"reason\": \"\"}", 2, 1).points());
         assertEquals(0, AiService.parseGrade("{\"points\": -3}", 2, 1).points());
         assertThrows(IllegalStateException.class, () -> AiService.parseGrade("{\"reason\": \"x\"}", 2, 1));
+    }
+
+    @Test
+    void aVerdictPerPartIsReadAndMissingPartsCountAsWrong() {
+        var grade = AiService.parseParts("```json\n{\"parts\": [true], \"reason\": \"Eins passt.\"}\n```", 3);
+
+        assertEquals(List.of(true, false, false), grade.parts());
+        assertEquals("Eins passt.", grade.reason());
+        assertThrows(IllegalStateException.class, () -> AiService.parseParts("{\"reason\": \"x\"}", 1));
     }
 }

@@ -19,6 +19,7 @@ import dev.chojo.ember.feature.quiz.entity.TestStatus;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.restriction.RestrictionSql;
 import dev.chojo.ember.feature.restriction.RestrictionType;
+import dev.chojo.ember.util.Json;
 import dev.chojo.ember.util.sql.SqlSupport;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -58,7 +59,7 @@ public class QuizTestRepository {
     private static final String QUIZ_TEST_ATTEMPT_QUESTION_COLUMNS =
             "id, attempt_id, question_id, section_id, position";
     private static final String QUIZ_TEST_ANSWER_COLUMNS =
-            "id, attempt_id, question_id, section_id, answer, points, graded, position, ai_points, ai_reason, ai_beyond_samples, ai_proposed_at";
+            "id, attempt_id, question_id, section_id, answer, points, graded, position, ai_points, ai_reason, ai_beyond_samples, ai_proposed_at, ai_parts::TEXT AS ai_parts";
     private static final String QUIZ_TEST_FROZEN_QUESTION_COLUMNS = "id, test_id, question_id, section_id, position";
 
     public List<QuizTest> findByStation(int stationId) {
@@ -527,7 +528,8 @@ public class QuizTestRepository {
                     ai_points = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_points END,
                     ai_reason = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_reason END,
                     ai_beyond_samples = quiz_test_answer.ai_beyond_samples AND quiz_test_answer.answer IS NOT DISTINCT FROM excluded.answer,
-                    ai_proposed_at = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_proposed_at END;""")
+                    ai_proposed_at = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_proposed_at END,
+                    ai_parts = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_parts END;""")
                 .single(call().bind("attempt_id", attemptId)
                         .bind("question_id", questionId)
                         .bind("answer", answer)
@@ -543,7 +545,8 @@ public class QuizTestRepository {
                     ai_points = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_points END,
                     ai_reason = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_reason END,
                     ai_beyond_samples = quiz_test_answer.ai_beyond_samples AND quiz_test_answer.answer IS NOT DISTINCT FROM excluded.answer,
-                    ai_proposed_at = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_proposed_at END;""")
+                    ai_proposed_at = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_proposed_at END,
+                    ai_parts = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_parts END;""")
                 .single(call().bind("attempt_id", attemptId)
                         .bind("question_id", questionId)
                         .bind("section_id", sectionId)
@@ -560,7 +563,8 @@ public class QuizTestRepository {
                     ai_points = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_points END,
                     ai_reason = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_reason END,
                     ai_beyond_samples = quiz_test_answer.ai_beyond_samples AND quiz_test_answer.answer IS NOT DISTINCT FROM excluded.answer,
-                    ai_proposed_at = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_proposed_at END;""")
+                    ai_proposed_at = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_proposed_at END,
+                    ai_parts = CASE WHEN quiz_test_answer.answer IS DISTINCT FROM excluded.answer THEN NULL ELSE quiz_test_answer.ai_parts END;""")
                 .single(call().bind("attempt_id", attemptId)
                         .bind("question_id", questionId)
                         .bind("answer", answer == null ? null : answer.toJson()))
@@ -569,37 +573,69 @@ public class QuizTestRepository {
 
     /**
      * Keeps what an AI proposed for an answer, beside the answer and without grading it, as long as the answer is
-     * still the one the AI read and no person has graded it meanwhile.
+     * still the one the AI read and no person has graded it meanwhile. Gaps and enumerations are graded as they are
+     * handed in, so a proposal for them is kept beside those points.
      *
      * @param read the answer as the AI read it
      * @return whether the proposal was kept
      */
     public boolean proposeGrade(int answerId, String read, double points, String reason, boolean beyondSamples) {
+        return proposeGrade(answerId, read, points, reason, beyondSamples, null);
+    }
+
+    /**
+     * Keeps what an AI proposed for an answer as {@link #proposeGrade(int, String, double, String, boolean)} does,
+     * with the parts of a gap text or an enumeration it found right.
+     *
+     * @param parts which parts the AI found right, by gap or written line; null for an answer not taken in parts
+     */
+    public boolean proposeGrade(
+            int answerId,
+            String read,
+            double points,
+            String reason,
+            boolean beyondSamples,
+            @Nullable List<Boolean> parts) {
         return query("""
                 UPDATE quiz_test_answer
-                SET ai_points = :points, ai_reason = :reason, ai_beyond_samples = :beyond, ai_proposed_at = now()
-                WHERE id = :id AND answer = :read::JSONB AND NOT graded;""")
+                SET ai_points = :points, ai_reason = :reason, ai_beyond_samples = :beyond, ai_proposed_at = now(),
+                    ai_parts = :parts::JSONB
+                WHERE id = :id AND answer = :read::JSONB
+                  AND (NOT graded OR EXISTS (SELECT 1 FROM quiz_question q
+                                             WHERE q.id = quiz_test_answer.question_id
+                                               AND q.question_type IN ('FILL_IN_THE_BLANK', 'ENUMERATION')));""")
                 .single(call().bind("id", answerId)
                         .bind("read", read)
                         .bind("points", points)
                         .bind("reason", reason)
-                        .bind("beyond", beyondSamples))
+                        .bind("beyond", beyondSamples)
+                        .bind("parts", parts == null ? null : Json.MAPPER.writeValueAsString(parts)))
                 .update()
                 .changed();
     }
 
     /**
-     * The answers of the given attempts still to be graded by a person whose question the grader cannot grade: free
-     * answers and pictures with text.
+     * The answers of the given attempts an AI can propose points for: free answers and pictures with text still to be
+     * graded by a person, and gaps typed in without a word list and enumerations that the grader did not find fully
+     * right and that have no proposal yet.
      */
-    public List<QuizTestAnswer> findOpenFreeAnswers(List<Integer> attemptIds) {
+    public List<QuizTestAnswer> findAnswersForAiGrading(List<Integer> attemptIds) {
         if (attemptIds.isEmpty()) return List.of();
         return query("""
                 SELECT a.id, a.attempt_id, a.question_id, a.section_id, a.answer, a.points, a.graded, a.position,
-                       a.ai_points, a.ai_reason, a.ai_beyond_samples, a.ai_proposed_at
+                       a.ai_points, a.ai_reason, a.ai_beyond_samples, a.ai_proposed_at, a.ai_parts::TEXT AS ai_parts
                 FROM quiz_test_answer a
                 JOIN quiz_question q ON q.id = a.question_id
-                WHERE a.attempt_id = ANY(:ids) AND NOT a.graded AND q.question_type IN ('FREE_ANSWER', 'IMAGE_TEXT')
+                WHERE a.attempt_id = ANY(:ids)
+                  AND ((NOT a.graded AND q.question_type IN ('FREE_ANSWER', 'IMAGE_TEXT'))
+                    OR (q.question_type = 'FILL_IN_THE_BLANK'
+                        AND a.ai_proposed_at IS NULL
+                        AND COALESCE(a.points, 0) < q.points
+                        AND COALESCE(jsonb_array_length(CASE WHEN jsonb_typeof(q.config -> 'distractors') = 'array'
+                                                             THEN q.config -> 'distractors' END), 0) = 0)
+                    OR (q.question_type = 'ENUMERATION'
+                        AND a.ai_proposed_at IS NULL
+                        AND COALESCE(a.points, 0) < q.points))
                 ORDER BY a.attempt_id, a.position;""")
                 .single(call().bind("ids", attemptIds, PostgreSqlTypes.INTEGER))
                 .map(QuizTestAnswer.map())

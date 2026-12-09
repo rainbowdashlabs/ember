@@ -46,7 +46,7 @@ final class QuizQuestionText {
             case QuestionConfig.TrueFalse trueFalse ->
                 List.of("Richtige Antwort: " + (trueFalse.correctAnswer() ? "wahr" : "falsch"));
             case QuestionConfig.FreeAnswer free -> prefixed("Musterantwort: ", free.answers());
-            case QuestionConfig.Enumeration enumeration -> prefixed("Zu nennen: ", enumeration.answers());
+            case QuestionConfig.Enumeration enumeration -> enumeration(enumeration);
             case QuestionConfig.Connect connect -> pairs(connect);
             case QuestionConfig.Ordering ordering -> order(ordering.items());
             case QuestionConfig.FillInTheBlank fill -> gaps(fill.text(), fill.distractors());
@@ -55,6 +55,22 @@ final class QuizQuestionText {
             case QuestionConfig.ImageMatch match -> terms(match.terms(), matchedTerms(match.items()));
             case QuestionConfig.Unknown unknown -> List.of();
         };
+    }
+
+    private static List<String> enumeration(QuestionConfig.Enumeration enumeration) {
+        var answers = enumeration.answers() == null ? List.<String>of() : enumeration.answers();
+        int expected = enumeration.requiredCount() > 0 ? enumeration.requiredCount() : answers.size();
+        var lines = new ArrayList<String>();
+        lines.add("Erwartet: " + expected
+                + (enumeration.orderedRequired()
+                        ? " Antworten, in beliebiger Reihenfolge; Zusatzpunkte, wenn alle in dieser Reihenfolge stehen"
+                        : " Antworten, in beliebiger Reihenfolge"));
+        lines.addAll(prefixed(
+                enumeration.orderedRequired()
+                        ? "Richtige Antworten in ihrer Reihenfolge: "
+                        : "Richtige Antworten, nicht unbedingt alle: ",
+                answers));
+        return lines;
     }
 
     private static List<String> choices(@Nullable List<QuestionConfig.MultipleChoice.ChoiceOption> options) {
@@ -85,7 +101,9 @@ final class QuizQuestionText {
 
     private static List<String> gaps(@Nullable String text, @Nullable List<String> distractors) {
         var lines = new ArrayList<String>();
-        lines.add("Lückentext, die richtigen Wörter stehen in eckigen Klammern: " + (text != null ? text : ""));
+        lines.add(
+                "Lückentext, die richtigen Wörter stehen in eckigen Klammern, mehrere richtige Wörter einer Lücke mit |"
+                        + " getrennt: " + (text != null ? text : ""));
         lines.addAll(prefixed("Falsches Wort: ", distractors));
         return lines;
     }

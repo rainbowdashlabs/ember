@@ -63,7 +63,8 @@ public sealed interface QuizQuestionConfigView {
     record OrderingView(List<String> items) implements QuizQuestionConfigView {}
 
     /**
-     * @param requiredCount how many entries the member has to name
+     * @param requiredCount how many entries the member has to name, every accepted answer where the question sets no
+     *                      number, so the member gets one field per entry
      */
     record EnumerationView(int requiredCount) implements QuizQuestionConfigView {}
 

@@ -207,13 +207,18 @@ COMMENT ON COLUMN ember_schema.event_category_restriction.tag_id IS 'Required ta
 COMMENT ON COLUMN ember_schema.event_category_restriction.member_id IS
     'Specific member (always OR-connected, bypasses AND/OR mode).';
 
--- A quiz catalog holds how hard its questions are meant to be, which the AI receives whenever it writes or changes questions of it.
+-- A quiz catalog holds the range of difficulty its questions are meant to lie in, which the AI receives whenever it writes or changes questions of it.
 
 ALTER TABLE ember_schema.quiz_catalog
-    ADD COLUMN ai_difficulty INTEGER NULL CHECK (ai_difficulty BETWEEN 1 AND 10);
+    ADD COLUMN ai_difficulty_min INTEGER NULL CHECK (ai_difficulty_min BETWEEN 1 AND 10),
+    ADD COLUMN ai_difficulty_max INTEGER NULL CHECK (ai_difficulty_max BETWEEN 1 AND 10),
+    ADD CONSTRAINT quiz_catalog_ai_difficulty_range CHECK ((ai_difficulty_min IS NULL) = (ai_difficulty_max IS NULL)
+        AND (ai_difficulty_min IS NULL OR ai_difficulty_min <= ai_difficulty_max));
 
-COMMENT ON COLUMN ember_schema.quiz_catalog.ai_difficulty IS
-    'How hard the questions are meant to be, from 1 (close to general knowledge) to 10 (an expert with five years of experience), as the AI is told when it writes or changes questions of the catalog. NULL when nothing is given.';
+COMMENT ON COLUMN ember_schema.quiz_catalog.ai_difficulty_min IS
+    'The easiest level the questions are meant to have, from 1 (close to general knowledge) to 10 (an expert with five years of experience), as the AI is told when it writes or changes questions of the catalog. NULL when nothing is given, together with the hardest level.';
+COMMENT ON COLUMN ember_schema.quiz_catalog.ai_difficulty_max IS
+    'The hardest level the questions are meant to have, 1 to 10, at least the easiest level; equal to it for a catalog of one level. NULL when nothing is given, together with the easiest level.';
 
 -- A note on a quiz question holds who wrote it: a member while training, or the AI when it checked the question.
 
@@ -303,7 +308,8 @@ ALTER TABLE ember_schema.quiz_test_answer
     ADD COLUMN ai_points NUMERIC NULL,
     ADD COLUMN ai_reason TEXT NULL,
     ADD COLUMN ai_beyond_samples BOOLEAN NOT NULL DEFAULT FALSE,
-    ADD COLUMN ai_proposed_at TIMESTAMPTZ NULL;
+    ADD COLUMN ai_proposed_at TIMESTAMPTZ NULL,
+    ADD COLUMN ai_parts JSONB NULL;
 
 COMMENT ON COLUMN ember_schema.quiz_test_answer.ai_points IS
     'The points an AI proposed for the answer. They count only once a person takes them into the points. NULL without a proposal, and dropped when the answer changes.';
@@ -313,3 +319,88 @@ COMMENT ON COLUMN ember_schema.quiz_test_answer.ai_beyond_samples IS
     'Whether the AI found the answer right in substance though it is not among the sample answers, so a person can add it to them.';
 COMMENT ON COLUMN ember_schema.quiz_test_answer.ai_proposed_at IS
     'When the AI made its proposal. NULL without a proposal.';
+COMMENT ON COLUMN ember_schema.quiz_test_answer.ai_parts IS
+    'For a gap text or an enumeration, which parts of the answer the AI found right: an array of true and false, by gap or by filled field. NULL without such a proposal, and dropped when the answer changes.';
+
+-- Matching and ordering questions that set no points per correct part fell back to half a point per part while
+-- keeping the points they were written with, so even a fully right answer earned only half of them. They now carry
+-- the points per part their own points give, so every part right earns all of them again.
+UPDATE ember_schema.quiz_question
+SET config = jsonb_set(
+        config,
+        '{pointsPerCorrect}',
+        to_jsonb(ROUND(points / jsonb_array_length(config -> CASE question_type WHEN 'CONNECT' THEN 'pairs' ELSE 'items' END), 4)))
+WHERE question_type IN ('CONNECT', 'ORDERING')
+  AND COALESCE((config ->> 'pointsPerCorrect')::NUMERIC, 0) <= 0
+  AND points > 0
+  AND jsonb_typeof(config -> CASE question_type WHEN 'CONNECT' THEN 'pairs' ELSE 'items' END) = 'array'
+  AND jsonb_array_length(config -> CASE question_type WHEN 'CONNECT' THEN 'pairs' ELSE 'items' END) > 0;
+
+-- An enumeration that expects fewer items than it accepts earned points for every accepted answer, more than a
+-- member can reach by naming the expected number. Its automatic points now count the expected items only.
+UPDATE ember_schema.quiz_question
+SET points = (config ->> 'requiredCount')::INTEGER
+                 * CASE WHEN COALESCE((config ->> 'pointsPerCorrect')::NUMERIC, 0) > 0
+                            THEN (config ->> 'pointsPerCorrect')::NUMERIC
+                        ELSE 0.5 END
+WHERE question_type = 'ENUMERATION'
+  AND auto_points
+  AND jsonb_typeof(config -> 'answers') = 'array'
+  AND COALESCE((config ->> 'requiredCount')::INTEGER, 0) > 0
+  AND (config ->> 'requiredCount')::INTEGER < jsonb_array_length(config -> 'answers');
+
+-- An enumeration without an expected number expected every accepted answer. It now states that number, which gives
+-- the fields a member fills.
+UPDATE ember_schema.quiz_question
+SET config = jsonb_set(config, '{requiredCount}', to_jsonb(jsonb_array_length(config -> 'answers')))
+WHERE question_type = 'ENUMERATION'
+  AND jsonb_typeof(config -> 'answers') = 'array'
+  AND COALESCE((config ->> 'requiredCount')::INTEGER, 0) <= 0;
+
+-- An enumeration whose order counts graded each item only on its own place. Its items now count in any order, and
+-- naming all of them in their order adds one point on top, which its automatic points include.
+UPDATE ember_schema.quiz_question
+SET config = jsonb_set(config, '{orderPoints}', '1'::jsonb),
+    points = CASE WHEN auto_points THEN points + 1 ELSE points END
+WHERE question_type = 'ENUMERATION'
+  AND (config ->> 'orderedRequired')::BOOLEAN IS TRUE
+  AND COALESCE((config ->> 'orderPoints')::NUMERIC, 0) <= 0;
+
+-- Questions graded part by part always take their points from their parts. A question whose points were set by hand
+-- keeps its total: its points per part become that total, less the points for the order, spread over its parts.
+WITH parts AS (SELECT id,
+                      CASE question_type
+                          WHEN 'MULTIPLE_CHOICE' THEN (SELECT COUNT(*)
+                                                       FROM jsonb_array_elements(
+                                                                    CASE WHEN jsonb_typeof(config -> 'options') = 'array'
+                                                                             THEN config -> 'options'
+                                                                         ELSE '[]'::jsonb END) option
+                                                       WHERE (option ->> 'correct')::BOOLEAN IS TRUE)
+                          WHEN 'FILL_IN_THE_BLANK' THEN jsonb_array_length(
+                                  CASE WHEN jsonb_typeof(config -> 'answers') = 'array' THEN config -> 'answers' ELSE '[]'::jsonb END)
+                          WHEN 'CONNECT' THEN jsonb_array_length(
+                                  CASE WHEN jsonb_typeof(config -> 'pairs') = 'array' THEN config -> 'pairs' ELSE '[]'::jsonb END)
+                          WHEN 'IMAGE_LABEL' THEN jsonb_array_length(
+                                  CASE WHEN jsonb_typeof(config -> 'places') = 'array' THEN config -> 'places' ELSE '[]'::jsonb END)
+                          WHEN 'ENUMERATION' THEN LEAST(
+                                  COALESCE((config ->> 'requiredCount')::INTEGER, 0),
+                                  jsonb_array_length(
+                                          CASE WHEN jsonb_typeof(config -> 'answers') = 'array' THEN config -> 'answers' ELSE '[]'::jsonb END))
+                          ELSE jsonb_array_length(
+                                  CASE WHEN jsonb_typeof(config -> 'items') = 'array' THEN config -> 'items' ELSE '[]'::jsonb END)
+                          END AS count,
+                      CASE WHEN question_type = 'ENUMERATION' AND (config ->> 'orderedRequired')::BOOLEAN IS TRUE
+                               THEN COALESCE((config ->> 'orderPoints')::NUMERIC, 1)
+                           ELSE 0 END AS bonus
+               FROM ember_schema.quiz_question
+               WHERE NOT auto_points
+                 AND question_type IN ('MULTIPLE_CHOICE', 'FILL_IN_THE_BLANK', 'CONNECT', 'ORDERING', 'ENUMERATION',
+                                       'IMAGE_LABEL', 'IMAGE_MATCH'))
+UPDATE ember_schema.quiz_question question
+SET config      = CASE WHEN parts.count > 0 AND question.points > parts.bonus
+                           THEN jsonb_set(question.config, '{pointsPerCorrect}',
+                                          to_jsonb(ROUND((question.points - parts.bonus) / parts.count, 4)))
+                       ELSE question.config END,
+    auto_points = TRUE
+FROM parts
+WHERE question.id = parts.id;

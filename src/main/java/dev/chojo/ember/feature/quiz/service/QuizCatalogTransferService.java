@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.quiz.entity.CatalogTransfer.CatalogTransferCatego
 import dev.chojo.ember.feature.quiz.entity.CatalogTransfer.CatalogTransferInfo;
 import dev.chojo.ember.feature.quiz.entity.CatalogTransfer.CatalogTransferQuestion;
 import dev.chojo.ember.feature.quiz.entity.CreateQuestionCommand;
+import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
@@ -224,9 +225,9 @@ public class QuizCatalogTransferService {
             problems.add(
                     new CatalogTransferProblem("catalog.name", "The file does not say what the catalog is called"));
         }
-        if (catalogNameRequired && info != null && !AiDifficulty.fits(info.aiDifficulty())) {
+        if (catalogNameRequired && info != null && !info.aiDifficulty().fitsScale()) {
             problems.add(new CatalogTransferProblem(
-                    "catalog.aiDifficulty", "The difficulty of the catalog lies outside 1 to 10"));
+                    "catalog.aiDifficulty", "The difficulty range of the catalog lies outside 1 to 10 or is reversed"));
         }
         return new ImportPlan(List.copyOf(problems), categoriesByKey, planned);
     }
@@ -285,7 +286,7 @@ public class QuizCatalogTransferService {
                 body.path("description").asString(""),
                 body.path("trainingEnabled").asBoolean(false),
                 CatalogMetadata.none(),
-                null);
+                DifficultyRange.ANY);
 
         var categories = new ArrayList<CatalogTransferCategory>();
         for (var node : body.path("categories")) {

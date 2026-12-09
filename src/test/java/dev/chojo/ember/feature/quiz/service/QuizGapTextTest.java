@@ -91,4 +91,26 @@ class QuizGapTextTest {
 
         assertEquals("[x]", kept.text());
     }
+
+    @Test
+    void aGapWithVariantsShowsTheFirstAndAcceptsEach() {
+        String text = "Die Feuerwehr löscht [Brände | Feuer] und rettet [Menschen].";
+
+        assertEquals(List.of("Brände", "Menschen"), QuizGapText.answersOf(text));
+        assertEquals(List.of(List.of("Brände", "Feuer"), List.of("Menschen")), QuizGapText.variantsOf(text));
+        assertEquals("Die Feuerwehr löscht Brände und rettet Menschen.", QuizGapText.plain(text));
+        assertEquals(
+                text,
+                QuizGapText.normalized(new QuestionConfig.FillInTheBlank(text, null, List.of(), 0), "Ergänze")
+                        .text());
+    }
+
+    @Test
+    void aGapOfOnlyBarsIsRefused() {
+        var refused = assertThrows(
+                RefusalResponse.class,
+                () -> QuizGapText.normalized(
+                        new QuestionConfig.FillInTheBlank("Die [ | ] löscht.", null, List.of(), 0), "Ergänze"));
+        assertEquals(QuizRefusal.QUIZ_GAP_TEXT_DOES_NOT_FIT, refused.refusal());
+    }
 }

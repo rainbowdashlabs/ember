@@ -11,7 +11,7 @@ import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import {AiVendor, QuizQuestionSource, QuizQuestionType, type QuizQuestion} from '@/api/generated/schema'
 
 const api = vi.hoisted(() => ({batchConvert: vi.fn()}))
-const credentials = vi.hoisted(() => ({loadAiCredentials: vi.fn()}))
+const credentials = vi.hoisted(() => ({ensureAiCredentials: vi.fn()}))
 
 vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key})}))
 vi.mock('@/api', () => ({ai: api, quiz: {}}))
@@ -35,7 +35,7 @@ afterEach(() => {
 /** Converting a selection asks the server once per question, so each request stays short. */
 describe('BatchActionModal conversion', () => {
     it('converts the selected questions one by one and skips those of the target type', async () => {
-        credentials.loadAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
+        credentials.ensureAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
         api.batchConvert.mockResolvedValue({generatedCount: 1, errors: []})
         view = mount(BatchActionModal, {
             attachTo: document.body,
@@ -60,7 +60,7 @@ describe('BatchActionModal conversion', () => {
     })
 
     it('carries on after a request fails and reports it with the others', async () => {
-        credentials.loadAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
+        credentials.ensureAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
         api.batchConvert.mockReset()
         api.batchConvert
             .mockRejectedValueOnce(new Error('gateway'))
@@ -87,7 +87,7 @@ describe('BatchActionModal conversion', () => {
     })
 
     it('shows a missing key on its own and converts nothing', async () => {
-        credentials.loadAiCredentials.mockResolvedValue({provider: AiVendor.OPENAI, model: '', available: false})
+        credentials.ensureAiCredentials.mockResolvedValue({provider: AiVendor.OPENAI, model: '', available: false})
         api.batchConvert.mockReset()
         view = mount(BatchActionModal, {
             attachTo: document.body,
@@ -111,7 +111,7 @@ describe('BatchActionModal conversion', () => {
     })
 
     it('reports the questions the server did not convert', async () => {
-        credentials.loadAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
+        credentials.ensureAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
         api.batchConvert.mockResolvedValue({generatedCount: 0, errors: ['Frage 7: in use']})
         view = mount(BatchActionModal, {
             attachTo: document.body,

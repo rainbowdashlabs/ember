@@ -11,6 +11,7 @@ import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
 import dev.chojo.ember.feature.quiz.entity.CatalogTransfer;
 import dev.chojo.ember.feature.quiz.entity.CreateQuestionCommand;
+import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizCategory;
@@ -101,7 +102,7 @@ class QuizCatalogTransferServiceTest {
             String name,
             String description,
             CatalogMetadata metadata,
-            @Nullable Integer aiDifficulty) {
+            @Nullable DifficultyRange aiDifficulty) {
         return new QuizCatalog(
                 id, stationId, name, description, false, false, metadata, aiDifficulty, Instant.EPOCH, Instant.EPOCH);
     }
@@ -382,7 +383,8 @@ class QuizCatalogTransferServiceTest {
     void listsADifficultyOffTheScaleAmongTheProblems() {
         var transfer = new CatalogTransfer(
                 CatalogTransfer.FORMAT_VERSION,
-                new CatalogTransfer.CatalogTransferInfo("Zu schwer", "", false, CatalogMetadata.none(), 11),
+                new CatalogTransfer.CatalogTransferInfo(
+                        "Zu schwer", "", false, CatalogMetadata.none(), new DifficultyRange(4, 11)),
                 List.of(),
                 List.of());
 
@@ -390,6 +392,16 @@ class QuizCatalogTransferServiceTest {
 
         assertNull(outcome.catalog());
         assertEquals("catalog.aiDifficulty", outcome.problems().getFirst().location());
+
+        var reversed = new CatalogTransfer(
+                CatalogTransfer.FORMAT_VERSION,
+                new CatalogTransfer.CatalogTransferInfo(
+                        "Verdreht", "", false, CatalogMetadata.none(), new DifficultyRange(6, 3)),
+                List.of(),
+                List.of());
+        assertEquals(
+                "catalog.aiDifficulty",
+                service.importInto(STATION_ID, reversed).problems().getFirst().location());
     }
 
     @Test
@@ -444,7 +456,13 @@ class QuizCatalogTransferServiceTest {
 
     @Test
     void roundTripsThroughTheFileItWrote() {
-        var source = catalog(5, STATION_ID, "Grundwissen", "Basis", new CatalogMetadata("de", "Sheet", null, null), 6);
+        var source = catalog(
+                5,
+                STATION_ID,
+                "Grundwissen",
+                "Basis",
+                new CatalogMetadata("de", "Sheet", null, null),
+                new DifficultyRange(4, 6));
         when(catalogService.findCategories(STATION_ID))
                 .thenReturn(List.of(new QuizCategory(1, STATION_ID, "Leitern", "Steigen", 0)));
         when(questionService.findQuestions(5))
@@ -470,8 +488,9 @@ class QuizCatalogTransferServiceTest {
         var outcome = service.importInto(STATION_ID, service.read(written));
 
         assertTrue(outcome.problems().isEmpty());
-        assertEquals(6, written.path("catalog").path("aiDifficulty").asInt());
-        assertEquals(6, outcome.catalog().aiDifficulty());
+        assertEquals(4, written.path("catalog").path("aiDifficulty").path("min").asInt());
+        assertEquals(6, written.path("catalog").path("aiDifficulty").path("max").asInt());
+        assertEquals(new DifficultyRange(4, 6), outcome.catalog().aiDifficulty());
         var command = captureCommands(1).getFirst();
         assertEquals(QuizQuestionType.ENUMERATION, command.questionType());
         var config = assertInstanceOf(QuestionConfig.Enumeration.class, command.config());

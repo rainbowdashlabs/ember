@@ -162,6 +162,9 @@ public class QuizQuestionSanitizer {
         if (!(config instanceof QuestionConfig.Enumeration enumeration)) {
             return new QuizQuestionConfigView.EnumerationView(DEFAULT_ENUMERATION_REQUIRED_COUNT);
         }
-        return new QuizQuestionConfigView.EnumerationView(enumeration.requiredCount());
+        int accepted = Objects.requireNonNullElse(enumeration.answers(), List.<String>of())
+                .size();
+        int expected = enumeration.requiredCount() > 0 ? enumeration.requiredCount() : accepted;
+        return new QuizQuestionConfigView.EnumerationView(expected > 0 ? expected : DEFAULT_ENUMERATION_REQUIRED_COUNT);
     }
 }

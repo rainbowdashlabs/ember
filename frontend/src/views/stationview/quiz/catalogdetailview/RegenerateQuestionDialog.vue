@@ -16,13 +16,18 @@ import FieldLabel from '@/components/typography/FieldLabel.vue'
 import FieldHint from '@/components/typography/FieldHint.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import {ai} from '@/api'
-import type {QuizQuestion, RegeneratedQuestion} from '@/api/generated/schema'
+import type {GenerationShape, QuizQuestion, RegeneratedQuestion} from '@/api/generated/schema'
+import GenerationShapeFields from '@/components/quiz/GenerationShapeFields.vue'
+import TargetDifficultySelect from '@/components/quiz/TargetDifficultySelect.vue'
+import {shapeFits} from '@/components/quiz/generationShape'
+import {ownShapeOf} from '@/components/quiz/ownShape'
 import {useAsyncAction} from '@/composables/useAsyncAction'
-import {loadAiCredentials} from '@/util/aiCredentials'
+import {ensureAiCredentials} from '@/util/aiCredentials'
 import {FailureKind, type Failure} from '@/util/failure'
 
 /**
- * Has the AI write a question again as its own type, with an optional note on what to correct. The rewritten
+ * Has the AI write a question again as its own type, with an optional note on what to correct and the parts it is
+ * built of, offered as on the generation page and starting from the question's own size. The rewritten
  * question is handed on unsaved, so it opens in the editor with its changes marked. A rewrite that arrives after the
  * dialog was closed is dropped, so it cannot replace a question somebody has opened since.
  */
@@ -41,12 +46,14 @@ const emit = defineEmits<{
 const {t} = useI18n()
 
 const note = ref('')
+const shape = ref<GenerationShape>({})
+const difficulty = ref<number | null>(null)
 const noKey = ref<Failure | null>(null)
 
 const {running, failure, clearError, run} = useAsyncAction(async () => {
   const question = props.question
   if (!question) return false
-  const credentials = await loadAiCredentials()
+  const credentials = await ensureAiCredentials()
   if (!credentials.available) {
     noKey.value = {kind: FailureKind.REJECTED, message: t('quiz.ai.noKeyConfigured'), guidance: '', reportable: false}
     return false
@@ -56,6 +63,8 @@ const {running, failure, clearError, run} = useAsyncAction(async () => {
     provider: credentials.provider,
     model: credentials.model || null,
     note: note.value.trim() || null,
+    shape: shape.value,
+    difficulty: difficulty.value,
   })
   if (!show.value || props.question?.id !== question.id) return false
   emit('proposed', question, proposal)
@@ -63,11 +72,13 @@ const {running, failure, clearError, run} = useAsyncAction(async () => {
   return true
 })
 
-watch(show, open => {
+watch([show, () => props.question?.id], ([open]) => {
   if (!open) return
   clearError()
   noKey.value = null
   note.value = props.initialNote ?? ''
+  shape.value = props.question ? ownShapeOf(props.question) : {}
+  difficulty.value = null
 })
 </script>
 
@@ -81,10 +92,12 @@ watch(show, open => {
         <TextAreaInput v-model="note" :placeholder="t('quiz.regenerate.notePlaceholder')" data-testid="regenerate-note" />
         <FieldHint class="mt-1">{{ t('quiz.regenerate.hint') }}</FieldHint>
       </div>
+      <GenerationShapeFields v-if="question" v-model="shape" :type="question.quizQuestionType" />
+      <TargetDifficultySelect v-model="difficulty" />
       <FailureAlert :failure="noKey ?? failure" />
       <ButtonRow pair align="end">
         <SecondaryButton :disabled="running" @click="show = false">{{ t('common.cancel') }}</SecondaryButton>
-        <PrimaryButton :icon="['fas', 'rotate']" :disabled="running" data-testid="regenerate-start" @click="run">
+        <PrimaryButton :icon="['fas', 'rotate']" :disabled="running || (!!question && !shapeFits(question.quizQuestionType, shape))" data-testid="regenerate-start" @click="run">
           {{ running ? t('quiz.regenerate.running') : t('quiz.regenerate.start') }}
         </PrimaryButton>
       </ButtonRow>

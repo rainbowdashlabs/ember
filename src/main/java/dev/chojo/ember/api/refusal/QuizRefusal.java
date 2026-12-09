@@ -439,7 +439,7 @@ public enum QuizRefusal implements Refusal {
     QUIZ_TRAINING_NEEDS_OWN_WORD(
             120, HttpStatus.BAD_REQUEST, "Say whether you knew the answer, so nothing was counted"),
 
-    /** A range of difficulty for a test source whose lower bound lies above its upper one. */
+    /** A range of difficulty for a test source or a catalog whose lower bound lies above its upper one. */
     QUIZ_DIFFICULTY_RANGE_REVERSED(
             121, HttpStatus.BAD_REQUEST, "The lowest difficulty lies above the highest, so nothing was saved"),
 
@@ -447,9 +447,18 @@ public enum QuizRefusal implements Refusal {
     QUIZ_QUESTIONS_SAME_CATALOG(
             122, HttpStatus.BAD_REQUEST, "Choose another catalog than the one the questions are in"),
 
-    /** A sample answer to add to a question that keeps none, since only a free answer lists them. */
+    /**
+     * An answer to take into a question's solution that it cannot take this way: a type without such a list, an
+     * enumeration counted in order, a gap that does not exist, or a word that cannot stand in a gap.
+     */
     QUIZ_SAMPLE_ANSWER_NOT_TAKEN(
-            123, HttpStatus.BAD_REQUEST, "Only a free answer question takes sample answers, so nothing was added");
+            123,
+            HttpStatus.BAD_REQUEST,
+            "This question takes no answer into its solution this way, so nothing was added"),
+
+    /** Parts asked of the AI for a question type that cannot be written: a range turned round or beyond the type. */
+    AI_GENERATION_SHAPE_UNFIT(
+            124, HttpStatus.BAD_REQUEST, "The numbers chosen for a question type do not fit, so nothing was started");
 
     private final Definition definition;
 

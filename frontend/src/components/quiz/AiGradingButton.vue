@@ -10,7 +10,7 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import { quiz } from '@/api'
 import type { GradeRequest } from '@/api/generated/schema'
-import { loadAiCredentials } from '@/util/aiCredentials'
+import { ensureAiCredentials } from '@/util/aiCredentials'
 import { pollAiJob } from './pollAiJob'
 import { describeFailure, FailureKind, type Failure } from '@/util/failure'
 
@@ -37,7 +37,7 @@ const failure = ref<Failure | null>(null)
 async function run() {
   if (running.value) return
   failure.value = null
-  const credentials = await loadAiCredentials()
+  const credentials = await ensureAiCredentials()
   if (!credentials.available) {
     failure.value = {kind: FailureKind.REJECTED, message: t('quiz.ai.noKeyConfigured'), guidance: '', reportable: false}
     return

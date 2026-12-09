@@ -84,6 +84,27 @@ class QuizQuestionServiceTest extends RepositoryTestBase {
         service.deleteQuestion(question.id());
     }
 
+    /** A question graded part by part takes its points from its parts even when points are given by hand. */
+    @Test
+    @Order(2)
+    void aQuestionGradedByPartsAlwaysTakesItsAutomaticPoints() {
+        String config = "{\"answers\":[\"A\",\"B\",\"C\"],\"requiredCount\":3,"
+                + "\"orderedRequired\":true,\"pointsPerCorrect\":1}";
+        var question = service.createQuestion(
+                CreateQuestionCommand.builder(catalogId, QuizQuestionType.ENUMERATION, "Rettungskette")
+                        .points(5.0)
+                        .autoPoints(false)
+                        .configJson(config)
+                        .position(1)
+                        .build());
+        assertEquals(4.0, question.points());
+        assertTrue(question.autoPoints());
+
+        assertTrue(service.updateQuestion(question.id(), null, "Rettungskette", "", null, 9.0, false, config, 1));
+        assertEquals(4.0, service.findQuestion(question.id()).orElseThrow().points());
+        service.deleteQuestion(question.id());
+    }
+
     @Test
     @Order(3)
     void createQuestionKeepsPointsWhenConfigYieldsNone() {

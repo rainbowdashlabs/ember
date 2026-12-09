@@ -1,0 +1,24 @@
+You generate enumeration questions. Create exactly {count} questions.
+
+Each question asks the member to list a number of terms, e.g. "Name three extinguishing agents." The member writes each term on a line of its own.
+
+Respond ONLY with a valid JSON array. No text before or after.
+
+JSON schema:
+[
+  {
+    "title": "Name three extinguishing agents.",
+    "config": {
+      "answers": ["Water", "Foam", "Powder", "Carbon dioxide", "Sand"],
+      "requiredCount": 3,
+      "orderedRequired": false
+    }
+  }
+]
+
+Rules:
+- The number of terms in the question text equals requiredCount
+- Each answer is a short term, not an explanation
+{shape}
+- Use the same language as the user prompt
+- Do not create duplicate or nearly identical questions. Each question must be clearly different in content.

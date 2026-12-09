@@ -26,6 +26,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   take: [points: number]
+  /** The parts the AI found right, by index, for a gap text or an enumeration judged part by part. */
+  takeParts: [right: number[]]
 }>()
 
 const { t } = useI18n()
@@ -41,6 +43,14 @@ const answerText = computed(() => {
     return ''
   }
 })
+/** Takes the proposed points, and for a proposal by parts the marks of each part as well. */
+function takeProposal() {
+  if (props.answer.aiParts) {
+    emit('takeParts', props.answer.aiParts.flatMap((right, index) => right ? [index] : []))
+  }
+  emit('take', props.answer.aiPoints!)
+}
+
 const offersSample = computed(() => props.answer.aiBeyondSamples
   && props.question.quizQuestionType === QuizQuestionType.FREE_ANSWER
   && hasPermission(StationPermission.TEST_CATALOG_EDIT))
@@ -52,9 +62,12 @@ const offersSample = computed(() => props.answer.aiBeyondSamples
       <font-awesome-icon :icon="['fas', 'wand-magic-sparkles']" class="text-info" />
       <span v-if="taken" data-testid="ai-proposal-taken">{{ t('quiz.aiGrade.taken') }}</span>
       <span v-else>{{ t('quiz.aiGrade.proposal', {points: answer.aiPoints, max: question.points}) }}</span>
+      <span v-if="answer.aiParts && !taken" class="text-xs text-(--text-muted)" data-testid="ai-proposal-parts">
+        {{ t('quiz.aiGrade.partsRight', {right: answer.aiParts.filter(Boolean).length, total: answer.aiParts.length}) }}
+      </span>
     </p>
     <ButtonRow v-if="!taken || offersSample">
-      <SecondaryButton v-if="!taken" compact :icon="['fas', 'check']" data-testid="ai-proposal-take" @click="emit('take', answer.aiPoints!)">
+      <SecondaryButton v-if="!taken" compact :icon="['fas', 'check']" data-testid="ai-proposal-take" @click="takeProposal">
         {{ t('quiz.aiGrade.take') }}
       </SecondaryButton>
       <SecondaryButton v-if="offersSample" compact :icon="['fas', 'plus']" data-testid="ai-proposal-sample" @click="showSample = true">

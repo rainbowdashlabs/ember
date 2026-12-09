@@ -18,22 +18,19 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import DeleteButton from '@/components/button/DeleteButton.vue'
 import MutedIconButton from '@/components/button/MutedIconButton.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
-import NumberInput from '@/components/input/number/NumberInput.vue'
-import ToggleSwitch from '@/components/input/toggle/ToggleSwitch.vue'
+import WrongAnswerCountPicker from '@/components/quiz/WrongAnswerCountPicker.vue'
+import type {WrongAnswerMode} from '@/components/quiz/wrongAnswerCount'
+import {proposeWrongAnswers, saveWrongAnswers, takesWrongAnswers, type WrongAnswerReview} from './mcfillview/wrongAnswerFill'
 import Spinner from '@/components/feedback/Spinner.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import {describeFailure} from '@/util/failure'
 import AiSettingsPanel from './cataloggenerateview/AiSettingsPanel.vue'
-import {quiz, ai} from '@/api'
-import {type AiCredentials, loadAiCredentials} from '@/util/aiCredentials'
+import {quiz} from '@/api'
+import {ensureAiCredentials} from '@/util/aiCredentials'
 import {useSession} from '@/composables/useSession'
 import {useConfigPanel} from '@/composables/useConfigPanel'
-import {isQuizQuestionOf, type QuizQuestionOf} from '@/api/quiz'
-import {QuizQuestionType} from '@/api/generated/schema'
 import {reportCaughtError} from '@/util/devErrorReporter'
 import MutedIcon from '@/components/display/MutedIcon.vue'
-
-type MultipleChoiceQuestion = QuizQuestionOf<typeof QuizQuestionType.MULTIPLE_CHOICE>
 
 const {t} = useI18n()
 const route = useRoute()
@@ -55,8 +52,8 @@ const pageTitle = computed(() => catalogName.value
   ? t('pages.quiz-catalog-mc-fill.titleNamed', {name: catalogName.value})
   : t('pages.quiz-catalog-mc-fill.title'))
 
-const countMode = ref<string>('fillTo')
-const count = ref(6)
+const countMode = ref<WrongAnswerMode>('fillWrongTo')
+const count = ref(3)
 
 const generating = ref(false)
 const generatingProgress = ref('')
@@ -64,61 +61,13 @@ const generatingProgress = ref('')
 /** No key is set for the generator, which is the reader's own setting and not a fault in Ember. */
 const noKey = ref(false)
 
-interface ReviewQuestion {
-  questionId: number
-  title: string
-  description: string
-  categoryId: number | null
-  imageUrl: string | null
-  points: number
-  autoPoints: boolean
-  existingOptions: { text: string; correct: boolean }[]
-  existingConfig: Record<string, unknown>
-  newAnswers: string[]
-}
-
-const reviewItems = ref<ReviewQuestion[]>([])
+const reviewItems = ref<WrongAnswerReview[]>([])
 const phase = ref<'config' | 'review'>('config')
 
 const savedCount = ref(0)
 
-async function buildReviewItem(q: MultipleChoiceQuestion, credentials: AiCredentials): Promise<ReviewQuestion | null> {
-  const config = q.config
-  const options = config.options ?? []
-  const correctAnswers = options.filter(o => o.correct).map(o => o.text)
-  if (correctAnswers.length === 0) return null
-
-  const needed = countMode.value === 'fillTo'
-      ? Math.max(0, count.value - options.length)
-      : count.value
-  if (needed <= 0) return null
-
-  const results = await ai.generate({
-    provider: credentials.provider,
-    model: credentials.model || null,
-    question: q.title,
-    correctAnswer: correctAnswers.join(', '),
-    count: needed,
-    catalogId: catalogId.value,
-  })
-  if (results.length === 0) return null
-
-  return {
-    questionId: q.id,
-    title: q.title,
-    description: q.description,
-    categoryId: q.categoryId,
-    imageUrl: q.imageUrl ?? null,
-    points: q.points,
-    autoPoints: q.autoPoints,
-    existingOptions: options,
-    existingConfig: config,
-    newAnswers: results,
-  }
-}
-
 /**
- * Generates the missing wrong answers for every multiple-choice question of the catalogue.
+ * Generates the missing wrong answers for every multiple-choice and matching question of the catalogue.
  *
  * <p>A missing key is the reader's own setting rather than a fault in Ember, so it is shown without
  * offering a report.
@@ -130,23 +79,23 @@ async function generate() {
   reviewItems.value = []
 
   try {
-    const credentials = await loadAiCredentials()
+    const credentials = await ensureAiCredentials()
     if (!credentials.available) {
       noKey.value = true
       return
     }
-    const questions = await quiz.listQuestions(catalogId.value)
-    const mcQuestions = questions.filter((q): q is MultipleChoiceQuestion => isQuizQuestionOf(q, QuizQuestionType.MULTIPLE_CHOICE))
+    const targets = (await quiz.listQuestions(catalogId.value)).filter(takesWrongAnswers)
+    const request = {mode: countMode.value, count: count.value, catalogId: catalogId.value}
     let done = 0
 
-    for (const q of mcQuestions) {
+    for (const question of targets) {
       done++
-      generatingProgress.value = `${done}/${mcQuestions.length}`
+      generatingProgress.value = `${done}/${targets.length}`
       try {
-        const item = await buildReviewItem(q, credentials)
+        const item = await proposeWrongAnswers(question, request, credentials)
         if (item) reviewItems.value.push(item)
       } catch (e) {
-        reportCaughtError(e, 'multiple-choice answer generation')
+        reportCaughtError(e, 'wrong answer generation')
       }
     }
 
@@ -188,28 +137,7 @@ async function saveAll() {
   try {
     for (const item of reviewItems.value) {
       if (item.newAnswers.length === 0) continue
-      const allOptions = [
-        ...item.existingOptions,
-        ...item.newAnswers.map(text => ({text, correct: false})),
-      ]
-      const updatedConfig = {...item.existingConfig, options: allOptions}
-      let points = item.points
-      if (item.autoPoints) {
-        const correctCount = allOptions.filter(o => o.correct).length
-        const ppc = (item.existingConfig.pointsPerCorrect as number) ?? 1
-        points = correctCount * ppc
-      }
-      await quiz.updateQuestion(item.questionId, {
-        title: item.title,
-        description: item.description,
-        categoryId: item.categoryId,
-        imageUrl: item.imageUrl,
-        quizQuestionType: 'MULTIPLE_CHOICE',
-        points,
-        autoPoints: item.autoPoints,
-        config: updatedConfig,
-        rewrittenByAi: true,
-      })
+      await saveWrongAnswers(item)
       savedCount.value++
     }
     router.push({name: 'quiz-catalog-detail', params: {id: catalogId.value}})
@@ -242,11 +170,7 @@ watch(loaded, v => { if (v) loadData() }, {immediate: true})
       <NeutralContainer class="space-y-4 max-w-md">
         <MutedText tag="p">{{ t('quiz.ai.fillMcHint') }}</MutedText>
 
-        <div class="flex items-center gap-3">
-          <ToggleSwitch v-model="countMode" option-a="add" option-b="fillTo"
-                        :label-a="t('quiz.ai.modeAdd')" :label-b="t('quiz.ai.modeFillTo')"/>
-          <NumberInput v-model="count" class="w-16"/>
-        </div>
+        <WrongAnswerCountPicker v-model:mode="countMode" v-model:count="count" />
 
         <PrimaryButton :disabled="generating" @click="generate">
           <Spinner v-if="generating" size="sm" class="mr-1"/>
@@ -272,22 +196,22 @@ watch(loaded, v => { if (v) loadData() }, {immediate: true})
       </div>
 
       <div class="space-y-3">
-        <NeutralContainer v-for="(item, qIdx) in reviewItems" :key="item.questionId">
+        <NeutralContainer v-for="(item, qIdx) in reviewItems" :key="item.question.id">
           <div class="flex items-start justify-between gap-2 mb-3">
-            <SubHeader>{{ item.title }}</SubHeader>
+            <SubHeader>{{ item.question.title }}</SubHeader>
             <MutedIconButton :icon="['fas', 'xmark']" :label="t('common.remove')" hover="error" class="shrink-0" @click="removeQuestion(qIdx)"/>
           </div>
 
           <div class="space-y-1.5">
-            <div v-for="opt in item.existingOptions.filter(o => o.correct)" :key="'c-' + opt.text"
+            <div v-for="text in item.right" :key="'c-' + text"
                  class="flex items-center gap-2 px-3 py-1.5 rounded bg-success/10 border border-success/30">
               <font-awesome-icon :icon="['fas', 'check']" class="text-success text-xs shrink-0"/>
-              <span class="text-sm">{{ opt.text }}</span>
+              <span class="text-sm">{{ text }}</span>
             </div>
-            <div v-for="opt in item.existingOptions.filter(o => !o.correct)" :key="'e-' + opt.text"
+            <div v-for="text in item.wrong" :key="'e-' + text"
                  class="flex items-center gap-2 px-3 py-1.5 rounded bg-[var(--bg-accent)]">
               <MutedIcon :icon="['fas', 'xmark']" size="inline" class="shrink-0"/>
-              <span class="text-sm text-(--text-muted)">{{ opt.text }}</span>
+              <span class="text-sm text-(--text-muted)">{{ text }}</span>
             </div>
             <div v-for="(answer, aIdx) in item.newAnswers" :key="'n-' + aIdx"
                  class="flex items-center gap-2 rounded border-2 border-primary/40 bg-primary/5">

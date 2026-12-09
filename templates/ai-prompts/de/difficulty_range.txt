@@ -1,0 +1,3 @@
+Die Fragen dieses Katalogs liegen in ihrer Schwierigkeit zwischen diesen beiden Stufen, beide eingeschlossen.
+Leichteste Stufe: {from}
+Schwerste Stufe: {to}

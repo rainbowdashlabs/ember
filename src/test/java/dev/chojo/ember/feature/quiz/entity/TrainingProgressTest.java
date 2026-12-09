@@ -22,7 +22,8 @@ class TrainingProgressTest {
 
         var right = first.after(TrainingOutcome.RIGHT, NOW);
         assertEquals(2, right.box());
-        assertEquals(NOW.plus(Duration.ofDays(2)), right.dueAt());
+        assertEquals(NOW.plus(Duration.ofDays(3)), right.dueAt());
+        assertEquals(3, TrainingProgress.waitDays(right.box()));
         assertEquals(1, right.rightCount());
 
         var partly = right.after(TrainingOutcome.PARTLY, NOW);
@@ -41,7 +42,8 @@ class TrainingProgressTest {
         for (int i = 0; i < 8; i++) progress = progress.after(TrainingOutcome.RIGHT, NOW);
 
         assertEquals(TrainingProgress.LAST_BOX, progress.box());
-        assertEquals(NOW.plus(Duration.ofDays(16)), progress.dueAt());
+        assertEquals(NOW.plus(Duration.ofDays(30)), progress.dueAt());
+        assertEquals(30, TrainingProgress.waitDays(progress.box()));
     }
 
     @Test

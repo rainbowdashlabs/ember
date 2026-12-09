@@ -18,13 +18,15 @@ import PictureAnswerReview from './PictureAnswerReview.vue'
 const props = defineProps<{
   question: QuizQuestion
   answer: QuizTestAnswer | undefined
-  isGapCorrect: (answerId: number, gapIndex: number) => boolean
+  isPartRight: (answerId: number, gapIndex: number) => boolean
+  /** The points the answer holds now, which decide whether the check or the cross shows as chosen. */
+  points?: number
   /** The order the attempt showed the options in, null where it gives none. */
   order?: QuestionOrder | null
 }>()
 
 const emit = defineEmits<{
-  'toggle-gap': [answerId: number, gapIndex: number, questionId: number]
+  'toggle-part': [answerId: number, gapIndex: number, questionId: number]
   'mark-correct': [answerId: number, maxPoints: number]
   'mark-wrong': [answerId: number, maxPoints: number]
 }>()
@@ -58,13 +60,15 @@ const type = computed(() => props.question.quizQuestionType)
     v-else-if="type === QuizQuestionType.FILL_IN_THE_BLANK"
     :question="props.question"
     :answer="props.answer"
-    :is-gap-correct="props.isGapCorrect"
-    @toggle-gap="(answerId, gapIndex, questionId) => emit('toggle-gap', answerId, gapIndex, questionId)"
+    :is-part-right="props.isPartRight"
+    @toggle-part="(answerId, gapIndex, questionId) => emit('toggle-part', answerId, gapIndex, questionId)"
   />
   <EnumerationAnswerReview
     v-else-if="type === QuizQuestionType.ENUMERATION"
     :question="props.question"
     :answer="props.answer"
+    :is-part-right="props.isPartRight"
+    @toggle-part="(answerId, index, questionId) => emit('toggle-part', answerId, index, questionId)"
   />
   <PictureAnswerReview
     v-else-if="type === QuizQuestionType.IMAGE_LABEL || type === QuizQuestionType.IMAGE_MATCH"
@@ -76,6 +80,7 @@ const type = computed(() => props.question.quizQuestionType)
     v-else
     :question="props.question"
     :answer="props.answer"
+    :points="props.points"
     @mark-correct="(answerId, maxPoints) => emit('mark-correct', answerId, maxPoints)"
     @mark-wrong="(answerId, maxPoints) => emit('mark-wrong', answerId, maxPoints)"
   />

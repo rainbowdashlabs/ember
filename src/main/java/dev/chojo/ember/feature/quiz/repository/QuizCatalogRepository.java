@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.quiz.repository;
 import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
 import de.chojo.sadu.queries.api.call.Call;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
+import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizCategory;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
@@ -33,7 +34,7 @@ import static dev.chojo.ember.util.sql.SqlSupport.insertReturning;
 public class QuizCatalogRepository {
     private static final String QUIZ_CATALOG_COLUMNS = """
             id, station_id, name, description, training_enabled, public_render, \
-            language, source, author, license, ai_difficulty, created_at, updated_at""";
+            language, source, author, license, ai_difficulty_min, ai_difficulty_max, created_at, updated_at""";
     private static final String QUIZ_CATEGORY_COLUMNS = "id, station_id, name, description, position";
     private static final String QUIZ_QUESTION_COLUMNS = """
             id, catalog_id, category_id, question_type, title, description, image_url, points, \
@@ -81,20 +82,21 @@ public class QuizCatalogRepository {
             String description,
             boolean trainingEnabled,
             CatalogMetadata metadata,
-            @Nullable Integer aiDifficulty) {
+            @Nullable DifficultyRange aiDifficulty) {
         return insertReturning(
                 """
                 INSERT INTO quiz_catalog(station_id, name, description, training_enabled, language, source, author, license,
-                                         ai_difficulty)
+                                         ai_difficulty_min, ai_difficulty_max)
                 VALUES (:station_id, :name, :description, :training_enabled, :language, :source, :author, :license,
-                        :ai_difficulty)
+                        :ai_difficulty_min, :ai_difficulty_max)
                 RETURNING %s;""",
                 bindMetadata(
                         call().bind("station_id", stationId)
                                 .bind("name", name)
                                 .bind("description", description)
                                 .bind("training_enabled", trainingEnabled)
-                                .bind("ai_difficulty", aiDifficulty),
+                                .bind("ai_difficulty_min", aiDifficulty == null ? null : aiDifficulty.min())
+                                .bind("ai_difficulty_max", aiDifficulty == null ? null : aiDifficulty.max()),
                         metadata),
                 QuizCatalog.map(),
                 QUIZ_CATALOG_COLUMNS);
@@ -106,19 +108,20 @@ public class QuizCatalogRepository {
             String description,
             boolean trainingEnabled,
             CatalogMetadata metadata,
-            @Nullable Integer aiDifficulty) {
+            @Nullable DifficultyRange aiDifficulty) {
         return query("""
                 UPDATE quiz_catalog
                 SET name = :name, description = :description, training_enabled = :training_enabled,
                     language = :language, source = :source, author = :author, license = :license,
-                    ai_difficulty = :ai_difficulty, updated_at = now()
+                    ai_difficulty_min = :ai_difficulty_min, ai_difficulty_max = :ai_difficulty_max, updated_at = now()
                 WHERE id = :id;""")
                 .single(bindMetadata(
                         call().bind("id", id)
                                 .bind("name", name)
                                 .bind("description", description)
                                 .bind("training_enabled", trainingEnabled)
-                                .bind("ai_difficulty", aiDifficulty),
+                                .bind("ai_difficulty_min", aiDifficulty == null ? null : aiDifficulty.min())
+                                .bind("ai_difficulty_max", aiDifficulty == null ? null : aiDifficulty.max()),
                         metadata))
                 .update()
                 .changed();

@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.system.service;
 
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
+import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizAnswerValue;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
@@ -79,7 +80,7 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                 "Grundlagenwissen für neue Mitglieder der Jugendfeuerwehr",
                 true,
                 CatalogMetadata.none(),
-                3);
+                new DifficultyRange(2, 4));
         quizCatalogRepository.setPublicRender(anfaengerCatalog.id(), true);
         var catGrundlagen =
                 quizCatalogRepository.createCategory(stationId, "Grundlagen", "Allgemeine Grundlagen der Feuerwehr", 0);
@@ -392,7 +393,7 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                 "Vertiefendes Wissen für erfahrene Jugendfeuerwehr-Mitglieder",
                 true,
                 CatalogMetadata.none(),
-                5);
+                new DifficultyRange(4, 6));
         var catBrandlehre = quizCatalogRepository.createCategory(
                 stationId, "Brandlehre", "Verbrennungsdreieck, Brandklassen und Löschmittel", 4);
         var catTaktik = quizCatalogRepository.createCategory(
@@ -666,6 +667,22 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                 7,
                 List.of("Notruf wählen", "Lage schildern", "Rückfragen abwarten", "Auflegen"));
         createPictureQuestions(stationId, showcaseCatalog.id(), catShowcase.id(), 8);
+        createEnumerationQuestion(
+                showcaseCatalog.id(),
+                catShowcase.id(),
+                "Nenne drei Löschmittel.",
+                10,
+                List.of("Wasser", "Schaum", "Pulver", "Kohlendioxid"),
+                3,
+                false);
+        createEnumerationQuestion(
+                showcaseCatalog.id(),
+                catShowcase.id(),
+                "Zähle die Glieder der Rettungskette in ihrer Reihenfolge auf.",
+                11,
+                List.of("Sofortmaßnahmen", "Notruf", "Erste Hilfe", "Rettungsdienst", "Krankenhaus"),
+                5,
+                true);
 
         var showcaseTest = quizTestRepository.create(
                 stationId,
@@ -1101,6 +1118,32 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                 position);
     }
 
+    /**
+     * An enumeration with one field per expected answer, its answers counting in any order. With {@code ordered},
+     * naming all of them in their order adds the order points, which its automatic points include.
+     */
+    private void createEnumerationQuestion(
+            int catalogId,
+            int categoryId,
+            String title,
+            int position,
+            List<String> answers,
+            int requiredCount,
+            boolean ordered) {
+        var config = new QuestionConfig.Enumeration(answers, requiredCount, ordered, 1);
+        quizCatalogRepository.createQuestion(
+                catalogId,
+                categoryId,
+                QuizQuestionType.ENUMERATION,
+                title,
+                "",
+                null,
+                config.autoPoints(),
+                true,
+                Json.MAPPER.writeValueAsString(config),
+                position);
+    }
+
     private void createTfQuestion(int catalogId, int categoryId, String title, int position, boolean correctAnswer) {
         var config = "{\"correctAnswer\":" + correctAnswer + "}";
         quizCatalogRepository.createQuestion(
@@ -1111,7 +1154,7 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
             int catalogId, int categoryId, String title, int position, int lines, List<String> possibleAnswers) {
         var config = new StringBuilder("{\"lines\":").append(lines);
         if (!possibleAnswers.isEmpty()) {
-            config.append(",\"enumeration\":[");
+            config.append(",\"answers\":[");
             for (int i = 0; i < possibleAnswers.size(); i++) {
                 if (i > 0) config.append(",");
                 config.append("\"").append(possibleAnswers.get(i)).append("\"");
@@ -1143,7 +1186,7 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                     .append(right.get(i))
                     .append("\"}");
         }
-        config.append("]}");
+        config.append("],\"pointsPerCorrect\":1}");
         quizCatalogRepository.createQuestion(
                 catalogId,
                 categoryId,
@@ -1163,7 +1206,7 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
             if (i > 0) config.append(",");
             config.append("\"").append(items.get(i)).append("\"");
         }
-        config.append("]}");
+        config.append("],\"pointsPerCorrect\":1}");
         quizCatalogRepository.createQuestion(
                 catalogId,
                 categoryId,

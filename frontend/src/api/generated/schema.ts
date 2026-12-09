@@ -66072,7 +66072,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Add an answer found right to the sample answers of a free answer question */
+        /** Take an answer found right into what a free answer, an enumeration or one gap of a gap text accepts */
         post: {
             parameters: {
                 query?: never;
@@ -78936,8 +78936,7 @@ export interface components {
             position: number;
         };
         CatalogTransferInfo: {
-            /** Format: int32 */
-            aiDifficulty: number | null;
+            aiDifficulty: components["schemas"]["DifficultyRange"];
             description: string;
             metadata: components["schemas"]["CatalogMetadata"];
             name: string;
@@ -80358,6 +80357,12 @@ export interface components {
             recipient: string;
             subject: string;
         };
+        DifficultyRange: {
+            /** Format: int32 */
+            max: number | null;
+            /** Format: int32 */
+            min: number | null;
+        };
         /** @enum {string} */
         Dimension: "USER_TYPE" | "GROUP" | "TAG" | "FIELD" | "AGE";
         Dimensions: {
@@ -80916,6 +80921,7 @@ export interface components {
         Enumeration: {
             answers: string[] | null;
             orderedRequired: boolean;
+            orderPoints: number;
             pointsPerCorrect: number;
             /** Format: int32 */
             requiredCount: number;
@@ -82554,6 +82560,8 @@ export interface components {
             /** Format: int32 */
             categoryId: number | null;
             config: string;
+            /** Format: int32 */
+            difficulty: number | null;
             quizQuestionType: components["schemas"]["QuizQuestionType"];
             title: string;
         };
@@ -82562,7 +82570,9 @@ export interface components {
             categoryId?: number | null;
             /** Format: int32 */
             count?: number | null;
+            difficulty?: components["schemas"]["DifficultyRange"] | null;
             quizQuestionType?: components["schemas"]["QuizQuestionType"];
+            shape?: components["schemas"]["GenerationShape"] | null;
         };
         GenerateQuestionsRequest: {
             /** Format: int32 */
@@ -82597,6 +82607,20 @@ export interface components {
         GenerationPollResponse: {
             done: boolean;
             questions: components["schemas"]["GeneratedQuestionWithMeta"][];
+        };
+        GenerationShape: {
+            accepted?: components["schemas"]["ShapeRange"] | null;
+            distractors?: components["schemas"]["ShapeRange"] | null;
+            expected?: components["schemas"]["ShapeRange"] | null;
+            gaps?: components["schemas"]["ShapeRange"] | null;
+            ordered?: boolean | null;
+            pairs?: components["schemas"]["ShapeRange"] | null;
+            right?: components["schemas"]["ShapeRange"] | null;
+            samples?: components["schemas"]["ShapeRange"] | null;
+            sentences?: components["schemas"]["ShapeRange"] | null;
+            steps?: components["schemas"]["ShapeRange"] | null;
+            wrong?: components["schemas"]["ShapeRange"] | null;
+            wrongWords?: boolean | null;
         };
         GeocodeAnswer: {
             match: components["schemas"]["GeocodeResult"] | null;
@@ -87378,8 +87402,7 @@ export interface components {
             test: components["schemas"]["QuizTest"];
         };
         QuizCatalog: {
-            /** Format: int32 */
-            aiDifficulty: number | null;
+            aiDifficulty: components["schemas"]["DifficultyRange"];
             createdAt: components["schemas"]["Instant"];
             description: string;
             /** Format: int32 */
@@ -87393,8 +87416,7 @@ export interface components {
             updatedAt: components["schemas"]["Instant"];
         };
         QuizCatalogDetail: {
-            /** Format: int32 */
-            aiDifficulty: number | null;
+            aiDifficulty: components["schemas"]["DifficultyRange"];
             categories: components["schemas"]["QuizCategory"][];
             categoryQuestionCounts: {
                 [key: string]: number;
@@ -87417,8 +87439,7 @@ export interface components {
             updatedAt: components["schemas"]["Instant"];
         };
         QuizCatalogRequest: {
-            /** Format: int32 */
-            aiDifficulty?: number | null;
+            aiDifficulty?: components["schemas"]["DifficultyRange"] | null;
             description?: string | null;
             metadata?: components["schemas"]["CatalogMetadata"] | null;
             name?: string;
@@ -87446,6 +87467,7 @@ export interface components {
         };
         QuizExplanationRequest: {
             explanation?: string | null;
+            writtenByAi?: boolean | null;
         };
         QuizGradeRequest: {
             points?: number;
@@ -87529,6 +87551,7 @@ export interface components {
             description?: string | null;
             /** Format: int32 */
             difficulty?: number | null;
+            editedByAi?: boolean | null;
             explanation?: string | null;
             imageUrl?: string | null;
             points?: number | null;
@@ -87629,6 +87652,7 @@ export interface components {
         };
         QuizTestAnswer: {
             aiBeyondSamples: boolean;
+            aiParts: boolean[] | null;
             aiPoints: number | null;
             aiProposedAt: components["schemas"]["Instant"] | null;
             aiReason: string | null;
@@ -87950,6 +87974,8 @@ export interface components {
             reason?: string | null;
         };
         RegenerateBatchRequest: {
+            /** Format: int32 */
+            difficulty?: number | null;
             model?: string | null;
             note?: string | null;
             notes?: {
@@ -87957,9 +87983,14 @@ export interface components {
             } | null;
             provider?: components["schemas"]["AiVendor"] | null;
             questionIds?: number[] | null;
+            shapes?: {
+                [key: string]: components["schemas"]["GenerationShape"];
+            } | null;
         };
         RegeneratedQuestion: {
             config: string;
+            /** Format: int32 */
+            difficulty: number | null;
             explanation: string | null;
             /** Format: int32 */
             questionId: number;
@@ -87967,11 +87998,14 @@ export interface components {
             title: string;
         };
         RegenerateQuestionRequest: {
+            /** Format: int32 */
+            difficulty?: number | null;
             model?: string | null;
             note?: string | null;
             provider?: components["schemas"]["AiVendor"] | null;
             /** Format: int32 */
             questionId?: number;
+            shape?: components["schemas"]["GenerationShape"] | null;
         };
         RegenerationPollResponse: {
             done: boolean;
@@ -88912,6 +88946,8 @@ export interface components {
         };
         SampleAnswerRequest: {
             answer?: string | null;
+            /** Format: int32 */
+            gapIndex?: number | null;
         };
         SaveBlocksRequest: {
             rows?: components["schemas"]["BlockRowRequest"][];
@@ -89514,6 +89550,12 @@ export interface components {
              */
             type: "SFTP";
             username: string;
+        };
+        ShapeRange: {
+            /** Format: int32 */
+            max?: number;
+            /** Format: int32 */
+            min?: number;
         };
         ShareChange: {
             grant?: components["schemas"]["ShareGrant"] | null;
@@ -91276,6 +91318,8 @@ export interface components {
             boxBefore: number;
             outcome: components["schemas"]["TrainingOutcome"];
             share: number;
+            /** Format: int32 */
+            waitDays: number;
         };
         TransferBackendDescriptor: components["schemas"]["Local"] | components["schemas"]["S3"] | components["schemas"]["Sftp"] | components["schemas"]["Smb"];
         TransferContext: {
@@ -92502,6 +92546,7 @@ export type DeviceStepUpPollRequest = components['schemas']['DeviceStepUpPollReq
 export type DeviceStepUpPollResponse = components['schemas']['DeviceStepUpPollResponse'];
 export type DeviceStepUpStatus = components['schemas']['DeviceStepUpStatus'];
 export type DevMail = components['schemas']['DevMail'];
+export type DifficultyRange = components['schemas']['DifficultyRange'];
 export type Dimension = components['schemas']['Dimension'];
 export type Dimensions = components['schemas']['Dimensions'];
 export type DimensionsRequest = components['schemas']['DimensionsRequest'];
@@ -92795,6 +92840,7 @@ export type GenerateQuestionsRequest = components['schemas']['GenerateQuestionsR
 export type GenerationJobResponse = components['schemas']['GenerationJobResponse'];
 export type GenerationJobSummary = components['schemas']['GenerationJobSummary'];
 export type GenerationPollResponse = components['schemas']['GenerationPollResponse'];
+export type GenerationShape = components['schemas']['GenerationShape'];
 export type GeocodeAnswer = components['schemas']['GeocodeAnswer'];
 export type GeocodePrecision = components['schemas']['GeocodePrecision'];
 export type GeocodeResult = components['schemas']['GeocodeResult'];
@@ -93747,6 +93793,7 @@ export type SetValuesRequest = components['schemas']['SetValuesRequest'];
 export type Sftp = components['schemas']['Sftp'];
 export type SftpRequest = components['schemas']['SftpRequest'];
 export type SftpSummary = components['schemas']['SftpSummary'];
+export type ShapeRange = components['schemas']['ShapeRange'];
 export type ShareChange = components['schemas']['ShareChange'];
 export type ShareCount = components['schemas']['ShareCount'];
 export type SharedBrand = components['schemas']['SharedBrand'];

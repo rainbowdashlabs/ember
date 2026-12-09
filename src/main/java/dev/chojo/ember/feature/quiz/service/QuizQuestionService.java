@@ -78,14 +78,15 @@ public class QuizQuestionService {
 
     /**
      * Creates a question from a {@link CreateQuestionCommand}. When the command asks for
-     * automatic points, the point value is derived from the config instead of the value
-     * the command carries.
+     * automatic points, or the type is graded part by part, the point value is derived from the config instead of the
+     * value the command carries.
      */
     public QuizQuestion createQuestion(CreateQuestionCommand given) {
         var command = withGapText(given);
         requireFittingConfig(command.config());
         String configStr = serializeConfig(command.config());
-        double effectivePoints = command.autoPoints()
+        boolean autoPoints = command.autoPoints() || command.questionType().scoresByParts();
+        double effectivePoints = autoPoints
                 ? calculateAutoPoints(command.questionType(), configStr, command.points())
                 : command.points();
         var question = catalogRepository.createQuestion(
@@ -96,7 +97,7 @@ public class QuizQuestionService {
                 command.description(),
                 command.imageUrl(),
                 effectivePoints,
-                command.autoPoints(),
+                autoPoints,
                 configStr,
                 command.position(),
                 command.source(),
@@ -131,11 +132,14 @@ public class QuizQuestionService {
                         catalogRepository.findLanguage(stored.get().catalogId()))
                 : givenTitle;
         if (config != null) stored.ifPresent(question -> requireFittingConfig(id, question.quizQuestionType(), config));
-        if (autoPoints && config != null && stored.isPresent()) {
+        boolean auto = autoPoints
+                || stored.map(question -> question.quizQuestionType().scoresByParts())
+                        .orElse(false);
+        if (auto && config != null && stored.isPresent()) {
             effectivePoints = calculateAutoPoints(stored.get().quizQuestionType(), config, points);
         }
         boolean updated = catalogRepository.updateQuestion(
-                id, categoryId, title, description, imageUrl, effectivePoints, autoPoints, config, position);
+                id, categoryId, title, description, imageUrl, effectivePoints, auto, config, position);
         if (updated) {
             log.info("Updated quiz question {}", id);
         } else {
@@ -232,21 +236,63 @@ public class QuizQuestionService {
     }
 
     /**
-     * Adds an answer a person found right to the sample answers of a free answer question. Its points and its
-     * statistics stay as they are, since what it asks does not change.
+     * Takes an answer a person found right into what a question accepts: a free answer's sample answers, an
+     * enumeration's accepted answers, or a further variant of one gap of a gap text. What the question asks stays, so
+     * its points and statistics stay as they are; an enumeration that expected every answer keeps expecting as many
+     * as before, so the new answer is an alternative. An answer the question already accepts changes nothing. A word
+     * taken into a gap leaves the wrong words of the gap text.
      *
-     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the question is no free answer question
+     * @param gapIndex the gap the answer belongs to, for a gap text only
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the question takes no answers this way: another type,
+     *                                                     an enumeration counted in order, a gap that does not exist
+     *                                                     or a word that cannot stand in a gap
      */
-    public void addSampleAnswer(QuizQuestion question, String answer) {
-        if (!(question.config() instanceof QuestionConfig.FreeAnswer free)) {
-            throw QuizRefusal.QUIZ_SAMPLE_ANSWER_NOT_TAKEN.raise();
-        }
+    public void takeIntoSolution(QuizQuestion question, String answer, @Nullable Integer gapIndex) {
         String added = answer.strip();
         if (added.isEmpty()) return;
-        var answers = new ArrayList<>(Objects.requireNonNullElse(free.answers(), List.<String>of()));
-        if (answers.stream().anyMatch(known -> known.strip().equalsIgnoreCase(added))) return;
-        answers.add(added);
-        catalogRepository.setQuestionConfig(question.id(), serializeConfig(free.withAnswers(answers)));
+        String config =
+                switch (question.config()) {
+                    case QuestionConfig.FreeAnswer free -> {
+                        var answers = new ArrayList<>(Objects.requireNonNullElse(free.answers(), List.<String>of()));
+                        if (holds(answers, added)) yield null;
+                        answers.add(added);
+                        yield serializeConfig(free.withAnswers(answers));
+                    }
+                    case QuestionConfig.Enumeration enumeration -> {
+                        if (enumeration.orderedRequired()) throw QuizRefusal.QUIZ_SAMPLE_ANSWER_NOT_TAKEN.raise();
+                        var answers =
+                                new ArrayList<>(Objects.requireNonNullElse(enumeration.answers(), List.<String>of()));
+                        if (holds(answers, added)) yield null;
+                        int expected = enumeration.requiredCount() > 0 ? enumeration.requiredCount() : answers.size();
+                        answers.add(added);
+                        yield serializeConfig(new QuestionConfig.Enumeration(
+                                answers,
+                                expected,
+                                enumeration.orderedRequired(),
+                                enumeration.pointsPerCorrect(),
+                                enumeration.orderPoints()));
+                    }
+                    case QuestionConfig.FillInTheBlank fill -> {
+                        if (gapIndex == null) throw QuizRefusal.QUIZ_SAMPLE_ANSWER_NOT_TAKEN.raise();
+                        var kept = QuizGapText.normalized(fill, question.title());
+                        String text = QuizGapText.withVariant(kept.text(), gapIndex, added);
+                        if (text == null) throw QuizRefusal.QUIZ_SAMPLE_ANSWER_NOT_TAKEN.raise();
+                        if (text.equals(fill.text())) yield null;
+                        var distractors = Objects.requireNonNullElse(kept.distractors(), List.<String>of()).stream()
+                                .filter(word -> !word.strip().equalsIgnoreCase(added))
+                                .toList();
+                        yield serializeConfig(QuizGapText.normalized(
+                                new QuestionConfig.FillInTheBlank(
+                                        text, kept.answers(), distractors, kept.pointsPerCorrect()),
+                                question.title()));
+                    }
+                    default -> throw QuizRefusal.QUIZ_SAMPLE_ANSWER_NOT_TAKEN.raise();
+                };
+        if (config != null) catalogRepository.setQuestionConfig(question.id(), config);
+    }
+
+    private static boolean holds(List<String> answers, String added) {
+        return answers.stream().anyMatch(known -> known.strip().equalsIgnoreCase(added));
     }
 
     /** Records that the main picture of a question changed, so its statistics start again. */

@@ -13,7 +13,9 @@ import MutedIconButton from '@/components/button/MutedIconButton.vue'
 import SuccessBadge from '@/components/badge/SuccessBadge.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import MutedText from '@/components/typography/MutedText.vue'
+import InfoBadge from '@/components/badge/InfoBadge.vue'
 import type { QuizCatalog } from '@/api/generated/schema'
+import { difficultyLabel } from '@/components/quiz/difficultyRange'
 
 /** One of the station's own catalogs, opening the catalog it names, and whether partners may see it. */
 const props = defineProps<{
@@ -33,6 +35,7 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 const catalogPage = computed(() => ({name: 'quiz-catalog-detail', params: {id: props.catalog.id}}))
+const difficulty = computed(() => difficultyLabel(props.catalog.aiDifficulty))
 const shareLabel = computed(() => props.shared ? t('quiz.catalogs.stopSharing') : t('quiz.catalogs.shareWithPartners'))
 </script>
 
@@ -44,6 +47,7 @@ const shareLabel = computed(() => props.shared ? t('quiz.catalogs.stopSharing') 
           <span class="font-medium">{{ catalog.name }}</span>
           <SuccessBadge v-if="catalog.trainingEnabled">{{ t('quiz.catalogs.trainingEnabled') }}</SuccessBadge>
           <SecondaryBadge v-if="shared">{{ t('quiz.catalogs.sharedWithPartners') }}</SecondaryBadge>
+          <InfoBadge v-if="difficulty" data-testid="catalog-difficulty">{{ t('quiz.catalogs.difficultyBadge', {levels: difficulty}) }}</InfoBadge>
         </div>
         <MutedText v-if="catalog.description" tag="p">{{ catalog.description }}</MutedText>
         <div class="flex items-center justify-between border-t border-bg-light-accent dark:border-bg-dark-accent pt-2 mt-2">
@@ -63,6 +67,7 @@ const shareLabel = computed(() => props.shared ? t('quiz.catalogs.stopSharing') 
             <span class="font-medium">{{ catalog.name }}</span>
             <SuccessBadge v-if="catalog.trainingEnabled">{{ t('quiz.catalogs.trainingEnabled') }}</SuccessBadge>
             <SecondaryBadge v-if="shared">{{ t('quiz.catalogs.sharedWithPartners') }}</SecondaryBadge>
+          <InfoBadge v-if="difficulty" data-testid="catalog-difficulty">{{ t('quiz.catalogs.difficultyBadge', {levels: difficulty}) }}</InfoBadge>
           </div>
           <MutedText v-if="catalog.description" tag="p" class="truncate">{{ catalog.description }}</MutedText>
         </div>

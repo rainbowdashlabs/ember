@@ -19,6 +19,7 @@ import dev.chojo.ember.feature.federation.service.FederationService;
 import dev.chojo.ember.feature.media.MediaLayoutFixtures;
 import dev.chojo.ember.feature.media.service.ImageVariants;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
+import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionSource;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
@@ -306,7 +307,12 @@ class QuizFederationServiceTest extends RepositoryTestBase {
     @Order(20)
     void copyQuizCatalogClonesCategoriesAndQuestions() {
         var source = quizCatalogRepo.create(
-                localPartner.id(), "CopySrc", "Source for copy", true, CatalogMetadata.none(), 4);
+                localPartner.id(),
+                "CopySrc",
+                "Source for copy",
+                true,
+                CatalogMetadata.none(),
+                new DifficultyRange(2, 4));
         var category = quizCatalogRepo.createCategory(localPartner.id(), "CopyCat", "Category to copy", 0);
         var question = quizCatalogRepo.createQuestion(
                 source.id(),
@@ -327,7 +333,7 @@ class QuizFederationServiceTest extends RepositoryTestBase {
         var copied = service.copyFederatedCatalog(station.id(), localPartner.uid(), source.id());
         federationRepo.deleteQuizShare(share.id(), localPartner.id());
         assertEquals("CopySrc", copied.name());
-        assertEquals(4, copied.aiDifficulty());
+        assertEquals(new DifficultyRange(2, 4), copied.aiDifficulty());
         assertNotEquals(source.id(), copied.id());
 
         var copiedQuestions = questionService.findQuestions(copied.id());

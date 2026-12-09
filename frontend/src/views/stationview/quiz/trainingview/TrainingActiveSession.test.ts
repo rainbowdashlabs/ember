@@ -45,7 +45,7 @@ describe('TrainingActiveSession', () => {
     it('shows how a graded answer went and the box it moved to', () => {
         const view = session({
             showAnswer: true,
-            grading: {selfGraded: false, failure: null, judging: false, verdict: {outcome: TrainingOutcome.WRONG, share: 0, boxBefore: 3, boxAfter: 1}},
+            grading: {selfGraded: false, failure: null, judging: false, verdict: {outcome: TrainingOutcome.WRONG, share: 0, boxBefore: 3, boxAfter: 1, waitDays: 0}},
         })
 
         expect(view.get('[data-testid="training-verdict"]').attributes('data-outcome')).toBe('WRONG')

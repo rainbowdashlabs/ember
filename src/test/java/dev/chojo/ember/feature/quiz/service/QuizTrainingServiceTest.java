@@ -119,6 +119,7 @@ class QuizTrainingServiceTest {
         assertEquals(TrainingOutcome.RIGHT, right.outcome());
         assertEquals(1, right.boxBefore());
         assertEquals(2, right.boxAfter());
+        assertEquals(3, right.waitDays());
 
         var saved = ArgumentCaptor.forClass(TrainingProgress.class);
         verify(progress).save(saved.capture());

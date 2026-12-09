@@ -13,7 +13,7 @@ const api = vi.hoisted(() => ({
     ai: {startExplaining: vi.fn(), pollExplaining: vi.fn()},
     quiz: {saveExplanation: vi.fn()},
 }))
-const credentials = vi.hoisted(() => ({loadAiCredentials: vi.fn()}))
+const credentials = vi.hoisted(() => ({ensureAiCredentials: vi.fn()}))
 
 vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string, values?: Record<string, unknown>) => (values ? `${key} ${JSON.stringify(values)}` : key)})}))
 vi.mock('@/api', () => api)
@@ -35,8 +35,8 @@ afterEach(() => {
 
 /** Drafts are shown for review; only the ticked ones are saved, as corrected, and a failed one is named. */
 describe('ExplainBatchDialog', () => {
-    it('saves only the ticked drafts as corrected', async () => {
-        credentials.loadAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
+    it('saves only the ticked drafts as corrected, as written by an AI', async () => {
+        credentials.ensureAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
         api.ai.startExplaining.mockResolvedValue('explain-1')
         api.ai.pollExplaining.mockResolvedValueOnce({
             results: [
@@ -67,6 +67,6 @@ describe('ExplainBatchDialog', () => {
         await vi.waitFor(() => expect(view!.emitted('saved')).toBeDefined())
 
         expect(api.quiz.saveExplanation).toHaveBeenCalledTimes(1)
-        expect(api.quiz.saveExplanation).toHaveBeenCalledWith(7, 'Korrigiert sieben')
+        expect(api.quiz.saveExplanation).toHaveBeenCalledWith(7, 'Korrigiert sieben', true)
     })
 })

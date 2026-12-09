@@ -5,6 +5,7 @@
  */
 import {getAiCredential, getSettings} from '@/api/ai'
 import {AiVendor} from '@/api/generated/schema'
+import {requestAiSettings} from '@/util/aiSettingsPrompt'
 
 /**
  * Which AI provider and model generation asks, and whether there is a key to ask with at all.
@@ -34,6 +35,17 @@ export async function loadAiCredentials(): Promise<AiCredentials> {
     const station = (await getSettings().catch(() => null))?.providers[0]
     if (station) return {provider: station.provider, model: station.model ?? '', available: true}
     return {provider: AiVendor.OPENAI, model: '', available: false}
+}
+
+/**
+ * The credentials for an AI action the reader started. Without a key, the AI settings open first, and the action
+ * goes on with the key saved there; closed without one, {@code available} stays false.
+ */
+export async function ensureAiCredentials(): Promise<AiCredentials> {
+    const found = await loadAiCredentials()
+    if (found.available) return found
+    if (!await requestAiSettings()) return found
+    return loadAiCredentials()
 }
 
 /**

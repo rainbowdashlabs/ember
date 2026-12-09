@@ -210,9 +210,12 @@ export const createQuestion = catalogQuestions.create
 export const getQuestion = questions.get
 export const updateQuestion = questions.update
 
-/** Saves why the answer of a question is right and leaves the rest of the question as it is. */
-export async function saveExplanation(questionId: number, explanation: string): Promise<QuizQuestion> {
-    const res = await client.put<QuizQuestion>(`/quiz/questions/${questionId}/explanation`, {explanation})
+/**
+ * Saves why the answer of a question is right and leaves the rest of the question as it is. An explanation an AI
+ * wrote makes the question an unchecked AI question, which a person checks again.
+ */
+export async function saveExplanation(questionId: number, explanation: string, writtenByAi = false): Promise<QuizQuestion> {
+    const res = await client.put<QuizQuestion>(`/quiz/questions/${questionId}/explanation`, {explanation, writtenByAi: writtenByAi || null})
     return res.data
 }
 export const deleteQuestion = questions.remove
@@ -648,9 +651,12 @@ export async function pollAiGrading(jobId: string): Promise<GradePollResponse> {
     return res.data
 }
 
-/** Adds an answer found right to the sample answers of a free answer question. */
-export async function addSampleAnswer(questionId: number, answer: string): Promise<void> {
-    await client.post(`/quiz/questions/${questionId}/sample-answers`, {answer})
+/**
+ * Takes an answer found right into what a question accepts: a free answer's sample answers, an enumeration's accepted
+ * answers, or with a gap index a further variant of that gap.
+ */
+export async function addSampleAnswer(questionId: number, answer: string, gapIndex: number | null = null): Promise<void> {
+    await client.post(`/quiz/questions/${questionId}/sample-answers`, {answer, gapIndex})
 }
 
 /** How the questions of a catalog fare in tests and training, each since its content last changed. */

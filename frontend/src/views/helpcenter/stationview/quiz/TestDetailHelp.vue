@@ -80,7 +80,7 @@ function questionTypeName(question: QuizQuestion): string {
         :index="2"
         :points="1"
         :can-review="false"
-        :is-gap-correct="() => false"
+        :is-part-right="() => false"
       />
     </HelpSection>
 

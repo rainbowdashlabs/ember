@@ -53,6 +53,7 @@ export function useQuestionForm(
   const questionExists = computed(() => editingQuestion.value !== null)
   const pristine = ref<string | null>(null)
   const questionConverted = ref(false)
+  const questionAiEdited = ref(false)
   const questionRewrittenFrom = ref<QuizQuestion | null>(null)
   const questionResolvesReports = ref<number[]>([])
   const questionDirty = computed(() => expandedQuestion.value !== null
@@ -106,6 +107,7 @@ export function useQuestionForm(
     matchPictures.reset()
     questionConfig.value = defaultConfigFor(QuizQuestionType.MULTIPLE_CHOICE)
     questionConverted.value = false
+    questionAiEdited.value = false
     questionRewrittenFrom.value = null
     questionResolvesReports.value = []
     expandedQuestion.value = 'new'
@@ -131,6 +133,7 @@ export function useQuestionForm(
     matchPictures.reset()
     questionConfig.value = JSON.parse(JSON.stringify(q.config ?? defaultConfigFor(q.quizQuestionType)))
     questionConverted.value = false
+    questionAiEdited.value = false
     questionRewrittenFrom.value = null
     questionResolvesReports.value = []
     expandedQuestion.value = q.id
@@ -160,7 +163,7 @@ export function useQuestionForm(
     expandConvertedQuestion(q, {quizQuestionType: proposal.quizQuestionType, title: proposal.title, config: proposal.config})
     questionRewrittenFrom.value = q
     questionResolvesReports.value = reportIds
-    questionDifficulty.value = catalogDifficulty.value ?? q.difficulty ?? null
+    questionDifficulty.value = proposal.difficulty ?? catalogDifficulty.value ?? q.difficulty ?? null
     if (proposal.explanation) questionExplanation.value = proposal.explanation
   }
 
@@ -171,6 +174,7 @@ export function useQuestionForm(
   function expandWithExplanation(q: QuizQuestion, explanation: string) {
     if (expandedQuestion.value !== q.id) expandEditQuestion(q)
     questionExplanation.value = explanation
+    questionAiEdited.value = true
   }
 
   function onQuestionTypeChange(val: QuizQuestionType) {
@@ -182,6 +186,7 @@ export function useQuestionForm(
   function collapseQuestion() {
     expandedQuestion.value = null
     questionConverted.value = false
+    questionAiEdited.value = false
     questionRewrittenFrom.value = null
     questionResolvesReports.value = []
   }
@@ -242,6 +247,7 @@ export function useQuestionForm(
       config: questionConfig.value,
       source: questionConverted.value ? null : sourceToSend(),
       rewrittenByAi: questionConverted.value || null,
+      editedByAi: questionAiEdited.value || null,
       resolvesReports: questionResolvesReports.value.length > 0 ? questionResolvesReports.value : null,
       ...difficultyToSend(),
       explanation: explanationToSend(),
@@ -259,6 +265,7 @@ export function useQuestionForm(
     await storeMatchPictures(questionId, data)
     expandedQuestion.value = null
     questionConverted.value = false
+    questionAiEdited.value = false
     questionRewrittenFrom.value = null
     questionResolvesReports.value = []
     onUpdated()
@@ -290,6 +297,7 @@ export function useQuestionForm(
     questionExists,
     questionDirty,
     questionConverted,
+    questionAiEdited,
     questionRewrittenFrom,
     expandConvertedQuestion,
     expandRegeneratedQuestion,

@@ -8,6 +8,7 @@ import {useI18n} from 'vue-i18n'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
 import InfoBadge from '@/components/badge/InfoBadge.vue'
+import DifficultyBadge from '@/components/quiz/DifficultyBadge.vue'
 import GenPreviewAnswer from './GenPreviewAnswer.vue'
 import type {GenPreview} from './GenerationReviewPanel.vue'
 
@@ -49,6 +50,7 @@ const {t} = useI18n()
         <div class="flex items-center gap-2 flex-wrap">
           <p class="font-medium text-sm">{{ preview.title }}</p>
           <InfoBadge>{{ t(`quiz.questionTypes.${preview.quizQuestionType}`) }}</InfoBadge>
+          <DifficultyBadge v-if="preview.difficulty != null" :difficulty="preview.difficulty" />
         </div>
         <GenPreviewAnswer :quiz-question-type="preview.quizQuestionType" :config="preview.config"/>
       </div>

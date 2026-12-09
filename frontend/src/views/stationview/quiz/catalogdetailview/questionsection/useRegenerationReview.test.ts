@@ -26,7 +26,7 @@ function question(id: number): QuizQuestion {
 }
 
 function proposal(id: number) {
-    return {questionId: id, quizQuestionType: QuizQuestionType.TRUE_FALSE, title: `Neu ${id}`, config: '{"correctAnswer":false}', explanation: null}
+    return {questionId: id, quizQuestionType: QuizQuestionType.TRUE_FALSE, title: `Neu ${id}`, config: '{"correctAnswer":false}', explanation: null, difficulty: null}
 }
 
 /** A batch the AI wrote again is reviewed, and only what is taken is saved, as written by an AI. */
@@ -146,6 +146,17 @@ describe('useRegenerationReview', () => {
         await review.apply()
 
         expect(api.updateQuestion).toHaveBeenCalledWith(1, expect.objectContaining({difficulty: 6}))
+    })
+
+    it('gives a taken proposal the level it was written at before the catalog difficulty', async () => {
+        api.updateQuestion.mockReset()
+        api.updateQuestion.mockResolvedValue({})
+        const review = useRegenerationReview(ref([question(1)]), () => {}, '', ref(6))
+        review.receive([{questionId: 1, proposal: {...proposal(1), difficulty: 3}, failure: null}])
+
+        await review.apply()
+
+        expect(api.updateQuestion).toHaveBeenCalledWith(1, expect.objectContaining({difficulty: 3}))
     })
 
     it('saves a new explanation only as corrected and taken, and keeps the old one when it is left out', async () => {

@@ -52182,7 +52182,7 @@
     },
     "/api/v1/quiz/questions/{id}/sample-answers" : {
       "post" : {
-        "summary" : "Add an answer found right to the sample answers of a free answer question",
+        "summary" : "Take an answer found right into what a free answer, an enumeration or one gap of a gap text accepts",
         "tags" : [ "Quiz" ],
         "responses" : {
           "204" : {
@@ -65235,8 +65235,7 @@
             "$ref" : "#/components/schemas/CatalogMetadata"
           },
           "aiDifficulty" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
+            "$ref" : "#/components/schemas/DifficultyRange"
           }
         },
         "required" : [ "name", "description", "trainingEnabled", "metadata", "aiDifficulty" ]
@@ -69451,6 +69450,20 @@
         "type" : "string",
         "enum" : [ "PENDING", "APPROVED", "EXPIRED", "UNKNOWN", "REJECTED", "CONFIRMED" ]
       },
+      "DifficultyRange" : {
+        "type" : "object",
+        "properties" : {
+          "min" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "max" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "min", "max" ]
+      },
       "Dimension" : {
         "type" : "string",
         "enum" : [ "USER_TYPE", "GROUP", "TAG", "FIELD", "AGE" ]
@@ -71128,9 +71141,12 @@
           },
           "pointsPerCorrect" : {
             "type" : "number"
+          },
+          "orderPoints" : {
+            "type" : "number"
           }
         },
-        "required" : [ "answers", "requiredCount", "orderedRequired", "pointsPerCorrect" ]
+        "required" : [ "answers", "requiredCount", "orderedRequired", "pointsPerCorrect", "orderPoints" ]
       },
       "EnumerationView" : {
         "type" : "object",
@@ -75969,6 +75985,20 @@
           "categoryId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "shape" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/GenerationShape"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "difficulty" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/DifficultyRange"
+            }, {
+              "type" : "null"
+            } ]
           }
         }
       },
@@ -76098,9 +76128,13 @@
           "categoryId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "difficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "title", "config", "quizQuestionType", "categoryId" ]
+        "required" : [ "title", "config", "quizQuestionType", "categoryId", "difficulty" ]
       },
       "GenerationJobResponse" : {
         "type" : "object",
@@ -76176,6 +76210,87 @@
           }
         },
         "required" : [ "questions", "done" ]
+      },
+      "GenerationShape" : {
+        "type" : "object",
+        "properties" : {
+          "right" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShapeRange"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "wrong" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShapeRange"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "samples" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShapeRange"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "expected" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShapeRange"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "accepted" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShapeRange"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "ordered" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "sentences" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShapeRange"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "gaps" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShapeRange"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "wrongWords" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "pairs" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShapeRange"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "distractors" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShapeRange"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "steps" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShapeRange"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        }
       },
       "GeocodeAnswer" : {
         "type" : "object",
@@ -90019,8 +90134,7 @@
             "$ref" : "#/components/schemas/CatalogMetadata"
           },
           "aiDifficulty" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
+            "$ref" : "#/components/schemas/DifficultyRange"
           },
           "createdAt" : {
             "$ref" : "#/components/schemas/Instant"
@@ -90055,8 +90169,7 @@
             "$ref" : "#/components/schemas/CatalogMetadata"
           },
           "aiDifficulty" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
+            "$ref" : "#/components/schemas/DifficultyRange"
           },
           "questionCount" : {
             "type" : "integer",
@@ -90117,8 +90230,11 @@
             } ]
           },
           "aiDifficulty" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/DifficultyRange"
+            }, {
+              "type" : "null"
+            } ]
           }
         }
       },
@@ -90176,6 +90292,9 @@
         "properties" : {
           "explanation" : {
             "type" : [ "string", "null" ]
+          },
+          "writtenByAi" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },
@@ -90449,6 +90568,9 @@
             } ]
           },
           "rewrittenByAi" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "editedByAi" : {
             "type" : [ "boolean", "null" ]
           },
           "resolvesReports" : {
@@ -90799,9 +90921,15 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "aiParts" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "boolean"
+            }
           }
         },
-        "required" : [ "id", "attemptId", "questionId", "sectionId", "answer", "points", "graded", "position", "aiPoints", "aiReason", "aiBeyondSamples", "aiProposedAt" ]
+        "required" : [ "id", "attemptId", "questionId", "sectionId", "answer", "points", "graded", "position", "aiPoints", "aiReason", "aiBeyondSamples", "aiProposedAt", "aiParts" ]
       },
       "QuizTestAttempt" : {
         "type" : "object",
@@ -91687,6 +91815,16 @@
             "additionalProperties" : {
               "type" : "string"
             }
+          },
+          "shapes" : {
+            "type" : [ "object", "null" ],
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/GenerationShape"
+            }
+          },
+          "difficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -91709,6 +91847,17 @@
           },
           "note" : {
             "type" : [ "string", "null" ]
+          },
+          "shape" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/GenerationShape"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "difficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -91730,9 +91879,13 @@
           },
           "explanation" : {
             "type" : [ "string", "null" ]
+          },
+          "difficulty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "questionId", "quizQuestionType", "title", "config", "explanation" ]
+        "required" : [ "questionId", "quizQuestionType", "title", "config", "explanation", "difficulty" ]
       },
       "RegenerationPollResponse" : {
         "type" : "object",
@@ -94580,6 +94733,10 @@
         "properties" : {
           "answer" : {
             "type" : [ "string", "null" ]
+          },
+          "gapIndex" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -96466,6 +96623,19 @@
           }
         },
         "required" : [ "type", "host", "port", "username", "knownHostsPinned", "basePath", "credentialFingerprint" ]
+      },
+      "ShapeRange" : {
+        "type" : "object",
+        "properties" : {
+          "min" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "max" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
       },
       "ShareChange" : {
         "type" : "object",
@@ -101268,9 +101438,13 @@
           "boxAfter" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "waitDays" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "outcome", "share", "boxBefore", "boxAfter" ]
+        "required" : [ "outcome", "share", "boxBefore", "boxAfter", "waitDays" ]
       },
       "TransferBackendDescriptor" : {
         "oneOf" : [ {

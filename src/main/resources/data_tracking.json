@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:86e5a98ae208c94c7c2e8869962d46f6a17fe86f6c63b969a9c1d2ccacf76ae7",
-  "generatedAt": "2026-12-08T05:03:42Z",
+  "schemaHash": "sha256:bab8f11de351c7e1959c7725835196ba869d26f5a8d647b5fb9005c044fc50fa",
+  "generatedAt": "2026-12-09T11:42:57Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -28898,7 +28898,7 @@
     "quiz_catalog": {
       "feature": "quiz",
       "scope": "STATION",
-      "tableHash": "sha256:2805a31f52a32b1f5d3076d1796d3e73cc35296267f9b2826c6859b5a2d775ee",
+      "tableHash": "sha256:4fbd226fbdf3031d5a85273d0747ff5100498b00ea70ec8b3c1f274bfd25ea47",
       "columns": [
         {
           "name": "id",
@@ -28985,11 +28985,18 @@
           "description": "The terms the questions may be used under, in free text. Null when nobody said."
         },
         {
-          "name": "ai_difficulty",
+          "name": "ai_difficulty_min",
           "type": "int4",
           "nullable": true,
           "verified": true,
-          "description": "How hard the questions are meant to be, from 1 (close to general knowledge) to 10 (an expert with five years of experience), as the AI is told when it writes or changes questions of the catalog. NULL when nothing is given."
+          "description": "The easiest level the questions are meant to have, from 1 (close to general knowledge) to 10 (an expert with five years of experience), as the AI is told when it writes or changes questions of the catalog. NULL when nothing is given, together with the hardest level."
+        },
+        {
+          "name": "ai_difficulty_max",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The hardest level the questions are meant to have, 1 to 10, at least the easiest level; equal to it for a catalog of one level. NULL when nothing is given, together with the easiest level."
         }
       ],
       "foreignKeys": [
@@ -29658,7 +29665,7 @@
     "quiz_test_answer": {
       "feature": "quiz",
       "scope": "STATION",
-      "tableHash": "sha256:611351aa532aa9be3b4c596ab7f4ba8985e2a0c9b5cc6b84e03ceef18b109e73",
+      "tableHash": "sha256:d75b105c8a4da4d12646e04d8e302fb406a71d48d62e7ba551b9e487aa1e8f9f",
       "columns": [
         {
           "name": "id",
@@ -29743,6 +29750,13 @@
           "nullable": true,
           "verified": true,
           "description": "When the AI made its proposal. NULL without a proposal."
+        },
+        {
+          "name": "ai_parts",
+          "type": "jsonb",
+          "nullable": true,
+          "verified": true,
+          "description": "For a gap text or an enumeration, which parts of the answer the AI found right: an array of true and false, by gap or by filled field. NULL without such a proposal, and dropped when the answer changes."
         }
       ],
       "foreignKeys": [

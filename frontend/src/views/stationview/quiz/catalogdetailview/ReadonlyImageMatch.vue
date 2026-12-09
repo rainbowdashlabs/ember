@@ -30,15 +30,15 @@ const distractors = computed(() => distractorTerms(draft.value))
 
 <template>
   <div class="space-y-2">
-    <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+    <div class="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8">
       <figure v-for="(item, index) in draft.items" :key="item.id" class="space-y-1">
         <AuthImage
             v-if="showPictures && item.pictureKey"
-            :src="quiz.questionPictureUrl(item.pictureKey, 512)"
+            :src="quiz.questionPictureUrl(item.pictureKey, 256)"
             :alt="t('quiz.questions.config.imageMatch.pictureAlt', {number: index + 1})"
             class="aspect-square w-full rounded-theme border border-(--border) object-cover"
         />
-        <figcaption class="text-sm">
+        <figcaption class="text-xs break-words">
           <MutedText>{{ index + 1 }}.</MutedText>
           {{ termTextOf(draft, item) }}
         </figcaption>

@@ -92,7 +92,7 @@ export const sampleCatalogs: QuizCatalog[] = [{
     description: 'Grundlagen des vorbeugenden Brandschutzes',
     stationId: STATION_ID,
     metadata: {author: null, language: 'de', license: null, source: null},
-    aiDifficulty: 4,
+    aiDifficulty: {min: 3, max: 5},
     publicRender: false,
     trainingEnabled: true,
     createdAt: CREATED_AT,
@@ -156,6 +156,7 @@ export const sampleReviewAnswer: QuizTestAnswer = {
     aiReason: null,
     aiBeyondSamples: false,
     aiProposedAt: null,
+    aiParts: null,
     id: 1,
     attemptId: 1,
     questionId: 3,
@@ -198,15 +199,15 @@ export const sampleTrainingQuestion: QuizQuestion = {
 }
 
 /** The answer was partly right, so the question stays in its box. */
-export const sampleTrainingVerdict: TrainingVerdict = {outcome: TrainingOutcome.PARTLY, share: 0.5, boxBefore: 2, boxAfter: 2}
+export const sampleTrainingVerdict: TrainingVerdict = {outcome: TrainingOutcome.PARTLY, share: 0.5, boxBefore: 2, boxAfter: 2, waitDays: 3}
 
 /** How a whole training session went: answers right, partly right and wrong. */
 export const sampleTrainingVerdicts: TrainingVerdict[] = [
-    {outcome: TrainingOutcome.RIGHT, share: 1, boxBefore: 1, boxAfter: 2},
-    {outcome: TrainingOutcome.RIGHT, share: 1, boxBefore: 3, boxAfter: 4},
-    {outcome: TrainingOutcome.RIGHT, share: 1, boxBefore: 2, boxAfter: 3},
-    {outcome: TrainingOutcome.PARTLY, share: 0.5, boxBefore: 2, boxAfter: 2},
-    {outcome: TrainingOutcome.WRONG, share: 0, boxBefore: 4, boxAfter: 1},
+    {outcome: TrainingOutcome.RIGHT, share: 1, boxBefore: 1, boxAfter: 2, waitDays: 3},
+    {outcome: TrainingOutcome.RIGHT, share: 1, boxBefore: 3, boxAfter: 4, waitDays: 14},
+    {outcome: TrainingOutcome.RIGHT, share: 1, boxBefore: 2, boxAfter: 3, waitDays: 7},
+    {outcome: TrainingOutcome.PARTLY, share: 0.5, boxBefore: 2, boxAfter: 2, waitDays: 3},
+    {outcome: TrainingOutcome.WRONG, share: 0, boxBefore: 4, boxAfter: 1, waitDays: 0},
 ]
 
 /** The free answer question with an explanation, shown after the reveal in training and above the answer in a review. */
@@ -224,6 +225,7 @@ export const sampleAiProposedAnswer: QuizTestAnswer = {
     aiReason: 'Ein Sprühstrahl ist Wasser und kühlt die Glut gut ab.',
     aiBeyondSamples: true,
     aiProposedAt: '2026-03-06T08:30:00Z',
+    aiParts: null,
 }
 
 /** A section whose source draws only questions of the levels 3 to 6. */

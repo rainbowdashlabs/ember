@@ -5,6 +5,7 @@
  */
 <script setup lang="ts">
 import AiGradingButton from '@/components/quiz/AiGradingButton.vue'
+import {ORDER_PART, initialRightParts, marksParts, pointsOfParts} from './testevaluateview/reviewParts'
 import {ref, computed, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRoute, useRouter} from 'vue-router'
@@ -14,7 +15,7 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import {describeFailure} from '@/util/failure'
 import SuccessContainer from '@/components/container/SuccessContainer.vue'
 import {QuizAttemptStatus} from '@/api/quiz'
-import {QuizQuestionType, StationPermission, type QuizAttemptDetail, type QuizQuestion, type QuizTest, type QuizTestAnswer} from '@/api/generated/schema'
+import {StationPermission, type QuizAttemptDetail, type QuizQuestion, type QuizTest, type QuizTestAnswer} from '@/api/generated/schema'
 import {quiz} from '@/api'
 import {useSession} from '@/composables/useSession'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
@@ -70,14 +71,6 @@ const maxPoints = computed(() => {
   return sum
 })
 
-function parseConfig(config: Record<string, unknown>): Record<string, unknown> {
-  return config ?? {}
-}
-
-function parseAnswer(answer: string): Record<string, unknown> {
-  try { return JSON.parse(answer || '{}') } catch { return {} }
-}
-
 function getAnswerForQuestion(questionId: number): QuizTestAnswer | undefined {
   return attemptDetail.value?.answers.find(a => a.questionId === questionId)
 }
@@ -113,25 +106,48 @@ function markWrong(answerId: number, maxPts: number) {
   setPoints(answerId, maxPts, 0)
 }
 
-const gapCorrectOverrides = ref<Map<number, Set<number>>>(new Map())
+function answerTextOf(answerId: number): string | null {
+  return attemptDetail.value?.answers.find(a => a.id === answerId)?.answer ?? null
+}
 
-function toggleGapCorrect(answerId: number, gapIndex: number, questionId: number) {
-  const current = gapCorrectOverrides.value.get(answerId) ?? new Set()
+const partOverrides = ref<Map<number, Set<number>>>(new Map())
+
+function togglePartRight(answerId: number, gapIndex: number, questionId: number) {
+  const current = partOverrides.value.get(answerId) ?? new Set()
   const next = new Set(current)
   if (next.has(gapIndex)) next.delete(gapIndex)
   else next.add(gapIndex)
-  gapCorrectOverrides.value.set(answerId, next)
+  partOverrides.value.set(answerId, next)
 
   const q = questionsMap.value.get(questionId)
   if (!q) return
-  const cfg = parseConfig(q.config)
-  const ppc = (cfg.pointsPerCorrect as number) || 1
-  const points = next.size * ppc
-  setPoints(answerId, q.points, points)
+  setPoints(answerId, q.points, pointsOfParts(q, answerTextOf(answerId), next))
 }
 
-function isGapCorrect(answerId: number, gapIndex: number): boolean {
-  return (gapCorrectOverrides.value.get(answerId) ?? new Set()).has(gapIndex)
+/**
+ * The parts an AI proposal found right, when the answer's points are the ones it proposed, so they were taken, with
+ * the order part where the answer as written earns it, as the proposed points do.
+ */
+function takenAiParts(answer: QuizTestAnswer): Set<number> | null {
+  if (!answer.aiParts || answer.aiPoints === null || answer.points !== answer.aiPoints) return null
+  return withOrderPart(answer, answer.aiParts.flatMap((right, index) => right ? [index] : []))
+}
+
+function withOrderPart(answer: QuizTestAnswer, right: number[]): Set<number> {
+  const parts = new Set(right)
+  const q = questionsMap.value.get(answer.questionId)
+  if (q && initialRightParts(q, answer.answer).has(ORDER_PART)) parts.add(ORDER_PART)
+  return parts
+}
+
+/** Sets the marks of the parts an AI proposal found right; the points come with the proposal. */
+function takeParts(answerId: number, right: number[]) {
+  const answer = attemptDetail.value?.answers.find(a => a.id === answerId)
+  partOverrides.value.set(answerId, answer ? withOrderPart(answer, right) : new Set(right))
+}
+
+function isPartRight(answerId: number, gapIndex: number): boolean {
+  return (partOverrides.value.get(answerId) ?? new Set()).has(gapIndex)
 }
 
 const {running: grading, failure: gradeFailure, run: finishGrading} = useAsyncAction(
@@ -185,20 +201,9 @@ const {loading, failure, reload} = useAsyncLoader(async () => {
     }
 
     const q = questionsMap.value.get(answer.questionId)
-    if (q && q.quizQuestionType === QuizQuestionType.FILL_IN_THE_BLANK && answer.graded && answer.points !== null) {
-      const cfg = parseConfig(q.config)
-      const answers_list = (cfg.answers as string[]) ?? []
-      const parsed = parseAnswer(answer.answer)
-      const gaps = (parsed.gaps as Record<string, string>) ?? {}
-      const correctGaps = new Set<number>()
-      for (let i = 0; i < answers_list.length; i++) {
-        const given = (gaps[String(i)] ?? '').trim()
-        const expected = answers_list[i]?.trim() ?? ''
-        if (given && given.toLowerCase() === expected.toLowerCase()) {
-          correctGaps.add(i)
-        }
-      }
-      if (correctGaps.size > 0) gapCorrectOverrides.value.set(answer.id, correctGaps)
+    if (q && marksParts(q) && answer.graded && answer.points !== null && !partOverrides.value.has(answer.id)) {
+      const right = takenAiParts(answer) ?? initialRightParts(q, answer.answer)
+      if (right.size > 0) partOverrides.value.set(answer.id, right)
     }
   }
 })
@@ -208,10 +213,16 @@ watch(attemptId, async (newId, oldId) => {
   attemptDetail.value = null
   questionsMap.value = new Map()
   pointsOverrides.value = new Map()
-  gapCorrectOverrides.value = new Map()
+  partOverrides.value = new Map()
   graded.value = false
   await reload()
 })
+
+/** Whether the answer to a question holds points somebody decided on, by the grader, a person or this review. */
+function isDecided(aq: { questionId: number }): boolean {
+  const answer = getAnswerForQuestion(aq.questionId)
+  return !!answer && (pointsOverrides.value.has(answer.id) || answer.points !== null)
+}
 
 function pointsForQuestion(aq: { questionId: number }): number {
   const answer = getAnswerForQuestion(aq.questionId)
@@ -249,11 +260,13 @@ function pointsForQuestion(aq: { questionId: number }): number {
           :can-review="canReview"
           :get-answer="getAnswerForQuestion"
           :get-points="pointsForQuestion"
-          :is-gap-correct="isGapCorrect"
-          @toggle-gap="toggleGapCorrect"
+          :is-decided="isDecided"
+          :is-part-right="isPartRight"
+          @toggle-part="togglePartRight"
           @mark-correct="markCorrect"
           @mark-wrong="markWrong"
           @update-points="setPoints"
+          @take-parts="takeParts"
         />
 
         <EvaluationSummary

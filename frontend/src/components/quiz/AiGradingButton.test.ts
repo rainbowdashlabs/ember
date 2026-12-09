@@ -10,7 +10,7 @@ import AiGradingButton from './AiGradingButton.vue'
 import {AiVendor} from '@/api/generated/schema'
 
 const api = vi.hoisted(() => ({pollAiGrading: vi.fn()}))
-const credentials = vi.hoisted(() => ({loadAiCredentials: vi.fn()}))
+const credentials = vi.hoisted(() => ({ensureAiCredentials: vi.fn()}))
 
 vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key})}))
 vi.mock('@/api', () => ({quiz: api}))
@@ -19,7 +19,7 @@ vi.mock('@/util/aiCredentials', () => credentials)
 /** The run starts with the station's AI key and reports how many proposals came of it. */
 describe('AiGradingButton', () => {
     it('starts a run and counts the proposals made', async () => {
-        credentials.loadAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
+        credentials.ensureAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
         api.pollAiGrading.mockResolvedValueOnce({
             results: [{answerId: 1, attemptId: 3, points: 2, reason: 'Ja.', beyondSamples: false, failure: null},
                 {answerId: 2, attemptId: 3, points: null, reason: null, beyondSamples: false, failure: 'offline'}],

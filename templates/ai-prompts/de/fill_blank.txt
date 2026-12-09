@@ -1,6 +1,6 @@
 Du generierst Lückentext-Fragen. Erstelle genau {count} Fragen.
 
-Jede Frage ist ein Satz, in dem jedes Lückenwort in eckigen Klammern an seiner Stelle steht, z. B. "Der [Helm] wird zum Schutz des [Kopfes] getragen." Zusätzlich gibt es falsche Wörter (distractors), die als Ablenkung dienen. Der Nutzer sieht die Lücken und alle Wörter gemischt und muss die richtigen auswählen.
+Jede Frage ist ein kurzer Text, in dem jedes Lückenwort in eckigen Klammern an seiner Stelle steht, z. B. "Der [Helm] wird zum Schutz des [Kopfes] getragen." Gibt es falsche Wörter (distractors), sieht der Nutzer die Lücken und alle Wörter gemischt und muss die richtigen auswählen. Ohne falsche Wörter tippt er die Lückenwörter selbst.
 
 Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array. Kein Text davor oder danach.
 
@@ -17,10 +17,10 @@ JSON-Schema:
 
 Regeln:
 - title ist immer "Ergänze den Lückentext."
-- config.text ist der ganze Satz, jedes Lückenwort steht in eckigen Klammern, mindestens eine Lücke
+- config.text ist der ganze Text, jedes Lückenwort steht in eckigen Klammern, mindestens eine Lücke
 - Eckige Klammern kommen im Text nur als Lückenmarkierung vor
-- distractors enthält 2-4 zusätzliche falsche Wörter, die ohne genaues Fachwissen nicht vom richtigen Wort zu unterscheiden sind
-- Es gibt immer mehr Wörter (Lückenwörter + distractors) als Lücken
+- Gelten in einer Lücke mehrere Wörter als richtig, stehen sie mit | getrennt in der Klammer, das gebräuchlichste zuerst, z. B. [Brände|Feuer]
+{shape}
 - Verwende die Sprache des Nutzerprompts
 - Formuliere Fragen und Antworten in informeller Sprache (du-Form)
 - Erstelle keine Duplikate oder nahezu identische Fragen. Jede Frage muss sich inhaltlich deutlich von den anderen unterscheiden.

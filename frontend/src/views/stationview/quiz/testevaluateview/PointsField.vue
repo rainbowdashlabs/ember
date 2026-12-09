@@ -20,6 +20,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'update-points', answerId: number, maxPoints: number, value: number | undefined): void
+  (e: 'take-parts', answerId: number, right: number[]): void
 }>()
 
 const {t} = useI18n()
@@ -53,5 +54,6 @@ function onUpdate(value: number | undefined) {
     :points="props.points"
     class="mt-2"
     @take="value => onUpdate(value)"
+    @take-parts="right => props.answer && emit('take-parts', props.answer.id, right)"
   />
 </template>

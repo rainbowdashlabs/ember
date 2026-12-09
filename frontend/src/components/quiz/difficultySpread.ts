@@ -3,7 +3,9 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-/** How many questions lie below, at and above a catalog's difficulty, and how many are not rated. */
+import type {DifficultyRange} from '@/api/generated/schema'
+
+/** How many questions lie below, within and above a catalog's difficulty range, and how many are not rated. */
 export interface DifficultySpread {
     below: number
     at: number
@@ -11,13 +13,15 @@ export interface DifficultySpread {
     unrated: number
 }
 
-/** Counts the questions around the catalog's level; a level of none counts as not rated. */
-export function difficultySpread(catalogDifficulty: number, difficulties: (number | null | undefined)[]): DifficultySpread {
+/** Counts the questions around the catalog's range; a level of none counts as not rated, an open bound as no limit. */
+export function difficultySpread(catalogDifficulty: DifficultyRange, difficulties: (number | null | undefined)[]): DifficultySpread {
+    const min = catalogDifficulty.min ?? 1
+    const max = catalogDifficulty.max ?? catalogDifficulty.min ?? 10
     const spread: DifficultySpread = {below: 0, at: 0, above: 0, unrated: 0}
     for (const difficulty of difficulties) {
         if (difficulty == null) spread.unrated++
-        else if (difficulty < catalogDifficulty) spread.below++
-        else if (difficulty > catalogDifficulty) spread.above++
+        else if (difficulty < min) spread.below++
+        else if (difficulty > max) spread.above++
         else spread.at++
     }
     return spread

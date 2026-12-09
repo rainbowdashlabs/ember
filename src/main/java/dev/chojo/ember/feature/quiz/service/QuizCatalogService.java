@@ -5,8 +5,8 @@
  */
 package dev.chojo.ember.feature.quiz.service;
 
-import dev.chojo.ember.feature.quiz.entity.AiDifficulty;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
+import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizCategory;
 import dev.chojo.ember.feature.quiz.repository.QuizCatalogRepository;
@@ -57,13 +57,17 @@ public class QuizCatalogService {
         return new AiCatalogContext(catalog.name(), catalog.description(), catalog.aiDifficulty(), locale);
     }
 
+    private static DifficultyRange closed(@Nullable DifficultyRange range) {
+        return range == null ? DifficultyRange.ANY : range.closed();
+    }
+
     private static String baseLanguage(String tag) {
         int separator = tag.indexOf('-');
         return (separator < 0 ? tag : tag.substring(0, separator)).toLowerCase(Locale.ROOT);
     }
 
     /**
-     * @param aiDifficulty how hard the questions are meant to be, 1 to 10, or {@code null} for no difficulty
+     * @param aiDifficulty the range of difficulty the questions are meant to lie in, open for none
      */
     public QuizCatalog createCatalog(
             int stationId,
@@ -71,15 +75,15 @@ public class QuizCatalogService {
             String description,
             boolean trainingEnabled,
             CatalogMetadata metadata,
-            @Nullable Integer aiDifficulty) {
-        var catalog = catalogRepository.create(
-                stationId, name, description, trainingEnabled, metadata, AiDifficulty.checked(aiDifficulty));
+            @Nullable DifficultyRange aiDifficulty) {
+        var catalog =
+                catalogRepository.create(stationId, name, description, trainingEnabled, metadata, closed(aiDifficulty));
         log.info("Created quiz catalog {} for station {}", catalog.id(), stationId);
         return catalog;
     }
 
     /**
-     * @param aiDifficulty how hard the questions are meant to be, 1 to 10, or {@code null} for no difficulty
+     * @param aiDifficulty the range of difficulty the questions are meant to lie in, open for none
      */
     public boolean updateCatalog(
             int id,
@@ -87,9 +91,9 @@ public class QuizCatalogService {
             String description,
             boolean trainingEnabled,
             CatalogMetadata metadata,
-            @Nullable Integer aiDifficulty) {
-        boolean updated = catalogRepository.update(
-                id, name, description, trainingEnabled, metadata, AiDifficulty.checked(aiDifficulty));
+            @Nullable DifficultyRange aiDifficulty) {
+        boolean updated =
+                catalogRepository.update(id, name, description, trainingEnabled, metadata, closed(aiDifficulty));
         if (updated) {
             log.info("Updated quiz catalog {}", id);
         } else {

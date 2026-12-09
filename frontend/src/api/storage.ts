@@ -63,6 +63,7 @@ const NECESSITY: Record<string, StorageNecessityName> = {
     'stationPages.filesPerPage': StorageNecessity.COMFORT,
     'ember.feedPreset': StorageNecessity.COMFORT,
     'quizCatalog.showAnswers': StorageNecessity.COMFORT,
+    'quizGeneration.shapes': StorageNecessity.COMFORT,
     'quizLink.attempts': StorageNecessity.REQUIRED,
     'inv-members-show-name': StorageNecessity.COMFORT,
     'inv-members-show-size': StorageNecessity.COMFORT,
