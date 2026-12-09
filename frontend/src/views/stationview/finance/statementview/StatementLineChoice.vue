@@ -18,6 +18,7 @@ import {
     type FinanceStatementLineView,
     type StatementClaim,
 } from '@/api/generated/schema'
+import {categoryChoices} from '@/components/finance/categories'
 import {formatCents} from '@/components/finance/money'
 import {STATEMENT_ACTIONS, type StatementChoice} from '@/components/finance/statements'
 
@@ -53,9 +54,7 @@ const suggestion = computed(() => props.view.suggestion)
 const fittingClaims = computed(() => props.claims.filter(claim =>
   (claim.direction === ClaimDirection.PAYABLE) === !income.value && claim.openCents >= Math.abs(props.view.line.amountCents)
   && (claim.claimId === choice.value.claimId || !(props.takenClaims ?? []).includes(claim.claimId))))
-const categoryChoices = computed(() => props.categories.filter(category => !category.archived
-  && (category.direction === CategoryDirection.BOTH
-    || category.direction === (income.value ? CategoryDirection.INCOME : CategoryDirection.EXPENSE))))
+const categoryOptions = computed(() => categoryChoices(props.categories, income.value ? CategoryDirection.INCOME : CategoryDirection.EXPENSE, null))
 const actions = computed(() => STATEMENT_ACTIONS.filter(action => {
   if (action === StatementAction.SETTLE) return fittingClaims.value.length > 0
   if (action === StatementAction.LINK) return suggestion.value?.action === StatementAction.LINK
@@ -101,7 +100,7 @@ const categoryValue = computed({
     <LabelledField v-else-if="choice.action === StatementAction.BOOK" :label="t('finance.statements.category')">
       <SelectInput v-model="categoryValue" :data-testid="`finance-statement-category-${lineId}`">
         <option value="">{{ t('finance.statements.pickCategory') }}</option>
-        <option v-for="category in categoryChoices" :key="category.id" :value="category.id">{{ category.name }}</option>
+        <option v-for="option in categoryOptions" :key="option.id" :value="option.id">{{ option.label }}</option>
       </SelectInput>
     </LabelledField>
     <LabelledField v-if="choice.action === StatementAction.BOOK && openFunds.length > 1" :label="t('finance.funds.fund')">

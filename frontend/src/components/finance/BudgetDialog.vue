@@ -10,6 +10,7 @@ import type {BudgetView, FinanceAccount, FinanceCategory} from '@/api/generated/
 import {giveBudget} from '@/api/financeFederation'
 import {localBudgetStore, type BudgetStore} from './budgetStore'
 import BudgetPartnersField from './BudgetPartnersField.vue'
+import CategorySelect from './CategorySelect.vue'
 import FundSelect from './FundSelect.vue'
 import Alert from '@/components/feedback/Alert.vue'
 import FormDialog from '@/components/feedback/FormDialog.vue'
@@ -116,7 +117,6 @@ function idOf(value: string | number | null | undefined): number | null {
   return value === null || value === undefined || value === '' ? null : Number(value)
 }
 
-const categoryId = computed({get: () => draft.value.categoryId, set: value => { draft.value.categoryId = idOf(value) }})
 /** Whether the budget's account is one of the station's own, whose funds can be chosen; a partner's never is here. */
 const ownsAccount = computed(() => props.accounts.some(account => account.id === draft.value.accountId))
 watch(ownsAccount, owns => { if (!owns && parentBudget.value?.fundId == null) draft.value.fundId = null })
@@ -138,12 +138,8 @@ const {running: saving, failure, run: submit} = useDialogForm(open, () => {
               :submit-icon="['fas', 'floppy-disk']" :failure="failure" :running="saving" :disabled="problem !== null"
               submit-testid="finance-budget-submit" @submit="submit">
     <div class="grid gap-4 sm:grid-cols-2">
-      <LabelledField help-as-hint :label="t('finance.budgets.category')" :help="hasParts ? t('finance.budgets.keepsFrame') : undefined">
-        <SelectInput v-model="categoryId" :disabled="hasParts" data-testid="finance-budget-category">
-          <option :value="null" disabled>{{ t('finance.budgets.pickCategory') }}</option>
-          <option v-for="choice in categoryChoices" :key="choice.id" :value="choice.id">{{ choice.label }}</option>
-        </SelectInput>
-      </LabelledField>
+      <CategorySelect v-model="draft.categoryId" :choices="categoryChoices" label-key="finance.budgets.category"
+                      :help="hasParts ? t('finance.budgets.keepsFrame') : undefined" :disabled="hasParts" test-id="finance-budget-category"/>
       <LabelledField help-as-hint :label="t('finance.budgets.account')" :help="parentBudget?.accountId != null ? t('finance.budgets.accountOfFrame') : undefined" hint>
         <SelectInput v-model="accountId" :disabled="accountFixed" data-testid="finance-budget-account">
           <option :value="null">{{ t('finance.budgets.stationWide') }}</option>

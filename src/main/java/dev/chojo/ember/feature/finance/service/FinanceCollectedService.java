@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.federation.service.FederationService;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
 import dev.chojo.ember.feature.federation.transport.ServingPartner;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
+import dev.chojo.ember.feature.finance.entity.CategoryRules;
 import dev.chojo.ember.feature.finance.entity.DuesKind;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
@@ -316,8 +317,12 @@ public class FinanceCollectedService implements TaskSource {
                 .filter(found -> found.id() == categoryId)
                 .findFirst()
                 .orElseThrow(FinanceRefusal.CATEGORY_NOT_HERE::raise);
-        if (category.direction() == CategoryDirection.EXPENSE) throw FinanceRefusal.BOOKING_CATEGORY_DIRECTION.raise();
-        if (category.archived()) throw FinanceRefusal.BOOKING_CATEGORY_ARCHIVED.raise();
+        if (!CategoryRules.fits(category.direction(), CategoryDirection.INCOME)) {
+            throw FinanceRefusal.BOOKING_CATEGORY_DIRECTION.raise();
+        }
+        if (!CategoryRules.open(category.id(), category.archived(), null)) {
+            throw FinanceRefusal.BOOKING_CATEGORY_ARCHIVED.raise();
+        }
     }
 
     /**

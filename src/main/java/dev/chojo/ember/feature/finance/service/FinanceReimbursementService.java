@@ -639,14 +639,13 @@ public class FinanceReimbursementService {
         int placed = access.fundOf(accountId, fundId != null ? fundId : reimbursement.fundId());
         reader.actor().requireKept(accountId, placed);
         int invoiceId = receiptIdOf(reimbursement);
-        var category = categories
-                .findById(categoryId)
-                .filter(found -> found.stationId() == session.stationId())
-                .orElseThrow(FinanceRefusal.CATEGORY_NOT_HERE::raise);
-        if (!InvoiceDirection.INCOMING.fits(category.direction())) {
-            throw FinanceRefusal.INVOICE_CATEGORY_DIRECTION.raise();
-        }
-        if (category.archived()) throw FinanceRefusal.BOOKING_CATEGORY_ARCHIVED.raise();
+        FinanceCategoryService.requireUsable(
+                categories,
+                session.stationId(),
+                categoryId,
+                InvoiceDirection.INCOMING.categoryDirection(),
+                null,
+                FinanceRefusal.INVOICE_CATEGORY_DIRECTION);
         Transactions.run(() -> {
             var invoice = invoices.lock(invoiceId)
                     .filter(found -> found.status() == InvoiceStatus.INBOX)

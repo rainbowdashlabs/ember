@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {CategoryDirection, type BookingLine, type BookingDraft, type FinanceCategory, type FinanceFund, type TransferDraft} from '@/api/generated/schema'
-import {categoryTree} from '@/components/finance/categories'
+import {categoryChoices, type CategoryChoice} from '@/components/finance/categories'
 import {centsAsInput, formatCents, parseEuro} from '@/components/finance/money'
 import {payeeKindOf, payeeRequest, type PayeeDraft} from '@/components/finance/payee'
 import {ColumnTypes, type TableColumn} from '@/components/table/tableColumn'
@@ -85,12 +85,6 @@ export function bookingRequest(draft: BookingFormDraft): BookingDraft {
     }
 }
 
-/** A category as a booking can choose it, named with the category it sits below. */
-export interface BookingCategory {
-    id: number
-    label: string
-}
-
 /**
  * The categories a booking in a direction can take, in tree order: those taking money that way or
  * both ways, archived ones left out unless the booking already has it.
@@ -99,13 +93,8 @@ export interface BookingCategory {
  * @param direction  which way the money goes
  * @param current    the category the booking has now, or nothing
  */
-export function bookingCategories(categories: readonly FinanceCategory[], direction: BookingDirection, current: number | null): BookingCategory[] {
-    const wanted = direction === 'IN' ? CategoryDirection.INCOME : CategoryDirection.EXPENSE
-    const nameOf = (id: number | null) => categories.find(category => category.id === id)?.name ?? ''
-    return categoryTree(categories)
-        .filter(({category}) => category.id === current || !category.archived)
-        .filter(({category}) => category.direction === wanted || category.direction === CategoryDirection.BOTH)
-        .map(({category, depth}) => ({id: category.id, label: depth === 1 ? `${nameOf(category.parentId)} / ${category.name}` : category.name}))
+export function bookingCategories(categories: readonly FinanceCategory[], direction: BookingDirection, current: number | null): CategoryChoice[] {
+    return categoryChoices(categories, direction === 'IN' ? CategoryDirection.INCOME : CategoryDirection.EXPENSE, current)
 }
 
 /** A transfer as its dialog edits it. */

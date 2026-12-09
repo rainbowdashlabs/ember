@@ -998,13 +998,14 @@ public class FinanceDocumentService {
 
     private int incomeCategory(int stationId, @Nullable Integer categoryId) {
         if (categoryId == null) throw FinanceRefusal.BOOKING_CATEGORY_MISSING.raise();
-        var category = categories
-                .findById(categoryId)
-                .filter(found -> found.stationId() == stationId)
-                .orElseThrow(FinanceRefusal.CATEGORY_NOT_HERE::raise);
-        if (category.direction() == CategoryDirection.EXPENSE) throw FinanceRefusal.BOOKING_CATEGORY_DIRECTION.raise();
-        if (category.archived()) throw FinanceRefusal.BOOKING_CATEGORY_ARCHIVED.raise();
-        return category.id();
+        return FinanceCategoryService.requireUsable(
+                        categories,
+                        stationId,
+                        categoryId,
+                        CategoryDirection.INCOME,
+                        null,
+                        FinanceRefusal.BOOKING_CATEGORY_DIRECTION)
+                .id();
     }
 
     private void requireDonation(FinanceBooking booking) {

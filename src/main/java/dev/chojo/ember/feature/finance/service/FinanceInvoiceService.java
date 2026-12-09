@@ -731,14 +731,13 @@ public class FinanceInvoiceService {
         }
         Integer categoryId = draft.categoryId();
         if (categoryId != null) {
-            var category = categories
-                    .findById(categoryId)
-                    .filter(found -> found.stationId() == stationId)
-                    .orElseThrow(FinanceRefusal.CATEGORY_NOT_HERE::raise);
-            if (!direction.fits(category.direction())) throw FinanceRefusal.INVOICE_CATEGORY_DIRECTION.raise();
-            if (category.archived() && !categoryId.equals(invoice.categoryId())) {
-                throw FinanceRefusal.BOOKING_CATEGORY_ARCHIVED.raise();
-            }
+            FinanceCategoryService.requireUsable(
+                    categories,
+                    stationId,
+                    categoryId,
+                    direction.categoryDirection(),
+                    invoice.categoryId(),
+                    FinanceRefusal.INVOICE_CATEGORY_DIRECTION);
         }
         Long amount = draft.amountCents();
         if (amount != null && amount <= 0) throw FinanceRefusal.INVOICE_AMOUNT_NOT_POSITIVE.raise();

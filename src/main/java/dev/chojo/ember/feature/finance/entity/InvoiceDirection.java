@@ -22,8 +22,16 @@ public enum InvoiceDirection {
      * @return true when the category takes spending for an incoming invoice, income for an outgoing one
      */
     public boolean fits(CategoryDirection direction) {
-        return direction == CategoryDirection.BOTH
-                || (this == INCOMING ? direction == CategoryDirection.EXPENSE : direction == CategoryDirection.INCOME);
+        return CategoryRules.fits(direction, categoryDirection());
+    }
+
+    /**
+     * The way the money of an invoice going this way goes, as a category takes it.
+     *
+     * @return spending for an incoming invoice, income for an outgoing one
+     */
+    public CategoryDirection categoryDirection() {
+        return this == INCOMING ? CategoryDirection.EXPENSE : CategoryDirection.INCOME;
     }
 
     /**

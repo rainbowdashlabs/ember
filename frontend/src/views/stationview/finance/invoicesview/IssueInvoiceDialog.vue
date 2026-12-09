@@ -10,6 +10,7 @@ import {InvoiceDirection, TemplateFinanceKind, type Counterparty, type FinanceAc
 import {issueFinanceInvoice} from '@/api/finance'
 import FormDialog from '@/components/feedback/FormDialog.vue'
 import DateInput from '@/components/input/datetime/DateInput.vue'
+import CategorySelect from '@/components/finance/CategorySelect.vue'
 import FundSelect from '@/components/finance/FundSelect.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
@@ -68,7 +69,6 @@ function idOf(value: string | number | null | undefined): number | null {
 }
 
 const accountValue = computed({get: () => accountId.value, set: value => { accountId.value = idOf(value) }})
-const categoryValue = computed({get: () => categoryId.value, set: value => { categoryId.value = idOf(value) }})
 
 const {running, failure, run: issue} = useDialogForm(open, () => {
   const [only] = accountChoices.value
@@ -109,12 +109,7 @@ const {running, failure, run: issue} = useDialogForm(open, () => {
         </SelectInput>
       </LabelledField>
       <FundSelect v-model="fundId" :account-id="accountId" kept-only test-id="finance-document-fund"/>
-      <LabelledField :label="t('finance.bookings.category')">
-        <SelectInput v-model="categoryValue" data-testid="finance-document-category">
-          <option :value="null" disabled>{{ t('finance.budgets.pickCategory') }}</option>
-          <option v-for="choice in categoryChoices" :key="choice.id" :value="choice.id">{{ choice.label }}</option>
-        </SelectInput>
-      </LabelledField>
+      <CategorySelect v-model="categoryId" :choices="categoryChoices" test-id="finance-document-category"/>
       <LabelledField :label="t('finance.documents.purpose')" hint>
         <TextInput v-model="purpose" maxlength="200" data-testid="finance-document-purpose"/>
       </LabelledField>

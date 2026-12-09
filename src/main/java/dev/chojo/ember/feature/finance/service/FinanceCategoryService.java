@@ -316,14 +316,50 @@ public class FinanceCategoryService {
             CategoryDirection wanted,
             @Nullable Integer keepArchived,
             FinanceRefusal wrongDirection) {
-        var category = categories
-                .findById(categoryId)
-                .filter(found -> found.stationId() == stationId)
-                .orElseThrow(FinanceRefusal.CATEGORY_NOT_HERE::raise);
+        return requireUsable(categories, stationId, categoryId, wanted, keepArchived, wrongDirection);
+    }
+
+    /**
+     * Refuses a category that cannot take money going a way, read through the categories a service reaches itself:
+     * one of another station, one going the other way with the caller's own refusal (a category taking both ways
+     * always fits), and an archived one unless it is the one kept.
+     *
+     * @param categories     the categories
+     * @param stationId      the station
+     * @param categoryId     the category
+     * @param wanted         the way the money goes
+     * @param keepArchived   the category kept from before, which stays usable though archived, or null
+     * @param wrongDirection the refusal for a category going the other way
+     * @return the category
+     */
+    public static FinanceCategory requireUsable(
+            FinanceCategoryRepository categories,
+            int stationId,
+            int categoryId,
+            CategoryDirection wanted,
+            @Nullable Integer keepArchived,
+            FinanceRefusal wrongDirection) {
+        var category = requireOfStation(categories, stationId, categoryId);
         if (!CategoryRules.fits(category.direction(), wanted)) throw wrongDirection.raise();
         if (!CategoryRules.open(category.id(), category.archived(), keepArchived)) {
             throw FinanceRefusal.BOOKING_CATEGORY_ARCHIVED.raise();
         }
         return category;
+    }
+
+    /**
+     * Refuses a category of another station or none at all.
+     *
+     * @param categories the categories
+     * @param stationId  the station
+     * @param categoryId the category
+     * @return the category
+     */
+    public static FinanceCategory requireOfStation(
+            FinanceCategoryRepository categories, int stationId, int categoryId) {
+        return categories
+                .findById(categoryId)
+                .filter(found -> found.stationId() == stationId)
+                .orElseThrow(FinanceRefusal.CATEGORY_NOT_HERE::raise);
     }
 }

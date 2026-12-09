@@ -6,6 +6,7 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
+import CategorySelect from '@/components/finance/CategorySelect.vue'
 import FundSelect from '@/components/finance/FundSelect.vue'
 import type {FinanceSource} from '@/components/finance/financeSource'
 import LabelledField from '@/components/input/LabelledField.vue'
@@ -55,7 +56,7 @@ const direction = computed({
 })
 const accountId = computed({get: () => draft.value.accountId, set: value => { draft.value = {...draft.value, accountId: idOf(value)} }})
 const fundId = computed({get: () => draft.value.fundId, set: (value: number | null) => { draft.value = {...draft.value, fundId: value} }})
-const categoryId = computed({get: () => draft.value.categoryId, set: value => { draft.value = {...draft.value, categoryId: idOf(value)} }})
+const categoryId = computed({get: () => draft.value.categoryId, set: (value: number | null) => { draft.value = {...draft.value, categoryId: value} }})
 
 /** One text field of the draft, written back as a whole new draft. */
 function field(key: 'invoiceNumber' | 'invoiceDate' | 'dueDate' | 'note') {
@@ -84,12 +85,7 @@ const note = field('note')
       </LabelledField>
     </div>
     <FundSelect v-model="fundId" :account-id="accountId" :source="source" kept-only test-id="finance-invoice-fund"/>
-    <LabelledField :label="t('finance.bookings.category')">
-      <SelectInput v-model="categoryId" data-testid="finance-invoice-category">
-        <option :value="null">{{ t('finance.budgets.pickCategory') }}</option>
-        <option v-for="choice in categoryChoices" :key="choice.id" :value="choice.id">{{ choice.label }}</option>
-      </SelectInput>
-    </LabelledField>
+    <CategorySelect v-model="categoryId" :choices="categoryChoices" allow-none test-id="finance-invoice-category"/>
     <PayeeFields v-model="draft" :members="members" :counterparties="counterparties" :only-listed="!!source && source.partner !== null"/>
     <div class="grid gap-4 sm:grid-cols-3">
       <LabelledField :label="t('finance.invoices.number')" hint>

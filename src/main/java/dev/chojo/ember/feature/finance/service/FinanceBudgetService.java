@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.finance.entity.BudgetDraft;
 import dev.chojo.ember.feature.finance.entity.BudgetSide;
 import dev.chojo.ember.feature.finance.entity.BudgetView;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
+import dev.chojo.ember.feature.finance.entity.CategoryRules;
 import dev.chojo.ember.feature.finance.entity.ChangeAction;
 import dev.chojo.ember.feature.finance.entity.ChangeEntry;
 import dev.chojo.ember.feature.finance.entity.ChangeSubject;
@@ -712,12 +713,11 @@ public class FinanceBudgetService {
         Integer year = parent == null ? draft.year() : Integer.valueOf(parent.year());
         if (year == null) throw FinanceRefusal.BUDGET_YEAR_INVALID.raise();
         requirePlannableYear(stationId, year);
-        var category = categories
-                .findById(draft.categoryId())
-                .filter(found -> found.stationId() == stationId)
-                .orElseThrow(FinanceRefusal.CATEGORY_NOT_HERE::raise);
-        boolean spendsWrongWay = draft.spendingCents() > 0 && category.direction() == CategoryDirection.INCOME;
-        boolean receivesWrongWay = draft.incomeCents() > 0 && category.direction() == CategoryDirection.EXPENSE;
+        var category = FinanceCategoryService.requireOfStation(categories, stationId, draft.categoryId());
+        boolean spendsWrongWay =
+                draft.spendingCents() > 0 && !CategoryRules.usable(category, CategoryDirection.EXPENSE, category.id());
+        boolean receivesWrongWay =
+                draft.incomeCents() > 0 && !CategoryRules.usable(category, CategoryDirection.INCOME, category.id());
         if (spendsWrongWay || receivesWrongWay) throw FinanceRefusal.BUDGET_SIDE_NOT_FOR_CATEGORY.raise();
         Integer accountId = draft.accountId();
         if (accountId != null) {

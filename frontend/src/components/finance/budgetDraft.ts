@@ -6,7 +6,7 @@
 import {CategoryDirection, type BudgetDraft, type FinanceBudget, type FinanceCategory, type RestrictionAudience} from '@/api/generated/schema'
 import type {RestrictionSelection} from '@/api/types'
 import {toRestriction} from '@/components/input/restriction'
-import {categoryTree} from '@/components/finance/categories'
+import {labelledCategoryTree, type CategoryChoice} from '@/components/finance/categories'
 import {centsAsInput, parseEuro} from '@/components/finance/money'
 
 /** A budget as its dialog edits it. */
@@ -146,12 +146,6 @@ export function budgetRequest(draft: BudgetFormDraft, parentId: number | null, s
     }
 }
 
-/** A category as a budget can choose it, named with the category it sits below. */
-export interface CategoryChoice {
-    id: number
-    label: string
-}
-
 /**
  * The categories a budget can take, in tree order, a child named after its parent. A part takes its
  * budget's category or one below it; any other budget takes any category in use. The category the
@@ -162,12 +156,6 @@ export interface CategoryChoice {
  * @param current    the category the budget has now, or nothing
  */
 export function budgetCategoryChoices(categories: readonly FinanceCategory[], parent: FinanceBudget | null, current: number | null): CategoryChoice[] {
-    const nameOf = (id: number | null) => categories.find(category => category.id === id)?.name
-    return categoryTree(categories)
-        .filter(({category}) => category.id === current || !category.archived)
-        .filter(({category}) => !parent || category.id === parent.categoryId || category.parentId === parent.categoryId || category.id === current)
-        .map(({category, depth}) => ({
-            id: category.id,
-            label: depth === 1 ? `${nameOf(category.parentId) ?? ''} / ${category.name}` : category.name,
-        }))
+    return labelledCategoryTree(categories, current, category =>
+        !parent || category.id === parent.categoryId || category.parentId === parent.categoryId || category.id === current)
 }

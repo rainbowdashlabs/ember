@@ -18,8 +18,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The small rules finance shares: the amount limit, the range of years, the direction of an invoice and the label of
- * a year.
+ * The small rules finance shares: the amount limit, the range of years, the categories money may go on, the direction
+ * of an invoice and the label of a year.
  */
 class FinanceHelpersTest {
 
@@ -56,6 +56,27 @@ class FinanceHelpersTest {
         assertRefused(
                 FinanceRefusal.BOOKING_DATE_OUT_OF_RANGE,
                 () -> FinanceDays.requireDayInRange(LocalDate.of(2201, 1, 1)));
+    }
+
+    /**
+     * A category fits money going its way or both ways, and one taking both ways fits either; an archived one is
+     * usable only where it is the one kept.
+     */
+    @Test
+    void aCategoryIsUsableForItsWayUnlessArchived() {
+        var expense = category(1, CategoryDirection.EXPENSE, false);
+        var both = category(2, CategoryDirection.BOTH, false);
+        var archived = category(3, CategoryDirection.INCOME, true);
+        assertTrue(CategoryRules.usable(expense, CategoryDirection.EXPENSE, null));
+        assertFalse(CategoryRules.usable(expense, CategoryDirection.INCOME, null));
+        assertTrue(CategoryRules.usable(both, CategoryDirection.INCOME, null));
+        assertTrue(CategoryRules.usable(both, CategoryDirection.EXPENSE, null));
+        assertFalse(CategoryRules.usable(archived, CategoryDirection.INCOME, null));
+        assertFalse(CategoryRules.usable(archived, CategoryDirection.INCOME, 1));
+        assertTrue(CategoryRules.usable(archived, CategoryDirection.INCOME, 3));
+        assertTrue(InvoiceDirection.INCOMING.fits(CategoryDirection.EXPENSE));
+        assertFalse(InvoiceDirection.INCOMING.fits(CategoryDirection.INCOME));
+        assertTrue(InvoiceDirection.OUTGOING.fits(CategoryDirection.BOTH));
     }
 
     /** A form naming no direction means an incoming invoice; an unknown one is refused. */
@@ -95,6 +116,10 @@ class FinanceHelpersTest {
         assertEquals("Girokonto · Jugendfeuerwehr", FinanceFund.labelOn("Girokonto", "Jugendfeuerwehr"));
         assertEquals("Girokonto", FinanceFund.labelOn("Girokonto", "Girokonto"));
         assertEquals("Girokonto", FinanceFund.labelOn("Girokonto", " girokonto "));
+    }
+
+    private static FinanceCategory category(int id, CategoryDirection direction, boolean archived) {
+        return new FinanceCategory(id, 1, null, "Category " + id, direction, archived);
     }
 
     private static void assertRefused(FinanceRefusal expected, Executable call) {

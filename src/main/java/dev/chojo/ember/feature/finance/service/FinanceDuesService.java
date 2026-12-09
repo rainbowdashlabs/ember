@@ -1619,13 +1619,14 @@ public class FinanceDuesService {
     int checkedCategory(int stationId, @Nullable Integer categoryId, boolean newCategory, boolean ownCategory) {
         if (categoryId == null) throw FinanceRefusal.BOOKING_CATEGORY_MISSING.raise();
         if (!ownCategory) return categoryId;
-        var category = categories
-                .findById(categoryId)
-                .filter(found -> found.stationId() == stationId)
-                .orElseThrow(FinanceRefusal.CATEGORY_NOT_HERE::raise);
-        if (category.direction() == CategoryDirection.EXPENSE) throw FinanceRefusal.BOOKING_CATEGORY_DIRECTION.raise();
-        if (newCategory && category.archived()) throw FinanceRefusal.BOOKING_CATEGORY_ARCHIVED.raise();
-        return category.id();
+        return FinanceCategoryService.requireUsable(
+                        categories,
+                        stationId,
+                        categoryId,
+                        CategoryDirection.INCOME,
+                        newCategory ? null : categoryId,
+                        FinanceRefusal.BOOKING_CATEGORY_DIRECTION)
+                .id();
     }
 
     /**

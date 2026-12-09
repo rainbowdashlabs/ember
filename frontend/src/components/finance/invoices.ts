@@ -12,7 +12,7 @@ import {
     type InvoiceDraft,
     type InvoiceView,
 } from '@/api/generated/schema'
-import {categoryTree} from './categories'
+import {categoryChoices, type CategoryChoice} from './categories'
 import {centsAsInput, parseEuro} from './money'
 import {payeeKindOf, payeeRequest, type PayeeDraft} from './payee'
 
@@ -198,12 +198,6 @@ export function invoiceRequest(draft: InvoiceFormDraft): InvoiceDraft {
     }
 }
 
-/** A category as an invoice can choose it, named with the category it sits below. */
-export interface InvoiceCategory {
-    id: number
-    label: string
-}
-
 /**
  * The categories an invoice can take: an incoming one pays out, so spending or both ways; an outgoing
  * one takes in, so income or both ways. Archived ones are left out unless the invoice already has it.
@@ -212,11 +206,6 @@ export interface InvoiceCategory {
  * @param direction  whether the invoice was received or sent
  * @param current    the category the invoice has now, or nothing
  */
-export function invoiceCategories(categories: readonly FinanceCategory[], direction: InvoiceDirection, current: number | null): InvoiceCategory[] {
-    const wanted = direction === InvoiceDirection.INCOMING ? CategoryDirection.EXPENSE : CategoryDirection.INCOME
-    const nameOf = (id: number | null) => categories.find(category => category.id === id)?.name ?? ''
-    return categoryTree(categories)
-        .filter(({category}) => category.id === current || !category.archived)
-        .filter(({category}) => category.direction === wanted || category.direction === CategoryDirection.BOTH)
-        .map(({category, depth}) => ({id: category.id, label: depth === 1 ? `${nameOf(category.parentId)} / ${category.name}` : category.name}))
+export function invoiceCategories(categories: readonly FinanceCategory[], direction: InvoiceDirection, current: number | null): CategoryChoice[] {
+    return categoryChoices(categories, direction === InvoiceDirection.INCOMING ? CategoryDirection.EXPENSE : CategoryDirection.INCOME, current)
 }

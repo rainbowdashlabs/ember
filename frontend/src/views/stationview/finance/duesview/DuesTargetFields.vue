@@ -12,6 +12,7 @@ import Alert from '@/components/feedback/Alert.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
+import CategorySelect from '@/components/finance/CategorySelect.vue'
 import FundSelect from '@/components/finance/FundSelect.vue'
 import type {DuesTargetDraft, DuesTargetOwner} from '@/components/finance/dues'
 import {invoiceCategories} from '@/components/finance/invoices'
@@ -61,7 +62,6 @@ const loadingCategories = useAsyncAction(async (partnerAccountId: number) => {
   const partner = props.partners.find(entry => entry.id === partnerAccountId)
   partnerCategories.value = partner ? (await getFederatedSettings(partner.stationUid, partner.accountUid)).categories : []
 })
-const categoryValue = computed({get: () => draft.value.categoryId, set: value => { draft.value.categoryId = idOf(value) }})
 
 watch(() => draft.value.partnerAccountId, partnerAccountId => {
   partnerCategories.value = []
@@ -84,10 +84,5 @@ watch(() => draft.value.partnerAccountId, partnerAccountId => {
         </Alert>
         <FailureAlert :failure="loadingCategories.failure.value"/>
         <FundSelect v-if="!plan && draft.partnerAccountId === null" v-model="draft.fundId" :account-id="draft.accountId" kept-only test-id="finance-dues-plan-fund"/>
-        <LabelledField :label="t('finance.dues.category')">
-          <SelectInput v-model="categoryValue" data-testid="finance-dues-plan-category">
-            <option :value="null" disabled>{{ t('finance.budgets.pickCategory') }}</option>
-            <option v-for="choice in categoryChoices" :key="choice.id" :value="choice.id">{{ choice.label }}</option>
-          </SelectInput>
-        </LabelledField>
+        <CategorySelect v-model="draft.categoryId" :choices="categoryChoices" label-key="finance.dues.category" test-id="finance-dues-plan-category"/>
 </template>

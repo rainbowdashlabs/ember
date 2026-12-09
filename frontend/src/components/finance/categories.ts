@@ -48,3 +48,37 @@ export function parentChoices(categories: readonly FinanceCategory[], self?: Fin
     return categories.filter(category => category.parentId === null && category.id !== self?.id
         && (!category.archived || category.id === self?.parentId))
 }
+
+/** A category as a form offers it, named with the category it sits below. */
+export interface CategoryChoice {
+    id: number
+    label: string
+}
+
+/**
+ * The categories a form offers, in tree order, a child named after its parent. Archived ones are
+ * left out unless the form already has it; `keep` narrows them further.
+ *
+ * @param categories the station's categories
+ * @param current    the category the form has now, or nothing
+ * @param keep       which of the categories to offer, all where left out
+ */
+export function labelledCategoryTree(categories: readonly FinanceCategory[], current: number | null, keep: (category: FinanceCategory) => boolean = () => true): CategoryChoice[] {
+    const nameOf = (id: number | null) => categories.find(category => category.id === id)?.name ?? ''
+    return categoryTree(categories)
+        .filter(({category}) => category.id === current || !category.archived)
+        .filter(({category}) => keep(category))
+        .map(({category, depth}) => ({id: category.id, label: depth === 1 ? `${nameOf(category.parentId)} / ${category.name}` : category.name}))
+}
+
+/**
+ * The categories money going one way can be put on: those taking it that way or both ways, archived
+ * ones left out unless the form already has it.
+ *
+ * @param categories the station's categories
+ * @param wanted     which way the money goes
+ * @param current    the category the form has now, or nothing
+ */
+export function categoryChoices(categories: readonly FinanceCategory[], wanted: CategoryDirection, current: number | null): CategoryChoice[] {
+    return labelledCategoryTree(categories, current, category => category.direction === wanted || category.direction === CategoryDirection.BOTH)
+}

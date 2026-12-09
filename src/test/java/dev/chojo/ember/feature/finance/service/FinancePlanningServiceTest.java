@@ -487,6 +487,30 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
         budgets.delete(financeActor(manager()), dues);
     }
 
+    /**
+     * A budget on an archived category is still taken, new or changed, while its sides keep to the category's
+     * direction.
+     */
+    @Test
+    void aBudgetOnAnArchivedCategoryIsTaken() {
+        var category = categories.create(station.id(), new CategoryDraft(null, "Retired", CategoryDirection.EXPENSE));
+        categories.setArchived(category.id(), true);
+
+        var budget = budgets.create(
+                financeActor(manager()), new BudgetDraft(category.id(), null, null, null, 2026, 40, 0, null));
+        var raised = budgets.update(
+                financeActor(manager()), budget, new BudgetDraft(category.id(), null, null, null, 2026, 60, 0, null));
+
+        assertEquals(60, raised.spendingCents());
+        assertRefused(
+                FinanceRefusal.BUDGET_SIDE_NOT_FOR_CATEGORY,
+                () -> budgets.update(
+                        financeActor(manager()),
+                        raised,
+                        new BudgetDraft(category.id(), null, null, null, 2026, 60, 5, null)));
+        budgets.delete(financeActor(manager()), raised);
+    }
+
     /** A part belongs to its budget's year, whatever is entered, and a budget with parts keeps its year. */
     @Test
     void aPartBelongsToItsBudgetsYear() {

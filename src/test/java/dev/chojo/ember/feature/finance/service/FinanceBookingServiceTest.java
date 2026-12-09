@@ -182,7 +182,10 @@ class FinanceBookingServiceTest extends RepositoryTestBase {
         assertEquals(400, bookings.summary(account, nextYear).closingCents());
     }
 
-    /** Amounts, days, categories, payees and purposes are checked. */
+    /**
+     * Amounts, days, categories, payees and purposes are checked; a booking keeps a category archived after it was
+     * booked when it is saved unchanged.
+     */
     @Test
     void bookingsAreChecked() {
         var account = readable(keeper, newAccount("Checked"));
@@ -259,6 +262,14 @@ class FinanceBookingServiceTest extends RepositoryTestBase {
                 FinanceRefusal.BOOKING_CATEGORY_ARCHIVED,
                 () -> bookings.create(
                         keeperSession, account, new BookingDraft(DAY, 1, archived.id(), null, null, null, null)));
+
+        var retired = categories.create(station.id(), new CategoryDraft(null, "Retired", CategoryDirection.BOTH));
+        var kept = bookings.create(
+                keeperSession, account, new BookingDraft(DAY, 7, retired.id(), null, null, null, "Kept"));
+        categories.setArchived(retired.id(), true);
+        var unchanged =
+                bookings.update(keeperSession, kept, new BookingDraft(DAY, 7, retired.id(), null, null, null, "Kept"));
+        assertEquals(retired.id(), unchanged.categoryId());
     }
 
     /** Viewers read and change nothing, other members and other stations do not find the booking, managers see no money. */

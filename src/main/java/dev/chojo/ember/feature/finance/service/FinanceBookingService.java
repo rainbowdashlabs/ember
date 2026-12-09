@@ -961,16 +961,13 @@ public class FinanceBookingService {
         FinanceDays.requireDayInRange(day);
         Integer categoryId = draft.categoryId();
         if (categoryId == null) throw FinanceRefusal.BOOKING_CATEGORY_MISSING.raise();
-        var category = categories
-                .findById(categoryId)
-                .filter(found -> found.stationId() == account.stationId())
-                .orElseThrow(FinanceRefusal.CATEGORY_NOT_HERE::raise);
-        if (newCategory && category.archived()) throw FinanceRefusal.BOOKING_CATEGORY_ARCHIVED.raise();
-        boolean income = draft.amountCents() > 0;
-        if ((income && category.direction() == CategoryDirection.EXPENSE)
-                || (!income && category.direction() == CategoryDirection.INCOME)) {
-            throw FinanceRefusal.BOOKING_CATEGORY_DIRECTION.raise();
-        }
+        var category = FinanceCategoryService.requireUsable(
+                categories,
+                account.stationId(),
+                categoryId,
+                draft.amountCents() > 0 ? CategoryDirection.INCOME : CategoryDirection.EXPENSE,
+                newCategory ? null : categoryId,
+                FinanceRefusal.BOOKING_CATEGORY_DIRECTION);
         Integer counterpartyId = draft.counterpartyId();
         Integer memberId = draft.memberId();
         String name = payees.nameOf(account.stationId(), counterpartyId, memberId, draft.counterpartyName());

@@ -9,9 +9,8 @@ import {useI18n} from 'vue-i18n'
 import {InvoiceDirection, type FinanceCategory, type FinanceReimbursement} from '@/api/generated/schema'
 import {approveReimbursement} from '@/api/finance'
 import FormDialog from '@/components/feedback/FormDialog.vue'
+import CategorySelect from '@/components/finance/CategorySelect.vue'
 import FundSelect from '@/components/finance/FundSelect.vue'
-import LabelledField from '@/components/input/LabelledField.vue'
-import SelectInput from '@/components/input/select/SelectInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import {invoiceCategories} from '@/components/finance/invoices'
 import {approvalCategoryOf} from '@/components/finance/reimbursementBudget'
@@ -43,11 +42,6 @@ const fundId = ref<number | null>(null)
 const categoryId = ref<number | null>(null)
 const categoryChoices = computed(() => invoiceCategories(props.categories, InvoiceDirection.INCOMING, null))
 
-function idOf(value: string | number | null | undefined): number | null {
-  return value === null || value === undefined || value === '' ? null : Number(value)
-}
-
-const categoryValue = computed({get: () => categoryId.value, set: value => { categoryId.value = idOf(value) }})
 /** The category preset from the budget of the reimbursement's appointment, null where none was preset. */
 const preset = ref<number | null>(null)
 
@@ -87,12 +81,7 @@ const {running, failure, run: approve} = useDialogForm(open, () => {
       <MutedText tag="p" size="sm" data-testid="finance-reimbursement-approve-account">{{ t('finance.reimbursements.assignedOn', {place: accountName}) }}</MutedText>
       <div class="grid gap-4 sm:grid-cols-2">
         <FundSelect v-model="fundId" :account-id="accountId" kept-only test-id="finance-reimbursement-approve-fund"/>
-        <LabelledField :label="t('finance.bookings.category')">
-          <SelectInput v-model="categoryValue" data-testid="finance-reimbursement-approve-category">
-            <option :value="null" disabled>{{ t('finance.budgets.pickCategory') }}</option>
-            <option v-for="choice in categoryChoices" :key="choice.id" :value="choice.id">{{ choice.label }}</option>
-          </SelectInput>
-        </LabelledField>
+        <CategorySelect v-model="categoryId" :choices="categoryChoices" test-id="finance-reimbursement-approve-category"/>
       </div>
       <MemberPayout :reimbursement="reimbursement"/>
     </template>

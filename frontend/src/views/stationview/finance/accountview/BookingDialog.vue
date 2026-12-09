@@ -19,6 +19,7 @@ import AppLink from '@/components/navigation/AppLink.vue'
 import {useDialogForm} from '@/composables/useDialogForm'
 import {bookingCategories, bookingDraft, bookingProblem, bookingRequest, type BookingFormDraft} from './bookings'
 import PayeeFields from '@/components/finance/PayeeFields.vue'
+import CategorySelect from '@/components/finance/CategorySelect.vue'
 
 /**
  * Books money in or out of an account, or changes a booking. The amount is typed without a sign; the
@@ -77,11 +78,6 @@ const statementLink = computed(() => {
   return props.source.statementLineHref(statementId, lineId)
 })
 
-const categoryId = computed({
-  get: () => draft.value.categoryId,
-  set: (value: string | number | null | undefined) => { draft.value.categoryId = value === null || value === undefined || value === '' ? null : Number(value) },
-})
-
 const {running: saving, failure, run: submit} = useDialogForm(open, () => {
   draft.value = bookingDraft(props.line, props.today, props.fundId ?? props.funds.find(fund => !fund.archived)?.id ?? null)
 }, async () => {
@@ -115,12 +111,7 @@ const {running: saving, failure, run: submit} = useDialogForm(open, () => {
         <option v-for="fund in fundChoices" :key="fund.id" :value="fund.id">{{ fund.name }}</option>
       </SelectInput>
     </LabelledField>
-    <LabelledField :label="t('finance.bookings.category')">
-      <SelectInput v-model="categoryId" data-testid="finance-booking-category">
-        <option :value="null" disabled>{{ t('finance.budgets.pickCategory') }}</option>
-        <option v-for="choice in categoryChoices" :key="choice.id" :value="choice.id">{{ choice.label }}</option>
-      </SelectInput>
-    </LabelledField>
+    <CategorySelect v-model="draft.categoryId" :choices="categoryChoices" test-id="finance-booking-category"/>
     <PayeeFields v-model="draft" :members="members" :counterparties="counterparties" :only-listed="source.partner !== null"/>
     <LabelledField :label="t('finance.bookings.purpose')" hint>
       <TextInput v-model="draft.purpose" :maxlength="PURPOSE_LIMIT" data-testid="finance-booking-purpose"/>

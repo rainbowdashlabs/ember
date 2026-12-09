@@ -5,8 +5,9 @@
  */
 /** @vitest-environment happy-dom */
 import {describe, expect, it} from 'vitest'
+import {CategoryDirection} from '@/api/generated/schema'
 import {createFinanceCategory} from '@/test/mocks/factories'
-import {categoryTree, parentChoices} from './categories'
+import {categoryChoices, categoryTree, labelledCategoryTree, parentChoices} from './categories'
 
 const DUES = createFinanceCategory({id: 1, name: 'Beiträge'})
 const YOUTH_DUES = createFinanceCategory({id: 2, name: 'Jugend', parentId: 1})
@@ -45,5 +46,33 @@ describe('parentChoices', () => {
 
         expect(parentChoices([archivedDues, YOUTH_DUES, GEAR], YOUTH_DUES).map(category => category.id)).toEqual([1, 3])
         expect(parentChoices([archivedDues, YOUTH_DUES, GEAR], GEAR).map(category => category.id)).toEqual([])
+    })
+})
+
+describe('labelledCategoryTree', () => {
+    it('names a child after its parent and leaves archived ones out unless current', () => {
+        const old = createFinanceCategory({id: 5, name: 'Alt', archived: true})
+
+        expect(labelledCategoryTree([BOOTS, DUES, GEAR, old], null)).toEqual([
+            {id: 1, label: 'Beiträge'},
+            {id: 3, label: 'Ausrüstung'},
+            {id: 4, label: 'Ausrüstung / Stiefel'},
+        ])
+        expect(labelledCategoryTree([DUES, old], 5).map(choice => choice.id)).toEqual([1, 5])
+    })
+
+    it('offers only the categories kept, still named after their parent', () => {
+        expect(labelledCategoryTree([DUES, GEAR, BOOTS], null, category => category.id === 4)).toEqual([{id: 4, label: 'Ausrüstung / Stiefel'}])
+    })
+})
+
+describe('categoryChoices', () => {
+    it('offers the categories taking money the wanted way or both ways', () => {
+        const income = createFinanceCategory({id: 1, name: 'Beiträge', direction: CategoryDirection.INCOME})
+        const expense = createFinanceCategory({id: 2, name: 'Ausrüstung', direction: CategoryDirection.EXPENSE})
+        const both = createFinanceCategory({id: 3, name: 'Fest', direction: CategoryDirection.BOTH})
+
+        expect(categoryChoices([income, expense, both], CategoryDirection.INCOME, null).map(choice => choice.id)).toEqual([1, 3])
+        expect(categoryChoices([income, expense, both], CategoryDirection.EXPENSE, null).map(choice => choice.id)).toEqual([2, 3])
     })
 })
