@@ -9,6 +9,7 @@ import dev.chojo.ember.feature.federationgroup.entity.GroupJoin;
 import dev.chojo.ember.feature.federationgroup.repository.FederationGroupRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupJoinRepository;
 import dev.chojo.ember.feature.federationgroup.service.FederationGroupService;
+import dev.chojo.ember.feature.federationgroup.service.GroupPairing;
 import dev.chojo.ember.lifecycle.Schedule;
 import dev.chojo.ember.lifecycle.ScheduledTask;
 import dev.chojo.ember.lifecycle.TaskSource;
@@ -22,10 +23,12 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * Keeps the copies of federation groups current without relying on pushes: this instance fetches the roster
- * of every group hosted elsewhere once it is older than {@link #PULL_AFTER}, follows up the requests to join
- * its stations sent, and as a host it lets go of the members whose instance it has not heard from in
- * {@link #UNSEEN_LIMIT}.
+ * Keeps the copies of federation groups current without relying on pushes.
+ *
+ * <p>This instance fetches the roster of every group hosted elsewhere once it is older than {@link #PULL_AFTER},
+ * follows up the requests to join its stations sent, asks again for the confirmation of group pairs that wait,
+ * and brings the pairs of every group in line again, which also ends pairs with an instance blocked since. As a
+ * host it lets go of the members whose instance it has not heard from in {@link #UNSEEN_LIMIT}.
  */
 @Singleton
 public class GroupSync implements TaskSource {
@@ -44,17 +47,23 @@ public class GroupSync implements TaskSource {
     private final GroupJoinRepository joins;
     private final RemoteGroupMembership remote;
     private final FederationGroupService service;
+    private final GroupPairConfirmer confirmer;
+    private final GroupPairing pairing;
 
     @Inject
     public GroupSync(
             FederationGroupRepository groups,
             GroupJoinRepository joins,
             RemoteGroupMembership remote,
-            FederationGroupService service) {
+            FederationGroupService service,
+            GroupPairConfirmer confirmer,
+            GroupPairing pairing) {
         this.groups = groups;
         this.joins = joins;
         this.remote = remote;
         this.service = service;
+        this.confirmer = confirmer;
+        this.pairing = pairing;
     }
 
     @Override
@@ -68,6 +77,14 @@ public class GroupSync implements TaskSource {
                         "federation-group-joins",
                         Schedule.fixedDelay(Duration.ofMinutes(5), Duration.ofMinutes(20)),
                         () -> followUpJoins(Instant.now())),
+                new ScheduledTask(
+                        "federation-group-confirm",
+                        Schedule.fixedDelay(Duration.ofMinutes(7), Duration.ofMinutes(30)),
+                        this::confirmPending),
+                new ScheduledTask(
+                        "federation-group-pairs",
+                        Schedule.fixedDelay(Duration.ofMinutes(15), Duration.ofHours(6)),
+                        this::reapplyPairs),
                 new ScheduledTask(
                         "federation-group-unseen",
                         Schedule.fixedDelay(Duration.ofMinutes(30), Duration.ofHours(6)),
@@ -90,6 +107,28 @@ public class GroupSync implements TaskSource {
                         "Could not ask about the request to join federation group {}: {}",
                         join.groupUid(),
                         e.getMessage());
+            }
+        }
+    }
+
+    /** Brings the pairs of every group this instance knows in line with it again. */
+    void reapplyPairs() {
+        for (var group : groups.findAll()) {
+            try {
+                confirmer.confirmLater(pairing.apply(group));
+            } catch (RuntimeException e) {
+                log.warn("Could not bring the pairs of federation group {} in line: {}", group.uid(), e.getMessage());
+            }
+        }
+    }
+
+    /** Asks again for the confirmation of every group pair with a station elsewhere that still waits. */
+    void confirmPending() {
+        for (int partnerId : groups.findPendingHeldRemotePartnerIds()) {
+            try {
+                confirmer.confirm(partnerId);
+            } catch (RuntimeException e) {
+                log.warn("Could not confirm group pair {}: {}", partnerId, e.getMessage());
             }
         }
     }

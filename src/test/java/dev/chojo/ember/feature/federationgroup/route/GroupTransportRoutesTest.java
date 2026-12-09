@@ -10,6 +10,7 @@ import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.feature.federationgroup.transport.GroupAnswer;
 import dev.chojo.ember.feature.federationgroup.transport.GroupCall;
 import dev.chojo.ember.feature.federationgroup.transport.GroupCallDesk;
+import dev.chojo.ember.feature.federationgroup.transport.GroupPairConfirmer;
 import dev.chojo.ember.feature.federationgroup.transport.GroupRosterInbox;
 import dev.chojo.ember.feature.federationgroup.transport.SignedRoster;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,7 +40,7 @@ class GroupTransportRoutesTest {
 
     @BeforeEach
     void setup() {
-        harness = RouteHarness.serving(new GroupTransportRoutes(desk, inbox));
+        harness = RouteHarness.serving(new GroupTransportRoutes(desk, inbox, mock(GroupPairConfirmer.class)));
     }
 
     @Test

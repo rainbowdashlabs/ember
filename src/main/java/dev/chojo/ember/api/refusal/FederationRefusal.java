@@ -543,7 +543,13 @@ public enum FederationRefusal implements Refusal {
             131, HttpStatus.BAD_GATEWAY, "The instance hosting the group did not answer, try again later"),
 
     /** An instance sending more requests to join than this one takes. */
-    GROUP_CALLS_TOO_MANY(132, HttpStatus.TOO_MANY_REQUESTS, "Too many requests to join came from that instance");
+    GROUP_CALLS_TOO_MANY(132, HttpStatus.TOO_MANY_REQUESTS, "Too many requests to join came from that instance"),
+
+    /** A connection ended by the station while a federation group holds it, which ends only with the group. */
+    FEDERATION_GROUP_PARTNER_NOT_DELETABLE(
+            133,
+            HttpStatus.CONFLICT,
+            "A federation group holds this connection, it ends when the station leaves the group, so nothing was changed");
 
     private static final Map<String, FederationRefusal> BY_CODE =
             Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(FederationRefusal::code, Function.identity()));

@@ -48557,6 +48557,63 @@
         }
       }
     },
+    "/api/v1/public/federation-groups/confirm" : {
+      "post" : {
+        "summary" : "Confirm a pair a federation group made with a station of this instance",
+        "tags" : [ "Federation" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PairConfirmed"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PairConfirmation"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/public/federation-groups/roster" : {
       "post" : {
         "summary" : "Take the sealed roster of a federation group hosted by another instance",
@@ -86079,6 +86136,47 @@
           }
         },
         "required" : [ "left", "right" ]
+      },
+      "PairConfirmation" : {
+        "type" : "object",
+        "properties" : {
+          "groupUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "fromStationUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "toStationUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "contract" : {
+            "$ref" : "#/components/schemas/FederationContract"
+          },
+          "issuedAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "nonce" : {
+            "type" : "string"
+          },
+          "signature" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PairConfirmed" : {
+        "type" : "object",
+        "properties" : {
+          "contract" : {
+            "$ref" : "#/components/schemas/FederationContract"
+          },
+          "signature" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "contract", "signature" ]
       },
       "PairRequestAnswer" : {
         "type" : "object",

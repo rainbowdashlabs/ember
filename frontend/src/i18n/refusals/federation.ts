@@ -148,4 +148,5 @@ export default {
     'X-130': 'Die Mitgliederliste der Föderationsgruppe wurde nicht angenommen',
     'X-131': 'Die Instanz, die die Föderationsgruppe betreibt, hat nicht geantwortet, versuch es später noch einmal',
     'X-132': 'Von dieser Instanz kamen zu viele Beitrittsanfragen',
+    'X-133': 'Diese Verbindung gehört zu einer Föderationsgruppe und endet erst, wenn die Organisation die Gruppe verlässt, es wurde nichts geändert',
 }

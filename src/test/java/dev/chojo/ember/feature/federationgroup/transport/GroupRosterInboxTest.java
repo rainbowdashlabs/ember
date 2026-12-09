@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.federationgroup.entity.GroupRole;
 import dev.chojo.ember.feature.federationgroup.repository.FederationGroupRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupJoinRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupMembershipRepository;
+import dev.chojo.ember.feature.federationgroup.service.GroupPairingFixture;
 import dev.chojo.ember.feature.federationgroup.service.Roster;
 import dev.chojo.ember.feature.station.entity.DiscoveryVisibility;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -42,6 +43,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 /**
  * A member instance taking the rosters of a group hosted elsewhere: the first roster trusted on the membership
@@ -59,7 +61,15 @@ class GroupRosterInboxTest extends RepositoryTestBase {
             new RosterSeal(TestStationKeys.signer(), SIGNING, stationRepo, api(MEMBER_URL));
     private final GroupJoinRepository joins = new GroupJoinRepository();
     private final GroupRosterInbox inbox = new GroupRosterInbox(
-            memberSeal, groups, memberships, joins, SIGNATURES, stationRepo, TestStationKeys.signer());
+            memberSeal,
+            groups,
+            memberships,
+            joins,
+            GroupPairingFixture.over(stationRepo),
+            mock(GroupPairConfirmer.class),
+            SIGNATURES,
+            stationRepo,
+            TestStationKeys.signer());
 
     private Station host;
     private Station here;

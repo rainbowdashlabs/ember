@@ -21,6 +21,7 @@ import dev.chojo.ember.feature.federationgroup.entity.GroupRole;
 import dev.chojo.ember.feature.federationgroup.repository.FederationGroupRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupAdmissionRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupMembershipRepository;
+import dev.chojo.ember.feature.federationgroup.transport.GroupPairConfirmer;
 import dev.chojo.ember.feature.federationgroup.transport.GroupRosterPush;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.repository.StationRepository;
@@ -82,6 +83,8 @@ public class FederationGroupService {
     private final ClusterRepository clusters;
     private final GroupSignatures signatures;
     private final GroupRosterPush push;
+    private final GroupPairing pairing;
+    private final GroupPairConfirmer confirmer;
     private final String instanceHost;
 
     @Inject
@@ -93,6 +96,8 @@ public class FederationGroupService {
             ClusterRepository clusters,
             GroupSignatures signatures,
             GroupRosterPush push,
+            GroupPairing pairing,
+            GroupPairConfirmer confirmer,
             Api api) {
         this.groups = groups;
         this.memberships = memberships;
@@ -101,6 +106,8 @@ public class FederationGroupService {
         this.clusters = clusters;
         this.signatures = signatures;
         this.push = push;
+        this.pairing = pairing;
+        this.confirmer = confirmer;
         this.instanceHost = WebOrigins.hostAndPort(api.baseUrl());
     }
 
@@ -599,8 +606,10 @@ public class FederationGroupService {
             Transactions.afterCommit(() -> {
                 if (result instanceof Ended ended) {
                     push.publish(ended.last(), true, formerHosts);
+                    pairing.release(ended.heldPairs());
                 } else {
                     push.publish(roster(group), false, formerHosts);
+                    groups.findById(group.id()).ifPresent(now -> confirmer.confirmLater(pairing.apply(now)));
                 }
             });
             return result;
@@ -610,16 +619,18 @@ public class FederationGroupService {
     /** Reads the last roster under the lock and removes the group with everything it holds. */
     private Ended endGroup(FederationGroup group) {
         var last = roster(group);
+        var held = groups.findHeldPartnerIds(group.id());
         groups.delete(group.id());
-        return new Ended(last);
+        return new Ended(last, held);
     }
 
     /**
-     * A group that is gone, with the roster it last had.
+     * A group that is gone, with the roster it last had and the pairs it held here.
      *
-     * @param last the last roster, at the version that ended the group
+     * @param last      the last roster, at the version that ended the group
+     * @param heldPairs the pairs it held, which go unless something else holds them
      */
-    private record Ended(Roster last) {}
+    private record Ended(Roster last, List<Integer> heldPairs) {}
 
     private static Roster withoutMembers(Roster last) {
         return new Roster(last.group(), List.of(), List.of());

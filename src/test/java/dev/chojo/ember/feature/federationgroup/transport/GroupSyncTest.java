@@ -11,6 +11,7 @@ import dev.chojo.ember.feature.federationgroup.entity.GroupJoinPolicy;
 import dev.chojo.ember.feature.federationgroup.repository.FederationGroupRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupJoinRepository;
 import dev.chojo.ember.feature.federationgroup.service.FederationGroupService;
+import dev.chojo.ember.feature.federationgroup.service.GroupPairing;
 import dev.chojo.ember.feature.station.entity.DiscoveryVisibility;
 import org.junit.jupiter.api.Test;
 
@@ -32,7 +33,9 @@ class GroupSyncTest {
     private final RemoteGroupMembership remote = mock(RemoteGroupMembership.class);
     private final FederationGroupService service = mock(FederationGroupService.class);
     private final GroupJoinRepository joins = mock(GroupJoinRepository.class);
-    private final GroupSync sync = new GroupSync(groups, joins, remote, service);
+    private final GroupPairConfirmer confirmer = mock(GroupPairConfirmer.class);
+    private final GroupPairing pairing = mock(GroupPairing.class);
+    private final GroupSync sync = new GroupSync(groups, joins, remote, service, confirmer, pairing);
 
     private static FederationGroup copy(int id) {
         return new FederationGroup(
@@ -83,6 +86,6 @@ class GroupSyncTest {
 
     @Test
     void everyRoundIsScheduled() {
-        assertEquals(3, sync.scheduledTasks().size());
+        assertEquals(5, sync.scheduledTasks().size());
     }
 }

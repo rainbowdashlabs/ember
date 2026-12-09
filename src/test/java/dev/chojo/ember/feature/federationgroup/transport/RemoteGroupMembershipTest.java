@@ -22,6 +22,7 @@ import dev.chojo.ember.feature.federationgroup.repository.GroupJoinRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupMembershipRepository;
 import dev.chojo.ember.feature.federationgroup.service.FederationGroupService;
 import dev.chojo.ember.feature.federationgroup.service.GroupCodes;
+import dev.chojo.ember.feature.federationgroup.service.GroupPairingFixture;
 import dev.chojo.ember.feature.federationgroup.service.Roster;
 import dev.chojo.ember.feature.station.entity.DiscoveryVisibility;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -90,7 +91,15 @@ class RemoteGroupMembershipTest extends RepositoryTestBase {
     @BeforeEach
     void setup() {
         var inbox = new GroupRosterInbox(
-                memberSeal, groups, memberships, joins, SIGNATURES, stationRepo, TestStationKeys.signer());
+                memberSeal,
+                groups,
+                memberships,
+                joins,
+                GroupPairingFixture.over(stationRepo),
+                mock(GroupPairConfirmer.class),
+                SIGNATURES,
+                stationRepo,
+                TestStationKeys.signer());
         var service = new FederationGroupService(
                 groups,
                 memberships,
@@ -99,6 +108,8 @@ class RemoteGroupMembershipTest extends RepositoryTestBase {
                 clusterRepo,
                 SIGNATURES,
                 mock(GroupRosterPush.class),
+                GroupPairingFixture.over(stationRepo),
+                mock(GroupPairConfirmer.class),
                 api(MEMBER_URL));
         remote = new RemoteGroupMembership(
                 client,

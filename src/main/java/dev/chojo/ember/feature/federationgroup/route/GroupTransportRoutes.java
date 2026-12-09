@@ -11,7 +11,10 @@ import dev.chojo.ember.feature.federationgroup.transport.GroupAnswer;
 import dev.chojo.ember.feature.federationgroup.transport.GroupCall;
 import dev.chojo.ember.feature.federationgroup.transport.GroupCallDesk;
 import dev.chojo.ember.feature.federationgroup.transport.GroupHostClient;
+import dev.chojo.ember.feature.federationgroup.transport.GroupPairConfirmer;
 import dev.chojo.ember.feature.federationgroup.transport.GroupRosterInbox;
+import dev.chojo.ember.feature.federationgroup.transport.PairConfirmation;
+import dev.chojo.ember.feature.federationgroup.transport.PairConfirmed;
 import dev.chojo.ember.feature.federationgroup.transport.SignedRoster;
 import io.javalin.http.Context;
 import io.javalin.openapi.HttpMethod;
@@ -25,7 +28,7 @@ import jakarta.inject.Singleton;
 
 /**
  * Where instances exchange what concerns federation groups: a station's calls to the instance hosting a
- * group, and the rosters a host hands its member instances.
+ * group, the rosters a host hands its member instances, and the confirmations of the pairs a group made.
  *
  * <p>They sit beside the requests to federate, not under {@code /remote}: a station asking to join has no
  * partnership yet, and a member's pairs may still wait for their first answer. What stands in for a partner
@@ -37,17 +40,20 @@ import jakarta.inject.Singleton;
 public class GroupTransportRoutes implements Routes {
     private final GroupCallDesk desk;
     private final GroupRosterInbox inbox;
+    private final GroupPairConfirmer confirmer;
 
     @Inject
-    public GroupTransportRoutes(GroupCallDesk desk, GroupRosterInbox inbox) {
+    public GroupTransportRoutes(GroupCallDesk desk, GroupRosterInbox inbox, GroupPairConfirmer confirmer) {
         this.desk = desk;
         this.inbox = inbox;
+        this.confirmer = confirmer;
     }
 
     @Override
     public void register(JavalinDefaultRoutingApi routes, String prefix) {
         routes.post(prefix + GroupHostClient.CALL, this::call);
         routes.post(prefix + GroupHostClient.ROSTER, this::roster);
+        routes.post(prefix + GroupPairConfirmer.CONFIRM, this::confirm);
     }
 
     /**
@@ -89,5 +95,22 @@ public class GroupTransportRoutes implements Routes {
             })
     private void roster(Context ctx) {
         ctx.json(new RosterReceipt(inbox.receive(ctx.bodyAsClass(SignedRoster.class))));
+    }
+
+    /** A station of another instance asks a station here to confirm the pair their group made. */
+    @OpenApi(
+            path = "/api/v1/public/federation-groups/confirm",
+            methods = HttpMethod.POST,
+            summary = "Confirm a pair a federation group made with a station of this instance",
+            tags = {"Federation"},
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = PairConfirmation.class)),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = PairConfirmed.class)),
+                @OpenApiResponse(status = "400", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "403", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void confirm(Context ctx) {
+        ctx.json(confirmer.answer(ctx.bodyAsClass(PairConfirmation.class)));
     }
 }

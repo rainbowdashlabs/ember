@@ -15,6 +15,7 @@ import org.slf4j.LoggerFactory;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Duration;
+import java.util.Optional;
 
 /**
  * Carries the calls about federation groups between instances: a member's calls to the host, and the host's
@@ -98,6 +99,36 @@ public class GroupHostClient {
             case JsonPost.Failed failed -> {
                 log.warn("A roster did not reach {}: {}", url, failed.failure());
                 yield Delivery.FAILED;
+            }
+        };
+    }
+
+    /**
+     * Asks another instance to confirm a group pair with one of its stations.
+     *
+     * @param baseUrl where that instance is reached
+     * @param request the signed request
+     * @return the confirmation, or empty when it was refused or did not come
+     */
+    public Optional<PairConfirmed> confirm(String baseUrl, PairConfirmation request) {
+        String url = OutboundHttp.join(baseUrl, "/api/v1" + GroupPairConfirmer.CONFIRM);
+        return switch (outbound.postJson(url, mapper.writeValueAsString(request), TIMEOUT)) {
+            case JsonPost.Answered answered
+            when answered.status() >= 200 && answered.status() < 300 -> {
+                try {
+                    yield Optional.ofNullable(mapper.readValue(answered.body(), PairConfirmed.class));
+                } catch (RuntimeException e) {
+                    log.warn("The confirmation of a group pair from {} could not be read", url);
+                    yield Optional.empty();
+                }
+            }
+            case JsonPost.Answered answered -> {
+                log.info("{} did not confirm a group pair yet: {}", url, answered.status());
+                yield Optional.empty();
+            }
+            case JsonPost.Failed failed -> {
+                log.warn("A request to confirm a group pair did not reach {}: {}", url, failed.failure());
+                yield Optional.empty();
             }
         };
     }

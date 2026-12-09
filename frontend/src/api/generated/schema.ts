@@ -60623,6 +60623,73 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/federation-groups/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm a pair a federation group made with a station of this instance */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["PairConfirmation"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PairConfirmed"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/federation-groups/roster": {
         parameters: {
             query?: never;
@@ -86141,6 +86208,22 @@ export interface components {
             left: string;
             right: string;
         };
+        PairConfirmation: {
+            contract?: components["schemas"]["FederationContract"];
+            /** Format: uuid */
+            fromStationUid?: string;
+            /** Format: uuid */
+            groupUid?: string;
+            issuedAt?: components["schemas"]["Instant"];
+            nonce?: string;
+            signature?: string;
+            /** Format: uuid */
+            toStationUid?: string;
+        };
+        PairConfirmed: {
+            contract: components["schemas"]["FederationContract"];
+            signature: string;
+        };
         PairRequestAnswer: {
             baseUrl: string;
             contract: components["schemas"]["FederationContract"] | null;
@@ -93501,6 +93584,8 @@ export type PageUsingForm = components['schemas']['PageUsingForm'];
 export type PageVisibility = components['schemas']['PageVisibility'];
 export type PageVisibilityRequest = components['schemas']['PageVisibilityRequest'];
 export type Pair = components['schemas']['Pair'];
+export type PairConfirmation = components['schemas']['PairConfirmation'];
+export type PairConfirmed = components['schemas']['PairConfirmed'];
 export type PairRequestAnswer = components['schemas']['PairRequestAnswer'];
 export type PairRequestMessage = components['schemas']['PairRequestMessage'];
 export type PairRequestReason = components['schemas']['PairRequestReason'];

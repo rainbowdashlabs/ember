@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.federationgroup.entity.GroupJoin;
 import dev.chojo.ember.feature.federationgroup.repository.FederationGroupRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupJoinRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupMembershipRepository;
+import dev.chojo.ember.feature.federationgroup.service.GroupPairing;
 import dev.chojo.ember.feature.federationgroup.service.GroupSignatures;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.util.WebOrigins;
@@ -52,6 +53,8 @@ public class GroupRosterInbox {
     private final FederationGroupRepository groups;
     private final GroupMembershipRepository memberships;
     private final GroupJoinRepository joins;
+    private final GroupPairing pairing;
+    private final GroupPairConfirmer confirmer;
     private final GroupSignatures signatures;
     private final StationRepository stations;
     private final StationSigner signer;
@@ -62,6 +65,8 @@ public class GroupRosterInbox {
             FederationGroupRepository groups,
             GroupMembershipRepository memberships,
             GroupJoinRepository joins,
+            GroupPairing pairing,
+            GroupPairConfirmer confirmer,
             GroupSignatures signatures,
             StationRepository stations,
             StationSigner signer) {
@@ -69,6 +74,8 @@ public class GroupRosterInbox {
         this.groups = groups;
         this.memberships = memberships;
         this.joins = joins;
+        this.pairing = pairing;
+        this.confirmer = confirmer;
         this.signatures = signatures;
         this.stations = stations;
         this.signer = signer;
@@ -116,12 +123,15 @@ public class GroupRosterInbox {
             return RosterIntake.UNCHANGED;
         }
         if (document.ended() || local.isEmpty()) {
-            existing.ifPresent(group -> groups.delete(group.id()));
+            existing.ifPresent(pairing::dropGroup);
             log.info("Dropped the copy of federation group {}", document.groupUid());
             return RosterIntake.DROPPED;
         }
         boolean kept = Transactions.call(() -> keep(document));
         closeJoins(document, local);
+        if (kept) {
+            groups.findByUid(document.groupUid()).ifPresent(group -> confirmer.confirmLater(pairing.apply(group)));
+        }
         return kept ? RosterIntake.TAKEN : RosterIntake.UNCHANGED;
     }
 
@@ -141,7 +151,7 @@ public class GroupRosterInbox {
      */
     public void forget(FederationGroup group) {
         if (group.hostedHere()) return;
-        groups.delete(group.id());
+        pairing.dropGroup(group);
         log.info("Forgot federation group {}, its host no longer counts a station here", group.uid());
     }
 

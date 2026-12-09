@@ -18,6 +18,7 @@ import dev.chojo.ember.feature.federationgroup.entity.GroupRole;
 import dev.chojo.ember.feature.federationgroup.repository.FederationGroupRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupAdmissionRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupMembershipRepository;
+import dev.chojo.ember.feature.federationgroup.transport.GroupPairConfirmer;
 import dev.chojo.ember.feature.federationgroup.transport.GroupRosterPush;
 import dev.chojo.ember.feature.station.entity.DiscoveryVisibility;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -83,6 +84,8 @@ class FederationGroupServiceTest extends RepositoryTestBase {
                 clusterRepo,
                 new GroupSignatures(TestStationKeys.signer(), signing),
                 push,
+                GroupPairingFixture.over(stationRepo),
+                mock(GroupPairConfirmer.class),
                 new Api());
     }
 

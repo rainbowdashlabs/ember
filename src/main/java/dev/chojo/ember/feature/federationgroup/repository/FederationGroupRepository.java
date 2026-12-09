@@ -370,4 +370,45 @@ public class FederationGroupRepository {
                 .map(row -> row.getInt("partner_id"))
                 .all();
     }
+
+    /**
+     * The pairs groups hold with stations of other instances that wait for their confirmation.
+     *
+     * @return the ids of the local stations' rows
+     */
+    public List<Integer> findPendingHeldRemotePartnerIds() {
+        return query("""
+                SELECT DISTINCT p.id
+                FROM federation_partner p
+                JOIN federation_partner_group pg ON pg.partner_id = p.id
+                WHERE p.status = 'PENDING' AND p.remote_host IS NOT NULL
+                ORDER BY p.id;""").single().map(row -> row.getInt("id")).all();
+    }
+
+    /**
+     * Locks a group's row for the rest of the running transaction, so changes to the group and to the pairs it
+     * holds take turns.
+     *
+     * @param id the group
+     * @return true when the group is still there
+     */
+    public boolean lock(int id) {
+        return query("SELECT id FROM federation_group WHERE id = :id FOR UPDATE;")
+                .single(call().bind("id", id))
+                .map(row -> row.getInt("id"))
+                .first()
+                .isPresent();
+    }
+
+    /**
+     * Every group this instance knows, hosted here or a copy.
+     *
+     * @return the groups
+     */
+    public List<FederationGroup> findAll() {
+        return query("SELECT %s FROM federation_group ORDER BY id;", COLUMNS)
+                .single()
+                .map(FederationGroup.map())
+                .all();
+    }
 }

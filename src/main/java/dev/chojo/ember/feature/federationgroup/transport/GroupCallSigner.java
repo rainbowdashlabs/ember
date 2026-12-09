@@ -8,16 +8,13 @@ package dev.chojo.ember.feature.federationgroup.transport;
 import dev.chojo.ember.feature.discovery.service.DiscoverySigningService;
 import dev.chojo.ember.feature.federation.service.FederationSigningService;
 import dev.chojo.ember.feature.federation.service.StationSigner;
-import dev.chojo.ember.util.Json;
 import dev.chojo.ember.util.RandomTokens;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
-import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.Instant;
-import java.util.Arrays;
 import java.util.UUID;
 
 /**
@@ -111,7 +108,7 @@ public class GroupCallSigner {
     }
 
     static String payloadOf(GroupCall call) {
-        return text(
+        return SignedText.of(
                 "federation-group-call",
                 call.groupUid(),
                 call.stationUid(),
@@ -120,11 +117,5 @@ public class GroupCallSigner {
                 call.issuedAt(),
                 call.nonce(),
                 call.instanceKey());
-    }
-
-    private static String text(@Nullable Object... parts) {
-        return Json.MAPPER.writeValueAsString(Arrays.stream(parts)
-                .map(part -> part == null ? "" : part.toString())
-                .toList());
     }
 }

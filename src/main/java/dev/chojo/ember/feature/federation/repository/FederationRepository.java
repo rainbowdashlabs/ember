@@ -261,6 +261,17 @@ public class FederationRepository {
     }
 
     /**
+     * Marks a pair as one the station made itself, which keeps it when the groups or cluster holding it let go.
+     *
+     * @param partnerId the pair
+     */
+    public void markDirect(int partnerId) {
+        query("UPDATE federation_partner SET direct = TRUE, updated_at = now() WHERE id = :id;")
+                .single(call().bind("id", partnerId))
+                .update();
+    }
+
+    /**
      * Takes a cluster's hold off a pair that a federation group still holds, which leaves it to the group.
      *
      * @param partnerId the pair

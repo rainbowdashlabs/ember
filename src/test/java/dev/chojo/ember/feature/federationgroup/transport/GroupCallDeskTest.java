@@ -27,6 +27,7 @@ import dev.chojo.ember.feature.federationgroup.repository.GroupAdmissionReposito
 import dev.chojo.ember.feature.federationgroup.repository.GroupMembershipRepository;
 import dev.chojo.ember.feature.federationgroup.service.FederationGroupService;
 import dev.chojo.ember.feature.federationgroup.service.GroupCodes;
+import dev.chojo.ember.feature.federationgroup.service.GroupPairingFixture;
 import dev.chojo.ember.feature.station.entity.DiscoveryVisibility;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
@@ -101,6 +102,8 @@ class GroupCallDeskTest extends RepositoryTestBase {
                 clusterRepo,
                 SIGNATURES,
                 mock(GroupRosterPush.class),
+                GroupPairingFixture.over(stationRepo),
+                mock(GroupPairConfirmer.class),
                 api(HOST_URL));
         desk = desk(new PairRequestRateLimiter(Clock.systemUTC()));
         memberSigner = new GroupCallSigner(TestStationKeys.signer(), SIGNING, memberDiscovery);

@@ -239,6 +239,7 @@ public class FederationService {
                         partner.partnerStationId().equals(target.get().uid()))
                 .toList();
         if (towardsTarget.stream()
+                .filter(partner -> !(parts.isStationInvite() && onlyGroupHeld(partner)))
                 .anyMatch(partner -> partner.status() != FederationPartner.FederationStatus.PENDING)) {
             return new CodeOutcome.Refused(CodeRefusal.ALREADY_PARTNERED, null);
         }
@@ -453,12 +454,10 @@ public class FederationService {
         UUID acceptingUid = resolveStationUid(acceptingStationId);
         UUID initiatingUid = resolveStationUid(initiatingStationId);
 
-        var partner = repository.createPartner(
-                initiatingStationId, acceptingUid, null, initiatingPublicKey, acceptingRemoteHost);
+        var partner = ownPair(initiatingStationId, acceptingUid, initiatingPublicKey, acceptingRemoteHost);
         repository.activatePartner(partner.id(), acceptingPublicKey);
 
-        var reverse = repository.createPartner(
-                acceptingStationId, initiatingUid, null, acceptingPublicKey, initiatingRemoteHost);
+        var reverse = ownPair(acceptingStationId, initiatingUid, acceptingPublicKey, initiatingRemoteHost);
         repository.activatePartner(reverse.id(), initiatingPublicKey);
 
         for (var cap : CapabilityType.values()) {
@@ -476,6 +475,28 @@ public class FederationService {
                 partner.id(),
                 reverse.id());
         return established;
+    }
+
+    /**
+     * Whether only federation groups hold a pair: no cluster, and not the stations themselves. An invite between
+     * the two stations makes such a pair their own.
+     */
+    private boolean onlyGroupHeld(FederationPartner partner) {
+        return !partner.direct() && !partner.clusterManaged() && repository.groupHeld(partner.id());
+    }
+
+    /**
+     * The row of a pair the stations make themselves: a new one, or the one a federation group made between
+     * them already, which from now on is theirs as well and outlives the group.
+     */
+    private FederationPartner ownPair(
+            int stationId, UUID partnerUid, @Nullable String publicKey, @Nullable String remoteHost) {
+        var existing = repository.findPartnerByStationAndRemoteUid(stationId, partnerUid);
+        if (existing.isPresent()) {
+            repository.markDirect(existing.get().id());
+            return existing.get();
+        }
+        return repository.createPartner(stationId, partnerUid, null, publicKey, remoteHost);
     }
 
     public boolean suspendPartner(int partnerId) {
@@ -651,6 +672,9 @@ public class FederationService {
         repository.findPartnerById(partnerId).ifPresent(partner -> {
             if (!partner.deletableByStation()) {
                 throw FederationRefusal.FEDERATION_CLUSTER_PARTNER_NOT_DELETABLE.raise();
+            }
+            if (repository.groupHeld(partner.id())) {
+                throw FederationRefusal.FEDERATION_GROUP_PARTNER_NOT_DELETABLE.raise();
             }
         });
     }
