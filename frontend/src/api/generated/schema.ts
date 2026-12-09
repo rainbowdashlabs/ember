@@ -87974,6 +87974,9 @@ export interface components {
             } | null;
             provider?: components["schemas"]["AiVendor"] | null;
             questionIds?: number[] | null;
+            shapes?: {
+                [key: string]: components["schemas"]["GenerationShape"];
+            } | null;
         };
         RegeneratedQuestion: {
             config: string;

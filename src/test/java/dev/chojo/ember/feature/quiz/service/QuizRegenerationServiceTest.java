@@ -156,6 +156,49 @@ class QuizRegenerationServiceTest {
     }
 
     @Test
+    void aBatchWritesTheQuestionsOfATypeWithItsChosenPartsAndRefusesUnfitOnesBeforeStarting() {
+        when(questions.findQuestion(7)).thenReturn(Optional.of(question(7, CATALOG, QuizQuestionType.FREE_ANSWER)));
+        when(ai.regenerateQuestion(anyInt(), anyInt(), any(), any(), anyString(), any(), any(), any(), any()))
+                .thenReturn(new AiService.GeneratedQuestion("Was heißt PSA?", "{}"));
+        var three = new GenerationShape(
+                null, null, new GenerationShape.ShapeRange(3, 3), null, null, null, null, null, null, null, null, null);
+        var turnedRound = new GenerationShape(
+                null, null, new GenerationShape.ShapeRange(3, 1), null, null, null, null, null, null, null, null, null);
+
+        service.poll(
+                STATION,
+                service.startBatch(
+                        STATION,
+                        ACCOUNT,
+                        new RegenerateBatchRequest(
+                                List.of(7), null, null, null, null, Map.of(QuizQuestionType.FREE_ANSWER, three))));
+
+        verify(ai)
+                .regenerateQuestion(
+                        anyInt(),
+                        anyInt(),
+                        any(),
+                        any(),
+                        anyString(),
+                        any(),
+                        argThat(shape -> new GenerationShape.ShapeRange(3, 3).equals(shape.samples())),
+                        any(),
+                        any());
+        assertThrows(
+                RefusalResponse.class,
+                () -> service.startBatch(
+                        STATION,
+                        ACCOUNT,
+                        new RegenerateBatchRequest(
+                                List.of(7),
+                                null,
+                                null,
+                                null,
+                                null,
+                                Map.of(QuizQuestionType.FREE_ANSWER, turnedRound))));
+    }
+
+    @Test
     void aQuestionWithAnExplanationGetsOneForItsNewWording() {
         var explained = question(7, CATALOG, QuizQuestionType.FREE_ANSWER).withExplanation("Alte Erklärung");
         when(questions.findQuestion(7)).thenReturn(Optional.of(explained));

@@ -91781,6 +91781,12 @@
             "additionalProperties" : {
               "type" : "string"
             }
+          },
+          "shapes" : {
+            "type" : [ "object", "null" ],
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/GenerationShape"
+            }
           }
         }
       },

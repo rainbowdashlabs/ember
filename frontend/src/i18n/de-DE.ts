@@ -12334,6 +12334,7 @@ export default {
         regenerate: {
             batchTitle: 'Fragen mit KI neu generieren',
             batchHint: 'Die KI schreibt jede ausgewählte Frage neu. Danach prüfst du die Vorschläge und übernimmst, was passt. Gespeichert wird erst beim Übernehmen.',
+            keepOwnSize: '{type} ({count}): eigene Größe behalten',
             noteForAll: 'Was soll bei allen korrigiert werden?',
             progress: '{done} von {total} geschrieben',
             reviewTitle: 'Neu generierte Fragen prüfen',

@@ -17,6 +17,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -59,6 +60,7 @@ public class QuizRegenerationService {
     public String startBatch(int stationId, int accountId, RegenerateBatchRequest request) {
         var questionIds = request.questionIds() == null ? List.<Integer>of() : List.copyOf(request.questionIds());
         if (questionIds.isEmpty()) throw QuizRefusal.AI_BATCH_NEEDS_QUESTIONS.raise();
+        request.shapesOrNone().forEach((type, shape) -> shape.completedFor(type).check(type));
         return jobs.start(stationId, answer -> {
             for (int questionId : questionIds) {
                 answer.accept(regenerateOne(stationId, accountId, request, questionId));
@@ -87,7 +89,7 @@ public class QuizRegenerationService {
                     request.model(),
                     question,
                     request.noteFor(questionId),
-                    null);
+                    request.shapesOrNone().get(question.quizQuestionType()));
             return new RegenerationResult(questionId, proposal, null);
         } catch (RefusalResponse e) {
             return new RegenerationResult(questionId, null, e.getMessage());
@@ -188,14 +190,36 @@ public class QuizRegenerationService {
      * @param model       the model, the station's choice when absent
      * @param note        what a person wants corrected in every one of them, absent for none
      * @param notes       what a person wants corrected in single questions, by question id, as reports name it
+     * @param shapes      the parts to write the questions of a type with; a type left out keeps each question's own
+     *                    size
      */
     public record RegenerateBatchRequest(
             @Nullable List<Integer> questionIds,
             @Nullable AiVendor provider,
             @Nullable String model,
             @Nullable String note,
-            @Nullable Map<Integer, String> notes) {
+            @Nullable Map<Integer, String> notes,
+            @Nullable Map<QuizQuestionType, GenerationShape> shapes) {
         private static final int MAX_NOTE_LENGTH = 4000;
+
+        public RegenerateBatchRequest(
+                @Nullable List<Integer> questionIds,
+                @Nullable AiVendor provider,
+                @Nullable String model,
+                @Nullable String note,
+                @Nullable Map<Integer, String> notes) {
+            this(questionIds, provider, model, note, notes, null);
+        }
+
+        /** The parts chosen per type; a type left out, or given without parts, keeps each question's own size. */
+        Map<QuizQuestionType, GenerationShape> shapesOrNone() {
+            if (shapes == null) return Map.of();
+            var given = new EnumMap<QuizQuestionType, GenerationShape>(QuizQuestionType.class);
+            shapes.forEach((type, shape) -> {
+                if (type != null && shape != null) given.put(type, shape);
+            });
+            return given;
+        }
 
         /** What to correct in one question: the note for all of them and the question's own, one after the other. */
         @Nullable

@@ -7,7 +7,9 @@
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, mount, type VueWrapper} from '@vue/test-utils'
 import RegenerateBatchDialog from './RegenerateBatchDialog.vue'
-import {AiVendor, type QuizQuestion} from '@/api/generated/schema'
+import {AiVendor, QuizQuestionType, type QuizQuestion} from '@/api/generated/schema'
+import ToggleSetting from '@/components/input/toggle/ToggleSetting.vue'
+import GenerationShapeFields from '@/components/quiz/GenerationShapeFields.vue'
 
 const api = vi.hoisted(() => ({startRegeneration: vi.fn(), pollRegeneration: vi.fn()}))
 const credentials = vi.hoisted(() => ({ensureAiCredentials: vi.fn()}))
@@ -15,6 +17,7 @@ const credentials = vi.hoisted(() => ({ensureAiCredentials: vi.fn()}))
 vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key})}))
 vi.mock('@/api', () => ({ai: api}))
 vi.mock('@/util/aiCredentials', () => credentials)
+vi.mock('@/api/storage', () => ({getItem: () => null, setItem: () => {}}))
 
 const questions = [{id: 7}, {id: 8}] as unknown as QuizQuestion[]
 
@@ -45,7 +48,7 @@ describe('RegenerateBatchDialog', () => {
         document.body.querySelector<HTMLElement>('[data-testid="regenerate-batch-start"]')!.click()
         await vi.waitFor(() => expect(view!.emitted('finished')).toBeDefined())
 
-        expect(api.startRegeneration).toHaveBeenCalledWith({questionIds: [7, 8], provider: AiVendor.CLAUDE, model: null, note: 'kürzer', notes: null})
+        expect(api.startRegeneration).toHaveBeenCalledWith({questionIds: [7, 8], provider: AiVendor.CLAUDE, model: null, note: 'kürzer', notes: null, shapes: null})
         expect(view.emitted('finished')?.[0]).toEqual([[first, second], new Map()])
     })
 
@@ -81,5 +84,29 @@ describe('RegenerateBatchDialog', () => {
 
         expect(api.startRegeneration).not.toHaveBeenCalled()
         expect(document.body.textContent).toContain('quiz.ai.noKeyConfigured')
+    })
+
+    it('offers the parts per selected type and writes a type with the parts chosen for it', async () => {
+        credentials.ensureAiCredentials.mockResolvedValue({provider: AiVendor.CLAUDE, model: '', available: true})
+        api.startRegeneration.mockReset().mockResolvedValue('job-2')
+        api.pollRegeneration.mockReset().mockResolvedValue({results: [{questionId: 7, proposal: null, failure: 'offline'}], done: true})
+        const mixed = [
+            {id: 7, quizQuestionType: QuizQuestionType.ORDERING},
+            {id: 8, quizQuestionType: QuizQuestionType.ORDERING},
+            {id: 9, quizQuestionType: QuizQuestionType.TRUE_FALSE},
+        ] as unknown as QuizQuestion[]
+        view = mount(RegenerateBatchDialog, {attachTo: document.body, props: {show: false, questions: mixed, pollMillis: 0}})
+        await view.setProps({show: true})
+        await flushPromises()
+
+        expect(view.findAllComponents(ToggleSetting)).toHaveLength(1)
+        view.findComponent(ToggleSetting).vm.$emit('update:modelValue', false)
+        await flushPromises()
+        view.findComponent(GenerationShapeFields).vm.$emit('update:modelValue', {steps: {min: 6, max: 6}})
+        await flushPromises()
+        document.body.querySelector<HTMLElement>('[data-testid="regenerate-batch-start"]')!.click()
+        await vi.waitFor(() => expect(view!.emitted('finished')).toBeDefined())
+
+        expect(api.startRegeneration).toHaveBeenCalledWith(expect.objectContaining({shapes: {ORDERING: {steps: {min: 6, max: 6}}}}))
     })
 })
