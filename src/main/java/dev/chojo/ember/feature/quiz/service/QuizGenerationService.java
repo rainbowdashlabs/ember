@@ -76,7 +76,8 @@ public class QuizGenerationService {
         if (unwritable) throw QuizRefusal.AI_GENERATION_TYPE_NOT_WRITTEN.raise();
         request.entries().stream().filter(GenerateEntry::asksForQuestions).forEach(entry -> {
             entry.completedShape().check(entry.quizQuestionType());
-            if (entry.difficulty() != null) entry.difficulty().closed();
+            var difficulty = entry.difficulty();
+            if (difficulty != null) difficulty.closed();
         });
         var catalog = catalogContext(stationId, request.catalogId());
         List<String> existingTitles = new ArrayList<>(existingTitles(request.catalogId()));
@@ -257,8 +258,8 @@ public class QuizGenerationService {
      * none when neither sets one.
      */
     static DifficultyRange rangeOf(GenerateEntry entry, @Nullable AiCatalogContext catalog) {
-        if (entry.difficulty() != null && !entry.difficulty().open())
-            return entry.difficulty().closed();
+        var own = entry.difficulty();
+        if (own != null && !own.open()) return own.closed();
         return catalog == null ? DifficultyRange.ANY : catalog.difficulty();
     }
 
@@ -268,12 +269,14 @@ public class QuizGenerationService {
      * question takes the middle of the range. None without a range.
      */
     static List<Integer> levelsFor(DifficultyRange range, int count) {
-        if (range.min() == null || range.max() == null || count <= 0) return List.of();
-        int steps = range.max() - range.min();
-        if (count == 1) return List.of(range.min() + Math.round(steps / 2f));
+        Integer min = range.min();
+        Integer max = range.max();
+        if (min == null || max == null || count <= 0) return List.of();
+        int steps = max - min;
+        if (count == 1) return List.of(min + Math.round(steps / 2f));
         var levels = new ArrayList<Integer>();
         for (int i = 0; i < count; i++) {
-            levels.add(range.min() + Math.round((float) i * steps / (count - 1)));
+            levels.add(min + Math.round((float) i * steps / (count - 1)));
         }
         return levels;
     }

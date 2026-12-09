@@ -751,11 +751,13 @@ public class AiService {
      */
     String difficultyOf(@Nullable AiCatalogContext catalog, String locale) {
         var range = catalog == null ? DifficultyRange.ANY : catalog.difficulty();
-        if (range.min() == null || range.max() == null) return "";
-        String from = levelLine(range.min(), locale);
-        String to = levelLine(range.max(), locale);
+        Integer min = range.min();
+        Integer max = range.max();
+        if (min == null || max == null) return "";
+        String from = levelLine(min, locale);
+        String to = levelLine(max, locale);
         if (from.isEmpty() || to.isEmpty()) return "";
-        if (range.min().equals(range.max())) return "\n\n" + from;
+        if (min.equals(max)) return "\n\n" + from;
         return "\n\n"
                 + loadPromptFile("difficulty_range", locale)
                         .strip()

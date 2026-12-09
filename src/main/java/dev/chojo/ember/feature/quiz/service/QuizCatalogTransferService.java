@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.quiz.entity.CatalogTransfer.CatalogTransferCatego
 import dev.chojo.ember.feature.quiz.entity.CatalogTransfer.CatalogTransferInfo;
 import dev.chojo.ember.feature.quiz.entity.CatalogTransfer.CatalogTransferQuestion;
 import dev.chojo.ember.feature.quiz.entity.CreateQuestionCommand;
+import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
@@ -285,7 +286,7 @@ public class QuizCatalogTransferService {
                 body.path("description").asString(""),
                 body.path("trainingEnabled").asBoolean(false),
                 CatalogMetadata.none(),
-                null);
+                DifficultyRange.ANY);
 
         var categories = new ArrayList<CatalogTransferCategory>();
         for (var node : body.path("categories")) {
