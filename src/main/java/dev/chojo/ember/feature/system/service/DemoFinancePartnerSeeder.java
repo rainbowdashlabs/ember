@@ -5,17 +5,22 @@
  */
 package dev.chojo.ember.feature.system.service;
 
+import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.feature.account.repository.AccountRepository;
 import dev.chojo.ember.feature.federation.entity.CapabilityType;
 import dev.chojo.ember.feature.federation.entity.Direction;
 import dev.chojo.ember.feature.federation.entity.FederationPartner;
 import dev.chojo.ember.feature.federation.service.FederationService;
+import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
 import dev.chojo.ember.feature.finance.entity.FundDraft;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
+import dev.chojo.ember.feature.finance.entity.ReadableAccount;
+import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
+import dev.chojo.ember.feature.finance.service.FinanceAccessService;
 import dev.chojo.ember.feature.finance.service.FinanceCategoryService;
 import dev.chojo.ember.feature.finance.service.FinanceCollectedService;
 import dev.chojo.ember.feature.finance.service.FinanceDuesService;
@@ -23,15 +28,19 @@ import dev.chojo.ember.feature.finance.service.FinanceFundService;
 import dev.chojo.ember.feature.finance.service.FinancePartnerService;
 import dev.chojo.ember.feature.finance.service.FinanceSetupService;
 import dev.chojo.ember.feature.finance.service.FinanceShareService;
+import dev.chojo.ember.feature.finance.service.FinanceStatementService;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
+import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -48,10 +57,15 @@ import java.util.UUID;
  *
  * <p>The giro account also has two funds: the association's own first fund and one held by the Partnerwache,
  * which is shared on its own with it. The Partnerwache collects its summer camp into that fund: the
- * plan and its dues stay with its members, the association expects the payments by reference, and one member has
- * paid already through the share, booked on the youth fund and reported back. The plan is sent to the association
- * before that payment rather than left to the queued send, because the association can only book a payment it
- * already expects.
+ * plan and its dues stay with its members, the association keeps copies of them as its open items, and one member
+ * has paid already through the share, booked on the youth fund and reported back. The plan is sent to the
+ * association before that payment rather than left to the queued send, because the association can only book a
+ * payment on a copy it holds.
+ *
+ * <p>The association's treasurer then reads a second bank statement for the giro account: the camp fee of another
+ * member and the dues of one of its own members not billed with an invoice, so the demo's invoice for dues stays
+ * open, both booked on import by the reference in their purpose, and the account's interest still waiting for
+ * review.
  */
 @Singleton
 public class DemoFinancePartnerSeeder implements DemoSeeder {
@@ -74,6 +88,11 @@ public class DemoFinancePartnerSeeder implements DemoSeeder {
 
     private static final long CAMP_FEE_CENTS = 12_000;
 
+    /** The purpose of the interest line the demo statement leaves for review. */
+    static final String INTEREST = "Zinsen";
+
+    private static final long INTEREST_CENTS = 37;
+
     private final FinanceSetupService setup;
     private final FinanceShareService shares;
     private final FinancePartnerService partners;
@@ -87,6 +106,9 @@ public class DemoFinancePartnerSeeder implements DemoSeeder {
     private final FinanceCollectedService collected;
     private final DemoSessions sessions;
     private final DemoClock clock;
+    private final FinanceAccessService access;
+    private final FinanceStatementService statements;
+    private final FinanceClaimRepository claims;
 
     @Inject
     public DemoFinancePartnerSeeder(
@@ -102,7 +124,10 @@ public class DemoFinancePartnerSeeder implements DemoSeeder {
             FinanceDuesService dues,
             FinanceCollectedService collected,
             DemoSessions sessions,
-            DemoClock clock) {
+            DemoClock clock,
+            FinanceAccessService access,
+            FinanceStatementService statements,
+            FinanceClaimRepository claims) {
         this.setup = setup;
         this.shares = shares;
         this.partners = partners;
@@ -116,6 +141,9 @@ public class DemoFinancePartnerSeeder implements DemoSeeder {
         this.collected = collected;
         this.sessions = sessions;
         this.clock = clock;
+        this.access = access;
+        this.statements = statements;
+        this.claims = claims;
     }
 
     /** After the finances of the stations and the federation with the Partnerwache are both in place. */
@@ -126,7 +154,10 @@ public class DemoFinancePartnerSeeder implements DemoSeeder {
 
     @Override
     public void seed(DemoRunContext run) {
-        share(run.primaryStation().stationId(), run.federation().partnerStationId());
+        var station = run.primaryStation();
+        if (!share(station.stationId(), run.federation().partnerStationId())) return;
+        var treasurer = station.members().betreuer().get(DemoFinanceSeeder.TREASURER_PLACE);
+        settleByStatement(station.station(), sessions.of(station.station(), treasurer.id()));
     }
 
     /**
@@ -135,10 +166,11 @@ public class DemoFinancePartnerSeeder implements DemoSeeder {
      *
      * @param stationId        the station keeping the giro account
      * @param partnerStationId the partner it is shared with
+     * @return whether this call shared it, false where it was shared before or the station has no giro account
      */
-    void share(int stationId, int partnerStationId) {
+    boolean share(int stationId, int partnerStationId) {
         var giro = giroOf(stationId);
-        if (giro.isEmpty() || !shares.sharesOf(giro.get()).isEmpty()) return;
+        if (giro.isEmpty() || !shares.sharesOf(giro.get()).isEmpty()) return false;
         var ours = partnerRow(stationId, partnerStationId);
         var theirs = partnerRow(partnerStationId, stationId);
         for (var row : List.of(ours, theirs)) {
@@ -157,6 +189,41 @@ public class DemoFinancePartnerSeeder implements DemoSeeder {
                 person(partnerStationId, PARTNER_VIEWER));
         log.info("Demo: Shared the giro account of station {} with station {}", stationId, partnerStationId);
         collectCamp(stationId, partnerStationId, giro.get(), ours);
+        return true;
+    }
+
+    /**
+     * Reads a bank statement for the giro account that settles a partner's copied camp fee and the dues of an own
+     * member by the reference in their purpose, and leaves the account's interest for review.
+     */
+    private void settleByStatement(Station station, StationSession keeper) {
+        var giro = giroOf(station.id()).orElseThrow();
+        var open = claims.openOn(giro.id());
+        var copy =
+                open.stream().filter(claim -> claim.originPartnerId() != null).findFirst();
+        var own = open.stream()
+                .filter(claim -> claim.duesEntryId() != null)
+                .filter(claim -> !claims.billed(claim.id()))
+                .findFirst();
+        var day = clock.of(station).today();
+        var csv = new StringBuilder(DemoFinanceSeeder.STATEMENT_HEADER);
+        copy.ifPresent(claim -> csv.append(line(day, claim.openCents(), claim.purpose(), "Familie Weber")));
+        own.ifPresent(claim -> csv.append(line(day, claim.openCents(), claim.purpose(), claim.partyName())));
+        csv.append(line(day, INTEREST_CENTS, INTEREST, "Sparkasse Musterstadt"));
+        statements.upload(
+                access.actorOf(keeper),
+                new ReadableAccount(giro, AccountAccess.BOOKKEEPER),
+                FinanceStatementService.requestFile(DemoUpload.of(
+                        "umsaetze-zeltlager.csv", "text/csv", csv.toString().getBytes(StandardCharsets.UTF_8))),
+                null,
+                DemoFinanceSeeder.STATEMENT_COLUMNS,
+                false);
+        log.info("Demo: Read a statement settling a partner's camp fee and own dues on station {}", station.id());
+    }
+
+    private static String line(LocalDate day, long cents, String purpose, String name) {
+        return DemoFinanceSeeder.statementRow(
+                day, DemoFinanceSeeder.euros(cents), purpose.replace(';', ' '), name.replace(';', ' '), null);
     }
 
     /**

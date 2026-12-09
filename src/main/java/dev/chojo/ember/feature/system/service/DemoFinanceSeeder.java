@@ -126,7 +126,11 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
     private static final String WAGNER_IBAN = "DE02300209000106531065";
     private static final String BERGER_IBAN = "DE75512108001245126199";
     private static final DateTimeFormatter GERMAN_DAY = DateTimeFormatter.ofPattern("dd.MM.yyyy");
-    private static final String STATEMENT_COLUMNS =
+
+    /** The heading line of the bank files the demo reads, matching {@link #STATEMENT_COLUMNS}. */
+    static final String STATEMENT_HEADER = "Buchungstag;Betrag;Verwendungszweck;Name;IBAN\n";
+
+    static final String STATEMENT_COLUMNS =
             "{\"dateColumn\":\"Buchungstag\",\"amountColumn\":\"Betrag\",\"purposeColumn\":\"Verwendungszweck\","
                     + "\"nameColumn\":\"Name\",\"ibanColumn\":\"IBAN\"}";
 
@@ -633,7 +637,7 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
          * two lines still waiting for review: the outfitter's open invoice and a donation.
          */
         private void statement() {
-            var csv = new StringBuilder("Buchungstag;Betrag;Verwendungszweck;Name;IBAN\n");
+            var csv = new StringBuilder(STATEMENT_HEADER);
             csv.append(row(
                     on(1, 1), "-349,00", "Rechnung " + year + "-117", "Feuerwehrbedarf Müller GmbH", SUPPLIER_IBAN));
             csv.append(row(
@@ -754,14 +758,8 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                     RestrictionMode.OR);
         }
 
-        /** An amount as the bank's file writes it, in euros with a decimal comma. */
-        private static String euros(long cents) {
-            return String.format(Locale.GERMANY, "%d,%02d", cents / 100, Math.abs(cents % 100));
-        }
-
         private String row(LocalDate day, String amount, String purpose, String name, @Nullable String partyIban) {
-            return String.join(";", GERMAN_DAY.format(day), amount, purpose, name, partyIban == null ? "" : partyIban)
-                    + "\n";
+            return statementRow(day, amount, purpose, name, partyIban);
         }
 
         /** An XRechnung of the hose maker in the UBL syntax, as it arrives by mail. */
@@ -868,5 +866,31 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                 null,
                 null,
                 kind);
+    }
+
+    /**
+     * An amount as the bank's file writes it, in euros with a decimal comma.
+     *
+     * @param cents the amount
+     * @return the amount as written
+     */
+    static String euros(long cents) {
+        String sign = cents < 0 ? "-" : "";
+        return String.format(Locale.GERMANY, "%s%d,%02d", sign, Math.abs(cents) / 100, Math.abs(cents % 100));
+    }
+
+    /**
+     * One line of a bank file the demo reads.
+     *
+     * @param day       the day the money moved
+     * @param amount    the amount as written
+     * @param purpose   the purpose
+     * @param name      who paid or was paid
+     * @param partyIban their IBAN, or null
+     * @return the line with its line break
+     */
+    static String statementRow(LocalDate day, String amount, String purpose, String name, @Nullable String partyIban) {
+        return String.join(";", GERMAN_DAY.format(day), amount, purpose, name, partyIban == null ? "" : partyIban)
+                + "\n";
     }
 }

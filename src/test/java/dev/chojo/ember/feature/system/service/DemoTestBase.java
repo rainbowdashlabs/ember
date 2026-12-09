@@ -413,7 +413,10 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 duesService,
                 collected,
                 demoSessions,
-                demoClock);
+                demoClock,
+                access,
+                statements,
+                new FinanceClaimRepository());
         var ownDonations = new FinanceOwnDonationService(
                 new FinanceDocumentRepository(),
                 holders,

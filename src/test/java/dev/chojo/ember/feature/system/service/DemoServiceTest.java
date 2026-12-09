@@ -77,6 +77,7 @@ import dev.chojo.ember.feature.feed.repository.StationCalendarFeedRepository;
 import dev.chojo.ember.feature.feed.service.FeedCategoryFilter;
 import dev.chojo.ember.feature.feed.service.FeedTokenService;
 import dev.chojo.ember.feature.feed.service.StationCalendarFeedService;
+import dev.chojo.ember.feature.finance.entity.ClaimState;
 import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
@@ -84,6 +85,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinancePartnerRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceShareRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
 import dev.chojo.ember.feature.form.entity.Form;
 import dev.chojo.ember.feature.form.entity.FormPurpose;
 import dev.chojo.ember.feature.generator.service.EventRequirementService;
@@ -838,19 +840,43 @@ class DemoServiceTest extends DemoTestBase {
         var campPlans = new FinanceDuesRepository()
                 .findPlans(partner.id(), List.of(), List.of(), List.of(youthMirror.id()), false);
         assertEquals(1, campPlans.size(), "the Partnerwache collects its camp into the shared youth fund");
-        assertEquals(1, campPlans.getFirst().paidCount(), "one member paid through the share");
-        var expected = new FinanceClaimRepository().copiesOn(giro.id());
-        assertEquals(campPlans.getFirst().entryCount(), expected.size());
-        assertTrue(
-                expected.stream().allMatch(payment -> payment.fundId() != null && payment.fundId() == youthFund.id()));
         assertEquals(
-                1, expected.stream().filter(payment -> payment.paidCents() > 0).count());
+                2, campPlans.getFirst().paidCount(), "one member paid through the share, one by a statement there");
+        var copies = new FinanceClaimRepository().copiesOn(giro.id());
+        assertEquals(campPlans.getFirst().entryCount(), copies.size());
+        assertTrue(copies.stream().allMatch(payment -> payment.fundId() != null && payment.fundId() == youthFund.id()));
+        assertEquals(
+                2,
+                copies.stream().filter(payment -> payment.paidCents() > 0).count(),
+                "one copy paid by hand, one booked by its reference from the association's statement");
+        var statementRepo = new FinanceStatementRepository();
+        var lines = statementRepo.findOpen(giro.id()).stream()
+                .map(statement -> statementRepo.lines(statement.id()))
+                .filter(found ->
+                        found.stream().anyMatch(line -> line.purpose().equals(DemoFinancePartnerSeeder.INTEREST)))
+                .findFirst()
+                .orElseThrow();
+        assertTrue(
+                lines.stream()
+                        .anyMatch(line -> line.open() && line.purpose().equals(DemoFinancePartnerSeeder.INTEREST)),
+                "the interest waits for review");
+        var settled = lines.stream()
+                .filter(line -> line.byReference() && line.bookingId() != null)
+                .map(line -> line.bookingId())
+                .toList();
+        var paid = new FinanceClaimRepository().paidBy(settled).values();
+        assertTrue(
+                paid.stream().anyMatch(claim -> claim.originPartnerId() != null), "a partner's camp fee by reference");
+        assertTrue(
+                paid.stream().anyMatch(claim -> claim.duesEntryId() != null && claim.state() == ClaimState.SETTLED),
+                "an own member's dues by reference");
         assertTrue(restrictionService.restrictedTo(
                 RestrictionType.FINANCE_PARTNER_ACCOUNT_BOOKKEEPERS,
                 youthMirror.id(),
                 memberOf(partner, DemoFinancePartnerSeeder.PARTNER_BOOKKEEPER)));
 
-        finance.partnerSeeder().share(primary.id(), partner.id());
+        assertFalse(
+                finance.partnerSeeder().share(primary.id(), partner.id()), "a second seed shares and reads nothing");
 
         assertEquals(1, finance.shares().sharesOf(giro).size());
         assertEquals(2, new FinanceFundRepository().findByAccount(giro.id()).size());

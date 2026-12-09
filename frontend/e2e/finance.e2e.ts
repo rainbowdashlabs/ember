@@ -8,7 +8,7 @@ import {demoSignIn, sessionHeaders} from './fixtures/session'
 import type {DemoAccount, Page} from './fixtures/auth'
 import {must} from './fixtures/must'
 import {unique} from './fixtures/unique'
-import {stationDay} from './fixtures/stationDay'
+import {displayedDay, stationDay} from './fixtures/stationDay'
 import type {APIRequestContext, Browser} from '@playwright/test'
 
 /**
@@ -140,6 +140,37 @@ async function partnerBookkeeper(request: APIRequestContext): Promise<{person: D
     throw new Error('The demo shares no giro account with a partner station that somebody there keeps the books of')
 }
 
+interface OpenItem {
+    claimId: number
+    kind: 'INVOICE' | 'DUES' | 'PARTNER'
+    invoiceId: number | null
+    duesEntryId: number | null
+    purpose: string
+    partyName: string
+    amountCents: number
+    paidCents: number
+}
+
+const STATEMENT_COLUMNS = JSON.stringify({
+    dateColumn: 'Buchungstag', amountColumn: 'Betrag', purposeColumn: 'Verwendungszweck', nameColumn: 'Name', ibanColumn: 'IBAN',
+})
+
+/** Reads a bank statement for an account with one line per payment given, the way a bookkeeper uploads one. */
+async function readStatement(page: Page, accountId: number, lines: {cents: number; purpose: string; name: string}[]): Promise<{statement: {id: number}}> {
+    const date = displayedDay(stationDay())
+    const rows = lines.map(line => `${date};${(line.cents / 100).toFixed(2).replace('.', ',')};${line.purpose};${line.name};`)
+    const csv = ['Buchungstag;Betrag;Verwendungszweck;Name;IBAN', ...rows].join('\n') + '\n'
+    const response = await page.request.post(`/api/v1/finance/accounts/${accountId}/statements`, {
+        headers: await apiHeaders(page),
+        multipart: {
+            file: {name: `${unique('umsaetze')}.csv`, mimeType: 'text/csv', buffer: Buffer.from(csv, 'utf-8')},
+            mapping: STATEMENT_COLUMNS,
+        },
+    })
+    expect(response.ok(), `the statement upload answered ${response.status()}`).toBe(true)
+    return await response.json() as {statement: {id: number}}
+}
+
 test.describe('Finance', () => {
     test.describe.configure({mode: 'serial'})
 
@@ -208,7 +239,15 @@ test.describe('Finance', () => {
         const page = await pageOf(browser, request, treasurer)
         const giro = await giroOf(page)
         const statements = await getJson<{id: number}[]>(page, `/finance/accounts/${giro}/statements`)
-        const statement = must(statements[0], 'the statement waiting for review')
+        let statement: {id: number} | undefined
+        for (const candidate of statements) {
+            const view = await getJson<{lines: {line: {purpose: string}}[]}>(page, `/finance/statements/${candidate.id}`)
+            if (view.lines.some(entry => entry.line.purpose.includes('-117'))) {
+                statement = candidate
+                break
+            }
+        }
+        statement = must(statement, 'the statement waiting for review with the outfitter\'s invoice')
 
         await page.goto(`/station/finance/statements/${statement.id}`)
         const lineId = async (text: string) => {
@@ -377,6 +416,88 @@ test.describe('Finance', () => {
         await expect(page.getByTestId('finance-own-reimbursements')).toBeVisible()
         await expect(page.getByTestId('finance-overview-accounts')).toHaveCount(0)
         await page.context().close()
+    })
+
+    /**
+     * Dues the treasurer issues an invoice for are paid by a transfer: the statement line carrying their reference is
+     * booked on import, which settles the dues and with them their invoice, whose file the treasurer then downloads as
+     * it was issued.
+     */
+    test('dues paid by transfer settle their invoice from the statement', async ({browser, request}) => {
+        const {treasurer} = await treasury(request, 0)
+        const page = await pageOf(browser, request, treasurer)
+        const giro = await giroOf(page)
+        const items = await getJson<OpenItem[]>(page, `/finance/accounts/${giro}/claims`)
+        let invoiceId: number | null = null
+        let dues: OpenItem | undefined
+        for (const item of items.filter(open => open.kind === 'DUES' && open.paidCents === 0)) {
+            const issued = await page.request.post(`/api/v1/finance/dues/entries/${item.duesEntryId}/invoice`, {
+                headers: await apiHeaders(page),
+                data: {issuedOn: null, dueDate: null, address: 'Musterweg 1, 12345 Musterstadt', email: null},
+            })
+            if (!issued.ok()) continue
+            invoiceId = (await issued.json() as {invoiceId: number}).invoiceId
+            dues = item
+            break
+        }
+        const billed = must(dues, 'open dues an invoice could be issued for')
+        const billing = {invoice: {id: must(invoiceId, 'the issued invoice')}}
+
+        const read = await readStatement(page, giro, [{cents: billed.amountCents, purpose: billed.purpose, name: billed.partyName}])
+        await page.goto(`/station/finance/statements/${read.statement.id}`)
+        await expect(page.locator('[data-testid^="finance-statement-by-reference-"]').first()).toBeVisible()
+
+        await page.goto(`/station/finance/invoices/${billing.invoice.id}`)
+        await expect(page.getByTestId('finance-invoice-paid-line')).toBeVisible()
+        const download = page.waitForEvent('download')
+        await page.getByTestId('finance-invoice-download').click()
+        const file = await download
+        expect(file.suggestedFilename()).toMatch(/\.pdf$/)
+        await page.context().close()
+    })
+
+    /**
+     * A partner station collects its camp on a fund shared with it: the keeping station holds the camp fees as open
+     * items, a statement line carrying one's reference is booked there on import, and the partner station sees its
+     * member's camp fee paid.
+     */
+    test('a partner collects on a shared fund and the payment is reported back', async ({browser, request}) => {
+        let keeper: DemoAccount | null = null
+        let giro = 0
+        let copy: OpenItem | undefined
+        for (const place of [0, 1]) {
+            const {treasurer} = await treasury(request, place)
+            const page = await pageOf(browser, request, treasurer)
+            const account = await giroOf(page)
+            const items = await getJson<OpenItem[]>(page, `/finance/accounts/${account}/claims`)
+            copy = items.find(item => item.kind === 'PARTNER' && item.paidCents === 0)
+            await page.context().close()
+            if (copy) {
+                keeper = treasurer
+                giro = account
+                break
+            }
+        }
+        const open = must(copy, 'an open camp fee a partner station collects')
+        const {person, account} = await partnerBookkeeper(request)
+        const partnerPage = await pageOf(browser, request, person)
+        const campPaid = async (on: Page) => {
+            const plans = await getJson<{id: number; name: string; paidCount: number}[]>(on, '/finance/dues/plans')
+            return plans.filter(plan => plan.name.startsWith('Zeltlager')).reduce((sum, plan) => sum + plan.paidCount, 0)
+        }
+        const paidBefore = await campPaid(partnerPage)
+        const page = await pageOf(browser, request, must(keeper, 'the keeping treasurer'))
+        await page.goto(`/station/finance/accounts/${giro}`)
+        await expect(page.getByTestId(`finance-claim-${open.claimId}`)).toBeVisible()
+
+        await readStatement(page, giro, [{cents: open.amountCents, purpose: open.purpose, name: 'Familie Weber'}])
+        const after = await getJson<OpenItem[]>(page, `/finance/accounts/${giro}/claims`)
+        expect(after.find(item => item.claimId === open.claimId)).toBeUndefined()
+        await page.context().close()
+
+        await expect.poll(async () => campPaid(partnerPage), {message: `the camp fees of ${account.accountUid} reported paid`})
+            .toBe(paidBefore + 1)
+        await partnerPage.context().close()
     })
 
     /** The partner station's bookkeeper opens the shared giro account at their own station and sees its bookings. */
