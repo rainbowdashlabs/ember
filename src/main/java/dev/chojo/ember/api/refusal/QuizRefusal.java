@@ -439,7 +439,7 @@ public enum QuizRefusal implements Refusal {
     QUIZ_TRAINING_NEEDS_OWN_WORD(
             120, HttpStatus.BAD_REQUEST, "Say whether you knew the answer, so nothing was counted"),
 
-    /** A range of difficulty for a test source whose lower bound lies above its upper one. */
+    /** A range of difficulty for a test source or a catalog whose lower bound lies above its upper one. */
     QUIZ_DIFFICULTY_RANGE_REVERSED(
             121, HttpStatus.BAD_REQUEST, "The lowest difficulty lies above the highest, so nothing was saved"),
 

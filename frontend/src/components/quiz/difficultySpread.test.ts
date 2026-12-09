@@ -10,7 +10,8 @@ import {difficultySpread, inDifficultyBand} from './difficultySpread'
 /** Questions are counted around the catalog's level and filtered by bands of levels. */
 describe('difficultySpread', () => {
     it('counts below, at, above and not rated', () => {
-        expect(difficultySpread(5, [3, 5, 5, 8, null, undefined])).toEqual({below: 1, at: 2, above: 1, unrated: 2})
+        expect(difficultySpread({min: 5, max: 5}, [3, 5, 5, 8, null, undefined])).toEqual({below: 1, at: 2, above: 1, unrated: 2})
+        expect(difficultySpread({min: 4, max: 6}, [3, 4, 6, 7, null])).toEqual({below: 1, at: 2, above: 1, unrated: 1})
     })
 
     it('filters by band, the unrated ones under none', () => {

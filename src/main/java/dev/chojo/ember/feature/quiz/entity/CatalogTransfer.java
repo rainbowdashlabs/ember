@@ -45,18 +45,19 @@ public record CatalogTransfer(
      * @param description     what the catalog is for
      * @param trainingEnabled whether members may train against it
      * @param metadata        where the questions came from
-     * @param aiDifficulty    how hard the questions are meant to be, 1 to 10, absent when none is given
+     * @param aiDifficulty    the range of difficulty the questions are meant to lie in, open when none is given
      */
     public record CatalogTransferInfo(
             String name,
             String description,
             boolean trainingEnabled,
             CatalogMetadata metadata,
-            @Nullable Integer aiDifficulty) {
+            DifficultyRange aiDifficulty) {
 
         public CatalogTransferInfo {
             description = description != null ? description : "";
             metadata = CatalogMetadata.orNone(metadata);
+            if (aiDifficulty == null) aiDifficulty = DifficultyRange.ANY;
         }
     }
 

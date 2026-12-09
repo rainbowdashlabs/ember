@@ -11610,6 +11610,9 @@ export default {
             questionHint: 'Wie schwer die Frage ist. Die KI kann sie einschätzen, du kannst sie hier ändern.',
             none: 'Keine Angabe',
             hint: 'Die KI richtet sich danach, wenn sie Fragen, falsche Antworten oder Zuordnungen schreibt oder überarbeitet.',
+            from: 'Leichteste Stufe',
+            to: 'Schwerste Stufe',
+            rangeHint: 'Die Fragen des Katalogs liegen zwischen diesen Stufen. Neue Fragen verteilt die KI gleichmäßig darauf. Für eine einzige Stufe wählst du beide gleich.',
             levels: {
                 1: 'Allgemeinwissen',
                 2: 'Einstieg',
@@ -11625,6 +11628,7 @@ export default {
         },
         catalogs: {
             title: 'Fragenkataloge',
+            difficultyBadge: 'Schwierigkeit {levels}',
             create: 'Neuer Katalog',
             name: 'Name',
             description: 'Beschreibung',
@@ -12245,7 +12249,7 @@ export default {
                 catalogName: 'Name des Katalogs. Beim Anlegen kannst du ihn noch ändern.',
                 catalogDescription: 'Beschreibung des Katalogs.',
                 trainingEnabled: 'Ob Mitglieder mit dem Katalog üben dürfen.',
-                aiDifficulty: 'Wie schwer die Fragen sein sollen, von 1 (Allgemeinwissen) bis 10 (Experte). Die KI richtet sich danach.',
+                aiDifficulty: 'Zwischen welchen Stufen die Fragen liegen sollen, als „min“ und „max“ von 1 (Allgemeinwissen) bis 10 (Experte). Die KI richtet sich danach.',
                 questionDifficulty: 'Wie schwer die Frage ist, von 1 bis 10. Ein anderer Wert lässt die Datei mit einem Hinweis zurückweisen.',
                 language: 'Sprache der Fragen als Kürzel, etwa "de".',
                 source: 'Woher die Fragen stammen.',

@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
+import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import org.junit.jupiter.api.AfterAll;
@@ -68,25 +69,40 @@ class QuizCatalogServiceTest extends RepositoryTestBase {
 
     @Test
     @Order(5)
-    void keepsTheDifficultyAndRefusesOneOffTheScale() {
-        assertTrue(service.updateCatalog(catalogId, "Updated Safety", "Updated", false, CatalogMetadata.none(), 7));
-        assertEquals(7, service.findCatalog(catalogId).orElseThrow().aiDifficulty());
+    void keepsTheDifficultyRangeAndRefusesOneOffTheScaleOrReversed() {
+        var none = CatalogMetadata.none();
+        assertTrue(service.updateCatalog(catalogId, "Updated Safety", "Updated", false, none, range(3, 6)));
+        assertEquals(range(3, 6), service.findCatalog(catalogId).orElseThrow().aiDifficulty());
 
         assertThrows(
                 RefusalResponse.class,
-                () -> service.updateCatalog(catalogId, "Updated Safety", "Updated", false, CatalogMetadata.none(), 11));
-        assertEquals(7, service.findCatalog(catalogId).orElseThrow().aiDifficulty());
+                () -> service.updateCatalog(catalogId, "Updated Safety", "Updated", false, none, range(3, 11)));
+        assertThrows(
+                RefusalResponse.class,
+                () -> service.updateCatalog(catalogId, "Updated Safety", "Updated", false, none, range(6, 3)));
+        assertThrows(
+                RefusalResponse.class,
+                () -> service.updateCatalog(catalogId, "Updated Safety", "Updated", false, none, range(0, 2)));
+        assertEquals(range(3, 6), service.findCatalog(catalogId).orElseThrow().aiDifficulty());
 
-        assertTrue(service.updateCatalog(catalogId, "Updated Safety", "Updated", false, CatalogMetadata.none(), 1));
-        assertTrue(service.updateCatalog(catalogId, "Updated Safety", "Updated", false, CatalogMetadata.none(), 10));
+        assertTrue(service.updateCatalog(catalogId, "Updated Safety", "Updated", false, none, range(null, 7)));
+        assertEquals(range(7, 7), service.findCatalog(catalogId).orElseThrow().aiDifficulty());
+        assertTrue(service.updateCatalog(catalogId, "Updated Safety", "Updated", false, none, range(3, null)));
+        assertEquals(range(3, 3), service.findCatalog(catalogId).orElseThrow().aiDifficulty());
         assertThrows(
                 RefusalResponse.class,
-                () -> service.updateCatalog(catalogId, "Updated Safety", "Updated", false, CatalogMetadata.none(), 0));
+                () -> service.createCatalog(station.id(), "Too hard", "", false, none, range(9, 11)));
         assertThrows(
                 RefusalResponse.class,
-                () -> service.createCatalog(station.id(), "Too hard", "", false, CatalogMetadata.none(), 11));
-        assertTrue(service.updateCatalog(catalogId, "Updated Safety", "Updated", false, CatalogMetadata.none(), null));
-        assertNull(service.findCatalog(catalogId).orElseThrow().aiDifficulty());
+                () -> service.createCatalog(station.id(), "Reversed", "", false, none, range(6, 3)));
+        assertTrue(service.updateCatalog(catalogId, "Updated Safety", "Updated", false, none, null));
+        assertEquals(
+                DifficultyRange.ANY,
+                service.findCatalog(catalogId).orElseThrow().aiDifficulty());
+    }
+
+    private static DifficultyRange range(Integer min, Integer max) {
+        return new DifficultyRange(min, max);
     }
 
     @Test
@@ -102,12 +118,17 @@ class QuizCatalogServiceTest extends RepositoryTestBase {
     @Order(7)
     void theAiWritesInTheCatalogsLanguageWhenItHasPromptsForIt() {
         var english = service.createCatalog(
-                station.id(), "English", "About pumps", false, new CatalogMetadata("en-GB", null, null, null), 6);
+                station.id(),
+                "English",
+                "About pumps",
+                false,
+                new CatalogMetadata("en-GB", null, null, null),
+                DifficultyRange.level(6));
         var french = service.createCatalog(
                 station.id(), "Francais", "", false, new CatalogMetadata("fr", null, null, null), null);
 
         var context = service.aiContextOf(english);
-        assertEquals(new AiCatalogContext("English", "About pumps", 6, "en"), context);
+        assertEquals(new AiCatalogContext("English", "About pumps", DifficultyRange.level(6), "en"), context);
         assertEquals(
                 service.aiContextOf(
                                 service.createCatalog(station.id(), "Plain", "", false, CatalogMetadata.none(), null))

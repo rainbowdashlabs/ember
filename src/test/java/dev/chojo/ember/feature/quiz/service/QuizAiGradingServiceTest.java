@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.feature.quiz.entity.AttemptStatus;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
+import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
@@ -51,7 +52,7 @@ class QuizAiGradingServiceTest {
     private final QuizTestRepository tests = mock(QuizTestRepository.class);
     private final TaskScheduler scheduler = mock(TaskScheduler.class);
     private final QuizAiGradingService service = new QuizAiGradingService(ai, catalogs, questions, tests, scheduler);
-    private final AiCatalogContext context = new AiCatalogContext("Grundwissen", "", 4, "de");
+    private final AiCatalogContext context = new AiCatalogContext("Grundwissen", "", DifficultyRange.level(4), "de");
 
     @BeforeEach
     void setUp() {

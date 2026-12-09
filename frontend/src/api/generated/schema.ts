@@ -78936,8 +78936,7 @@ export interface components {
             position: number;
         };
         CatalogTransferInfo: {
-            /** Format: int32 */
-            aiDifficulty: number | null;
+            aiDifficulty: components["schemas"]["DifficultyRange"];
             description: string;
             metadata: components["schemas"]["CatalogMetadata"];
             name: string;
@@ -80357,6 +80356,12 @@ export interface components {
             body: string;
             recipient: string;
             subject: string;
+        };
+        DifficultyRange: {
+            /** Format: int32 */
+            max: number | null;
+            /** Format: int32 */
+            min: number | null;
         };
         /** @enum {string} */
         Dimension: "USER_TYPE" | "GROUP" | "TAG" | "FIELD" | "AGE";
@@ -87394,8 +87399,7 @@ export interface components {
             test: components["schemas"]["QuizTest"];
         };
         QuizCatalog: {
-            /** Format: int32 */
-            aiDifficulty: number | null;
+            aiDifficulty: components["schemas"]["DifficultyRange"];
             createdAt: components["schemas"]["Instant"];
             description: string;
             /** Format: int32 */
@@ -87409,8 +87413,7 @@ export interface components {
             updatedAt: components["schemas"]["Instant"];
         };
         QuizCatalogDetail: {
-            /** Format: int32 */
-            aiDifficulty: number | null;
+            aiDifficulty: components["schemas"]["DifficultyRange"];
             categories: components["schemas"]["QuizCategory"][];
             categoryQuestionCounts: {
                 [key: string]: number;
@@ -87433,8 +87436,7 @@ export interface components {
             updatedAt: components["schemas"]["Instant"];
         };
         QuizCatalogRequest: {
-            /** Format: int32 */
-            aiDifficulty?: number | null;
+            aiDifficulty?: components["schemas"]["DifficultyRange"] | null;
             description?: string | null;
             metadata?: components["schemas"]["CatalogMetadata"] | null;
             name?: string;
@@ -92535,6 +92537,7 @@ export type DeviceStepUpPollRequest = components['schemas']['DeviceStepUpPollReq
 export type DeviceStepUpPollResponse = components['schemas']['DeviceStepUpPollResponse'];
 export type DeviceStepUpStatus = components['schemas']['DeviceStepUpStatus'];
 export type DevMail = components['schemas']['DevMail'];
+export type DifficultyRange = components['schemas']['DifficultyRange'];
 export type Dimension = components['schemas']['Dimension'];
 export type Dimensions = components['schemas']['Dimensions'];
 export type DimensionsRequest = components['schemas']['DimensionsRequest'];

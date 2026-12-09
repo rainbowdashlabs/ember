@@ -34,6 +34,7 @@ import { useRegenerationReview } from './questionsection/useRegenerationReview'
 import type { ReviewedProposal } from './regenerationreview/regenerationReview'
 import type { QuestionAiAction } from '@/components/quiz/questionAiAction'
 import { useQuizCatalogDifficulty } from '@/components/quiz/quizCatalogScope'
+import { singleLevel } from '@/components/quiz/difficultyRange'
 import { provideAiEditMark } from '@/components/quiz/aiEditScope'
 import type { QuizCategory, QuizQuestion, QuizQuestionReport } from '@/api/generated/schema'
 import { quiz } from '@/api'
@@ -62,7 +63,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-const catalogDifficulty = useQuizCatalogDifficulty()
+const catalogDifficultyRange = useQuizCatalogDifficulty()
+const catalogDifficulty = computed(() => singleLevel(catalogDifficultyRange.value))
 
 const {
   expandedQuestion,

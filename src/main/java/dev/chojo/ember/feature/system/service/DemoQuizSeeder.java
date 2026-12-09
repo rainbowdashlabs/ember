@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.system.service;
 
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
+import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizAnswerValue;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
@@ -79,7 +80,7 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                 "Grundlagenwissen für neue Mitglieder der Jugendfeuerwehr",
                 true,
                 CatalogMetadata.none(),
-                3);
+                new DifficultyRange(2, 4));
         quizCatalogRepository.setPublicRender(anfaengerCatalog.id(), true);
         var catGrundlagen =
                 quizCatalogRepository.createCategory(stationId, "Grundlagen", "Allgemeine Grundlagen der Feuerwehr", 0);
@@ -392,7 +393,7 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                 "Vertiefendes Wissen für erfahrene Jugendfeuerwehr-Mitglieder",
                 true,
                 CatalogMetadata.none(),
-                5);
+                new DifficultyRange(4, 6));
         var catBrandlehre = quizCatalogRepository.createCategory(
                 stationId, "Brandlehre", "Verbrennungsdreieck, Brandklassen und Löschmittel", 4);
         var catTaktik = quizCatalogRepository.createCategory(

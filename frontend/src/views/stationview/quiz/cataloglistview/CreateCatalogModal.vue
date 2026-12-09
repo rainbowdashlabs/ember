@@ -14,13 +14,14 @@ import TextAreaInput from '@/components/input/text/TextAreaInput.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
-import AiDifficultySelect from '@/components/quiz/AiDifficultySelect.vue'
+import AiDifficultyRangeSelect from '@/components/quiz/AiDifficultyRangeSelect.vue'
+import type {DifficultyRange} from '@/api/generated/schema'
 
 const modelValue = defineModel<boolean>({required: true})
 const name = defineModel<string>('name', {required: true})
 const description = defineModel<string>('description', {required: true})
 const trainingEnabled = defineModel<boolean>('trainingEnabled', {required: true})
-const aiDifficulty = defineModel<number | null>('aiDifficulty', {required: true})
+const aiDifficulty = defineModel<DifficultyRange>('aiDifficulty', {required: true})
 
 const emit = defineEmits<{
   submit: []
@@ -39,7 +40,7 @@ const { t } = useI18n()
         <ToggleInput v-model="trainingEnabled" />
         {{ t('quiz.catalogs.trainingEnabled') }}
       </FieldLabel>
-      <AiDifficultySelect v-model="aiDifficulty" />
+      <AiDifficultyRangeSelect v-model="aiDifficulty" />
       <ButtonRow pair align="end">
         <SecondaryButton @click="modelValue = false">{{ t('common.cancel') }}</SecondaryButton>
         <PrimaryButton :disabled="!name.trim()" @click="emit('submit')">{{ t('common.save') }}</PrimaryButton>

@@ -13,6 +13,7 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
 import type { QuizCatalogDetail } from '@/api/generated/schema'
+import { singleLevel } from '@/components/quiz/difficultyRange'
 import { quiz, ai as aiApi } from '@/api'
 import { AiVendor, QuizQuestionSource } from '@/api/generated/schema'
 import Alert from '@/components/feedback/Alert.vue'
@@ -153,7 +154,7 @@ async function saveGeneratedQuestions() {
         config: aiApi.generatedConfig(q.config),
         categoryId: q.categoryId,
         source: QuizQuestionSource.AI_GENERATED,
-        difficulty: catalog.value?.aiDifficulty ?? null,
+        difficulty: singleLevel(catalog.value?.aiDifficulty),
       })
     }
     router.push({ name: 'quiz-catalog-detail', params: { id: catalogId.value } })

@@ -9,6 +9,7 @@ import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.api.refusal.Refusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
+import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig.MultipleChoice.ChoiceOption;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
@@ -228,7 +229,7 @@ class QuizGenerationServiceTest {
                 new QuestionConfig.MultipleChoice(List.of(new ChoiceOption("Yes", true)), 1));
         when(failing.title()).thenReturn("Broken?");
         when(questions.findQuestions(CATALOG)).thenReturn(List.of(shortOfOptions, full, noRightAnswer, free, failing));
-        var context = new AiCatalogContext("Farben", "", 7, "de");
+        var context = new AiCatalogContext("Farben", "", DifficultyRange.level(7), "de");
         when(catalogs.aiContextOf(any())).thenReturn(context);
         when(ai.generate(STATION, ACCOUNT, AiVendor.CLAUDE, null, "Colour?", "Red", 1, context))
                 .thenReturn(List.of("Green"));

@@ -9,6 +9,7 @@ import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
+import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
@@ -60,7 +61,7 @@ class QuizRegenerationServiceTest {
     private final TaskScheduler scheduler = mock(TaskScheduler.class);
     private final QuizRegenerationService service = new QuizRegenerationService(
             ai, catalogs, questions, new QuizExplanationService(ai, catalogs, questions, scheduler), scheduler);
-    private final AiCatalogContext context = new AiCatalogContext("Grundwissen", "", 5, "de");
+    private final AiCatalogContext context = new AiCatalogContext("Grundwissen", "", DifficultyRange.level(5), "de");
 
     @BeforeEach
     void runBackgroundWorkAtOnce() {

@@ -6,14 +6,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import type { DifficultyRange } from '@/api/generated/schema'
 import { difficultySpread } from './difficultySpread'
 
 /**
- * How the rated questions of a catalog spread around its difficulty, as one bar: below, at and above the catalog's
- * level, with the unrated ones after them.
+ * How the rated questions of a catalog spread around its difficulty, as one bar: below, within and above the
+ * catalog's range, with the unrated ones after them.
  */
 const props = defineProps<{
-  catalogDifficulty: number
+  catalogDifficulty: DifficultyRange
   difficulties: (number | null | undefined)[]
 }>()
 

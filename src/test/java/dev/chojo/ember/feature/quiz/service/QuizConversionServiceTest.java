@@ -10,6 +10,7 @@ import dev.chojo.ember.api.refusal.Refusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
+import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
@@ -189,7 +190,7 @@ class QuizConversionServiceTest {
         when(questions.findQuestions(CATALOG))
                 .thenReturn(List.of(withPicture, failing, notChosen, inUse, alreadyChoice));
         when(questions.isInUse(10)).thenReturn(true);
-        var context = new AiCatalogContext("Grundwissen", "", 4, "en");
+        var context = new AiCatalogContext("Grundwissen", "", DifficultyRange.level(4), "en");
         when(catalogs.aiContextOf(any())).thenReturn(context);
 
         var result = service.convertAll(

@@ -19,6 +19,33 @@ public record DifficultyRange(
         @Nullable Integer min, @Nullable Integer max) {
     public static final DifficultyRange ANY = new DifficultyRange(null, null);
 
+    /** The range of one level, or no range for none. */
+    public static DifficultyRange level(@Nullable Integer level) {
+        return new DifficultyRange(level, level);
+    }
+
+    /** Whether both bounds lie on the scale, or are absent, and stand in order. */
+    public boolean fitsScale() {
+        return AiDifficulty.fits(min) && AiDifficulty.fits(max) && (min == null || max == null || min <= max);
+    }
+
+    /** Whether no bound is set. */
+    public boolean open() {
+        return min == null && max == null;
+    }
+
+    /**
+     * A range a catalog can hold: none, or both bounds on the scale and in order. One bound alone counts as that one
+     * level.
+     *
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when a bound lies outside the scale or the lower one is
+     *                                                     above the upper one
+     */
+    public DifficultyRange closed() {
+        var range = min == null ? level(max) : max == null ? level(min) : this;
+        return range.checked();
+    }
+
     /**
      * A range whose bounds lie on the scale and in order.
      *

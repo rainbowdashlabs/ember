@@ -16,6 +16,7 @@ import com.openai.client.OpenAIClient;
 import com.openai.models.chat.completions.ChatCompletionCreateParams;
 import dev.chojo.ember.feature.quiz.entity.AiDifficulty;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
+import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.entity.StationAiProvider;
@@ -733,16 +734,32 @@ public class AiService {
     }
 
     /**
-     * The sentence telling the AI how hard the questions are meant to be: only the catalog's own level, never the
-     * scale around it. Empty when the catalog has no difficulty.
+     * The lines telling the AI how hard the questions are meant to be: only the levels of the catalog's range, never
+     * the scale around it, the one level alone when both bounds are equal. Empty when the catalog has no difficulty.
      */
     String difficultyOf(@Nullable AiCatalogContext catalog, String locale) {
-        Integer difficulty = catalog == null ? null : catalog.difficulty();
-        if (difficulty == null) return "";
+        var range = catalog == null ? DifficultyRange.ANY : catalog.difficulty();
+        if (range.min() == null || range.max() == null) return "";
+        String from = levelLine(range.min(), locale);
+        String to = levelLine(range.max(), locale);
+        if (from.isEmpty() || to.isEmpty()) return "";
+        if (range.min().equals(range.max())) return "\n\n" + from;
+        return "\n\n"
+                + loadPromptFile("difficulty_range", locale)
+                        .strip()
+                        .replace("{from}", withoutLabel(from))
+                        .replace("{to}", withoutLabel(to));
+    }
+
+    /** A line of the scale without its leading label, which the range prompt names itself. */
+    private static String withoutLabel(String line) {
+        return line.replaceFirst("^[^:]+:\\s*", "");
+    }
+
+    /** The line of the scale describing one level, empty for a level outside it. */
+    String levelLine(int level, String locale) {
         var levels = loadPromptFile("difficulty", locale).lines().toList();
-        int level = difficulty;
-        if (level < 1 || level > levels.size()) return "";
-        return "\n\n" + levels.get(level - 1);
+        return level < 1 || level > levels.size() ? "" : levels.get(level - 1);
     }
 
     /** The catalog's name and description as context for the user message, empty without a catalog. */

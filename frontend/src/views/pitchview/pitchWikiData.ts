@@ -40,7 +40,7 @@ function catalog(id: number, name: string, description: string): QuizCatalog {
         trainingEnabled: true,
         publicRender: false,
         metadata: {language: null, source: null, author: null, license: null},
-        aiDifficulty: null,
+        aiDifficulty: {min: null, max: null},
         createdAt: '',
         updatedAt: '',
     }

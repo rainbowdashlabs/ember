@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.quiz.service;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
+import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
@@ -51,7 +52,7 @@ class QuizExplanationServiceTest {
     private final QuizQuestionService questions = mock(QuizQuestionService.class);
     private final TaskScheduler scheduler = mock(TaskScheduler.class);
     private final QuizExplanationService service = new QuizExplanationService(ai, catalogs, questions, scheduler);
-    private final AiCatalogContext context = new AiCatalogContext("Grundwissen", "", null, "de");
+    private final AiCatalogContext context = new AiCatalogContext("Grundwissen", "", DifficultyRange.ANY, "de");
 
     @BeforeEach
     void stationOwnsTheCatalog() {

@@ -6,7 +6,6 @@
 package dev.chojo.ember.feature.quiz.entity;
 
 import de.chojo.sadu.mapper.rowmapper.RowMapping;
-import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 
@@ -20,12 +19,13 @@ public record QuizCatalog(
         boolean trainingEnabled,
         boolean publicRender,
         CatalogMetadata metadata,
-        @Nullable Integer aiDifficulty,
+        DifficultyRange aiDifficulty,
         Instant createdAt,
         Instant updatedAt) {
 
     public QuizCatalog {
         metadata = CatalogMetadata.orNone(metadata);
+        if (aiDifficulty == null) aiDifficulty = DifficultyRange.ANY;
     }
 
     public static RowMapping<QuizCatalog> map() {
@@ -41,7 +41,9 @@ public record QuizCatalog(
                         row.getString("source"),
                         row.getString("author"),
                         row.getString("license")),
-                row.getObject("ai_difficulty", Integer.class),
+                new DifficultyRange(
+                        row.getObject("ai_difficulty_min", Integer.class),
+                        row.getObject("ai_difficulty_max", Integer.class)),
                 row.get("created_at", INSTANT_TIMESTAMP),
                 row.get("updated_at", INSTANT_TIMESTAMP));
     }

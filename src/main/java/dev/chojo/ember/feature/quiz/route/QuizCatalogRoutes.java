@@ -14,6 +14,7 @@ import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
 import dev.chojo.ember.feature.quiz.entity.CatalogProgress;
 import dev.chojo.ember.feature.quiz.entity.CatalogTransfer;
+import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalogTemplate;
 import dev.chojo.ember.feature.quiz.entity.QuizCategory;
@@ -690,14 +691,15 @@ public class QuizCatalogRoutes implements Routes {
 
     /**
      * @param metadata     where the questions came from; absent clears it, so an editor sends what it read
-     * @param aiDifficulty how hard the questions are meant to be, 1 to 10, absent for none
+     * @param aiDifficulty the range of difficulty the questions are meant to lie in, from 1 to 10; absent or open for
+     *                     none, one bound alone for that one level
      */
     public record QuizCatalogRequest(
             String name,
             @Nullable String description,
             @Nullable Boolean trainingEnabled,
             @Nullable CatalogMetadata metadata,
-            @Nullable Integer aiDifficulty) {}
+            @Nullable DifficultyRange aiDifficulty) {}
 
     /**
      * @param problems every reason the uploaded file was refused
@@ -722,7 +724,7 @@ public class QuizCatalogRoutes implements Routes {
             String description,
             boolean trainingEnabled,
             CatalogMetadata metadata,
-            @Nullable Integer aiDifficulty,
+            DifficultyRange aiDifficulty,
             int questionCount,
             Map<String, Integer> questionTypeCounts,
             Map<String, Integer> categoryQuestionCounts,

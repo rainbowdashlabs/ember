@@ -21,6 +21,7 @@ import { useSession } from '@/composables/useSession'
 import { useAsyncLoader } from '@/composables/useAsyncLoader'
 import { describeFailure, type Failure } from '@/util/failure'
 import { provideQuizCatalog } from '@/components/quiz/quizCatalogScope'
+import { NO_DIFFICULTY } from '@/components/quiz/difficultyRange'
 import { provideQuestionStatistics } from '@/components/quiz/questionStatistics'
 import { provideCatalogCategories, splitCategories } from './catalogdetailview/catalogCategories'
 
@@ -30,7 +31,7 @@ const router = useRouter()
 const { hasPermission, loaded } = useSession()
 
 const catalogId = computed(() => Number(route.params.id))
-provideQuizCatalog(catalogId, computed(() => catalog.value?.aiDifficulty ?? null))
+provideQuizCatalog(catalogId, computed(() => catalog.value?.aiDifficulty ?? NO_DIFFICULTY))
 const canEdit = computed(() => hasPermission(StationPermission.TEST_CATALOG_EDIT))
 const canViewCatalog = computed(() => hasPermission(StationPermission.TEST_CATALOG_VIEW))
 

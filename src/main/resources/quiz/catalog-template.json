@@ -10,7 +10,10 @@
       "author" : null,
       "license" : null
     },
-    "aiDifficulty" : 3
+    "aiDifficulty" : {
+      "min" : 2,
+      "max" : 4
+    }
   },
   "categories" : [ {
     "key" : "brandlehre",

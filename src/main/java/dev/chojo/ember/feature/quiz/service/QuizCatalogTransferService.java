@@ -224,9 +224,9 @@ public class QuizCatalogTransferService {
             problems.add(
                     new CatalogTransferProblem("catalog.name", "The file does not say what the catalog is called"));
         }
-        if (catalogNameRequired && info != null && !AiDifficulty.fits(info.aiDifficulty())) {
+        if (catalogNameRequired && info != null && !info.aiDifficulty().fitsScale()) {
             problems.add(new CatalogTransferProblem(
-                    "catalog.aiDifficulty", "The difficulty of the catalog lies outside 1 to 10"));
+                    "catalog.aiDifficulty", "The difficulty range of the catalog lies outside 1 to 10 or is reversed"));
         }
         return new ImportPlan(List.copyOf(problems), categoriesByKey, planned);
     }

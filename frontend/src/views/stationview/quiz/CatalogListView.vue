@@ -11,7 +11,8 @@ import ViewContent from '@/components/layout/ViewContent.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
-import {StationPermission, type QuizCatalog, type SharedQuizCatalog} from '@/api/generated/schema'
+import {StationPermission, type DifficultyRange, type QuizCatalog, type SharedQuizCatalog} from '@/api/generated/schema'
+import {NO_DIFFICULTY} from '@/components/quiz/difficultyRange'
 import { quiz, federation } from '@/api'
 import { useSession } from '@/composables/useSession'
 import { useShareToggle } from '@/composables/useShareToggle'
@@ -85,7 +86,7 @@ const showCreateModal = ref(false)
 const createName = ref('')
 const createDescription = ref('')
 const createTrainingEnabled = ref(false)
-const createAiDifficulty = ref<number | null>(null)
+const createAiDifficulty = ref<DifficultyRange>(NO_DIFFICULTY)
 
 const {
   show: showDeleteModal,
@@ -101,7 +102,7 @@ function openCreateModal() {
   createName.value = ''
   createDescription.value = ''
   createTrainingEnabled.value = false
-  createAiDifficulty.value = null
+  createAiDifficulty.value = NO_DIFFICULTY
   showCreateModal.value = true
 }
 

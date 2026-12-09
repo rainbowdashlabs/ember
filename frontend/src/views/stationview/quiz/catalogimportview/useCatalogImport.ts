@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {computed, ref} from 'vue'
+import {NO_DIFFICULTY} from '@/components/quiz/difficultyRange'
 import {useI18n} from 'vue-i18n'
 import {ai, quiz, util} from '@/api'
 import {ensureAiCredentials, loadAiCredentials} from '@/util/aiCredentials'
@@ -14,6 +15,7 @@ import {
     type CatalogTransfer,
     type CatalogTransferCategory,
     type CatalogTransferProblem,
+    type DifficultyRange,
 } from '@/api/generated/schema'
 import {createQuizCsvMapping, type ImportDraft} from '../csvimportview/quizCsvImport'
 import {NO_METADATA, isCatalogFile, toTransfer, usedCategories} from './catalogImport'
@@ -66,7 +68,7 @@ export function useCatalogImport(catalogId: () => number | null) {
     const catalogDescription = ref('')
     const trainingEnabled = ref(false)
     const catalogMetadata = ref<CatalogMetadata>(NO_METADATA)
-    const catalogAiDifficulty = ref<number | null>(null)
+    const catalogAiDifficulty = ref<DifficultyRange>(NO_DIFFICULTY)
 
     const generateWrongAnswers = ref(false)
     const wrongAnswerCount = ref(3)
@@ -119,7 +121,7 @@ export function useCatalogImport(catalogId: () => number | null) {
         catalogDescription.value = transfer.catalog?.description ?? ''
         trainingEnabled.value = transfer.catalog?.trainingEnabled ?? false
         catalogMetadata.value = transfer.catalog?.metadata ?? NO_METADATA
-        catalogAiDifficulty.value = transfer.catalog?.aiDifficulty ?? null
+        catalogAiDifficulty.value = transfer.catalog?.aiDifficulty ?? NO_DIFFICULTY
     }
 
     async function advanceFromSource() {

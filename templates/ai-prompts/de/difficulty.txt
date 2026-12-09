@@ -1,7 +1,7 @@
 Schwierigkeit: Allgemeinwissen. Die Frage lässt sich ohne Feuerwehrausbildung mit gesundem Menschenverstand beantworten.
 Schwierigkeit: Einstieg. Begriffe und Dinge, die man nach wenigen Übungsdiensten in der Kinder- oder Jugendfeuerwehr kennt.
-Schwierigkeit: Jugendfeuerwehr, erstes Jahr. Grundbegriffe, Fahrzeuge und Ausrüstung im Überblick.
-Schwierigkeit: Jugendfeuerwehr, fortgeschritten. Wissen auf dem Stand von Jugendflamme und Leistungsspange.
+Schwierigkeit: Jugendfeuerwehr, erstes Jahr, auf dem Stand der Jugendflamme Stufe 1. Grundbegriffe, Fahrzeuge und Ausrüstung im Überblick.
+Schwierigkeit: Jugendfeuerwehr, fortgeschritten. Wissen auf dem Stand der Jugendflamme Stufe 3; die Jugendflamme Stufe 2 liegt zwischen dieser und der vorigen Stufe.
 Schwierigkeit: Truppmann Teil 1. Grundlagen des Einsatzdienstes, wie sie die Grundausbildung vermittelt.
 Schwierigkeit: Truppmann mit etwa einem Jahr Einsatzdienst. Geräte im Detail, Arbeit im Trupp, typische Einsatzabläufe.
 Schwierigkeit: Truppführer. Führen eines Trupps, Gefahren an der Einsatzstelle, die wichtigen Dienstvorschriften.

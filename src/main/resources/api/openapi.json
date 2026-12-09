@@ -65235,8 +65235,7 @@
             "$ref" : "#/components/schemas/CatalogMetadata"
           },
           "aiDifficulty" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
+            "$ref" : "#/components/schemas/DifficultyRange"
           }
         },
         "required" : [ "name", "description", "trainingEnabled", "metadata", "aiDifficulty" ]
@@ -69450,6 +69449,20 @@
       "DeviceStepUpStatus" : {
         "type" : "string",
         "enum" : [ "PENDING", "APPROVED", "EXPIRED", "UNKNOWN", "REJECTED", "CONFIRMED" ]
+      },
+      "DifficultyRange" : {
+        "type" : "object",
+        "properties" : {
+          "min" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "max" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "min", "max" ]
       },
       "Dimension" : {
         "type" : "string",
@@ -90110,8 +90123,7 @@
             "$ref" : "#/components/schemas/CatalogMetadata"
           },
           "aiDifficulty" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
+            "$ref" : "#/components/schemas/DifficultyRange"
           },
           "createdAt" : {
             "$ref" : "#/components/schemas/Instant"
@@ -90146,8 +90158,7 @@
             "$ref" : "#/components/schemas/CatalogMetadata"
           },
           "aiDifficulty" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
+            "$ref" : "#/components/schemas/DifficultyRange"
           },
           "questionCount" : {
             "type" : "integer",
@@ -90208,8 +90219,11 @@
             } ]
           },
           "aiDifficulty" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/DifficultyRange"
+            }, {
+              "type" : "null"
+            } ]
           }
         }
       },
