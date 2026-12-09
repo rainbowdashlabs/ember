@@ -133,6 +133,41 @@ public final class QuizGapText {
         return index < answers.size() ? List.of(answers.get(index).strip()) : List.of();
     }
 
+    /**
+     * The text with a further right variant added to the gap at an index, the gaps counted as {@link #variantsOf}
+     * counts them. A variant the gap holds already leaves the text as it is.
+     *
+     * @return the text with the variant, or {@code null} when there is no such gap or the word cannot stand in a gap
+     */
+    public static @Nullable String withVariant(@Nullable String text, int gapIndex, String variant) {
+        if (!fitsInAGap(variant)) return null;
+        var written = new StringBuilder();
+        int index = 0;
+        boolean found = false;
+        for (var part : parse(text)) {
+            if (!part.gap()) {
+                written.append(part.text());
+                continue;
+            }
+            if (part.answer() == null) return null;
+            String answer = part.answer();
+            if (index++ == gapIndex) {
+                found = true;
+                boolean known =
+                        part.variants().stream().anyMatch(existing -> existing.equalsIgnoreCase(variant.strip()));
+                if (!known) answer = answer + "|" + variant.strip();
+            }
+            written.append('[').append(answer).append(']');
+        }
+        return found ? written.toString() : null;
+    }
+
+    /** Whether a word can stand in a gap's brackets: not empty and free of the brackets and the bar. */
+    public static boolean fitsInAGap(String word) {
+        String stripped = word.strip();
+        return !stripped.isEmpty() && stripped.chars().noneMatch(c -> c == '[' || c == ']' || c == '|');
+    }
+
     /** The right variants of every gap written in brackets, in order. */
     public static List<List<String>> variantsOf(@Nullable String text) {
         return parse(text).stream()

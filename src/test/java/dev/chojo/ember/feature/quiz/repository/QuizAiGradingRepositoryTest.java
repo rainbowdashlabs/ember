@@ -156,8 +156,8 @@ class QuizAiGradingRepositoryTest extends RepositoryTestBase {
         var service = new QuizQuestionService(quizCatalogRepo, quizQuestionPictureRepo);
         var free = quizCatalogRepo.findQuestionById(freeId).orElseThrow();
 
-        service.addSampleAnswer(free, " Schutzausrüstung ");
-        service.addSampleAnswer(quizCatalogRepo.findQuestionById(freeId).orElseThrow(), "schutzausrüstung");
+        service.takeIntoSolution(free, " Schutzausrüstung ", null);
+        service.takeIntoSolution(quizCatalogRepo.findQuestionById(freeId).orElseThrow(), "schutzausrüstung", null);
 
         var config = assertInstanceOf(
                 QuestionConfig.FreeAnswer.class,
@@ -166,7 +166,103 @@ class QuizAiGradingRepositoryTest extends RepositoryTestBase {
         assertEquals(2.0, quizCatalogRepo.findQuestionById(freeId).orElseThrow().points());
         assertThrows(
                 RefusalResponse.class,
-                () -> service.addSampleAnswer(
-                        quizCatalogRepo.findQuestionById(choiceId).orElseThrow(), "Ja"));
+                () -> service.takeIntoSolution(
+                        quizCatalogRepo.findQuestionById(choiceId).orElseThrow(), "Ja", null));
+    }
+
+    @Test
+    void anAnswerFoundRightJoinsAnEnumerationAsAnAlternativeAndAGapAsAVariant() {
+        var service = new QuizQuestionService(quizCatalogRepo, quizQuestionPictureRepo);
+        int enumerationId = quizCatalogRepo
+                .createQuestion(
+                        catalogId,
+                        null,
+                        QuizQuestionType.ENUMERATION,
+                        "Nenne zwei Löschmittel.",
+                        "",
+                        null,
+                        2.0,
+                        true,
+                        "{\"answers\":[\"Wasser\",\"Schaum\"],\"requiredCount\":0}",
+                        3)
+                .id();
+        service.takeIntoSolution(quizCatalogRepo.findQuestionById(enumerationId).orElseThrow(), "Pulver", null);
+        var enumeration = assertInstanceOf(
+                QuestionConfig.Enumeration.class,
+                quizCatalogRepo.findQuestionById(enumerationId).orElseThrow().config());
+        assertEquals(List.of("Wasser", "Schaum", "Pulver"), enumeration.answers());
+        assertEquals(2, enumeration.requiredCount());
+
+        int gapId = gapQuestion("{\"text\":\"Die Feuerwehr löscht [Brände] und rettet [Menschen].\"}");
+        service.takeIntoSolution(quizCatalogRepo.findQuestionById(gapId).orElseThrow(), " Feuer ", 0);
+        service.takeIntoSolution(quizCatalogRepo.findQuestionById(gapId).orElseThrow(), "feuer", 0);
+        var gap = assertInstanceOf(
+                QuestionConfig.FillInTheBlank.class,
+                quizCatalogRepo.findQuestionById(gapId).orElseThrow().config());
+        assertEquals("Die Feuerwehr löscht [Brände|Feuer] und rettet [Menschen].", gap.text());
+        assertEquals(List.of("Brände", "Menschen"), gap.answers());
+        assertThrows(
+                RefusalResponse.class,
+                () -> service.takeIntoSolution(
+                        quizCatalogRepo.findQuestionById(gapId).orElseThrow(), "x", 5));
+        assertThrows(
+                RefusalResponse.class,
+                () -> service.takeIntoSolution(
+                        quizCatalogRepo.findQuestionById(gapId).orElseThrow(), "Feu]er", 0));
+        assertThrows(
+                RefusalResponse.class,
+                () -> service.takeIntoSolution(
+                        quizCatalogRepo.findQuestionById(gapId).orElseThrow(), "Feuer", null));
+
+        int listedId = gapQuestion("{\"text\":\"Der [Helm] schützt.\",\"distractors\":[\"Hut\",\"Mütze\"]}");
+        service.takeIntoSolution(quizCatalogRepo.findQuestionById(listedId).orElseThrow(), "Hut", 0);
+        var listed = assertInstanceOf(
+                QuestionConfig.FillInTheBlank.class,
+                quizCatalogRepo.findQuestionById(listedId).orElseThrow().config());
+        assertEquals("Der [Helm|Hut] schützt.", listed.text());
+        assertEquals(List.of("Mütze"), listed.distractors());
+    }
+
+    @Test
+    void anEnumerationKeepsItsExpectedNumberAndOneCountedInOrderTakesNoAnswer() {
+        var service = new QuizQuestionService(quizCatalogRepo, quizQuestionPictureRepo);
+        int counted = quizCatalogRepo
+                .createQuestion(
+                        catalogId,
+                        null,
+                        QuizQuestionType.ENUMERATION,
+                        "Nenne eins.",
+                        "",
+                        null,
+                        1.0,
+                        true,
+                        "{\"answers\":[\"Wasser\",\"Schaum\"],\"requiredCount\":1}",
+                        4)
+                .id();
+        service.takeIntoSolution(quizCatalogRepo.findQuestionById(counted).orElseThrow(), "Pulver", null);
+        service.takeIntoSolution(quizCatalogRepo.findQuestionById(counted).orElseThrow(), "wasser", null);
+        var enumeration = assertInstanceOf(
+                QuestionConfig.Enumeration.class,
+                quizCatalogRepo.findQuestionById(counted).orElseThrow().config());
+        assertEquals(List.of("Wasser", "Schaum", "Pulver"), enumeration.answers());
+        assertEquals(1, enumeration.requiredCount());
+
+        int ordered = quizCatalogRepo
+                .createQuestion(
+                        catalogId,
+                        null,
+                        QuizQuestionType.ENUMERATION,
+                        "Reihe.",
+                        "",
+                        null,
+                        2.0,
+                        true,
+                        "{\"answers\":[\"Notruf\",\"Erste Hilfe\"],\"orderedRequired\":true}",
+                        5)
+                .id();
+        assertThrows(
+                RefusalResponse.class,
+                () -> service.takeIntoSolution(
+                        quizCatalogRepo.findQuestionById(ordered).orElseThrow(), "Rettung", null));
     }
 }

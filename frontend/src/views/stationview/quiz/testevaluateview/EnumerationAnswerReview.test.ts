@@ -4,12 +4,14 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 /** @vitest-environment happy-dom */
-import {describe, expect, it} from 'vitest'
+import {describe, expect, it, vi} from 'vitest'
 import {mount} from '@vue/test-utils'
 import {createI18n} from 'vue-i18n'
 import {QuizQuestionType, type QuizQuestion, type QuizTestAnswer} from '@/api/generated/schema'
 import EnumerationAnswerReview from './EnumerationAnswerReview.vue'
 import FreeAnswerReview from './FreeAnswerReview.vue'
+
+vi.mock('@/composables/useSession', () => ({useSession: () => ({hasPermission: () => true})}))
 
 const i18n = createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': {}, en: {}}, missingWarn: false, fallbackWarn: false})
 

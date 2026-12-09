@@ -9,6 +9,7 @@ import {useI18n} from 'vue-i18n'
 import BareButton from '@/components/button/BareButton.vue'
 import type {QuizQuestion, QuizTestAnswer} from '@/api/generated/schema'
 import {markClass} from '@/components/quiz/answerMarks'
+import TakeIntoSolutionButton from './TakeIntoSolutionButton.vue'
 import {enumerationLines} from './reviewParts'
 
 /**
@@ -40,6 +41,13 @@ const unnamed = computed(() => {
   return accepted.value.filter(answer => !named.has(answer.trim().toLowerCase()))
 })
 
+/** An enumeration counted in order takes no further answers: a line beyond its places could never count. */
+const takesAnswers = computed(() => !((props.question.config ?? {}) as {orderedRequired?: boolean}).orderedRequired)
+
+function isAccepted(line: string): boolean {
+  return accepted.value.some(answer => answer.trim().toLowerCase() === line.toLowerCase())
+}
+
 function toggle(index: number) {
   if (props.answer) emit('toggle-part', props.answer.id, index, props.question.id)
 }
@@ -49,9 +57,9 @@ function toggle(index: number) {
   <div class="space-y-2" data-testid="enumeration-review">
     <p v-if="lines.length === 0" class="text-sm text-(--text-muted)">{{ t('quiz.noAnswer') }}</p>
     <ul v-else class="space-y-1">
-      <li v-for="(line, index) in lines" :key="index">
+      <li v-for="(line, index) in lines" :key="index" class="flex items-center gap-1">
         <BareButton
-          class="w-full rounded-lg border px-2 py-1 text-left text-sm"
+          class="flex-1 rounded-lg border px-2 py-1 text-left text-sm"
           :class="[markClass(right(index) ? 'right' : 'wrong'), right(index) ? 'text-success' : 'text-error']"
           :aria-pressed="right(index)"
           :aria-label="t('quiz.evaluate.toggleLine', {line})"
@@ -59,6 +67,7 @@ function toggle(index: number) {
           data-testid="enumeration-review-line"
           @click="toggle(index)"
         >{{ line }}</BareButton>
+        <TakeIntoSolutionButton v-if="takesAnswers && right(index) && !isAccepted(line)" :question-id="question.id" :answer="line" />
       </li>
     </ul>
     <p v-if="unnamed.length > 0" class="text-sm" data-testid="enumeration-review-unnamed">

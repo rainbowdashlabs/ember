@@ -12019,6 +12019,8 @@ export default {
             sampleAnswers: 'Beispielantworten',
             solution: 'Lösung',
             notNamed: 'Nicht genannt',
+            takeIntoSolution: '„{answer}“ in die Lösung übernehmen',
+            takenIntoSolution: 'In die Lösung übernommen',
             toggleLine: '„{line}“ als richtig oder falsch werten',
             correct: 'richtig',
             points: 'Punkte',

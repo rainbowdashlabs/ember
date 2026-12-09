@@ -120,7 +120,8 @@ public class QuizAiGradingRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/quiz/questions/{id}/sample-answers",
             methods = HttpMethod.POST,
-            summary = "Add an answer found right to the sample answers of a free answer question",
+            summary =
+                    "Take an answer found right into what a free answer, an enumeration or one gap of a gap text accepts",
             tags = {"Quiz"},
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = SampleAnswerRequest.class)),
@@ -128,7 +129,7 @@ public class QuizAiGradingRoutes implements Routes {
     private void addSampleAnswer(Context ctx) {
         var question = guards.requireOwnedQuestion(ctx, pathInt(ctx, "id"));
         var req = ctx.bodyAsClass(SampleAnswerRequest.class);
-        questionService.addSampleAnswer(question, Objects.requireNonNullElse(req.answer(), ""));
+        questionService.takeIntoSolution(question, Objects.requireNonNullElse(req.answer(), ""), req.gapIndex());
         ctx.status(HttpStatus.NO_CONTENT);
     }
 
@@ -136,6 +137,10 @@ public class QuizAiGradingRoutes implements Routes {
         return ctx.body().isBlank() ? new GradeRequest(null, null) : ctx.bodyAsClass(GradeRequest.class);
     }
 
-    /** @param answer the answer to add, as a person corrected it */
-    public record SampleAnswerRequest(@Nullable String answer) {}
+    /**
+     * @param answer   the answer to add, as a person corrected it
+     * @param gapIndex the gap the answer belongs to, for a gap text only
+     */
+    public record SampleAnswerRequest(
+            @Nullable String answer, @Nullable Integer gapIndex) {}
 }

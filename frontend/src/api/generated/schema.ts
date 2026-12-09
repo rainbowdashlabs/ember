@@ -66072,7 +66072,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Add an answer found right to the sample answers of a free answer question */
+        /** Take an answer found right into what a free answer, an enumeration or one gap of a gap text accepts */
         post: {
             parameters: {
                 query?: never;
@@ -88933,6 +88933,8 @@ export interface components {
         };
         SampleAnswerRequest: {
             answer?: string | null;
+            /** Format: int32 */
+            gapIndex?: number | null;
         };
         SaveBlocksRequest: {
             rows?: components["schemas"]["BlockRowRequest"][];

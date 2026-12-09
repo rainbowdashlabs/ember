@@ -52182,7 +52182,7 @@
     },
     "/api/v1/quiz/questions/{id}/sample-answers" : {
       "post" : {
-        "summary" : "Add an answer found right to the sample answers of a free answer question",
+        "summary" : "Take an answer found right into what a free answer, an enumeration or one gap of a gap text accepts",
         "tags" : [ "Quiz" ],
         "responses" : {
           "204" : {
@@ -94687,6 +94687,10 @@
         "properties" : {
           "answer" : {
             "type" : [ "string", "null" ]
+          },
+          "gapIndex" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },

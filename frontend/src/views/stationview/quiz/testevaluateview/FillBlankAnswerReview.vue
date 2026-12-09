@@ -10,6 +10,7 @@ import type {QuizQuestion, QuizTestAnswer} from '@/api/generated/schema'
 import {gapMarks, type Mark} from '@/components/quiz/answerMarks'
 import {gapVariants, gapVariantsOf, parseGapText, shownGapAnswer} from '@/components/quiz/gapText'
 import BareButton from '@/components/button/BareButton.vue'
+import TakeIntoSolutionButton from './TakeIntoSolutionButton.vue'
 
 /**
  * A gap answer as the sentence it fills: every gap holds the word typed or chosen, green when it counts as right and
@@ -52,6 +53,13 @@ function gapMark(gapIdx: number): Mark {
   return marks.value[gapIdx]?.mark === 'right' ? 'right' : 'wrong'
 }
 
+/** Whether a gap counts as right with a word its variants do not hold yet, which could be taken into the solution. */
+function isNewRightWord(gapIdx: number, answer: string): boolean {
+  const given = (gaps.value[String(gapIdx)] ?? '').trim().toLowerCase()
+  if (!given || /[[\]|]/.test(given) || gapMark(gapIdx) !== 'right') return false
+  return !gapVariants(answer).some(variant => variant.toLowerCase() === given)
+}
+
 function toggle(gapIdx: number) {
   if (props.answer) emit('toggle-part', props.answer.id, gapIdx, props.question.id)
 }
@@ -72,6 +80,8 @@ function toggle(gapIdx: number) {
           data-testid="gap-review-gap"
           @click="toggle(part.number - 1)"
         >{{ gaps[String(part.number - 1)] || '-' }}</BareButton>
+        <TakeIntoSolutionButton v-if="isNewRightWord(part.number - 1, part.answer)" :question-id="question.id"
+                                :answer="gaps[String(part.number - 1)]!" :gap-index="part.number - 1" />
         <span v-if="gapMark(part.number - 1) !== 'right'" class="text-xs text-success" data-testid="gap-review-expected">{{ gapVariants(part.answer).join(' / ') || correctAnswers[part.number - 1] || shownGapAnswer(part.answer) }}</span>
       </span>
     </template>

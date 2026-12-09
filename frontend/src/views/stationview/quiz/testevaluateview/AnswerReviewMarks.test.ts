@@ -9,6 +9,8 @@ import {mount} from '@vue/test-utils'
 import AnswerReviewSwitch from './AnswerReviewSwitch.vue'
 import {QuizQuestionType, type QuizQuestion, type QuizTestAnswer} from '@/api/generated/schema'
 
+vi.mock('@/composables/useSession', () => ({useSession: () => ({hasPermission: () => true})}))
+
 vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key})}))
 
 function review(type: QuizQuestionType, config: Record<string, unknown>, answer: unknown, isPartRight: (answerId: number, index: number) => boolean = () => false) {
