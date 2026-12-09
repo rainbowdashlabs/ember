@@ -25,6 +25,7 @@ import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.repository.StationRepository;
+import dev.chojo.ember.util.CodeSegments;
 import dev.chojo.ember.util.RandomTokens;
 import dev.chojo.ember.util.WebOrigins;
 import jakarta.inject.Inject;
@@ -33,7 +34,6 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.time.Instant;
@@ -99,12 +99,7 @@ public class FederationService {
     }
 
     private static String pairingCode(UUID stationUid, String host) {
-        String encodedUid = Base64.getUrlEncoder()
-                .withoutPadding()
-                .encodeToString(stationUid.toString().getBytes(StandardCharsets.UTF_8));
-        String encodedHost =
-                Base64.getUrlEncoder().withoutPadding().encodeToString(host.getBytes(StandardCharsets.UTF_8));
-        return "ember-" + encodedUid + "-" + encodedHost;
+        return "ember-" + CodeSegments.encode(stationUid.toString()) + "-" + CodeSegments.encode(host);
     }
 
     /**
@@ -129,8 +124,8 @@ public class FederationService {
         String[] segments = rest.split("-", 3);
         if (segments.length < 2) return Optional.empty();
         try {
-            String uid = new String(Base64.getUrlDecoder().decode(segments[0]), StandardCharsets.UTF_8);
-            String host = new String(Base64.getUrlDecoder().decode(segments[1]), StandardCharsets.UTF_8);
+            String uid = CodeSegments.decode(segments[0]);
+            String host = CodeSegments.decode(segments[1]);
             String token = segments.length == 3 ? segments[2] : null;
             return Optional.of(new PairingCodeParts(UUID.fromString(uid), host, token));
         } catch (Exception e) {

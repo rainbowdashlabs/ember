@@ -148,8 +148,9 @@ class FederationGroupRepositoryTest extends RepositoryTestBase {
 
         assertTrue(repository.updateSettings(group.id(), changed));
         repository.setLogo(group.id(), "groups/logo.png");
-        assertEquals(2, repository.raiseVersion(group.id()));
-        assertEquals(3, repository.raiseVersion(group.id()));
+        assertEquals(2, repository.raiseVersion(group.id()).orElseThrow());
+        assertEquals(3, repository.raiseVersion(group.id()).orElseThrow());
+        assertTrue(repository.raiseVersion(-1).isEmpty());
         repository.moveHost(
                 group.id(), new FederationGroupRepository.Host(other.uid(), "https://next.example", "next-key"));
 

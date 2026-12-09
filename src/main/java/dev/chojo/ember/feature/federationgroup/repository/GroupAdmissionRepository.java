@@ -181,17 +181,35 @@ public class GroupAdmissionRepository {
      * Declines every request that has waited since before the given moment.
      *
      * @param createdBefore the latest arrival that is declined
+     * @param answeredAt    the moment the declines count from
      * @return the requests declined by this call
      */
-    public List<GroupJoinRequest> declineWaitingSince(Instant createdBefore) {
+    public List<GroupJoinRequest> declineWaitingSince(Instant createdBefore, Instant answeredAt) {
         return query("""
                 UPDATE federation_group_request
-                SET status = 'DECLINED', answered_at = now()
+                SET status = 'DECLINED', answered_at = :answered_at
                 WHERE status = 'PENDING' AND created_at < :before
                 RETURNING %s;""", REQUEST_COLUMNS)
-                .single(call().bind("before", createdBefore, INSTANT_TIMESTAMP))
+                .single(call().bind("before", createdBefore, INSTANT_TIMESTAMP)
+                        .bind("answered_at", answeredAt, INSTANT_TIMESTAMP))
                 .map(GroupJoinRequest.map())
                 .all();
+    }
+
+    /**
+     * Removes the request a station still has waiting at a group, once it got in another way or was removed.
+     *
+     * @param groupId    the group
+     * @param stationUid the station
+     * @return true when one was waiting
+     */
+    public boolean deletePendingRequest(int groupId, UUID stationUid) {
+        return query("""
+                DELETE FROM federation_group_request
+                WHERE group_id = :group_id AND station_uid = :station_uid::UUID AND status = 'PENDING';""")
+                .single(call().bind("group_id", groupId).bind("station_uid", stationUid, UUID_STRING))
+                .delete()
+                .changed();
     }
 
     /**
@@ -279,14 +297,17 @@ public class GroupAdmissionRepository {
     }
 
     /**
-     * Withdraws an invite of a group.
+     * Withdraws an invite of a group that nobody used yet. A used invite stays as the record of who joined
+     * with it.
      *
      * @param groupId the group
      * @param id      the invite
-     * @return true when the group had it
+     * @return true when the group had it unused
      */
     public boolean deleteInvite(int groupId, int id) {
-        return query("DELETE FROM federation_group_invite WHERE id = :id AND group_id = :group_id;")
+        return query("""
+                DELETE FROM federation_group_invite
+                WHERE id = :id AND group_id = :group_id AND used_at IS NULL;""")
                 .single(call().bind("id", id).bind("group_id", groupId))
                 .delete()
                 .changed();

@@ -203,6 +203,7 @@ import dev.chojo.ember.feature.federation.service.OutgoingPairRequestService;
 import dev.chojo.ember.feature.federation.transport.FederationServer;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
 import dev.chojo.ember.feature.federation.transport.RoutingFederationTransport;
+import dev.chojo.ember.feature.federationgroup.service.GroupHousekeeping;
 import dev.chojo.ember.feature.feed.render.FeedDetailsContributor;
 import dev.chojo.ember.feature.feed.route.FeedMetricsRoutes;
 import dev.chojo.ember.feature.feed.route.FeedTokenRoutes;
@@ -1015,6 +1016,7 @@ public class EmberModule extends AbstractModule {
         taskSources.addBinding().to(LendingPictureService.class);
         taskSources.addBinding().to(QuizImportStaging.class);
         taskSources.addBinding().to(OutgoingPairRequestService.class);
+        taskSources.addBinding().to(GroupHousekeeping.class);
         taskSources.addBinding().to(StationTrafficRecorder.class);
         taskSources.addBinding().to(UsageSnapshotTask.class);
         taskSources.addBinding().to(ApiRequestLogger.class);

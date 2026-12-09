@@ -103,12 +103,24 @@ class GroupAdmissionRepositoryTest extends RepositoryTestBase {
     }
 
     @Test
+    void onlyAWaitingRequestIsClosedWhenTheStationGotInAnotherWay() {
+        var waiting = request(UUID.randomUUID());
+        var answered = request(UUID.randomUUID());
+        repository.answer(answered.id(), GroupRequestStatus.DECLINED, UUID.randomUUID());
+
+        assertTrue(repository.deletePendingRequest(group.id(), waiting.stationUid()));
+        assertFalse(repository.deletePendingRequest(group.id(), waiting.stationUid()));
+        assertFalse(repository.deletePendingRequest(group.id(), answered.stationUid()));
+        assertTrue(repository.findRequest(answered.id()).isPresent());
+    }
+
+    @Test
     void oldRequestsAreDeclinedAndAnsweredOnesSweptAway() {
         var request = request(UUID.randomUUID());
 
-        assertTrue(repository.declineWaitingSince(Instant.now().minus(Duration.ofHours(1))).stream()
+        assertTrue(repository.declineWaitingSince(Instant.now().minus(Duration.ofHours(1)), Instant.now()).stream()
                 .noneMatch(one -> one.id() == request.id()));
-        var declined = repository.declineWaitingSince(Instant.now().plus(Duration.ofMinutes(1))).stream()
+        var declined = repository.declineWaitingSince(Instant.now().plus(Duration.ofMinutes(1)), Instant.now()).stream()
                 .filter(one -> one.id() == request.id())
                 .findFirst()
                 .orElseThrow();
@@ -133,6 +145,7 @@ class GroupAdmissionRepositoryTest extends RepositoryTestBase {
         var joining = UUID.randomUUID();
         assertTrue(repository.useInvite(invite.id(), joining));
         assertFalse(repository.useInvite(invite.id(), UUID.randomUUID()));
+        assertFalse(repository.deleteInvite(group.id(), invite.id()), "a used invite stays as the record");
         var used = repository.findInvite("hash-one").orElseThrow();
         assertEquals(joining, used.usedBy());
         assertFalse(used.open(Instant.now()));

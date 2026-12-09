@@ -258,17 +258,16 @@ public class FederationGroupRepository {
      * two changes to it run one after the other.
      *
      * @param id the group
-     * @return the new version
+     * @return the new version, or empty when the group is gone
      */
-    public long raiseVersion(int id) {
+    public Optional<Long> raiseVersion(int id) {
         return query("""
                 UPDATE federation_group SET roster_version = roster_version + 1
                 WHERE id = :id
                 RETURNING roster_version;""")
                 .single(call().bind("id", id))
                 .map(row -> row.getLong("roster_version"))
-                .first()
-                .orElseThrow(() -> new IllegalStateException("No federation group " + id));
+                .first();
     }
 
     /**
