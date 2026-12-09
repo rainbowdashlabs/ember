@@ -3514,6 +3514,10 @@ volumes:
                 + 'seiner Tabelle folgen dieser Zahl statt der Uhrzeit. Läuft ein Bogen über mehrere Tage, stehen '
                 + 'beide Daten am Bogen und jede Kommen- und Gehen-Zeit trägt ihren Tag. Ein Bogen zählt in dem '
                 + 'Monat, in dem er beginnt, auch wenn er in den nächsten hineinläuft.',
+            billingTitle: 'Abrechnung mit Betreuerschlüssel',
+            billingText: 'Für Abrechnungen schaltest du „Abrechnung mit Betreuerschlüssel“ ein. Die oben gewählten Mitglieder gelten dann als Betreuer, beim Einschalten ohne Auswahl Team und Verwaltung. Darunter legst du fest, wer als Kind zählt (standardmäßig Mitglieder) und wie viele Kinder ein Betreuer abdeckt (standardmäßig 8). Je angefangene Gruppe von Kindern ist ein Betreuer abrechenbar. Waren mehr Betreuer da, zählen die Stunden jedes Betreuers anteilig.',
+            billingExample: 'Beispiel: 12 Kinder und 3 Betreuer bei einem Schlüssel von 8:1. Abrechenbar sind 2 Betreuer, jeder der drei bekommt also zwei Drittel seiner Stunden als abrechenbar. Abgerechnet werden nur volle Stunden: Die anteiligen Stunden aller Termine werden je Betreuer erst zusammengezählt und dann einmal aufgerundet, so bleibt die Abweichung so klein wie möglich. Bei den einzelnen Terminen steht der genaue Anteil. Vorschau, PDF und Tabelle zeigen die abrechenbaren Stunden neben den gezählten.',
+            billingParticipants: 'Mit „Anwesende Kinder als Teilnehmer namentlich aufführen“ steht bei jedem Termin, welche Kinder da waren. Das PDF druckt diese Liste mit.',
             extraTimeTitle: 'Vor- und Nachbereitung',
             extraTimeText: 'Minuten für Vor- und Nachbereitung kommen zur Anwesenheit dazu, bevor gerundet wird, auch bei '
                 + 'Bögen mit gewerteten Stunden. In der Vorschau und im PDF steht neben dem Namen, wie viele Minuten es waren. '

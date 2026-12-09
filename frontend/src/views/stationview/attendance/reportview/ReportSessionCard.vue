@@ -44,6 +44,12 @@ const when = computed(() => spansDays.value
     <div class="text-xs text-(--text-muted)">
       {{ t('attendanceReport.presentOfExpected', {present: session.presentCount, expected: session.expectedCount}) }}
     </div>
-    <ReportSessionTable :entries="session.entries" :spans-days="spansDays"/>
+    <div v-if="session.children != null" class="text-xs" data-testid="report-session-billing">
+      {{ t('attendanceReport.billing.sessionLine', {children: session.children, billable: session.billableCaregivers, present: session.entries.length}) }}
+    </div>
+    <div v-if="session.participants.length > 0" class="text-xs text-(--text-muted)" data-testid="report-session-participants">
+      {{ t('attendanceReport.billing.participantList', {names: session.participants.join(', ')}) }}
+    </div>
+    <ReportSessionTable :entries="session.entries" :spans-days="spansDays" :billed="session.children != null"/>
   </NeutralContainer>
 </template>

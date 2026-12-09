@@ -9704,8 +9704,13 @@ export interface paths {
         get: {
             parameters: {
                 query: {
+                    billing?: string;
+                    childGroupIds?: string;
+                    childrenPerCaregiver?: string;
+                    childTypes?: string;
                     from: string;
                     groupIds?: string;
+                    participants?: string;
                     period?: string;
                     rounding?: string;
                     to: string;
@@ -9911,8 +9916,13 @@ export interface paths {
         get: {
             parameters: {
                 query: {
+                    billing?: string;
+                    childGroupIds?: string;
+                    childrenPerCaregiver?: string;
+                    childTypes?: string;
                     from: string;
                     groupIds?: string;
+                    participants?: string;
                     rounding?: string;
                     to: string;
                     userTypes?: string;
@@ -85020,6 +85030,7 @@ export interface components {
             members: components["schemas"]["MemberStatus"][];
         };
         MemberSummary: {
+            billableHours: number | null;
             /** Format: int32 */
             followUpMinutes: number;
             /** Format: int32 */
@@ -88412,6 +88423,8 @@ export interface components {
             text: string;
         };
         ReportData: {
+            /** Format: int32 */
+            childrenPerCaregiver: number | null;
             filterLabel: string;
             members: components["schemas"]["MemberSummary"][];
             monthlySummaries: components["schemas"]["MonthSummary"][];
@@ -89253,6 +89266,10 @@ export interface components {
             userTypes: components["schemas"]["StationUserType"][];
         };
         SessionData: {
+            /** Format: int32 */
+            billableCaregivers: number | null;
+            /** Format: int32 */
+            children: number | null;
             countedHours: number | null;
             date: components["schemas"]["LocalDate"];
             endDate: components["schemas"]["LocalDate"];
@@ -89260,10 +89277,12 @@ export interface components {
             entries: components["schemas"]["SessionMemberEntry"][];
             /** Format: int32 */
             expectedCount: number;
+            participants: string[];
             /** Format: int32 */
             presentCount: number;
             /** Format: int32 */
             sessionId: number;
+            share: number | null;
             startTime: components["schemas"]["LocalTime"];
             title: string;
         };
@@ -89304,6 +89323,7 @@ export interface components {
             userType: components["schemas"]["StationUserType"] | null;
         };
         SessionMemberEntry: {
+            billableHours: number | null;
             checkIn: components["schemas"]["LocalDateTime"] | null;
             checkOut: components["schemas"]["LocalDateTime"] | null;
             /** Format: int32 */

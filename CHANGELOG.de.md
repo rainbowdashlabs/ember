@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## v26.28.1
+
+Der Anwesenheitsbericht lässt sich mit einem Betreuerschlüssel abrechnen.
+
+### Verbesserungen
+
+- **Anwesenheitsbericht mit Betreuerschlüssel.** Der Anwesenheitsbericht lässt sich mit einem Betreuerschlüssel abrechnen: Die gewählten Mitglieder gelten als Betreuer, Kinder, standardmäßig Mitglieder, werden je Termin gezählt. Je angefangene Gruppe von Kindern ist ein Betreuer abrechenbar, standardmäßig acht, einstellbar. Waren mehr Betreuer da, zählen die Stunden jedes Betreuers anteilig. Die Anteile werden je Betreuer zusammengezählt und einmal auf volle Stunden aufgerundet, bei jedem Termin steht der Anteil auf zwei Nachkommastellen gekürzt. Die anwesenden Kinder lassen sich namentlich als Teilnehmer aufführen, und Vorschau, Ausdruck und Tabelle zeigen die abrechenbaren Stunden.
+
 ## v26.28.0
 
 Inventare, ihre Arten und ihre Stücke tragen Dokumente aus der Mediathek, etwa die Anleitung einer Pumpe oder den Prüfbericht einer Leiter. Kopf- und Fußzeilen von Briefen werden einmal angelegt, in benannten Varianten, und jede Briefvorlage, die eine davon druckt, übernimmt eine Änderung ab ihrem nächsten Dokument. Inventare, Anwesenheitsvorlagen, Termine, Terminreihen, Formulare und Umfragen lassen sich mit einem Assistenten Schritt für Schritt anlegen, der zu jeder Antwort zeigt, was sie bewirkt. Das Quiz-Training merkt sich jede Frage und fragt zuerst ab, was fällig ist.

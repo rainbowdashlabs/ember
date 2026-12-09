@@ -45,7 +45,7 @@
 
 #align(center)[
   #text(size: 10pt, fill: luma(100))[
-    #data.from – #data.to · #data.filterLabel
+    #data.from – #data.to · #data.filterLabel#if data.billing [ · Caregiver key #data.childrenPerCaregiver:1]
   ]
 ]
 
@@ -61,15 +61,15 @@
 #v(0.3em)
 
 #table(
-  columns: (1fr, auto, auto),
+  columns: if data.billing { (1fr, auto, auto, auto) } else { (1fr, auto, auto) },
   stroke: 0.5pt + luma(180),
   inset: 5pt,
-  align: (left, center, right),
+  align: if data.billing { (left, center, right, right) } else { (left, center, right) },
   table.header(
-    [*Name*], [*Sessions*], [*Hours*],
+    ..if data.billing { ([*Name*], [*Sessions*], [*Hours*], [*Billable*]) } else { ([*Name*], [*Sessions*], [*Hours*]) },
   ),
   ..for member in data.members {
-    (member.name, str(member.presentCount), member.totalHours)
+    if data.billing { (member.name, str(member.presentCount), member.totalHours, member.billableHours) } else { (member.name, str(member.presentCount), member.totalHours) }
   }
 )
 
@@ -82,15 +82,15 @@
   #v(0.5em)
 
   #table(
-    columns: (1fr, auto, auto),
+    columns: if data.billing { (1fr, auto, auto, auto) } else { (1fr, auto, auto) },
     stroke: 0.5pt + luma(180),
     inset: 5pt,
-    align: (left, center, right),
+    align: if data.billing { (left, center, right, right) } else { (left, center, right) },
     table.header(
-      [*Name*], [*Sessions*], [*Hours*],
+      ..if data.billing { ([*Name*], [*Sessions*], [*Hours*], [*Billable*]) } else { ([*Name*], [*Sessions*], [*Hours*]) },
     ),
     ..for member in ms.members {
-      (member.name, str(member.presentCount), member.totalHours)
+      if data.billing { (member.name, str(member.presentCount), member.totalHours, member.billableHours) } else { (member.name, str(member.presentCount), member.totalHours) }
     }
   )
 
@@ -100,19 +100,24 @@
     #h(0.5em)
     #text(size: 8pt, fill: luma(100))[#if session.endDate == "" [#session.date · #session.startTime – #session.endTime] else [#session.date #session.startTime – #session.endDate #session.endTime]#if session.countedHours != "" [ · counted as #session.countedHours h]]
     #v(0.1em)
-    #text(size: 8pt)[Participants: #session.presentCount]
+    #text(size: 8pt)[Participants: #session.presentCount#if data.billing [ · Children: #session.children · Billable caregivers: #session.billableCaregivers]]
+    #if session.participants != "" [
+      #v(0.1em)
+      #text(size: 8pt)[Children: #session.participants]
+    ]
     #v(0.2em)
 
     #table(
-      columns: (1fr, auto, auto, auto),
+      columns: if data.billing { (1fr, auto, auto, auto, auto) } else { (1fr, auto, auto, auto) },
       stroke: 0.5pt + luma(180),
       inset: 4pt,
-      align: (left, center, center, right),
+      align: if data.billing { (left, center, center, right, right) } else { (left, center, center, right) },
       table.header(
-        [*Name*], [*From*], [*To*], [*Hrs.*],
+        ..if data.billing { ([*Name*], [*From*], [*To*], [*Hrs.*], [*Billable*]) } else { ([*Name*], [*From*], [*To*], [*Hrs.*]) },
       ),
       ..for entry in session.entries {
-        ([#entry.name#if entry.extra != "" [ #text(size: 7pt, fill: luma(100))[(#entry.extra)]]], entry.checkIn, entry.checkOut, entry.hours)
+        let name = [#entry.name#if entry.extra != "" [ #text(size: 7pt, fill: luma(100))[(#entry.extra)]]]
+        if data.billing { (name, entry.checkIn, entry.checkOut, entry.hours, entry.billableHours) } else { (name, entry.checkIn, entry.checkOut, entry.hours) }
       }
     )
   ]
