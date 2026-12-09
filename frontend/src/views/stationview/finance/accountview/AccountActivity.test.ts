@@ -18,7 +18,7 @@ vi.mock('@/api/financeChanges', () => api)
 function change(overrides: Partial<FinanceChange> = {}): FinanceChange {
     return {
         id: 1, accountId: 4, fundId: null, budgetId: null, subject: 'BOOKING', subjectId: 31, subjectMemberId: null, bookingYear: 2026,
-        bookingNumber: 45, action: 'CREATED', actorKind: 'MEMBER', actorName: 'Kurt Keeper', partnerName: '',
+        bookingNumber: 45, bookingReference: '2026-0045', action: 'CREATED', actorKind: 'MEMBER', actorName: 'Kurt Keeper', partnerName: '',
         label: '2026-0045, 120,00 €, Zeltlager', before: null, after: null, happenedAt: '2026-03-10T09:30:00Z',
         ...overrides,
     }
@@ -73,7 +73,7 @@ describe('AccountActivity', () => {
         api.listAccountActivity.mockResolvedValue([
             change({before: {purpose: 'Zeltlager'}, after: {purpose: 'Zeltlager Sommer'}, action: 'CHANGED'}),
             change({id: 2, actorKind: 'PARTNER', actorName: 'Paula Partner', partnerName: 'Jugendfeuerwehr'}),
-            change({id: 3, subject: 'YEAR', subjectId: 2025, action: 'CLOSED', actorName: '', label: '2025', bookingYear: null, bookingNumber: null}),
+            change({id: 3, subject: 'YEAR', subjectId: 2025, action: 'CLOSED', actorName: '', label: '2025', bookingYear: null, bookingNumber: null, bookingReference: null}),
         ])
         view = await mountSuspended(AccountActivity, {props: {accountId: 4}})
         await flushPromises()

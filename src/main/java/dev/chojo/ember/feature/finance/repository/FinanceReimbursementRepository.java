@@ -29,13 +29,13 @@ public class FinanceReimbursementRepository {
                 i.status AS invoice_status, i.amount_cents AS invoice_amount_cents, i.account_id, i.category_id,
                 i.paid_on, i.counterparty_name, i.paid_cents,
                 d.file_name, d.mime_type,
-                b.year AS booking_year, b.number AS booking_number
+                b.year AS booking_year, b.number AS booking_number,
+                %s
             FROM
                 finance_reimbursement r
-                LEFT JOIN """ + FinanceInvoiceSql.INVOICES + """
-                    i ON i.id = r.invoice_id
+                LEFT JOIN %s i ON i.id = r.invoice_id
                 LEFT JOIN member_document d ON d.id = i.document_id
-                LEFT JOIN finance_booking b ON b.id = i.booking_id""";
+                LEFT JOIN finance_booking b ON b.id = i.booking_id""".formatted(FinanceBookingSql.startMonthOf("r"), FinanceInvoiceSql.INVOICES);
 
     /**
      * Every reimbursement of a station, the newest first.

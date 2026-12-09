@@ -17,7 +17,7 @@ import AppLink from '@/components/navigation/AppLink.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import type {FinanceCategory, FinanceDuesEntry, FinanceDuesFee, FinanceDuesPlan, FinanceReachedPartnerAccount, ReadableAccount, ReadableFund} from '@/api/generated/schema'
-import {getFinanceSettings, listCategories, listDuesFees, listDuesPlans, listMissingDues} from '@/api/finance'
+import {listCategories, listDuesFees, listDuesPlans, listMissingDues} from '@/api/finance'
 import {listGroups} from '@/api/memberGroups'
 import {listChoosableTags} from '@/api/userTags'
 import {listCompletions} from '@/api/stationMembers'
@@ -56,7 +56,6 @@ const missing = ref<FinanceDuesEntry[]>([])
 const accounts = ref<ReadableAccount[]>([])
 const categories = ref<FinanceCategory[]>([])
 const choices = ref<AudienceChoices>({groups: [], tags: [], members: []})
-const startMonth = ref(1)
 const planOpen = ref(false)
 const {target, payOpen, paymentsOpen, openFor} = useDuesDialogs()
 
@@ -72,8 +71,8 @@ function keepsBooksOf(entry: FinanceDuesEntry): boolean {
 }
 
 const {loading, failure, reload} = useAsyncLoader(async () => {
-  const [loadedReach, loadedPlans, loadedFees, loadedMissing, settings] = await Promise.all([
-    loadReach(), listDuesPlans(), listDuesFees(), listMissingDues(), getFinanceSettings().catch(() => null),
+  const [loadedReach, loadedPlans, loadedFees, loadedMissing] = await Promise.all([
+    loadReach(), listDuesPlans(), listDuesFees(), listMissingDues(),
   ])
   fees.value = loadedFees
   accounts.value = [...loadedReach.accounts]
@@ -81,7 +80,6 @@ const {loading, failure, reload} = useAsyncLoader(async () => {
   partners.value = [...(loadedReach.partners ?? [])]
   plans.value = loadedPlans
   missing.value = loadedMissing
-  startMonth.value = settings?.yearStartMonth ?? 1
   if ((bookkeeping.value.length > 0 || bookablePartnerAccounts.value.length > 0) && categories.value.length === 0) {
     const [loadedCategories, groups, tags, members] = await Promise.all([
       listCategories().catch(() => []), listGroups().catch(() => []), listChoosableTags().catch(() => []), listCompletions().catch(() => []),
@@ -182,7 +180,7 @@ async function feeCreated(fee: FinanceDuesFee) {
     <DuesPlanDialog v-model="planOpen" :plan="null" :accounts="bookkeeping" :partners="bookablePartnerAccounts" :categories="categories" :choices="choices"
                     :today="today" :on-saved="created"/>
     <PayDuesDialog v-model="payOpen" :entry="target" :today="today" :on-paid="reload"/>
-    <DuesPaymentsDialog v-model="paymentsOpen" :entry="target" :keeps-books="target !== null && keepsBooksOf(target)" :start-month="startMonth"
+    <DuesPaymentsDialog v-model="paymentsOpen" :entry="target" :keeps-books="target !== null && keepsBooksOf(target)"
                         :on-changed="reload"/>
   </ViewContent>
 </template>

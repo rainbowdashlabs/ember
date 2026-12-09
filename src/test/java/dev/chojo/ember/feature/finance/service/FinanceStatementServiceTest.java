@@ -163,7 +163,6 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 memberDocumentRepo,
                 documents,
                 new PaidStamp(),
-                categoryRepo,
                 stationRepo,
                 reimbursementRepo,
                 new DomainEventBus(Set.of()),
@@ -186,7 +185,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 statementRepo,
                 bookingRepo,
                 bookingService,
-                new StatementSuggestions(statementRepo, addressBook, payees),
+                new StatementSuggestions(statementRepo, addressBook, payees, categoryRepo),
                 partnerClaims(bookingService),
                 financeChanges(),
                 new FinanceClaimRepository(),
@@ -267,6 +266,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         assertEquals(invoiceClaim(invoice), lines.get(0).suggestion().claimId());
         assertEquals(StatementAction.LINK, lines.get(1).suggestion().action());
         assertEquals(handEntered.id(), lines.get(1).suggestion().bookingId());
+        assertEquals(handEntered.reference(1), lines.get(1).suggestion().bookingReference());
         assertEquals(StatementAction.BOOK, lines.get(2).suggestion().action());
         assertEquals(supplier.id(), lines.get(2).suggestion().counterpartyId());
         assertEquals(gear.id(), lines.get(2).suggestion().categoryId());

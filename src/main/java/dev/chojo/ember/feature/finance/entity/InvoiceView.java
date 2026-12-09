@@ -18,6 +18,8 @@ import java.util.List;
  * @param sizeBytes     how large the file is
  * @param bookingYear   the financial year of the latest booking that paid on it, null while nothing was paid
  * @param bookingNumber that booking's number within its account and year, null while nothing was paid
+ * @param bookingReference that booking's number as it is printed, such as {@code 2026/27-0007}, null while nothing was
+ *                      paid
  * @param reading       what was read from the file as it arrived, or null where nothing could be
  * @param ownReceipt    whether the invoice is the receipt of a reimbursement the reader asked for, which a second
  *                      person approves and pays
@@ -34,6 +36,7 @@ public record InvoiceView(
         long sizeBytes,
         @Nullable Integer bookingYear,
         @Nullable Integer bookingNumber,
+        @Nullable String bookingReference,
         @Nullable InvoiceReading reading,
         boolean ownReceipt,
         boolean fileWithheld,
@@ -54,6 +57,7 @@ public record InvoiceView(
                 sizeBytes,
                 bookingYear,
                 bookingNumber,
+                bookingReference,
                 reading,
                 own,
                 fileWithheld,
@@ -74,6 +78,7 @@ public record InvoiceView(
                 0,
                 bookingYear,
                 bookingNumber,
+                bookingReference,
                 null,
                 ownReceipt,
                 true,
@@ -95,6 +100,7 @@ public record InvoiceView(
                 sizeBytes,
                 bookingYear,
                 bookingNumber,
+                bookingReference,
                 reading,
                 ownReceipt,
                 fileWithheld,

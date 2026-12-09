@@ -17,11 +17,9 @@ import dev.chojo.ember.feature.finance.entity.ClaimPaymentLine;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
-import dev.chojo.ember.feature.finance.entity.FinancialYear;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
-import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
 import dev.chojo.ember.feature.station.entity.StationFormat;
@@ -65,7 +63,6 @@ public class FinanceInvoicePaymentService {
     private final DocumentRepository documents;
     private final DocumentService documentService;
     private final PaidStamp stamp;
-    private final FinanceCategoryRepository categories;
     private final StationRepository stations;
     private final FinanceReimbursementRepository reimbursements;
     private final DomainEventBus eventBus;
@@ -79,7 +76,6 @@ public class FinanceInvoicePaymentService {
             DocumentRepository documents,
             DocumentService documentService,
             PaidStamp stamp,
-            FinanceCategoryRepository categories,
             StationRepository stations,
             FinanceReimbursementRepository reimbursements,
             DomainEventBus eventBus,
@@ -90,7 +86,6 @@ public class FinanceInvoicePaymentService {
         this.documents = documents;
         this.documentService = documentService;
         this.stamp = stamp;
-        this.categories = categories;
         this.stations = stations;
         this.reimbursements = reimbursements;
         this.eventBus = eventBus;
@@ -258,7 +253,6 @@ public class FinanceInvoicePaymentService {
         var booking = paying.getLast();
         var station = stations.findById(stationId).orElse(null);
         String language = StationFormat.languageOf(station);
-        var settings = categories.settings(stationId);
         var format = "en".equals(language) ? DateTimeFormatter.ISO_LOCAL_DATE : DAY;
         Map<String, String> texts = LOCALIZER.get("finance", language, "stamp");
         return List.of(
@@ -267,22 +261,9 @@ public class FinanceInvoicePaymentService {
                 String.join(
                         ", ",
                         paying.stream()
-                                .map(each -> texts.getOrDefault("booking", "{year}-{number}")
-                                        .replace("{year}", yearLabel(settings.yearStartMonth(), each.year()))
-                                        .replace("{number}", String.format(Locale.ROOT, "%04d", each.number())))
+                                .map(each -> texts.getOrDefault("booking", "{reference}")
+                                        .replace("{reference}", each.reference()))
                                 .toList()));
-    }
-
-    /**
-     * The name a financial year is shown by: the calendar year for a year starting in January, otherwise both
-     * calendar years it spans, such as 2026/27.
-     *
-     * @param startMonth the month the financial year starts in
-     * @param year       the calendar year it starts in
-     * @return the label
-     */
-    static String yearLabel(int startMonth, int year) {
-        return FinancialYear.label(startMonth, year, '/');
     }
 
     private Document document(FinanceInvoice invoice) {

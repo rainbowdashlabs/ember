@@ -14,7 +14,6 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import Popover from '@/components/feedback/Popover.vue'
 import AppLink from '@/components/navigation/AppLink.vue'
 import MutedText from '@/components/typography/MutedText.vue'
-import {bookingReference} from '@/components/finance/financialYear'
 import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
 import {formatCents} from '@/components/finance/money'
 import PayClaimDialog from '@/components/finance/PayClaimDialog.vue'
@@ -34,8 +33,6 @@ const props = withDefaults(defineProps<{
   claims: readonly ClaimView[]
   /** Whether the reader keeps the books of the account, which pays and takes back here. */
   keepsBooks: boolean
-  /** The month the station's financial years start in, which bookings are numbered by. */
-  startMonth: number
   /** The station's day, which payments are booked on unless another is chosen. */
   today: string
   onChanged: () => Promise<void> | void
@@ -96,7 +93,7 @@ const {show: undoOpen, request: requestUndo, confirm: confirmUndo, failure} = us
             <ul class="space-y-1">
               <li v-for="payment in claim.payments" :key="payment.bookingId" class="flex items-center justify-between gap-3"
                   :data-testid="`finance-claim-payment-${payment.bookingId}`">
-                <span>{{ formatDate(payment.bookedOn) }} · {{ t('finance.payment.bookingNumber', {number: bookingReference(payment.year, payment.number, startMonth)}) }}</span>
+                <span>{{ formatDate(payment.bookedOn) }} · {{ t('finance.payment.bookingNumber', {number: payment.reference}) }}</span>
                 <span class="flex items-center gap-1">
                   <span class="font-mono">{{ formatCents(payment.amountCents) }}</span>
                   <IconButton v-if="keepsBooks" :icon="['fas', 'rotate-left']" :label="t('finance.payment.undo')"

@@ -2935,7 +2935,9 @@ volumes:
                 + 'nichts mehr buchen oder ändern.',
             bookingsTitle: 'Die Buchungen',
             bookingsText: 'Jede Buchung hat eine Nummer, einen Tag, einen Zahlungspartner, eine Kategorie und einen '
-                + 'Betrag. Was hereinkommt, steht grün mit Plus da, was hinausgeht, rot mit Minus.',
+                + 'Betrag. Was hereinkommt, steht grün mit Plus da, was hinausgeht, rot mit Minus. Die Nummer zählt je '
+                + 'Konto und Geschäftsjahr und steht überall gleich, etwa 2026-0007. Beginnt euer Geschäftsjahr nicht im '
+                + 'Januar, trägt sie beide Jahre, etwa 2026/27-0007.',
             bookkeeperTitle: 'Wenn du die Bücher führst',
             bookText: 'Mit „Buchung erfassen“ trägst du ein, was hereinkam oder hinausging. Den Betrag gibst du immer '
                 + 'ohne Vorzeichen ein, die Richtung wählst du oben im Dialog. Die Kategorien passen sich daran an.',

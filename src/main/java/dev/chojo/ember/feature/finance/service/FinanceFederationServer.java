@@ -40,6 +40,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceFund;
 import dev.chojo.ember.feature.finance.entity.FinanceStatement;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementView;
 import dev.chojo.ember.feature.finance.entity.FinanceYearState;
+import dev.chojo.ember.feature.finance.entity.FinancialYear;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
@@ -991,6 +992,6 @@ public class FinanceFederationServer implements FederationServer {
     private static String budgetName(@Nullable String category, FinanceBudget budget, int startMonth) {
         String name = Objects.requireNonNullElse(category, "");
         String named = budget.name().isBlank() ? name : name + ", " + budget.name();
-        return named + " (" + FinanceInvoicePaymentService.yearLabel(startMonth, budget.year()) + ")";
+        return named + " (" + FinancialYear.label(startMonth, budget.year(), '/') + ")";
     }
 }

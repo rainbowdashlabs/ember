@@ -17,6 +17,7 @@ import org.jspecify.annotations.Nullable;
  * @param bookingId        the booking already entered for it, for {@link StatementAction#LINK}
  * @param bookingYear      that booking's financial year
  * @param bookingNumber    that booking's number within its account and year
+ * @param bookingReference that booking's number as it is printed, such as {@code 2026/27-0007}
  * @param categoryId       the category to book it on, for {@link StatementAction#BOOK}, or null when nothing
  *                         suggests one
  * @param counterpartyId   the address book entry whose IBAN it names, or null
@@ -32,6 +33,7 @@ public record FinanceStatementSuggestion(
         @Nullable Integer bookingId,
         @Nullable Integer bookingYear,
         @Nullable Integer bookingNumber,
+        @Nullable String bookingReference,
         @Nullable Integer categoryId,
         @Nullable Integer counterpartyId,
         @Nullable Integer memberId,
@@ -55,6 +57,7 @@ public record FinanceStatementSuggestion(
                 null,
                 null,
                 null,
+                null,
                 claim.categoryId(),
                 claim.counterpartyId(),
                 claim.memberId(),
@@ -66,10 +69,11 @@ public record FinanceStatementSuggestion(
     /**
      * Matching a booking already entered.
      *
-     * @param booking the booking
+     * @param booking    the booking
+     * @param startMonth the month the station's financial years start in, for the booking's reference
      * @return the suggestion
      */
-    public static FinanceStatementSuggestion link(FinanceBooking booking) {
+    public static FinanceStatementSuggestion link(FinanceBooking booking, int startMonth) {
         return new FinanceStatementSuggestion(
                 StatementAction.LINK,
                 null,
@@ -77,6 +81,7 @@ public record FinanceStatementSuggestion(
                 booking.id(),
                 booking.year(),
                 booking.number(),
+                booking.reference(startMonth),
                 booking.categoryId(),
                 booking.counterpartyId(),
                 booking.memberId(),
@@ -103,6 +108,7 @@ public record FinanceStatementSuggestion(
             @Nullable Integer fundId) {
         return new FinanceStatementSuggestion(
                 StatementAction.BOOK,
+                null,
                 null,
                 null,
                 null,

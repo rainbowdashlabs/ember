@@ -439,7 +439,7 @@ public class FinanceYearReportService {
         for (var line : content.lines()) {
             var booking = line.booking();
             var row = new LinkedHashMap<String, Object>();
-            row.put("number", numberOf(booking.year(), booking.number()));
+            row.put("number", line.reference());
             row.put("day", DAY.format(booking.bookedOn()));
             row.put("category", categoryOf(content, line));
             row.put("party", booking.counterpartyName());
@@ -514,9 +514,7 @@ public class FinanceYearReportService {
     }
 
     private static String bookingNumberOf(FinanceChange change) {
-        Integer year = change.bookingYear();
-        Integer number = change.bookingNumber();
-        return year == null || number == null ? "" : numberOf(year, number);
+        return Objects.requireNonNullElse(change.bookingReference(), "");
     }
 
     private static String actionOf(FinanceChange change, boolean english) {
@@ -603,7 +601,7 @@ public class FinanceYearReportService {
         for (var line : content.lines()) {
             var booking = line.booking();
             rows.add(List.of(
-                    numberOf(booking.year(), booking.number()),
+                    line.reference(),
                     booking.bookedOn().toString(),
                     plainAmount(booking.amountCents(), english),
                     categoryOf(content, line),
@@ -668,10 +666,7 @@ public class FinanceYearReportService {
      */
     private List<Voucher> receiptVouchersOf(Set<Integer> bookkeptIds, Content content) {
         var numberOf = new HashMap<Integer, String>();
-        content.lines()
-                .forEach(line -> numberOf.put(
-                        line.booking().id(),
-                        numberOf(line.booking().year(), line.booking().number())));
+        content.lines().forEach(line -> numberOf.put(line.booking().id(), fileReferenceOf(content, line.booking())));
         var nameOf = new HashMap<Integer, String>();
         var dataOf = new HashMap<Integer, byte[]>();
         var vouchers = new ArrayList<Voucher>();
@@ -701,7 +696,7 @@ public class FinanceYearReportService {
                     invoiceId,
                     id -> voucherPrefix(content)
                             + voucherName(
-                                    numberOf(booking.year(), booking.number()),
+                                    fileReferenceOf(content, booking),
                                     candidate.view().fileName()));
             vouchers.add(new Voucher(booking.id(), name, data));
         }
@@ -745,9 +740,9 @@ public class FinanceYearReportService {
         return parent == null ? category.name() : parent.name() + " / " + category.name();
     }
 
-    /** A booking's number as it is printed: its year and its number within the year. */
-    static String numberOf(int year, int number) {
-        return String.format(Locale.ROOT, "%d-%04d", year, number);
+    /** A booking's number as a file in the archive is named after it. */
+    private static String fileReferenceOf(Content content, FinanceBooking booking) {
+        return booking.fileReference(content.summary().start().getMonthValue());
     }
 
     /** The year as it is named: the calendar year, or both calendar years where it starts within one. */

@@ -219,6 +219,7 @@ function line(id: number, number: number, bookedOn: string, amountCents: number,
             counterpartyName, purpose, transfer: other !== null, transferId: other ? '00000000-0000-0000-0000-000000000001' : null,
             createdBy: null, createdAt: CREATED, updatedAt: CREATED,
         },
+        reference: `2026-${String(number).padStart(4, '0')}`,
         otherAccountId: other?.id ?? null,
         otherFundId: other?.id ?? null,
         otherAccountName: other?.name ?? null,
@@ -237,7 +238,7 @@ export const SAMPLE_BOOKINGS: readonly BookingLine[] = [
     {...line(4, 4, '2026-04-28', -12000, 2, 'Gemeinde Musterstadt', 'G-4411'), invoiceId: 3},
 ]
 
-function invoice(id: number, status: InvoiceStatus, parts: Partial<FinanceInvoice>, title: string, booking: {year: number, number: number} | null = null): InvoiceView {
+function invoice(id: number, status: InvoiceStatus, parts: Partial<FinanceInvoice>, title: string, booking: {year: number, number: number, reference: string} | null = null): InvoiceView {
     return {
         invoice: {
             id, stationId: STATION, documentId: id, direction: InvoiceDirection.INCOMING, status, accountId: null, fundId: null, categoryId: null,
@@ -248,7 +249,7 @@ function invoice(id: number, status: InvoiceStatus, parts: Partial<FinanceInvoic
             ...parts,
         },
         title, fileName: `${title}.pdf`, mimeType: 'application/pdf', sizeBytes: 48213,
-        bookingYear: booking?.year ?? null, bookingNumber: booking?.number ?? null, reading: null, ownReceipt: false, fileWithheld: false,
+        bookingYear: booking?.year ?? null, bookingNumber: booking?.number ?? null, bookingReference: booking?.reference ?? null, reading: null, ownReceipt: false, fileWithheld: false,
         payments: [],
     }
 }
@@ -274,7 +275,7 @@ export const SAMPLE_INVOICES: readonly InvoiceView[] = [
     invoice(3, InvoiceStatus.PAID, {
         accountId: 1, categoryId: 2, counterpartyName: 'Gemeinde Musterstadt', invoiceNumber: 'G-4411', dueDate: '2026-04-30', amountCents: 12000,
         bookingId: 4, paidOn: '2026-04-28', paidCopy: true,
-    }, 'Gebührenbescheid', {year: 2026, number: 4}),
+    }, 'Gebührenbescheid', {year: 2026, number: 4, reference: '2026-0004'}),
 ]
 
 /**
@@ -332,7 +333,7 @@ export const SAMPLE_OVERVIEW: FinanceOverview = {
 function reimbursement(id: number, status: ReimbursementStatus, description: string, amountCents: number, parts: Partial<FinanceReimbursement> = {}): FinanceReimbursement {
     return {
         id, stationId: STATION, memberId: 7, memberName: 'Paul Becker', description, amountCents, status, rejectReason: '',
-        invoiceId: 10 + id, accountId: 2, suggestedAccountId: null, categoryId: 3, paidOn: null, bookingYear: null, bookingNumber: null,
+        invoiceId: 10 + id, accountId: 2, suggestedAccountId: null, categoryId: 3, paidOn: null, bookingYear: null, bookingNumber: null, bookingReference: null,
         fileName: 'beleg.jpg', mimeType: 'image/jpeg', createdAt: CREATED, updatedAt: CREATED,
         paidCents: status === ReimbursementStatus.PAID ? amountCents : 0, ...parts,
     }
@@ -342,7 +343,7 @@ function reimbursement(id: number, status: ReimbursementStatus, description: str
 export const SAMPLE_REIMBURSEMENTS: readonly FinanceReimbursement[] = [
     reimbursement(1, ReimbursementStatus.SUBMITTED, 'Getränke Übung 12. Juni', 4590, {accountId: null}),
     reimbursement(2, ReimbursementStatus.APPROVED, 'Arbeitshandschuhe', 2380),
-    reimbursement(3, ReimbursementStatus.PAID, 'Verbandkasten', 3199, {paidOn: '2026-05-04', bookingYear: 2026, bookingNumber: 12}),
+    reimbursement(3, ReimbursementStatus.PAID, 'Verbandkasten', 3199, {paidOn: '2026-05-04', bookingYear: 2026, bookingNumber: 12, bookingReference: '2026-0012'}),
     reimbursement(4, ReimbursementStatus.REJECTED, 'Getränke Übung 12. Juni', 4590, {invoiceId: null, rejectReason: 'Schon einmal eingereicht'}),
 ]
 
@@ -452,7 +453,7 @@ function statementLine(
 }
 
 const NO_SUGGESTION = {
-    claimId: null, claimLabel: null, bookingId: null, bookingYear: null, bookingNumber: null, categoryId: null,
+    claimId: null, claimLabel: null, bookingId: null, bookingYear: null, bookingNumber: null, bookingReference: null, categoryId: null,
     counterpartyId: null, memberId: null, counterpartyName: '', byReference: false, fundId: null,
 } as const
 
@@ -474,7 +475,7 @@ export const SAMPLE_STATEMENT_LINES: readonly FinanceStatementLineView[] = [
         suggestion: {...NO_SUGGESTION, action: StatementAction.SETTLE, claimId: 2, claimLabel: '2026-117', categoryId: 3,
             counterpartyId: 1, counterpartyName: 'Feuerwehrbedarf Müller GmbH'}, ...NOTHING_PAID},
     {line: statementLine(2, '2026-06-03', 30000, 'Kasse Getränke', 'Einzahlung Wechselgeld'),
-        suggestion: {...NO_SUGGESTION, action: StatementAction.LINK, bookingId: 5, bookingYear: 2026, bookingNumber: 5,
+        suggestion: {...NO_SUGGESTION, action: StatementAction.LINK, bookingId: 5, bookingYear: 2026, bookingNumber: 5, bookingReference: '2026-0005',
             counterpartyName: 'Kasse Getränke'}, ...NOTHING_PAID},
     {line: statementLine(3, '2026-06-05', 5000, 'Autohaus Lange', 'Spende Jugendfeuerwehr', {counterpartyIban: 'DE02120300000000202051'}),
         suggestion: {...NO_SUGGESTION, action: StatementAction.BOOK, categoryId: 1, counterpartyId: 2, counterpartyName: 'Autohaus Lange'}, ...NOTHING_PAID},

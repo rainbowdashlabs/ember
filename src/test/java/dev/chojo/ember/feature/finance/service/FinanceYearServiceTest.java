@@ -21,8 +21,11 @@ import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
+import dev.chojo.ember.feature.finance.entity.FinanceChange;
 import dev.chojo.ember.feature.finance.entity.FinanceClosedYear;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
+import dev.chojo.ember.feature.finance.entity.FinanceSettings;
+import dev.chojo.ember.feature.finance.entity.FinancialYear;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
@@ -176,7 +179,6 @@ class FinanceYearServiceTest extends RepositoryTestBase {
                 memberDocumentRepo,
                 documents,
                 new PaidStamp(),
-                categoryRepo,
                 stationRepo,
                 reimbursementRepo,
                 eventBus,
@@ -371,9 +373,7 @@ class FinanceYearServiceTest extends RepositoryTestBase {
         assertTrue(new String(report.bytes(), 0, 5, StandardCharsets.US_ASCII).startsWith("%PDF"));
         assertTrue(report.filename().endsWith(".pdf"));
         var entries = entriesOf(archive.bytes());
-        String voucher = "Belege/"
-                + FinanceYearReportService.voucherName(
-                        FinanceYearReportService.numberOf(paid.year(), paid.number()), "Stiefel.pdf");
+        String voucher = "Belege/" + FinanceYearReportService.voucherName(paid.fileReference(1), "Stiefel.pdf");
         assertTrue(entries.containsKey(voucher), () -> "archive holds " + entries.keySet());
         assertTrue(entries.keySet().stream().anyMatch(name -> name.endsWith(".pdf") && !name.startsWith("Belege/")));
         String csv = entries.entrySet().stream()
@@ -421,10 +421,84 @@ class FinanceYearServiceTest extends RepositoryTestBase {
                 .map(entry -> new String(entry.getValue(), StandardCharsets.UTF_8))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("archive holds " + archive.keySet()));
-        assertTrue(changes.contains(FinanceYearReportService.numberOf(changed.year(), changed.number())), changes);
-        assertTrue(changes.contains(FinanceYearReportService.numberOf(removed.year(), removed.number())), changes);
+        assertTrue(changes.contains(changed.reference(1)), changes);
+        assertTrue(changes.contains(removed.reference(1)), changes);
         assertTrue(changes.contains("Beitrag Familie Weber"), changes);
         assertTrue(changes.contains("Gelöscht"), changes);
+    }
+
+    /**
+     * With financial years starting in July, a booking is printed with both calendar years its year spans: in its
+     * list, on the invoice it paid, in the report's CSV and changes, in the gap it leaves, and, without the slash, in the
+     * name of its voucher in the archive.
+     */
+    @Test
+    void aYearStartingInJulyNamesBookingsByBothYears() throws IOException {
+        categoryRepo.saveSettings(station.id(), new FinanceSettings(7, FinanceSettings.DEFAULTS.budgetVisibility()));
+        try {
+            var account = opened("Girokonto Juli", lastYear, 10_000);
+            var kept = bookings.create(session(keeper), account, booking(lastYear, 8, 2_500, dues));
+            var removed = bookings.create(session(keeper), account, booking(lastYear, 9, 700, dues));
+            bookings.delete(session(keeper), removed);
+            var upload = invoices.upload(
+                    financeActor(session(keeper)),
+                    null,
+                    null,
+                    invoices.requestFile(
+                            session(keeper).stationId(), TestUploads.of("Helm.pdf", "application/pdf", PDF)),
+                    null,
+                    InvoiceDirection.INCOMING);
+            var open = invoices.approve(
+                    financeActor(session(keeper)),
+                    invoices.update(
+                            financeActor(session(keeper)),
+                            upload,
+                            invoice(account.account().id(), LocalDate.of(lastYear, 10, 1))));
+            var paid = payments.pay(session(keeper), open, LocalDate.of(lastYear, 10, 5), null, "Helm");
+            String reference = FinancialYear.label(7, lastYear, '/') + "-0001";
+
+            assertEquals(reference, kept.reference(7));
+            assertEquals(
+                    reference,
+                    bookings.bookingsFor(Set.of(account.account().id()), account, lastYear).stream()
+                            .filter(line -> line.booking().id() == kept.id())
+                            .findFirst()
+                            .orElseThrow()
+                            .reference());
+            var view = invoiceRepo.findView(station.id(), open.invoice().id()).orElseThrow();
+            assertEquals(paid.reference(7), view.bookingReference());
+            assertEquals(paid.reference(7), view.payments().getFirst().reference());
+            var gaps = new FinanceChangeRepository()
+                    .deletedBookings(account.account().id(), null, lastYear);
+            assertEquals(
+                    List.of(removed.reference(7)),
+                    gaps.stream().map(FinanceChange::bookingReference).toList());
+            assertTrue(
+                    gaps.getFirst().label().startsWith(removed.reference(7) + ", "),
+                    gaps.getFirst().label());
+
+            var archive = entriesOf(
+                    reports.archive(session(viewer), readable(viewer, account.account()), lastYear, "Vera Prüferin")
+                            .bytes());
+            String voucher = "Belege/" + FinanceYearReportService.voucherName(paid.fileReference(7), "Helm.pdf");
+            assertTrue(paid.fileReference(7).startsWith(FinancialYear.label(7, lastYear, '-') + "-"));
+            assertTrue(archive.containsKey(voucher), () -> "archive holds " + archive.keySet());
+            String csv = archive.entrySet().stream()
+                    .filter(entry ->
+                            entry.getKey().endsWith(".csv") && !entry.getKey().contains("Änderungen"))
+                    .map(entry -> new String(entry.getValue(), StandardCharsets.UTF_8))
+                    .findFirst()
+                    .orElseThrow();
+            assertTrue(csv.contains(reference), csv);
+            String changes = archive.entrySet().stream()
+                    .filter(entry -> entry.getKey().contains("Änderungen"))
+                    .map(entry -> new String(entry.getValue(), StandardCharsets.UTF_8))
+                    .findFirst()
+                    .orElseThrow();
+            assertTrue(changes.contains(removed.reference(7)), changes);
+        } finally {
+            categoryRepo.saveSettings(station.id(), FinanceSettings.DEFAULTS);
+        }
     }
 
     /**
@@ -478,7 +552,7 @@ class FinanceYearServiceTest extends RepositoryTestBase {
         reimbursements.approve(session(keeper), filed, account.account().id(), gear.id(), 1_200);
         var approved = reimbursementGuards.requireReimbursement(session(keeper), filed.id());
         var paid = reimbursements.pay(session(keeper), approved, LocalDate.of(lastYear, 6, 3), null, null);
-        String number = FinanceYearReportService.numberOf(paid.year(), paid.number());
+        String number = paid.reference(1);
         String voucher = "Belege/" + FinanceYearReportService.voucherName(number, "Quittung.pdf");
 
         var kept = entriesOf(
@@ -571,7 +645,7 @@ class FinanceYearServiceTest extends RepositoryTestBase {
                 .map(found -> new String(found.getValue(), StandardCharsets.UTF_8))
                 .findFirst()
                 .orElseThrow();
-        assertTrue(csv.contains(FinanceYearReportService.numberOf(payment.year(), payment.number())), csv);
+        assertTrue(csv.contains(payment.reference(1)), csv);
         assertTrue(csv.contains("10,00"), csv);
 
         assertEquals(0, years.state(account, lastYear).inboxInvoices());

@@ -32,7 +32,7 @@ function claim(claimId: number, kind: ClaimKind, parts: Partial<ClaimView> = {})
 }
 
 function list(claims: ClaimView[], keepsBooks = true, onChanged = vi.fn()) {
-    return mount(ClaimList, {props: {claims, keepsBooks, startMonth: 1, today: '2026-06-15', onChanged}, global: {plugins: [i18n()], stubs}})
+    return mount(ClaimList, {props: {claims, keepsBooks, today: '2026-06-15', onChanged}, global: {plugins: [i18n()], stubs}})
 }
 
 beforeEach(() => {
@@ -72,9 +72,9 @@ describe('the open items of an account', () => {
 
     it('takes one payment back from the payments beside the item, after a question', async () => {
         const onChanged = vi.fn()
-        const payments = [{bookingId: 31, bookedOn: '2026-04-02', amountCents: 2000, year: 2026, number: 6}]
+        const payments = [{bookingId: 31, bookedOn: '2026-04-02', amountCents: 2000, year: 2026, number: 6, reference: '2026-0006'}]
         const wrapper = mount(ClaimList, {
-            props: {claims: [claim(2, ClaimKind.INVOICE, {paidCents: 2000, payments})], keepsBooks: true, startMonth: 1, today: '2026-06-15', onChanged},
+            props: {claims: [claim(2, ClaimKind.INVOICE, {paidCents: 2000, payments})], keepsBooks: true, today: '2026-06-15', onChanged},
             global: {plugins: [i18n()], stubs},
             attachTo: document.body,
         })

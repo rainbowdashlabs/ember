@@ -213,6 +213,7 @@ public class FinanceChangeService {
                 change.subjectMemberId(),
                 change.bookingYear(),
                 change.bookingNumber(),
+                change.bookingReference(),
                 change.action(),
                 change.actorKind(),
                 name,

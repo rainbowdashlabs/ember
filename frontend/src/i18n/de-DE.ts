@@ -3005,7 +3005,7 @@ export default {
             duesLeft: 'offen {amount}',
             category: 'Kategorie',
             pickCategory: 'Kategorie wählen',
-            linkTo: 'Zur Buchung {year}-{number}',
+            linkTo: 'Zur Buchung {reference}',
             bookWith: 'Gebucht für {name}',
             noName: 'Ohne Namen',
             outcome: {

@@ -16,7 +16,6 @@ import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import Modal from '@/components/feedback/Modal.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
-import {bookingReference} from '@/components/finance/financialYear'
 import {formatCents} from '@/components/finance/money'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useConfirmAction} from '@/composables/useConfirmAction'
@@ -32,7 +31,6 @@ const open = defineModel<boolean>({required: true})
 const props = defineProps<{
   entry: FinanceDuesEntry | null
   keepsBooks: boolean
-  startMonth: number
   onChanged: () => Promise<void> | void
 }>()
 
@@ -67,7 +65,7 @@ watch(open, isOpen => {
           <li v-for="payment in payments" :key="payment.bookingId" class="flex items-center justify-between gap-2 py-2"
               :data-testid="`finance-dues-payment-${payment.bookingId}`">
             <span v-if="payment.reported">{{ formatDate(payment.bookedOn) }} · {{ t('finance.dues.bookedByPartner') }}</span>
-            <span v-else>{{ formatDate(payment.bookedOn) }} · {{ t('finance.dues.booking', {number: bookingReference(payment.year, payment.number, startMonth)}) }}</span>
+            <span v-else>{{ formatDate(payment.bookedOn) }} · {{ t('finance.dues.booking', {number: payment.reference}) }}</span>
             <span class="flex items-center gap-1">
               <span class="font-mono">{{ formatCents(payment.amountCents) }}</span>
               <IconButton v-if="keepsBooks" :icon="['fas', 'rotate-left']" :label="t('finance.dues.undoPayment')"

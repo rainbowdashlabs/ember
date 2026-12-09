@@ -189,7 +189,6 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 memberDocumentRepo,
                 wiring.documents(),
                 new PaidStamp(),
-                categoryRepo,
                 stationRepo,
                 new FinanceReimbursementRepository(),
                 bus,
@@ -242,7 +241,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 statementRepo,
                 bookings,
                 bookingService,
-                new StatementSuggestions(statementRepo, addressBook, payees),
+                new StatementSuggestions(statementRepo, addressBook, payees, categoryRepo),
                 partnerClaims(bookingService),
                 financeChanges(),
                 new FinanceClaimRepository(),
@@ -741,9 +740,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 new FinanceInvoiceIssue(
                         account.id(), fees.id(), recipient(), charge(2000), "Saalmiete", ISSUED, null, null));
         payments.pay(session(keeper), invoiceView(invoice.invoiceId()), ISSUED, null, null);
-        String receiptFile = "Belege/"
-                + FinanceYearReportService.voucherName(
-                        FinanceYearReportService.numberOf(gift.year(), gift.number()), receipt.fileName());
+        String receiptFile =
+                "Belege/" + FinanceYearReportService.voucherName(gift.fileReference(1), receipt.fileName());
 
         var kept = entriesOf(reports.archive(
                         session(keeper),

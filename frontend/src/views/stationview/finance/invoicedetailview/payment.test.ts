@@ -44,8 +44,8 @@ const i18n = () => createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE
 const stubs = {Modal: {template: '<div><slot/></div>'}}
 const PAID = createFinanceInvoice({id: 7, status: InvoiceStatus.PAID, accountId: 5, amountCents: 5000, paidCents: 5000, bookingId: 31, paidOn: '2026-04-28', paidCopy: true})
 const PAYMENTS = [
-    {bookingId: 30, bookedOn: '2026-04-02', amountCents: 2000, year: 2026, number: 6},
-    {bookingId: 31, bookedOn: '2026-04-28', amountCents: 3000, year: 2026, number: 7},
+    {bookingId: 30, bookedOn: '2026-04-02', amountCents: 2000, year: 2026, number: 6, reference: '2026/27-0006'},
+    {bookingId: 31, bookedOn: '2026-04-28', amountCents: 3000, year: 2026, number: 7, reference: '2026/27-0007'},
 ]
 
 beforeEach(() => {
@@ -111,8 +111,8 @@ describe('the payment code of an invoice', () => {
 
 describe('a paid invoice', () => {
     function payment(keepsBooks = true, onUndone = vi.fn()) {
-        const view = createInvoiceView({...PAID}, {bookingYear: 2026, bookingNumber: 7, payments: PAYMENTS})
-        return mount(InvoicePayment, {props: {view, accountName: 'Girokonto', startMonth: 4, keepsBooks, onUndone}, global: {plugins: [i18n()], stubs}})
+        const view = createInvoiceView({...PAID}, {bookingYear: 2026, bookingNumber: 7, bookingReference: '2026/27-0007', payments: PAYMENTS})
+        return mount(InvoicePayment, {props: {view, accountName: 'Girokonto', keepsBooks, onUndone}, global: {plugins: [i18n()], stubs}})
     }
 
     it('shows the day, the account and the booking that paid it', async () => {
@@ -135,7 +135,7 @@ describe('a paid invoice', () => {
 
     it('shows what is paid and what is open while partly paid', async () => {
         const view = createInvoiceView({...PAID, status: InvoiceStatus.OPEN, paidCents: 2000, paidOn: null}, {payments: PAYMENTS.slice(0, 1)})
-        const wrapper = mount(InvoicePayment, {props: {view, accountName: 'Girokonto', startMonth: 4, keepsBooks: true, onUndone: vi.fn()}, global: {plugins: [i18n()], stubs}})
+        const wrapper = mount(InvoicePayment, {props: {view, accountName: 'Girokonto', keepsBooks: true, onUndone: vi.fn()}, global: {plugins: [i18n()], stubs}})
         await flushPromises()
 
         expect(wrapper.get('[data-testid="finance-invoice-part-paid"]').text()).toContain('offen 30,00')

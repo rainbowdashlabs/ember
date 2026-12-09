@@ -48,6 +48,20 @@ class FinanceHelpersTest {
         assertEquals("2099-00", FinancialYear.label(7, 2099, '-'));
     }
 
+    /**
+     * A booking is printed with its year and its number four digits wide; a year starting after January carries both
+     * calendar years, with a slash in print and a hyphen in a file name.
+     */
+    @Test
+    void aBookingIsReferencedByItsYearAndNumber() {
+        assertEquals("2026-0007", FinanceBooking.referenceOf(1, 2026, 7));
+        assertEquals("2026-0007", FinanceBooking.fileReferenceOf(1, 2026, 7));
+        assertEquals("2026/27-0007", FinanceBooking.referenceOf(4, 2026, 7));
+        assertEquals("2026-27-0007", FinanceBooking.fileReferenceOf(4, 2026, 7));
+        assertEquals("2026-12345", FinanceBooking.referenceOf(1, 2026, 12345));
+        assertEquals("2099/00-0001", FinanceBooking.referenceOf(12, 2099, 1));
+    }
+
     /** A fund is named beside its account, and the fund carrying the account's name by the account alone. */
     @Test
     void aFundIsNamedBesideItsAccountWithoutRepeatingIt() {

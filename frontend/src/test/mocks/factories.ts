@@ -297,7 +297,8 @@ export function createFinanceBooking(overrides: Partial<FinanceBooking> = {}): F
 
 /** A booking as an account lists it, with no other account unless it is part of a transfer. */
 export function createBookingLine(booking: Partial<FinanceBooking> = {}, overrides: Partial<Omit<BookingLine, 'booking'>> = {}): BookingLine {
-    return {booking: createFinanceBooking(booking), otherAccountId: null, otherAccountName: null, otherFundId: null, invoiceId: null, confirmedBy: null, claimId: null, duesPlanId: null, ...overrides}
+    const created = createFinanceBooking(booking)
+    return {booking: created, reference: `${created.year}-${String(created.number).padStart(4, '0')}`, otherAccountId: null, otherAccountName: null, otherFundId: null, invoiceId: null, confirmedBy: null, claimId: null, duesPlanId: null, ...overrides}
 }
 
 /** A received invoice fresh in the inbox, with nothing known about it yet. */
@@ -326,7 +327,7 @@ export function createInvoiceView(invoice: Partial<FinanceInvoice> = {}, overrid
     const created = createFinanceInvoice(invoice)
     return {
         invoice: created, title: `Rechnung ${created.id}`, fileName: `rechnung-${created.id}.pdf`, mimeType: 'application/pdf', sizeBytes: 20480,
-        bookingYear: null, bookingNumber: null, reading: null, ownReceipt: false, fileWithheld: false, payments: [], ...overrides,
+        bookingYear: null, bookingNumber: null, bookingReference: null, reading: null, ownReceipt: false, fileWithheld: false, payments: [], ...overrides,
     }
 }
 
@@ -372,7 +373,7 @@ export function createFinanceReimbursement(overrides: Partial<FinanceReimburseme
     return {
         id, stationId: 'test-station', memberId: 7, memberName: 'Paul Becker', description: 'Getränke', amountCents: 5000,
         status: ReimbursementStatus.SUBMITTED, rejectReason: '', invoiceId: 100 + id, accountId: null, suggestedAccountId: null, categoryId: null,
-        paidOn: null, bookingYear: null, bookingNumber: null, fileName: 'beleg.pdf', mimeType: 'application/pdf',
+        paidOn: null, bookingYear: null, bookingNumber: null, bookingReference: null, fileName: 'beleg.pdf', mimeType: 'application/pdf',
         createdAt: '2026-06-01T10:00:00Z', updatedAt: '2026-06-01T10:00:00Z', paidCents: 0, ...overrides,
     }
 }

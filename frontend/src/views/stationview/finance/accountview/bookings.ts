@@ -195,7 +195,7 @@ export function bookingColumns(t: Translate, categories: readonly FinanceCategor
     }]
     return [
         ...fundColumn,
-        {key: 'number', label: t('finance.bookings.number'), type: ColumnTypes.NUMBER, value: line => line.booking.number},
+        {key: 'number', label: t('finance.bookings.number'), type: ColumnTypes.NUMBER, value: line => line.booking.number, display: line => line.reference},
         {key: 'bookedOn', label: t('finance.bookings.bookedOn'), type: ColumnTypes.DATE, value: line => line.booking.bookedOn},
         {key: 'payee', label: t('finance.bookings.payee'), type: ColumnTypes.TEXT, value: line => payeeText(line, t), pinned: true},
         {key: 'category', label: t('finance.bookings.category'), type: ColumnTypes.TEXT, value: line => categoryName(line.booking.categoryId)},

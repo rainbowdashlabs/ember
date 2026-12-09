@@ -214,7 +214,7 @@ describe('the invoice page', () => {
         open.unmount()
 
         const paidParts = {...parts, status: InvoiceStatus.PAID, paidCents: 4590, paidOn: '2026-06-12', bookingId: 3}
-        const payments = [{bookingId: 3, bookedOn: '2026-06-12', amountCents: 4590, year: 2026, number: 3}]
+        const payments = [{bookingId: 3, bookedOn: '2026-06-12', amountCents: 4590, year: 2026, number: 3, reference: '2026-0003'}]
         const paid = await page(createInvoiceView(paidParts, {ownReceipt: true, payments}), AccountAccess.BOOKKEEPER)
         expect(paid.find('[data-testid="finance-invoice-payment-3"]').exists()).toBe(true)
         expect(paid.find('[data-testid="finance-payment-undo-3"]').exists()).toBe(false)

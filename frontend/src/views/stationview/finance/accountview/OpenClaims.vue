@@ -23,7 +23,6 @@ const props = withDefaults(defineProps<{
   /** The one fund whose items are wanted, or null for the whole account. */
   fundId?: number | null
   today: string
-  startMonth: number
   /** Whether the reader keeps the books of the account, which pays and takes back here. */
   keepsBooks: boolean
   /** Runs once a payment changed the account. */
@@ -48,6 +47,6 @@ async function changed() {
 <template>
   <NeutralContainer v-if="claims.length > 0" class="space-y-2" data-testid="finance-account-open-claims">
     <SubHeader>{{ t('finance.claims.openOnAccount', {count: claims.length}) }}</SubHeader>
-    <ClaimList :claims="claims" :keeps-books="keepsBooks" :start-month="startMonth" :today="today" :on-changed="changed" :source="source"/>
+    <ClaimList :claims="claims" :keeps-books="keepsBooks" :today="today" :on-changed="changed" :source="source"/>
   </NeutralContainer>
 </template>

@@ -14,7 +14,6 @@ import {InvoiceStatus, type ClaimPaymentLine, type InvoiceView} from '@/api/gene
 import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
 import {formatCents} from '@/components/finance/money'
 import {useConfirmAction} from '@/composables/useConfirmAction'
-import {bookingReference} from '@/components/finance/financialYear'
 import {formatDate} from '@/util/format'
 import PaidNote from './PaidNote.vue'
 
@@ -28,8 +27,6 @@ import PaidNote from './PaidNote.vue'
 const props = withDefaults(defineProps<{
   view: InvoiceView
   accountName: string
-  /** The month the station's financial years start in, which the booking's year is named by. */
-  startMonth: number
   /** Whether the reader keeps the books of the invoice's account. */
   keepsBooks: boolean
   onUndone: () => Promise<void> | void
@@ -39,9 +36,6 @@ const props = withDefaults(defineProps<{
 
 const {t} = useI18n()
 const paid = computed(() => props.view.invoice.status === InvoiceStatus.PAID)
-const bookingLabel = computed(() => props.view.bookingNumber === null || props.view.bookingYear === null
-  ? null
-  : bookingReference(props.view.bookingYear, props.view.bookingNumber, props.startMonth))
 const openCents = computed(() => Math.max(0, (props.view.invoice.amountCents ?? 0) - props.view.invoice.paidCents))
 
 const {show: undoOpen, request: requestUndo, confirm: confirmUndo, failure} = useConfirmAction<ClaimPaymentLine>({
@@ -52,14 +46,14 @@ const {show: undoOpen, request: requestUndo, confirm: confirmUndo, failure} = us
 
 <template>
   <NeutralContainer class="space-y-2" data-testid="finance-invoice-paid">
-    <PaidNote v-if="paid" :invoice="view.invoice" :account-href="source.accountHref(view.invoice.accountId ?? 0)" :account-name="accountName" :booking="bookingLabel"/>
+    <PaidNote v-if="paid" :invoice="view.invoice" :account-href="source.accountHref(view.invoice.accountId ?? 0)" :account-name="accountName" :booking="view.bookingReference"/>
     <p v-else data-testid="finance-invoice-part-paid">
       {{ t('finance.payment.partLine', {paid: formatCents(view.invoice.paidCents), amount: formatCents(view.invoice.amountCents ?? 0), open: formatCents(openCents)}) }}
     </p>
     <ul class="divide-y divide-(--border)">
       <li v-for="payment in view.payments" :key="payment.bookingId" class="flex items-center justify-between gap-2 py-1"
           :data-testid="`finance-invoice-payment-${payment.bookingId}`">
-        <span>{{ formatDate(payment.bookedOn) }} · {{ t('finance.payment.bookingNumber', {number: bookingReference(payment.year, payment.number, startMonth)}) }}</span>
+        <span>{{ formatDate(payment.bookedOn) }} · {{ t('finance.payment.bookingNumber', {number: payment.reference}) }}</span>
         <span class="flex items-center gap-1">
           <span class="font-mono">{{ formatCents(payment.amountCents) }}</span>
           <IconButton v-if="keepsBooks" :icon="['fas', 'rotate-left']" :label="t('finance.payment.undo')"

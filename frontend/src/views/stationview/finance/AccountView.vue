@@ -277,7 +277,7 @@ const table = useDataTable<BookingLine>({
         <YearClosePanel v-if="yearState && !fundOnly" :fund="funds.find(fund => fund.id === selectedFund) ?? null" :account-id="readable.account.id" :account-name="readable.account.name" :state="yearState"
                         :keeps-books="keepsWhole" :manages-finances="managesFinances && !shared" :on-changed="yearLoad.reload" :source="source"/>
         <OpenStatements v-if="keepsWhole" :account-id="readable.account.id" :source="source"/>
-        <OpenClaims :key="selectedFund ?? 'all'" :account-id="readable.account.id" :fund-id="selectedFund" :today="today" :start-month="startMonth" :keeps-books="keepsBooks"
+        <OpenClaims :key="selectedFund ?? 'all'" :account-id="readable.account.id" :fund-id="selectedFund" :today="today" :keeps-books="keepsBooks"
                     :on-changed="yearLoad.reload" :source="source"/>
         <AccountActivity v-if="!shared" :account-id="readable.account.id" :fund-id="selectedFund"/>
         <InvoiceUpload v-if="shared && keepsBooks" :source="source" :on-uploaded="openUploaded"/>
@@ -286,7 +286,7 @@ const table = useDataTable<BookingLine>({
         <BookingTable :table="table" :history="!shared" :today="today" :invoice-href="source.invoiceHref" :links-dues="source.partner === null" :transfers="source.transfers && keepsWhole" :can-edit="canBook" :can-remove="canRemove"
                       :donation-categories="keepsWhole && receiptsAllowed ? donationCategories : []" :movable="keepsWhole && severalFunds"
                       @edit="edit" @remove="requestDelete" @receipt="askReceipt" @move="askMove"/>
-        <DeletedBookings v-if="!shared && year !== null" :account-id="readable.account.id" :fund-id="selectedFund" :year="year" :start-month="startMonth"
+        <DeletedBookings v-if="!shared && year !== null" :account-id="readable.account.id" :fund-id="selectedFund" :year="year"
                          :version="bookings"/>
       </div>
     </AsyncSection>
@@ -305,7 +305,7 @@ const table = useDataTable<BookingLine>({
                      :on-saved="yearLoad.reload"/>
     </template>
     <ConfirmDeleteModal v-model="removeOpen"
-                        :message="removing?.booking.transfer ? t('finance.bookings.removeTransferConfirm', {number: removing.booking.number}) : t('finance.bookings.removeConfirm', {number: removing?.booking.number ?? ''})"
+                        :message="removing?.booking.transfer ? t('finance.bookings.removeTransferConfirm', {number: removing.reference}) : t('finance.bookings.removeConfirm', {number: removing?.reference ?? ''})"
                         confirm-test-id="finance-booking-remove-confirm" @confirm="confirmRemove"/>
   </ViewContent>
 </template>

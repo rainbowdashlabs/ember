@@ -12,7 +12,6 @@ import IconButton from '@/components/button/IconButton.vue'
 import Popover from '@/components/feedback/Popover.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import ChangeFields from '@/components/finance/ChangeFields.vue'
-import {bookingReference} from '@/components/finance/financialYear'
 import {formatDate} from '@/util/format'
 
 /**
@@ -24,18 +23,12 @@ const props = defineProps<{
   accountId: number
   fundId: number | null
   year: number
-  /** The month the station's financial years start in, which bookings are numbered by. */
-  startMonth: number
   /** Changes whenever the bookings were read again, so a booking just removed shows up as a gap. */
   version?: unknown
 }>()
 
 const {t} = useI18n()
 const gaps = ref<FinanceChange[]>([])
-
-function reference(entry: FinanceChange): string {
-  return bookingReference(entry.bookingYear ?? props.year, entry.bookingNumber ?? 0, props.startMonth)
-}
 
 function who(entry: FinanceChange): string {
   if (entry.actorKind === ChangeActorKind.PARTNER) {
@@ -57,7 +50,7 @@ watch(() => [props.accountId, props.fundId, props.year, props.version], load, {i
     <li v-for="gap in gaps" :key="gap.id" class="flex flex-wrap items-center justify-between gap-2 py-1.5"
         :data-testid="`finance-booking-gap-${gap.bookingNumber}`">
       <MutedText tag="span" size="sm">
-        {{ t('finance.changes.gap', {number: reference(gap), when: formatDate(gap.happenedAt), who: who(gap)}) }}
+        {{ t('finance.changes.gap', {number: gap.bookingReference ?? '', when: formatDate(gap.happenedAt), who: who(gap)}) }}
       </MutedText>
       <Popover :label="t('finance.changes.removedContent')" role="dialog" panel-class="p-3 w-72 max-w-[90vw]"
                :test-id="`finance-booking-gap-content-${gap.bookingNumber}`">

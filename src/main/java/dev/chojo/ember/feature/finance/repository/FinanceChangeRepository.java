@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.ChangeActorKind;
 import dev.chojo.ember.feature.finance.entity.ChangeEntry;
 import dev.chojo.ember.feature.finance.entity.ChangeSubject;
+import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceChange;
 import dev.chojo.ember.util.Json;
 import jakarta.inject.Singleton;
@@ -40,7 +41,7 @@ public class FinanceChangeRepository {
     private static final String COLUMNS = """
             c.id, c.account_id, c.fund_id, c.budget_id, c.subject, c.subject_id, c.subject_member_id, c.booking_year,
             c.booking_number, c.action, c.actor_kind, c.actor_name, c.partner_name, c.label, c.before::TEXT AS before,
-            c.after::TEXT AS after, c.happened_at""";
+            c.after::TEXT AS after, c.happened_at, %s""".formatted(FinanceBookingSql.startMonthOf("c"));
     private static final TypeReference<LinkedHashMap<String, Object>> FIELDS = new TypeReference<>() {};
 
     /**
@@ -279,6 +280,7 @@ public class FinanceChangeRepository {
                                 null,
                                 null,
                                 null,
+                                null,
                                 row.getEnum("action", ChangeAction.class),
                                 ChangeActorKind.MEMBER,
                                 "",
@@ -336,6 +338,7 @@ public class FinanceChangeRepository {
                 row.getObject("subject_member_id", Integer.class),
                 row.getObject("booking_year", Integer.class),
                 row.getObject("booking_number", Integer.class),
+                FinanceBooking.referenceIn(row),
                 row.getEnum("action", ChangeAction.class),
                 row.getEnum("actor_kind", ChangeActorKind.class),
                 row.getString("actor_name"),

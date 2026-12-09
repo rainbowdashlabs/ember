@@ -26,7 +26,7 @@ import type {
   ReadableAccount,
   ReadableFund,
 } from '@/api/generated/schema'
-import {deleteDuesPlan, getDuesPlan, getFinanceSettings, listCategories, listDuesEntries} from '@/api/finance'
+import {deleteDuesPlan, getDuesPlan, listCategories, listDuesEntries} from '@/api/finance'
 import {listGroups} from '@/api/memberGroups'
 import {bookableAccounts, booksOn, booksTarget, type FinanceReachView, loadReach, targetNameIn} from '@/components/finance/reach'
 import {localFinanceSource} from '@/components/finance/financeSource'
@@ -63,7 +63,6 @@ const entries = ref<FinanceDuesEntry[]>([])
 const accounts = ref<ReadableAccount[]>([])
 const categories = ref<FinanceCategory[]>([])
 const choices = ref<AudienceChoices>({groups: [], tags: [], members: []})
-const startMonth = ref(1)
 const editOpen = ref(false)
 const addOpen = ref(false)
 
@@ -96,10 +95,9 @@ async function reloadPlan() {
 }
 
 const {loading, failure} = useAsyncLoader(async () => {
-  const [loadedReach, settings] = await Promise.all([loadReach(), getFinanceSettings().catch(() => null), reloadPlan()])
+  const [loadedReach] = await Promise.all([loadReach(), reloadPlan()])
   accounts.value = [...loadedReach.accounts]
   myFunds.value = [...loadedReach.funds]
-  startMonth.value = settings?.yearStartMonth ?? 1
   partners.value = [...(loadedReach.partners ?? [])]
   const accountId = plan.value?.accountId
   fundsOfWhole.value = true
@@ -158,7 +156,7 @@ const {show: deleteOpen, requestDelete, confirm: confirmDelete, failure: deleteF
           {{ t('finance.dues.fee.editPeriod') }}
         </SecondaryButton>
         <FailureAlert :failure="deleteFailure"/>
-        <DuesEntriesPanel :plan="plan" :entries="entries" :keeps-books="keepsBooks" :keeps-whole-of="keepsWholeOf" :start-month="startMonth"
+        <DuesEntriesPanel :plan="plan" :entries="entries" :keeps-books="keepsBooks" :keeps-whole-of="keepsWholeOf"
                           :today="today" :on-changed="reloadPlan"/>
       </div>
     </AsyncSection>

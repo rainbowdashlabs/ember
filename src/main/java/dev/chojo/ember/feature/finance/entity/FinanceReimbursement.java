@@ -30,6 +30,8 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param paidOn        the day it was paid in full, null while not
  * @param bookingYear   the financial year of the latest booking that paid on it, null while nothing was paid
  * @param bookingNumber that booking's number, null while nothing was paid
+ * @param bookingReference that booking's number as it is printed, such as {@code 2026/27-0007}, null while nothing
+ *                      was paid
  * @param fileName      the name of the receipt's file, null once the receipt is gone
  * @param mimeType      what kind of file the receipt is, null once the receipt is gone
  * @param paidCents     what was paid on its receipt so far, which while partly paid is less than its amount
@@ -50,13 +52,17 @@ public record FinanceReimbursement(
         @Nullable LocalDate paidOn,
         @Nullable Integer bookingYear,
         @Nullable Integer bookingNumber,
+        @Nullable String bookingReference,
         @Nullable String fileName,
         @Nullable String mimeType,
         Instant createdAt,
         Instant updatedAt,
         long paidCents) {
 
-    /** Reads a reimbursement row joined with its receipt invoice, its file and the booking that paid it. */
+    /**
+     * Reads a reimbursement row joined with its receipt invoice, its file and the booking that paid it, with the
+     * station's {@code year_start_month}.
+     */
     public static RowMapping<FinanceReimbursement> map() {
         return row -> {
             String outcome = row.getString("outcome");
@@ -80,6 +86,7 @@ public record FinanceReimbursement(
                     row.getObject("paid_on", LocalDate.class),
                     row.getObject("booking_year", Integer.class),
                     row.getObject("booking_number", Integer.class),
+                    FinanceBooking.referenceIn(row),
                     row.getString("file_name"),
                     row.getString("mime_type"),
                     row.get("created_at", INSTANT_TIMESTAMP),

@@ -22,6 +22,7 @@ import java.util.Map;
  * @param subjectMemberId the member the entry is about, or null
  * @param bookingYear   the financial year of the booking concerned, or null
  * @param bookingNumber the number of that booking, or null
+ * @param bookingReference that booking's number as it is printed, such as {@code 2026/27-0007}, or null
  * @param action        what was done
  * @param actorKind     who acted
  * @param actorName     their name as it was then, as the partner reported it for a partner's person
@@ -41,6 +42,7 @@ public record FinanceChange(
         @Nullable Integer subjectMemberId,
         @Nullable Integer bookingYear,
         @Nullable Integer bookingNumber,
+        @Nullable String bookingReference,
         ChangeAction action,
         ChangeActorKind actorKind,
         String actorName,

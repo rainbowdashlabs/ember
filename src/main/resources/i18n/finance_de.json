@@ -2,7 +2,7 @@
   "stamp": {
     "paid": "Bezahlt am {date}",
     "account": "{account}",
-    "booking": "Buchung {year}-{number}"
+    "booking": "Buchung {reference}"
   },
   "dues": {
     "leftBeforeDue": "Vor dem Fälligkeitstag nicht mehr unter den Zahlenden"

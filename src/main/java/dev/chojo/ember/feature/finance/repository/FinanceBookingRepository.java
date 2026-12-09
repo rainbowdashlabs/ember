@@ -45,6 +45,7 @@ public class FinanceBookingRepository {
         return query("""
                 SELECT
                     %s,
+                    %s,
                     o.account_id AS other_account_id,
                     oa.name AS other_account_name,
                     o.fund_id AS other_fund_id,
@@ -72,17 +73,21 @@ public class FinanceBookingRepository {
                 WHERE b.account_id = :account_id
                   AND b.year = :year
                   AND (CAST(:fund_id AS INTEGER) IS NULL OR b.fund_id = :fund_id)
-                ORDER BY b.booked_on, b.number;""", QUALIFIED)
+                ORDER BY b.booked_on, b.number;""", QUALIFIED, FinanceBookingSql.startMonthOf("b"))
                 .single(call().bind("account_id", accountId).bind("year", year).bind("fund_id", fundId))
-                .map(row -> new BookingLine(
-                        FinanceBooking.map().map(row),
-                        row.getObject("other_account_id", Integer.class),
-                        row.getString("other_account_name"),
-                        row.getObject("other_fund_id", Integer.class),
-                        row.getObject("invoice_id", Integer.class),
-                        row.getString("confirmed_by"),
-                        row.getObject("claim_id", Integer.class),
-                        row.getObject("dues_plan_id", Integer.class)))
+                .map(row -> {
+                    var booking = FinanceBooking.map().map(row);
+                    return new BookingLine(
+                            booking,
+                            booking.reference(row.getInt("year_start_month")),
+                            row.getObject("other_account_id", Integer.class),
+                            row.getString("other_account_name"),
+                            row.getObject("other_fund_id", Integer.class),
+                            row.getObject("invoice_id", Integer.class),
+                            row.getString("confirmed_by"),
+                            row.getObject("claim_id", Integer.class),
+                            row.getObject("dues_plan_id", Integer.class));
+                })
                 .all();
     }
 

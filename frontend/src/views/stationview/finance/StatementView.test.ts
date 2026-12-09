@@ -52,7 +52,7 @@ function line(id: number, amountCents: number, action: StatementAction, parts: P
             counterpartyIban: null, bankReference: '', fingerprint: '', outcome, bookingId: null, byReference: false,
         },
         suggestion: outcome ? null : {
-            action, claimId: null, claimLabel: null, bookingId: null, bookingYear: null, bookingNumber: null, categoryId: null,
+            action, claimId: null, claimLabel: null, bookingId: null, bookingYear: null, bookingNumber: null, bookingReference: null, categoryId: null,
             counterpartyId: null, memberId: null, counterpartyName: `Name ${id}`, byReference: false, fundId: null, ...parts,
         },
         claimId: null,
@@ -106,14 +106,14 @@ describe('StatementView', () => {
         const loaded = statement([
             line(1, -1190, StatementAction.SETTLE, {claimId: 8}),
             line(2, -500, StatementAction.BOOK),
-            line(3, 2500, StatementAction.LINK, {bookingId: 40, bookingYear: 2026, bookingNumber: 7}),
+            line(3, 2500, StatementAction.LINK, {bookingId: 40, bookingYear: 2026, bookingNumber: 7, bookingReference: '2026/27-0007'}),
             line(4, -300, StatementAction.BOOK, {}, StatementOutcome.IGNORED),
         ], StatementStatus.OPEN, 0, [claim(8, ClaimDirection.PAYABLE, 1190, {invoiceId: 8, duesEntryId: null, label: 'RE-1', partyName: 'Ausstatter'})])
         const wrapper = await page(loaded)
         ledger.confirmStatement.mockResolvedValue(statement(loaded.lines, StatementStatus.OPEN))
 
         expect(wrapper.find('[data-testid="finance-statement-incomplete-2"]').exists()).toBe(true)
-        expect(wrapper.get('[data-testid="finance-statement-link-3"]').text()).toContain('2026-7')
+        expect(wrapper.get('[data-testid="finance-statement-link-3"]').text()).toContain('Zur Buchung 2026/27-0007')
         expect(wrapper.get('[data-testid="finance-statement-outcome-4"]').text()).toBe('Ausgelassen')
         expect(wrapper.get('[data-testid="finance-statement-confirm"]').text()).toContain('2')
 

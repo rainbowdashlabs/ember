@@ -11,7 +11,6 @@ import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import InvoiceStatusBadge from '@/components/finance/InvoiceStatusBadge.vue'
 import {InvoiceStatus} from '@/api/generated/schema'
 import {invoiceDraft} from '@/components/finance/invoices'
-import {bookingReference} from '@/components/finance/financialYear'
 import InvoiceActions from '@/views/stationview/finance/invoicedetailview/InvoiceActions.vue'
 import InvoiceForm from '@/views/stationview/finance/invoicedetailview/InvoiceForm.vue'
 import PaidNote from '@/views/stationview/finance/invoicedetailview/PaidNote.vue'
@@ -29,7 +28,7 @@ const sample = SAMPLE_INVOICES[1]
 const draft = sample ? invoiceDraft(sample.invoice) : null
 const accounts = SAMPLE_SETUPS.map(setup => setup.account)
 const paid = SAMPLE_INVOICES[2]
-const paidBooking = paid?.bookingYear && paid.bookingNumber ? bookingReference(paid.bookingYear, paid.bookingNumber, 1) : null
+const paidBooking = paid?.bookingReference ?? null
 const accountName = SAMPLE_SETUPS[0]?.account.name ?? ''
 </script>
 

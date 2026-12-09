@@ -2,7 +2,7 @@
   "stamp": {
     "paid": "Paid on {date}",
     "account": "{account}",
-    "booking": "Booking {year}-{number}"
+    "booking": "Booking {reference}"
   },
   "dues": {
     "leftBeforeDue": "No longer among the payers before the due date"

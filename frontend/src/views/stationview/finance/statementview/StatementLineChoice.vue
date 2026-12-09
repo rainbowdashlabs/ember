@@ -111,7 +111,7 @@ const categoryValue = computed({
     </LabelledField>
     <MutedText v-else-if="choice.action === StatementAction.LINK && suggestion" tag="p" size="sm" class="self-end"
                :data-testid="`finance-statement-link-${lineId}`">
-      {{ t('finance.statements.linkTo', {year: suggestion.bookingYear ?? '', number: suggestion.bookingNumber ?? ''}) }}
+      {{ t('finance.statements.linkTo', {reference: suggestion.bookingReference ?? ''}) }}
     </MutedText>
     <MutedText v-if="choice.action === StatementAction.BOOK && choice.counterpartyName" tag="p" size="sm" class="sm:col-span-2">
       {{ t('finance.statements.bookWith', {name: choice.counterpartyName}) }}

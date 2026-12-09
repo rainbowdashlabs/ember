@@ -41,7 +41,6 @@ const props = defineProps<{
   keepsBooks: boolean
   /** Whether the reader keeps the books of a whole own account, who alone issues invoices from templates. */
   keepsWholeOf: (accountId: number | null) => boolean
-  startMonth: number
   today: string
   onChanged: () => Promise<void> | void
 }>()
@@ -110,7 +109,7 @@ const saveInvoice = useAsyncAction(async (entry: FinanceDuesEntry) => {
                       @unwaive="unwaiving.run" @remove="requestRemove" @invoice="askInvoice" @invoice-file="saveInvoice.run"/>
     </NeutralContainer>
     <PayDuesDialog v-model="payOpen" :entry="target" :today="today" :on-paid="onChanged"/>
-    <DuesPaymentsDialog v-model="paymentsOpen" :entry="target" :keeps-books="keepsBooks" :start-month="startMonth" :on-changed="onChanged"/>
+    <DuesPaymentsDialog v-model="paymentsOpen" :entry="target" :keeps-books="keepsBooks" :on-changed="onChanged"/>
     <DuesAmountDialog v-model="amountOpen" :entry="target" :on-changed="onChanged"/>
     <IssueDocumentDialog v-model="invoiceOpen" :kind="FinanceDocumentKind.INVOICE" :title="t('finance.dues.issueInvoice')"
                          :summary="invoiceSummary" :today="today" asks-due-date :issue="issueInvoice" :on-issued="onChanged"/>

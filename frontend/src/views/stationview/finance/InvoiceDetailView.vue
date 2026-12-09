@@ -245,7 +245,7 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
               <Alert v-if="view.invoice.status === InvoiceStatus.INBOX && !approvable" variant="info" data-testid="finance-invoice-incomplete">
                 {{ t('finance.invoices.incomplete') }}
               </Alert>
-              <InvoicePayment v-if="view.invoice.paidCents > 0" :view="view" :account-name="accountName" :start-month="startMonth"
+              <InvoicePayment v-if="view.invoice.paidCents > 0" :view="view" :account-name="accountName"
                               :keeps-books="keepsAccountBooks && !view.invoice.billsDues" :on-undone="reloadInvoice" :source="source"/>
               <FailureAlert :failure="acting.failure.value ?? removeFailure"/>
               <InvoiceActions :status="view.invoice.status" :busy="acting.running.value" :savable="savable" :approvable="approvable" :payable="payable"
@@ -255,7 +255,7 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
               <Alert v-if="view.ownReceipt" variant="info" data-testid="finance-invoice-own-receipt">
                 {{ t('finance.reimbursements.ownHandled') }}
               </Alert>
-              <InvoicePayment v-if="view.invoice.paidCents > 0" :view="view" :account-name="accountName" :start-month="startMonth"
+              <InvoicePayment v-if="view.invoice.paidCents > 0" :view="view" :account-name="accountName"
                               :keeps-books="keepsAccountBooks && !view.invoice.billsDues" :on-undone="reloadInvoice" :source="source"/>
               <InvoiceFacts :invoice="view.invoice" :categories="categories" :accounts="accounts" :funds="funds"/>
               <InvoiceBudgetLine v-if="source.partner === null" :account-id="view.invoice.accountId" :fund-id="view.invoice.fundId" :category-id="view.invoice.categoryId"

@@ -165,7 +165,6 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 memberDocumentRepo,
                 documents,
                 new PaidStamp(),
-                categoryRepo,
                 stationRepo,
                 new FinanceReimbursementRepository(),
                 new DomainEventBus(Set.of()),
@@ -1109,8 +1108,6 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
                 () -> payments.undo(stationSession(viewer), paid, paid.invoice().bookingId()));
-        assertEquals("2026/27", FinanceInvoicePaymentService.yearLabel(7, 2026));
-        assertEquals("2026", FinanceInvoicePaymentService.yearLabel(1, 2026));
     }
 
     /** An invoice paid in part is kept from its last payment on, and a cancelled one keeps what was paid on it. */

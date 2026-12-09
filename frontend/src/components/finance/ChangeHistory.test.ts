@@ -22,7 +22,7 @@ const i18n = () => createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE
 function change(parts: Partial<FinanceChange> = {}): FinanceChange {
     return {
         id: 1, accountId: 4, fundId: null, budgetId: null, subject: ChangeSubject.BOOKING, subjectId: 31, subjectMemberId: null,
-        bookingYear: 2026, bookingNumber: 45, action: ChangeAction.CHANGED, actorKind: ChangeActorKind.MEMBER, actorName: 'Kurt Keeper',
+        bookingYear: 2026, bookingNumber: 45, bookingReference: '2026-0045', action: ChangeAction.CHANGED, actorKind: ChangeActorKind.MEMBER, actorName: 'Kurt Keeper',
         partnerName: '', label: '2026-0045, 120,00 €, Zeltlager', before: {purpose: 'Zeltlager', amountCents: 12000},
         after: {purpose: 'Zeltlager Sommer', amountCents: 15000}, happenedAt: '2026-03-10T09:30:00Z', ...parts,
     }

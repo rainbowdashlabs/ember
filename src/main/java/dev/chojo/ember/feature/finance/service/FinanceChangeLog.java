@@ -194,20 +194,11 @@ public class FinanceChangeLog {
         return "…" + compact.substring(compact.length() - MASK_KEEP);
     }
 
-    /**
-     * A booking as one line of the history: its number, amount and what it was for.
-     *
-     * @param booking the booking
-     * @return the line
-     */
-    public String bookingLabel(FinanceBooking booking) {
-        return label(booking, new Names());
-    }
-
-    private static String label(FinanceBooking booking, Names names) {
+    /** A booking as one line of the history: its reference, amount and what it was for. */
+    private String label(FinanceBooking booking, Names names) {
         String what = booking.purpose().isBlank() ? names.category(booking.categoryId()) : booking.purpose();
         String amount = String.format(Locale.GERMANY, "%,.2f €", booking.amountCents() / 100.0);
-        String label = "%d-%04d, %s".formatted(booking.year(), booking.number(), amount);
+        String label = booking.reference(names.startMonth(booking.stationId())) + ", " + amount;
         return what.isBlank() ? label : label + ", " + what;
     }
 
@@ -224,10 +215,19 @@ public class FinanceChangeLog {
         return fields;
     }
 
-    /** The names of categories and funds, each read once per entry however often the entry shows it. */
+    /**
+     * The names of categories and funds and the month the station's financial years start in, each read once per entry
+     * however often the entry shows it.
+     */
     private final class Names {
         private final Map<Integer, String> categoryNames = new HashMap<>();
         private final Map<Integer, String> fundNames = new HashMap<>();
+        private final Map<Integer, Integer> startMonths = new HashMap<>();
+
+        int startMonth(int stationId) {
+            return startMonths.computeIfAbsent(
+                    stationId, id -> categories.settings(id).yearStartMonth());
+        }
 
         String category(@Nullable Integer categoryId) {
             if (categoryId == null) return "";

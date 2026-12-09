@@ -10,6 +10,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * A booking as an account's list shows it.
  *
+ * @param reference        the booking's number as it is printed, such as {@code 2026-0007} or {@code 2026/27-0007}
  * @param otherAccountId   for a transfer, the account on the other side; null otherwise
  * @param otherAccountName for a transfer, that account's name; null otherwise
  * @param otherFundId      for a transfer, the fund on the other side; null otherwise
@@ -22,6 +23,7 @@ import org.jspecify.annotations.Nullable;
  */
 public record BookingLine(
         FinanceBooking booking,
+        String reference,
         @Nullable Integer otherAccountId,
         @Nullable String otherAccountName,
         @Nullable Integer otherFundId,

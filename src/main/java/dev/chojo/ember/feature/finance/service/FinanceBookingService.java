@@ -185,6 +185,7 @@ public class FinanceBookingService {
                             ? line
                             : new BookingLine(
                                     line.booking(),
+                                    line.reference(),
                                     null,
                                     null,
                                     null,

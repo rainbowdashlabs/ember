@@ -40,7 +40,7 @@ const {running, failure, run: move} = useDialogForm(open, () => {
 </script>
 
 <template>
-  <FormDialog v-model="open" :title="t('finance.funds.moveTitle', {number: line?.booking.number ?? ''})" :submit-icon="['fas', 'arrow-right-arrow-left']"
+  <FormDialog v-model="open" :title="t('finance.funds.moveTitle', {number: line?.reference ?? ''})" :submit-icon="['fas', 'arrow-right-arrow-left']"
               :submit-label="t('finance.funds.move')" :failure="failure" :running="running" :disabled="target === null"
               submit-testid="finance-booking-move-submit" @submit="move">
     <LabelledField :label="t('finance.funds.moveTo')">

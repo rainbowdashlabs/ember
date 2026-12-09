@@ -31,7 +31,6 @@ import {
   deleteDuesFee,
   getDuesFee,
   getDuesPlan,
-  getFinanceSettings,
   listCategories,
   listDuesEntries,
   reactivateDuesFee,
@@ -76,7 +75,6 @@ const myFunds = ref<ReadableFund[]>([])
 const partners = ref<FinanceReachedPartnerAccount[]>([])
 const categories = ref<FinanceCategory[]>([])
 const choices = ref<AudienceChoices>({groups: [], tags: [], members: []})
-const startMonth = ref(1)
 const editOpen = ref(false)
 const periodEditOpen = ref(false)
 
@@ -108,11 +106,10 @@ async function reloadFee() {
 }
 
 const {loading, failure} = useAsyncLoader(async () => {
-  const [loadedReach, settings] = await Promise.all([loadReach(), getFinanceSettings().catch(() => null), reloadFee()])
+  const [loadedReach] = await Promise.all([loadReach(), reloadFee()])
   accounts.value = [...loadedReach.accounts]
   myFunds.value = [...loadedReach.funds]
   partners.value = [...(loadedReach.partners ?? [])]
-  startMonth.value = settings?.yearStartMonth ?? 1
   if (keepsBooks.value) {
     const [loadedCategories, groups, tags, members] = await Promise.all([
       listCategories().catch(() => []), listGroups().catch(() => []), listChoosableTags().catch(() => []), listCompletions().catch(() => []),
@@ -170,7 +167,7 @@ const {show: deleteOpen, requestDelete, confirm: confirmDelete, failure: deleteF
             </SecondaryButton>
           </div>
           <DuesEntriesPanel v-if="period" :plan="period" :entries="entries" :keeps-books="keepsBooks" :keeps-whole-of="keepsWholeOf"
-                            :start-month="startMonth" :today="today" :on-changed="reloadFee"/>
+                            :today="today" :on-changed="reloadFee"/>
         </template>
       </div>
     </AsyncSection>

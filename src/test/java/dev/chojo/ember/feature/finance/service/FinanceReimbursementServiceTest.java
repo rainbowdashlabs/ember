@@ -153,7 +153,6 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                 memberDocumentRepo,
                 documents,
                 new PaidStamp(),
-                categoryRepo,
                 stationRepo,
                 reimbursementRepo,
                 eventBus,

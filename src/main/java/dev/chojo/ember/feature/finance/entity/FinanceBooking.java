@@ -6,10 +6,13 @@
 package dev.chojo.ember.feature.finance.entity;
 
 import de.chojo.sadu.mapper.rowmapper.RowMapping;
+import de.chojo.sadu.mapper.wrapper.Row;
 import org.jspecify.annotations.Nullable;
 
+import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Locale;
 import java.util.UUID;
 
 import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIMESTAMP;
@@ -76,5 +79,68 @@ public record FinanceBooking(
      */
     public boolean isTransfer() {
         return transferId != null;
+    }
+
+    /**
+     * The booking's number as everything prints it: the name of its financial year and its number four digits wide.
+     *
+     * @param startMonth the month the station's financial years start in
+     * @return {@code 2026-0007}, or {@code 2026/27-0007} for a year starting after January
+     */
+    public String reference(int startMonth) {
+        return referenceOf(startMonth, year, number);
+    }
+
+    /**
+     * The booking's number as a file name carries it, without the slash of a year running into the next.
+     *
+     * @param startMonth the month the station's financial years start in
+     * @return {@code 2026-0007}, or {@code 2026-27-0007} for a year starting after January
+     */
+    public String fileReference(int startMonth) {
+        return fileReferenceOf(startMonth, year, number);
+    }
+
+    /**
+     * A booking's number as everything prints it, for a booking known by its year and number only.
+     *
+     * @param startMonth the month the station's financial years start in
+     * @param year       the financial year, named after the calendar year it starts in
+     * @param number     the booking's number within its account and year
+     * @return {@code 2026-0007}, or {@code 2026/27-0007} for a year starting after January
+     */
+    public static String referenceOf(int startMonth, int year, int number) {
+        return numbered(FinancialYear.label(startMonth, year, '/'), number);
+    }
+
+    /**
+     * A booking's number as a file name carries it, for a booking known by its year and number only.
+     *
+     * @param startMonth the month the station's financial years start in
+     * @param year       the financial year, named after the calendar year it starts in
+     * @param number     the booking's number within its account and year
+     * @return {@code 2026-0007}, or {@code 2026-27-0007} for a year starting after January
+     */
+    public static String fileReferenceOf(int startMonth, int year, int number) {
+        return numbered(FinancialYear.label(startMonth, year, '-'), number);
+    }
+
+    /**
+     * The reference of the booking a row names in its {@code booking_year} and {@code booking_number} columns, by the
+     * row's {@code year_start_month}.
+     *
+     * @param row the row
+     * @return the reference, null where the row names no booking
+     * @throws SQLException when a column cannot be read
+     */
+    public static @Nullable String referenceIn(Row row) throws SQLException {
+        Integer year = row.getObject("booking_year", Integer.class);
+        Integer number = row.getObject("booking_number", Integer.class);
+        if (year == null || number == null) return null;
+        return referenceOf(row.getInt("year_start_month"), year, number);
+    }
+
+    private static String numbered(String yearLabel, int number) {
+        return yearLabel + "-" + String.format(Locale.ROOT, "%04d", number);
     }
 }

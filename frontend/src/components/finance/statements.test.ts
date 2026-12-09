@@ -15,7 +15,7 @@ function line(id: number, suggestion: Partial<NonNullable<FinanceStatementLineVi
             counterpartyIban: null, bankReference: '', fingerprint: '', outcome, bookingId: null, byReference: false,
         },
         suggestion: suggestion === null ? null : {
-            action: StatementAction.BOOK, claimId: null, claimLabel: null, bookingId: null, bookingYear: null, bookingNumber: null,
+            action: StatementAction.BOOK, claimId: null, claimLabel: null, bookingId: null, bookingYear: null, bookingNumber: null, bookingReference: null,
             categoryId: null, counterpartyId: null, memberId: null, counterpartyName: 'Post', byReference: false, fundId: null, ...suggestion,
         },
         claimId: null,

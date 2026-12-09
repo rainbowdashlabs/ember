@@ -109,10 +109,10 @@ public class FinanceClaimRepository {
         if (claimIds.isEmpty()) return Map.of();
         var lines = new HashMap<Integer, List<ClaimPaymentLine>>();
         query("""
-                        SELECT cp.claim_id, b.id AS booking_id, b.booked_on, b.amount_cents, b.year, b.number
+                        SELECT cp.claim_id, b.id AS booking_id, b.booked_on, b.amount_cents, b.year, b.number, %s
                         FROM finance_claim_payment cp JOIN finance_booking b ON b.id = cp.booking_id
                         WHERE cp.claim_id = ANY(:claim_ids::INT[])
-                        ORDER BY b.booked_on, b.id;""")
+                        ORDER BY b.booked_on, b.id;""", FinanceBookingSql.startMonthOf("b"))
                 .single(call().bind("claim_ids", List.copyOf(claimIds), PostgreSqlTypes.INTEGER))
                 .map(row ->
                         Map.entry(row.getInt("claim_id"), ClaimPaymentLine.map().map(row)))

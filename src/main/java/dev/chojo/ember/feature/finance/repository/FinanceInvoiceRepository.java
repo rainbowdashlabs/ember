@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.finance.repository;
 
 import de.chojo.sadu.mapper.wrapper.Row;
 import dev.chojo.ember.feature.finance.entity.ClaimPaymentLine;
+import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoicePosition;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
@@ -43,6 +44,7 @@ public class FinanceInvoiceRepository {
     private static final String INVOICES = FinanceInvoiceSql.INVOICES;
 
     private static final String QUALIFIED = SqlSupport.alias("i", COLUMNS);
+    private static final String START_MONTH = FinanceBookingSql.startMonthOf("i");
     /** The columns of an invoice in a list, its reading without the positions, which only one invoice shows. */
     private static final String LISTED = QUALIFIED.replace("i.reading", "i.reading - 'lines' AS reading");
 
@@ -57,13 +59,14 @@ public class FinanceInvoiceRepository {
                 SELECT
                     %s,
                     d.title, d.file_name, d.mime_type, d.size_bytes,
-                    b.year AS booking_year, b.number AS booking_number
+                    b.year AS booking_year, b.number AS booking_number,
+                    %s
                 FROM
                     %s i
                     JOIN member_document d ON d.id = i.document_id
                     LEFT JOIN finance_booking b ON b.id = i.booking_id
                 WHERE i.station_id = :station_id
-                ORDER BY i.created_at DESC, i.id DESC;""", LISTED, INVOICES)
+                ORDER BY i.created_at DESC, i.id DESC;""", LISTED, START_MONTH, INVOICES)
                 .single(call().bind("station_id", stationId))
                 .map(FinanceInvoiceRepository::view)
                 .all();
@@ -100,14 +103,15 @@ public class FinanceInvoiceRepository {
                 SELECT
                     %s,
                     d.title, d.file_name, d.mime_type, d.size_bytes,
-                    b.year AS booking_year, b.number AS booking_number
+                    b.year AS booking_year, b.number AS booking_number,
+                    %s
                 FROM
                     %s i
                     JOIN member_document d ON d.id = i.document_id
                     LEFT JOIN finance_booking b ON b.id = i.booking_id
                 WHERE i.station_id = :station_id
                   AND i.account_id = :account_id
-                ORDER BY i.created_at DESC, i.id DESC;""", LISTED, INVOICES)
+                ORDER BY i.created_at DESC, i.id DESC;""", LISTED, START_MONTH, INVOICES)
                 .single(call().bind("station_id", stationId).bind("account_id", accountId))
                 .map(FinanceInvoiceRepository::view)
                 .all();
@@ -163,13 +167,14 @@ public class FinanceInvoiceRepository {
                 SELECT
                     %s,
                     d.title, d.file_name, d.mime_type, d.size_bytes,
-                    b.year AS booking_year, b.number AS booking_number
+                    b.year AS booking_year, b.number AS booking_number,
+                    %s
                 FROM
                     %s i
                     JOIN member_document d ON d.id = i.document_id
                     LEFT JOIN finance_booking b ON b.id = i.booking_id
                 WHERE i.station_id = :station_id
-                  AND i.id = :id;""", QUALIFIED, INVOICES)
+                  AND i.id = :id;""", QUALIFIED, START_MONTH, INVOICES)
                 .single(call().bind("station_id", stationId).bind("id", id))
                 .map(FinanceInvoiceRepository::view)
                 .first()
@@ -198,6 +203,7 @@ public class FinanceInvoiceRepository {
                 row.getLong("size_bytes"),
                 row.getObject("booking_year", Integer.class),
                 row.getObject("booking_number", Integer.class),
+                FinanceBooking.referenceIn(row),
                 readingOf(row.getString("reading")),
                 false,
                 false,

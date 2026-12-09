@@ -237,6 +237,17 @@ class FinanceInvoiceRoutesTest {
                 0,
                 false);
         return new InvoiceView(
-                invoice, "Rechnung", "rechnung.pdf", "application/pdf", 2, null, null, null, false, false, List.of());
+                invoice,
+                "Rechnung",
+                "rechnung.pdf",
+                "application/pdf",
+                2,
+                null,
+                null,
+                null,
+                null,
+                false,
+                false,
+                List.of());
     }
 }

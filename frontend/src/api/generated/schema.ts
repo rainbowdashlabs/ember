@@ -81419,6 +81419,7 @@ export interface components {
             otherAccountName: string | null;
             /** Format: int32 */
             otherFundId: number | null;
+            reference: string;
         };
         BooleanConfig: {
             falseLabel: string;
@@ -82029,6 +82030,7 @@ export interface components {
             bookingId: number;
             /** Format: int32 */
             number: number;
+            reference: string;
             /** Format: int32 */
             year: number;
         };
@@ -85047,6 +85049,7 @@ export interface components {
             } | null;
             /** Format: int32 */
             bookingNumber: number | null;
+            bookingReference: string | null;
             /** Format: int32 */
             bookingYear: number | null;
             /** Format: int32 */
@@ -85336,6 +85339,7 @@ export interface components {
             entryId: number;
             /** Format: int32 */
             number: number;
+            reference: string | null;
             reported: boolean;
             /** Format: int32 */
             year: number;
@@ -85756,6 +85760,7 @@ export interface components {
             amountCents: number;
             /** Format: int32 */
             bookingNumber: number | null;
+            bookingReference: string | null;
             /** Format: int32 */
             bookingYear: number | null;
             /** Format: int32 */
@@ -85934,6 +85939,7 @@ export interface components {
             bookingId: number | null;
             /** Format: int32 */
             bookingNumber: number | null;
+            bookingReference: string | null;
             /** Format: int32 */
             bookingYear: number | null;
             byReference: boolean;
@@ -87386,6 +87392,7 @@ export interface components {
         InvoiceView: {
             /** Format: int32 */
             bookingNumber: number | null;
+            bookingReference: string | null;
             /** Format: int32 */
             bookingYear: number | null;
             fileName: string;

@@ -9,11 +9,11 @@ import AppLink from '@/components/navigation/AppLink.vue'
 import {InvoiceDirection, type FinanceInvoice} from '@/api/generated/schema'
 import {formatDate} from '@/util/format'
 
-/** The day a paid invoice was paid in full, the account it was paid from or, for one sent, paid into and its last booking by year and number where known. */
+/** The day a paid invoice was paid in full, the account it was paid from or, for one sent, paid into and its last booking by its reference where known. */
 defineProps<{
   invoice: FinanceInvoice
   accountName: string
-  /** The last booking that paid on it by year and number, `2026-0007`, or nothing while it is not known. */
+  /** The reference of the last booking that paid on it, `2026-0007` or `2026/27-0007`, or nothing while it is not known. */
   booking: string | null
   /** Where the account it was paid from or into is. */
   accountHref?: string

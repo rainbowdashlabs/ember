@@ -22,14 +22,14 @@ const i18n = () => createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE
 function removal(parts: Partial<FinanceChange> = {}): FinanceChange {
     return {
         id: 7, accountId: 4, fundId: null, budgetId: null, subject: ChangeSubject.BOOKING, subjectId: 31, subjectMemberId: null,
-        bookingYear: 2026, bookingNumber: 45, action: ChangeAction.DELETED, actorKind: ChangeActorKind.MEMBER, actorName: 'Kurt Keeper',
+        bookingYear: 2026, bookingNumber: 45, bookingReference: '2026-0045', action: ChangeAction.DELETED, actorKind: ChangeActorKind.MEMBER, actorName: 'Kurt Keeper',
         partnerName: '', label: '2026-0045, 120,00 €, Zeltlager', before: {number: 45, purpose: 'Zeltlager', amountCents: -12000},
         after: null, happenedAt: '2026-03-10T09:30:00Z', ...parts,
     }
 }
 
 function gaps(props: Partial<{fundId: number | null, version: unknown}> = {}) {
-    return mount(DeletedBookings, {props: {accountId: 4, fundId: null, year: 2026, startMonth: 1, ...props}, global: {plugins: [i18n()]}})
+    return mount(DeletedBookings, {props: {accountId: 4, fundId: null, year: 2026, ...props}, global: {plugins: [i18n()]}})
 }
 
 /** The bookings removed in a year, as gaps under the booking table. */
@@ -41,7 +41,7 @@ describe('DeletedBookings', () => {
     it('shows each removed booking with its number, who removed it and its old content', async () => {
         api.listDeletedBookings.mockResolvedValue([
             removal(),
-            removal({id: 8, bookingNumber: 46, actorKind: ChangeActorKind.PARTNER, actorName: 'Paula Partner', partnerName: 'Jugendfeuerwehr'}),
+            removal({id: 8, bookingNumber: 46, bookingReference: '2026-0046', actorKind: ChangeActorKind.PARTNER, actorName: 'Paula Partner', partnerName: 'Jugendfeuerwehr'}),
         ])
         const wrapper = gaps()
         await flushPromises()

@@ -844,15 +844,15 @@ public class FinanceDuesRepository {
     public List<FinanceDuesPayment> findPayments(int entryId) {
         return query("""
                 SELECT cp.booking_id, :entry_id AS entry_id, b.booked_on, b.amount_cents, b.year, b.number,
-                       FALSE AS reported
+                       FALSE AS reported, %2$s
                 FROM finance_claim_payment cp JOIN finance_booking b ON b.id = cp.booking_id
                 WHERE cp.claim_id = %1$s
                 UNION ALL
                 SELECT rp.remote_booking_id, :entry_id, rp.paid_on, rp.amount_cents,
-                       EXTRACT(YEAR FROM rp.paid_on)::INT, 0, TRUE
+                       EXTRACT(YEAR FROM rp.paid_on)::INT, 0, TRUE, 1
                 FROM finance_claim_reported_payment rp
                 WHERE rp.claim_id = %1$s
-                ORDER BY booked_on, booking_id;""".formatted(CLAIM_OF))
+                ORDER BY booked_on, booking_id;""".formatted(CLAIM_OF, FinanceBookingSql.startMonthOf("b")))
                 .single(call().bind("entry_id", entryId))
                 .map(FinanceDuesPayment.map())
                 .all();

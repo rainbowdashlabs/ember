@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceStatementLine;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementSuggestion;
 import dev.chojo.ember.feature.finance.entity.PaymentReference;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -48,6 +49,7 @@ public class StatementSuggestions {
     private final FinanceStatementRepository statements;
     private final FinanceAddressBookRepository book;
     private final PayeeNames payees;
+    private final FinanceCategoryRepository categories;
 
     /**
      * Creates the suggestions.
@@ -55,13 +57,18 @@ public class StatementSuggestions {
      * @param statements the statements, for bookings entered by hand and earlier categories
      * @param book       the address book, for names and IBANs
      * @param payees     the official names of members
+     * @param categories the finance settings, for the references of bookings entered by hand
      */
     @Inject
     public StatementSuggestions(
-            FinanceStatementRepository statements, FinanceAddressBookRepository book, PayeeNames payees) {
+            FinanceStatementRepository statements,
+            FinanceAddressBookRepository book,
+            PayeeNames payees,
+            FinanceCategoryRepository categories) {
         this.statements = statements;
         this.book = book;
         this.payees = payees;
+        this.categories = categories;
     }
 
     /**
@@ -106,6 +113,7 @@ public class StatementSuggestions {
                 .max(LocalDate::compareTo)
                 .orElseThrow();
         var entered = statements.untakenBookings(accountId, first, last);
+        int startMonth = categories.settings(stationId).yearStartMonth();
         var takenClaims = new HashSet<Integer>();
         var takenBookings = new HashSet<Integer>();
         var assignedByReference = new HashMap<Integer, Long>();
@@ -149,7 +157,7 @@ public class StatementSuggestions {
                     .findFirst();
             if (booking.isPresent()) {
                 takenBookings.add(booking.get().id());
-                suggested.put(line.id(), FinanceStatementSuggestion.link(booking.get()));
+                suggested.put(line.id(), FinanceStatementSuggestion.link(booking.get(), startMonth));
                 continue;
             }
             suggested.put(line.id(), newBooking(accountId, line, parties, categories));
