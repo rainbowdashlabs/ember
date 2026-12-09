@@ -629,7 +629,7 @@ public class FinanceYearReportService {
         int stationId = content.readable().account().stationId();
         var receipts = new HashSet<Integer>();
         if (!content.readable().access().books()) {
-            receipts.addAll(reimbursements.receiptOwners(stationId).keySet());
+            receipts.addAll(reimbursements.receipts(stationId).keySet());
             content.issued().stream()
                     .map(issued -> issued.document().invoiceId())
                     .filter(Objects::nonNull)

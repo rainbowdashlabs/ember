@@ -29,6 +29,11 @@ const emit = defineEmits<{
 }>()
 
 const {t} = useI18n()
+
+/** Whether the member still changes or withdraws it: until it is approved, assigned or not. */
+function changeable(reimbursement: FinanceReimbursement): boolean {
+  return reimbursement.status === ReimbursementStatus.SUBMITTED || reimbursement.status === ReimbursementStatus.ASSIGNED
+}
 </script>
 
 <template>
@@ -43,7 +48,7 @@ const {t} = useI18n()
           <span class="px-2 font-mono" :data-testid="`finance-reimbursement-sum-${reimbursement.id}`">{{ amountWithOpenRest(t, reimbursement.amountCents, reimbursement.status === ReimbursementStatus.APPROVED ? reimbursement.paidCents : 0) }}</span>
           <IconButton v-if="reimbursement.invoiceId !== null" :icon="['fas', 'paperclip']" :label="t('finance.reimbursements.showReceipt')"
                       :data-testid="`finance-reimbursement-receipt-${reimbursement.id}`" @click="emit('receipt', reimbursement)"/>
-          <template v-if="reimbursement.status === ReimbursementStatus.SUBMITTED">
+          <template v-if="changeable(reimbursement)">
             <IconButton :icon="['fas', 'pen']" :label="t('common.edit')" :data-testid="`finance-reimbursement-edit-${reimbursement.id}`"
                         @click="emit('edit', reimbursement)"/>
             <IconButton :icon="['fas', 'rotate-left']" :label="t('finance.reimbursements.withdraw')"

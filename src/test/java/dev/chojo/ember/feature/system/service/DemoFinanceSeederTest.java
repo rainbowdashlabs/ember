@@ -217,7 +217,8 @@ class DemoFinanceSeederTest extends DemoTestBase {
 
     /**
      * Invoices stand in the inbox, one of them read from an e-invoice, waiting to be paid and paid with a stamped
-     * copy; reimbursements are submitted, approved and paid, the paid one by somebody other than who filed it.
+     * copy; reimbursements are submitted, assigned, approved and paid, the paid one from the youth fund by its warden,
+     * somebody other than who filed it.
      */
     @Test
     void invoicesAndReimbursementsStandAtEveryStep() {
@@ -230,8 +231,11 @@ class DemoFinanceSeederTest extends DemoTestBase {
                     .anyMatch(view -> view.invoice().status() == InvoiceStatus.PAID
                             && view.invoice().paidCopy()));
             var reimbursements = new FinanceReimbursementRepository().findByStation(station.stationId());
-            for (var status :
-                    List.of(ReimbursementStatus.SUBMITTED, ReimbursementStatus.APPROVED, ReimbursementStatus.PAID)) {
+            for (var status : List.of(
+                    ReimbursementStatus.SUBMITTED,
+                    ReimbursementStatus.ASSIGNED,
+                    ReimbursementStatus.APPROVED,
+                    ReimbursementStatus.PAID)) {
                 assertTrue(reimbursements.stream().anyMatch(found -> found.status() == status), status.name());
             }
             int filer = station.members()
@@ -247,6 +251,12 @@ class DemoFinanceSeederTest extends DemoTestBase {
                             invoiceRepo.findById(paid.invoiceId()).orElseThrow().bookingId())
                     .orElseThrow();
             assertFalse(Integer.valueOf(filer).equals(payment.createdBy()));
+            int warden = station.members()
+                    .betreuer()
+                    .get(DemoDocumentTemplateSeeder.WARDEN_PLACE)
+                    .id();
+            assertEquals(Integer.valueOf(warden), payment.createdBy(), "the youth warden pays from the youth fund");
+            assertEquals(payment.fundId(), paid.fundId());
             var youthInvoice = views.stream()
                     .filter(view -> view.invoice().direction() == InvoiceDirection.OUTGOING
                             && view.invoice().paidCents() > 0

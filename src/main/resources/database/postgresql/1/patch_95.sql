@@ -573,25 +573,30 @@ CREATE TABLE ember_schema.finance_reimbursement
     station_id    INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
     member_id     INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
     invoice_id    INTEGER UNIQUE REFERENCES ember_schema.finance_invoice (id) ON DELETE SET NULL,
-    suggested_account_id INTEGER REFERENCES ember_schema.finance_account (id) ON DELETE SET NULL,
+    account_id    INTEGER REFERENCES ember_schema.finance_account (id) ON DELETE SET NULL,
+    fund_id       INTEGER REFERENCES ember_schema.finance_fund (id) ON DELETE SET NULL,
+    assigned_at   TIMESTAMPTZ,
     description   TEXT        NOT NULL,
     amount_cents  BIGINT      NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
     outcome       TEXT CHECK (outcome IN ('REJECTED', 'WITHDRAWN')),
     reject_reason TEXT        NOT NULL DEFAULT '',
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+    updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT finance_reimbursement_assignment CHECK (account_id IS NULL OR assigned_at IS NOT NULL)
 );
 
 CREATE INDEX idx_finance_reimbursement_station ON ember_schema.finance_reimbursement (station_id);
 CREATE INDEX idx_finance_reimbursement_member ON ember_schema.finance_reimbursement (member_id) WHERE member_id IS NOT NULL;
 
 COMMENT ON TABLE ember_schema.finance_reimbursement IS
-    'A member asking for money they laid out for the station back. Its receipt is kept as an incoming invoice; while the reimbursement runs, the invoice''s status shows where it stands: in the inbox it is submitted, open it is approved, paid it is paid.';
+    'A member asking for money they laid out for the station back. Its receipt is kept as an incoming invoice; while the reimbursement runs, the invoice''s status shows where it stands: in the inbox it is submitted, or assigned once an account and fund are set, open it is approved, paid it is paid.';
 COMMENT ON COLUMN ember_schema.finance_reimbursement.id IS 'Auto-generated primary key.';
 COMMENT ON COLUMN ember_schema.finance_reimbursement.station_id IS 'References the station the money is asked from.';
 COMMENT ON COLUMN ember_schema.finance_reimbursement.member_id IS 'References the member who laid the money out and is paid back, NULL once the member is gone; a paid reimbursement is a booked record and stays.';
 COMMENT ON COLUMN ember_schema.finance_reimbursement.invoice_id IS 'References the invoice holding the receipt, NULL once a rejected or withdrawn reimbursement let its receipt go.';
-COMMENT ON COLUMN ember_schema.finance_reimbursement.suggested_account_id IS 'References the account the member suggested the money be paid from, or NULL for none. An edit of the member moves the receipt only while it is still on this account or on none.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.account_id IS 'References the account the reimbursement was assigned to by whoever sorts reimbursements, NULL while it waits to be sorted. Its receipt waits in the inbox of this account until it is approved.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.fund_id IS 'References the fund of the assigned account the reimbursement is paid from, NULL while it waits to be sorted. Its bookkeepers handle it first.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.assigned_at IS 'When the reimbursement was last assigned to an account and fund, NULL while it waits to be sorted; kept when the account it was assigned to is removed.';
 COMMENT ON COLUMN ember_schema.finance_reimbursement.description IS 'What the money was laid out for, as the member wrote it.';
 COMMENT ON COLUMN ember_schema.finance_reimbursement.amount_cents IS 'The amount asked back in euro cents.';
 COMMENT ON COLUMN ember_schema.finance_reimbursement.outcome IS 'REJECTED or WITHDRAWN once the reimbursement ended without being paid, NULL while it runs or once it is paid.';

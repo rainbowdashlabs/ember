@@ -13,6 +13,7 @@ import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.FinanceReimbursement;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.entity.ReimbursementStatus;
+import dev.chojo.ember.feature.finance.entity.ReimbursementTarget;
 import dev.chojo.ember.feature.finance.service.FinanceReimbursementGuards;
 import dev.chojo.ember.feature.finance.service.FinanceReimbursementService;
 import org.junit.jupiter.api.Test;
@@ -45,19 +46,16 @@ class FinanceReimbursementRoutesTest {
     private final FinanceReimbursementGuards guards = mock(FinanceReimbursementGuards.class);
     private final RouteHarness harness = RouteHarness.serving(new FinanceReimbursementRoutes(reimbursements, guards));
 
-    /** A reimbursement is filed with its receipt, its amount in cents and the account suggested. */
+    /** A reimbursement is filed with its receipt and its amount in cents. */
     @Test
     void aReimbursementIsFiledWithItsReceipt() {
-        when(reimbursements.submit(any(), any(), eq("Stiefel"), eq(4590L), eq(3)))
-                .thenReturn(reimbursement());
+        when(reimbursements.submit(any(), any(), eq("Stiefel"), eq(4590L))).thenReturn(reimbursement());
         var session = harness.as(TestSessions.member(STATION, StationPermission.FINANCE_REIMBURSE));
 
         var created = harness.request(client -> client.request(
                 PREFIX + "/finance/reimbursements",
                 session.andThen(TestUploads.multipart(
-                        "beleg.pdf",
-                        new byte[] {1},
-                        Map.of("description", "Stiefel", "amountCents", "4590", "accountId", "3")))));
+                        "beleg.pdf", new byte[] {1}, Map.of("description", "Stiefel", "amountCents", "4590")))));
         var refused = harness.request(client -> client.request(
                 PREFIX + "/finance/reimbursements",
                 session.andThen(TestUploads.multipart(
@@ -80,7 +78,7 @@ class FinanceReimbursementRoutesTest {
         var own = harness.request(client -> client.get(PREFIX + "/finance/reimbursements/mine", session));
 
         assertEquals(403, filed.code());
-        verify(reimbursements, never()).submit(any(), any(), any(), any(Long.class), any());
+        verify(reimbursements, never()).submit(any(), any(), any(), any(Long.class));
         assertEquals(200, own.code());
     }
 
@@ -97,20 +95,30 @@ class FinanceReimbursementRoutesTest {
         verify(guards, never()).requireReimbursement(any(), any(Integer.class));
     }
 
-    /** Approving, rejecting and paying go through the reimbursement of the path; one out of reach is left alone. */
+    /**
+     * Assigning, returning, approving, rejecting and paying go through the reimbursement of the path; one out of reach
+     * is left alone.
+     */
     @Test
     void actionsCheckTheReimbursementFirst() {
         var reimbursement = reimbursement();
         when(guards.requireReimbursement(any(), eq(5))).thenReturn(reimbursement);
-        when(reimbursements.approve(any(), eq(reimbursement), eq(2), isNull(), eq(8), eq(4590L)))
+        when(reimbursements.approve(any(), eq(reimbursement), isNull(), eq(8), eq(4590L)))
                 .thenReturn(reimbursement);
+        when(reimbursements.assign(any(), eq(reimbursement), eq(2), eq(6))).thenReturn(reimbursement);
         when(guards.requireReimbursement(any(), eq(9))).thenThrow(FinanceRefusal.REIMBURSEMENT_NOT_HERE.raise());
         var session = harness.as(TestSessions.member(STATION));
 
         var approved = harness.request(client -> client.post(
                 PREFIX + "/finance/reimbursements/5/approve",
-                RouteHarness.body("{\"accountId\":2,\"categoryId\":8,\"amountCents\":4590}"),
+                RouteHarness.body("{\"categoryId\":8,\"amountCents\":4590}"),
                 session));
+        var assigned = harness.request(client -> client.post(
+                PREFIX + "/finance/reimbursements/5/assignment",
+                RouteHarness.body("{\"accountId\":2,\"fundId\":6}"),
+                session));
+        var returned = harness.request(
+                client -> client.post(PREFIX + "/finance/reimbursements/5/return", RouteHarness.body("{}"), session));
         var rejected = harness.request(client -> client.post(
                 PREFIX + "/finance/reimbursements/5/reject",
                 RouteHarness.body("{\"reason\":\"Kein Beleg\"}"),
@@ -119,10 +127,28 @@ class FinanceReimbursementRoutesTest {
                 PREFIX + "/finance/reimbursements/9/reject", RouteHarness.body("{\"reason\":\"x\"}"), session));
 
         assertEquals(200, approved.code());
+        assertEquals(200, assigned.code());
+        assertEquals(204, returned.code());
         assertEquals(204, rejected.code());
         assertEquals(FinanceRefusal.REIMBURSEMENT_NOT_HERE, refusalOf(outOfReach));
-        verify(reimbursements).approve(any(), eq(reimbursement), eq(2), isNull(), eq(8), eq(4590L));
+        verify(reimbursements).approve(any(), eq(reimbursement), isNull(), eq(8), eq(4590L));
+        verify(reimbursements).assign(any(), eq(reimbursement), eq(2), eq(6));
+        verify(reimbursements).returnToSorting(any(), eq(reimbursement));
         verify(reimbursements).reject(any(), eq(reimbursement), eq("Kein Beleg"));
+    }
+
+    /** The places to assign to are the service's to give. */
+    @Test
+    void theTargetsComeFromTheService() {
+        when(reimbursements.targets(any()))
+                .thenReturn(List.of(
+                        new ReimbursementTarget(2, "Kasse", List.of(new ReimbursementTarget.TargetFund(6, "Kasse")))));
+        var session = harness.as(TestSessions.member(STATION));
+
+        var targets = harness.request(client -> client.get(PREFIX + "/finance/reimbursements/targets", session));
+
+        assertEquals(200, targets.code());
+        verify(guards, never()).requireReimbursement(any(), any(Integer.class));
     }
 
     /** The receipt's file goes to whoever reads the reimbursement; for anybody else it is not there. */
@@ -164,10 +190,13 @@ class FinanceReimbursementRoutesTest {
                 null,
                 null,
                 null,
+                null,
                 "beleg.pdf",
                 "application/pdf",
                 Instant.EPOCH,
                 Instant.EPOCH,
-                0L);
+                0L,
+                false,
+                false);
     }
 }

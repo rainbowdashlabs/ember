@@ -140,7 +140,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                         new InvoiceFileReader(),
                         new FinanceAddressBookRepository()),
                 new FinanceReimbursementRepository(),
-                new ReimbursementHandlers(accounts, restrictionService),
+                new ReimbursementHandlers(accounts, new FinanceFundRepository(), restrictionService),
                 new DomainEventBus(Set.of(
                         new ProcurementInvoiceApprovedHandler(invoiceRepo, PRICES),
                         new ProcurementInvoiceAmountChangedHandler(invoiceRepo, PRICES))),
@@ -1441,8 +1441,15 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                         stationSession(keeper), order, cancelled.invoice().id()));
 
         var receipt = openInvoice(4_000L);
-        new FinanceReimbursementRepository()
-                .create(station.id(), member.id(), receipt.invoice().id(), account.id(), "Auslage", 4_000L);
+        var reimbursementRepo = new FinanceReimbursementRepository();
+        reimbursementRepo.assign(
+                reimbursementRepo.create(
+                        station.id(), member.id(), receipt.invoice().id(), "Auslage", 4_000L),
+                account.id(),
+                new FinanceFundRepository()
+                        .findByAccount(account.id())
+                        .getFirst()
+                        .id());
         assertRefused(
                 FinanceRefusal.INVOICE_NOT_LINKABLE,
                 () -> procurementInvoices.link(

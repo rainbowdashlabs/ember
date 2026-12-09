@@ -301,10 +301,15 @@ export const SAMPLE_OVERVIEW: FinanceOverview = {
             dues(4, 'Jonas Klein', DuesStatus.OPEN, 6000, 0),
         ],
     },
-    openReimbursements: {
-        count: 2, totalCents: 6970,
+    sortReimbursements: {
+        count: 1, totalCents: 4590,
         first: [
-            reimbursement(1, ReimbursementStatus.SUBMITTED, 'Getränke Übung 12. Juni', 4590, {accountId: null}),
+            reimbursement(1, ReimbursementStatus.SUBMITTED, 'Getränke Übung 12. Juni', 4590, {accountId: null, fundId: null, assignedAt: null, sorts: true}),
+        ],
+    },
+    handleReimbursements: {
+        count: 1, totalCents: 2380,
+        first: [
             reimbursement(2, ReimbursementStatus.APPROVED, 'Arbeitshandschuhe', 2380),
         ],
     },
@@ -336,15 +341,19 @@ export const SAMPLE_OVERVIEW: FinanceOverview = {
 function reimbursement(id: number, status: ReimbursementStatus, description: string, amountCents: number, parts: Partial<FinanceReimbursement> = {}): FinanceReimbursement {
     return {
         id, stationId: STATION, memberId: 7, memberName: 'Paul Becker', description, amountCents, status, rejectReason: '',
-        invoiceId: 10 + id, accountId: 2, suggestedAccountId: null, categoryId: 3, paidOn: null, bookingYear: null, bookingNumber: null, bookingReference: null,
+        invoiceId: 10 + id, accountId: 2, fundId: 2, assignedAt: CREATED, categoryId: 3, paidOn: null, bookingYear: null, bookingNumber: null, bookingReference: null,
         fileName: 'beleg.jpg', mimeType: 'image/jpeg', createdAt: CREATED, updatedAt: CREATED,
-        paidCents: status === ReimbursementStatus.PAID ? amountCents : 0, ...parts,
+        paidCents: status === ReimbursementStatus.PAID ? amountCents : 0, sorts: false, handles: true, ...parts,
     }
 }
 
-/** A member's drinks for a drill waiting, gloves approved, a first aid kit paid, and a doubled receipt rejected. */
+/**
+ * A member's drinks for a drill waiting to be sorted, batteries assigned and waiting for approval, gloves approved, a
+ * first aid kit paid, and a doubled receipt rejected.
+ */
 export const SAMPLE_REIMBURSEMENTS: readonly FinanceReimbursement[] = [
-    reimbursement(1, ReimbursementStatus.SUBMITTED, 'Getränke Übung 12. Juni', 4590, {accountId: null}),
+    reimbursement(1, ReimbursementStatus.SUBMITTED, 'Getränke Übung 12. Juni', 4590, {accountId: null, fundId: null, assignedAt: null, sorts: true, handles: false}),
+    reimbursement(5, ReimbursementStatus.ASSIGNED, 'Batterien Funkgeräte', 1290),
     reimbursement(2, ReimbursementStatus.APPROVED, 'Arbeitshandschuhe', 2380),
     reimbursement(3, ReimbursementStatus.PAID, 'Verbandkasten', 3199, {paidOn: '2026-05-04', bookingYear: 2026, bookingNumber: 12, bookingReference: '2026-0012'}),
     reimbursement(4, ReimbursementStatus.REJECTED, 'Getränke Übung 12. Juni', 4590, {invoiceId: null, rejectReason: 'Schon einmal eingereicht'}),

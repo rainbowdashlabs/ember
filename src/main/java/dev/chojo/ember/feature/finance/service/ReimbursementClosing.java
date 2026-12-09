@@ -84,10 +84,10 @@ public class ReimbursementClosing {
     }
 
     /**
-     * Withdraws the reimbursements of a member being deleted that still run, submitted or approved and unpaid, the
-     * way the member would withdraw them, so their receipts and files go with them. Paid ones stay as booked
-     * records. One that cannot be withdrawn any more, because it moved on meanwhile and its receipt was paid or is
-     * gone, is left as it is and logged, so it never holds up the erasure.
+     * Withdraws the reimbursements of a member being deleted that still run, submitted, assigned or approved and
+     * unpaid, the way the member would withdraw them, so their receipts and files go with them. Paid ones stay as
+     * booked records. One that cannot be withdrawn any more, because it moved on meanwhile and its receipt was paid or
+     * is gone, is left as it is and logged, so it never holds up the erasure.
      *
      * @param stationId the member's station
      * @param memberId  the member
@@ -95,7 +95,9 @@ public class ReimbursementClosing {
     public void memberDeleted(int stationId, int memberId) {
         for (var reimbursement : reimbursements.findByMember(stationId, memberId)) {
             var status = reimbursement.status();
-            if (status != ReimbursementStatus.SUBMITTED && status != ReimbursementStatus.APPROVED) continue;
+            if (status != ReimbursementStatus.SUBMITTED
+                    && status != ReimbursementStatus.ASSIGNED
+                    && status != ReimbursementStatus.APPROVED) continue;
             try {
                 close(
                         reimbursement,

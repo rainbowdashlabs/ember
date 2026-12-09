@@ -13,6 +13,7 @@ import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.event.DomainEventHandler;
 import dev.chojo.ember.event.events.FinanceInvoiceApproved;
 import dev.chojo.ember.event.events.FinanceInvoicePaid;
+import dev.chojo.ember.event.events.ReimbursementAssigned;
 import dev.chojo.ember.event.events.ReimbursementRejected;
 import dev.chojo.ember.event.events.ReimbursementSubmitted;
 import dev.chojo.ember.feature.account.entity.Account;
@@ -20,10 +21,15 @@ import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.ChangeAction;
+import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
+import dev.chojo.ember.feature.finance.entity.FinanceChange;
+import dev.chojo.ember.feature.finance.entity.FinanceFund;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.FinanceReimbursement;
+import dev.chojo.ember.feature.finance.entity.FundDraft;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
@@ -35,6 +41,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
@@ -65,8 +72,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
 /**
- * Reimbursements: filed with a receipt kept as an incoming invoice, changed and withdrawn by the member, approved,
- * paid and rejected by the bookkeepers, read by nobody else, and their status following the receipt.
+ * Reimbursements: filed with the station with a receipt kept as an incoming invoice, sorted onto an account and fund,
+ * changed and withdrawn by the member until approved, approved, paid, returned and rejected by those handling them,
+ * read by nobody else, and their status following the receipt and the assignment.
  */
 class FinanceReimbursementServiceTest extends RepositoryTestBase {
     private static final byte[] PDF = "%PDF-1.4\n%%EOF\n".getBytes(StandardCharsets.US_ASCII);
@@ -90,10 +98,13 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
     private static StationMember other;
     private static StationMember viewer;
     private static StationMember stranger;
+    private static StationMember warden;
     private static FinanceAccount account;
     private static FinanceAccount shared;
     private static FinanceAccount loose;
     private static FinanceAccount foreign;
+    private static FinanceFund youth;
+    private static FinanceFund foreignFund;
     private static FinanceCategory gear;
     private static FinanceCategory dues;
 
@@ -101,6 +112,7 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
     static void setup() {
         var eventBus = new DomainEventBus(Set.of(
                 recorder(ReimbursementSubmitted.class),
+                recorder(ReimbursementAssigned.class),
                 recorder(ReimbursementRejected.class),
                 recorder(FinanceInvoiceApproved.class),
                 recorder(FinanceInvoicePaid.class)));
@@ -110,7 +122,7 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
         var reimbursementRepo = new FinanceReimbursementRepository();
         var access = new FinanceAccessService(
                 accounts, new FinanceFundRepository(), restrictionService, new FinanceBudgetRepository());
-        var handlers = new ReimbursementHandlers(accounts, restrictionService);
+        var handlers = new ReimbursementHandlers(accounts, new FinanceFundRepository(), restrictionService);
         var payees = new PayeeNames(new FinanceAddressBookRepository(), stationMemberRepo, memberNameResolver);
         var documents = newDocumentService();
         var intake = newDocumentIntake();
@@ -163,6 +175,8 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                 invoiceRepo,
                 payments,
                 access,
+                new FinanceAccountRepository(),
+                new FinanceFundRepository(),
                 categoryRepo,
                 payees,
                 closing,
@@ -196,6 +210,7 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
         other = person(station, "other", "Rosa");
         viewer = person(station, "viewer", "Vera");
         stranger = person(elsewhere, "stranger", "Sina");
+        warden = person(station, "warden", "Willi");
         var holder = setup.createHolder(
                 station.id(),
                 new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null),
@@ -216,6 +231,22 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                 true,
                 RestrictionAudience.empty(),
                 RestrictionAudience.empty());
+        var funds = new FinanceFundService(
+                new FinanceFundRepository(),
+                accounts,
+                new FinanceHolderRepository(),
+                bookings,
+                access,
+                restrictionService,
+                financeChanges());
+        youth = funds.create(
+                        account,
+                        new FundDraft("Jugend", holder.id(), null),
+                        audience(warden),
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
+                .fund();
+        foreignFund = new FinanceFundRepository().findByAccount(foreign.id()).getFirst();
         gear = categories.create(station.id(), new CategoryDraft(null, "Ausrüstung", CategoryDirection.EXPENSE));
         dues = categories.create(station.id(), new CategoryDraft(null, "Beiträge", CategoryDirection.INCOME));
     }
@@ -232,88 +263,175 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
         published.clear();
     }
 
-    /** The receipt becomes an incoming invoice with the member as payee, read by the member and the bookkeepers only. */
-    @Test
-    void aReimbursementKeepsItsReceiptAsAnInvoice() {
-        var filed = file(shared.id());
-
-        assertEquals(ReimbursementStatus.SUBMITTED, filed.status());
-        var invoice = invoiceRepo.findById(filed.invoiceId()).orElseThrow();
-        assertEquals(InvoiceDirection.INCOMING, invoice.direction());
-        assertEquals(member.id(), invoice.memberId());
-        assertEquals(4590L, invoice.amountCents());
-        assertEquals(shared.id(), invoice.accountId());
-        assertArrayEquals(PDF, reimbursements.receipt(filed).orElseThrow().data());
-        assertEquals(
-                filed.id(),
-                reimbursementGuards
-                        .requireReimbursement(session(keeper), filed.id())
-                        .id());
-        assertTrue(reimbursements.handled(session(keeper)).stream().anyMatch(found -> found.id() == filed.id()));
-        assertRefused(
-                FinanceRefusal.REIMBURSEMENT_NOT_HERE,
-                () -> reimbursementGuards.requireReimbursement(session(other), filed.id()));
-        assertRefused(
-                FinanceRefusal.REIMBURSEMENT_NOT_HERE,
-                () -> reimbursementGuards.requireReimbursement(session(stranger), filed.id()));
-        assertTrue(published.stream()
-                .anyMatch(event -> event instanceof ReimbursementSubmitted submitted
-                        && submitted.reimbursementId() == filed.id()
-                        && Integer.valueOf(shared.id()).equals(submitted.accountId())));
-    }
-
-    /** A reimbursement needs a text and an amount within bounds, and suggests only an account the member reads. */
-    @Test
-    void submittingChecksWhatIsAskedFor() {
-        assertRefused(FinanceRefusal.REIMBURSEMENT_DESCRIPTION_MISSING, () -> file(" ", 4590, null));
-        assertRefused(FinanceRefusal.INVOICE_AMOUNT_NOT_POSITIVE, () -> file("Stiefel", 0, null));
-        assertRefused(FinanceRefusal.PAYMENT_AMOUNT_TOO_HIGH, () -> file("Stiefel", 100_000_000_000L, null));
-        assertRefused(FinanceRefusal.ACCOUNT_NOT_HERE, () -> file(foreign.id()));
-        assertRefused(FinanceRefusal.ACCOUNT_NOT_HERE, () -> file(account.id()));
-    }
-
     /**
-     * A viewer of the receipt's account and a member of an open account read neither the reimbursement nor its
-     * receipt invoice; the bookkeepers read both.
+     * The receipt becomes an incoming invoice on no account with the member as payee. Whoever sorts reimbursements
+     * reads it and is told; members without a role do not, and the invoice lists leave the receipt out until it is
+     * approved.
      */
     @Test
-    void onlyThoseWhoHandleItReadIt() {
-        var onAccount = fileAs(keeper, account.id());
-        var onShared = file(shared.id());
+    void aReimbursementIsFiledWithTheStation() {
+        var filed = file();
 
-        for (var reader : List.of(viewer, other)) {
-            var filed = reader == viewer ? onAccount : onShared;
+        assertEquals(ReimbursementStatus.SUBMITTED, filed.status());
+        assertNull(filed.accountId());
+        var invoice = invoiceRepo.findById(filed.invoiceId()).orElseThrow();
+        assertEquals(InvoiceDirection.INCOMING, invoice.direction());
+        assertEquals(InvoiceStatus.INBOX, invoice.status());
+        assertEquals(member.id(), invoice.memberId());
+        assertEquals(4590L, invoice.amountCents());
+        assertNull(invoice.accountId());
+        assertArrayEquals(PDF, reimbursements.receipt(filed).orElseThrow().data());
+        var sorted = reimbursementGuards.requireReimbursement(session(keeper), filed.id());
+        assertTrue(sorted.sorts());
+        assertFalse(sorted.handles());
+        assertTrue(reimbursements.handled(session(keeper)).stream().anyMatch(found -> found.id() == filed.id()));
+        assertFalse(invoices.invoices(session(keeper)).stream()
+                .anyMatch(view -> view.invoice().id() == filed.invoiceId()));
+        assertFalse(invoices.waiting(session(keeper)).stream().anyMatch(found -> found.id() == filed.invoiceId()));
+        for (var reader : List.of(other, warden, stranger)) {
             assertRefused(
                     FinanceRefusal.REIMBURSEMENT_NOT_HERE,
                     () -> reimbursementGuards.requireReimbursement(session(reader), filed.id()));
-            assertFalse(reimbursements.handled(session(reader)).stream().anyMatch(found -> found.id() == filed.id()));
-            assertFalse(invoices.invoices(session(reader)).stream()
-                    .anyMatch(view -> view.invoice().id() == filed.invoiceId()));
+        }
+        assertFalse(reimbursementGuards
+                .requireReimbursement(session(member), filed.id())
+                .sorts());
+        assertTrue(published.stream()
+                .anyMatch(event -> event instanceof ReimbursementSubmitted submitted
+                        && submitted.reimbursementId() == filed.id()));
+    }
+
+    /** A reimbursement needs a text and an amount within bounds. */
+    @Test
+    void submittingChecksWhatIsAskedFor() {
+        assertRefused(FinanceRefusal.REIMBURSEMENT_DESCRIPTION_MISSING, () -> file(" ", 4590));
+        assertRefused(FinanceRefusal.INVOICE_AMOUNT_NOT_POSITIVE, () -> file("Stiefel", 0));
+        assertRefused(FinanceRefusal.PAYMENT_AMOUNT_TOO_HIGH, () -> file("Stiefel", 100_000_000_000L));
+    }
+
+    /**
+     * Whoever sorts reimbursements assigns one to an account of the station and a fund of it, the first fund when none
+     * is named, and may assign it elsewhere until it is approved; the assignment is logged and announced. Nobody else
+     * assigns, nobody assigns their own, and an account or fund elsewhere is refused.
+     */
+    @Test
+    void aSorterAssignsAReimbursement() {
+        var filed = file();
+        assertRefused(
+                FinanceRefusal.REIMBURSEMENT_NOT_SORTED_BY_YOU,
+                () -> reimbursements.assign(session(warden), filed, account.id(), null));
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_HERE,
+                () -> reimbursements.assign(session(keeper), filed, foreign.id(), null));
+        assertRefused(
+                FinanceRefusal.FUND_NOT_HERE,
+                () -> reimbursements.assign(session(keeper), filed, account.id(), foreignFund.id()));
+
+        var assigned = reimbursements.assign(session(keeper), filed, shared.id(), null);
+        assertEquals(ReimbursementStatus.ASSIGNED, assigned.status());
+        assertEquals(shared.id(), assigned.accountId());
+        assertEquals(firstFundOf(shared), assigned.fundId());
+        assertTrue(assigned.sorts());
+        assertTrue(assigned.handles());
+        assertTrue(published.stream()
+                .anyMatch(event -> event instanceof ReimbursementAssigned announced
+                        && announced.reimbursementId() == filed.id()
+                        && announced.accountId() == shared.id()));
+
+        var moved = reimbursements.assign(session(second), assigned, account.id(), youth.id());
+        assertEquals(account.id(), moved.accountId());
+        assertEquals(youth.id(), moved.fundId());
+        assertEquals(
+                account.id(), receipt(filed).accountId(), "the receipt waits in the inbox of where it is assigned");
+        assertEquals(youth.id(), receipt(filed).fundId());
+        assertEquals(InvoiceStatus.INBOX, receipt(filed).status());
+        assertTrue(new FinanceChangeRepository()
+                .ofSubject(station.id(), ChangeSubject.REIMBURSEMENT, filed.id()).stream()
+                        .map(FinanceChange::action)
+                        .anyMatch(action -> action == ChangeAction.ASSIGNED));
+
+        var own = fileAs(keeper);
+        assertRefused(
+                FinanceRefusal.REIMBURSEMENT_OWN,
+                () -> reimbursements.assign(session(keeper), own, account.id(), null));
+        reimbursements.reject(session(second), own, "Aufgeräumt");
+        reimbursements.reject(session(keeper), moved, "Aufgeräumt");
+    }
+
+    /** The accounts and funds a sorter may assign to are every account and fund of the station not archived. */
+    @Test
+    void theTargetsAreTheStationsAccountsAndFunds() {
+        var targets = reimbursements.targets(session(keeper));
+
+        var onAccount = targets.stream()
+                .filter(target -> target.accountId() == account.id())
+                .findFirst()
+                .orElseThrow();
+        assertTrue(onAccount.funds().stream().anyMatch(fund -> fund.id() == youth.id()));
+        assertTrue(targets.stream().anyMatch(target -> target.accountId() == loose.id()));
+        assertTrue(targets.stream().noneMatch(target -> target.accountId() == foreign.id()));
+        assertRefused(FinanceRefusal.REIMBURSEMENT_NOT_SORTED_BY_YOU, () -> reimbursements.targets(session(other)));
+        assertRefused(FinanceRefusal.REIMBURSEMENT_NOT_SORTED_BY_YOU, () -> reimbursements.targets(session(warden)));
+    }
+
+    /**
+     * An assigned reimbursement lands with the bookkeepers of its fund; the keepers of the whole account handle it too,
+     * while a viewer of the account and a member without a role read nothing of it.
+     */
+    @Test
+    void theFundsBookkeepersHandleIt() {
+        var filed = assigned(account.id(), youth.id());
+
+        var keepers = handlers().keepers(station.id());
+        assertEquals(List.of(warden.id()), keepers.landsWith(account.id(), youth.id(), member.id()));
+        for (var reader : List.of(warden, keeper)) {
+            var read = reimbursementGuards.requireReimbursement(session(reader), filed.id());
+            assertTrue(read.handles(), reader.id() + " handles it");
+        }
+        assertFalse(reimbursementGuards
+                .requireReimbursement(session(warden), filed.id())
+                .sorts());
+        for (var reader : List.of(viewer, other)) {
+            assertRefused(
+                    FinanceRefusal.REIMBURSEMENT_NOT_HERE,
+                    () -> reimbursementGuards.requireReimbursement(session(reader), filed.id()));
             assertRefused(
                     FinanceRefusal.INVOICE_NOT_HERE,
                     () -> invoiceGuards.requireInvoice(session(reader), filed.invoiceId()));
         }
-        assertEquals(
-                onAccount.invoiceId(),
-                invoiceGuards
-                        .requireInvoice(session(second), onAccount.invoiceId())
-                        .invoice()
-                        .id());
-        assertTrue(invoices.invoices(session(second)).stream()
-                .anyMatch(view -> view.invoice().id() == onShared.invoiceId()));
+        reimbursements.reject(session(warden), filed, "Nicht unser Topf");
     }
 
-    /** On an account nobody keeps the books of, whoever sorts the inbox handles the reimbursement. */
+    /**
+     * On a fund without its own bookkeepers, or whose only own bookkeeper filed it, the reimbursement lands with the
+     * keepers of the whole account, never with the member who filed it.
+     */
     @Test
-    void anAccountWithoutBookkeepersFallsBackToTheSorters() {
-        var filed = file(loose.id());
+    void aFundWithoutItsOwnBookkeepersFallsBackToTheAccount() {
+        var keepers = handlers().keepers(station.id());
 
         assertEquals(
-                filed.id(),
-                reimbursementGuards
-                        .requireReimbursement(session(keeper), filed.id())
-                        .id());
-        assertTrue(reimbursements.handled(session(keeper)).stream().anyMatch(found -> found.id() == filed.id()));
+                Set.of(keeper.id(), second.id()),
+                Set.copyOf(keepers.landsWith(account.id(), firstFundOf(account), member.id())));
+        assertEquals(List.of(second.id()), keepers.landsWith(account.id(), firstFundOf(account), keeper.id()));
+        assertEquals(
+                Set.of(keeper.id(), second.id()),
+                Set.copyOf(keepers.landsWith(account.id(), youth.id(), warden.id())),
+                "the fund's only keeper filed it, so it goes to the account's keepers");
+    }
+
+    /** On an account nobody keeps the books of, whoever sorts reimbursements handles it and may reject it. */
+    @Test
+    void anAccountWithoutBookkeepersFallsBackToTheSorters() {
+        var filed = assigned(loose.id(), null);
+
+        assertTrue(handlers()
+                .keepers(station.id())
+                .landsWith(loose.id(), filed.fundId(), member.id())
+                .isEmpty());
+        assertTrue(reimbursementGuards
+                .requireReimbursement(session(keeper), filed.id())
+                .handles());
         assertRefused(
                 FinanceRefusal.REIMBURSEMENT_NOT_HERE,
                 () -> reimbursementGuards.requireReimbursement(session(other), filed.id()));
@@ -326,47 +444,103 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
     }
 
     /**
-     * On an account only the member who asked keeps the books of, the inbox sorters take the reimbursement over,
-     * and read its receipt although they do not read the account.
+     * On an account only the member who asked keeps the books of, the sorters take the reimbursement over and read
+     * its receipt although they do not read the account.
      */
     @Test
     void anAccountKeptOnlyByTheMemberFallsBackToTheSorters() {
         var solo =
                 account(station.id(), account.holderId(), "Solo", false, audience(member), RestrictionAudience.empty());
-        var filed = file(solo.id());
+        var filed = assigned(solo.id(), null);
 
-        assertTrue(reimbursements.handled(session(keeper)).stream().anyMatch(found -> found.id() == filed.id()));
+        assertTrue(reimbursements.handled(session(keeper)).stream()
+                .anyMatch(found -> found.id() == filed.id() && found.handles()));
         assertEquals(
                 filed.invoiceId(),
                 invoiceGuards
                         .requireInvoice(session(keeper), filed.invoiceId())
                         .invoice()
                         .id());
-        assertTrue(invoices.invoices(session(keeper)).stream()
-                .anyMatch(view -> view.invoice().id() == filed.invoiceId()));
         assertRefused(
                 FinanceRefusal.INVOICE_NOT_HERE, () -> invoiceGuards.requireInvoice(session(other), filed.invoiceId()));
         reimbursements.reject(session(keeper), filed, "Bitte anderes Konto");
     }
 
-    /** The member changes a submitted reimbursement and its receipt with it, and withdraws it; the receipt goes. */
+    /**
+     * A sorter rejects a reimbursement still waiting to be sorted, a handler an assigned one; somebody who keeps only
+     * another fund does neither.
+     */
     @Test
-    void theMemberChangesAndWithdrawsWhileSubmitted() {
-        var filed = file(null);
+    void rejectingTakesTheRightPerson() {
+        var waiting = file();
+        assertRefused(
+                FinanceRefusal.REIMBURSEMENT_NOT_SORTED_BY_YOU,
+                () -> reimbursements.reject(session(warden), waiting, "Nein"));
+        reimbursements.reject(session(keeper), waiting, "Kein Beleg");
+
+        var onAccount = assigned(account.id(), null);
+        assertRefused(
+                FinanceRefusal.REIMBURSEMENT_NOT_HANDLED_BY_YOU,
+                () -> reimbursements.reject(session(warden), onAccount, "Nein"));
+        reimbursements.reject(session(second), onAccount, "Doppelt");
+        assertEquals(
+                ReimbursementStatus.REJECTED,
+                reimbursementGuards
+                        .requireReimbursement(session(member), onAccount.id())
+                        .status());
+    }
+
+    /**
+     * A handler or a sorter takes an assigned reimbursement back to sorting: the assignment is cleared, the receipt
+     * stays, and the step is logged. Somebody who neither sorts nor handles it cannot.
+     */
+    @Test
+    void anAssignedReimbursementReturnsToSorting() {
+        var filed = assigned(account.id(), null);
+        assertRefused(
+                FinanceRefusal.REIMBURSEMENT_NOT_HANDLED_BY_YOU,
+                () -> reimbursements.returnToSorting(session(warden), filed));
+
+        reimbursements.returnToSorting(session(second), filed);
+        var returned = reimbursementGuards.requireReimbursement(session(member), filed.id());
+        assertEquals(ReimbursementStatus.SUBMITTED, returned.status());
+        assertNull(returned.accountId());
+        assertNull(returned.fundId());
+        assertEquals(filed.invoiceId(), returned.invoiceId());
+        assertNull(receipt(filed).accountId());
+        assertTrue(new FinanceChangeRepository()
+                .ofSubject(station.id(), ChangeSubject.REIMBURSEMENT, filed.id()).stream()
+                        .map(FinanceChange::action)
+                        .anyMatch(action -> action == ChangeAction.RETURNED));
+        assertRefused(
+                FinanceRefusal.REIMBURSEMENT_STATE_LOCKED,
+                () -> reimbursements.returnToSorting(session(keeper), returned));
+
+        var again = reimbursements.assign(session(keeper), returned, account.id(), youth.id());
+        reimbursements.returnToSorting(session(warden), again);
+        reimbursements.reject(session(keeper), file(), "Aufgeräumt");
+    }
+
+    /** The member changes their reimbursement while submitted and assigned, and withdraws it; the receipt goes. */
+    @Test
+    void theMemberChangesAndWithdrawsUntilApproved() {
+        var filed = file();
         assertRefused(
                 FinanceRefusal.REIMBURSEMENT_NOT_YOURS,
-                () -> reimbursements.update(session(keeper), filed, "Andere", 100, null));
-        assertRefused(
-                FinanceRefusal.ACCOUNT_NOT_HERE,
-                () -> reimbursements.update(session(member), filed, "Andere", 100, account.id()));
+                () -> reimbursements.update(session(keeper), filed, "Andere", 100));
 
-        var changed = reimbursements.update(session(member), filed, "Handschuhe", 1250, shared.id());
+        var changed = reimbursements.update(session(member), filed, "Handschuhe", 1250);
         assertEquals("Handschuhe", changed.description());
         assertEquals(1250, changed.amountCents());
-        assertEquals(shared.id(), receipt(filed).accountId());
+        assertEquals(1250L, receipt(filed).amountCents());
+
+        var assigned = reimbursements.assign(session(keeper), changed, account.id(), null);
+        var changedAgain = reimbursements.update(session(member), assigned, "Handschuhe", 1300);
+        assertEquals(ReimbursementStatus.ASSIGNED, changedAgain.status());
+        assertEquals(account.id(), changedAgain.accountId());
 
         int documentId = receipt(filed).documentId();
-        reimbursements.withdraw(session(member), changed);
+        reimbursements.withdraw(session(member), changedAgain);
         var withdrawn = reimbursementGuards.requireReimbursement(session(member), filed.id());
         assertEquals(ReimbursementStatus.WITHDRAWN, withdrawn.status());
         assertNull(withdrawn.invoiceId());
@@ -375,47 +549,38 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                 FinanceRefusal.REIMBURSEMENT_STATE_LOCKED, () -> reimbursements.withdraw(session(member), withdrawn));
     }
 
-    /** An account somebody sorting the inbox chose stays when the member changes their suggestion. */
-    @Test
-    void theMembersEditKeepsTheAccountASorterChose() {
-        var filed = file(shared.id());
-        var sorted = receipt(filed);
-        invoiceRepo
-                .update(
-                        sorted.id(),
-                        InvoiceStatus.INBOX,
-                        draftOf(sorted, account.id(), null),
-                        sorted.counterpartyName())
-                .orElseThrow();
-
-        reimbursements.update(session(member), filed, "Stiefel", 4590, loose.id());
-        assertEquals(account.id(), receipt(filed).accountId());
-
-        var unsorted = file(shared.id());
-        reimbursements.update(session(member), unsorted, "Stiefel", 4590, loose.id());
-        assertEquals(loose.id(), receipt(unsorted).accountId());
-    }
-
     /**
-     * Approving puts the receipt on an account and opens it; paying pays the receipt; undoing that payment brings
-     * the reimbursement back to approved, and rejecting then keeps the reason and lets the receipt go.
+     * Approving puts the receipt on the assigned account and opens it; paying pays the receipt; undoing that payment
+     * brings the reimbursement back to approved, and rejecting then keeps the reason and lets the receipt go.
      */
     @Test
     void aReimbursementIsApprovedPaidAndRejected() {
-        var filed = file(null);
-        assertRefused(
-                FinanceRefusal.INVOICE_CATEGORY_DIRECTION,
-                () -> reimbursements.approve(session(keeper), filed, account.id(), dues.id(), 4590));
-        assertRefused(
-                FinanceRefusal.ACCOUNT_NOT_HERE,
-                () -> reimbursements.approve(session(other), filed, account.id(), gear.id(), 4590));
-
-        var approved = reimbursements.approve(session(keeper), filed, account.id(), gear.id(), 4590);
-        assertEquals(ReimbursementStatus.APPROVED, approved.status());
-        assertEquals(InvoiceStatus.OPEN, receipt(filed).status());
+        var unsorted = file();
         assertRefused(
                 FinanceRefusal.REIMBURSEMENT_STATE_LOCKED,
-                () -> reimbursements.update(session(member), approved, "Mehr", 9999, null));
+                () -> reimbursements.approve(session(keeper), unsorted, null, gear.id(), 4590));
+        var filed = reimbursements.assign(session(second), unsorted, account.id(), null);
+        assertRefused(
+                FinanceRefusal.INVOICE_CATEGORY_DIRECTION,
+                () -> reimbursements.approve(session(keeper), filed, null, dues.id(), 4590));
+        assertRefused(
+                FinanceRefusal.REIMBURSEMENT_NOT_HANDLED_BY_YOU,
+                () -> reimbursements.approve(session(other), filed, null, gear.id(), 4590));
+
+        var approved = reimbursements.approve(session(keeper), filed, null, gear.id(), 4590);
+        assertEquals(ReimbursementStatus.APPROVED, approved.status());
+        assertEquals(InvoiceStatus.OPEN, receipt(filed).status());
+        assertEquals(account.id(), receipt(filed).accountId());
+        assertEquals(firstFundOf(account), receipt(filed).fundId());
+        assertRefused(
+                FinanceRefusal.REIMBURSEMENT_STATE_LOCKED,
+                () -> reimbursements.update(session(member), approved, "Mehr", 9999));
+        assertRefused(
+                FinanceRefusal.REIMBURSEMENT_STATE_LOCKED,
+                () -> reimbursements.assign(session(keeper), approved, shared.id(), null));
+        assertRefused(
+                FinanceRefusal.REIMBURSEMENT_STATE_LOCKED,
+                () -> reimbursements.returnToSorting(session(keeper), approved));
         assertTrue(published.stream().anyMatch(event -> event instanceof FinanceInvoiceApproved));
 
         var booking = reimbursements.pay(session(keeper), approved, LocalDate.now(), null, null);
@@ -460,49 +625,109 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
         assertTrue(published.stream().anyMatch(event -> event instanceof ReimbursementRejected));
     }
 
-    /** Approving refuses an archived account or category, even one the receipt is already on. */
+    /**
+     * The bookkeeper of a fund approves on their fund and pays it; a fund of the account they do not keep is refused,
+     * and so is a fund of another account. A keeper of the whole account approves on another fund of it, which moves
+     * the reimbursement there.
+     */
+    @Test
+    void approvingStaysWithinTheAssignedAccount() {
+        var onYouth = assigned(account.id(), youth.id());
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
+                () -> reimbursements.approve(session(warden), onYouth, firstFundOf(account), gear.id(), 4590));
+        assertRefused(
+                FinanceRefusal.FUND_NOT_HERE,
+                () -> reimbursements.approve(session(keeper), onYouth, foreignFund.id(), gear.id(), 4590));
+        var approved = reimbursements.approve(session(warden), onYouth, null, gear.id(), 4590);
+        assertEquals(youth.id(), receipt(onYouth).fundId());
+        reimbursements.pay(session(warden), approved, LocalDate.now(), null, null);
+        assertEquals(
+                ReimbursementStatus.PAID,
+                reimbursementGuards
+                        .requireReimbursement(session(member), onYouth.id())
+                        .status());
+
+        var onFirst = assigned(account.id(), null);
+        var moved = reimbursements.approve(session(keeper), onFirst, youth.id(), gear.id(), 4590);
+        assertEquals(youth.id(), moved.fundId());
+        assertEquals(youth.id(), receipt(onFirst).fundId());
+        reimbursements.reject(session(warden), moved, "Aufgeräumt");
+    }
+
+    /**
+     * An approval read before the reimbursement was returned to sorting or assigned elsewhere is refused and books
+     * nothing, so the reimbursement stays where it was sent.
+     */
+    @Test
+    void approvingRefusesAnAssignmentThatChanged() {
+        var stale = assigned(account.id(), null);
+        reimbursements.returnToSorting(session(second), stale);
+        assertRefused(
+                FinanceRefusal.REIMBURSEMENT_STATE_LOCKED,
+                () -> reimbursements.approve(session(keeper), stale, null, gear.id(), 4590));
+        assertEquals(InvoiceStatus.INBOX, receipt(stale).status());
+        assertNull(receipt(stale).accountId());
+
+        var current = reimbursementGuards.requireReimbursement(session(keeper), stale.id());
+        var moved = reimbursements.assign(session(keeper), current, account.id(), youth.id());
+        var before = reimbursements.assign(session(second), moved, shared.id(), null);
+        assertRefused(
+                FinanceRefusal.REIMBURSEMENT_STATE_LOCKED,
+                () -> reimbursements.approve(session(keeper), moved, null, gear.id(), 4590));
+        assertEquals(shared.id(), receipt(stale).accountId());
+        assertEquals(
+                ReimbursementStatus.ASSIGNED,
+                reimbursementGuards
+                        .requireReimbursement(session(member), stale.id())
+                        .status());
+        reimbursements.reject(session(keeper), before, "Aufgeräumt");
+    }
+
+    /** Assigning and approving refuse an archived account or category. */
     @Test
     void approvingRefusesWhatIsArchived() {
-        var filed = file(shared.id());
+        var filed = assigned(shared.id(), null);
         var closed =
                 account(station.id(), shared.holderId(), "Alt", false, audience(keeper), RestrictionAudience.empty());
         var old = categories.create(station.id(), new CategoryDraft(null, "Alt", CategoryDirection.EXPENSE));
         setup.setArchived(closed.id(), true, SYSTEM_ACTOR);
         categories.setArchived(old.id(), true);
+        assertRefused(
+                FinanceRefusal.ACCOUNT_ARCHIVED,
+                () -> reimbursements.assign(session(keeper), filed, closed.id(), null));
+        assertRefused(
+                FinanceRefusal.BOOKING_CATEGORY_ARCHIVED,
+                () -> reimbursements.approve(session(keeper), filed, null, old.id(), 4590));
         setup.setArchived(shared.id(), true, SYSTEM_ACTOR);
         try {
             assertRefused(
                     FinanceRefusal.ACCOUNT_ARCHIVED,
-                    () -> reimbursements.approve(session(keeper), filed, closed.id(), gear.id(), 4590));
-            assertRefused(
-                    FinanceRefusal.ACCOUNT_ARCHIVED,
-                    () -> reimbursements.approve(session(keeper), filed, shared.id(), gear.id(), 4590));
-            assertRefused(
-                    FinanceRefusal.BOOKING_CATEGORY_ARCHIVED,
-                    () -> reimbursements.approve(session(keeper), filed, account.id(), old.id(), 4590));
+                    () -> reimbursements.approve(session(keeper), filed, null, gear.id(), 4590));
         } finally {
             setup.setArchived(shared.id(), false, SYSTEM_ACTOR);
         }
+        reimbursements.reject(session(keeper), filed, "Aufgeräumt");
     }
 
     /** Approval is refused when the member changed the amount after the bookkeeper looked at it. */
     @Test
     void approvingRefusesAnAmountThatChanged() {
-        var filed = file(null);
-        reimbursements.update(session(member), filed, "Stiefel", 5000, null);
+        var filed = assigned(account.id(), null);
+        reimbursements.update(session(member), filed, "Stiefel", 5000);
 
         assertRefused(
                 FinanceRefusal.REIMBURSEMENT_STATE_LOCKED,
-                () -> reimbursements.approve(session(keeper), filed, account.id(), gear.id(), 4590));
+                () -> reimbursements.approve(session(keeper), filed, null, gear.id(), 4590));
         assertEquals(InvoiceStatus.INBOX, receipt(filed).status());
-        reimbursements.approve(session(keeper), filed, account.id(), gear.id(), 5000);
+        reimbursements.approve(session(keeper), filed, null, gear.id(), 5000);
     }
 
     /** A withdrawal read before the approval, or a rejection read before the payment, is refused and keeps the receipt. */
     @Test
     void closingRefusesAReceiptThatMovedOn() {
-        var filed = file(null);
-        reimbursements.approve(session(keeper), filed, account.id(), gear.id(), 4590);
+        var filed = assigned(account.id(), null);
+        reimbursements.approve(session(keeper), filed, null, gear.id(), 4590);
         assertRefused(FinanceRefusal.REIMBURSEMENT_STATE_LOCKED, () -> reimbursements.withdraw(session(member), filed));
         assertEquals(InvoiceStatus.OPEN, receipt(filed).status());
 
@@ -520,16 +745,23 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
     }
 
     /**
-     * Nobody approves, pays or rejects their own reimbursement, neither on the reimbursements page nor on its
-     * receipt invoice; another bookkeeper does.
+     * Nobody approves, pays or rejects their own reimbursement; another bookkeeper does. Its receipt moves only
+     * through the reimbursement, so it is neither changed nor approved as an invoice.
      */
     @Test
     void aSecondPersonActsOnOnesOwnReimbursement() {
-        var filed = fileAs(keeper, account.id());
+        var filed = reimbursements.assign(session(second), fileAs(keeper), account.id(), null);
+        var listed = reimbursements.handled(session(keeper)).stream()
+                .filter(found -> found.id() == filed.id())
+                .findFirst()
+                .orElseThrow();
+        assertFalse(listed.handles());
+        assertFalse(listed.sorts());
         assertRefused(
                 FinanceRefusal.REIMBURSEMENT_OWN,
-                () -> reimbursements.approve(session(keeper), filed, account.id(), gear.id(), 4590));
+                () -> reimbursements.approve(session(keeper), filed, null, gear.id(), 4590));
         assertRefused(FinanceRefusal.REIMBURSEMENT_OWN, () -> reimbursements.reject(session(keeper), filed, "Nein"));
+        assertRefused(FinanceRefusal.REIMBURSEMENT_OWN, () -> reimbursements.returnToSorting(session(keeper), filed));
         var complete = receipt(filed);
         invoiceRepo
                 .update(
@@ -539,17 +771,13 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                         complete.counterpartyName())
                 .orElseThrow();
         var inbox = invoiceRepo.findView(station.id(), filed.invoiceId()).orElseThrow();
-        assertRefused(FinanceRefusal.REIMBURSEMENT_OWN, () -> invoices.approve(financeActor(session(keeper)), inbox));
-
-        var approved = reimbursements.approve(session(second), filed, account.id(), gear.id(), 4590);
-        var approvedReceipt =
-                invoiceRepo.findView(station.id(), filed.invoiceId()).orElseThrow();
+        assertRefused(FinanceRefusal.INVOICE_IS_RECEIPT, () -> invoices.approve(financeActor(session(second)), inbox));
         assertRefused(
-                FinanceRefusal.REIMBURSEMENT_OWN,
+                FinanceRefusal.INVOICE_IS_RECEIPT,
                 () -> invoices.update(
-                        financeActor(session(keeper)),
-                        approvedReceipt,
-                        draftOf(approvedReceipt.invoice(), account.id(), gear.id())));
+                        financeActor(session(second)), inbox, draftOf(inbox.invoice(), account.id(), gear.id())));
+
+        var approved = reimbursements.approve(session(second), filed, null, gear.id(), 4590);
         assertRefused(
                 FinanceRefusal.REIMBURSEMENT_OWN,
                 () -> reimbursements.pay(session(keeper), approved, LocalDate.now(), null, null));
@@ -564,12 +792,6 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                 FinanceRefusal.REIMBURSEMENT_OWN,
                 () -> payments.undo(
                         session(keeper), paidReceipt, paidReceipt.invoice().bookingId()));
-        assertEquals(
-                filed.invoiceId(),
-                invoiceGuards
-                        .requireInvoice(session(keeper), filed.invoiceId())
-                        .invoice()
-                        .id());
         assertTrue(
                 invoiceGuards.requireInvoice(session(keeper), filed.invoiceId()).ownReceipt());
         assertEquals(
@@ -579,38 +801,57 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                         .status());
     }
 
-    /** The overview counts the running reimbursements the caller handles, the ones filed first listed first. */
+    /**
+     * The overview counts the reimbursements waiting to be sorted apart from the ones the caller approves or pays, the
+     * ones filed first listed first.
+     */
     @Test
-    void theOverviewCountsOpenReimbursements() {
+    void theOverviewSplitsSortingFromHandling() {
         var before = reimbursements.open(session(second));
-        file(shared.id());
-        file(shared.id());
+        file();
+        var sorted = assigned(shared.id(), null);
 
         var open = reimbursements.open(session(second));
-        assertEquals(before.count() + 2, open.count());
-        assertEquals(before.totalCents() + 2 * 4590, open.totalCents());
-        assertEquals(Math.min(5, open.count()), open.first().size());
-        var filedAt = open.first().stream().map(FinanceReimbursement::createdAt).toList();
+        assertEquals(before.toSort().count() + 1, open.toSort().count());
+        assertEquals(before.toHandle().count() + 1, open.toHandle().count());
+        assertEquals(before.toHandle().totalCents() + 4590, open.toHandle().totalCents());
+        assertEquals(Math.min(5, open.toSort().count()), open.toSort().first().size());
+        var filedAt = open.toSort().first().stream()
+                .map(FinanceReimbursement::createdAt)
+                .toList();
         assertEquals(filedAt.stream().sorted().toList(), filedAt);
-        assertEquals(0, reimbursements.open(session(other)).count());
+        assertTrue(open.toHandle().first().stream().anyMatch(found -> found.id() == sorted.id()));
+        assertEquals(0, reimbursements.open(session(other)).toSort().count());
+        assertEquals(0, reimbursements.open(session(other)).toHandle().count());
+        assertEquals(0, reimbursements.open(session(warden)).toSort().count());
     }
 
-    private static FinanceReimbursement file(Integer accountId) {
-        return fileAs(member, accountId);
+    private static FinanceReimbursement file() {
+        return fileAs(member);
     }
 
-    private static FinanceReimbursement fileAs(StationMember who, Integer accountId) {
+    private static FinanceReimbursement fileAs(StationMember who) {
         return reimbursements.submit(
-                session(who), TestUploads.of("beleg.pdf", "application/pdf", PDF), "Stiefel", 4590, accountId);
+                session(who), TestUploads.of("beleg.pdf", "application/pdf", PDF), "Stiefel", 4590);
     }
 
-    private static FinanceReimbursement file(String description, long amountCents, Integer accountId) {
+    private static FinanceReimbursement file(String description, long amountCents) {
         return reimbursements.submit(
-                session(member),
-                TestUploads.of("beleg.pdf", "application/pdf", PDF),
-                description,
-                amountCents,
-                accountId);
+                session(member), TestUploads.of("beleg.pdf", "application/pdf", PDF), description, amountCents);
+    }
+
+    /** A reimbursement of the member, assigned by a sorter. */
+    private static FinanceReimbursement assigned(int accountId, Integer fundId) {
+        return reimbursements.assign(session(keeper), file(), accountId, fundId);
+    }
+
+    private static int firstFundOf(FinanceAccount of) {
+        return new FinanceFundRepository().findByAccount(of.id()).getFirst().id();
+    }
+
+    private static ReimbursementHandlers handlers() {
+        return new ReimbursementHandlers(
+                new FinanceAccountRepository(), new FinanceFundRepository(), restrictionService);
     }
 
     private static FinanceInvoice receipt(FinanceReimbursement reimbursement) {

@@ -367,13 +367,13 @@ export function createFinanceDuesEntry(overrides: Partial<FinanceDuesEntry> = {}
     }
 }
 
-/** A member's reimbursement of fifty euros, submitted to the inbox with a receipt and no account yet. */
+/** A member's reimbursement of fifty euros, filed with a receipt and waiting to be sorted, the reader acting on none of it. */
 export function createFinanceReimbursement(overrides: Partial<FinanceReimbursement> = {}): FinanceReimbursement {
     const id = nextId++
     return {
         id, stationId: 'test-station', memberId: 7, memberName: 'Paul Becker', description: 'Getränke', amountCents: 5000,
-        status: ReimbursementStatus.SUBMITTED, rejectReason: '', invoiceId: 100 + id, accountId: null, suggestedAccountId: null, categoryId: null,
+        status: ReimbursementStatus.SUBMITTED, rejectReason: '', invoiceId: 100 + id, accountId: null, fundId: null, assignedAt: null, categoryId: null,
         paidOn: null, bookingYear: null, bookingNumber: null, bookingReference: null, fileName: 'beleg.pdf', mimeType: 'application/pdf',
-        createdAt: '2026-06-01T10:00:00Z', updatedAt: '2026-06-01T10:00:00Z', paidCents: 0, ...overrides,
+        createdAt: '2026-06-01T10:00:00Z', updatedAt: '2026-06-01T10:00:00Z', paidCents: 0, sorts: false, handles: false, ...overrides,
     }
 }

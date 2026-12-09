@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:27d290b156c40a8373378cbb8607d3dc324087422dde83bb9d7a234595e421c6",
-  "generatedAt": "2026-12-09T12:58:27Z",
+  "schemaHash": "sha256:8f14c89e1c98862f36ff1fbd5b6cdad7a6ba996358bd83c0e1df2e7521fae704",
+  "generatedAt": "2026-12-09T15:08:05Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -21095,7 +21095,7 @@
     "finance_reimbursement": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:f9edc993e043f8bce6f9fa6bb9c289342041d68862ee549dd140992595db945a",
+      "tableHash": "sha256:436fc70534995f0b16bf5594e3fb45a1476fad4fcef62b45256557b5c390e285",
       "columns": [
         {
           "name": "id",
@@ -21126,11 +21126,25 @@
           "description": "References the invoice holding the receipt, NULL once a rejected or withdrawn reimbursement let its receipt go."
         },
         {
-          "name": "suggested_account_id",
+          "name": "account_id",
           "type": "int4",
           "nullable": true,
           "verified": true,
-          "description": "References the account the member suggested the money be paid from, or NULL for none. An edit of the member moves the receipt only while it is still on this account or on none."
+          "description": "References the account the reimbursement was assigned to by whoever sorts reimbursements, NULL while it waits to be sorted. Its receipt waits in the inbox of this account until it is approved."
+        },
+        {
+          "name": "fund_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the fund of the assigned account the reimbursement is paid from, NULL while it waits to be sorted. Its bookkeepers handle it first."
+        },
+        {
+          "name": "assigned_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "verified": true,
+          "description": "When the reimbursement was last assigned to an account and fund, NULL while it waits to be sorted; kept when the account it was assigned to is removed."
         },
         {
           "name": "description",
@@ -21177,6 +21191,18 @@
       ],
       "foreignKeys": [
         {
+          "column": "account_id",
+          "refTable": "finance_account",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "fund_id",
+          "refTable": "finance_fund",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
           "column": "invoice_id",
           "refTable": "finance_invoice",
           "refColumn": "id",
@@ -21193,12 +21219,6 @@
           "refTable": "station",
           "refColumn": "id",
           "onDelete": "CASCADE"
-        },
-        {
-          "column": "suggested_account_id",
-          "refTable": "finance_account",
-          "refColumn": "id",
-          "onDelete": "SET NULL"
         }
       ],
       "stationTransfer": {
@@ -21227,7 +21247,7 @@
           }
         ]
       },
-      "description": "A member asking for money they laid out for the station back. Its receipt is kept as an incoming invoice; while the reimbursement runs, the invoice's status shows where it stands: in the inbox it is submitted, open it is approved, paid it is paid."
+      "description": "A member asking for money they laid out for the station back. Its receipt is kept as an incoming invoice; while the reimbursement runs, the invoice's status shows where it stands: in the inbox it is submitted, or assigned once an account and fund are set, open it is approved, paid it is paid."
     },
     "finance_settings": {
       "feature": "finance",

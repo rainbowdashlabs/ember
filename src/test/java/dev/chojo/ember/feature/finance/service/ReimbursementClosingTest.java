@@ -33,14 +33,18 @@ class ReimbursementClosingTest extends RepositoryTestBase {
     private static final int MEMBER = 11;
 
     /**
-     * A reimbursement read as running whose receipt moved on meanwhile is left as it is: the refusal is logged and
-     * the erasure goes on with the next one.
+     * A reimbursement read as running, submitted or assigned, whose receipt moved on meanwhile is left as it is: the
+     * refusal is logged and the erasure goes on with the next one.
      */
     @Test
     void aReimbursementThatMovedOnDoesNotStopTheErasure() {
         var reimbursements = mock(FinanceReimbursementRepository.class);
         var invoices = mock(FinanceInvoiceRepository.class);
-        when(reimbursements.findByMember(STATION, MEMBER)).thenReturn(List.of(running(5, 40), running(6, 41)));
+        when(reimbursements.findByMember(STATION, MEMBER))
+                .thenReturn(List.of(
+                        running(5, 40, ReimbursementStatus.SUBMITTED),
+                        running(6, 41, ReimbursementStatus.SUBMITTED),
+                        running(7, 42, ReimbursementStatus.ASSIGNED)));
         when(invoices.lock(anyInt())).thenReturn(Optional.empty());
         var closing = new ReimbursementClosing(
                 reimbursements, invoices, mock(DocumentRepository.class), mock(DocumentService.class));
@@ -49,10 +53,11 @@ class ReimbursementClosingTest extends RepositoryTestBase {
 
         verify(invoices).lock(40);
         verify(invoices).lock(41);
+        verify(invoices).lock(42);
         verify(reimbursements, never()).close(anyInt(), any(), anyString());
     }
 
-    private static FinanceReimbursement running(int id, int invoiceId) {
+    private static FinanceReimbursement running(int id, int invoiceId, ReimbursementStatus status) {
         return new FinanceReimbursement(
                 id,
                 STATION,
@@ -60,9 +65,10 @@ class ReimbursementClosingTest extends RepositoryTestBase {
                 "Ina Member",
                 "Stiefel",
                 4590,
-                ReimbursementStatus.SUBMITTED,
+                status,
                 "",
                 invoiceId,
+                null,
                 null,
                 null,
                 null,
@@ -74,6 +80,8 @@ class ReimbursementClosingTest extends RepositoryTestBase {
                 "application/pdf",
                 Instant.EPOCH,
                 Instant.EPOCH,
-                0L);
+                0L,
+                false,
+                false);
     }
 }

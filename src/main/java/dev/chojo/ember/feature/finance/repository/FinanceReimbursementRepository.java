@@ -7,8 +7,8 @@ package dev.chojo.ember.feature.finance.repository;
 
 import dev.chojo.ember.feature.finance.entity.FinanceReimbursement;
 import dev.chojo.ember.feature.finance.entity.ReimbursementOutcome;
+import dev.chojo.ember.feature.finance.entity.ReimbursementReceipt;
 import jakarta.inject.Singleton;
-import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.List;
@@ -24,9 +24,9 @@ import static dev.chojo.ember.util.sql.SqlSupport.exists;
 public class FinanceReimbursementRepository {
     private static final String SELECT = """
             SELECT
-                r.id, r.station_id, r.member_id, r.invoice_id, r.suggested_account_id, r.description, r.amount_cents, r.outcome,
-                r.reject_reason, r.created_at, r.updated_at,
-                i.status AS invoice_status, i.amount_cents AS invoice_amount_cents, i.account_id, i.category_id,
+                r.id, r.station_id, r.member_id, r.invoice_id, r.account_id, r.fund_id, r.assigned_at, r.description,
+                r.amount_cents, r.outcome, r.reject_reason, r.created_at, r.updated_at,
+                i.status AS invoice_status, i.amount_cents AS invoice_amount_cents, i.category_id,
                 i.paid_on, i.counterparty_name, i.paid_cents,
                 d.file_name, d.mime_type,
                 b.year AS booking_year, b.number AS booking_number,
@@ -104,25 +104,30 @@ public class FinanceReimbursementRepository {
     }
 
     /**
-     * The members whose reimbursements the invoices of a station are receipts of.
+     * The reimbursements the invoices of a station are receipts of, with their member and assignment.
      *
      * @param stationId the station
-     * @return the member by receipt invoice; a member who is gone maps to null
+     * @return the receipt by its invoice
      */
-    public Map<Integer, @Nullable Integer> receiptOwners(int stationId) {
-        var owners = new HashMap<Integer, @Nullable Integer>();
+    public Map<Integer, ReimbursementReceipt> receipts(int stationId) {
+        var receipts = new HashMap<Integer, ReimbursementReceipt>();
         query("""
-                SELECT invoice_id, member_id
+                SELECT invoice_id, member_id, account_id, fund_id
                 FROM finance_reimbursement
                 WHERE station_id = :station_id
                   AND invoice_id IS NOT NULL;""")
                 .single(call().bind("station_id", stationId))
                 .map(row -> {
-                    owners.put(row.getInt("invoice_id"), row.getObject("member_id", Integer.class));
+                    receipts.put(
+                            row.getInt("invoice_id"),
+                            new ReimbursementReceipt(
+                                    row.getObject("member_id", Integer.class),
+                                    row.getObject("account_id", Integer.class),
+                                    row.getObject("fund_id", Integer.class)));
                     return 1;
                 })
                 .all();
-        return owners;
+        return receipts;
     }
 
     /**
@@ -144,29 +149,21 @@ public class FinanceReimbursementRepository {
      * @param stationId   the station
      * @param memberId    the member paid back
      * @param invoiceId   the receipt invoice
-     * @param suggestedAccountId the account the member suggested, or null
      * @param description what the money was laid out for
      * @param amountCents the amount asked back
      * @return the new reimbursement's id
      */
-    public int create(
-            int stationId,
-            int memberId,
-            int invoiceId,
-            @Nullable Integer suggestedAccountId,
-            String description,
-            long amountCents) {
+    public int create(int stationId, int memberId, int invoiceId, String description, long amountCents) {
         return query("""
                 INSERT
                 INTO
-                    finance_reimbursement(station_id, member_id, invoice_id, suggested_account_id, description, amount_cents)
+                    finance_reimbursement(station_id, member_id, invoice_id, description, amount_cents)
                 VALUES
-                    (:station_id, :member_id, :invoice_id, :suggested_account_id, :description, :amount_cents)
+                    (:station_id, :member_id, :invoice_id, :description, :amount_cents)
                 RETURNING id;""")
                 .single(call().bind("station_id", stationId)
                         .bind("member_id", memberId)
                         .bind("invoice_id", invoiceId)
-                        .bind("suggested_account_id", suggestedAccountId)
                         .bind("description", description)
                         .bind("amount_cents", amountCents))
                 .map(row -> row.getInt("id"))
@@ -178,21 +175,16 @@ public class FinanceReimbursementRepository {
      * Changes what a running reimbursement asks for.
      *
      * @param id          the reimbursement
-     * @param suggestedAccountId the account the member suggests now, or null
      * @param description what the money was laid out for
      * @param amountCents the amount asked back
      * @return whether a reimbursement was changed; false once it ended
      */
-    public boolean update(int id, @Nullable Integer suggestedAccountId, String description, long amountCents) {
+    public boolean update(int id, String description, long amountCents) {
         return query("""
                 UPDATE finance_reimbursement
-                SET suggested_account_id = :suggested_account_id, description = :description,
-                    amount_cents = :amount_cents, updated_at = now()
+                SET description = :description, amount_cents = :amount_cents, updated_at = now()
                 WHERE id = :id AND outcome IS NULL;""")
-                .single(call().bind("id", id)
-                        .bind("suggested_account_id", suggestedAccountId)
-                        .bind("description", description)
-                        .bind("amount_cents", amountCents))
+                .single(call().bind("id", id).bind("description", description).bind("amount_cents", amountCents))
                 .update()
                 .changed();
     }
@@ -213,5 +205,53 @@ public class FinanceReimbursementRepository {
                 .single(call().bind("id", id).bind("outcome", outcome).bind("reason", reason))
                 .update()
                 .changed();
+    }
+
+    /**
+     * Assigns a running reimbursement to an account and fund, or to a fund of the same account once more.
+     *
+     * @param id        the reimbursement
+     * @param accountId the account
+     * @param fundId    the fund of the account
+     * @return whether a reimbursement was changed; false once it ended
+     */
+    public boolean assign(int id, int accountId, int fundId) {
+        return query("""
+                UPDATE finance_reimbursement
+                SET account_id = :account_id, fund_id = :fund_id, assigned_at = now(), updated_at = now()
+                WHERE id = :id AND outcome IS NULL;""")
+                .single(call().bind("id", id).bind("account_id", accountId).bind("fund_id", fundId))
+                .update()
+                .changed();
+    }
+
+    /**
+     * Puts an assigned reimbursement on another fund of its account, as its bookkeeper does when approving it.
+     *
+     * @param id     the reimbursement
+     * @param fundId the fund
+     * @return whether a reimbursement was changed; false once it ended or while it is not assigned
+     */
+    public boolean moveToFund(int id, int fundId) {
+        return query("""
+                UPDATE finance_reimbursement
+                SET fund_id = :fund_id, updated_at = now()
+                WHERE id = :id AND outcome IS NULL AND account_id IS NOT NULL;""")
+                .single(call().bind("id", id).bind("fund_id", fundId))
+                .update()
+                .changed();
+    }
+
+    /**
+     * Takes a running reimbursement back to sorting, clearing its assignment.
+     *
+     * @param id the reimbursement
+     * @return whether a reimbursement was changed; false once it ended or while it is not assigned
+     */
+    public boolean unassign(int id) {
+        return query("""
+                UPDATE finance_reimbursement
+                SET account_id = NULL, fund_id = NULL, assigned_at = NULL, updated_at = now()
+                WHERE id = :id AND outcome IS NULL AND account_id IS NOT NULL;""").single(call().bind("id", id)).update().changed();
     }
 }

@@ -7,16 +7,19 @@ import {mountFinancePage} from '@/test/finance'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {computed} from 'vue'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
-import {AccountAccess, CategoryDirection, ReimbursementStatus, type FinanceFund, type MemberBankDetails, type ReadableAccount, type ReadableFund} from '@/api/generated/schema'
+import {AccountAccess, CategoryDirection, ReimbursementStatus, type FinanceFund, type MemberBankDetails, type ReadableAccount, type ReadableFund, type ReimbursementTarget} from '@/api/generated/schema'
 import {createFinanceAccount, createFinanceCategory, createFinanceFund, createFinanceReimbursement} from '@/test/mocks/factories'
 import ReimbursementsView from './ReimbursementsView.vue'
 
 const api = vi.hoisted(() => ({
     listFunds: vi.fn(async (): Promise<FinanceFund[]> => [createFinanceFund({id: 7, accountId: 2, name: 'Kasse'})]),
     listReimbursements: vi.fn(),
+    listReimbursementTargets: vi.fn(async (): Promise<ReimbursementTarget[]> => []),
     listReadableAccounts: vi.fn(),
     listMyFunds: vi.fn(async (): Promise<ReadableFund[]> => []),
     listCategories: vi.fn(),
+    assignReimbursement: vi.fn(async () => ({})),
+    returnReimbursement: vi.fn(async () => {}),
     approveReimbursement: vi.fn(async () => ({})),
     rejectReimbursement: vi.fn(async () => {}),
     payReimbursement: vi.fn(async () => ({})),
@@ -35,6 +38,10 @@ const GIRO = createFinanceAccount({id: 5, name: 'Giro'})
 const YOUTH = createFinanceFund({id: 8, accountId: 2, name: 'Jugend'})
 const GEAR = createFinanceCategory({id: 3, name: 'Ausrüstung', direction: CategoryDirection.EXPENSE})
 const DUES = createFinanceCategory({id: 4, name: 'Beiträge', direction: CategoryDirection.INCOME})
+const TARGETS: ReimbursementTarget[] = [
+    {accountId: 2, accountName: 'Kasse', funds: [{id: 7, name: 'Kasse'}, {id: 8, name: 'Jugend'}]},
+    {accountId: 5, accountName: 'Giro', funds: [{id: 9, name: 'Giro'}]},
+]
 
 let view: VueWrapper | null = null
 
@@ -50,57 +57,97 @@ async function page(accounts: ReadableAccount[], funds: ReadableFund[] = []): Pr
     return view
 }
 
+async function openMenuItem(wrapper: VueWrapper, id: number, item: string) {
+    await wrapper.get(`[data-testid="finance-reimbursement-menu-${id}-trigger"]`).trigger('click')
+    await flushPromises()
+    document.querySelector<HTMLElement>(`[data-testid="finance-reimbursement-${item}-${id}"]`)?.click()
+    await flushPromises()
+}
+
 beforeEach(() => {
     vi.clearAllMocks()
     api.listCategories.mockResolvedValue([GEAR, DUES])
     api.getMemberBank.mockResolvedValue(null)
+    api.listReimbursementTargets.mockResolvedValue(TARGETS)
     api.listReimbursements.mockResolvedValue([
-        createFinanceReimbursement({id: 1, description: 'Getränke'}),
-        createFinanceReimbursement({id: 2, status: ReimbursementStatus.APPROVED, accountId: 2, description: 'Handschuhe', amountCents: 2380}),
+        createFinanceReimbursement({id: 1, description: 'Getränke', sorts: true}),
+        createFinanceReimbursement({id: 4, status: ReimbursementStatus.ASSIGNED, accountId: 2, fundId: 7, description: 'Batterien', sorts: true, handles: true}),
+        createFinanceReimbursement({id: 2, status: ReimbursementStatus.APPROVED, accountId: 2, fundId: 7, description: 'Handschuhe', amountCents: 2380, handles: true}),
         createFinanceReimbursement({id: 3, memberId: 9, description: 'Eigene'}),
     ])
 })
 
-/** The reimbursements page: for bookkeepers only, approving with an account and a category, paying and rejecting. */
+/** The reimbursements page: sorting onto an account and fund, then approving, paying, returning and rejecting. */
 describe('ReimbursementsView', () => {
-    it('shows a reader who keeps no books that the page is not theirs', async () => {
+    it('shows a reader who neither sorts nor keeps any books that the page is not theirs', async () => {
         const wrapper = await page([{account: KASSE, access: AccountAccess.VIEWER, fundId: null}])
 
         expect(wrapper.find('[data-testid="finance-reimbursements-closed"]').exists()).toBe(true)
     })
 
-    it('shows a reader who keeps the books of one fund only that the page is not theirs', async () => {
+    it('opens the page for a reader who keeps the books of one fund only, without asking where to assign', async () => {
+        api.listReimbursements.mockResolvedValue([
+            createFinanceReimbursement({id: 4, status: ReimbursementStatus.ASSIGNED, accountId: 2, fundId: 8, description: 'Batterien', handles: true}),
+        ])
         const wrapper = await page([], [{account: KASSE, fund: YOUTH, access: AccountAccess.BOOKKEEPER}])
 
-        expect(wrapper.find('[data-testid="finance-reimbursements-closed"]').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="finance-reimbursements-closed"]').exists()).toBe(false)
+        expect(api.listReimbursementTargets).not.toHaveBeenCalled()
+        expect(wrapper.get('[data-testid="finance-reimbursements-to-handle"]').text()).toContain('Kasse · Jugend')
     })
 
-    it('names an account the reader keeps one fund of, but approves on whole accounts only', async () => {
-        const wrapper = await page([{account: GIRO, access: AccountAccess.BOOKKEEPER, fundId: null}],
-            [{account: KASSE, fund: YOUTH, access: AccountAccess.BOOKKEEPER}])
-
-        expect(wrapper.text()).toContain('Kasse')
-        await wrapper.get('[data-testid="finance-reimbursement-approve-1"]').trigger('click')
-        await flushPromises()
-        const accounts = wrapper.get('[data-testid="finance-reimbursement-approve-account"]').findAll('option').map(option => option.text())
-        expect(accounts).toEqual(['Konto wählen', 'Giro'])
-    })
-
-    it('approves on the one fund of an account the reader keeps the books of, under a spending category, showing the member has no bank details', async () => {
+    it('lists the ones to sort apart from the ones to approve and pay, with where each is assigned', async () => {
         const wrapper = await page([{account: KASSE, access: AccountAccess.BOOKKEEPER, fundId: null}])
-        await wrapper.get('[data-testid="finance-reimbursement-approve-1"]').trigger('click')
+
+        const sorting = wrapper.get('[data-testid="finance-reimbursements-to-sort"]')
+        const handling = wrapper.get('[data-testid="finance-reimbursements-to-handle"]')
+        expect(sorting.text()).toContain('Getränke')
+        expect(sorting.text()).toContain('Eigene')
+        expect(sorting.text()).not.toContain('Batterien')
+        expect(handling.text()).toContain('Batterien')
+        expect(handling.text()).toContain('Kasse')
+        expect(handling.find('[data-testid="finance-reimbursement-approve-4"]').exists()).toBe(true)
+    })
+
+    it('assigns one to an account and one of its funds', async () => {
+        const wrapper = await page([{account: KASSE, access: AccountAccess.BOOKKEEPER, fundId: null}])
+        await wrapper.get('[data-testid="finance-reimbursement-assign-1"]').trigger('click')
         await flushPromises()
 
+        expect(wrapper.find('[data-testid="finance-reimbursement-assign-fund"]').exists()).toBe(false)
+        await wrapper.get('[data-testid="finance-reimbursement-assign-account"]').setValue('2')
+        await wrapper.get('[data-testid="finance-reimbursement-assign-fund"]').setValue('8')
+        await wrapper.get('[data-testid="finance-reimbursement-assign-submit"]').trigger('click')
+        await flushPromises()
+
+        expect(api.assignReimbursement).toHaveBeenCalledWith(1, {accountId: 2, fundId: 8})
+        expect(api.listReimbursements).toHaveBeenCalledTimes(2)
+    })
+
+    it('approves on the assigned account under a spending category, showing the member has no bank details', async () => {
+        const wrapper = await page([{account: KASSE, access: AccountAccess.BOOKKEEPER, fundId: null}])
+        await wrapper.get('[data-testid="finance-reimbursement-approve-4"]').trigger('click')
+        await flushPromises()
+
+        expect(wrapper.get('[data-testid="finance-reimbursement-approve-account"]').text()).toContain('Kasse')
         const categories = wrapper.get('[data-testid="finance-reimbursement-approve-category"]').findAll('option').map(option => option.text())
         expect(categories).toEqual(['Kategorie wählen', 'Ausrüstung'])
         expect(wrapper.find('[data-testid="finance-reimbursement-no-bank"]').exists()).toBe(true)
-        await wrapper.get('[data-testid="finance-reimbursement-approve-account"]').setValue('2')
         await wrapper.get('[data-testid="finance-reimbursement-approve-category"]').setValue('3')
         await wrapper.get('[data-testid="finance-reimbursement-approve-submit"]').trigger('click')
         await flushPromises()
 
-        expect(wrapper.find('[data-testid="finance-reimbursement-approve-fund"]').exists()).toBe(false)
-        expect(api.approveReimbursement).toHaveBeenCalledWith(1, {accountId: 2, categoryId: 3, amountCents: 5000, fundId: 7})
+        expect(api.approveReimbursement).toHaveBeenCalledWith(4, {categoryId: 3, amountCents: 5000, fundId: 7})
+        expect(api.listReimbursements).toHaveBeenCalledTimes(2)
+    })
+
+    it('offers no approval to a handler who keeps no books there, only returning it to sorting', async () => {
+        const wrapper = await page([{account: GIRO, access: AccountAccess.BOOKKEEPER, fundId: null}])
+
+        expect(wrapper.find('[data-testid="finance-reimbursement-approve-4"]').exists()).toBe(false)
+        await openMenuItem(wrapper, 4, 'return')
+
+        expect(api.returnReimbursement).toHaveBeenCalledWith(4)
         expect(api.listReimbursements).toHaveBeenCalledTimes(2)
     })
 
@@ -117,10 +164,7 @@ describe('ReimbursementsView', () => {
         await flushPromises()
         expect(api.payReimbursement).toHaveBeenCalledWith(2, {paidOn: '2026-06-12', amountCents: 2380, purpose: 'Erstattung Handschuhe'})
 
-        await wrapper.get('[data-testid="finance-reimbursement-menu-1-trigger"]').trigger('click')
-        await flushPromises()
-        document.querySelector<HTMLElement>('[data-testid="finance-reimbursement-reject-1"]')?.click()
-        await flushPromises()
+        await openMenuItem(wrapper, 1, 'reject')
         await wrapper.get('[data-testid="finance-reimbursement-reason"]').setValue('Schon erstattet')
         await wrapper.get('[data-testid="finance-reimbursement-reject-submit"]').trigger('click')
         await flushPromises()
@@ -131,15 +175,15 @@ describe('ReimbursementsView', () => {
         const wrapper = await page([{account: KASSE, access: AccountAccess.BOOKKEEPER, fundId: null}])
 
         expect(wrapper.find('[data-testid="finance-reimbursement-own-3"]').exists()).toBe(true)
-        expect(wrapper.find('[data-testid="finance-reimbursement-approve-3"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-reimbursement-assign-3"]').exists()).toBe(false)
         expect(wrapper.find('[data-testid="finance-reimbursement-reject-3"]').exists()).toBe(false)
-        expect(wrapper.find('[data-testid="finance-reimbursement-approve-1"]').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="finance-reimbursement-assign-1"]').exists()).toBe(true)
     })
 
     it('shows that the bank details are hidden when the request for them is refused', async () => {
         api.getMemberBank.mockRejectedValue(new Error('refused'))
         const wrapper = await page([{account: KASSE, access: AccountAccess.BOOKKEEPER, fundId: null}])
-        await wrapper.get('[data-testid="finance-reimbursement-approve-1"]').trigger('click')
+        await wrapper.get('[data-testid="finance-reimbursement-approve-4"]').trigger('click')
         await flushPromises()
 
         expect(wrapper.find('[data-testid="finance-reimbursement-bank-hidden"]').exists()).toBe(true)

@@ -40,7 +40,10 @@ const sums = rollUpCategories(SAMPLE_OVERVIEW.categories, SAMPLE_CATEGORIES)
     <div inert class="space-y-4">
       <OverviewAccounts :accounts="SAMPLE_OVERVIEW.accounts" year-label="2026"/>
       <OverviewInvoices :invoices="SAMPLE_OVERVIEW.openInvoices"/>
-      <OverviewReimbursements :reimbursements="SAMPLE_OVERVIEW.openReimbursements"/>
+      <OverviewReimbursements :reimbursements="SAMPLE_OVERVIEW.sortReimbursements" :title="t('finance.overview.reimbursementsToSort')"
+                              test-id="help-finance-overview-reimbursements-to-sort"/>
+      <OverviewReimbursements :reimbursements="SAMPLE_OVERVIEW.handleReimbursements" :title="t('finance.overview.reimbursementsToHandle')"
+                              test-id="help-finance-overview-reimbursements"/>
       <OverviewDues :dues="SAMPLE_OVERVIEW.missingDues" :today="SAMPLE_TODAY"/>
       <OverviewBudgets :budgets="SAMPLE_OVERVIEW.budgets"/>
       <OverviewCategories :sums="sums" year-label="2026"/>

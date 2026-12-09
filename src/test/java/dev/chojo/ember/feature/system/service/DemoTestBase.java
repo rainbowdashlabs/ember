@@ -224,7 +224,7 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 claimService(bookingService));
         var inbox = new InvoiceInbox(
                 invoiceRepo, accounts, categoryRepo, wiring.documents(), new InvoiceFileReader(), addressBook);
-        var handlers = new ReimbursementHandlers(accounts, restrictionService);
+        var handlers = new ReimbursementHandlers(accounts, new FinanceFundRepository(), restrictionService);
         var invoices = new FinanceInvoiceService(
                 invoiceRepo,
                 categoryRepo,
@@ -372,6 +372,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
                         invoiceRepo,
                         payments,
                         access,
+                        new FinanceAccountRepository(),
+                        new FinanceFundRepository(),
                         categoryRepo,
                         payees,
                         new ReimbursementClosing(

@@ -10,13 +10,12 @@ import {createI18n} from 'vue-i18n'
 import deDE from '@/i18n/de-DE'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import FileUploadField from '@/components/input/FileUploadField.vue'
-import {AccountAccess, ReimbursementStatus, StationPermission, type FinanceReimbursement, type ReadableAccount} from '@/api/generated/schema'
-import {createFinanceAccount, createFinanceReimbursement} from '@/test/mocks/factories'
+import {ReimbursementStatus, StationPermission, type FinanceReimbursement} from '@/api/generated/schema'
+import {createFinanceReimbursement} from '@/test/mocks/factories'
 import OwnReimbursementsCard from './OwnReimbursementsCard.vue'
 
 const api = vi.hoisted(() => ({
     listOwnReimbursements: vi.fn(async (): Promise<FinanceReimbursement[]> => []),
-    listReadableAccounts: vi.fn(async (): Promise<ReadableAccount[]> => []),
     submitReimbursement: vi.fn(async () => ({})),
     updateReimbursement: vi.fn(async () => ({})),
     withdrawReimbursement: vi.fn(async () => {}),
@@ -45,9 +44,11 @@ beforeEach(() => {
 })
 
 describe('the reimbursements of a member', () => {
-    it('shows where each stands, the reason of a rejected one, and changes only while submitted', async () => {
+    it('shows where each stands, the reason of a rejected one, and changes only until approved', async () => {
         api.listOwnReimbursements.mockResolvedValue([
             createFinanceReimbursement({id: 1}),
+            createFinanceReimbursement({id: 6, status: ReimbursementStatus.ASSIGNED, accountId: 2, fundId: 3}),
+            createFinanceReimbursement({id: 7, status: ReimbursementStatus.APPROVED, accountId: 2, fundId: 3}),
             createFinanceReimbursement({id: 2, status: ReimbursementStatus.REJECTED, rejectReason: 'Doppelt', invoiceId: null}),
             createFinanceReimbursement({id: 3, status: ReimbursementStatus.PAID, paidOn: '2026-06-10'}),
         ])
@@ -56,6 +57,9 @@ describe('the reimbursements of a member', () => {
         expect(wrapper.get('[data-testid="finance-reimbursement-reason-2"]').text()).toBe('Abgelehnt: Doppelt')
         expect(wrapper.get('[data-testid="finance-reimbursement-3"]').text()).toContain('Ausgezahlt am 10.06.2026')
         expect(wrapper.find('[data-testid="finance-reimbursement-edit-1"]').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="finance-reimbursement-withdraw-6"]').exists()).toBe(true)
+        expect(wrapper.get('[data-testid="finance-reimbursement-6"]').text()).toContain('Zugeordnet')
+        expect(wrapper.find('[data-testid="finance-reimbursement-edit-7"]').exists()).toBe(false)
         expect(wrapper.find('[data-testid="finance-reimbursement-edit-3"]').exists()).toBe(false)
         expect(wrapper.find('[data-testid="finance-reimbursement-receipt-2"]').exists()).toBe(false)
     })
@@ -71,13 +75,12 @@ describe('the reimbursements of a member', () => {
         expect(wrapper.get('[data-testid="finance-reimbursement-sum-5"]').text()).not.toContain('offen')
     })
 
-    it('files a reimbursement with its receipt, its amount in cents and the account suggested', async () => {
-        api.listReadableAccounts.mockResolvedValue([{account: createFinanceAccount({id: 4, name: 'Kasse'}), access: AccountAccess.VIEWER, fundId: null}])
+    it('files a reimbursement with the organisation, with its receipt and its amount in cents', async () => {
         const wrapper = await card()
         await wrapper.get('[data-testid="finance-reimbursement-create"]').trigger('click')
         await wrapper.get('[data-testid="finance-reimbursement-description"]').setValue(' Getränke ')
         await wrapper.get('[data-testid="finance-reimbursement-amount"]').setValue('45,90')
-        await wrapper.get('[data-testid="finance-reimbursement-account"]').setValue('4')
+        expect(wrapper.find('[data-testid="finance-reimbursement-account"]').exists()).toBe(false)
 
         expect(wrapper.get('[data-testid="finance-reimbursement-submit"]').attributes('disabled')).toBeDefined()
         const file = new File(['png'], 'beleg.png', {type: 'image/png'})
@@ -86,7 +89,7 @@ describe('the reimbursements of a member', () => {
         await wrapper.get('[data-testid="finance-reimbursement-submit"]').trigger('click')
         await flushPromises()
 
-        expect(api.submitReimbursement).toHaveBeenCalledWith({file, description: 'Getränke', amountCents: 4590, accountId: 4})
+        expect(api.submitReimbursement).toHaveBeenCalledWith({file, description: 'Getränke', amountCents: 4590})
         expect(api.listOwnReimbursements).toHaveBeenCalledTimes(2)
     })
 

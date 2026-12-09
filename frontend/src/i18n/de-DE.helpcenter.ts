@@ -2631,8 +2631,9 @@ volumes:
             overviewText: 'Führst du bei einem Konto die Bücher oder darfst es einsehen, steht oben der Überblick: '
                 + 'jedes deiner Konten mit dem Stand von heute und den Einnahmen und Ausgaben im Geschäftsjahr, die '
                 + 'offenen Rechnungen mit den nächsten fälligen, die Budgets des laufenden Geschäftsjahres mit Ausgaben, Einnahmen und Stand und die '
-                + 'Einnahmen und Ausgaben je Kategorie. Bearbeitest du Erstattungen, stehen dort auch die offenen: wie '
-                + 'viele auf Freigabe oder Auszahlung warten, was sie zusammen ausmachen und die fünf ältesten. Liest du '
+                + 'Einnahmen und Ausgaben je Kategorie. Sortierst oder bearbeitest du Erstattungen, stehen dort auch die '
+                + 'offenen, getrennt nach denen, die du sortierst, und denen, die auf deine Freigabe oder Auszahlung '
+                + 'warten: wie viele, was sie zusammen ausmachen und die fünf ältesten. Liest du '
                 + 'ein Konto, auf das Beiträge gezahlt werden, stehen dort auch die offenen Beiträge mit den zuerst '
                 + 'fälligen; jeder führt zu seinem Beitragsplan.',
             overviewEmptyText: 'Ein Teil erscheint nur, wenn etwas darin steht. Darfst du kein Konto einsehen, siehst '
@@ -2645,11 +2646,11 @@ volumes:
                 + 'er beim Betrag der Rechnung.',
             wardsDuesText: 'Betreust du Kinder oder andere Mitglieder, stehen ihre Beiträge mit ihrem Namen bei deinen. '
                 + 'Du bezahlst sie mit dem Zahlcode und legst ihren Beitrag fest, wo der Plan das erlaubt.',
-            reimbursementText: 'Hast du Geld für die Wache ausgelegt, reichst du unter Erstattungen den Beleg ein. Gib an, '
-                + 'wofür und wie viel, und wenn du es weißt, von welchem Konto es bezahlt wird. Dafür brauchst du das '
-                + 'Recht „Auslagen einreichen“; was du schon eingereicht hast, siehst du auch ohne es.',
-            reimbursementStepsText: 'Solange die Erstattung eingereicht ist, kannst du sie ändern oder zurückziehen. Wer die '
-                + 'Bücher führt, gibt sie frei und zahlt sie aus. Du bekommst jedes Mal eine Benachrichtigung. Wird sie '
+            reimbursementText: 'Hast du Geld für die Organisation ausgelegt, reichst du unter Erstattungen den Beleg ein. '
+                + 'Gib an, wofür und wie viel. Von welchem Konto bezahlt wird, legt fest, wer Erstattungen sortiert. Dafür '
+                + 'brauchst du das Recht „Auslagen einreichen“; was du schon eingereicht hast, siehst du auch ohne es.',
+            reimbursementStepsText: 'Bis die Erstattung freigegeben ist, kannst du sie ändern oder zurückziehen. Wer die '
+                + 'Bücher des zugeordneten Kontos führt, gibt sie frei und zahlt sie aus. Du bekommst jedes Mal eine Benachrichtigung. Wird sie '
                 + 'abgelehnt, steht der Grund dabei.',
             bankText: 'Hast du für die Wache Geld ausgelegt, bekommst du es auf das Konto zurück, das du hier einträgst. '
                 + 'Nur wer bei einem Konto dieser Wache die Bücher führt, sieht es, und nur, um dir Geld zu überweisen.',
@@ -3335,30 +3336,39 @@ volumes:
             title: 'Erstattungen',
             subtitle: 'Ausgelegtes Geld an Mitglieder zurückzahlen',
             whatIs: 'Was ist das?',
-            whatIsText: 'Hier stehen die Erstattungen, die Mitglieder eingereicht haben: was sie für die Wache ausgelegt '
-                + 'haben und zurückbekommen. Jede steht eingereicht, freigegeben oder ausgezahlt da.',
-            whoText: 'Die Seite ist für alle, die bei einem Konto die Bücher führen. Du siehst die Erstattungen auf deinen '
-                + 'Konten und die ohne Konto, wenn du den Eingang der Rechnungen sortierst. Führt bei einem Konto niemand '
-                + 'die Bücher, landen seine Erstattungen ebenfalls beim Eingang. Wer ein Konto nur einsieht, sieht die '
-                + 'Erstattungen nicht, sondern erst die Buchung nach der Auszahlung.',
+            whatIsText: 'Hier stehen die Erstattungen, die Mitglieder bei der Organisation eingereicht haben: was sie '
+                + 'ausgelegt haben und zurückbekommen. Jede steht eingereicht, zugeordnet, freigegeben oder ausgezahlt da.',
+            whoText: 'Eine neue Erstattung steht oben unter „Zu sortieren“. Sortieren dürfen alle, die die Finanzen '
+                + 'einrichten oder bei einem ganzen Konto die Bücher führen: Sie ordnen die Erstattung einem Konto und '
+                + 'einem seiner Töpfe zu. Danach steht sie unter „Freizugeben und auszuzahlen“ bei denen, die die Bücher '
+                + 'des Topfs führen, und bei denen, die das ganze Konto führen. Führt dort außer dem Mitglied niemand die '
+                + 'Bücher, bearbeiten sie wieder alle, die sortieren. Freigeben kann sie dann nur, wer die Bücher dieses Kontos '
+                + 'führt; alle anderen ordnen sie einem anderen Konto zu oder lehnen sie ab. Wer ein Konto nur einsieht, sieht die Erstattungen '
+                + 'nicht, sondern erst die Buchung nach der Auszahlung.',
             ownText: 'Eine eigene Erstattung gibt immer eine andere Person frei, zahlt sie aus oder lehnt sie ab. In der '
                 + 'Liste steht bei ihr deshalb ein Hinweis statt der Knöpfe. Das gilt auch für ihren Beleg im Bereich '
                 + 'Rechnungen.',
             howTo: 'So bearbeitest du sie',
-            approveText: 'Mit dem Haken gibst du eine eingereichte Erstattung frei. Wähle das Konto, von dem sie bezahlt '
-                + 'wird, und die Kategorie. Darunter steht die Bankverbindung des Mitglieds mit einem Zahlcode für die '
+            assignText: 'Mit dem Pfeil ordnest du eine eingereichte Erstattung zu. Wähle das Konto und, wenn es mehrere '
+                + 'hat, den Topf. Solange sie nicht freigegeben ist, ordnest du sie im Menü mit den drei Punkten neu zu '
+                + 'oder schickst sie mit „Zurück zum Sortieren“ zurück.',
+            approveText: 'Mit dem Haken gibst du eine zugeordnete Erstattung frei. Sie wird vom zugeordneten Konto bezahlt; '
+                + 'den Topf kannst du unter den Töpfen wechseln, deren Bücher du führst. Wähle die Kategorie. Passt das '
+                + 'Konto nicht, schickst du sie im Menü zurück zum Sortieren. Darunter steht die Bankverbindung des Mitglieds mit einem Zahlcode für die '
                 + 'Banking-App, oder ein Hinweis, dass noch keine eingetragen ist. Bankverbindungen sehen nur '
                 + 'Kassenführende, alle anderen sehen einen Hinweis darauf. Hat das Mitglied den Betrag inzwischen '
                 + 'geändert, wird die Freigabe abgelehnt. Lade die Seite dann neu und prüfe den neuen Betrag.',
             payText: 'Ist das Geld überwiesen, zahlst du die Erstattung mit dem Geldschein aus. Wähle den Tag; die Zahlung '
                 + 'wird auf dem Konto gebucht.',
             rejectText: 'Im Menü mit den drei Punkten lehnst du eine Erstattung ab. Gib einen Grund an, das Mitglied sieht ihn. '
-                + 'Der Beleg wird dabei gelöscht.',
+                + 'Der Beleg wird dabei gelöscht. Eine Erstattung, die noch nicht zugeordnet ist, lehnt ab, wer sortiert.',
             receiptTitle: 'Der Beleg',
-            receiptText: 'Der Beleg jeder Erstattung ist eine Rechnung im Bereich Rechnungen. Im Menü mit den drei Punkten öffnest du sie über „Beleg“. '
-                + 'Nimmst du dort die Zahlung zurück, ist die Erstattung wieder freigegeben.',
-            noticeText: 'Wer die Bücher des gewählten Kontos führt, wird über eine neue Erstattung benachrichtigt. Ohne '
-                + 'Konto, oder wenn bei dem Konto niemand die Bücher führt, sind es alle, die den Eingang sortieren. Das Mitglied erfährt, wenn sie freigegeben, ausgezahlt oder abgelehnt ist.',
+            receiptText: 'Der Beleg jeder Erstattung ist eine Rechnung. Im Menü mit den drei Punkten öffnest du sie über „Beleg“. '
+                + 'Bis zur Freigabe steht sie nicht in den Listen der Rechnungen, und auch danach wird sie nur über die '
+                + 'Erstattung freigegeben oder geändert. Nimmst du bei ihr die Zahlung zurück, ist die Erstattung wieder freigegeben.',
+            noticeText: 'Über eine neue Erstattung werden alle benachrichtigt, die sortieren. Ist sie zugeordnet, '
+                + 'erfahren es die, bei denen sie landet. Das Mitglied erfährt, wenn sie freigegeben, ausgezahlt oder '
+                + 'abgelehnt ist.',
             tip: 'Prüfe vor dem Freigeben den Beleg. Betrag und Zweck sollten zur Quittung passen.',
         },
         financeFunds: {

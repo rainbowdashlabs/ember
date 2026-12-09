@@ -116,7 +116,7 @@ class FinanceYearServiceTest extends RepositoryTestBase {
         var payees = new PayeeNames(new FinanceAddressBookRepository(), stationMemberRepo, memberNameResolver);
         DocumentService documents = newDocumentService();
         var reimbursementRepo = new FinanceReimbursementRepository();
-        var handlers = new ReimbursementHandlers(accounts, restrictionService);
+        var handlers = new ReimbursementHandlers(accounts, new FinanceFundRepository(), restrictionService);
         var eventBus = new DomainEventBus(Set.of());
         var inbox = new InvoiceInbox(
                 invoiceRepo,
@@ -188,6 +188,8 @@ class FinanceYearServiceTest extends RepositoryTestBase {
                 invoiceRepo,
                 payments,
                 access,
+                new FinanceAccountRepository(),
+                new FinanceFundRepository(),
                 categoryRepo,
                 payees,
                 new ReimbursementClosing(reimbursementRepo, invoiceRepo, memberDocumentRepo, documents),
@@ -502,14 +504,18 @@ class FinanceYearServiceTest extends RepositoryTestBase {
     }
 
     /**
-     * A submitted reimbursement whose receipt is dated in the year blocks the close like any invoice in the inbox;
+     * An assigned reimbursement whose receipt is dated in the year blocks the close like any invoice in the inbox;
      * withdrawn, it no longer does.
      */
     @Test
     void aSubmittedReimbursementOfTheYearBlocksTheClose() {
         var account = opened("Kasse Erstattung", lastYear, 0);
-        var filed = reimbursements.submit(
-                session(filer), TestUploads.of("beleg.pdf", "application/pdf", PDF), "Getränke", 1_200, null);
+        var filed = reimbursements.assign(
+                session(keeper),
+                reimbursements.submit(
+                        session(filer), TestUploads.of("beleg.pdf", "application/pdf", PDF), "Getränke", 1_200),
+                account.account().id(),
+                null);
         var receipt = invoiceRepo.findById(filed.invoiceId()).orElseThrow();
         invoiceRepo
                 .update(
@@ -547,9 +553,13 @@ class FinanceYearServiceTest extends RepositoryTestBase {
     @Test
     void theArchiveHoldsAPaidReimbursementsReceiptForBookkeepersOnly() throws IOException {
         var account = opened("Kasse Belege", lastYear, 10_000);
-        var filed = reimbursements.submit(
-                session(filer), TestUploads.of("Quittung.pdf", "application/pdf", PDF), "Getränke", 1_200, null);
-        reimbursements.approve(session(keeper), filed, account.account().id(), gear.id(), 1_200);
+        var filed = reimbursements.assign(
+                session(keeper),
+                reimbursements.submit(
+                        session(filer), TestUploads.of("Quittung.pdf", "application/pdf", PDF), "Getränke", 1_200),
+                account.account().id(),
+                null);
+        reimbursements.approve(session(keeper), filed, null, gear.id(), 1_200);
         var approved = reimbursementGuards.requireReimbursement(session(keeper), filed.id());
         var paid = reimbursements.pay(session(keeper), approved, LocalDate.of(lastYear, 6, 3), null, null);
         String number = paid.reference(1);

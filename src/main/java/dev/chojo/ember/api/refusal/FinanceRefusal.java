@@ -273,18 +273,23 @@ public enum FinanceRefusal implements Refusal {
     /** A reimbursement rejected without a reason for the member. */
     REJECT_REASON_MISSING(78, HttpStatus.BAD_REQUEST, "A rejection needs a reason the member can read"),
 
-    /** The receipt of a reimbursement cancelled or removed as an invoice; that happens through the reimbursement. */
+    /**
+     * The receipt of a reimbursement changed, approved, cancelled or removed as an invoice; that happens through the
+     * reimbursement.
+     */
     INVOICE_IS_RECEIPT(
             79,
             HttpStatus.CONFLICT,
-            "This invoice is the receipt of a reimbursement; reject or withdraw the reimbursement instead"),
+            "This invoice is the receipt of a reimbursement and moves only through the reimbursement"),
 
     /** A reimbursement changed by somebody other than the member who filed it. */
     REIMBURSEMENT_NOT_YOURS(80, HttpStatus.FORBIDDEN, "Only the member who filed a reimbursement changes it"),
 
     /** A member approving, paying or rejecting their own reimbursement, which takes a second person. */
     REIMBURSEMENT_OWN(
-            81, HttpStatus.FORBIDDEN, "Another person approves, pays or rejects a reimbursement, not its member"),
+            81,
+            HttpStatus.FORBIDDEN,
+            "Another person assigns, returns, approves, pays or rejects a reimbursement, not its member"),
 
     /** A dues plan that is not at this station, or not on an account the reader reads. */
     DUES_PLAN_NOT_HERE(82, HttpStatus.NOT_FOUND, "That dues plan is not here"),
@@ -392,7 +397,9 @@ public enum FinanceRefusal implements Refusal {
 
     /** A financial year closed while invoices of it still wait in the inbox; the detail is how many. */
     YEAR_INBOX_NOT_EMPTY(
-            123, HttpStatus.CONFLICT, "Invoices of that year still wait in the inbox, so it cannot be closed"),
+            123,
+            HttpStatus.CONFLICT,
+            "Invoices or reimbursement receipts of that year still wait in the inbox, so it cannot be closed"),
 
     /** A financial year closed with a counted balance the ledger does not show. */
     YEAR_BALANCE_DIFFERS(
@@ -798,7 +805,19 @@ public enum FinanceRefusal implements Refusal {
             "Amount and day of this booking come from a bank statement; undo its match in the statement first"),
 
     /** Undoing the match of a statement line that still waits for review and so has none. */
-    STATEMENT_LINE_NOT_CONFIRMED(261, HttpStatus.CONFLICT, "This line is not confirmed, so there is no match to undo");
+    STATEMENT_LINE_NOT_CONFIRMED(261, HttpStatus.CONFLICT, "This line is not confirmed, so there is no match to undo"),
+
+    /** A reimbursement assigned or turned down before it is sorted by somebody who does not sort reimbursements. */
+    REIMBURSEMENT_NOT_SORTED_BY_YOU(
+            280,
+            HttpStatus.FORBIDDEN,
+            "Reimbursements are sorted by the people who set up the finances or keep the books of an account"),
+
+    /** A reimbursement acted on by somebody who keeps the books of neither its fund nor its account. */
+    REIMBURSEMENT_NOT_HANDLED_BY_YOU(
+            281,
+            HttpStatus.FORBIDDEN,
+            "This reimbursement is handled by the people who keep the books of its account or fund");
 
     private final Definition definition;
 

@@ -202,7 +202,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                 stationRepo,
                 new InvoiceInbox(invoiceRepo, accounts, categoryRepo, documents, new InvoiceFileReader(), addressBook),
                 reimbursements,
-                new ReimbursementHandlers(accounts, restrictionService),
+                new ReimbursementHandlers(accounts, new FinanceFundRepository(), restrictionService),
                 eventBus,
                 financeChanges());
         payments = new FinanceInvoicePaymentService(
@@ -1009,7 +1009,13 @@ class FinanceFederationTest extends RepositoryTestBase {
                         null,
                         null));
         int receipt = invoices.approve(financeActor(keeper), filled).invoice().id();
-        reimbursementRepo.create(association.id(), treasurer.id(), receipt, youthAccount.id(), "Handschuhe", 2_380);
+        reimbursementRepo.assign(
+                reimbursementRepo.create(association.id(), treasurer.id(), receipt, "Handschuhe", 2_380),
+                youthAccount.id(),
+                new FinanceFundRepository()
+                        .findByAccount(youthAccount.id())
+                        .getFirst()
+                        .id());
 
         assertTrue(forwarded.invoices(stationSession(auditor), stationUid, uid).stream()
                 .noneMatch(view -> view.invoice().id() == receipt));
@@ -1227,6 +1233,65 @@ class FinanceFederationTest extends RepositoryTestBase {
     }
 
     /**
+     * The receipt of a reimbursement assigned to a shared account but not approved yet shows to no partner, not even
+     * one keeping the account's books, since it carries the member's name and file and moves only through the
+     * reimbursement; once approved, the partner's bookkeepers see it.
+     */
+    @Test
+    void anUnapprovedReceiptStaysAwayFromThePartner() {
+        switchOn();
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER, SYSTEM_ACTOR);
+        var keeper = stationSession(treasurer);
+        var inbox = invoices.upload(
+                financeActor(keeper),
+                null,
+                null,
+                invoices.requestFile(keeper.stationId(), TestUploads.of("beleg.pdf", "application/pdf", PDF)),
+                null,
+                InvoiceDirection.INCOMING);
+        int fund = new FinanceFundRepository()
+                .findByAccount(youthAccount.id())
+                .getFirst()
+                .id();
+        int receipt = invoices.update(
+                        financeActor(keeper),
+                        inbox,
+                        new InvoiceDraft(
+                                InvoiceDirection.INCOMING,
+                                youthAccount.id(),
+                                gear.id(),
+                                null,
+                                treasurer.id(),
+                                null,
+                                "",
+                                null,
+                                null,
+                                1_500L,
+                                null,
+                                null,
+                                "Seile",
+                                fund))
+                .invoice()
+                .id();
+        reimbursementRepo.assign(
+                reimbursementRepo.create(association.id(), treasurer.id(), receipt, "Seile", 1_500),
+                youthAccount.id(),
+                fund);
+        var asking = new ServingPartner(associationSide(), youth.uid());
+        var withBooks = accountParams(Map.of(), Map.of("books", "true"));
+
+        assertTrue(server.invoiceList(asking, withBooks).stream()
+                .noneMatch(view -> view.invoice().id() == receipt));
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_HERE,
+                () -> invoices.requireOn(association.id(), youthAccount.id(), receipt, true));
+
+        new FinanceInvoiceRepository().approve(receipt);
+        assertTrue(server.invoiceList(asking, withBooks).stream()
+                .anyMatch(view -> view.invoice().id() == receipt));
+    }
+
+    /**
      * The keeping station holds every write to the share as it stands now: a write on a share to read is refused,
      * also when the partner's copy still names it a share to keep the books, a reader asking with the books flag on
      * such a share gets no receipts, and a paused pair reaches nothing.
@@ -1236,7 +1301,13 @@ class FinanceFederationTest extends RepositoryTestBase {
         switchOn();
         shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER, SYSTEM_ACTOR);
         var receipt = openInvoice(2_000);
-        reimbursementRepo.create(association.id(), treasurer.id(), receipt, youthAccount.id(), "Zelt", 2_000);
+        reimbursementRepo.assign(
+                reimbursementRepo.create(association.id(), treasurer.id(), receipt, "Zelt", 2_000),
+                youthAccount.id(),
+                new FinanceFundRepository()
+                        .findByAccount(youthAccount.id())
+                        .getFirst()
+                        .id());
         shares.share(youthAccount, associationSide().id(), FinanceShareLevel.VIEWER, SYSTEM_ACTOR);
         var asking = new ServingPartner(associationSide(), youth.uid());
         var account = accountParams(Map.of(), Map.of());

@@ -19,12 +19,9 @@ import dev.chojo.ember.feature.notifications.service.Notifier;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
-import java.util.List;
-
 /**
- * Notifies the people who act on a new reimbursement about it: the bookkeepers of the account the member suggested,
- * or, without one or when nobody but the member keeps its books, whoever sorts the invoice inbox, which is the people who set up
- * the finances and the bookkeepers of every account. The member who filed it is left out.
+ * Notifies whoever sorts reimbursements about a new one: the people who set up the finances and the bookkeepers of
+ * every whole account. The member who filed it is left out.
  */
 @Singleton
 public class ReimbursementSubmittedHandler implements DomainEventHandler<ReimbursementSubmitted> {
@@ -44,21 +41,25 @@ public class ReimbursementSubmittedHandler implements DomainEventHandler<Reimbur
 
     @Override
     public void handle(ReimbursementSubmitted event) {
-        var bookkeepers = handlers.bookkeepers(event.stationId());
-        Integer accountId = event.accountId();
-        List<Integer> ofAccount = accountId == null
-                ? List.of()
-                : ReimbursementHandlers.keepersFor(bookkeepers, accountId, event.memberId());
-        StationAudience audience = ofAccount.isEmpty()
-                ? StationAudience.holders(event.stationId(), StationPermission.FINANCE_MANAGER)
-                        .and(StationAudience.members(ReimbursementHandlers.anyBookkeeper(bookkeepers)))
-                : StationAudience.members(ofAccount);
         notifier.notify(
-                audience.except(event.memberId()),
+                sorters(handlers, event.stationId()).except(event.memberId()),
                 NotificationType.FINANCE_REIMBURSEMENT_SUBMITTED,
                 NotificationData.of(
                         new NotificationParams.ReimbursementSubmitted(event.memberName(), event.description()),
                         NotificationLinks.financeReimbursements()),
                 Delivery.EVERY_TIME);
+    }
+
+    /**
+     * Whoever sorts the reimbursements of a station: the holders of the finance manager permission and the
+     * bookkeepers of any whole account.
+     *
+     * @param handlers  where the bookkeepers are read
+     * @param stationId the station
+     * @return the audience
+     */
+    static StationAudience sorters(ReimbursementHandlers handlers, int stationId) {
+        return StationAudience.holders(stationId, StationPermission.FINANCE_MANAGER)
+                .and(StationAudience.members(ReimbursementHandlers.anyBookkeeper(handlers.bookkeepers(stationId))));
     }
 }

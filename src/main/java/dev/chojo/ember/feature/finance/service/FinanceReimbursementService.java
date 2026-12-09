@@ -9,6 +9,7 @@ import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.event.events.FinanceInvoiceApproved;
+import dev.chojo.ember.event.events.ReimbursementAssigned;
 import dev.chojo.ember.event.events.ReimbursementRejected;
 import dev.chojo.ember.event.events.ReimbursementSubmitted;
 import dev.chojo.ember.feature.documents.entity.Uploader;
@@ -18,8 +19,10 @@ import dev.chojo.ember.feature.finance.entity.ChangeAction;
 import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.ChangeEntry;
 import dev.chojo.ember.feature.finance.entity.ChangeSubject;
+import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
+import dev.chojo.ember.feature.finance.entity.FinanceFund;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.FinanceOverview.FinanceOverviewReimbursements;
 import dev.chojo.ember.feature.finance.entity.FinanceReimbursement;
@@ -30,7 +33,10 @@ import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.entity.ReimbursementOutcome;
 import dev.chojo.ember.feature.finance.entity.ReimbursementStatus;
+import dev.chojo.ember.feature.finance.entity.ReimbursementTarget;
+import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
 import dev.chojo.ember.feature.storage.entity.StorageCategory;
@@ -44,8 +50,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -54,15 +63,19 @@ import java.util.function.Predicate;
 /**
  * Reimbursements: a member asks for money they laid out for the station back.
  *
- * <p>The receipt is kept as an incoming invoice with the member as its payee, in the inbox or on the account the
- * member suggests. The reimbursement follows its receipt: approving it puts the receipt on an account with a
- * category and lets the invoice out of the inbox, paying it pays the invoice. That is why its status is read off
- * the invoice while it runs, and why undoing the payment of the receipt brings it back to approved without any
- * step of its own. Rejecting and withdrawing let the receipt go, since nothing was booked on it, and keep the
- * reimbursement with what was asked and, for a rejection, the reason.
+ * <p>The member files it with the station. The receipt is kept as an incoming invoice with the member as its payee, in
+ * the inbox and on no account until the reimbursement is assigned. Whoever sorts reimbursements (the finance managers
+ * and the bookkeepers of any whole account) assigns it to an account and fund, and may assign it elsewhere or take it
+ * back to sorting while it is not approved. From then on the bookkeepers of that fund or account handle it, as {@link
+ * ReimbursementHandlers} works out: approving it puts the receipt on the account and fund with a category and lets the
+ * invoice out of the inbox, paying it pays the invoice. A handler may also take it back to sorting. That is why its
+ * status is read off the invoice and the assignment while it runs, and why undoing the payment of the receipt brings it
+ * back to approved without any step of its own. Rejecting and withdrawing let the receipt go, since nothing was booked
+ * on it, and keep the reimbursement with what was asked and, for a rejection, the reason. A sorter rejects one still
+ * waiting to be sorted, a handler one assigned or approved.
  *
- * <p>The member reads their own reimbursements and changes or withdraws one while it is submitted. Everybody else
- * reads one exactly where they read its receipt: on its account, or in the inbox for whoever sorts it.
+ * <p>The member reads their own reimbursements and changes or withdraws one until it is approved. Everybody else
+ * reads one exactly where they sort or handle it, and never acts on their own.
  */
 @Singleton
 public class FinanceReimbursementService {
@@ -70,11 +83,15 @@ public class FinanceReimbursementService {
     private static final int DESCRIPTION_LIMIT = 200;
     private static final int REASON_LIMIT = 2000;
     private static final int OVERVIEW_LIMIT = 5;
+    private static final Set<ReimbursementStatus> UNAPPROVED =
+            Set.of(ReimbursementStatus.SUBMITTED, ReimbursementStatus.ASSIGNED);
 
     private final FinanceReimbursementRepository reimbursements;
     private final FinanceInvoiceRepository invoices;
     private final FinanceInvoicePaymentService payments;
     private final FinanceAccessService access;
+    private final FinanceAccountRepository accounts;
+    private final FinanceFundRepository fundRepository;
     private final FinanceCategoryRepository categories;
     private final PayeeNames payees;
     private final ReimbursementClosing closing;
@@ -90,6 +107,8 @@ public class FinanceReimbursementService {
             FinanceInvoiceRepository invoices,
             FinanceInvoicePaymentService payments,
             FinanceAccessService access,
+            FinanceAccountRepository accounts,
+            FinanceFundRepository fundRepository,
             FinanceCategoryRepository categories,
             PayeeNames payees,
             ReimbursementClosing closing,
@@ -102,6 +121,8 @@ public class FinanceReimbursementService {
         this.invoices = invoices;
         this.payments = payments;
         this.access = access;
+        this.accounts = accounts;
+        this.fundRepository = fundRepository;
         this.categories = categories;
         this.payees = payees;
         this.closing = closing;
@@ -123,29 +144,45 @@ public class FinanceReimbursementService {
     }
 
     /**
-     * The running and paid reimbursements whose receipts the caller reads, for paying them out.
+     * The reimbursements the caller sorts or handles, each marked with what they may do with it. The caller's own are
+     * among them where they would sort or handle them, marked as neither, so they see a second person takes them on.
      *
      * @param session the caller
      * @return the reimbursements, the newest first
      */
     public List<FinanceReimbursement> handled(StationSession session) {
-        var handles = handling(session);
+        var reader = reader(session);
         return reimbursements.findByStation(session.stationId()).stream()
-                .filter(handles)
+                .filter(reader::works)
+                .map(reader::marked)
                 .toList();
     }
 
     /**
-     * The running reimbursements the caller handles, for the overview: how many wait to be approved or paid, what
-     * they come to, and the ones filed first.
+     * The running reimbursements waiting for the caller, for the overview: the ones to sort and the ones to approve
+     * or pay, each with how many there are, what they come to, and the ones filed first.
      *
      * @param session the caller
-     * @return the open reimbursements, none for a caller who handles none
+     * @return the open reimbursements, none for a caller who sorts and handles none
      */
-    public FinanceOverviewReimbursements open(StationSession session) {
-        var open = handled(session).stream()
-                .filter(reimbursement -> reimbursement.status() == ReimbursementStatus.SUBMITTED
-                        || reimbursement.status() == ReimbursementStatus.APPROVED)
+    public OpenReimbursements open(StationSession session) {
+        var marked = handled(session);
+        return new OpenReimbursements(
+                waiting(
+                        marked,
+                        reimbursement ->
+                                reimbursement.sorts() && reimbursement.status() == ReimbursementStatus.SUBMITTED),
+                waiting(
+                        marked,
+                        reimbursement -> reimbursement.handles()
+                                && (reimbursement.status() == ReimbursementStatus.ASSIGNED
+                                        || reimbursement.status() == ReimbursementStatus.APPROVED)));
+    }
+
+    private static FinanceOverviewReimbursements waiting(
+            List<FinanceReimbursement> marked, Predicate<FinanceReimbursement> waits) {
+        var open = marked.stream()
+                .filter(waits)
                 .sorted(Comparator.comparing(FinanceReimbursement::createdAt).thenComparing(FinanceReimbursement::id))
                 .toList();
         long total = open.stream().mapToLong(FinanceReimbursement::amountCents).sum();
@@ -154,14 +191,51 @@ public class FinanceReimbursementService {
     }
 
     /**
-     * Whether the caller reads a reimbursement of their station: their own, or one they handle.
+     * A reimbursement of the caller's station as they read it: their own, or one they sort or handle, marked with what
+     * they may do with it.
      *
      * @param session       the caller
      * @param reimbursement the reimbursement, of the caller's station
-     * @return true when it is theirs to read
+     * @return the reimbursement as they read it, empty when it is not theirs to read
      */
-    public boolean reads(StationSession session, FinanceReimbursement reimbursement) {
-        return ownedBy(reimbursement, session) || handling(session).test(reimbursement);
+    public Optional<FinanceReimbursement> readBy(StationSession session, FinanceReimbursement reimbursement) {
+        var reader = reader(session);
+        if (!reader.mine(reimbursement) && !reader.works(reimbursement)) return Optional.empty();
+        return Optional.of(reader.marked(reimbursement));
+    }
+
+    /**
+     * The places the caller may assign reimbursements to: every account of the station that is not archived, with
+     * its funds that are not archived.
+     *
+     * @param session the caller, who sorts reimbursements
+     * @return the accounts with their funds, by name
+     */
+    public List<ReimbursementTarget> targets(StationSession session) {
+        if (!access.actorOf(session).sortsInbox()) throw FinanceRefusal.REIMBURSEMENT_NOT_SORTED_BY_YOU.raise();
+        var funds = fundsOf(session.stationId());
+        return accounts.findByStation(session.stationId()).stream()
+                .filter(account -> !account.archived())
+                .map(account -> new ReimbursementTarget(
+                        account.id(),
+                        account.name(),
+                        funds.getOrDefault(account.id(), List.of()).stream()
+                                .filter(fund -> !fund.archived())
+                                .map(fund -> new ReimbursementTarget.TargetFund(fund.id(), fund.name()))
+                                .toList()))
+                .filter(target -> !target.funds().isEmpty())
+                .sorted(Comparator.comparing(ReimbursementTarget::accountName, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
+    private Map<Integer, List<FinanceFund>> fundsOf(int stationId) {
+        var byAccount = new HashMap<Integer, List<FinanceFund>>();
+        for (var fund : fundRepository.findByStation(stationId)) {
+            byAccount
+                    .computeIfAbsent(fund.accountId(), key -> new ArrayList<>())
+                    .add(fund);
+        }
+        return byAccount;
     }
 
     /**
@@ -178,27 +252,21 @@ public class FinanceReimbursementService {
     }
 
     /**
-     * Files a reimbursement: keeps the receipt as an incoming invoice with the caller as its payee and the
-     * amount set, in the inbox or on the account suggested.
+     * Files a reimbursement with the station: keeps the receipt as an incoming invoice in the inbox, with the caller as
+     * its payee and the amount set, for whoever sorts reimbursements to assign.
      *
      * @param session     the caller, who laid the money out
      * @param file        the receipt, or null where the request carried none
      * @param description what the money was laid out for
      * @param amountCents the amount asked back
-     * @param accountId   the account the caller thinks it is paid from, or null
      * @return the reimbursement
      */
     public FinanceReimbursement submit(
-            StationSession session,
-            @Nullable UploadedFile file,
-            @Nullable String description,
-            long amountCents,
-            @Nullable Integer accountId) {
+            StationSession session, @Nullable UploadedFile file, @Nullable String description, long amountCents) {
         int stationId = session.stationId();
         int memberId = session.member().id();
         String text = checkedDescription(description);
         requireAmount(amountCents);
-        requireSuggestable(session, accountId, null);
         var upload = intake.admit(stationId, StorageCategory.MEMBER_DOCUMENTS, file, DocumentDoor.STATION.intake());
         String memberName = payees.nameOf(stationId, null, memberId, null);
         int id = Transactions.call(() -> {
@@ -218,72 +286,61 @@ public class FinanceReimbursementService {
             invoices.update(
                             invoice.id(),
                             InvoiceStatus.INBOX,
-                            receiptDraft(invoice, accountId, amountCents, text, memberId),
+                            receiptDraft(invoice, amountCents, text, memberId),
                             memberName)
                     .orElseThrow(FinanceRefusal.REIMBURSEMENT_STATE_LOCKED::raise);
-            return reimbursements.create(stationId, memberId, invoice.id(), accountId, text, amountCents);
+            return reimbursements.create(stationId, memberId, invoice.id(), text, amountCents);
         });
-        Transactions.afterCommit(() -> eventBus.publish(
-                new ReimbursementSubmitted(stationId, id, accountId, memberId, memberName, text, amountCents)));
+        Transactions.afterCommit(() ->
+                eventBus.publish(new ReimbursementSubmitted(stationId, id, memberId, memberName, text, amountCents)));
         log.info("Member {} filed reimbursement {} at station {}", memberId, id, stationId);
         return reimbursements.findById(stationId, id).orElseThrow(FinanceRefusal.REIMBURSEMENT_NOT_HERE::raise);
     }
 
     /**
-     * Changes a submitted reimbursement, and its receipt with it. The account suggested moves the receipt only while
-     * it is on no account or still on the one the member suggested before, so an account somebody sorting the inbox
-     * chose stays.
+     * Changes a reimbursement that is not approved yet, and its receipt with it. Its assignment stays.
      *
      * @param session       the caller, who filed it
      * @param reimbursement the reimbursement, already checked by {@link FinanceReimbursementGuards}
      * @param description   what the money was laid out for
      * @param amountCents   the amount asked back
-     * @param accountId     the account the caller thinks it is paid from, or null
      * @return the reimbursement
      */
     public FinanceReimbursement update(
             StationSession session,
             FinanceReimbursement reimbursement,
             @Nullable String description,
-            long amountCents,
-            @Nullable Integer accountId) {
+            long amountCents) {
         requireOwn(session, reimbursement);
-        requireStatus(reimbursement, ReimbursementStatus.SUBMITTED);
+        requireUnapproved(reimbursement);
         String text = checkedDescription(description);
         requireAmount(amountCents);
-        Integer suggested = reimbursement.suggestedAccountId();
-        requireSuggestable(session, accountId, suggested);
         int invoiceId = receiptIdOf(reimbursement);
         Transactions.run(() -> {
-            var invoice = invoices.lock(invoiceId)
-                    .filter(found -> found.status() == InvoiceStatus.INBOX)
-                    .orElseThrow(FinanceRefusal.REIMBURSEMENT_STATE_LOCKED::raise);
-            if (!reimbursements.update(reimbursement.id(), accountId, text, amountCents)) {
+            var invoice = lockedDraft(invoiceId);
+            if (!reimbursements.update(reimbursement.id(), text, amountCents)) {
                 throw FinanceRefusal.REIMBURSEMENT_STATE_LOCKED.raise();
             }
-            Integer onAccount = invoice.accountId();
-            boolean followsMember = onAccount == null || onAccount.equals(suggested);
-            var draft = receiptDraft(
-                    invoice,
-                    followsMember ? accountId : onAccount,
-                    amountCents,
-                    text,
-                    session.member().id());
-            invoices.update(invoice.id(), InvoiceStatus.INBOX, draft, invoice.counterpartyName())
+            invoices.update(
+                            invoice.id(),
+                            InvoiceStatus.INBOX,
+                            receiptDraft(
+                                    invoice, amountCents, text, session.member().id()),
+                            invoice.counterpartyName())
                     .orElseThrow(FinanceRefusal.REIMBURSEMENT_STATE_LOCKED::raise);
         });
         return reread(session, reimbursement.id());
     }
 
     /**
-     * Takes back a submitted reimbursement. Its receipt goes with it, since nothing was booked on it.
+     * Takes back a reimbursement that is not approved yet. Its receipt goes with it, since nothing was booked on it.
      *
      * @param session       the caller, who filed it
      * @param reimbursement the reimbursement, already checked by {@link FinanceReimbursementGuards}
      */
     public void withdraw(StationSession session, FinanceReimbursement reimbursement) {
         requireOwn(session, reimbursement);
-        requireStatus(reimbursement, ReimbursementStatus.SUBMITTED);
+        requireUnapproved(reimbursement);
         Transactions.run(() -> {
             closing.close(reimbursement, ReimbursementOutcome.WITHDRAWN, "", Set.of(InvoiceStatus.INBOX));
             changes.record(ChangeActor.of(session), reimbursementEntry(reimbursement, ChangeAction.WITHDRAWN));
@@ -292,50 +349,100 @@ public class FinanceReimbursementService {
     }
 
     /**
-     * Approves a submitted reimbursement: puts its receipt on an account with a category and lets the invoice out
-     * of the inbox, so it waits for payment.
+     * Assigns a reimbursement that is not approved yet to an account of the station and a fund of it, where it lands
+     * with their bookkeepers, who are told.
      *
-     * @param session       the caller, who keeps the books of that account
+     * @param session       the caller, who sorts reimbursements and did not file this one
      * @param reimbursement the reimbursement, already checked by {@link FinanceReimbursementGuards}
-     * @param accountId     the account it is paid from
-     * @param categoryId    what the money was for, a category of spending or of both directions
-     * @param amountCents   the amount the caller saw when approving; a reimbursement asking for another one by now
-     *                      is refused
+     * @param accountId     the account, not archived
+     * @param fundId        the fund of the account, its first fund when left out
      * @return the reimbursement
      */
-    public FinanceReimbursement approve(
-            StationSession session,
-            FinanceReimbursement reimbursement,
-            int accountId,
-            int categoryId,
-            long amountCents) {
-        return approve(session, reimbursement, accountId, null, categoryId, amountCents);
+    public FinanceReimbursement assign(
+            StationSession session, FinanceReimbursement reimbursement, int accountId, @Nullable Integer fundId) {
+        requireUnapproved(reimbursement);
+        requireNotOwn(session, reimbursement);
+        if (!access.actorOf(session).sortsInbox()) throw FinanceRefusal.REIMBURSEMENT_NOT_SORTED_BY_YOU.raise();
+        var account = accounts.findById(accountId)
+                .filter(found -> found.stationId() == session.stationId())
+                .orElseThrow(FinanceRefusal.ACCOUNT_NOT_HERE::raise);
+        if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
+        int fund = access.fundOf(accountId, fundId);
+        int invoiceId = receiptIdOf(reimbursement);
+        Transactions.run(() -> {
+            place(lockedDraft(invoiceId), accountId, fund);
+            if (!reimbursements.assign(reimbursement.id(), accountId, fund)) {
+                throw FinanceRefusal.REIMBURSEMENT_STATE_LOCKED.raise();
+            }
+            changes.record(
+                    ChangeActor.of(session),
+                    reimbursementEntry(reimbursement, ChangeAction.ASSIGNED).on(accountId, fund));
+        });
+        Integer memberId = reimbursement.memberId();
+        Transactions.afterCommit(() -> eventBus.publish(new ReimbursementAssigned(
+                session.stationId(),
+                reimbursement.id(),
+                accountId,
+                fund,
+                memberId,
+                reimbursement.memberName(),
+                reimbursement.description(),
+                session.member().id())));
+        log.info("Assigned reimbursement {} to account {} and fund {}", reimbursement.id(), accountId, fund);
+        return reread(session, reimbursement.id());
     }
 
     /**
-     * Approves a reimbursement on an account and one fund of it: its receipt is checked and waits for payment from that
-     * fund, the account's first fund when none is named.
+     * Takes an assigned reimbursement back to sorting: its assignment is cleared and its receipt stays. Whoever sorts
+     * reimbursements does so to assign it elsewhere, a handler for one that is not theirs to pay.
      *
-     * @param session       the caller, who keeps the books of the account
-     * @param reimbursement the reimbursement, still submitted
-     * @param accountId     the account it is paid from
-     * @param fundId        the fund of the account it is paid from, or null for the first fund
-     * @param categoryId    what the money was for
-     * @param amountCents   the amount the caller saw
+     * @param session       the caller, who sorts or handles it and did not file it
+     * @param reimbursement the reimbursement, already checked by {@link FinanceReimbursementGuards}
+     */
+    public void returnToSorting(StationSession session, FinanceReimbursement reimbursement) {
+        requireStatus(reimbursement, ReimbursementStatus.ASSIGNED);
+        requireNotOwn(session, reimbursement);
+        var reader = reader(session);
+        if (!reader.sorts(reimbursement) && !reader.handles(reimbursement)) {
+            throw FinanceRefusal.REIMBURSEMENT_NOT_HANDLED_BY_YOU.raise();
+        }
+        int invoiceId = receiptIdOf(reimbursement);
+        Transactions.run(() -> {
+            place(lockedDraft(invoiceId), null, null);
+            if (!reimbursements.unassign(reimbursement.id())) throw FinanceRefusal.REIMBURSEMENT_STATE_LOCKED.raise();
+            changes.record(ChangeActor.of(session), reimbursementEntry(reimbursement, ChangeAction.RETURNED));
+        });
+        log.info("Took reimbursement {} back to sorting", reimbursement.id());
+    }
+
+    /**
+     * Approves an assigned reimbursement: its receipt is put on the account it is assigned to, on its fund or on
+     * another fund of the account the caller keeps the books of, with a category, and waits for payment.
+     *
+     * @param session       the caller, who keeps the books of the fund or of the whole account
+     * @param reimbursement the reimbursement, already checked by {@link FinanceReimbursementGuards}
+     * @param fundId        the fund of the account it is paid from, the fund it is assigned to when left out
+     * @param categoryId    what the money was for, a category of spending or of both directions
+     * @param amountCents   the amount the caller saw when approving; a reimbursement asking for another one by now,
+     *                      or assigned elsewhere or returned to sorting meanwhile, is refused
      * @return the reimbursement
      */
     public FinanceReimbursement approve(
             StationSession session,
             FinanceReimbursement reimbursement,
-            int accountId,
             @Nullable Integer fundId,
             int categoryId,
             long amountCents) {
-        requireStatus(reimbursement, ReimbursementStatus.SUBMITTED);
+        requireStatus(reimbursement, ReimbursementStatus.ASSIGNED);
         requireNotOwn(session, reimbursement);
-        var account = access.requireBookkeeper(session, accountId);
+        Integer assignedAccount = reimbursement.accountId();
+        if (assignedAccount == null) throw FinanceRefusal.REIMBURSEMENT_STATE_LOCKED.raise();
+        int accountId = assignedAccount;
+        var reader = reader(session);
+        if (!reader.handles(reimbursement)) throw FinanceRefusal.REIMBURSEMENT_NOT_HANDLED_BY_YOU.raise();
+        int placed = access.fundOf(accountId, fundId != null ? fundId : reimbursement.fundId());
+        var account = reader.actor().requireKept(accountId, placed);
         if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
-        Integer placed = access.fundOf(accountId, fundId);
         int invoiceId = receiptIdOf(reimbursement);
         var category = categories
                 .findById(categoryId)
@@ -349,6 +456,8 @@ public class FinanceReimbursementService {
             var invoice = invoices.lock(invoiceId)
                     .filter(found -> found.status() == InvoiceStatus.INBOX)
                     .filter(found -> Long.valueOf(amountCents).equals(found.amountCents()))
+                    .filter(found -> Integer.valueOf(accountId).equals(found.accountId())
+                            && Objects.equals(reimbursement.fundId(), found.fundId()))
                     .orElseThrow(FinanceRefusal.REIMBURSEMENT_STATE_LOCKED::raise);
             var draft = new InvoiceDraft(
                     invoice.direction(),
@@ -368,6 +477,10 @@ public class FinanceReimbursementService {
             invoices.update(invoice.id(), InvoiceStatus.INBOX, draft, invoice.counterpartyName())
                     .orElseThrow(FinanceRefusal.REIMBURSEMENT_STATE_LOCKED::raise);
             if (!invoices.approve(invoice.id())) throw FinanceRefusal.REIMBURSEMENT_STATE_LOCKED.raise();
+            if (!Objects.equals(reimbursement.fundId(), placed)
+                    && !reimbursements.moveToFund(reimbursement.id(), placed)) {
+                throw FinanceRefusal.REIMBURSEMENT_STATE_LOCKED.raise();
+            }
             changes.record(
                     ChangeActor.of(session),
                     reimbursementEntry(reimbursement, ChangeAction.APPROVED).on(accountId, placed));
@@ -378,16 +491,19 @@ public class FinanceReimbursementService {
     }
 
     /**
-     * Turns down a submitted or approved reimbursement, with a reason the member sees. Its receipt goes, since
-     * nothing was booked on it.
+     * Turns down a reimbursement with a reason the member sees: one still waiting to be sorted by whoever sorts
+     * reimbursements, an assigned or approved one by whoever handles it. Its receipt goes, since nothing was booked on
+     * it.
      *
-     * @param session       the caller, who handles it and is not its member
+     * @param session       the caller, who sorts or handles it and is not its member
      * @param reimbursement the reimbursement, already checked by {@link FinanceReimbursementGuards}
      * @param reason        why it is turned down
      */
     public void reject(StationSession session, FinanceReimbursement reimbursement, @Nullable String reason) {
         var status = reimbursement.status();
-        if (status != ReimbursementStatus.SUBMITTED && status != ReimbursementStatus.APPROVED) {
+        if (status != ReimbursementStatus.SUBMITTED
+                && status != ReimbursementStatus.ASSIGNED
+                && status != ReimbursementStatus.APPROVED) {
             throw FinanceRefusal.REIMBURSEMENT_STATE_LOCKED.raise();
         }
         if (reimbursement.paidCents() > 0) throw FinanceRefusal.CLAIM_HAS_PAYMENTS.raise();
@@ -395,7 +511,12 @@ public class FinanceReimbursementService {
         String text = Texts.strip(reason);
         if (text.isEmpty()) throw FinanceRefusal.REJECT_REASON_MISSING.raise();
         if (text.length() > REASON_LIMIT) throw FinanceRefusal.FINANCE_TEXT_TOO_LONG.raise();
-        if (!handling(session).test(reimbursement)) throw FinanceRefusal.INVOICE_NOT_YOURS.raise();
+        var reader = reader(session);
+        if (status == ReimbursementStatus.SUBMITTED) {
+            if (!reader.sorts(reimbursement)) throw FinanceRefusal.REIMBURSEMENT_NOT_SORTED_BY_YOU.raise();
+        } else if (!reader.handles(reimbursement)) {
+            throw FinanceRefusal.REIMBURSEMENT_NOT_HANDLED_BY_YOU.raise();
+        }
         Transactions.run(() -> {
             closing.close(
                     reimbursement,
@@ -419,14 +540,14 @@ public class FinanceReimbursementService {
                         reimbursement.id(),
                         action,
                         reimbursement.description())
-                .on(reimbursement.accountId(), null)
+                .on(reimbursement.accountId(), reimbursement.fundId())
                 .about(reimbursement.memberId());
     }
 
     /**
      * Pays an approved reimbursement by paying its receipt invoice.
      *
-     * @param session       the caller, who keeps the books of the receipt's account and is not its member
+     * @param session       the caller, who keeps the books of the receipt's account or fund and is not its member
      * @param reimbursement the reimbursement, already checked by {@link FinanceReimbursementGuards}
      * @param paidOn        the day the money moved
      * @param amountCents   what was paid, everything still owed when left out
@@ -447,17 +568,16 @@ public class FinanceReimbursementService {
     }
 
     /**
-     * The receipt as the reimbursement sets it: the member as payee, the amount they asked back and their text.
-     * What was read from the receipt stays where it fits, the number and dates, and the VAT while it is no more
-     * than the amount asked back.
+     * The receipt as the reimbursement sets it before it is approved: where it is assigned to, with the member as
+     * payee, the amount they asked back and their text. What was read from the receipt stays where it fits, the
+     * number and dates, and the VAT while it is no more than the amount asked back.
      */
-    private InvoiceDraft receiptDraft(
-            FinanceInvoice invoice, @Nullable Integer accountId, long amountCents, String text, int memberId) {
+    private static InvoiceDraft receiptDraft(FinanceInvoice invoice, long amountCents, String text, int memberId) {
         Long vat = invoice.vatCents();
         boolean vatFits = vat != null && vat <= amountCents;
         return new InvoiceDraft(
                 InvoiceDirection.INCOMING,
-                accountId,
+                invoice.accountId(),
                 invoice.categoryId(),
                 null,
                 memberId,
@@ -469,7 +589,38 @@ public class FinanceReimbursementService {
                 vatFits ? invoice.vatRatePermille() : null,
                 vatFits ? vat : null,
                 text,
-                Objects.equals(accountId, invoice.accountId()) ? invoice.fundId() : null);
+                invoice.fundId());
+    }
+
+    /**
+     * Puts the receipt of a reimbursement not approved yet where the reimbursement is assigned, still in the inbox,
+     * so a year it is dated in stays open on that account until it is settled; nowhere while it waits to be sorted.
+     */
+    private void place(FinanceInvoice invoice, @Nullable Integer accountId, @Nullable Integer fundId) {
+        var draft = new InvoiceDraft(
+                invoice.direction(),
+                accountId,
+                invoice.categoryId(),
+                null,
+                invoice.memberId(),
+                null,
+                invoice.invoiceNumber(),
+                invoice.invoiceDate(),
+                invoice.dueDate(),
+                invoice.amountCents(),
+                invoice.vatRatePermille(),
+                invoice.vatCents(),
+                invoice.note(),
+                fundId);
+        invoices.update(invoice.id(), InvoiceStatus.INBOX, draft, invoice.counterpartyName())
+                .orElseThrow(FinanceRefusal.REIMBURSEMENT_STATE_LOCKED::raise);
+    }
+
+    /** The receipt of a reimbursement not approved yet, locked for the change. */
+    private FinanceInvoice lockedDraft(int invoiceId) {
+        return invoices.lock(invoiceId)
+                .filter(found -> found.status() == InvoiceStatus.INBOX)
+                .orElseThrow(FinanceRefusal.REIMBURSEMENT_STATE_LOCKED::raise);
     }
 
     private static int receiptIdOf(FinanceReimbursement reimbursement) {
@@ -485,31 +636,15 @@ public class FinanceReimbursementService {
                 .orElseThrow(FinanceRefusal.REIMBURSEMENT_STATE_LOCKED::raise);
     }
 
-    /**
-     * Refuses an account a member may not suggest: one they do not read, which covers every account of another
-     * station, or an archived one they did not suggest before. The bookkeeper decides when approving.
-     */
-    private void requireSuggestable(
-            StationSession session, @Nullable Integer accountId, @Nullable Integer suggestedBefore) {
-        if (accountId == null) return;
-        var account = access.requireReadable(session, accountId).account();
-        if (account.archived() && !accountId.equals(suggestedBefore)) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
-    }
-
-    /** Which reimbursements of the caller's station they handle, with the receipt still there. */
-    private Predicate<FinanceReimbursement> handling(StationSession session) {
-        var actor = access.actorOf(session);
-        var bookkeepers = handlers.bookkeepers(session.stationId());
-        return reimbursement -> reimbursement.invoiceId() != null
-                && ReimbursementHandlers.handles(
-                        actor, bookkeepers, reimbursement.accountId(), reimbursement.memberId());
+    private Reader reader(StationSession session) {
+        return new Reader(access.actorOf(session), handlers.keepers(session.stationId()));
     }
 
     /** A reimbursement the caller just acted on, as they read it now. */
     private FinanceReimbursement reread(StationSession session, int id) {
         return reimbursements
                 .findById(session.stationId(), id)
-                .filter(found -> reads(session, found))
+                .flatMap(found -> readBy(session, found))
                 .orElseThrow(FinanceRefusal.REIMBURSEMENT_NOT_HERE::raise);
     }
 
@@ -529,6 +664,10 @@ public class FinanceReimbursementService {
         if (reimbursement.status() != status) throw FinanceRefusal.REIMBURSEMENT_STATE_LOCKED.raise();
     }
 
+    private static void requireUnapproved(FinanceReimbursement reimbursement) {
+        if (!UNAPPROVED.contains(reimbursement.status())) throw FinanceRefusal.REIMBURSEMENT_STATE_LOCKED.raise();
+    }
+
     private static String checkedDescription(@Nullable String description) {
         String text = Texts.strip(description);
         if (text.isEmpty()) throw FinanceRefusal.REIMBURSEMENT_DESCRIPTION_MISSING.raise();
@@ -540,6 +679,54 @@ public class FinanceReimbursementService {
         if (amountCents <= 0) throw FinanceRefusal.INVOICE_AMOUNT_NOT_POSITIVE.raise();
         FinanceAmounts.requireWithinLimit(amountCents);
     }
+
+    /**
+     * What one member does with the reimbursements of their station. They sort the ones not approved yet while they
+     * sort reimbursements at all, and handle the assigned ones on the accounts and funds whose books they keep, or
+     * that nobody but their member keeps the books of. Only reimbursements whose receipt is still there are worked on.
+     */
+    private record Reader(FinanceActor actor, ReimbursementHandlers.Keepers keepers) {
+        boolean mine(FinanceReimbursement reimbursement) {
+            Integer memberId = actor.memberId();
+            return memberId != null && memberId.equals(reimbursement.memberId());
+        }
+
+        boolean works(FinanceReimbursement reimbursement) {
+            return sortsAnybodys(reimbursement) || handlesAnybodys(reimbursement);
+        }
+
+        boolean sorts(FinanceReimbursement reimbursement) {
+            return !mine(reimbursement) && sortsAnybodys(reimbursement);
+        }
+
+        boolean handles(FinanceReimbursement reimbursement) {
+            return !mine(reimbursement) && handlesAnybodys(reimbursement);
+        }
+
+        FinanceReimbursement marked(FinanceReimbursement reimbursement) {
+            return reimbursement.forReader(sorts(reimbursement), handles(reimbursement));
+        }
+
+        private boolean sortsAnybodys(FinanceReimbursement reimbursement) {
+            return actor.sortsInbox()
+                    && reimbursement.invoiceId() != null
+                    && UNAPPROVED.contains(reimbursement.status());
+        }
+
+        private boolean handlesAnybodys(FinanceReimbursement reimbursement) {
+            return reimbursement.invoiceId() != null
+                    && keepers.handles(
+                            actor, reimbursement.accountId(), reimbursement.fundId(), reimbursement.memberId());
+        }
+    }
+
+    /**
+     * The running reimbursements waiting for a member.
+     *
+     * @param toSort   the ones waiting to be sorted, for a member who sorts reimbursements
+     * @param toHandle the assigned and approved ones they handle, waiting to be approved or paid
+     */
+    public record OpenReimbursements(FinanceOverviewReimbursements toSort, FinanceOverviewReimbursements toHandle) {}
 
     /**
      * The receipt of a reimbursement with its bytes.

@@ -16,11 +16,13 @@ import {formatDate} from '@/util/format'
 import type {FinanceOverviewReimbursements} from '@/api/generated/schema'
 
 /**
- * The reimbursements waiting for the reader to approve or pay them: how many, what they ask back together,
- * and the ones filed first, each a link to the reimbursements page.
+ * Reimbursements waiting for the reader, either to be sorted or to be approved and paid: how many, what they ask
+ * back together, and the ones filed first, each a link to the reimbursements page.
  */
 defineProps<{
   reimbursements: FinanceOverviewReimbursements
+  title: string
+  testId: string
 }>()
 
 const {t} = useI18n()
@@ -29,10 +31,10 @@ const page = '/station/finance/reimbursements'
 </script>
 
 <template>
-  <section class="space-y-2" data-testid="finance-overview-reimbursements">
-    <SubHeader>{{ t('finance.overview.reimbursements') }}</SubHeader>
+  <section class="space-y-2" :data-testid="testId">
+    <SubHeader>{{ title }}</SubHeader>
     <NeutralContainer class="space-y-3">
-      <MutedText tag="p" size="sm" data-testid="finance-overview-reimbursement-sums">
+      <MutedText tag="p" size="sm" :data-testid="`${testId}-sums`">
         {{ t('finance.overview.reimbursementSums', {count: reimbursements.count, amount: formatCents(reimbursements.totalCents)}) }}
       </MutedText>
       <ul class="divide-y divide-(--border)">
@@ -52,7 +54,7 @@ const page = '/station/finance/reimbursements'
           </div>
         </li>
       </ul>
-      <AppLink :href="page" data-testid="finance-overview-reimbursements-all">
+      <AppLink :href="page" :data-testid="`${testId}-all`">
         {{ t('finance.overview.toReimbursements') }}
       </AppLink>
     </NeutralContainer>

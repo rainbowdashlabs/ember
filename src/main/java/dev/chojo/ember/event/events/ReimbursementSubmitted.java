@@ -6,15 +6,8 @@
 package dev.chojo.ember.event.events;
 
 import dev.chojo.ember.event.DomainEvent;
-import org.jspecify.annotations.Nullable;
 
-/** A member filed a reimbursement; it waits for the bookkeepers of its account, or for whoever sorts the inbox. */
+/** A member filed a reimbursement with their station; it waits for whoever sorts reimbursements. */
 public record ReimbursementSubmitted(
-        int stationId,
-        int reimbursementId,
-        @Nullable Integer accountId,
-        int memberId,
-        String memberName,
-        String description,
-        long amountCents)
+        int stationId, int reimbursementId, int memberId, String memberName, String description, long amountCents)
         implements DomainEvent {}

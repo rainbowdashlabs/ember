@@ -848,15 +848,15 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
     }
 
     /**
-     * A station's finances arrive whole: holders, accounts, categories with their donation switch, the address
-     * book and a member's bank details, bookings with their numbers, a paid invoice with its file, its stamped copy
-     * and what was read from it, a reimbursement on that invoice with the account it suggests, dues paid at an
-     * amount set by hand with their invoice, an issued donation receipt with its file, the donation it confirms and
-     * its mail log, a closed year with the record of its reopening, and a confirmed bank statement with the layout
-     * kept for the account. The counters arrive too, so the next booking and the next receipt number go on where the
-     * source stopped and no number is handed out twice. The statement's lines are known there, so the same file read
-     * again leaves them out, and removing the booking a line was matched to opens the line and its statement again.
-     * The mail rule that files invoices stays behind with its mailbox.
+     * A station's finances arrive whole: holders, accounts, categories with their donation switch, the address book and
+     * a member's bank details, bookings with their numbers, a paid invoice with its file, its stamped copy and what was
+     * read from it, a reimbursement on that invoice with the account and fund it is assigned to, dues paid at an amount
+     * set by hand with their invoice, an issued donation receipt with its file, the donation it confirms and its mail
+     * log, a closed year with the record of its reopening, and a confirmed bank statement with the layout kept for the
+     * account. The counters arrive too, so the next booking and the next receipt number go on where the source stopped
+     * and no number is handed out twice. The statement's lines are known there, so the same file read again leaves them
+     * out, and removing the booking a line was matched to opens the line and its statement again. The mail rule that
+     * files invoices stays behind with its mailbox.
      */
     @Test
     void financesArriveWithTheirFilesAndNumbers() throws Exception {
@@ -964,7 +964,8 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
                 new FinanceReimbursementRepository().findByStation(destination).getFirst();
         assertEquals(invoice.id(), reimbursement.invoiceId());
         assertEquals(member, reimbursement.memberId());
-        assertEquals(giro.id(), reimbursement.suggestedAccountId());
+        assertEquals(giro.id(), reimbursement.accountId());
+        assertNotNull(reimbursement.fundId(), "the fund it is assigned to comes along");
 
         var dues = new FinanceDuesRepository();
         var plan = dues.findPlans(destination, List.of(giro.id())).stream()

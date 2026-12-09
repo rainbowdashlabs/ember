@@ -14,8 +14,8 @@ import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import ReimbursementList from './ReimbursementList.vue'
 import ReimbursementDialog from './ReimbursementDialog.vue'
-import {StationPermission, type FinanceAccount, type FinanceReimbursement} from '@/api/generated/schema'
-import {getReimbursementReceipt, listOwnReimbursements, listReadableAccounts, withdrawReimbursement} from '@/api/finance'
+import {StationPermission, type FinanceReimbursement} from '@/api/generated/schema'
+import {getReimbursementReceipt, listOwnReimbursements, withdrawReimbursement} from '@/api/finance'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useConfirmAction} from '@/composables/useConfirmAction'
@@ -38,14 +38,11 @@ const {t} = useI18n()
 const {hasPermission} = usePermissions()
 const mayFile = computed(() => hasPermission(StationPermission.FINANCE_REIMBURSE))
 const reimbursements = ref<FinanceReimbursement[]>([])
-const accounts = ref<FinanceAccount[]>([])
 const dialogOpen = ref(false)
 const editing = ref<FinanceReimbursement | null>(null)
 
 const {loading, failure, reload} = useAsyncLoader(async () => {
-  const [own, readable] = await Promise.all([listOwnReimbursements(), listReadableAccounts().catch(() => [])])
-  reimbursements.value = own
-  accounts.value = readable.map(entry => entry.account)
+  reimbursements.value = await listOwnReimbursements()
 })
 
 function openDialog(reimbursement: FinanceReimbursement | null) {
@@ -79,7 +76,7 @@ const {show: withdrawOpen, request: requestWithdraw, confirm: confirmWithdraw, f
                   spinner-size="md">
       <ReimbursementList :reimbursements="reimbursements" :timezone="timezone" @edit="openDialog" @withdraw="requestWithdraw" @receipt="receipt.run"/>
     </AsyncSection>
-    <ReimbursementDialog v-model="dialogOpen" :reimbursement="editing" :accounts="accounts" :on-saved="reload"/>
+    <ReimbursementDialog v-model="dialogOpen" :reimbursement="editing" :on-saved="reload"/>
     <ConfirmDeleteModal v-model="withdrawOpen" :message="t('finance.reimbursements.withdrawConfirm')" :confirm-label="t('finance.reimbursements.withdraw')"
                         confirm-test-id="finance-reimbursement-withdraw-confirm" @confirm="confirmWithdraw"/>
   </NeutralContainer>

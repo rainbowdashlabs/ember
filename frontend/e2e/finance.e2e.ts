@@ -171,10 +171,13 @@ async function readStatement(page: Page, accountId: number, lines: {cents: numbe
     return await response.json() as {statement: {id: number}}
 }
 
-/** Somebody who keeps the books of the youth warden's fund only, with that fund as their reach shows it. */
-async function fundKeeper(request: APIRequestContext): Promise<{person: DemoAccount; accountId: number; fundId: number}> {
+/**
+ * Somebody who keeps the books of the youth warden's fund only, with that fund as their reach shows it; at the station
+ * named, or at any station.
+ */
+async function fundKeeper(request: APIRequestContext, stationId?: string): Promise<{person: DemoAccount; accountId: number; fundId: number}> {
     const accounts = await demoAccounts(request)
-    for (const person of accounts.filter(account => !!account.email && !!account.stationId)) {
+    for (const person of accounts.filter(account => !!account.email && !!account.stationId && (!stationId || account.stationId === stationId))) {
         const session = await demoSignIn(request, person.email)
         const response = await request.get('/api/v1/finance/funds/mine', {headers: sessionHeaders(session, person.stationId)})
         if (!response.ok()) continue
@@ -286,11 +289,13 @@ test.describe('Finance', () => {
     })
 
     /**
-     * A member files a reimbursement with a photo of the receipt and sees it submitted. Somebody who handles no
-     * reimbursements cannot approve it; the treasurer approves and pays it.
+     * A member files a reimbursement with the organisation, with a photo of the receipt, and sees it submitted; they
+     * cannot sort it themselves. Whoever sets up the finances assigns it to the youth fund of the giro account, and the
+     * fund's bookkeeper approves and pays it, so the member sees it paid.
      */
-    test('a reimbursement goes from the member to the treasurer and is paid', async ({browser, request}) => {
-        const {treasurer, member} = await treasury(request, 0)
+    test('a reimbursement is filed, assigned to a fund, approved and paid', async ({browser, request}) => {
+        const {stationId, member, manager} = await treasury(request, 0)
+        const {person: warden} = await fundKeeper(request, stationId)
         const filer = await pageOf(browser, request, member)
         const description = unique('Grillkohle')
 
@@ -315,38 +320,52 @@ test.describe('Finance', () => {
                 .find(entry => entry.description === description),
             'the reimbursement just filed')
 
-        await test.step('the member, who handles no reimbursements, cannot approve it', async () => {
+        await test.step('the member, who sorts no reimbursements, cannot assign it', async () => {
             await filer.goto('/station/finance/reimbursements')
             await expect(filer.getByTestId('finance-reimbursements-closed')).toBeVisible()
-            const approval = await filer.request.post(`/api/v1/finance/reimbursements/${filed.id}/approve`, {
+            const assignment = await filer.request.post(`/api/v1/finance/reimbursements/${filed.id}/assignment`, {
                 headers: await apiHeaders(filer),
-                data: {accountId: 1, categoryId: 1, amountCents: 1850},
+                data: {accountId: 1, fundId: null},
             })
-            expect(approval.ok()).toBe(false)
+            expect(assignment.ok()).toBe(false)
         })
-        await filer.context().close()
 
-        const keeper = await pageOf(browser, request, treasurer)
-        await test.step('the treasurer approves and pays it', async () => {
+        const sorter = await pageOf(browser, request, manager)
+        await test.step('whoever sets up the finances assigns it to the youth fund', async () => {
+            await sorter.goto('/station/finance/reimbursements')
+            await sorter.getByTestId(`finance-reimbursement-assign-${filed.id}`).click()
+            await sorter.getByTestId('finance-reimbursement-assign-account').selectOption({label: 'Girokonto'})
+            await sorter.getByTestId('finance-reimbursement-assign-fund').selectOption({label: 'Jugendkasse'})
+            await sorter.getByTestId('finance-reimbursement-assign-submit').click()
+            const row = sorter.getByTestId('finance-reimbursements-to-sort').getByTestId('finance-reimbursement-row').filter({hasText: description})
+            await expect(row).toContainText('Zugeordnet')
+            await expect(sorter.getByTestId(`finance-reimbursement-approve-${filed.id}`)).toHaveCount(0)
+        })
+        await sorter.context().close()
+
+        const keeper = await pageOf(browser, request, warden)
+        await test.step('the fund\'s bookkeeper approves and pays it', async () => {
             await keeper.goto('/station/finance/reimbursements')
             await keeper.getByTestId(`finance-reimbursement-approve-${filed.id}`).click()
-            await keeper.getByTestId('finance-reimbursement-approve-account').selectOption({label: 'Girokonto'})
+            await expect(keeper.getByTestId('finance-reimbursement-approve-account')).toContainText('Jugendkasse')
             await keeper.getByTestId('finance-reimbursement-approve-category').selectOption({label: 'Ausrüstung'})
             await keeper.getByTestId('finance-reimbursement-approve-submit').click()
             await keeper.getByTestId(`finance-reimbursement-pay-${filed.id}`).click()
             await keeper.getByTestId('finance-reimbursement-pay-submit').click()
             await expect(keeper.getByTestId(`finance-reimbursement-pay-${filed.id}`)).toHaveCount(0)
         })
-        const handled = await getJson<Reimbursement[]>(keeper, '/finance/reimbursements')
-        expect(handled.find(entry => entry.id === filed.id)?.status).toBe('PAID')
         await keeper.context().close()
+
+        const paid = (await getJson<Reimbursement[]>(filer, '/finance/reimbursements/mine')).find(entry => entry.id === filed.id)
+        expect(paid?.status).toBe('PAID')
+        await filer.context().close()
     })
 
     /**
-     * A second person approves a reimbursement: the treasurer files one of their own and is refused approving it on
-     * the account they keep, in the category it belongs to.
+     * A second person sorts and approves a reimbursement: the treasurer files one of their own and is refused
+     * assigning it, and the list shows it to them without actions.
      */
-    test('the treasurer cannot approve their own reimbursement', async ({browser, request}) => {
+    test('the treasurer cannot sort their own reimbursement', async ({browser, request}) => {
         const {treasurer} = await treasury(request, 0)
         const page = await pageOf(browser, request, treasurer)
         const description = unique('Briefmarken')
@@ -368,18 +387,16 @@ test.describe('Finance', () => {
                 .find(entry => entry.description === description),
             'the reimbursement just filed')
         const giro = await giroOf(page)
-        const categories = await getJson<{id: number; name: string}[]>(page, '/finance/categories')
-        const gear = must(categories.find(category => category.name === 'Ausrüstung'), 'the gear category')
-        const approval = await page.request.post(`/api/v1/finance/reimbursements/${own.id}/approve`, {
+        const assignment = await page.request.post(`/api/v1/finance/reimbursements/${own.id}/assignment`, {
             headers: await apiHeaders(page),
-            data: {accountId: giro, categoryId: gear.id, amountCents: 950},
+            data: {accountId: giro, fundId: null},
         })
 
-        expect(approval.status()).toBe(403)
-        expect((await approval.json()).code).toBe('FI-081')
+        expect(assignment.status()).toBe(403)
+        expect((await assignment.json()).code).toBe('FI-081')
         await page.goto('/station/finance/reimbursements')
         await expect(page.getByTestId(`finance-reimbursement-own-${own.id}`)).toBeVisible()
-        await expect(page.getByTestId(`finance-reimbursement-approve-${own.id}`)).toHaveCount(0)
+        await expect(page.getByTestId(`finance-reimbursement-assign-${own.id}`)).toHaveCount(0)
         await page.context().close()
     })
 

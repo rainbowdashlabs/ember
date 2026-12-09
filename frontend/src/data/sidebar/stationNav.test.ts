@@ -110,13 +110,14 @@ describe('STATION_NAV', () => {
             ])
         })
 
-        it('leads whoever keeps the books of one fund only to its invoices and dues, not the pages of whole accounts', () => {
+        it('leads whoever keeps the books of one fund only to its invoices, reimbursements and dues, not the pages of whole accounts', () => {
             expect(financePages([], {readsAccount: true, readsStationAccount: true, keepsFundBooks: true, readsBudgetPlan: true})).toEqual([
-                '/station/finance', '/station/finance/budgets', '/station/finance/accounts', '/station/finance/invoices', '/station/finance/dues',
+                '/station/finance', '/station/finance/budgets', '/station/finance/accounts', '/station/finance/invoices', '/station/finance/reimbursements',
+                '/station/finance/dues',
             ])
         })
 
-        it('leads whoever sets up the finances to the plan, the accounts, the inbox, the reimbursements nobody else handles and the setup', () => {
+        it('leads whoever sets up the finances to the plan, the accounts, the inbox, the reimbursements to sort and the setup', () => {
             expect(financePages([StationPermission.FINANCE_MANAGER], {readsBudgetPlan: true})).toEqual([
                 '/station/finance', '/station/finance/budgets', '/station/finance/accounts', '/station/finance/invoices', '/station/finance/reimbursements',
                 '/station/finance/setup',

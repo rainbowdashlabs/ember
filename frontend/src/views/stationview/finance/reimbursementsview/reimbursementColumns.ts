@@ -9,20 +9,20 @@ import {ColumnTypes, enumOptions, type TableColumn} from '@/components/table/tab
 import type {Translate} from '@/util/failure'
 import {stationDayOf} from '@/util/format'
 
-/** The statuses the bookkeepers work through, in the order they come. */
-const HANDLED_STATUSES = [ReimbursementStatus.SUBMITTED, ReimbursementStatus.APPROVED, ReimbursementStatus.PAID]
+/** The statuses the people sorting and handling reimbursements work through, in the order they come. */
+const HANDLED_STATUSES = [ReimbursementStatus.SUBMITTED, ReimbursementStatus.ASSIGNED, ReimbursementStatus.APPROVED, ReimbursementStatus.PAID]
 
 /**
- * The columns of the reimbursements to pay out: when filed, by whom, what for, how much, on which account,
- * and where it stands.
+ * The columns of the reimbursements to sort and to pay out: when filed, by whom, what for, how much, where it is
+ * assigned, and where it stands.
  *
  * The day of filing is the day at the station, so the column shows and filters the same day the station had.
  *
- * @param t           translates the labels
- * @param accountName the name of an account by its id
- * @param timezone    the station's time zone, the reader's own where it keeps none
+ * @param t         translates the labels
+ * @param placeName the name of the account and fund a reimbursement is assigned to, empty while it is not
+ * @param timezone  the station's time zone, the reader's own where it keeps none
  */
-export function reimbursementColumns(t: Translate, accountName: (id: number) => string, timezone?: string | null): TableColumn<FinanceReimbursement>[] {
+export function reimbursementColumns(t: Translate, placeName: (entry: FinanceReimbursement) => string, timezone?: string | null): TableColumn<FinanceReimbursement>[] {
     return [
         {key: 'createdAt', label: t('finance.reimbursements.filed'), type: ColumnTypes.DATE, value: entry => stationDayOf(new Date(entry.createdAt), timezone)},
         {key: 'member', label: t('finance.reimbursements.member'), type: ColumnTypes.TEXT, value: entry => entry.memberName, pinned: true},
@@ -34,7 +34,7 @@ export function reimbursementColumns(t: Translate, accountName: (id: number) => 
             value: entry => entry.amountCents,
             display: entry => amountWithOpenRest(t, entry.amountCents, entry.status === ReimbursementStatus.APPROVED ? entry.paidCents : 0),
         },
-        {key: 'account', label: t('finance.invoices.account'), type: ColumnTypes.TEXT, value: entry => entry.accountId === null ? '' : accountName(entry.accountId)},
+        {key: 'account', label: t('finance.reimbursements.assignedTo'), type: ColumnTypes.TEXT, value: placeName},
         {
             key: 'status',
             label: t('finance.invoices.statusLabel'),

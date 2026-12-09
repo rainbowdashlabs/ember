@@ -174,7 +174,7 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
         var reimbursementRepo = new FinanceReimbursementRepository();
         var access = new FinanceAccessService(
                 accounts, new FinanceFundRepository(), restrictionService, new FinanceBudgetRepository());
-        var handlers = new ReimbursementHandlers(accounts, restrictionService);
+        var handlers = new ReimbursementHandlers(accounts, new FinanceFundRepository(), restrictionService);
         var payees = new PayeeNames(addressBook, stationMemberRepo, memberNameResolver);
         var documents = newDocumentService();
         var intake = newDocumentIntake();
@@ -221,6 +221,8 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 invoiceRepo,
                 payments,
                 access,
+                new FinanceAccountRepository(),
+                new FinanceFundRepository(),
                 categoryRepo,
                 payees,
                 new ReimbursementClosing(reimbursementRepo, invoiceRepo, memberDocumentRepo, documents),
@@ -836,22 +838,45 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 FinanceRefusal.SHARED_FUND_ONLY);
     }
 
-    /** A reimbursement on the account is approved by the keepers of the whole account, never by the member filing it. */
+    /**
+     * A filed reimbursement is assigned by whoever sorts reimbursements: the finance managers and the keepers of a
+     * whole account. A fund's own keeper does not sort.
+     */
     @Test
-    void aReimbursementIsApprovedByTheKeepersOfTheWholeAccount() {
+    void aReimbursementIsAssignedByTheSorters() {
+        assertLocal(
+                session -> reimbursements.assign(
+                        session,
+                        reimbursementGuards.requireReimbursement(session, filed().id()),
+                        account.id(),
+                        second.id()),
+                ALLOWED,
+                ALLOWED,
+                FinanceRefusal.REIMBURSEMENT_NOT_HERE,
+                FinanceRefusal.REIMBURSEMENT_NOT_HERE,
+                FinanceRefusal.REIMBURSEMENT_NOT_HERE,
+                FinanceRefusal.REIMBURSEMENT_NOT_HERE,
+                FinanceRefusal.REIMBURSEMENT_NOT_HERE);
+    }
+
+    /**
+     * A reimbursement assigned to the fund is approved by the keepers of the fund or of the whole account, never by the
+     * member filing it; a manager sorts it but does not handle it, since the fund has its own keeper.
+     */
+    @Test
+    void aReimbursementIsApprovedByTheKeepersOfItsFundOrAccount() {
         assertLocal(
                 session -> reimbursements.approve(
                         session,
                         reimbursementGuards.requireReimbursement(
                                 session, reimbursement().id()),
-                        account.id(),
-                        second.id(),
+                        null,
                         gear.id(),
                         4_590),
-                FinanceRefusal.REIMBURSEMENT_NOT_HERE,
+                FinanceRefusal.REIMBURSEMENT_NOT_HANDLED_BY_YOU,
                 ALLOWED,
                 FinanceRefusal.REIMBURSEMENT_NOT_HERE,
-                FinanceRefusal.REIMBURSEMENT_NOT_HERE,
+                ALLOWED,
                 FinanceRefusal.REIMBURSEMENT_NOT_HERE,
                 FinanceRefusal.REIMBURSEMENT_NOT_HERE,
                 FinanceRefusal.REIMBURSEMENT_NOT_HERE);
@@ -861,16 +886,15 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                     session,
                     reimbursementGuards.requireReimbursement(
                             session, reimbursement().id()),
-                    account.id(),
-                    second.id(),
+                    null,
                     gear.id(),
                     4_590);
         }));
     }
 
-    /** A reimbursement on the account is rejected by the keepers of the whole account. */
+    /** A reimbursement assigned to the fund is rejected by the keepers of the fund or of the whole account. */
     @Test
-    void aReimbursementIsRejectedByTheKeepersOfTheWholeAccount() {
+    void aReimbursementIsRejectedByTheKeepersOfItsFundOrAccount() {
         assertLocal(
                 session -> {
                     reimbursements.reject(
@@ -880,10 +904,10 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                             "Kein Beleg");
                     return null;
                 },
-                FinanceRefusal.REIMBURSEMENT_NOT_HERE,
+                FinanceRefusal.REIMBURSEMENT_NOT_HANDLED_BY_YOU,
                 ALLOWED,
                 FinanceRefusal.REIMBURSEMENT_NOT_HERE,
-                FinanceRefusal.REIMBURSEMENT_NOT_HERE,
+                ALLOWED,
                 FinanceRefusal.REIMBURSEMENT_NOT_HERE,
                 FinanceRefusal.REIMBURSEMENT_NOT_HERE,
                 FinanceRefusal.REIMBURSEMENT_NOT_HERE);
@@ -891,7 +915,7 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
 
     /** An approved reimbursement is paid by the keepers of its account or of its fund. */
     @Test
-    void aReimbursementIsPaidByTheKeepersOfTheWholeAccount() {
+    void aReimbursementIsPaidByTheKeepersOfItsFundOrAccount() {
         assertLocal(
                 session -> reimbursements.pay(
                         session,
@@ -903,7 +927,7 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 FinanceRefusal.REIMBURSEMENT_NOT_HERE,
                 ALLOWED,
                 FinanceRefusal.REIMBURSEMENT_NOT_HERE,
-                FinanceRefusal.REIMBURSEMENT_NOT_HERE,
+                ALLOWED,
                 FinanceRefusal.REIMBURSEMENT_NOT_HERE,
                 FinanceRefusal.REIMBURSEMENT_NOT_HERE,
                 FinanceRefusal.REIMBURSEMENT_NOT_HERE);
@@ -1105,19 +1129,18 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 lineId, StatementAction.IGNORE, null, null, null, null, null, null, null, null));
     }
 
-    private static FinanceReimbursement reimbursement() {
+    private static FinanceReimbursement filed() {
         return reimbursements.submit(
-                stationSession(filer),
-                TestUploads.of("beleg.pdf", "application/pdf", PDF),
-                "Stiefel",
-                4_590,
-                account.id());
+                stationSession(filer), TestUploads.of("beleg.pdf", "application/pdf", PDF), "Stiefel", 4_590);
+    }
+
+    /** A reimbursement assigned to the account's second fund, which a fund keeper keeps on their own. */
+    private static FinanceReimbursement reimbursement() {
+        return reimbursements.assign(keeper(), filed(), account.id(), second.id());
     }
 
     private static FinanceReimbursement approvedReimbursement() {
-        var keeper = keeper();
-        var filed = reimbursement();
-        return reimbursements.approve(keeper, filed, account.id(), second.id(), gear.id(), 4_590);
+        return reimbursements.approve(keeper(), reimbursement(), null, gear.id(), 4_590);
     }
 
     private static DuesPlanDraft planDraft() {

@@ -144,7 +144,7 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
                         new InvoiceFileReader(),
                         new FinanceAddressBookRepository()),
                 new FinanceReimbursementRepository(),
-                new ReimbursementHandlers(accounts, restrictionService),
+                new ReimbursementHandlers(accounts, new FinanceFundRepository(), restrictionService),
                 new DomainEventBus(Set.of()),
                 financeChanges());
         invoiceGuards = new FinanceInvoiceGuards(invoices, financeAccess());
@@ -584,7 +584,8 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
     /** The open reimbursements, which the reimbursement tests cover, left empty here. */
     private static FinanceReimbursementService openReimbursements() {
         var reimbursements = mock(FinanceReimbursementService.class);
-        when(reimbursements.open(any())).thenReturn(new FinanceOverview.FinanceOverviewReimbursements(0, 0, List.of()));
+        var none = new FinanceOverview.FinanceOverviewReimbursements(0, 0, List.of());
+        when(reimbursements.open(any())).thenReturn(new FinanceReimbursementService.OpenReimbursements(none, none));
         return reimbursements;
     }
 

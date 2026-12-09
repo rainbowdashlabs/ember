@@ -26,6 +26,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentRecipient;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesFee;
+import dev.chojo.ember.feature.finance.entity.FinanceFund;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
 import dev.chojo.ember.feature.finance.entity.FundDraft;
@@ -98,18 +99,18 @@ import static dev.chojo.ember.feature.system.service.DemoLetterBlocks.text;
  * The treasury of the youth fire brigade's support association at each demo station, kept for a year and a
  * half: from the opening balances on the first day of last year to today.
  *
- * <p>The association holds a giro account and a cash box. Lisa Weber keeps the books of both and Thomas Müller
- * reads both as cash auditor. The station's administrator sets up the finances but holds no role on an account,
- * so the setup shows them the accounts without their money. The
- * association has its exemption notice on record, so it issues donation receipts, which confirm its dues as
- * membership fees. The finance settings read a member's address from the profile fields street and place, and Hans
- * Berger, a guardian, gave a donation this year that no receipt confirms yet, so he draws his own receipt. The
- * budget plan is open to the members who may read it. Last year is closed on both
- * accounts with the balance the bookings show. The current year holds what a treasurer has on the desk: an
- * invoice waiting in the inbox and one read from an e-invoice, an approved one not yet paid and a paid one with
- * its stamped copy, three reimbursements of Michael Wagner at each step, the year's dues of the young members
- * at their groups' rates with a part payment, a waived entry and an invoice, a donation receipt and a collective
- * receipt, a budget frame with its parts, and a bank statement whose lines still wait for review.
+ * <p>The association holds a giro account and a cash box. Lisa Weber keeps the books of both and Thomas Müller reads
+ * both as cash auditor. The station's administrator sets up the finances but holds no role on an account, so the setup
+ * shows them the accounts without their money. The association has its exemption notice on record, so it issues
+ * donation receipts, which confirm its dues as membership fees. The finance settings read a member's address from the
+ * profile fields street and place, and Hans Berger, a guardian, gave a donation this year that no receipt confirms yet,
+ * so he draws his own receipt. The budget plan is open to the members who may read it. Last year is closed on both
+ * accounts with the balance the bookings show. The current year holds what a treasurer has on the desk: an invoice
+ * waiting in the inbox and one read from an e-invoice, an approved one not yet paid and a paid one with its stamped
+ * copy, four reimbursements of Michael Wagner at each step, one paid by the youth warden from the youth fund, the
+ * year's dues of the young members at their groups' rates with a part payment, a waived entry and an invoice, a
+ * donation receipt and a collective receipt, a budget frame with its parts, and a bank statement whose lines still wait
+ * for review.
  *
  * <p>Everything goes through the services a person's request reaches, in the session of whoever would do it
  * ({@link DemoSessions}), so numbering, locks and the second person on a reimbursement hold as they do for
@@ -348,10 +349,10 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
             lastYear();
             currentYear();
             invoices();
-            reimbursements();
             dues();
             documents();
-            youthInvoice();
+            var youth = youthInvoice();
+            reimbursements(youth);
             statement();
         }
 
@@ -577,19 +578,29 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
         }
 
         /**
-         * Michael Wagner's reimbursements, one at each step: submitted, approved, and paid. He reads no account,
-         * so he suggests none; the treasurer picks the account as she approves and pays them, never he himself.
+         * Michael Wagner's reimbursements, one at each step. He files them with the station; the treasurer, who
+         * keeps the books of whole accounts, sorts them. One still waits to be sorted, one waits on the cash box for
+         * her approval, one she approved there, and one she assigned to the youth fund, whose warden approved and
+         * paid it. Nobody acts on their own reimbursement.
+         *
+         * @param youth the youth fire brigade's fund on the giro account
          */
-        private void reimbursements() {
+        private void reimbursements(FinanceFund youth) {
             var filing = sessions.of(station.station(), filer.id());
-            reimbursements.submit(filing, pdf("beleg-baumarkt.pdf", "Beleg Baumarkt"), "Material Zeltbau", 2390, null);
+            reimbursements.submit(filing, pdf("beleg-baumarkt.pdf", "Beleg Baumarkt"), "Material Zeltbau", 2390);
+            var waiting = reimbursements.submit(
+                    filing, pdf("beleg-elektro.pdf", "Beleg Elektromarkt"), "Batterien Funkgeräte", 1290);
+            reimbursements.assign(keeper, waiting, cash.id(), null);
             var approved = reimbursements.submit(
-                    filing, pdf("beleg-druckerei.pdf", "Beleg Druckerei"), "Flyer Tag der offenen Tür", 4800, null);
-            reimbursements.approve(keeper, approved, cash.id(), youthWork.id(), 4800);
+                    filing, pdf("beleg-druckerei.pdf", "Beleg Druckerei"), "Flyer Tag der offenen Tür", 4800);
+            var onCash = reimbursements.assign(keeper, approved, cash.id(), null);
+            reimbursements.approve(keeper, onCash, null, youthWork.id(), 4800);
             var paid = reimbursements.submit(
-                    filing, pdf("beleg-apotheke.pdf", "Beleg Apotheke"), "Verbandsmaterial", 1675, null);
-            var ready = reimbursements.approve(keeper, paid, giro.id(), training.id(), 1675);
-            reimbursements.pay(keeper, ready, on(1, 2), null, null);
+                    filing, pdf("beleg-apotheke.pdf", "Beleg Apotheke"), "Verbandsmaterial", 1675);
+            var onYouth = reimbursements.assign(keeper, paid, giro.id(), youth.id());
+            var wardenSession = sessions.of(station.station(), warden.id());
+            var ready = reimbursements.approve(wardenSession, onYouth, null, training.id(), 1675);
+            reimbursements.pay(wardenSession, ready, on(1, 2), null, null);
         }
 
         /**
@@ -674,8 +685,10 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
         /**
          * The youth fire brigade's fund on the giro account, kept by the youth warden alone, who issues an invoice with
          * positions for lending the tents to a neighbouring brigade; half of it is paid so far.
+         *
+         * @return the fund
          */
-        private void youthInvoice() {
+        private FinanceFund youthInvoice() {
             var youth = funds.create(
                             giro,
                             new FundDraft(YOUTH_CASH_FUND, holder.id(), 0L),
@@ -701,6 +714,7 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
             var view = invoices.requireOn(
                     station.stationId(), giro.id(), Objects.requireNonNull(issued.invoiceId()), true);
             payments.pay(wardenSession, view, today, 5500L, "Anzahlung Zeltverleih");
+            return youth;
         }
 
         /**

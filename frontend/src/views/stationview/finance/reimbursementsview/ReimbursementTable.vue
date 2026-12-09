@@ -17,20 +17,26 @@ import ActionsMenu from '@/components/button/ActionsMenu.vue'
 import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
 
 /**
- * The reimbursements to pay out as a table, each with a link to its receipt and what can be done next:
- * approving or rejecting a submitted one, paying or rejecting an approved one. The reader's own reimbursement
+ * Reimbursements as a table, each with a link to its receipt and what the reader may do next, as the server marks
+ * it: assigning one waiting to be sorted, approving an assigned one on an account or fund the reader keeps the books
+ * of, paying an approved one, taking an assigned one back to sorting, and rejecting. The reader's own reimbursement
  * shows a hint in place of those actions, since a second person acts on it.
  */
 const props = defineProps<{
   table: DataTableApi<FinanceReimbursement>
-  plain?: boolean
+  testId: string
+  emptyMessage: string
   /** The reader's member, whose own reimbursements are left to somebody else. */
   ownMemberId?: number | null
+  /** Whether the reader keeps the books of the account or fund a reimbursement is assigned to, which approving takes. */
+  keeps: (reimbursement: FinanceReimbursement) => boolean
 }>()
 
 const emit = defineEmits<{
+  assign: [reimbursement: FinanceReimbursement]
   approve: [reimbursement: FinanceReimbursement]
   reject: [reimbursement: FinanceReimbursement]
+  return: [reimbursement: FinanceReimbursement]
   pay: [reimbursement: FinanceReimbursement]
 }>()
 
@@ -41,12 +47,25 @@ function isOwn(row: FinanceReimbursement): boolean {
 }
 
 function isRunning(row: FinanceReimbursement): boolean {
-  return row.status === ReimbursementStatus.SUBMITTED || row.status === ReimbursementStatus.APPROVED
+  return row.status === ReimbursementStatus.SUBMITTED || row.status === ReimbursementStatus.ASSIGNED || row.status === ReimbursementStatus.APPROVED
+}
+
+function rejectable(row: FinanceReimbursement): boolean {
+  if (row.status === ReimbursementStatus.SUBMITTED) return row.sorts
+  return row.handles && (row.status === ReimbursementStatus.ASSIGNED || row.status === ReimbursementStatus.APPROVED)
+}
+
+function returnable(row: FinanceReimbursement): boolean {
+  return row.status === ReimbursementStatus.ASSIGNED && (row.sorts || row.handles)
+}
+
+function hasMenu(row: FinanceReimbursement): boolean {
+  return row.invoiceId !== null || rejectable(row) || returnable(row)
 }
 </script>
 
 <template>
-  <RecordTable :table="table" :plain="plain" test-id="finance-reimbursements" row-test-id="finance-reimbursement-row">
+  <RecordTable :table="table" :test-id="testId" row-test-id="finance-reimbursement-row">
     <template #cell-status="{row}">
       <ReimbursementStatusBadge :status="row.status"/>
     </template>
@@ -57,18 +76,27 @@ function isRunning(row: FinanceReimbursement): boolean {
           {{ t('finance.reimbursements.ownHandled') }}
         </MutedText>
         <template v-else>
-          <IconButton v-if="row.status === ReimbursementStatus.SUBMITTED" :icon="['fas', 'check']" :label="t('finance.reimbursements.approve')"
-                      :data-testid="`finance-reimbursement-approve-${row.id}`" @click="emit('approve', row)"/>
-          <IconButton v-if="row.status === ReimbursementStatus.APPROVED" :icon="['fas', 'money-bill-wave']" :label="t('finance.payment.pay')"
+          <IconButton v-if="row.sorts && row.status === ReimbursementStatus.SUBMITTED" :icon="['fas', 'arrow-right']" :label="t('finance.reimbursements.assign')"
+                      :data-testid="`finance-reimbursement-assign-${row.id}`" @click="emit('assign', row)"/>
+          <IconButton v-if="row.handles && row.status === ReimbursementStatus.ASSIGNED && keeps(row)" :icon="['fas', 'check']"
+                      :label="t('finance.reimbursements.approve')" :data-testid="`finance-reimbursement-approve-${row.id}`" @click="emit('approve', row)"/>
+          <IconButton v-if="row.handles && row.status === ReimbursementStatus.APPROVED" :icon="['fas', 'money-bill-wave']" :label="t('finance.payment.pay')"
                       :data-testid="`finance-reimbursement-pay-${row.id}`" @click="emit('pay', row)"/>
         </template>
-        <ActionsMenu v-if="row.invoiceId !== null || (isRunning(row) && !isOwn(row))" :label="t('finance.reimbursements.menu')"
-                     :test-id="`finance-reimbursement-menu-${row.id}`">
+        <ActionsMenu v-if="hasMenu(row)" :label="t('finance.reimbursements.menu')" :test-id="`finance-reimbursement-menu-${row.id}`">
           <DropdownMenuItem v-if="row.invoiceId !== null" :icon="['fas', 'paperclip']" :to="`/station/finance/invoices/${row.invoiceId}`"
                             :data-testid="`finance-reimbursement-invoice-${row.id}`">
             {{ t('finance.reimbursements.receiptLink') }}
           </DropdownMenuItem>
-          <DropdownMenuItem v-if="isRunning(row) && !isOwn(row)" :icon="['fas', 'ban']" destructive :data-testid="`finance-reimbursement-reject-${row.id}`"
+          <DropdownMenuItem v-if="row.sorts && row.status === ReimbursementStatus.ASSIGNED" :icon="['fas', 'arrow-right']"
+                            :data-testid="`finance-reimbursement-reassign-${row.id}`" @click="emit('assign', row)">
+            {{ t('finance.reimbursements.reassign') }}
+          </DropdownMenuItem>
+          <DropdownMenuItem v-if="returnable(row)" :icon="['fas', 'reply']" :data-testid="`finance-reimbursement-return-${row.id}`"
+                            @click="emit('return', row)">
+            {{ t('finance.reimbursements.returnToSorting') }}
+          </DropdownMenuItem>
+          <DropdownMenuItem v-if="rejectable(row)" :icon="['fas', 'ban']" destructive :data-testid="`finance-reimbursement-reject-${row.id}`"
                             @click="emit('reject', row)">
             {{ t('finance.reimbursements.reject') }}
           </DropdownMenuItem>
@@ -76,7 +104,7 @@ function isRunning(row: FinanceReimbursement): boolean {
       </div>
     </template>
     <template #empty>
-      <EmptyState :message="t('finance.reimbursements.empty')"/>
+      <EmptyState :message="emptyMessage"/>
     </template>
   </RecordTable>
 </template>

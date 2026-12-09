@@ -40074,7 +40074,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the reimbursements whose receipts the caller reads, for paying them out */
+        /** List the reimbursements the caller sorts or handles, each marked with what they may do with it */
         get: {
             parameters: {
                 query?: never;
@@ -40096,7 +40096,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Ask for money laid out back, with the receipt */
+        /** Ask the station for money laid out back, with the receipt */
         post: {
             parameters: {
                 query?: never;
@@ -40157,7 +40157,7 @@ export interface paths {
                 };
             };
         };
-        /** Change a submitted reimbursement the caller asked for */
+        /** Change a reimbursement the caller asked for while it is not approved */
         put: {
             parameters: {
                 query?: never;
@@ -40200,7 +40200,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Approve a submitted reimbursement: put its receipt on an account and let it wait for payment */
+        /** Approve an assigned reimbursement on its account and fund */
         post: {
             parameters: {
                 query?: never;
@@ -40213,6 +40213,48 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": components["schemas"]["FinanceReimbursementApproval"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceReimbursement"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/reimbursements/{id}/assignment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assign a reimbursement that is not approved yet to an account and fund */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FinanceReimbursementAssignment"];
                 };
             };
             responses: {
@@ -40353,6 +40395,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/reimbursements/{id}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take an assigned reimbursement back to sorting; its receipt stays */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/reimbursements/{id}/withdraw": {
         parameters: {
             query?: never;
@@ -40362,7 +40440,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Take back a submitted reimbursement the caller asked for; its receipt goes with it */
+        /** Take back a reimbursement the caller asked for while it is not approved; its receipt goes with it */
         post: {
             parameters: {
                 query?: never;
@@ -40413,6 +40491,42 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["FinanceReimbursement"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/reimbursements/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the accounts and funds the caller may assign reimbursements to */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReimbursementTarget"][];
                     };
                 };
             };
@@ -85645,10 +85759,11 @@ export interface components {
             accounts: components["schemas"]["FinanceOverviewAccount"][];
             budgets: components["schemas"]["FinanceOverviewBudget"][];
             categories: components["schemas"]["FinanceOverviewCategory"][];
+            handleReimbursements: components["schemas"]["FinanceOverviewReimbursements"];
             missingDues: components["schemas"]["FinanceOverviewDues"];
             openInvoices: components["schemas"]["FinanceOverviewInvoices"];
-            openReimbursements: components["schemas"]["FinanceOverviewReimbursements"];
             ownBank: boolean;
+            sortReimbursements: components["schemas"]["FinanceOverviewReimbursements"];
             /** Format: int32 */
             year: number;
             yearEnd: components["schemas"]["LocalDate"];
@@ -85806,6 +85921,7 @@ export interface components {
             accountId: number | null;
             /** Format: int64 */
             amountCents: number;
+            assignedAt: components["schemas"]["Instant"] | null;
             /** Format: int32 */
             bookingNumber: number | null;
             bookingReference: string | null;
@@ -85816,6 +85932,9 @@ export interface components {
             createdAt: components["schemas"]["Instant"];
             description: string;
             fileName: string | null;
+            /** Format: int32 */
+            fundId: number | null;
+            handles: boolean;
             /** Format: int32 */
             id: number;
             /** Format: int32 */
@@ -85828,20 +85947,23 @@ export interface components {
             paidCents: number;
             paidOn: components["schemas"]["LocalDate"] | null;
             rejectReason: string;
+            sorts: boolean;
             /** Format: uuid */
             stationId: string;
             status: components["schemas"]["ReimbursementStatus"];
-            /** Format: int32 */
-            suggestedAccountId: number | null;
             updatedAt: components["schemas"]["Instant"];
         };
         FinanceReimbursementApproval: {
-            /** Format: int32 */
-            accountId?: number;
             /** Format: int64 */
             amountCents?: number;
             /** Format: int32 */
             categoryId?: number;
+            /** Format: int32 */
+            fundId?: number | null;
+        };
+        FinanceReimbursementAssignment: {
+            /** Format: int32 */
+            accountId?: number;
             /** Format: int32 */
             fundId?: number | null;
         };
@@ -85855,8 +85977,6 @@ export interface components {
             reason?: string | null;
         };
         FinanceReimbursementRequest: {
-            /** Format: int32 */
-            accountId?: number | null;
             /** Format: int64 */
             amountCents?: number;
             description?: string | null;
@@ -89722,7 +89842,7 @@ export interface components {
             push: boolean | null;
         };
         /** @enum {string} */
-        NotificationType: "NEW_NEWS" | "NEWS_COMMENT" | "COMMENT_MENTION" | "EVENT_COMMENT" | "EVENT_REGISTRATION_STATUS" | "MOVEMENT_ADVANCED" | "MOVEMENT_RAISED" | "MOVEMENT_DECLINED" | "MOVEMENT_CANCELLED" | "NEW_EVENT" | "NEW_EVENTS_BATCH" | "MEMBER_ADDED_TO_GROUP" | "PROFILE_FIELD_CHANGED" | "PROCUREMENT_REQUESTED" | "PROCUREMENT_FULFILLED" | "PIECE_DAMAGED" | "PIECE_LOST" | "NEW_FORM" | "LOST_AND_FOUND_NEW" | "LOST_AND_FOUND_CLAIMED" | "WAITLIST_NEW_ENTRY" | "LENDING_NEW_REQUEST" | "LENDING_STATUS_CHANGE" | "LENDING_NEW_MESSAGE" | "BOARD_TICKET_UPDATE" | "REGISTRATION_DEADLINE_EXPIRED" | "EVENT_CANCELLED" | "EVENT_REMINDER" | "REGISTRATION_CLOSING" | "REGISTRATION_ANSWER_MISSING" | "EVENT_DATE_DROPPED" | "EVENT_MOVED" | "EVENT_DATE_RESTORED" | "EVENT_CHANGED" | "PROCEDURE_ASSIGNED" | "PROCEDURE_RESOLVED" | "PROCEDURE_REOPENED" | "PROCEDURE_ITEM_CHECKED" | "PROCEDURE_DOCUMENT_WITHDRAWN" | "SELF_CHECK_ASSIGNED" | "SELF_CHECK_SUBMITTED" | "SELF_CHECK_ROW_REFUSED" | "WAITLIST_PUBLIC_REGISTRATION" | "WAITLIST_INVITATION_ANSWERED" | "WAITLIST_TRIAL_ENDED" | "WAITLIST_INVITATION_DATES_GONE" | "STORAGE_WARNING" | "MAILBOX_SUSPENDED" | "MAIL_IMPORT_UNBOUND" | "CLUSTER_APPLICATION_SUBMITTED" | "CLUSTER_APPLICATION_APPROVED" | "CLUSTER_APPLICATION_DENIED" | "CLUSTER_APPLICATION_WITHDRAWN" | "CLUSTER_STATION_RELEASED" | "CLUSTER_MODULE_DENIED" | "CLUSTER_ITEM_ISSUED" | "CLUSTER_ITEM_LOST" | "CLUSTER_QUOTA_CHANGED" | "CLUSTER_MEMBER_ROLE_CHANGED" | "CLUSTER_FIELD_VALUE_CHANGED" | "EXPIRY_REMINDER" | "FEDERATION_REQUEST_RECEIVED" | "FEDERATION_REQUEST_ACCEPTED" | "FEDERATION_REQUEST_DECLINED" | "NAME_CHANGE_REQUESTED" | "NAME_CHANGE_APPROVED" | "NAME_CHANGE_DENIED" | "SIGNATURE_REQUESTED" | "SIGNATURE_REMINDER" | "DOCUMENT_SIGNED" | "DOCUMENT_SCAN_REJECTED" | "ACCOUNT_LINK_ACCEPTED" | "ASSOCIATION_LINK_ACCEPTED" | "SIGNATURE_WITHDRAWN" | "PARTNER_SIGNATURE_WITHDRAWN" | "MESSAGE_REPORTED" | "FINANCE_REIMBURSEMENT_SUBMITTED" | "FINANCE_REIMBURSEMENT_APPROVED" | "FINANCE_REIMBURSEMENT_PAID" | "FINANCE_REIMBURSEMENT_REJECTED" | "FINANCE_DUES_OWED" | "FINANCE_DUES_PAID" | "FINANCE_DUES_OVERDUE" | "FINANCE_BANK_CHANGED";
+        NotificationType: "NEW_NEWS" | "NEWS_COMMENT" | "COMMENT_MENTION" | "EVENT_COMMENT" | "EVENT_REGISTRATION_STATUS" | "MOVEMENT_ADVANCED" | "MOVEMENT_RAISED" | "MOVEMENT_DECLINED" | "MOVEMENT_CANCELLED" | "NEW_EVENT" | "NEW_EVENTS_BATCH" | "MEMBER_ADDED_TO_GROUP" | "PROFILE_FIELD_CHANGED" | "PROCUREMENT_REQUESTED" | "PROCUREMENT_FULFILLED" | "PIECE_DAMAGED" | "PIECE_LOST" | "NEW_FORM" | "LOST_AND_FOUND_NEW" | "LOST_AND_FOUND_CLAIMED" | "WAITLIST_NEW_ENTRY" | "LENDING_NEW_REQUEST" | "LENDING_STATUS_CHANGE" | "LENDING_NEW_MESSAGE" | "BOARD_TICKET_UPDATE" | "REGISTRATION_DEADLINE_EXPIRED" | "EVENT_CANCELLED" | "EVENT_REMINDER" | "REGISTRATION_CLOSING" | "REGISTRATION_ANSWER_MISSING" | "EVENT_DATE_DROPPED" | "EVENT_MOVED" | "EVENT_DATE_RESTORED" | "EVENT_CHANGED" | "PROCEDURE_ASSIGNED" | "PROCEDURE_RESOLVED" | "PROCEDURE_REOPENED" | "PROCEDURE_ITEM_CHECKED" | "PROCEDURE_DOCUMENT_WITHDRAWN" | "SELF_CHECK_ASSIGNED" | "SELF_CHECK_SUBMITTED" | "SELF_CHECK_ROW_REFUSED" | "WAITLIST_PUBLIC_REGISTRATION" | "WAITLIST_INVITATION_ANSWERED" | "WAITLIST_TRIAL_ENDED" | "WAITLIST_INVITATION_DATES_GONE" | "STORAGE_WARNING" | "MAILBOX_SUSPENDED" | "MAIL_IMPORT_UNBOUND" | "CLUSTER_APPLICATION_SUBMITTED" | "CLUSTER_APPLICATION_APPROVED" | "CLUSTER_APPLICATION_DENIED" | "CLUSTER_APPLICATION_WITHDRAWN" | "CLUSTER_STATION_RELEASED" | "CLUSTER_MODULE_DENIED" | "CLUSTER_ITEM_ISSUED" | "CLUSTER_ITEM_LOST" | "CLUSTER_QUOTA_CHANGED" | "CLUSTER_MEMBER_ROLE_CHANGED" | "CLUSTER_FIELD_VALUE_CHANGED" | "EXPIRY_REMINDER" | "FEDERATION_REQUEST_RECEIVED" | "FEDERATION_REQUEST_ACCEPTED" | "FEDERATION_REQUEST_DECLINED" | "NAME_CHANGE_REQUESTED" | "NAME_CHANGE_APPROVED" | "NAME_CHANGE_DENIED" | "SIGNATURE_REQUESTED" | "SIGNATURE_REMINDER" | "DOCUMENT_SIGNED" | "DOCUMENT_SCAN_REJECTED" | "ACCOUNT_LINK_ACCEPTED" | "ASSOCIATION_LINK_ACCEPTED" | "SIGNATURE_WITHDRAWN" | "PARTNER_SIGNATURE_WITHDRAWN" | "MESSAGE_REPORTED" | "FINANCE_REIMBURSEMENT_SUBMITTED" | "FINANCE_REIMBURSEMENT_ASSIGNED" | "FINANCE_REIMBURSEMENT_APPROVED" | "FINANCE_REIMBURSEMENT_PAID" | "FINANCE_REIMBURSEMENT_REJECTED" | "FINANCE_DUES_OWED" | "FINANCE_DUES_PAID" | "FINANCE_DUES_OVERDUE" | "FINANCE_BANK_CHANGED";
         NumberConfig: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -92008,7 +92128,13 @@ export interface components {
             registrationId: number;
         };
         /** @enum {string} */
-        ReimbursementStatus: "SUBMITTED" | "APPROVED" | "PAID" | "REJECTED" | "WITHDRAWN";
+        ReimbursementStatus: "SUBMITTED" | "ASSIGNED" | "APPROVED" | "PAID" | "REJECTED" | "WITHDRAWN";
+        ReimbursementTarget: {
+            /** Format: int32 */
+            accountId: number;
+            accountName: string;
+            funds: components["schemas"]["TargetFund"][];
+        };
         RelatedFilesRequest: {
             fileIds?: number[];
         };
@@ -94720,6 +94846,11 @@ export interface components {
             /** Format: int32 */
             runMemberId?: number;
         };
+        TargetFund: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+        };
         /** @enum {string} */
         TargetKind: "NEXT" | "PAGE" | "SUBMIT";
         /** @enum {string} */
@@ -96713,6 +96844,7 @@ export type FinanceReceiptHolder = components['schemas']['FinanceReceiptHolder']
 export type FinanceReceiptIssue = components['schemas']['FinanceReceiptIssue'];
 export type FinanceReimbursement = components['schemas']['FinanceReimbursement'];
 export type FinanceReimbursementApproval = components['schemas']['FinanceReimbursementApproval'];
+export type FinanceReimbursementAssignment = components['schemas']['FinanceReimbursementAssignment'];
 export type FinanceReimbursementPayment = components['schemas']['FinanceReimbursementPayment'];
 export type FinanceReimbursementRejection = components['schemas']['FinanceReimbursementRejection'];
 export type FinanceReimbursementRequest = components['schemas']['FinanceReimbursementRequest'];
@@ -97553,6 +97685,7 @@ export type RegistrationTableRequest = components['schemas']['RegistrationTableR
 export type RegistrationTemplateField = components['schemas']['RegistrationTemplateField'];
 export type RegistrationUpdateItem = components['schemas']['RegistrationUpdateItem'];
 export type ReimbursementStatus = components['schemas']['ReimbursementStatus'];
+export type ReimbursementTarget = components['schemas']['ReimbursementTarget'];
 export type RelatedFilesRequest = components['schemas']['RelatedFilesRequest'];
 export type RelatedFilesResponse = components['schemas']['RelatedFilesResponse'];
 export type ReminderResult = components['schemas']['ReminderResult'];
@@ -97932,6 +98065,7 @@ export type TagSetMembersRequest = components['schemas']['TagSetMembersRequest']
 export type TagsRequest = components['schemas']['TagsRequest'];
 export type TagVisibility = components['schemas']['TagVisibility'];
 export type TakeOverRequest = components['schemas']['TakeOverRequest'];
+export type TargetFund = components['schemas']['TargetFund'];
 export type TargetKind = components['schemas']['TargetKind'];
 export type TaskOutcome = components['schemas']['TaskOutcome'];
 export type TaskStatus = components['schemas']['TaskStatus'];
@@ -99174,6 +99308,7 @@ export const NotificationType = {
     FINANCE_DUES_OWED: "FINANCE_DUES_OWED",
     FINANCE_DUES_PAID: "FINANCE_DUES_PAID",
     FINANCE_REIMBURSEMENT_APPROVED: "FINANCE_REIMBURSEMENT_APPROVED",
+    FINANCE_REIMBURSEMENT_ASSIGNED: "FINANCE_REIMBURSEMENT_ASSIGNED",
     FINANCE_REIMBURSEMENT_PAID: "FINANCE_REIMBURSEMENT_PAID",
     FINANCE_REIMBURSEMENT_REJECTED: "FINANCE_REIMBURSEMENT_REJECTED",
     FINANCE_REIMBURSEMENT_SUBMITTED: "FINANCE_REIMBURSEMENT_SUBMITTED",
@@ -99488,6 +99623,7 @@ export const RegistrationStatus = {
 
 export const ReimbursementStatus = {
     APPROVED: "APPROVED",
+    ASSIGNED: "ASSIGNED",
     PAID: "PAID",
     REJECTED: "REJECTED",
     SUBMITTED: "SUBMITTED",

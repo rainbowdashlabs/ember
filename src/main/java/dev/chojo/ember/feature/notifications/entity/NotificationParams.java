@@ -626,7 +626,7 @@ public sealed interface NotificationParams {
     }
 
     /**
-     * A member asks for money they laid out back.
+     * A member asks for money they laid out back: filed with the station, or assigned to an account and fund.
      *
      * @param memberName  the member's name
      * @param description what the money was laid out for

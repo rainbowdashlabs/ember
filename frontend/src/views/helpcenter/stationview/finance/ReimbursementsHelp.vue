@@ -17,21 +17,21 @@ import ReimbursementTable from '@/views/stationview/finance/reimbursementsview/R
 import {SAMPLE_REIMBURSEMENTS, SAMPLE_SETUPS} from './sampleFinance'
 
 /**
- * The reimbursements page for the people who keep the books: what it lists, approving, paying and rejecting,
- * the payment code for the member's bank, that a second person acts on one's own reimbursement, and who is
- * notified of what. The sample sits in an inert block.
+ * The reimbursements page for the people who sort them and keep the books: what it lists, sorting onto an account
+ * and fund, approving, paying, returning and rejecting, the payment code for the member's bank, that a second person
+ * acts on one's own reimbursement, and who is notified of what. The sample sits in an inert block.
  */
 const {t} = useI18n()
-const STATUSES: readonly ReimbursementStatus[] = [ReimbursementStatus.SUBMITTED, ReimbursementStatus.APPROVED, ReimbursementStatus.PAID]
+const STATUSES: readonly ReimbursementStatus[] = [ReimbursementStatus.SUBMITTED, ReimbursementStatus.ASSIGNED, ReimbursementStatus.APPROVED, ReimbursementStatus.PAID]
 
-function accountName(id: number): string {
-  return SAMPLE_SETUPS.find(setup => setup.account.id === id)?.account.name ?? ''
+function placeName(entry: FinanceReimbursement): string {
+  return SAMPLE_SETUPS.find(setup => setup.account.id === entry.accountId)?.account.name ?? ''
 }
 
 const table = useDataTable<FinanceReimbursement>({
   id: 'help-finance-reimbursements',
   rows: SAMPLE_REIMBURSEMENTS.filter(entry => STATUSES.includes(entry.status)),
-  columns: computed(() => reimbursementColumns(t, accountName)),
+  columns: computed(() => reimbursementColumns(t, placeName)),
   rowKey: entry => entry.id,
 })
 </script>
@@ -48,12 +48,13 @@ const table = useDataTable<FinanceReimbursement>({
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.financeReimbursements.howTo')">
+      <p>{{ t('helpCenter.financeReimbursements.assignText') }}</p>
       <p>{{ t('helpCenter.financeFunds.recordText') }}</p>
       <p>{{ t('helpCenter.financeReimbursements.approveText') }}</p>
       <p>{{ t('helpCenter.financeReimbursements.payText') }}</p>
       <p>{{ t('helpCenter.financeReimbursements.rejectText') }}</p>
       <div inert>
-        <ReimbursementTable :table="table"/>
+        <ReimbursementTable :table="table" test-id="help-finance-reimbursements" :empty-message="t('finance.reimbursements.empty')" :keeps="() => true"/>
       </div>
     </HelpSection>
 

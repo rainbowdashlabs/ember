@@ -92,24 +92,22 @@ import java.util.UUID;
 /**
  * The finances of a station as the transfer test builds them: a holder with a bank account and a cash box, two
  * categories, an address book entry, a member's bank details, bookings including a transfer, a paid invoice with its
- * stamped copy and what was read from it, a reimbursement with the account it suggests, a dues plan with an entry paid
- * in full at an amount set by hand and its invoice with the position it charges, an issued donation receipt with its
- * number, a closed year of the bank account that was reopened once before it was closed again, a bank statement
- * whose only line is confirmed with the CSV layout kept for the account, and a mail rule that files invoices for the
- * bank account. Who keeps the books of the accounts and who views the bank account is set by member, group and tag,
- * a budget for gear on the bank account
- * has a part for boots and an owner, the dues plan charges a group a rate of its own, the dues category has a
- * sub-category, a standing membership fee paid by the group with a rate for the tag has opened its period of the year
- * on the bank account, a one-time budget for a new station house runs above the range of an int, and the station's
- * financial year starts in July with its budgets visible to all members and the address of a donor read from two text
- * profile fields. The holder has the starter template for receipts members draw themselves, and its exemption notice
- * covers the assessment period 2022 to 2024; it is liable to VAT. The mail rule stays behind with its mailbox. The
- * bank account is shared with a partner station to keep its books, the gear budget is given to it, an account and a
- * budget that partner shares
- * with the station have the member and the group named for them, and a change the partner's people made is recorded on
- * the bank account. The member's boots were ordered as a procurement that names the paid invoice and carries its price.
- * The cash box has two funds: the first it started with takes the transfer, the youth fund has a share of the opening
- * balance, a viewer named by tag and a booking of its own.
+ * stamped copy and what was read from it, a reimbursement with the account and fund it is assigned to, a dues plan with
+ * an entry paid in full at an amount set by hand and its invoice with the position it charges, an issued donation
+ * receipt with its number, a closed year of the bank account that was reopened once before it was closed again, a bank
+ * statement whose only line is confirmed with the CSV layout kept for the account, and a mail rule that files invoices
+ * for the bank account. Who keeps the books of the accounts and who views the bank account is set by member, group and
+ * tag, a budget for gear on the bank account has a part for boots and an owner, the dues plan charges a group a rate of
+ * its own, the dues category has a sub-category, a standing membership fee paid by the group with a rate for the tag
+ * has opened its period of the year on the bank account, a one-time budget for a new station house runs above the range
+ * of an int, and the station's financial year starts in July with its budgets visible to all members and the address of
+ * a donor read from two text profile fields. The holder has the starter template for receipts members draw themselves,
+ * and its exemption notice covers the assessment period 2022 to 2024; it is liable to VAT. The mail rule stays behind
+ * with its mailbox. The bank account is shared with a partner station to keep its books, the gear budget is given to
+ * it, an account and a budget that partner shares with the station have the member and the group named for them, and a
+ * change the partner's people made is recorded on the bank account. The member's boots were ordered as a procurement
+ * that names the paid invoice and carries its price. The cash box has two funds: the first it started with takes the
+ * transfer, the youth fund has a share of the opening balance, a viewer named by tag and a booking of its own.
  *
  * @param invoiceFile     the bytes of the paid invoice's file
  * @param paidCopy        the bytes of its stamped copy
@@ -360,7 +358,16 @@ record FinanceTransferData(
                         invoices.findById(invoice.id()).orElseThrow().claimId());
         documents.storePaidCopy(invoiceDocument, paidCopy);
         invoices.markPaidCopy(invoice.id(), paidOut.id());
-        new FinanceReimbursementRepository().create(stationId, memberId, invoice.id(), giro.id(), "Stiefel", 4590);
+        var reimbursementId =
+                new FinanceReimbursementRepository().create(stationId, memberId, invoice.id(), "Stiefel", 4590);
+        new FinanceReimbursementRepository()
+                .assign(
+                        reimbursementId,
+                        giro.id(),
+                        new FinanceFundRepository()
+                                .findByAccount(giro.id())
+                                .getFirst()
+                                .id());
         var procurements = new ProcurementRepository();
         var boots = new InventoryRepository().create(stationId, BOOTS_INVENTORY, InventoryType.INTERNAL, false);
         var bootsOrder = procurements.create(stationId, boots.id(), memberId, null, null, null, null, null);

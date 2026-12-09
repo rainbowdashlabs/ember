@@ -29,6 +29,7 @@ import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
+import dev.chojo.ember.feature.finance.entity.ReimbursementReceipt;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
@@ -124,7 +125,8 @@ public class FinanceInvoiceService {
     }
 
     /**
-     * The invoices of the caller's station they read.
+     * The invoices of the caller's station they read. The receipt of a reimbursement not approved yet is left out,
+     * since it moves only through its reimbursement.
      *
      * @param session the caller
      * @return the invoices, the newest first
@@ -132,6 +134,7 @@ public class FinanceInvoiceService {
     public List<InvoiceView> invoices(StationSession session) {
         var reader = reader(access.actorOf(session));
         return invoices.findByStation(session.stationId()).stream()
+                .filter(view -> !reader.unapprovedReceipt(view.invoice()))
                 .filter(view -> reader.reads(view.invoice()))
                 .map(reader::marked)
                 .toList();
@@ -139,7 +142,8 @@ public class FinanceInvoiceService {
 
     /**
      * The invoices of the caller's station still waiting for somebody: the open ones on the accounts they read,
-     * and the ones in the inbox when they sort it.
+     * and the ones in the inbox when they sort it. The receipt of a reimbursement not approved yet waits on its
+     * reimbursement instead.
      *
      * @param session the caller
      * @return the invoices, the one due first first and those without a due date last
@@ -147,6 +151,7 @@ public class FinanceInvoiceService {
     public List<FinanceInvoice> waiting(StationSession session) {
         var reader = reader(access.actorOf(session));
         return invoices.findWaiting(session.stationId()).stream()
+                .filter(invoice -> !reader.unapprovedReceipt(invoice))
                 .filter(invoice ->
                         invoice.status() == InvoiceStatus.OPEN || reader.actor().sortsInbox())
                 .filter(reader::reads)
@@ -359,8 +364,9 @@ public class FinanceInvoiceService {
     /**
      * The invoices on one account, for the people of a partner station it is shared with. The receipt of a
      * reimbursement shows only to those keeping the account's books, who handle it there as its bookkeepers here do;
-     * they are never the member who filed it. An invoice the station issued shows a reader there only its row,
-     * without the file and the recipient, as it does a reader here.
+     * they are never the member who filed it. A receipt not approved yet shows to nobody there, since it moves only
+     * through its reimbursement and carries the member's name and file. An invoice the station issued shows a reader
+     * there only its row, without the file and the recipient, as it does a reader here.
      *
      * @param stationId the station keeping the account
      * @param accountId the account
@@ -368,18 +374,19 @@ public class FinanceInvoiceService {
      * @return the invoices, the newest first
      */
     public List<InvoiceView> invoicesOn(int stationId, int accountId, boolean books) {
-        var receipts = books ? Map.<Integer, @Nullable Integer>of() : reimbursements.receiptOwners(stationId);
+        var receipts = reimbursements.receipts(stationId).keySet();
         var issued = books ? Set.<Integer>of() : invoices.issuedAt(stationId);
         return invoices.findByAccount(stationId, accountId).stream()
-                .filter(view -> !receipts.containsKey(view.invoice().id()))
+                .filter(view -> !receipts.contains(view.invoice().id())
+                        || (books && view.invoice().status() != InvoiceStatus.INBOX))
                 .map(view -> issued.contains(view.invoice().id()) ? view.withoutFile() : view)
                 .toList();
     }
 
     /**
-     * One invoice on an account, for the people of a partner station it is shared with. A receipt of a
-     * reimbursement is there only for those keeping the account's books, and an invoice the station issued shows a
-     * reader there only its row.
+     * One invoice on an account, for the people of a partner station it is shared with. A receipt of a reimbursement is
+     * there only for those keeping the account's books, and only once it is approved, and an invoice the station issued
+     * shows a reader there only its row.
      *
      * @param stationId the station keeping the account
      * @param accountId the account
@@ -390,8 +397,9 @@ public class FinanceInvoiceService {
     public InvoiceView requireOn(int stationId, int accountId, int invoiceId, boolean books) {
         return invoices.findView(stationId, invoiceId)
                 .filter(view -> Integer.valueOf(accountId).equals(view.invoice().accountId()))
-                .filter(view -> books
-                        || reimbursements.findByInvoice(view.invoice().id()).isEmpty())
+                .filter(view ->
+                        reimbursements.findByInvoice(view.invoice().id()).isEmpty()
+                                || (books && view.invoice().status() != InvoiceStatus.INBOX))
                 .map(view -> books || !invoices.issued(view.invoice().id()) ? view : view.withoutFile())
                 .orElseThrow(FinanceRefusal.INVOICE_NOT_HERE::raise);
     }
@@ -408,7 +416,7 @@ public class FinanceInvoiceService {
     public InvoiceView update(FinanceActor actor, InvoiceView view, InvoiceDraft draft) {
         var invoice = view.invoice();
         actor.requireHandles(invoice);
-        requireNotOwnReceipt(actor, invoice);
+        requireNoReceipt(invoice);
         if (invoice.status() == InvoiceStatus.PAID) throw FinanceRefusal.INVOICE_STATE_LOCKED.raise();
         requireNotIssued(invoice);
         var placed = withFund(draft, fundFor(invoice, draft));
@@ -465,7 +473,7 @@ public class FinanceInvoiceService {
             throw FinanceRefusal.INVOICE_INCOMPLETE.raise();
         }
         actor.requireKept(accountId, invoice.fundId());
-        requireNotOwnReceipt(actor, invoice);
+        requireNoReceipt(invoice);
         Transactions.run(() -> {
             if (!invoices.approve(invoice.id())) {
                 throw FinanceRefusal.INVOICE_STATE_LOCKED.raise();
@@ -573,8 +581,9 @@ public class FinanceInvoiceService {
     }
 
     /**
-     * Refuses to cancel or remove the receipt of a reimbursement as an invoice: the reimbursement would lose its
-     * receipt without the member learning why. Rejecting or withdrawing the reimbursement lets the receipt go.
+     * Refuses to change, approve, cancel or remove the receipt of a reimbursement as an invoice: the reimbursement
+     * would move on or lose its receipt past whoever sorts and handles it, without the member learning why. Its receipt
+     * moves through the reimbursement only.
      */
     private void requireNoReceipt(FinanceInvoice invoice) {
         if (reimbursements.findByInvoice(invoice.id()).isPresent()) throw FinanceRefusal.INVOICE_IS_RECEIPT.raise();
@@ -590,17 +599,6 @@ public class FinanceInvoiceService {
 
     private Document document(FinanceInvoice invoice) {
         return documents.findById(invoice.documentId()).orElseThrow(FinanceRefusal.INVOICE_NOT_HERE::raise);
-    }
-
-    /**
-     * Refuses a member who acts on the receipt of their own reimbursement. The people of a partner station never
-     * filed one here, since a reimbursement is asked from the member's own station.
-     */
-    private void requireNotOwnReceipt(FinanceActor actor, FinanceInvoice invoice) {
-        Integer memberId = actor.memberId();
-        if (memberId != null && reimbursements.isReceiptOf(invoice.id(), memberId)) {
-            throw FinanceRefusal.REIMBURSEMENT_OWN.raise();
-        }
     }
 
     /**
@@ -702,9 +700,9 @@ public class FinanceInvoiceService {
 
     /** What one member reads of a station's invoices. */
     private Reader reader(FinanceActor actor) {
-        var receipts = reimbursements.receiptOwners(actor.stationId());
-        var bookkeepers = receipts.isEmpty() ? null : handlers.bookkeepers(actor.stationId());
-        return new Reader(actor, actor.reach(), receipts, bookkeepers, invoices.issuedAt(actor.stationId()));
+        var receipts = reimbursements.receipts(actor.stationId());
+        var keepers = receipts.isEmpty() ? null : handlers.keepers(actor.stationId());
+        return new Reader(actor, actor.reach(), receipts, keepers, invoices.issuedAt(actor.stationId()));
     }
 
     /**
@@ -723,31 +721,38 @@ public class FinanceInvoiceService {
     }
 
     /**
-     * What a caller reads of the invoices. A receipt of a reimbursement shows only to those who handle it, so a
-     * plain viewer of its account learns of it once it is booked, like any booking, and whoever handles it reads it
-     * even without reading its account, as a sorter taking over an account nobody else keeps the books of. The reader's own receipt is
-     * marked, so its page leaves approving and paying it to somebody else. An invoice the station issued shows a
-     * reader who does not keep the books of its account only its row, without the file and what it shows of the
-     * recipient.
+     * What a caller reads of the invoices. A receipt of a reimbursement shows only to those who sort or handle it, so
+     * a plain viewer of its account learns of it once it is booked, like any booking: to whoever sorts reimbursements
+     * while it is not approved, and to whoever handles it on its account and fund, even without reading the account,
+     * as a sorter taking over an account nobody else keeps the books of. The reader's own receipt is marked, so its
+     * page leaves approving and paying it to somebody else. An invoice the station issued shows a reader who does not
+     * keep the books of its account only its row, without the file and what it shows of the recipient.
      */
     private record Reader(
             FinanceActor actor,
             FinanceReach reach,
-            Map<Integer, @Nullable Integer> receipts,
-            @Nullable Map<Integer, List<Integer>> bookkeepers,
+            Map<Integer, ReimbursementReceipt> receipts,
+            ReimbursementHandlers.@Nullable Keepers keepers,
             Set<Integer> issued) {
         boolean reads(FinanceInvoice invoice) {
             Integer accountId = invoice.accountId();
-            if (receipts.containsKey(invoice.id())) {
-                return bookkeepers != null
-                        && ReimbursementHandlers.handles(actor, bookkeepers, accountId, receipts.get(invoice.id()));
+            var receipt = receipts.get(invoice.id());
+            if (receipt != null) {
+                if (actor.sortsInbox() && invoice.status() == InvoiceStatus.INBOX) return true;
+                return keepers != null
+                        && keepers.handles(actor, receipt.accountId(), receipt.fundId(), receipt.memberId());
             }
             return accountId == null ? actor.sortsInbox() : reach.reads(accountId, invoice.fundId());
         }
 
+        boolean unapprovedReceipt(FinanceInvoice invoice) {
+            return invoice.status() == InvoiceStatus.INBOX && receipts.containsKey(invoice.id());
+        }
+
         boolean ownReceipt(FinanceInvoice invoice) {
             Integer memberId = actor.memberId();
-            return memberId != null && memberId.equals(receipts.get(invoice.id()));
+            var receipt = receipts.get(invoice.id());
+            return memberId != null && receipt != null && memberId.equals(receipt.memberId());
         }
 
         InvoiceView marked(InvoiceView view) {

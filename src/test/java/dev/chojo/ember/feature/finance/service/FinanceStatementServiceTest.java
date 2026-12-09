@@ -148,7 +148,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                         new InvoiceFileReader(),
                         new FinanceAddressBookRepository()),
                 reimbursementRepo,
-                new ReimbursementHandlers(accounts, restrictionService),
+                new ReimbursementHandlers(accounts, new FinanceFundRepository(), restrictionService),
                 new DomainEventBus(Set.of()),
                 financeChanges());
         invoiceGuards = new FinanceInvoiceGuards(invoices, financeAccess());
@@ -1398,7 +1398,13 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                         null,
                         null));
         int id = invoices.approve(financeActor(session()), filled).invoice().id();
-        reimbursementRepo.create(station.id(), member.id(), id, account.id(), "Auslage", amount);
+        reimbursementRepo.assign(
+                reimbursementRepo.create(station.id(), member.id(), id, "Auslage", amount),
+                account.id(),
+                new FinanceFundRepository()
+                        .findByAccount(account.id())
+                        .getFirst()
+                        .id());
         return id;
     }
 

@@ -220,6 +220,7 @@ import dev.chojo.ember.feature.finance.handler.EventDuesSignUpsHandler;
 import dev.chojo.ember.feature.finance.handler.MemberBankChangedHandler;
 import dev.chojo.ember.feature.finance.handler.ReceiptInvoiceApprovedHandler;
 import dev.chojo.ember.feature.finance.handler.ReceiptInvoicePaidHandler;
+import dev.chojo.ember.feature.finance.handler.ReimbursementAssignedHandler;
 import dev.chojo.ember.feature.finance.handler.ReimbursementRejectedHandler;
 import dev.chojo.ember.feature.finance.handler.ReimbursementSubmittedHandler;
 import dev.chojo.ember.feature.finance.route.FederatedFinanceForwarder;
@@ -995,6 +996,7 @@ public class EmberModule extends AbstractModule {
         eventBinder.addBinding().to(LendingRequestedHandler.class);
         eventBinder.addBinding().to(MemberBankChangedHandler.class);
         eventBinder.addBinding().to(ReimbursementSubmittedHandler.class);
+        eventBinder.addBinding().to(ReimbursementAssignedHandler.class);
         eventBinder.addBinding().to(ReimbursementRejectedHandler.class);
         eventBinder.addBinding().to(DuesOwedHandler.class);
         eventBinder.addBinding().to(DuesOverdueHandler.class);

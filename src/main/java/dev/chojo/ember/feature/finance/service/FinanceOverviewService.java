@@ -108,13 +108,15 @@ public class FinanceOverviewService {
         var readable = access.readable(session);
         var categoryById = new HashMap<Integer, FinanceCategory>();
         categories.findByStation(stationId).forEach(category -> categoryById.put(category.id(), category));
+        var open = reimbursements.open(session);
         return new FinanceOverview(
                 year.year(),
                 year.start(),
                 year.end(),
                 readable.stream().map(account -> accountOf(account, year)).toList(),
                 invoicesOf(invoices.waiting(session)),
-                reimbursements.open(session),
+                open.toSort(),
+                open.toHandle(),
                 duesOf(dues.missing(session)),
                 categoriesOf(readable, year, categoryById),
                 headBudgets(budgets.budgets(access.actorOf(session), year.year()), year.year()).stream()

@@ -18,7 +18,8 @@ import java.util.List;
  * @param yearEnd      the first day after it
  * @param accounts     the accounts the member reads
  * @param openInvoices the invoices still waiting for somebody, as far as the member reads them
- * @param openReimbursements the reimbursements waiting to be approved or paid that the member handles
+ * @param sortReimbursements   the reimbursements waiting to be sorted, for a member who sorts reimbursements
+ * @param handleReimbursements the reimbursements waiting to be approved or paid that the member handles
  * @param missingDues  the dues not yet paid under the plans whose accounts the member reads
  * @param categories   income and spending per category in the year, over the accounts the member reads
  * @param budgets      the budgets running today that are no part of another, as far as the member sees them, and
@@ -31,7 +32,8 @@ public record FinanceOverview(
         LocalDate yearEnd,
         List<FinanceOverviewAccount> accounts,
         FinanceOverviewInvoices openInvoices,
-        FinanceOverviewReimbursements openReimbursements,
+        FinanceOverviewReimbursements sortReimbursements,
+        FinanceOverviewReimbursements handleReimbursements,
         FinanceOverviewDues missingDues,
         List<FinanceOverviewCategory> categories,
         List<FinanceOverviewBudget> budgets,
@@ -67,7 +69,7 @@ public record FinanceOverview(
             int count, long payableCents, long receivableCents, List<FinanceOverviewInvoice> next) {}
 
     /**
-     * The reimbursements waiting to be approved or paid.
+     * The reimbursements waiting to be sorted, or to be approved or paid.
      *
      * @param count      how many there are
      * @param totalCents what they ask back together

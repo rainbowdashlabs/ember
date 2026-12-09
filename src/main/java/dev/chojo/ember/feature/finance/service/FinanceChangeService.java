@@ -137,7 +137,9 @@ public class FinanceChangeService {
             }
             case REIMBURSEMENT -> {
                 var reimbursement = reimbursementRepository.findById(stationId, subjectId);
-                reached = reimbursement.isPresent() && reimbursements.reads(session, reimbursement.get());
+                reached = reimbursement
+                        .flatMap(found -> reimbursements.readBy(session, found))
+                        .isPresent();
                 entries.addAll(changes.ofSubject(stationId, subject, subjectId));
                 Integer invoiceId =
                         reimbursement.map(found -> found.invoiceId()).orElse(null);

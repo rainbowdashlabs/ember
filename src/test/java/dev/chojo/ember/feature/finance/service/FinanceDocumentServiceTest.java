@@ -235,7 +235,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 new InvoiceInbox(
                         invoiceRepo, accounts, categoryRepo, wiring.documents(), new InvoiceFileReader(), addressBook),
                 reimbursementRepo,
-                new ReimbursementHandlers(accounts, restrictionService),
+                new ReimbursementHandlers(accounts, new FinanceFundRepository(), restrictionService),
                 bus,
                 financeChanges());
         statements = new FinanceStatementService(

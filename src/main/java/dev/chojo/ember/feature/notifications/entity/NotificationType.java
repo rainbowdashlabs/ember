@@ -191,6 +191,10 @@ public enum NotificationType {
             NotificationParams.ReimbursementSubmitted.class,
             "notification.financeReimbursementSubmitted",
             StationModule.FINANCE),
+    FINANCE_REIMBURSEMENT_ASSIGNED(
+            NotificationParams.ReimbursementSubmitted.class,
+            "notification.financeReimbursementAssigned",
+            StationModule.FINANCE),
     FINANCE_REIMBURSEMENT_APPROVED(
             NotificationParams.ReimbursementProgress.class,
             "notification.financeReimbursementApproved",

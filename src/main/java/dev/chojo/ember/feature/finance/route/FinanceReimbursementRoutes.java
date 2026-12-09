@@ -12,6 +12,7 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceReimbursement;
+import dev.chojo.ember.feature.finance.entity.ReimbursementTarget;
 import dev.chojo.ember.feature.finance.service.FinanceReimbursementGuards;
 import dev.chojo.ember.feature.finance.service.FinanceReimbursementService;
 import dev.chojo.ember.feature.station.entity.StationModule;
@@ -33,10 +34,11 @@ import java.time.LocalDate;
 import static dev.chojo.ember.api.RouteSupport.pathInt;
 
 /**
- * Reimbursements: a member asks for money they laid out back, and the people who keep the books approve, reject
- * and pay it. Filing one takes {@link StationPermission#FINANCE_REIMBURSE}; everything else is open to every
- * signed-in member at the route, so a member keeps their own reimbursements after the permission is taken away,
- * and {@link FinanceReimbursementGuards} and the service decide who reads and handles which reimbursement.
+ * Reimbursements: a member asks their station for money they laid out back, whoever sorts reimbursements assigns it
+ * to an account and fund, and the people who keep the books there approve, reject and pay it. Filing one takes
+ * {@link StationPermission#FINANCE_REIMBURSE}; everything else is open to every signed-in member at the route, so a
+ * member keeps their own reimbursements after the permission is taken away, and {@link FinanceReimbursementGuards}
+ * and the service decide who reads, sorts and handles which reimbursement.
  */
 @Singleton
 public class FinanceReimbursementRoutes implements Routes {
@@ -55,10 +57,13 @@ public class FinanceReimbursementRoutes implements Routes {
         routes.get(base, this::handled, StationPermission.LOGIN, StationModule.FINANCE);
         routes.post(base, this::submit, StationPermission.FINANCE_REIMBURSE, StationModule.FINANCE);
         routes.get(base + "/mine", this::own, StationPermission.LOGIN, StationModule.FINANCE);
+        routes.get(base + "/targets", this::targets, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(base + "/{id}", this::get, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(base + "/{id}/file", this::file, StationPermission.LOGIN, StationModule.FINANCE);
         routes.put(base + "/{id}", this::update, StationPermission.LOGIN, StationModule.FINANCE);
         routes.post(base + "/{id}/withdraw", this::withdraw, StationPermission.LOGIN, StationModule.FINANCE);
+        routes.post(base + "/{id}/assignment", this::assign, StationPermission.LOGIN, StationModule.FINANCE);
+        routes.post(base + "/{id}/return", this::returnToSorting, StationPermission.LOGIN, StationModule.FINANCE);
         routes.post(base + "/{id}/approve", this::approve, StationPermission.LOGIN, StationModule.FINANCE);
         routes.post(base + "/{id}/reject", this::reject, StationPermission.LOGIN, StationModule.FINANCE);
         routes.post(base + "/{id}/payment", this::pay, StationPermission.LOGIN, StationModule.FINANCE);
@@ -67,7 +72,7 @@ public class FinanceReimbursementRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/finance/reimbursements",
             methods = HttpMethod.GET,
-            summary = "List the reimbursements whose receipts the caller reads, for paying them out",
+            summary = "List the reimbursements the caller sorts or handles, each marked with what they may do with it",
             tags = {"Finance"},
             responses =
                     @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceReimbursement[].class)))
@@ -87,10 +92,20 @@ public class FinanceReimbursementRoutes implements Routes {
     }
 
     @OpenApi(
+            path = "/api/v1/finance/reimbursements/targets",
+            methods = HttpMethod.GET,
+            summary = "List the accounts and funds the caller may assign reimbursements to",
+            tags = {"Finance"},
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = ReimbursementTarget[].class)))
+    private void targets(Context ctx) {
+        ctx.json(reimbursements.targets(StationSession.from(ctx)));
+    }
+
+    @OpenApi(
             path = "/api/v1/finance/reimbursements",
             methods = HttpMethod.POST,
-            summary = "Ask for money laid out back, with the receipt",
-            description = "Multipart: file, description, amountCents, accountId (optional).",
+            summary = "Ask the station for money laid out back, with the receipt",
+            description = "Multipart: file, description, amountCents.",
             tags = {"Finance"},
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(type = "multipart/form-data")),
             responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = FinanceReimbursement.class)))
@@ -99,8 +114,7 @@ public class FinanceReimbursementRoutes implements Routes {
                 StationSession.from(ctx),
                 ctx.uploadedFile("file"),
                 ctx.formParam("description"),
-                amountOf(ctx.formParam("amountCents")),
-                optionalId(ctx.formParam("accountId")));
+                amountOf(ctx.formParam("amountCents")));
         ctx.status(HttpStatus.CREATED).json(created);
     }
 
@@ -131,7 +145,7 @@ public class FinanceReimbursementRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/finance/reimbursements/{id}",
             methods = HttpMethod.PUT,
-            summary = "Change a submitted reimbursement the caller asked for",
+            summary = "Change a reimbursement the caller asked for while it is not approved",
             tags = {"Finance"},
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = FinanceReimbursementRequest.class)),
@@ -140,14 +154,14 @@ public class FinanceReimbursementRoutes implements Routes {
         var session = StationSession.from(ctx);
         var reimbursement = guards.requireReimbursement(session, pathInt(ctx, "id"));
         var request = ctx.bodyAsClass(FinanceReimbursementRequest.class);
-        ctx.json(reimbursements.update(
-                session, reimbursement, request.description(), request.amountCents(), request.accountId()));
+        ctx.json(reimbursements.update(session, reimbursement, request.description(), request.amountCents()));
     }
 
     @OpenApi(
             path = "/api/v1/finance/reimbursements/{id}/withdraw",
             methods = HttpMethod.POST,
-            summary = "Take back a submitted reimbursement the caller asked for; its receipt goes with it",
+            summary =
+                    "Take back a reimbursement the caller asked for while it is not approved; its receipt goes with it",
             tags = {"Finance"},
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
             responses = @OpenApiResponse(status = "204"))
@@ -158,9 +172,37 @@ public class FinanceReimbursementRoutes implements Routes {
     }
 
     @OpenApi(
+            path = "/api/v1/finance/reimbursements/{id}/assignment",
+            methods = HttpMethod.POST,
+            summary = "Assign a reimbursement that is not approved yet to an account and fund",
+            tags = {"Finance"},
+            pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = FinanceReimbursementAssignment.class)),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceReimbursement.class)))
+    private void assign(Context ctx) {
+        var session = StationSession.from(ctx);
+        var reimbursement = guards.requireReimbursement(session, pathInt(ctx, "id"));
+        var request = ctx.bodyAsClass(FinanceReimbursementAssignment.class);
+        ctx.json(reimbursements.assign(session, reimbursement, request.accountId(), request.fundId()));
+    }
+
+    @OpenApi(
+            path = "/api/v1/finance/reimbursements/{id}/return",
+            methods = HttpMethod.POST,
+            summary = "Take an assigned reimbursement back to sorting; its receipt stays",
+            tags = {"Finance"},
+            pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
+            responses = @OpenApiResponse(status = "204"))
+    private void returnToSorting(Context ctx) {
+        var session = StationSession.from(ctx);
+        reimbursements.returnToSorting(session, guards.requireReimbursement(session, pathInt(ctx, "id")));
+        ctx.status(HttpStatus.NO_CONTENT);
+    }
+
+    @OpenApi(
             path = "/api/v1/finance/reimbursements/{id}/approve",
             methods = HttpMethod.POST,
-            summary = "Approve a submitted reimbursement: put its receipt on an account and let it wait for payment",
+            summary = "Approve an assigned reimbursement on its account and fund",
             tags = {"Finance"},
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = FinanceReimbursementApproval.class)),
@@ -170,12 +212,7 @@ public class FinanceReimbursementRoutes implements Routes {
         var reimbursement = guards.requireReimbursement(session, pathInt(ctx, "id"));
         var request = ctx.bodyAsClass(FinanceReimbursementApproval.class);
         ctx.json(reimbursements.approve(
-                session,
-                reimbursement,
-                request.accountId(),
-                request.fundId(),
-                request.categoryId(),
-                request.amountCents()));
+                session, reimbursement, request.fundId(), request.categoryId(), request.amountCents()));
     }
 
     @OpenApi(
@@ -221,40 +258,32 @@ public class FinanceReimbursementRoutes implements Routes {
         }
     }
 
-    private static @Nullable Integer optionalId(@Nullable String value) {
-        if (value == null || value.isBlank()) return null;
-        try {
-            return Integer.valueOf(value.strip());
-        } catch (NumberFormatException e) {
-            throw FinanceRefusal.ACCOUNT_NOT_HERE.raise();
-        }
-    }
-
     /**
-     * What a member asks back while it is submitted.
+     * What a member asks back while it is not approved.
      *
      * @param description what the money was laid out for
      * @param amountCents the amount asked back, in euro cents
-     * @param accountId   the account the member thinks it is paid from, or null
      */
-    public record FinanceReimbursementRequest(
-            @Nullable String description,
-            long amountCents,
-            @Nullable Integer accountId) {}
+    public record FinanceReimbursementRequest(@Nullable String description, long amountCents) {}
 
     /**
-     * How a reimbursement is approved.
+     * Where a reimbursement is assigned to.
      *
-     * @param accountId   the account it is paid from, one the caller keeps the books of
+     * @param accountId the account of the station, not archived
+     * @param fundId    the fund of the account, its first fund when left out
+     */
+    public record FinanceReimbursementAssignment(
+            int accountId, @Nullable Integer fundId) {}
+
+    /**
+     * How an assigned reimbursement is approved.
+     *
      * @param categoryId  what the money was for, a category of spending or of both directions
      * @param amountCents the amount the caller saw; approval is refused when the reimbursement asks for another one
-     * @param fundId      the fund of the account it is paid from, its first fund when left out
+     * @param fundId      the fund of the assigned account it is paid from, the fund it is assigned to when left out
      */
     public record FinanceReimbursementApproval(
-            int accountId,
-            int categoryId,
-            long amountCents,
-            @Nullable Integer fundId) {}
+            int categoryId, long amountCents, @Nullable Integer fundId) {}
 
     /**
      * Why a reimbursement is turned down.

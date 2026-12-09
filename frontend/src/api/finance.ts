@@ -51,6 +51,7 @@ import type {
     FinanceReceiptIssue,
     FinanceReimbursement,
     FinanceReimbursementApproval,
+    FinanceReimbursementAssignment,
     FinanceReimbursementPayment,
     FinanceReimbursementRequest,
     FinanceSettingsRequest,
@@ -60,6 +61,7 @@ import type {
     MemberBankDetails,
     MemberBankRequest,
     ReadableAccount,
+    ReimbursementTarget,
     RestrictionAudience,
     TransferDraft,
 } from './generated/schema'
@@ -355,42 +357,57 @@ export async function listOwnReimbursements(): Promise<FinanceReimbursement[]> {
     return res.data
 }
 
-/** The reimbursements whose receipts the reader reads, for approving and paying them out. */
+/** The reimbursements the reader sorts or handles, each marked with what the reader may do with it. */
 export async function listReimbursements(): Promise<FinanceReimbursement[]> {
     const res = await client.get<FinanceReimbursement[]>('/finance/reimbursements')
     return res.data
 }
 
-/** What a member files: what the money was laid out for, the amount, the receipt, and the account they think it is paid from. */
+/** The accounts and funds the reader may assign reimbursements to, for whoever sorts them. */
+export async function listReimbursementTargets(): Promise<ReimbursementTarget[]> {
+    const res = await client.get<ReimbursementTarget[]>('/finance/reimbursements/targets')
+    return res.data
+}
+
+/** What a member files: what the money was laid out for, the amount and the receipt. */
 export interface ReimbursementUpload {
     file: File
     description: string
     amountCents: number
-    accountId: number | null
 }
 
-/** Asks for money laid out back, with the receipt. */
+/** Asks the station for money laid out back, with the receipt. */
 export async function submitReimbursement(upload: ReimbursementUpload): Promise<FinanceReimbursement> {
     return uploadFile<FinanceReimbursement>('/finance/reimbursements', {
         file: upload.file,
         description: upload.description,
         amountCents: String(upload.amountCents),
-        accountId: upload.accountId === null ? null : String(upload.accountId),
     })
 }
 
-/** Changes a submitted reimbursement the reader asked for. */
+/** Assigns a reimbursement not approved yet to an account and one of its funds. */
+export async function assignReimbursement(id: number, request: FinanceReimbursementAssignment): Promise<FinanceReimbursement> {
+    const res = await client.post<FinanceReimbursement>(`/finance/reimbursements/${id}/assignment`, request)
+    return res.data
+}
+
+/** Takes an assigned reimbursement back to sorting; its receipt stays. */
+export async function returnReimbursement(id: number): Promise<void> {
+    await client.post(`/finance/reimbursements/${id}/return`)
+}
+
+/** Changes a reimbursement the reader asked for while it is not approved. */
 export async function updateReimbursement(id: number, request: FinanceReimbursementRequest): Promise<FinanceReimbursement> {
     const res = await client.put<FinanceReimbursement>(`/finance/reimbursements/${id}`, request)
     return res.data
 }
 
-/** Takes back a submitted reimbursement the reader asked for; its receipt goes with it. */
+/** Takes back a reimbursement the reader asked for while it is not approved; its receipt goes with it. */
 export async function withdrawReimbursement(id: number): Promise<void> {
     await client.post(`/finance/reimbursements/${id}/withdraw`)
 }
 
-/** Approves a submitted reimbursement on an account and under a category. */
+/** Approves an assigned reimbursement on its account, on its fund or another one of the account, under a category. */
 export async function approveReimbursement(id: number, request: FinanceReimbursementApproval): Promise<FinanceReimbursement> {
     const res = await client.post<FinanceReimbursement>(`/finance/reimbursements/${id}/approve`, request)
     return res.data
