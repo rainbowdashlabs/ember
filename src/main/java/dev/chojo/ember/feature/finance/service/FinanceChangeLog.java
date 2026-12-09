@@ -20,6 +20,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -57,6 +58,16 @@ public class FinanceChangeLog {
         this.changes = changes;
         this.categories = categories;
         this.funds = funds;
+    }
+
+    /**
+     * Removes the recorded reads of bank details made before a moment.
+     *
+     * @param before the moment
+     * @return how many were removed
+     */
+    public int forgetReadsBefore(Instant before) {
+        return changes.forgetReadsBefore(before);
     }
 
     /**

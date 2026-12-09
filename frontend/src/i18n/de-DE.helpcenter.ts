@@ -2841,8 +2841,12 @@ volumes:
             whatIs: 'Was ist das?',
             whatIsText: 'Im Adressbuch stehen Firmen und Personen, mit denen die Wache Geld austauscht, zum Beispiel '
                 + 'der Ausrüster oder die Gemeinde. Zu jedem Eintrag gehören Name, Bankverbindung, Anschrift und E-Mail.',
-            whoText: 'Das Adressbuch sehen nur die Personen, die bei einem Konto die Bücher führen. Alle anderen sehen '
-                + 'einen Hinweis darauf.',
+            whoText: 'Das Adressbuch sehen nur die Personen, die bei einem Konto oder Topf die Bücher führen. Alle '
+                + 'anderen sehen einen Hinweis darauf. Ändern dürfen es nur die Kassenführenden eines ganzen Kontos. Wer '
+                + 'nur die Bücher eines Topfs führt, sieht die Namen und öffnet mit dem Auge Bankverbindung, Anschrift '
+                + 'und Zahlcode der Zahlungsempfänger seines Topfs, also derer, die bei einer Buchung, Rechnung oder '
+                + 'einem Beitrag des Topfs stehen. Jedes solche Öffnen wird im Verlauf festgehalten, den die '
+                + 'Kassenführenden ganzer Konten sehen.',
             howTo: 'So benutzt du es',
             createText: 'Mit „Eintrag anlegen“ fügst du jemanden hinzu. Nur der Name muss ausgefüllt sein. Die IBAN '
                 + 'darfst du mit Leerzeichen eingeben, sie wird beim Speichern geprüft.',
@@ -2852,7 +2856,8 @@ volumes:
             membersTitle: 'Bankverbindungen der Mitglieder',
             membersText: 'Im Reiter Mitglieder stehen alle Mitglieder der Wache mit ihrer Bankverbindung. Die meisten '
                 + 'tragen sie selbst unter Meine Finanzen ein. Für Mitglieder ohne Zugang zu Ember trägst du sie hier '
-                + 'mit dem Stift ein, änderst oder entfernst sie.',
+                + 'mit dem Stift ein, änderst oder entfernst sie. Das Mitglied, sein Haushalt und die anderen '
+                + 'Kassenführenden ganzer Konten bekommen dann eine Benachrichtigung mit der gekürzten neuen IBAN.',
             membersCodeText: 'Hat ein Mitglied eine Bankverbindung, zeigst du auch für es einen Zahlcode, zum Beispiel '
                 + 'um eine Auslage zurückzuzahlen.',
             codeTitle: 'Zahlcode',

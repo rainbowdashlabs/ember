@@ -231,8 +231,8 @@ class FinanceFederationTest extends RepositoryTestBase {
                 restrictionService,
                 stationRepo,
                 financeChanges());
-        var addressBookService =
-                new FinanceAddressBookService(addressBook, access, new PaymentCodeService(), financeChanges());
+        var addressBookService = new FinanceAddressBookService(
+                addressBook, access, new PaymentCodeService(), financeChanges(), new DomainEventBus(Set.of()));
         var duesRepo = new FinanceDuesRepository();
         collectedService = new FinanceCollectedService(
                 duesRepo,

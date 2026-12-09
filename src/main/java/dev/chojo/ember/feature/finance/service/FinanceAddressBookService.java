@@ -7,6 +7,8 @@ package dev.chojo.ember.feature.finance.service;
 
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.event.DomainEventBus;
+import dev.chojo.ember.event.events.MemberBankChanged;
 import dev.chojo.ember.feature.finance.entity.Bic;
 import dev.chojo.ember.feature.finance.entity.ChangeAction;
 import dev.chojo.ember.feature.finance.entity.ChangeActor;
@@ -25,7 +27,6 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -34,9 +35,10 @@ import java.util.Optional;
  * The address book of a station's finances: the people and companies outside the station money goes to
  * or comes from, and the bank details members give for money paid to them.
  *
- * <p>Both are read by the people who keep the books of at least one account, because they are the ones
- * who pay. A member enters and removes their own bank details; the people who keep the books may do the same
- * for a member, which is what a member without a login of their own needs.
+ * <p>{@link FinanceBankReads} decides who reads them. A member enters and removes their own bank details; whoever keeps the
+ * books of a whole account changes the address book and may enter and remove a member's bank details for them, which
+ * is what a member without a login of their own needs. The member's household and the other bookkeepers of whole
+ * accounts are notified of such a change.
  *
  * <p>The checks on who asks and on which station an entry or a member belongs to run once, in
  * {@link FinanceAddressBookGuards}; the methods taking an entry or a member id take what those checks
@@ -50,28 +52,20 @@ public class FinanceAddressBookService {
     private final FinanceAccessService access;
     private final PaymentCodeService codes;
     private final FinanceChangeLog changes;
+    private final DomainEventBus events;
 
     @Inject
     public FinanceAddressBookService(
             FinanceAddressBookRepository book,
             FinanceAccessService access,
             PaymentCodeService codes,
-            FinanceChangeLog changes) {
+            FinanceChangeLog changes,
+            DomainEventBus events) {
         this.book = book;
         this.access = access;
         this.codes = codes;
         this.changes = changes;
-    }
-
-    /**
-     * The counterparties of the caller's station.
-     *
-     * @param session the caller, who keeps the books of at least one account
-     * @return the counterparties, archived ones last
-     */
-    public List<Counterparty> counterparties(StationSession session) {
-        access.requirePays(session);
-        return book.findByStation(session.stationId());
+        this.events = events;
     }
 
     /**
@@ -204,30 +198,10 @@ public class FinanceAddressBookService {
     }
 
     /**
-     * The bank details of the members of the caller's station.
+     * Stores a member's bank details for them, and notifies the member's household and the other bookkeepers of whole
+     * accounts.
      *
-     * @param session the caller, who keeps the books of at least one account
-     * @return one entry per member who has bank details
-     */
-    public List<MemberBankDetails> memberBanks(StationSession session) {
-        access.requirePays(session);
-        return book.banksAt(session.stationId());
-    }
-
-    /**
-     * The bank details a member gave, or that the people who keep the books entered for them.
-     *
-     * @param memberId the member, already checked by {@link FinanceAddressBookGuards}
-     * @return the details, empty when there are none
-     */
-    public Optional<MemberBankDetails> bankOfMember(int memberId) {
-        return book.bankOf(memberId);
-    }
-
-    /**
-     * Stores a member's bank details for them.
-     *
-     * @param session       the caller, who keeps the books
+     * @param session       the caller, who keeps the books of a whole account
      * @param memberId      the member, already checked by {@link FinanceAddressBookGuards}
      * @param accountHolder the name the account is held in
      * @param typedIban     the IBAN as typed
@@ -240,17 +214,33 @@ public class FinanceAddressBookService {
             @Nullable String accountHolder,
             @Nullable String typedIban,
             @Nullable String bic) {
-        return saveBank(ChangeActor.of(session), session.stationId(), memberId, accountHolder, typedIban, bic);
+        var saved = saveBank(ChangeActor.of(session), session.stationId(), memberId, accountHolder, typedIban, bic);
+        noticeBankChange(session, memberId, saved.iban());
+        return saved;
     }
 
     /**
-     * Removes a member's bank details for them.
+     * Removes a member's bank details for them, and notifies the member's household and the other bookkeepers of whole
+     * accounts.
      *
-     * @param session  the caller, who keeps the books
+     * @param session  the caller, who keeps the books of a whole account
      * @param memberId the member, already checked by {@link FinanceAddressBookGuards}
      */
     public void deleteMemberBank(StationSession session, int memberId) {
-        deleteBank(ChangeActor.of(session), session.stationId(), memberId);
+        if (deleteBank(ChangeActor.of(session), session.stationId(), memberId)) {
+            noticeBankChange(session, memberId, null);
+        }
+    }
+
+    private void noticeBankChange(StationSession session, int memberId, @Nullable String iban) {
+        if (session.member().id() == memberId) return;
+        var actor = ChangeActor.of(session);
+        events.publish(new MemberBankChanged(
+                session.stationId(),
+                memberId,
+                session.member().id(),
+                actor instanceof ChangeActor.Member member ? member.name() : "",
+                FinanceChangeLog.masked(iban)));
     }
 
     /**
@@ -294,16 +284,16 @@ public class FinanceAddressBookService {
         });
     }
 
-    private void deleteBank(ChangeActor actor, int stationId, int memberId) {
-        Transactions.run(() -> {
+    private boolean deleteBank(ChangeActor actor, int stationId, int memberId) {
+        return Transactions.call(() -> {
             var before = book.bankOf(memberId).orElse(null);
             book.deleteBank(memberId);
-            if (before != null) {
-                changes.record(
-                        actor,
-                        bankEntry(stationId, memberId, before.accountHolder(), ChangeAction.DELETED)
-                                .fields(bankFields(before), null));
-            }
+            if (before == null) return false;
+            changes.record(
+                    actor,
+                    bankEntry(stationId, memberId, before.accountHolder(), ChangeAction.DELETED)
+                            .fields(bankFields(before), null));
+            return true;
         });
     }
 

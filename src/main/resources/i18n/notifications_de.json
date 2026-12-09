@@ -244,7 +244,8 @@
     "FINANCE_REIMBURSEMENT_REJECTED": "Erstattung abgelehnt: {description}",
     "FINANCE_DUES_OWED": "Beitrag fällig: {planName}",
     "FINANCE_DUES_PAID": "Beitrag bezahlt: {planName}",
-    "FINANCE_DUES_OVERDUE": "Beitrag überfällig: {planName}"
+    "FINANCE_DUES_OVERDUE": "Beitrag überfällig: {planName}",
+    "FINANCE_BANK_CHANGED": "Bankverbindung geändert: {memberName}"
   },
   "digest": {
     "subject.one": "{stationName}: 1 neue Benachrichtigung",
@@ -335,7 +336,8 @@
     "FINANCE_REIMBURSEMENT_REJECTED": "Erstattung abgelehnt",
     "FINANCE_DUES_OWED": "Beitrag fällig",
     "FINANCE_DUES_PAID": "Beitrag bezahlt",
-    "FINANCE_DUES_OVERDUE": "Beitrag überfällig"
+    "FINANCE_DUES_OVERDUE": "Beitrag überfällig",
+    "FINANCE_BANK_CHANGED": "Bankverbindung geändert"
   },
   "message": {
     "notification.newNews": "{title} - von {author}",
@@ -449,7 +451,9 @@
     "notification.financeDuesOverdue": "Dein Beitrag ist überfällig: {planName}",
     "notification.financeDuesOverdue.TRANSFER": "Dein Beitrag ist überfällig: {planName}. Überweise {amount} an {payee}, IBAN {iban}, Verwendungszweck: {purpose}",
     "notification.financeDuesOverdue.PAYEE": "Dein Beitrag ist überfällig: {planName}. Zahle {amount} an {payee}, Verwendungszweck: {purpose}",
-    "notification.financeDuesPaid": "Dein Beitrag ist bezahlt: {planName}"
+    "notification.financeDuesPaid": "Dein Beitrag ist bezahlt: {planName}",
+    "notification.financeBankChanged": "{actorName} hat die Bankverbindung von {memberName} geändert, neue IBAN {iban}",
+    "notification.financeBankChanged.REMOVED": "{actorName} hat die Bankverbindung von {memberName} entfernt"
   },
   "push": {
     "testTitle": "Push-Benachrichtigungen sind eingerichtet",

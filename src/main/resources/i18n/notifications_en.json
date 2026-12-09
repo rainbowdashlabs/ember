@@ -244,7 +244,8 @@
     "FINANCE_REIMBURSEMENT_REJECTED": "Reimbursement rejected: {description}",
     "FINANCE_DUES_OWED": "Dues owed: {planName}",
     "FINANCE_DUES_PAID": "Dues paid: {planName}",
-    "FINANCE_DUES_OVERDUE": "Dues overdue: {planName}"
+    "FINANCE_DUES_OVERDUE": "Dues overdue: {planName}",
+    "FINANCE_BANK_CHANGED": "Bank details changed: {memberName}"
   },
   "digest": {
     "subject.one": "{stationName}: 1 new notification",
@@ -335,7 +336,8 @@
     "FINANCE_REIMBURSEMENT_REJECTED": "Reimbursement rejected",
     "FINANCE_DUES_OWED": "Dues owed",
     "FINANCE_DUES_PAID": "Dues paid",
-    "FINANCE_DUES_OVERDUE": "Dues overdue"
+    "FINANCE_DUES_OVERDUE": "Dues overdue",
+    "FINANCE_BANK_CHANGED": "Bank details changed"
   },
   "message": {
     "notification.newNews": "{title} - by {author}",
@@ -449,7 +451,9 @@
     "notification.financeDuesOverdue": "Your dues are overdue: {planName}",
     "notification.financeDuesOverdue.TRANSFER": "Your dues are overdue: {planName}. Transfer {amount} to {payee}, IBAN {iban}, purpose: {purpose}",
     "notification.financeDuesOverdue.PAYEE": "Your dues are overdue: {planName}. Pay {amount} to {payee}, purpose: {purpose}",
-    "notification.financeDuesPaid": "Your dues are paid: {planName}"
+    "notification.financeDuesPaid": "Your dues are paid: {planName}",
+    "notification.financeBankChanged": "{actorName} changed the bank details of {memberName}, new IBAN {iban}",
+    "notification.financeBankChanged.REMOVED": "{actorName} removed the bank details of {memberName}"
   },
   "push": {
     "testTitle": "Push notifications are set up",

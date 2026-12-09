@@ -47,6 +47,32 @@ public class FinanceAddressBookGuards {
     }
 
     /**
+     * The address book entry of the path, at the caller's station, for somebody who keeps the books of a whole account
+     * there, which changing the address book takes.
+     *
+     * @param session        the caller
+     * @param counterpartyId the entry
+     * @return the entry
+     */
+    public Counterparty requireCounterpartyToChange(StationSession session, int counterpartyId) {
+        access.requireKeepsBooks(session);
+        return requireCounterparty(session, counterpartyId);
+    }
+
+    /**
+     * The member of the path, at the caller's station, for somebody who keeps the books of a whole account there,
+     * which changing a member's bank details takes.
+     *
+     * @param session  the caller
+     * @param memberId the member
+     * @return the member's id
+     */
+    public int requireMemberToChange(StationSession session, int memberId) {
+        access.requireKeepsBooks(session);
+        return requireMember(session, memberId);
+    }
+
+    /**
      * The member of the path, at the caller's station, for somebody who pays there.
      *
      * @param session  the caller

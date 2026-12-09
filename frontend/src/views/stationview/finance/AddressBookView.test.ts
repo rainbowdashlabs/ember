@@ -23,6 +23,9 @@ const api = vi.hoisted(() => ({
     listMemberBanks: vi.fn(async (): Promise<MemberBankDetails[]> => []),
     saveMemberBank: vi.fn(async () => ({})),
     removeMemberBank: vi.fn(async () => {}),
+    listMyFunds: vi.fn(async (): Promise<{access: string}[]> => []),
+    getCounterparty: vi.fn(),
+    getMemberBank: vi.fn(),
 }))
 
 vi.mock('@/api/finance', () => api)
@@ -99,8 +102,26 @@ describe('AddressBookView', () => {
 
         const view = await mountFinancePage(AddressBookView)
 
-        expect(view.get('[data-testid="finance-address-book-closed"]').text()).toContain('die bei einem Konto die Bücher führen')
+        expect(view.get('[data-testid="finance-address-book-closed"]').text()).toContain('die bei einem Konto oder Topf die Bücher führen')
         expect(view.find('[data-testid="finance-counterparty-create"]').exists()).toBe(false)
+    })
+
+    it('shows a fund bookkeeper the names, opens a payee\'s bank details on request and offers no changes', async () => {
+        api.listReadableAccounts.mockResolvedValueOnce([])
+        api.listMyFunds.mockResolvedValueOnce([{access: 'BOOKKEEPER'}])
+        api.listCounterparties.mockResolvedValue([entry(1, 'Zeltverleih', {iban: ''}), entry(2, 'Bäckerei')])
+        api.getCounterparty.mockResolvedValue(entry(1, 'Zeltverleih', {iban: 'DE89370400440532013000', note: 'Rabatt'}))
+
+        const view = await mountFinancePage(AddressBookView)
+
+        expect(view.find('[data-testid="finance-counterparty-create"]').exists()).toBe(false)
+        expect(view.find('[data-testid="finance-counterparty-menu-1"]').exists()).toBe(false)
+        expect(view.find('[data-testid="finance-counterparty-details-2"]').exists()).toBe(false)
+        await view.get('[data-testid="finance-counterparty-details-1"]').trigger('click')
+        await flushPromises()
+        expect(api.getCounterparty).toHaveBeenCalledWith(1)
+        expect(view.get('[data-testid="finance-counterparty-shown"]').text()).toContain('DE89 3704 0044 0532 0130 00')
+        view.unmount()
     })
 
     it('archives an entry and loads the book again', async () => {

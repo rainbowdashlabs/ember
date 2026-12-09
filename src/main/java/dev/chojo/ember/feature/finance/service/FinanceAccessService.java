@@ -357,15 +357,24 @@ public class FinanceAccessService {
      * @param session the caller
      */
     public void requireKeepsBooks(StationSession session) {
-        boolean keepsBooks =
-                readable(session).stream().anyMatch(account -> account.access().books());
-        if (!keepsBooks) throw FinanceRefusal.KEEPS_NO_BOOKS.raise();
+        if (!keepsWholeBooks(session)) throw FinanceRefusal.KEEPS_NO_BOOKS.raise();
+    }
+
+    /**
+     * Whether the caller keeps the books of a whole account of their station.
+     *
+     * @param session the caller
+     * @return true when they do
+     */
+    public boolean keepsWholeBooks(StationSession session) {
+        return readable(session).stream().anyMatch(account -> account.access().books());
     }
 
     /**
      * Refuses a caller who keeps the books of no account and of no fund of their station. Whoever keeps the books of
-     * one fund reads the address book, members' bank details and the members a payment names, because they pay that
-     * fund's invoices; changing the address book stays with the keepers of whole accounts.
+     * one fund reaches the address book and members' bank details, as far as {@link FinanceBankReads} lets them read,
+     * and the members a payment names, because they pay that fund's invoices; changing the address book stays with the
+     * keepers of whole accounts.
      *
      * @param session the caller
      */

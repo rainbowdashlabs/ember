@@ -689,4 +689,20 @@ public sealed interface NotificationParams {
      * @param planName what the plan is called
      */
     record DuesPaid(String planName) implements NotificationParams {}
+
+    /**
+     * Somebody who keeps the books changed or removed a member's bank details for them.
+     *
+     * @param memberName the member whose bank details changed
+     * @param actorName  who changed them
+     * @param iban       the new IBAN masked to its last digits, or null where the details were removed
+     */
+    record BankChanged(
+            String memberName, String actorName, @Nullable String iban) implements NotificationParams {
+        /** The sentence for details removed, which names no IBAN. */
+        @Override
+        public @Nullable String variant() {
+            return iban == null ? "REMOVED" : null;
+        }
+    }
 }

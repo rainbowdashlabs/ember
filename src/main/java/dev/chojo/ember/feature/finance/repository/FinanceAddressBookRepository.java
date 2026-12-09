@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.finance.repository;
 
+import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
 import de.chojo.sadu.queries.api.call.Call;
 import dev.chojo.ember.feature.finance.entity.Counterparty;
 import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
@@ -13,9 +14,12 @@ import dev.chojo.ember.util.sql.SqlSupport;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
@@ -225,4 +229,44 @@ public class FinanceAddressBookRepository {
                 .bind("email", draft.email())
                 .bind("note", Objects.requireNonNullElse(draft.note(), ""));
     }
+    /**
+     * The payees of some funds: the address book entries and members named as the party of a claim or a booking on
+     * one of them, open or settled. The claim of an invoice still in the inbox names nobody, since nobody checked it.
+     *
+     * @param stationId the station
+     * @param fundIds   the funds
+     * @return the payees
+     */
+    public Payees payeesOf(int stationId, Collection<Integer> fundIds) {
+        if (fundIds.isEmpty()) return new Payees(Set.of(), Set.of());
+        var counterparties = new HashSet<Integer>();
+        var members = new HashSet<Integer>();
+        query("""
+                SELECT counterparty_id, member_id FROM finance_claim
+                WHERE station_id = :station_id AND fund_id = ANY(:fund_ids::INT[]) AND NOT draft
+                  AND (counterparty_id IS NOT NULL OR member_id IS NOT NULL)
+                UNION
+                SELECT counterparty_id, member_id FROM finance_booking
+                WHERE station_id = :station_id AND fund_id = ANY(:fund_ids::INT[])
+                  AND (counterparty_id IS NOT NULL OR member_id IS NOT NULL);""")
+                .single(call().bind("station_id", stationId)
+                        .bind("fund_ids", List.copyOf(fundIds), PostgreSqlTypes.INTEGER))
+                .map(row -> new Integer[] {
+                    row.getObject("counterparty_id", Integer.class), row.getObject("member_id", Integer.class)
+                })
+                .all()
+                .forEach(pair -> {
+                    if (pair[0] != null) counterparties.add(pair[0]);
+                    if (pair[1] != null) members.add(pair[1]);
+                });
+        return new Payees(Set.copyOf(counterparties), Set.copyOf(members));
+    }
+
+    /**
+     * The address book entries and members money of some funds is paid to or comes from.
+     *
+     * @param counterpartyIds the address book entries
+     * @param memberIds       the members
+     */
+    public record Payees(Set<Integer> counterpartyIds, Set<Integer> memberIds) {}
 }

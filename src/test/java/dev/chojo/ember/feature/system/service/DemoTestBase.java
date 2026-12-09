@@ -286,8 +286,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 restrictionService,
                 stationRepo,
                 financeChanges());
-        var addressBookService =
-                new FinanceAddressBookService(addressBook, access, new PaymentCodeService(), financeChanges());
+        var addressBookService = new FinanceAddressBookService(
+                addressBook, access, new PaymentCodeService(), financeChanges(), new DomainEventBus(Set.of()));
         var years = new FinanceYearService(
                 new FinanceYearRepository(),
                 bookings,

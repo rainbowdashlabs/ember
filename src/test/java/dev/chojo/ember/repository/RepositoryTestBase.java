@@ -137,6 +137,7 @@ import dev.chojo.ember.feature.feed.repository.FeedTokenRepository;
 import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
@@ -147,6 +148,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
 import dev.chojo.ember.feature.finance.service.FinanceAccessService;
+import dev.chojo.ember.feature.finance.service.FinanceBankReads;
 import dev.chojo.ember.feature.finance.service.FinanceBookingService;
 import dev.chojo.ember.feature.finance.service.FinanceCategoryService;
 import dev.chojo.ember.feature.finance.service.FinanceChangeLog;
@@ -1431,6 +1433,23 @@ public abstract class RepositoryTestBase {
                 new FinanceFundRepository(),
                 restrictionService,
                 new FinanceBudgetRepository());
+    }
+
+    /**
+     * Who reads the bank details of the address book and of members, over the shared repositories.
+     *
+     * @return the reads
+     */
+    protected static FinanceBankReads financeBankReads() {
+        return new FinanceBankReads(
+                new FinanceAccessService(
+                        new FinanceAccountRepository(),
+                        new FinanceFundRepository(),
+                        restrictionService,
+                        new FinanceBudgetRepository()),
+                new FinanceAddressBookRepository(),
+                financeChanges(),
+                stationRepo);
     }
 
     /**

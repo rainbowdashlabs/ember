@@ -148,7 +148,8 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
                 new DomainEventBus(Set.of()),
                 financeChanges());
         invoiceGuards = new FinanceInvoiceGuards(invoices, financeAccess());
-        addressBook = new FinanceAddressBookService(addressRepo, access, new PaymentCodeService(), financeChanges());
+        addressBook = new FinanceAddressBookService(
+                addressRepo, access, new PaymentCodeService(), financeChanges(), new DomainEventBus(Set.of()));
         categories = new FinanceCategoryService(
                 categoryRepo,
                 new FinanceBudgetRepository(),

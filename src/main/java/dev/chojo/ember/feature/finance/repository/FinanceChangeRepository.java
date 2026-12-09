@@ -19,6 +19,7 @@ import org.jspecify.annotations.Nullable;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Collection;
@@ -299,6 +300,19 @@ public class FinanceChangeRepository {
      * @param accounts      the accounts a document concerns, empty for a financial year
      */
     public record KeptEntry(FinanceChange change, @Nullable Integer actorMemberId, Set<Integer> accounts) {}
+
+    /**
+     * Removes the recorded reads of bank details made before a moment, which are kept for a while only.
+     *
+     * @param before the moment
+     * @return how many were removed
+     */
+    public int forgetReadsBefore(Instant before) {
+        return query("DELETE FROM finance_change WHERE action = 'VIEWED' AND happened_at < :before;")
+                .single(call().bind("before", before, INSTANT_TIMESTAMP))
+                .delete()
+                .rows();
+    }
 
     /**
      * Removes the entries on a member's bank details, as the member goes for good.

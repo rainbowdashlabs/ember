@@ -14,6 +14,8 @@ import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
 import dev.chojo.ember.feature.finance.entity.MemberBankDetails;
 import dev.chojo.ember.feature.finance.service.FinanceAddressBookGuards;
 import dev.chojo.ember.feature.finance.service.FinanceAddressBookService;
+import dev.chojo.ember.feature.finance.service.FinanceBankReads;
+import dev.chojo.ember.feature.finance.service.PaymentCodeService;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
@@ -35,8 +37,9 @@ import static dev.chojo.ember.feature.finance.route.PaymentCodeQuery.amountOf;
  * The finance address book, members' own bank details and the payment codes built from them.
  *
  * <p>Open to every signed-in member at the route: the address book and other members' bank details are
- * checked in {@link FinanceAddressBookGuards} and the service against keeping the books of an account, and a
- * member's own bank details are always their own to read and change.
+ * checked in {@link FinanceAddressBookGuards} against keeping the books of an account or a fund, reads go through
+ * {@link FinanceBankReads}, which gives fund bookkeepers their payees only and records those reads, changes take a
+ * bookkeeper of a whole account, and a member's own bank details are always their own to read and change.
  */
 @Singleton
 public class FinanceAddressBookRoutes implements Routes {
@@ -44,17 +47,21 @@ public class FinanceAddressBookRoutes implements Routes {
 
     private final FinanceAddressBookService book;
     private final FinanceAddressBookGuards guards;
+    private final FinanceBankReads reads;
 
     @Inject
-    public FinanceAddressBookRoutes(FinanceAddressBookService book, FinanceAddressBookGuards guards) {
+    public FinanceAddressBookRoutes(
+            FinanceAddressBookService book, FinanceAddressBookGuards guards, FinanceBankReads reads) {
         this.book = book;
         this.guards = guards;
+        this.reads = reads;
     }
 
     @Override
     public void register(JavalinDefaultRoutingApi routes, String prefix) {
         routes.get(prefix + "/finance/counterparties", this::list, StationPermission.LOGIN, StationModule.FINANCE);
         routes.post(prefix + "/finance/counterparties", this::create, StationPermission.LOGIN, StationModule.FINANCE);
+        routes.get(prefix + "/finance/counterparties/{id}", this::one, StationPermission.LOGIN, StationModule.FINANCE);
         routes.put(
                 prefix + "/finance/counterparties/{id}", this::update, StationPermission.LOGIN, StationModule.FINANCE);
         routes.put(
@@ -103,7 +110,7 @@ public class FinanceAddressBookRoutes implements Routes {
             tags = {"Finance"},
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = Counterparty[].class)))
     private void list(Context ctx) {
-        ctx.json(book.counterparties(StationSession.from(ctx)));
+        ctx.json(reads.counterparties(StationSession.from(ctx)));
     }
 
     @OpenApi(
@@ -120,6 +127,20 @@ public class FinanceAddressBookRoutes implements Routes {
 
     @OpenApi(
             path = "/api/v1/finance/counterparties/{id}",
+            methods = HttpMethod.GET,
+            summary = "One entry of the finance address book with its bank details",
+            description = "Any entry for whoever keeps the books of a whole account; a payee of their fund for whoever"
+                    + " keeps the books of a fund, which is recorded.",
+            tags = {"Finance"},
+            pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = Counterparty.class)))
+    private void one(Context ctx) {
+        var session = StationSession.from(ctx);
+        ctx.json(reads.counterparty(session, guards.requireCounterparty(session, pathInt(ctx, "id"))));
+    }
+
+    @OpenApi(
+            path = "/api/v1/finance/counterparties/{id}",
             methods = HttpMethod.PUT,
             summary = "Change an entry of the finance address book",
             tags = {"Finance"},
@@ -129,8 +150,8 @@ public class FinanceAddressBookRoutes implements Routes {
     private void update(Context ctx) {
         var session = StationSession.from(ctx);
         var request = ctx.bodyAsClass(CounterpartyDraft.class);
-        ctx.json(
-                book.update(guards.requireCounterparty(session, pathInt(ctx, "id")), request, ChangeActor.of(session)));
+        ctx.json(book.update(
+                guards.requireCounterpartyToChange(session, pathInt(ctx, "id")), request, ChangeActor.of(session)));
     }
 
     @OpenApi(
@@ -147,7 +168,7 @@ public class FinanceAddressBookRoutes implements Routes {
         boolean archived =
                 ctx.bodyAsClass(FinanceSetupRoutes.ArchiveRequest.class).archived();
         ctx.json(book.setArchived(
-                guards.requireCounterparty(session, pathInt(ctx, "id")), archived, ChangeActor.of(session)));
+                guards.requireCounterpartyToChange(session, pathInt(ctx, "id")), archived, ChangeActor.of(session)));
     }
 
     @OpenApi(
@@ -159,7 +180,7 @@ public class FinanceAddressBookRoutes implements Routes {
             responses = @OpenApiResponse(status = "204"))
     private void delete(Context ctx) {
         var session = StationSession.from(ctx);
-        book.delete(guards.requireCounterparty(session, pathInt(ctx, "id")), ChangeActor.of(session));
+        book.delete(guards.requireCounterpartyToChange(session, pathInt(ctx, "id")), ChangeActor.of(session));
         ctx.status(HttpStatus.NO_CONTENT);
     }
 
@@ -179,8 +200,10 @@ public class FinanceAddressBookRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(type = PNG)))
     private void counterpartyCode(Context ctx) {
         var session = StationSession.from(ctx);
-        var png = book.counterpartyCode(
-                guards.requireCounterparty(session, pathInt(ctx, "id")), amountOf(ctx), ctx.queryParam("text"));
+        var counterparty = guards.requireCounterparty(session, pathInt(ctx, "id"));
+        var amount = PaymentCodeService.checkedAmount(amountOf(ctx));
+        reads.requireCounterpartyCode(session, counterparty);
+        var png = book.counterpartyCode(counterparty, amount, ctx.queryParam("text"));
         ctx.contentType(PNG).result(png);
     }
 
@@ -233,7 +256,7 @@ public class FinanceAddressBookRoutes implements Routes {
             })
     private void memberBank(Context ctx) {
         var session = StationSession.from(ctx);
-        book.bankOfMember(guards.requireMember(session, pathInt(ctx, "memberId")))
+        reads.memberBank(session, guards.requireMember(session, pathInt(ctx, "memberId")))
                 .ifPresentOrElse(ctx::json, () -> ctx.status(HttpStatus.NO_CONTENT));
     }
 
@@ -253,8 +276,10 @@ public class FinanceAddressBookRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(type = PNG)))
     private void memberCode(Context ctx) {
         var session = StationSession.from(ctx);
-        var png = book.memberCode(
-                guards.requireMember(session, pathInt(ctx, "memberId")), amountOf(ctx), ctx.queryParam("text"));
+        int memberId = guards.requireMember(session, pathInt(ctx, "memberId"));
+        var amount = PaymentCodeService.checkedAmount(amountOf(ctx));
+        reads.requireMemberCode(session, memberId);
+        var png = book.memberCode(memberId, amount, ctx.queryParam("text"));
         ctx.contentType(PNG).result(png);
     }
 
@@ -266,7 +291,7 @@ public class FinanceAddressBookRoutes implements Routes {
             tags = {"Finance"},
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = MemberBankDetails[].class)))
     private void memberBanks(Context ctx) {
-        ctx.json(book.memberBanks(StationSession.from(ctx)));
+        ctx.json(reads.memberBanks(StationSession.from(ctx)));
     }
 
     @OpenApi(
@@ -280,7 +305,7 @@ public class FinanceAddressBookRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = MemberBankDetails.class)))
     private void saveMemberBank(Context ctx) {
         var session = StationSession.from(ctx);
-        int memberId = guards.requireMember(session, pathInt(ctx, "memberId"));
+        int memberId = guards.requireMemberToChange(session, pathInt(ctx, "memberId"));
         var request = ctx.bodyAsClass(MemberBankRequest.class);
         ctx.json(book.saveMemberBank(session, memberId, request.accountHolder(), request.iban(), request.bic()));
     }
@@ -294,7 +319,7 @@ public class FinanceAddressBookRoutes implements Routes {
             responses = @OpenApiResponse(status = "204"))
     private void deleteMemberBank(Context ctx) {
         var session = StationSession.from(ctx);
-        book.deleteMemberBank(session, guards.requireMember(session, pathInt(ctx, "memberId")));
+        book.deleteMemberBank(session, guards.requireMemberToChange(session, pathInt(ctx, "memberId")));
         ctx.status(HttpStatus.NO_CONTENT);
     }
 

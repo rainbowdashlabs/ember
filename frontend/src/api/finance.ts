@@ -255,6 +255,12 @@ export async function getMemberBank(memberId: number): Promise<MemberBankDetails
     return res.status === 204 ? null : res.data
 }
 
+/** One address book entry with its bank details; a fund's bookkeeper gets their payees only, and the read is recorded. */
+export async function getCounterparty(id: number): Promise<Counterparty> {
+    const res = await client.get<Counterparty>(`/finance/counterparties/${id}`)
+    return res.data
+}
+
 /** The bank details of every member of the station that has stored some, for whoever keeps the books. */
 export async function listMemberBanks(): Promise<MemberBankDetails[]> {
     const res = await client.get<MemberBankDetails[]>('/finance/members/bank')

@@ -83,6 +83,22 @@ describe('notificationMessage', () => {
         expect(message).toContain('25,00')
     })
 
+    it('shows a changed bank detail with the masked IBAN and a removed one without', () => {
+        const changed = notificationMessage(t, {
+            type: NotificationType.FINANCE_BANK_CHANGED,
+            localeKey: 'notification.financeBankChanged',
+            params: {memberName: 'Mia', actorName: 'Kurt', iban: '…3000'},
+        })
+        const removed = notificationMessage(t, {
+            type: NotificationType.FINANCE_BANK_CHANGED,
+            localeKey: 'notification.financeBankChanged',
+            params: {memberName: 'Mia', actorName: 'Kurt'},
+        })
+        expect(changed.startsWith('notification.financeBankChanged')).toBe(true)
+        expect(changed.startsWith('notification.financeBankChangedRemoved')).toBe(false)
+        expect(removed.startsWith('notification.financeBankChangedRemoved')).toBe(true)
+    })
+
     it('shows an older owed dues notice by the plan only', () => {
         const message = notificationMessage(t, {
             type: NotificationType.FINANCE_DUES_OWED,

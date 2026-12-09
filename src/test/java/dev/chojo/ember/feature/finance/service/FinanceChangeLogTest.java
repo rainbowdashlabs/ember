@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.finance.service;
 
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.federation.service.FederationService;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
@@ -129,7 +130,11 @@ class FinanceChangeLogTest extends RepositoryTestBase {
         funds = new FinanceFundService(
                 fundRepo, financeAccounts, holders, bookingRepo, access, restrictionService, financeChanges());
         addressBook = new FinanceAddressBookService(
-                new FinanceAddressBookRepository(), access, new PaymentCodeService(), financeChanges());
+                new FinanceAddressBookRepository(),
+                access,
+                new PaymentCodeService(),
+                financeChanges(),
+                new DomainEventBus(Set.of()));
         changes = new FinanceChangeService(
                 changeRepo,
                 access,

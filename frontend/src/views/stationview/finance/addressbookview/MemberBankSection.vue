@@ -18,7 +18,7 @@ import RecordTable from '@/components/table/RecordTable.vue'
 import BankDetailsForm from '@/components/finance/BankDetailsForm.vue'
 import PaymentCodeDialog from '@/components/finance/PaymentCodeDialog.vue'
 import type {MemberBankDetails, MemberCompletion} from '@/api/generated/schema'
-import {listMemberBanks, memberPaymentCodePath, removeMemberBank, saveMemberBank} from '@/api/finance'
+import {getMemberBank, listMemberBanks, memberPaymentCodePath, removeMemberBank, saveMemberBank} from '@/api/finance'
 import {listCompletions} from '@/api/stationMembers'
 import {bankDraft, bankRequest, type BankDraft} from '@/components/finance/bankDetails'
 import {formatIban} from '@/components/finance/iban'
@@ -31,12 +31,27 @@ import {memberBankColumns, memberBankRows, type MemberBankRow} from './memberBan
 /**
  * Every member of the station with the bank details they are paid back to, for whoever keeps the
  * books. Members enter their own under Meine Finanzen; for a member without a login the details are
- * entered, changed and removed here, and a payment code is drawn for whoever has some.
+ * entered, changed and removed here, and a payment code is drawn for whoever has some. Whoever keeps the books of a
+ * fund only sees the members their fund pays or is paid by, opens one IBAN at a time, which is recorded, and changes
+ * nothing.
  */
+const props = withDefaults(defineProps<{
+  /** Whether the reader changes members' bank details, which takes the books of a whole account. */
+  changes?: boolean
+}>(), {changes: true})
+
 const {t} = useI18n()
+const revealed = ref<Record<number, MemberBankDetails>>({})
 const members = ref<MemberCompletion[]>([])
 const banks = ref<MemberBankDetails[]>([])
-const rows = computed(() => memberBankRows(members.value, banks.value))
+const rows = computed(() => memberBankRows(members.value, banks.value)
+  .filter(row => props.changes || row.bank !== null)
+  .map(row => revealed.value[row.member.id] ? {...row, bank: revealed.value[row.member.id] ?? null} : row))
+
+const revealing = useAsyncAction(async (row: MemberBankRow) => {
+  const bank = await getMemberBank(row.member.id)
+  if (bank) revealed.value = {...revealed.value, [row.member.id]: bank}
+})
 const editing = ref<MemberBankRow | null>(null)
 const draft = ref<BankDraft>(bankDraft(null, ''))
 const formOpen = ref(false)
@@ -84,20 +99,22 @@ const table = useDataTable<MemberBankRow>({
 
 <template>
   <div class="space-y-4">
-    <MutedText tag="p" size="sm">{{ t('finance.memberBanks.hint') }}</MutedText>
-    <FailureAlert :failure="failure ?? removeFailure"/>
+    <MutedText tag="p" size="sm">{{ changes ? t('finance.memberBanks.hint') : t('finance.memberBanks.fundHint') }}</MutedText>
+    <FailureAlert :failure="failure ?? removeFailure ?? revealing.failure.value"/>
     <Spinner v-if="loading" size="lg"/>
     <RecordTable v-else :table="table" test-id="finance-member-banks" row-test-id="finance-member-bank-row">
       <template #cell-iban="{row}">
-        <span v-if="row.bank" class="font-mono whitespace-nowrap">{{ formatIban(row.bank.iban) }}</span>
+        <span v-if="row.bank && row.bank.iban" class="font-mono whitespace-nowrap">{{ formatIban(row.bank.iban) }}</span>
+        <IconButton v-else-if="row.bank" :icon="['fas', 'eye']" :label="t('finance.memberBanks.show')" :disabled="revealing.running.value"
+                    :data-testid="`finance-member-bank-show-${row.member.id}`" @click="revealing.run(row)"/>
         <MutedText v-else tag="span" size="sm">{{ t('finance.memberBanks.none') }}</MutedText>
       </template>
       <template #actions="{row}">
         <div class="flex items-center gap-1">
           <IconButton :icon="['fas', 'qrcode']" :label="t('finance.paymentCode.open')" :disabled="!row.bank"
                       :data-testid="`finance-member-bank-code-${row.member.id}`" @click="openCode(row)"/>
-          <IconButton :icon="['fas', 'pen']" :label="t('finance.memberBanks.edit')" :data-testid="`finance-member-bank-edit-${row.member.id}`" @click="edit(row)"/>
-          <DeleteButton v-if="row.bank" :label="t('finance.ownBank.remove')" :data-testid="`finance-member-bank-remove-${row.member.id}`" @click="requestDelete(row)"/>
+          <IconButton v-if="changes" :icon="['fas', 'pen']" :label="t('finance.memberBanks.edit')" :data-testid="`finance-member-bank-edit-${row.member.id}`" @click="edit(row)"/>
+          <DeleteButton v-if="changes && row.bank" :label="t('finance.ownBank.remove')" :data-testid="`finance-member-bank-remove-${row.member.id}`" @click="requestDelete(row)"/>
         </div>
       </template>
     </RecordTable>

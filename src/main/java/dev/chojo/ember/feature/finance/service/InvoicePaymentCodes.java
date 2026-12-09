@@ -27,17 +27,23 @@ public class InvoicePaymentCodes {
     private final FinanceAccessService access;
     private final FinanceAddressBookRepository book;
     private final PaymentCodeService codes;
+    private final FinanceBankReads reads;
 
     @Inject
     public InvoicePaymentCodes(
-            FinanceAccessService access, FinanceAddressBookRepository book, PaymentCodeService codes) {
+            FinanceAccessService access,
+            FinanceAddressBookRepository book,
+            PaymentCodeService codes,
+            FinanceBankReads reads) {
         this.access = access;
         this.book = book;
         this.codes = codes;
+        this.reads = reads;
     }
 
     /**
-     * The payment code of an open incoming invoice, for whoever keeps the books of its account.
+     * The payment code of an open incoming invoice, for whoever keeps the books of its account or fund. A fund
+     * bookkeeper drawing it from a payee's bank details is recorded as having read them.
      *
      * @param session     the caller
      * @param view        the invoice, already checked by {@link FinanceInvoiceGuards}
@@ -57,8 +63,10 @@ public class InvoicePaymentCodes {
         var payee = payeeOf(view);
         Long amount = amountCents == null ? invoice.amountCents() : PaymentCodeService.checkedAmount(amountCents);
         String purpose = text == null || text.isBlank() ? invoice.invoiceNumber() : text;
-        return codes.png(
+        var png = codes.png(
                 new PaymentOrder(invoice.counterpartyName(), new Iban(payee.iban()), payee.bic(), amount, purpose));
+        reads.invoiceCodeRead(session, payee.counterpartyId(), payee.memberId(), invoice.counterpartyName());
+        return png;
     }
 
     /**
@@ -70,24 +78,30 @@ public class InvoicePaymentCodes {
         if (counterpartyId != null) {
             var entry = book.findById(counterpartyId).orElse(null);
             String iban = entry == null ? null : entry.iban();
-            if (entry != null && iban != null) return new Payee(iban, entry.bic());
+            if (entry != null && iban != null) return new Payee(iban, entry.bic(), counterpartyId, null);
         }
         Integer memberId = view.invoice().memberId();
         if (memberId != null) {
             var bank = book.bankOf(memberId).orElse(null);
-            if (bank != null) return new Payee(bank.iban(), bank.bic());
+            if (bank != null) return new Payee(bank.iban(), bank.bic(), null, memberId);
         }
         var reading = view.reading();
         String readIban = reading == null ? null : reading.iban();
-        if (reading != null && readIban != null) return new Payee(readIban, reading.bic());
+        if (reading != null && readIban != null) return new Payee(readIban, reading.bic(), null, null);
         throw FinanceRefusal.PAYEE_WITHOUT_IBAN.raise();
     }
 
     /**
      * The account an invoice is paid into.
      *
-     * @param iban the IBAN
-     * @param bic  the BIC, or null
+     * @param iban           the IBAN
+     * @param bic            the BIC, or null
+     * @param counterpartyId the address book entry the IBAN comes from, or null
+     * @param memberId       the member whose bank details it comes from, or null
      */
-    record Payee(String iban, @Nullable String bic) {}
+    record Payee(
+            String iban,
+            @Nullable String bic,
+            @Nullable Integer counterpartyId,
+            @Nullable Integer memberId) {}
 }

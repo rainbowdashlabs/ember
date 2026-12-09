@@ -324,7 +324,8 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 payments,
                 budgets,
                 addressBook,
-                new FinanceAddressBookService(addressBook, access, new PaymentCodeService(), financeChanges()),
+                new FinanceAddressBookService(
+                        addressBook, access, new PaymentCodeService(), financeChanges(), new DomainEventBus(Set.of())),
                 newStationMemberService(null, null),
                 dues,
                 statements,

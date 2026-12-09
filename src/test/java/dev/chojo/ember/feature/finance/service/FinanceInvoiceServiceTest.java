@@ -236,7 +236,8 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                         restrictionService,
                         new FinanceBudgetRepository()),
                 new FinanceAddressBookRepository(),
-                new PaymentCodeService());
+                new PaymentCodeService(),
+                financeBankReads());
         var arrived = invoices.upload(
                 financeActor(stationSession(keeper)),
                 null,
@@ -276,7 +277,8 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                         restrictionService,
                         new FinanceBudgetRepository()),
                 new FinanceAddressBookRepository(),
-                new PaymentCodeService());
+                new PaymentCodeService(),
+                financeBankReads());
         var keeperSession = stationSession(keeper);
         var entry = new FinanceAddressBookRepository()
                 .create(
@@ -501,6 +503,43 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 .isEmpty());
         assertTrue(changes.historyOf(stationSession(member), ChangeSubject.CLAIM, claimId)
                 .isEmpty());
+    }
+
+    /**
+     * An invoice still in the inbox makes nobody a payee of its fund, since nobody checked it; once approved, the
+     * address book entry it is paid to is one.
+     */
+    @Test
+    void onlyACheckedInvoiceMakesItsPartyAPayee() {
+        var keeperSession = stationSession(keeper);
+        var addressBook = new FinanceAddressBookRepository();
+        var supplier = addressBook.create(
+                station.id(), new CounterpartyDraft("Payee Lieferant", null, null, null, null, null));
+        var named = new InvoiceDraft(
+                InvoiceDirection.INCOMING,
+                account.id(),
+                gear.id(),
+                supplier.id(),
+                null,
+                null,
+                "4712",
+                null,
+                null,
+                800L,
+                null,
+                null,
+                null,
+                null);
+        var inbox = invoices.update(financeActor(keeperSession), upload(keeperSession), named);
+        var funds = new FinanceFundRepository()
+                .findByAccount(account.id()).stream().map(fund -> fund.id()).toList();
+
+        var whileInInbox = addressBook.payeesOf(station.id(), funds).counterpartyIds();
+        invoices.approve(financeActor(keeperSession), inbox);
+        var onceApproved = addressBook.payeesOf(station.id(), funds).counterpartyIds();
+
+        assertFalse(whileInInbox.contains(supplier.id()), whileInInbox::toString);
+        assertTrue(onceApproved.contains(supplier.id()), onceApproved::toString);
     }
 
     /** Amount, VAT, category direction and dates are checked. */

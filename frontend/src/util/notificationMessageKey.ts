@@ -34,6 +34,7 @@ export function notificationMessageKey(type: string, localeKey: string, params: 
     if (type === NotificationType.FINANCE_DUES_OVERDUE && params.amount && params.payee && params.purpose) {
         return params.iban ? 'notification.financeDuesOverdueTransfer' : 'notification.financeDuesOverduePayee'
     }
+    if (type === NotificationType.FINANCE_BANK_CHANGED && !params.iban) return 'notification.financeBankChangedRemoved'
     return localeKey
 }
 
