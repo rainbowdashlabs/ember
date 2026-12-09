@@ -175,14 +175,60 @@ class QuizAnswerGraderTest {
         assertEquals(1, grader.autoGrade(q, "{\"items\":[\"blue\"]}"));
     }
 
+    /** The items count in any order; naming all of them in their order adds the order points on top. */
     @Test
-    void enumerationCanRequireTheGivenOrder() {
+    void enumerationAddsPointsForTheGivenOrder() {
         var q = question(
                 QuizQuestionType.ENUMERATION,
                 "{\"answers\":[\"red\",\"blue\",\"green\"],\"requiredCount\":3,\"orderedRequired\":true}",
+                4);
+        assertEquals(4, grader.autoGrade(q, "{\"items\":[\"red\",\"blue\",\"green\"]}"));
+        assertEquals(3, grader.autoGrade(q, "{\"items\":[\"red\",\"green\",\"blue\"]}"));
+        assertEquals(2, grader.autoGrade(q, "{\"items\":[\"red\",\"blue\"]}"));
+        var doubled = question(
+                QuizQuestionType.ENUMERATION,
+                "{\"answers\":[\"red\",\"blue\"],\"requiredCount\":2,\"orderedRequired\":true,\"orderPoints\":2}",
+                4);
+        assertEquals(4, grader.autoGrade(doubled, "{\"items\":[\"red\",\"blue\"]}"));
+    }
+
+    /** One line may name several answers in its words, with typos and in any case, and each answer counts once. */
+    @Test
+    void enumerationFindsAnswersInsideALineForgivingTypos() {
+        var answers = "[\"Sofortmaßnahmen\",\"Notruf\",\"Erste Hilfe\",\"Rettungsdienst\",\"Krankenhaus\"]";
+        var line = "{\"items\":[\"Eigenschutz und Absichern, Erste Hilfe und Sofortmaßnahmen, Weitere erste Hilfe,"
+                + " Übergabe an den Rettungsdienst und das KRankenhaus\"]}";
+        assertEquals(
+                4,
+                grader.autoGrade(
+                        question(QuizQuestionType.ENUMERATION, "{\"answers\":" + answers + ",\"requiredCount\":5}", 5),
+                        line));
+        assertEquals(
+                4,
+                grader.autoGrade(
+                        question(
+                                QuizQuestionType.ENUMERATION,
+                                "{\"answers\":" + answers + ",\"requiredCount\":5,\"orderedRequired\":true}",
+                                6),
+                        line));
+
+        var q = question(
+                QuizQuestionType.ENUMERATION,
+                "{\"answers\":[\"Wasser\",\"Schaum\",\"Pulver\"],\"requiredCount\":3}",
                 3);
-        assertEquals(3, grader.autoGrade(q, "{\"items\":[\"red\",\"blue\",\"green\"]}"));
-        assertEquals(1, grader.autoGrade(q, "{\"items\":[\"red\",\"green\",\"blue\"]}"));
+        assertEquals(2, grader.autoGrade(q, "{\"items\":[\"Waser\",\"schaum.\"]}"));
+        assertEquals(1, grader.autoGrade(q, "{\"items\":[\"Wasser\",\"Wasser\",\"Wasser\"]}"));
+    }
+
+    /** Only as many fields as items are expected are read, so further guesses earn nothing. */
+    @Test
+    void enumerationReadsOnlyTheExpectedNumberOfFields() {
+        var q = question(
+                QuizQuestionType.ENUMERATION,
+                "{\"answers\":[\"Wasser\",\"Schaum\",\"Pulver\"],\"requiredCount\":2}",
+                2);
+        assertEquals(0, grader.autoGrade(q, "{\"items\":[\"Sand\",\"Erde\",\"Wasser\",\"Schaum\"]}"));
+        assertEquals(1, grader.autoGrade(q, "{\"items\":[\"Sand\",\"Wasser\",\"Pulver\"]}"));
     }
 
     @Test

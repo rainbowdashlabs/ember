@@ -262,7 +262,11 @@ public class QuizQuestionService {
                         int expected = enumeration.requiredCount() > 0 ? enumeration.requiredCount() : answers.size();
                         answers.add(added);
                         yield serializeConfig(new QuestionConfig.Enumeration(
-                                answers, expected, enumeration.orderedRequired(), enumeration.pointsPerCorrect()));
+                                answers,
+                                expected,
+                                enumeration.orderedRequired(),
+                                enumeration.pointsPerCorrect(),
+                                enumeration.orderPoints()));
                     }
                     case QuestionConfig.FillInTheBlank fill -> {
                         if (gapIndex == null) throw QuizRefusal.QUIZ_SAMPLE_ANSWER_NOT_TAKEN.raise();

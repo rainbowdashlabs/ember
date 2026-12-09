@@ -80916,6 +80916,7 @@ export interface components {
         Enumeration: {
             answers: string[] | null;
             orderedRequired: boolean;
+            orderPoints: number;
             pointsPerCorrect: number;
             /** Format: int32 */
             requiredCount: number;

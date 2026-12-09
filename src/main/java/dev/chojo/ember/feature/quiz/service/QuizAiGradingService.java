@@ -147,8 +147,7 @@ public class QuizAiGradingService {
                 QuizQuestionText.describe(question),
                 parts,
                 QuizAiSupport.catalogContextOf(catalogService, question));
-        int right = (int) grade.parts().stream().filter(Boolean::booleanValue).count();
-        double points = pointsOfParts(question, right, parts.size());
+        double points = pointsOfParts(question, grade.parts(), parts);
         if (!testRepository.proposeGrade(answer.id(), answer.answer(), points, grade.reason(), false, grade.parts())) {
             return null;
         }
@@ -157,7 +156,7 @@ public class QuizAiGradingService {
 
     /**
      * The parts of an answer judged one by one: the word written in each gap of a gap text, empty where a gap was left
-     * open, or the lines of an enumeration that hold something. Null for an answer taken as a whole.
+     * open, or the filled fields of an enumeration. Null for an answer taken as a whole.
      */
     static @Nullable List<String> partsOf(QuestionConfig config, @Nullable String answer) {
         JsonNode given;
@@ -176,33 +175,38 @@ public class QuizAiGradingService {
                 yield parts;
             }
             case QuestionConfig.Enumeration _ -> {
-                var parts = new ArrayList<String>();
-                for (var item : given.path("items")) {
-                    String line = item.asString("").strip();
-                    if (!line.isEmpty()) parts.add(line);
-                }
-                yield parts;
+                var lines = new ArrayList<String>();
+                for (var item : given.path("items")) lines.add(item.asString(""));
+                yield EnumerationMatch.pieces(lines);
             }
             default -> null;
         };
     }
 
     /**
-     * The points a number of right parts earns, as the grader counts them: per right gap, or the share of the expected
-     * items of an enumeration, never above the question's points. A right enumeration line counts wherever it stands,
-     * as the marks in the review do, so a reviewer who takes the proposal sees the points the marks give.
+     * The points the parts judged right earn, as the grader counts them: per right gap, or the share of the expected
+     * items of an enumeration, never above the question's points. A right enumeration line counts the accepted answers
+     * it names, at least one, wherever it stands, as the marks in the review do, so a reviewer who takes the proposal
+     * sees the points the marks give. The points for the order come from the answers as written.
      */
-    static double pointsOfParts(QuizQuestion question, int right, int parts) {
+    static double pointsOfParts(QuizQuestion question, List<Boolean> verdicts, List<String> parts) {
         double max = question.points();
         return switch (question.config()) {
             case QuestionConfig.Enumeration enumeration -> {
-                int all = Objects.requireNonNullElse(enumeration.answers(), List.<String>of())
-                        .size();
+                var answers = Objects.requireNonNullElse(enumeration.answers(), List.<String>of());
+                int expected = enumeration.requiredCount() > 0 ? enumeration.requiredCount() : answers.size();
+                var match = EnumerationMatch.of(answers, parts, parts.size());
+                int right = 0;
+                for (int i = 0; i < verdicts.size(); i++) {
+                    if (Boolean.TRUE.equals(verdicts.get(i))) right += match.weightOf(i);
+                }
                 yield QuizAnswerGrader.enumerationPoints(
-                        right, enumeration.requiredCount() > 0 ? enumeration.requiredCount() : all, max);
+                        right, expected, max, enumeration.orderBonus(), match.inOrder(expected));
             }
-            case QuestionConfig.FillInTheBlank fill ->
-                QuizAnswerGrader.gapPoints(right, parts, fill.pointsPerCorrect(), max);
+            case QuestionConfig.FillInTheBlank fill -> {
+                int right = (int) verdicts.stream().filter(Boolean.TRUE::equals).count();
+                yield QuizAnswerGrader.gapPoints(right, parts.size(), fill.pointsPerCorrect(), max);
+            }
             default -> 0;
         };
     }

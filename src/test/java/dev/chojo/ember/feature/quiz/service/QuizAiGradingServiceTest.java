@@ -254,7 +254,11 @@ class QuizAiGradingServiceTest {
         assertEquals(
                 List.of("Wasser", "Sand"),
                 QuizAiGradingService.partsOf(enumeration.config(), "{\"items\":[\"Wasser\",\" \",\"Sand\"]}"));
-        assertEquals(1.0, QuizAiGradingService.pointsOfParts(enumeration, 1, 2));
-        assertEquals(2.0, QuizAiGradingService.pointsOfParts(enumeration, 3, 3));
+        assertEquals(
+                1.0, QuizAiGradingService.pointsOfParts(enumeration, List.of(true, false), List.of("Wasser", "Sand")));
+        assertEquals(
+                2.0,
+                QuizAiGradingService.pointsOfParts(
+                        enumeration, List.of(true, true, true), List.of("Wasser", "Sand", "Erde")));
     }
 }

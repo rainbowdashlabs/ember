@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {expectedCount} from './enumerationItems'
+import {enumerationInOrder, matchEnumeration} from './enumerationMatch'
 
 /**
  * How one part of an answer fared once the solution is shown: chosen or written right, chosen or written wrong, or
@@ -77,27 +78,22 @@ export function connectMarks(
 }
 
 /**
- * The entries of an enumeration, one per line: each right or wrong, as many as are counted, then the answers no entry
- * named while too few were right. With the order required, an entry is right only on its own place.
+ * The entries of an enumeration, one per filled field: each right when it names an accepted answer and wrong
+ * otherwise, as many as are counted, then the answers nobody named while too few were, and where the order counts
+ * whether it earns its points. The rules are the grader's, in `matchEnumeration`.
  */
 export function enumerationMarks(
     answers: readonly string[],
     text: string,
     options: {requiredCount?: number; ordered?: boolean} = {},
-): {entries: {text: string; mark: Mark | null}[]; missing: string[]} {
-    const normalised = answers.map(answer => answer.trim().toLowerCase())
+): {entries: {text: string; mark: Mark | null}[]; missing: string[]; inOrder: boolean | null} {
     const counted = expectedCount(answers.length, options.requiredCount)
-    const lines = text.split('\n').map(line => line.trim()).filter(line => line.length > 0)
-    const named = new Set<number>()
-    const entries = lines.map((line, index) => {
-        if (index >= counted) return {text: line, mark: null}
-        const given = line.toLowerCase()
-        const place = options.ordered ? (normalised[index] === given ? index : -1) : normalised.indexOf(given)
-        if (place < 0) return {text: line, mark: 'wrong' as const}
-        named.add(place)
-        return {text: line, mark: 'right' as const}
+    const pieces = matchEnumeration(answers, text.split('\n'), counted)
+    const entries = pieces.map(piece => {
+        if (!piece.read) return {text: piece.text, mark: null}
+        return {text: piece.text, mark: piece.named.length > 0 ? 'right' as const : 'wrong' as const}
     })
-    const rightCount = entries.filter(entry => entry.mark === 'right').length
-    const missing = rightCount >= counted ? [] : answers.filter((_, index) => !named.has(index))
-    return {entries, missing}
+    const named = new Set(pieces.flatMap(piece => piece.named))
+    const missing = named.size >= counted ? [] : answers.filter((_, index) => !named.has(index))
+    return {entries, missing, inOrder: options.ordered ? enumerationInOrder(pieces, counted) : null}
 }

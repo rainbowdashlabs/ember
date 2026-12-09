@@ -235,6 +235,15 @@ public class QuizAnswerGrader {
     }
 
     /**
+     * The points of an enumeration: the share of expected items named of the points left beside the order points, plus
+     * the order points when every expected item is named in its order.
+     */
+    static double enumerationPoints(int right, int expected, double maxPoints, double orderBonus, boolean inOrder) {
+        double bonus = Math.min(Math.max(orderBonus, 0), maxPoints);
+        return enumerationPoints(right, expected, maxPoints - bonus) + (inOrder ? bonus : 0);
+    }
+
+    /**
      * The points of a gap text with this many gaps right: the points per gap when the question sets them, up to its
      * points, otherwise the share of its gaps.
      */
@@ -251,28 +260,19 @@ public class QuizAnswerGrader {
                 : correctAnswers.size();
         boolean ordered =
                 config.has("orderedRequired") && config.get("orderedRequired").asBoolean();
+        double orderPoints = config.path("orderPoints").asDouble(0) > 0
+                ? config.get("orderPoints").asDouble()
+                : QuestionConfig.ORDER_POINTS;
 
         var written = answer.get("items");
         if (written == null || !written.isArray()) return 0;
-        var items = new ArrayList<JsonNode>();
-        for (var item : written) {
-            if (!item.asString().isBlank()) items.add(item);
-        }
+        var lines = new ArrayList<String>();
+        for (var item : written) lines.add(item.asString(""));
+        var accepted = new ArrayList<String>();
+        for (var a : correctAnswers) accepted.add(a.asString(""));
 
-        var correctSet = new ArrayList<String>();
-        for (var a : correctAnswers) correctSet.add(a.asString().trim().toLowerCase());
-
-        int correct = 0;
-        for (int i = 0; i < Math.min(items.size(), requiredCount); i++) {
-            String given = items.get(i).asString().trim().toLowerCase();
-            if (ordered) {
-                if (i < correctSet.size() && correctSet.get(i).equals(given)) {
-                    correct++;
-                }
-            } else if (correctSet.contains(given)) {
-                correct++;
-            }
-        }
-        return enumerationPoints(correct, requiredCount, maxPoints);
+        var match = EnumerationMatch.of(accepted, lines, requiredCount);
+        return enumerationPoints(
+                match.right(), requiredCount, maxPoints, ordered ? orderPoints : 0, match.inOrder(requiredCount));
     }
 }

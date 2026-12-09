@@ -71128,9 +71128,12 @@
           },
           "pointsPerCorrect" : {
             "type" : "number"
+          },
+          "orderPoints" : {
+            "type" : "number"
           }
         },
-        "required" : [ "answers", "requiredCount", "orderedRequired", "pointsPerCorrect" ]
+        "required" : [ "answers", "requiredCount", "orderedRequired", "pointsPerCorrect", "orderPoints" ]
       },
       "EnumerationView" : {
         "type" : "object",

@@ -315,7 +315,7 @@ COMMENT ON COLUMN ember_schema.quiz_test_answer.ai_beyond_samples IS
 COMMENT ON COLUMN ember_schema.quiz_test_answer.ai_proposed_at IS
     'When the AI made its proposal. NULL without a proposal.';
 COMMENT ON COLUMN ember_schema.quiz_test_answer.ai_parts IS
-    'For a gap text or an enumeration, which parts of the answer the AI found right: an array of true and false, by gap or by written line. NULL without such a proposal, and dropped when the answer changes.';
+    'For a gap text or an enumeration, which parts of the answer the AI found right: an array of true and false, by gap or by filled field. NULL without such a proposal, and dropped when the answer changes.';
 
 -- Matching and ordering questions that set no points per correct part fell back to half a point per part while
 -- keeping the points they were written with, so even a fully right answer earned only half of them. They now carry
@@ -343,3 +343,20 @@ WHERE question_type = 'ENUMERATION'
   AND jsonb_typeof(config -> 'answers') = 'array'
   AND COALESCE((config ->> 'requiredCount')::INTEGER, 0) > 0
   AND (config ->> 'requiredCount')::INTEGER < jsonb_array_length(config -> 'answers');
+
+-- An enumeration without an expected number expected every accepted answer. It now states that number, which gives
+-- the fields a member fills.
+UPDATE ember_schema.quiz_question
+SET config = jsonb_set(config, '{requiredCount}', to_jsonb(jsonb_array_length(config -> 'answers')))
+WHERE question_type = 'ENUMERATION'
+  AND jsonb_typeof(config -> 'answers') = 'array'
+  AND COALESCE((config ->> 'requiredCount')::INTEGER, 0) <= 0;
+
+-- An enumeration whose order counts graded each item only on its own place. Its items now count in any order, and
+-- naming all of them in their order adds one point on top, which its automatic points include.
+UPDATE ember_schema.quiz_question
+SET config = jsonb_set(config, '{orderPoints}', '1'::jsonb),
+    points = CASE WHEN auto_points THEN points + 1 ELSE points END
+WHERE question_type = 'ENUMERATION'
+  AND (config ->> 'orderedRequired')::BOOLEAN IS TRUE
+  AND COALESCE((config ->> 'orderPoints')::NUMERIC, 0) <= 0;

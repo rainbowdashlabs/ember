@@ -63,7 +63,7 @@ final class QuizQuestionText {
         var lines = new ArrayList<String>();
         lines.add("Erwartet: " + expected
                 + (enumeration.orderedRequired()
-                        ? " Antworten, nur in dieser Reihenfolge, jede an ihrer Stelle"
+                        ? " Antworten, in beliebiger Reihenfolge; Zusatzpunkte, wenn alle in dieser Reihenfolge stehen"
                         : " Antworten, in beliebiger Reihenfolge"));
         lines.addAll(prefixed(enumeration.orderedRequired() ? "Zu nennen der Reihe nach: " : "Zu nennen: ", answers));
         return lines;

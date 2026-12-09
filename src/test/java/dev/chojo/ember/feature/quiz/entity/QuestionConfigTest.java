@@ -193,5 +193,7 @@ class QuestionConfigTest {
         assertEquals(1.5, new QuestionConfig.Enumeration(answers, 3, false, 0.5).autoPoints());
         assertEquals(2.5, new QuestionConfig.Enumeration(answers, 0, false, 0.5).autoPoints());
         assertEquals(2.5, new QuestionConfig.Enumeration(answers, 9, false, 0.5).autoPoints());
+        assertEquals(2.5, new QuestionConfig.Enumeration(answers, 3, true, 0.5).autoPoints());
+        assertEquals(3.5, new QuestionConfig.Enumeration(answers, 3, true, 0.5, 2).autoPoints());
     }
 }

@@ -51,8 +51,10 @@ describe('answerMarks', () => {
                     {text: 'Palstek', mark: null},
                 ],
                 missing: ['Achterknoten'],
+                inOrder: null,
             })
-        expect(enumerationMarks(['A', 'B'], 'B\nA', {ordered: true}).entries.map(entry => entry.mark)).toEqual(['wrong', 'wrong'])
+        expect(enumerationMarks(['A', 'B'], 'B\nA', {ordered: true})).toMatchObject({entries: [{mark: 'right'}, {mark: 'right'}], inOrder: false})
+        expect(enumerationMarks(['A', 'B'], 'A\nB', {ordered: true}).inOrder).toBe(true)
         expect(enumerationMarks(['A', 'B', 'C', 'D', 'E'], 'A\nC\nE', {requiredCount: 3}).missing).toEqual([])
     })
 })

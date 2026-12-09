@@ -5,7 +5,7 @@
  */
 <script setup lang="ts">
 import AiGradingButton from '@/components/quiz/AiGradingButton.vue'
-import {initialRightParts, marksParts, pointsOfParts} from './testevaluateview/reviewParts'
+import {ORDER_PART, initialRightParts, marksParts, pointsOfParts} from './testevaluateview/reviewParts'
 import {ref, computed, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRoute, useRouter} from 'vue-router'
@@ -106,6 +106,10 @@ function markWrong(answerId: number, maxPts: number) {
   setPoints(answerId, maxPts, 0)
 }
 
+function answerTextOf(answerId: number): string | null {
+  return attemptDetail.value?.answers.find(a => a.id === answerId)?.answer ?? null
+}
+
 const partOverrides = ref<Map<number, Set<number>>>(new Map())
 
 function togglePartRight(answerId: number, gapIndex: number, questionId: number) {
@@ -117,18 +121,29 @@ function togglePartRight(answerId: number, gapIndex: number, questionId: number)
 
   const q = questionsMap.value.get(questionId)
   if (!q) return
-  setPoints(answerId, q.points, pointsOfParts(q, next.size))
+  setPoints(answerId, q.points, pointsOfParts(q, answerTextOf(answerId), next))
 }
 
-/** The parts an AI proposal found right, when the answer's points are the ones it proposed, so they were taken. */
+/**
+ * The parts an AI proposal found right, when the answer's points are the ones it proposed, so they were taken, with
+ * the order part where the answer as written earns it, as the proposed points do.
+ */
 function takenAiParts(answer: QuizTestAnswer): Set<number> | null {
   if (!answer.aiParts || answer.aiPoints === null || answer.points !== answer.aiPoints) return null
-  return new Set(answer.aiParts.flatMap((right, index) => right ? [index] : []))
+  return withOrderPart(answer, answer.aiParts.flatMap((right, index) => right ? [index] : []))
+}
+
+function withOrderPart(answer: QuizTestAnswer, right: number[]): Set<number> {
+  const parts = new Set(right)
+  const q = questionsMap.value.get(answer.questionId)
+  if (q && initialRightParts(q, answer.answer).has(ORDER_PART)) parts.add(ORDER_PART)
+  return parts
 }
 
 /** Sets the marks of the parts an AI proposal found right; the points come with the proposal. */
 function takeParts(answerId: number, right: number[]) {
-  partOverrides.value.set(answerId, new Set(right))
+  const answer = attemptDetail.value?.answers.find(a => a.id === answerId)
+  partOverrides.value.set(answerId, answer ? withOrderPart(answer, right) : new Set(right))
 }
 
 function isPartRight(answerId: number, gapIndex: number): boolean {

@@ -24,6 +24,7 @@ import TfConfigEditor from './TfConfigEditor.vue'
 import FillBlankConfigEditor from './FillBlankConfigEditor.vue'
 import FreeAnswerConfigEditor from './FreeAnswerConfigEditor.vue'
 import {expectedItemsOf} from '@/components/quiz/enumerationItems'
+import {orderBonusOf} from '@/components/quiz/enumerationMatch'
 import {pointsPerCorrectOf} from './catalogdetailview/questionsection/questionDefaultConfig'
 import ConnectConfigEditor from './ConnectConfigEditor.vue'
 import OrderingConfigEditor from './OrderingConfigEditor.vue'
@@ -120,7 +121,7 @@ const calculatedPoints = computed(() => {
       return (answers.length || 1) * ppcFree
     }
     case QuizQuestionType.ENUMERATION:
-      return (expectedItemsOf(cfg) || 1) * pointsPerCorrectOf(cfg, type)
+      return (expectedItemsOf(cfg) || 1) * pointsPerCorrectOf(cfg, type) + orderBonusOf(cfg)
     case QuizQuestionType.CONNECT: {
       const pairs = (cfg.pairs as { left: string; right: string }[]) || []
       const ppcConn = pointsPerCorrectOf(cfg, type)
