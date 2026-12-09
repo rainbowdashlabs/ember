@@ -12,7 +12,8 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceReimbursement;
-import dev.chojo.ember.feature.finance.entity.ReimbursementTarget;
+import dev.chojo.ember.feature.finance.entity.PartnerPayee;
+import dev.chojo.ember.feature.finance.entity.ReimbursementTargets;
 import dev.chojo.ember.feature.finance.service.FinanceReimbursementGuards;
 import dev.chojo.ember.feature.finance.service.FinanceReimbursementService;
 import dev.chojo.ember.feature.station.entity.StationModule;
@@ -60,6 +61,7 @@ public class FinanceReimbursementRoutes implements Routes {
         routes.get(base + "/targets", this::targets, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(base + "/{id}", this::get, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(base + "/{id}/file", this::file, StationPermission.LOGIN, StationModule.FINANCE);
+        routes.get(base + "/{id}/payee", this::payee, StationPermission.LOGIN, StationModule.FINANCE);
         routes.put(base + "/{id}", this::update, StationPermission.LOGIN, StationModule.FINANCE);
         routes.post(base + "/{id}/withdraw", this::withdraw, StationPermission.LOGIN, StationModule.FINANCE);
         routes.post(base + "/{id}/assignment", this::assign, StationPermission.LOGIN, StationModule.FINANCE);
@@ -96,7 +98,7 @@ public class FinanceReimbursementRoutes implements Routes {
             methods = HttpMethod.GET,
             summary = "List the accounts and funds the caller may assign reimbursements to",
             tags = {"Finance"},
-            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = ReimbursementTarget[].class)))
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = ReimbursementTargets.class)))
     private void targets(Context ctx) {
         ctx.json(reimbursements.targets(StationSession.from(ctx)));
     }
@@ -143,6 +145,18 @@ public class FinanceReimbursementRoutes implements Routes {
     }
 
     @OpenApi(
+            path = "/api/v1/finance/reimbursements/{id}/payee",
+            methods = HttpMethod.GET,
+            summary = "Where the member of a reimbursement a partner forwarded here is paid to",
+            tags = {"Finance"},
+            pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = PartnerPayee.class)))
+    private void payee(Context ctx) {
+        var session = StationSession.from(ctx);
+        ctx.json(reimbursements.payee(session, guards.requireReimbursement(session, pathInt(ctx, "id"))));
+    }
+
+    @OpenApi(
             path = "/api/v1/finance/reimbursements/{id}",
             methods = HttpMethod.PUT,
             summary = "Change a reimbursement the caller asked for while it is not approved",
@@ -174,7 +188,7 @@ public class FinanceReimbursementRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/finance/reimbursements/{id}/assignment",
             methods = HttpMethod.POST,
-            summary = "Assign a reimbursement that is not approved yet to an account and fund",
+            summary = "Assign a reimbursement to an account and fund, or forward it to a partner",
             tags = {"Finance"},
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = FinanceReimbursementAssignment.class)),
@@ -183,7 +197,8 @@ public class FinanceReimbursementRoutes implements Routes {
         var session = StationSession.from(ctx);
         var reimbursement = guards.requireReimbursement(session, pathInt(ctx, "id"));
         var request = ctx.bodyAsClass(FinanceReimbursementAssignment.class);
-        ctx.json(reimbursements.assign(session, reimbursement, request.accountId(), request.fundId()));
+        ctx.json(reimbursements.assign(
+                session, reimbursement, request.accountId(), request.fundId(), request.partnerAccountId()));
     }
 
     @OpenApi(
@@ -267,13 +282,17 @@ public class FinanceReimbursementRoutes implements Routes {
     public record FinanceReimbursementRequest(@Nullable String description, long amountCents) {}
 
     /**
-     * Where a reimbursement is assigned to.
+     * Where a reimbursement is assigned to: an account of the station, or an account a partner station shares.
      *
-     * @param accountId the account of the station, not archived
-     * @param fundId    the fund of the account, its first fund when left out
+     * @param accountId        the account of the station, not archived; null for a partner's account
+     * @param fundId           the fund of the account, its first fund when left out
+     * @param partnerAccountId the account a partner station shares, whose books the caller keeps through the share;
+     *                         null for an account of the station
      */
     public record FinanceReimbursementAssignment(
-            int accountId, @Nullable Integer fundId) {}
+            @Nullable Integer accountId,
+            @Nullable Integer fundId,
+            @Nullable Integer partnerAccountId) {}
 
     /**
      * How an assigned reimbursement is approved.

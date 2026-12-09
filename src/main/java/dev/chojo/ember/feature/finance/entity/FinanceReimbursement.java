@@ -37,6 +37,16 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param fileName      the name of the receipt's file, null once the receipt is gone
  * @param mimeType      what kind of file the receipt is, null once the receipt is gone
  * @param paidCents     what was paid on its receipt so far, which while partly paid is less than its amount
+ * @param partnerAccountId the account of a partner station it is forwarded to, null while it is not
+ * @param partnerId     this station's partner row of the station it is forwarded to, null while it is not or once the
+ *                      partnership ended
+ * @param remoteState   how far the partner station it is forwarded to has taken it, as last reported; null while it is
+ *                      not forwarded
+ * @param formerPartner whether it was forwarded to a partner station the partnership with has ended, which keeps it
+ *                      as its own record once approved
+ * @param originPartnerId this station's partner row of the station that forwarded it here, null for one filed here or
+ *                      once the partnership ended
+ * @param originRef     the reimbursement at the station that forwarded it here, null for one filed here
  * @param sorts         whether the reader sorts it: assigns it to an account and fund or takes it back to sorting;
  *                      false for one of their own and where it is read without such a reader
  * @param handles       whether the reader handles it on its account or fund: approves, pays, rejects or returns it;
@@ -65,6 +75,12 @@ public record FinanceReimbursement(
         Instant createdAt,
         Instant updatedAt,
         long paidCents,
+        @Nullable Integer partnerAccountId,
+        @Nullable Integer partnerId,
+        @Nullable ReimbursementStatus remoteState,
+        boolean formerPartner,
+        @Nullable Integer originPartnerId,
+        @Nullable Integer originRef,
         boolean sorts,
         boolean handles) {
 
@@ -75,6 +91,24 @@ public record FinanceReimbursement(
      */
     public boolean assigned() {
         return accountId != null;
+    }
+
+    /**
+     * Whether it is forwarded to a partner station, which handles it there.
+     *
+     * @return true while a partner station has it or had it before the partnership ended
+     */
+    public boolean forwarded() {
+        return remoteState != null;
+    }
+
+    /**
+     * Whether a partner station forwarded it here.
+     *
+     * @return true for one filed at a partner station
+     */
+    public boolean fromPartner() {
+        return originRef != null;
     }
 
     /**
@@ -108,6 +142,12 @@ public record FinanceReimbursement(
                 createdAt,
                 updatedAt,
                 paidCents,
+                partnerAccountId,
+                partnerId,
+                remoteState,
+                formerPartner,
+                originPartnerId,
+                originRef,
                 sorts,
                 handles);
     }
@@ -122,6 +162,11 @@ public record FinanceReimbursement(
             String receipt = row.getString("invoice_status");
             Long invoiceAmount = row.getObject("invoice_amount_cents", Long.class);
             Integer accountId = row.getObject("account_id", Integer.class);
+            String remote = row.getString("remote_state");
+            var remoteState = remote == null ? null : ReimbursementStatus.valueOf(remote);
+            Integer partnerId = row.getObject("partner_id", Integer.class);
+            var closed = outcome == null ? null : ReimbursementOutcome.valueOf(outcome);
+            var receiptStatus = receipt == null ? null : InvoiceStatus.valueOf(receipt);
             return new FinanceReimbursement(
                     row.getInt("id"),
                     row.getInt("station_id"),
@@ -129,10 +174,9 @@ public record FinanceReimbursement(
                     Objects.requireNonNullElse(row.getString("counterparty_name"), ""),
                     row.getString("description"),
                     invoiceAmount == null ? row.getLong("amount_cents") : invoiceAmount,
-                    ReimbursementStatus.of(
-                            outcome == null ? null : ReimbursementOutcome.valueOf(outcome),
-                            receipt == null ? null : InvoiceStatus.valueOf(receipt),
-                            accountId != null),
+                    remoteState == null
+                            ? ReimbursementStatus.of(closed, receiptStatus, accountId != null)
+                            : ReimbursementStatus.forwarded(closed, receiptStatus, remoteState, partnerId != null),
                     row.getString("reject_reason"),
                     row.getObject("invoice_id", Integer.class),
                     accountId,
@@ -148,6 +192,12 @@ public record FinanceReimbursement(
                     row.get("created_at", INSTANT_TIMESTAMP),
                     row.get("updated_at", INSTANT_TIMESTAMP),
                     Objects.requireNonNullElse(row.getObject("paid_cents", Long.class), 0L),
+                    row.getObject("partner_account_id", Integer.class),
+                    partnerId,
+                    remoteState,
+                    remoteState != null && partnerId == null,
+                    row.getObject("origin_partner_id", Integer.class),
+                    row.getObject("origin_ref", Integer.class),
                     false,
                     false);
         };

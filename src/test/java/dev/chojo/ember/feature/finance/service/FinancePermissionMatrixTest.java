@@ -230,7 +230,10 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 inbox,
                 handlers,
                 eventBus,
-                financeChanges());
+                financeChanges(),
+                mock(ForwardedReimbursements.class),
+                mock(FinancePartnerService.class),
+                financeBankReads());
         var categories = new FinanceCategoryService(
                 categoryRepo,
                 new FinanceBudgetRepository(),
@@ -338,9 +341,11 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 claimPayments(invoices, payments, dues, expected),
                 collected,
                 new FinanceHolderRepository(),
-                invoicePaymentCodes());
+                invoicePaymentCodes(),
+                mock(ForwardedReimbursements.class));
         transport.serve(server);
-        shares = new FinanceShareService(shareRepo, federationService, stationRepo, financeChanges());
+        shares = new FinanceShareService(
+                shareRepo, federationService, stationRepo, financeChanges(), () -> mock(ForwardedReimbursements.class));
         invoiceGuards = new FinanceInvoiceGuards(invoices, access);
         accountGuards = new FinanceBookingGuards(
                 access, new FinanceBookingRepository(), new FinanceAccountRepository(), new FinanceFundRepository());
@@ -849,7 +854,8 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                         session,
                         reimbursementGuards.requireReimbursement(session, filed().id()),
                         account.id(),
-                        second.id()),
+                        second.id(),
+                        null),
                 ALLOWED,
                 ALLOWED,
                 FinanceRefusal.REIMBURSEMENT_NOT_HERE,
@@ -1136,7 +1142,7 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
 
     /** A reimbursement assigned to the account's second fund, which a fund keeper keeps on their own. */
     private static FinanceReimbursement reimbursement() {
-        return reimbursements.assign(keeper(), filed(), account.id(), second.id());
+        return reimbursements.assign(keeper(), filed(), account.id(), second.id(), null);
     }
 
     private static FinanceReimbursement approvedReimbursement() {

@@ -43,7 +43,8 @@ import java.util.stream.Collectors;
  * names of the address book and of the members with bank details, and the bank details, address, e-mail, note and
  * payment code of their payees only: the entries and members named as the party of a claim or a booking on a fund
  * whose books they keep. Each such read is recorded as viewed, so the bookkeepers of whole accounts see who saw whose
- * bank details; while the station is being moved to another installation, those reads are refused, so no read writes
+ * bank details, as are reads of where the member of a reimbursement a partner station forwarded here is paid to;
+ * while the station is being moved to another installation, those reads are refused, so no read writes
  * into a station that is frozen. A recorded read is kept for two years, on the station's legitimate interest in
  * tracing misuse of bank details, and removed by a daily sweep after that.
  */
@@ -195,6 +196,20 @@ public class FinanceBankReads implements TaskSource {
         } else if (memberId != null) {
             recordRead(session, ChangeSubject.MEMBER_BANK, memberId, memberId, label, "paymentCode");
         }
+    }
+
+    /**
+     * Records that somebody keeping the books of a fund only read where the member of a reimbursement a partner
+     * station forwarded here is paid to; a reader who keeps the books of a whole account is not recorded.
+     *
+     * @param session         the caller
+     * @param reimbursementId the reimbursement
+     * @param label           the member's name
+     * @param what            what was read: the details or the payment code
+     */
+    public void partnerPayeeRead(StationSession session, int reimbursementId, String label, String what) {
+        if (access.keepsWholeBooks(session)) return;
+        recordRead(session, ChangeSubject.REIMBURSEMENT, reimbursementId, null, label, what);
     }
 
     /**

@@ -25,6 +25,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceShareRepository;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
+import jakarta.inject.Provider;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -50,17 +51,20 @@ public class FinanceShareService {
     private final FinanceChangeLog changes;
     private final FederationService federation;
     private final StationRepository stations;
+    private final Provider<ForwardedReimbursements> forwarded;
 
     @Inject
     public FinanceShareService(
             FinanceShareRepository shares,
             FederationService federation,
             StationRepository stations,
-            FinanceChangeLog changes) {
+            FinanceChangeLog changes,
+            Provider<ForwardedReimbursements> forwarded) {
         this.shares = shares;
         this.changes = changes;
         this.federation = federation;
         this.stations = stations;
+        this.forwarded = forwarded;
     }
 
     /**
@@ -92,7 +96,8 @@ public class FinanceShareService {
     }
 
     /**
-     * Shares an account with a partner station, or changes how far.
+     * Shares an account with a partner station, or changes how far. Lowered to reading, the reimbursements the partner
+     * station forwarded to it go back to it unless they are approved.
      *
      * @param account   the account, already known to be at the caller's station
      * @param partnerId the station's partner row
@@ -111,11 +116,13 @@ public class FinanceShareService {
                             .fields(null, Map.of("level", level.name())));
         });
         log.info("Shared finance account {} with partner {} as {}", account.id(), partnerId, level);
+        if (!level.books()) forwarded.get().shareEnded(partnerId, actor);
         return shares.sharesOf(account.id());
     }
 
     /**
-     * Stops sharing an account with a partner station. Its people lose the access at once.
+     * Stops sharing an account with a partner station. Its people lose the access at once, and the reimbursements
+     * the partner station forwarded to the account go back to it unless they are approved.
      *
      * @param account   the account, already known to be at the caller's station
      * @param partnerId the station's partner row
@@ -126,6 +133,7 @@ public class FinanceShareService {
         if (shares.unshare(account.id(), partnerId)) {
             changes.record(actor, shareEntry(account.stationId(), account.id(), null, partnerId, ChangeAction.DELETED));
             log.info("Stopped sharing finance account {} with partner {}", account.id(), partnerId);
+            forwarded.get().shareEnded(partnerId, actor);
         }
         return shares.sharesOf(account.id());
     }
@@ -142,7 +150,8 @@ public class FinanceShareService {
 
     /**
      * Shares one fund of an account with a partner station, or changes how far. The partner reaches that fund
-     * only, never the rest of the account.
+     * only, never the rest of the account. Lowered to reading, the reimbursements the partner station forwarded to it
+     * go back to it unless they are approved.
      *
      * @param stationId the caller's station, which keeps the account
      * @param fund      the fund, already known to be at the caller's station
@@ -162,11 +171,13 @@ public class FinanceShareService {
                             .fields(null, Map.of("level", level.name())));
         });
         log.info("Shared fund {} with partner {} as {}", fund.id(), partnerId, level);
+        if (!level.books()) forwarded.get().shareEnded(partnerId, actor);
         return shares.sharesOfFund(fund.id());
     }
 
     /**
-     * Stops sharing a fund with a partner station. Its people lose the access at once.
+     * Stops sharing a fund with a partner station. Its people lose the access at once, and the reimbursements the
+     * partner station forwarded to the fund go back to it unless they are approved.
      *
      * @param fund      the fund, already known to be at the caller's station
      * @param stationId the caller's station, which keeps the account
@@ -179,6 +190,7 @@ public class FinanceShareService {
         if (shares.unshareFund(fund.id(), partnerId)) {
             changes.record(actor, shareEntry(stationId, fund.accountId(), fund.id(), partnerId, ChangeAction.DELETED));
             log.info("Stopped sharing fund {} with partner {}", fund.id(), partnerId);
+            forwarded.get().shareEnded(partnerId, actor);
         }
         return shares.sharesOfFund(fund.id());
     }

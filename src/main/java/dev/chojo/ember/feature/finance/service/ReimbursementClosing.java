@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceReimbursement;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.ReimbursementOutcome;
 import dev.chojo.ember.feature.finance.entity.ReimbursementStatus;
+import dev.chojo.ember.feature.finance.entity.ReimbursementStep;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
 import dev.chojo.ember.util.sql.Transactions;
@@ -87,7 +88,8 @@ public class ReimbursementClosing {
      * Withdraws the reimbursements of a member being deleted that still run, submitted, assigned or approved and
      * unpaid, the way the member would withdraw them, so their receipts and files go with them. Paid ones stay as
      * booked records. One that cannot be withdrawn any more, because it moved on meanwhile and its receipt was paid or
-     * is gone, is left as it is and logged, so it never holds up the erasure.
+     * is gone, is left as it is and logged, so it never holds up the erasure. One forwarded to a partner station is
+     * recalled there through the queue, which the partner station refuses once it approved it.
      *
      * @param stationId the member's station
      * @param memberId  the member
@@ -99,6 +101,10 @@ public class ReimbursementClosing {
                     && status != ReimbursementStatus.ASSIGNED
                     && status != ReimbursementStatus.APPROVED) continue;
             try {
+                Integer partnerId = reimbursement.partnerId();
+                if (partnerId != null) {
+                    reimbursements.addReport(partnerId, reimbursement.id(), ReimbursementStep.RECALLED, "");
+                }
                 close(
                         reimbursement,
                         ReimbursementOutcome.WITHDRAWN,

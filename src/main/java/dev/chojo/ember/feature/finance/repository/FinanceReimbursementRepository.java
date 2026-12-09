@@ -6,13 +6,19 @@
 package dev.chojo.ember.feature.finance.repository;
 
 import dev.chojo.ember.feature.finance.entity.FinanceReimbursement;
+import dev.chojo.ember.feature.finance.entity.PartnerPayee;
 import dev.chojo.ember.feature.finance.entity.ReimbursementOutcome;
 import dev.chojo.ember.feature.finance.entity.ReimbursementReceipt;
+import dev.chojo.ember.feature.finance.entity.ReimbursementReport;
+import dev.chojo.ember.feature.finance.entity.ReimbursementStatus;
+import dev.chojo.ember.feature.finance.entity.ReimbursementStep;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
@@ -25,7 +31,8 @@ public class FinanceReimbursementRepository {
     private static final String SELECT = """
             SELECT
                 r.id, r.station_id, r.member_id, r.invoice_id, r.account_id, r.fund_id, r.assigned_at, r.description,
-                r.amount_cents, r.outcome, r.reject_reason, r.created_at, r.updated_at,
+                r.amount_cents, r.outcome, r.reject_reason, r.created_at, r.updated_at, r.partner_account_id, r.partner_id,
+                r.remote_state, r.origin_partner_id, r.origin_ref,
                 i.status AS invoice_status, i.amount_cents AS invoice_amount_cents, i.category_id,
                 i.paid_on, i.counterparty_name, i.paid_cents,
                 d.file_name, d.mime_type,
@@ -218,7 +225,8 @@ public class FinanceReimbursementRepository {
     public boolean assign(int id, int accountId, int fundId) {
         return query("""
                 UPDATE finance_reimbursement
-                SET account_id = :account_id, fund_id = :fund_id, assigned_at = now(), updated_at = now()
+                SET account_id = :account_id, fund_id = :fund_id, assigned_at = now(), partner_account_id = NULL,
+                    partner_id = NULL, remote_state = NULL, updated_at = now()
                 WHERE id = :id AND outcome IS NULL;""")
                 .single(call().bind("id", id).bind("account_id", accountId).bind("fund_id", fundId))
                 .update()
@@ -243,15 +251,289 @@ public class FinanceReimbursementRepository {
     }
 
     /**
-     * Takes a running reimbursement back to sorting, clearing its assignment.
+     * Takes a running reimbursement back to sorting, clearing its assignment here or its forwarding to a partner
+     * station.
      *
      * @param id the reimbursement
-     * @return whether a reimbursement was changed; false once it ended or while it is not assigned
+     * @return whether a reimbursement was changed; false once it ended or while it is neither assigned nor forwarded
      */
     public boolean unassign(int id) {
         return query("""
                 UPDATE finance_reimbursement
-                SET account_id = NULL, fund_id = NULL, assigned_at = NULL, updated_at = now()
-                WHERE id = :id AND outcome IS NULL AND account_id IS NOT NULL;""").single(call().bind("id", id)).update().changed();
+                SET account_id = NULL, fund_id = NULL, assigned_at = NULL, partner_account_id = NULL, partner_id = NULL,
+                    remote_state = NULL, updated_at = now()
+                WHERE id = :id AND outcome IS NULL AND (account_id IS NOT NULL OR remote_state IS NOT NULL);""").single(call().bind("id", id)).update().changed();
+    }
+
+    /**
+     * Records a running reimbursement as forwarded to an account a partner station shares, which handles it there.
+     *
+     * @param id               the reimbursement
+     * @param partnerAccountId the partner station's account as this station knows it
+     * @param partnerId        this station's partner row of that station
+     * @return whether a reimbursement was changed; false once it ended
+     */
+    public boolean forward(int id, int partnerAccountId, int partnerId) {
+        return query("""
+                UPDATE finance_reimbursement
+                SET account_id = NULL, fund_id = NULL, assigned_at = now(), partner_account_id = :partner_account_id,
+                    partner_id = :partner_id, remote_state = 'ASSIGNED', updated_at = now()
+                WHERE id = :id AND outcome IS NULL;""")
+                .single(call().bind("id", id)
+                        .bind("partner_account_id", partnerAccountId)
+                        .bind("partner_id", partnerId))
+                .update()
+                .changed();
+    }
+
+    /**
+     * Records how far the partner station a running reimbursement is forwarded to has taken it.
+     *
+     * @param id    the reimbursement
+     * @param state what the partner station reported, approved or paid
+     * @return whether a reimbursement was changed; false once it ended or while it is not forwarded
+     */
+    public boolean setRemoteState(int id, ReimbursementStatus state) {
+        return query("""
+                UPDATE finance_reimbursement
+                SET remote_state = :state, updated_at = now()
+                WHERE id = :id AND outcome IS NULL AND remote_state IS NOT NULL;""")
+                .single(call().bind("id", id).bind("state", state))
+                .update()
+                .changed();
+    }
+
+    /**
+     * Records a reimbursement a partner station forwarded here, assigned to an account and fund shared with it, with
+     * the receipt invoice kept here and where its member is paid to.
+     *
+     * @param stationId       the station
+     * @param invoiceId       the receipt invoice here
+     * @param description     what the money was laid out for
+     * @param amountCents     the amount asked back
+     * @param accountId       the account shared with the partner station
+     * @param fundId          the fund it is paid from
+     * @param originPartnerId this station's partner row of the station that forwarded it
+     * @param originRef       the reimbursement at that station
+     * @param iban            the member's IBAN, or null where they gave none
+     * @param bic             the member's BIC, or null
+     * @return the new reimbursement's id
+     */
+    public int createForwarded(
+            int stationId,
+            int invoiceId,
+            String description,
+            long amountCents,
+            int accountId,
+            int fundId,
+            int originPartnerId,
+            int originRef,
+            @Nullable String iban,
+            @Nullable String bic) {
+        return query("""
+                INSERT INTO finance_reimbursement(station_id, invoice_id, description, amount_cents, account_id, fund_id,
+                                                  assigned_at, origin_partner_id, origin_ref, payee_iban, payee_bic)
+                VALUES (:station_id, :invoice_id, :description, :amount_cents, :account_id, :fund_id, now(),
+                        :origin_partner_id, :origin_ref, :iban, :bic)
+                RETURNING id;""")
+                .single(call().bind("station_id", stationId)
+                        .bind("invoice_id", invoiceId)
+                        .bind("description", description)
+                        .bind("amount_cents", amountCents)
+                        .bind("account_id", accountId)
+                        .bind("fund_id", fundId)
+                        .bind("origin_partner_id", originPartnerId)
+                        .bind("origin_ref", originRef)
+                        .bind("iban", iban)
+                        .bind("bic", bic))
+                .map(row -> row.getInt("id"))
+                .first()
+                .orElseThrow();
+    }
+
+    /**
+     * The reimbursement a partner station forwarded here: the one still running, else the latest that ended, since one
+     * given back may be forwarded again.
+     *
+     * @param originPartnerId this station's partner row of the forwarding station
+     * @param originRef       the reimbursement at that station
+     * @return the reimbursement, empty when it never arrived or is gone
+     */
+    public Optional<FinanceReimbursement> findByOrigin(int originPartnerId, int originRef) {
+        return query(SELECT + """
+
+                WHERE r.origin_partner_id = :partner_id
+                  AND r.origin_ref = :origin_ref
+                ORDER BY (r.outcome IS NULL) DESC, r.id DESC
+                LIMIT 1;""")
+                .single(call().bind("partner_id", originPartnerId).bind("origin_ref", originRef))
+                .map(FinanceReimbursement.map())
+                .first();
+    }
+
+    /**
+     * The running reimbursements a partner station forwarded to one account here.
+     *
+     * @param originPartnerId this station's partner row of the forwarding station
+     * @param accountId       the account
+     * @return the reimbursements
+     */
+    public List<FinanceReimbursement> forwardedTo(int originPartnerId, int accountId) {
+        return query(SELECT + """
+
+                WHERE r.origin_partner_id = :partner_id
+                  AND r.account_id = :account_id
+                  AND r.outcome IS NULL;""")
+                .single(call().bind("partner_id", originPartnerId).bind("account_id", accountId))
+                .map(FinanceReimbursement.map())
+                .all();
+    }
+
+    /**
+     * The reimbursements partner stations forwarded here that are not approved yet, as long as the partnership lasts.
+     *
+     * @return the reimbursements
+     */
+    public List<FinanceReimbursement> forwardedHere() {
+        return query(SELECT + """
+
+                WHERE r.origin_partner_id IS NOT NULL
+                  AND r.outcome IS NULL
+                  AND i.status = 'INBOX';""").single().map(FinanceReimbursement.map()).all();
+    }
+
+    /**
+     * The reimbursements not approved yet that a partner station forwarded here before the partnership with it ended.
+     *
+     * @return the reimbursements
+     */
+    public List<FinanceReimbursement> orphaned() {
+        return query(SELECT + """
+
+                WHERE r.origin_ref IS NOT NULL
+                  AND r.origin_partner_id IS NULL
+                  AND r.outcome IS NULL
+                  AND i.status = 'INBOX';""").single().map(FinanceReimbursement.map()).all();
+    }
+
+    /**
+     * Who the member of a reimbursement forwarded here is and where they are paid to, by its receipt invoice.
+     *
+     * @param invoiceId the receipt invoice
+     * @return the payee, with no IBAN where the partner station sent none or it was removed; empty for any other
+     *     invoice
+     */
+    public Optional<PartnerPayee> partnerPayeeOf(int invoiceId) {
+        return query("""
+                SELECT r.id, r.payee_iban, r.payee_bic, i.counterparty_name
+                FROM finance_reimbursement r
+                    JOIN %s i ON i.id = r.invoice_id
+                WHERE r.invoice_id = :invoice_id
+                  AND r.origin_ref IS NOT NULL;""", FinanceInvoiceSql.INVOICES)
+                .single(call().bind("invoice_id", invoiceId))
+                .map(row -> new PartnerPayee(
+                        row.getInt("id"),
+                        Objects.requireNonNullElse(row.getString("counterparty_name"), ""),
+                        row.getString("payee_iban"),
+                        row.getString("payee_bic")))
+                .first();
+    }
+
+    /**
+     * The IBAN a partner station sent along with a reimbursement it forwarded here, as long as it is kept.
+     *
+     * @param id the reimbursement
+     * @return the IBAN, empty where none was sent or it was removed
+     */
+    public Optional<String> payeeIbanOf(int id) {
+        return query("SELECT payee_iban FROM finance_reimbursement WHERE id = :id AND payee_iban IS NOT NULL;")
+                .single(call().bind("id", id))
+                .map(row -> row.getString("payee_iban"))
+                .first();
+    }
+
+    /**
+     * Removes where the member of a reimbursement forwarded here is paid to, once it is paid or ends otherwise.
+     *
+     * @param id the reimbursement
+     */
+    public void clearPayee(int id) {
+        query("UPDATE finance_reimbursement SET payee_iban = NULL, payee_bic = NULL WHERE id = :id;")
+                .single(call().bind("id", id))
+                .update();
+    }
+
+    /**
+     * Queues a step of a forwarded reimbursement for the other station.
+     *
+     * @param partnerId this station's partner row of the station to tell
+     * @param ref       the reimbursement at the station it was filed with
+     * @param step      the step
+     * @param reason    why it was rejected, empty otherwise
+     */
+    public void addReport(int partnerId, int ref, ReimbursementStep step, String reason) {
+        query("""
+                INSERT INTO finance_reimbursement_report(partner_id, ref, state, reason)
+                VALUES (:partner_id, :ref, :state, :reason);""")
+                .single(call().bind("partner_id", partnerId)
+                        .bind("ref", ref)
+                        .bind("state", step)
+                        .bind("reason", reason))
+                .insert();
+    }
+
+    /**
+     * The steps still to tell, the oldest first.
+     *
+     * @return the steps
+     */
+    public List<ReimbursementReport> pendingReports() {
+        return query("""
+                SELECT id, partner_id, ref, state, reason
+                FROM finance_reimbursement_report
+                ORDER BY id;""")
+                .single()
+                .map(row -> new ReimbursementReport(
+                        row.getInt("id"),
+                        row.getInt("partner_id"),
+                        row.getInt("ref"),
+                        row.getEnum("state", ReimbursementStep.class),
+                        row.getString("reason")))
+                .all();
+    }
+
+    /**
+     * A recall of a reimbursement still waiting in the queue for a partner station.
+     *
+     * @param partnerId this station's partner row of the station
+     * @param ref       the reimbursement here
+     * @return the queued recall, empty where none waits
+     */
+    public Optional<ReimbursementReport> pendingRecall(int partnerId, int ref) {
+        return query("""
+                SELECT id, partner_id, ref, state, reason
+                FROM finance_reimbursement_report
+                WHERE partner_id = :partner_id AND ref = :ref AND state = 'RECALLED'
+                ORDER BY id
+                LIMIT 1;""")
+                .single(call().bind("partner_id", partnerId).bind("ref", ref))
+                .map(row -> new ReimbursementReport(
+                        row.getInt("id"),
+                        row.getInt("partner_id"),
+                        row.getInt("ref"),
+                        row.getEnum("state", ReimbursementStep.class),
+                        row.getString("reason")))
+                .first();
+    }
+
+    /**
+     * Forgets a step once the other station has it.
+     *
+     * @param id the step
+     */
+    public void forgetReport(int id) {
+        query("DELETE FROM finance_reimbursement_report WHERE id = :id;")
+                .single(call().bind("id", id))
+                .delete();
     }
 }

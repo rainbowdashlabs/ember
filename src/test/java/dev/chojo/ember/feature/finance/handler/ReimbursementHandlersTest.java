@@ -229,6 +229,12 @@ class ReimbursementHandlersTest {
                 Instant.EPOCH,
                 Instant.EPOCH,
                 0L,
+                null,
+                null,
+                null,
+                false,
+                null,
+                null,
                 false,
                 false);
     }

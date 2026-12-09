@@ -40281,7 +40281,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Assign a reimbursement that is not approved yet to an account and fund */
+        /** Assign a reimbursement to an account and fund, or forward it to a partner */
         post: {
             parameters: {
                 query?: never;
@@ -40340,6 +40340,44 @@ export interface paths {
                     };
                     content: {
                         "application/octet-stream": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/reimbursements/{id}/payee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where the member of a reimbursement a partner forwarded here is paid to */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PartnerPayee"];
                     };
                 };
             };
@@ -40565,7 +40603,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ReimbursementTarget"][];
+                        "application/json": components["schemas"]["ReimbursementTargets"];
                     };
                 };
             };
@@ -85975,6 +86013,7 @@ export interface components {
             createdAt: components["schemas"]["Instant"];
             description: string;
             fileName: string | null;
+            formerPartner: boolean;
             /** Format: int32 */
             fundId: number | null;
             handles: boolean;
@@ -85986,10 +86025,19 @@ export interface components {
             memberId: number | null;
             memberName: string;
             mimeType: string | null;
+            /** Format: int32 */
+            originPartnerId: number | null;
+            /** Format: int32 */
+            originRef: number | null;
             /** Format: int64 */
             paidCents: number;
             paidOn: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            partnerAccountId: number | null;
+            /** Format: int32 */
+            partnerId: number | null;
             rejectReason: string;
+            remoteState: components["schemas"]["ReimbursementStatus"] | null;
             sorts: boolean;
             /** Format: uuid */
             stationId: string;
@@ -86006,9 +86054,11 @@ export interface components {
         };
         FinanceReimbursementAssignment: {
             /** Format: int32 */
-            accountId?: number;
+            accountId?: number | null;
             /** Format: int32 */
             fundId?: number | null;
+            /** Format: int32 */
+            partnerAccountId?: number | null;
         };
         FinanceReimbursementPayment: {
             /** Format: int64 */
@@ -90310,6 +90360,13 @@ export interface components {
             publicFields: components["schemas"]["AppointmentField"][];
             questions: components["schemas"]["EventRegistrationField"][];
         };
+        PartnerPayee: {
+            bic: string | null;
+            iban: string;
+            name: string;
+            /** Format: int32 */
+            reimbursementId: number;
+        };
         PartnerPlacesView: {
             partnerConfirms: boolean;
             /** Format: int32 */
@@ -90318,6 +90375,12 @@ export interface components {
             slotBudget: number | null;
             /** Format: int32 */
             taken: number | null;
+        };
+        PartnerReimbursementTarget: {
+            accountName: string;
+            /** Format: int32 */
+            partnerAccountId: number;
+            partnerName: string;
         };
         PartnerResponse: {
             partner: components["schemas"]["FederationPartner"];
@@ -92181,6 +92244,10 @@ export interface components {
             accountId: number;
             accountName: string;
             funds: components["schemas"]["TargetFund"][];
+        };
+        ReimbursementTargets: {
+            accounts: components["schemas"]["ReimbursementTarget"][];
+            partners: components["schemas"]["PartnerReimbursementTarget"][];
         };
         RelatedFilesRequest: {
             fileIds?: number[];
@@ -97490,7 +97557,9 @@ export type PartnerAgreementState = components['schemas']['PartnerAgreementState
 export type PartnerAnswers = components['schemas']['PartnerAnswers'];
 export type PartnerDocumentToSign = components['schemas']['PartnerDocumentToSign'];
 export type PartnerEventDetail = components['schemas']['PartnerEventDetail'];
+export type PartnerPayee = components['schemas']['PartnerPayee'];
 export type PartnerPlacesView = components['schemas']['PartnerPlacesView'];
+export type PartnerReimbursementTarget = components['schemas']['PartnerReimbursementTarget'];
 export type PartnerResponse = components['schemas']['PartnerResponse'];
 export type PartnerSigner = components['schemas']['PartnerSigner'];
 export type PartnerSignerDocument = components['schemas']['PartnerSignerDocument'];
@@ -97742,6 +97811,7 @@ export type RegistrationTemplateField = components['schemas']['RegistrationTempl
 export type RegistrationUpdateItem = components['schemas']['RegistrationUpdateItem'];
 export type ReimbursementStatus = components['schemas']['ReimbursementStatus'];
 export type ReimbursementTarget = components['schemas']['ReimbursementTarget'];
+export type ReimbursementTargets = components['schemas']['ReimbursementTargets'];
 export type RelatedFilesRequest = components['schemas']['RelatedFilesRequest'];
 export type RelatedFilesResponse = components['schemas']['RelatedFilesResponse'];
 export type ReminderResult = components['schemas']['ReminderResult'];

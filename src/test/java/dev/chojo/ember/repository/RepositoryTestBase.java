@@ -1451,7 +1451,8 @@ public abstract class RepositoryTestBase {
                         new FinanceBudgetRepository()),
                 new FinanceAddressBookRepository(),
                 new PaymentCodeService(),
-                financeBankReads());
+                financeBankReads(),
+                new FinanceReimbursementRepository());
     }
 
     /**

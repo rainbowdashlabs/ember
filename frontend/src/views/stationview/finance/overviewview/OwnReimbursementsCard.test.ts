@@ -44,11 +44,12 @@ beforeEach(() => {
 })
 
 describe('the reimbursements of a member', () => {
-    it('shows where each stands, the reason of a rejected one, and changes only until approved', async () => {
+    it('shows where each stands, the reason of a rejected one, one kept by a former partner, and changes only until approved', async () => {
         api.listOwnReimbursements.mockResolvedValue([
             createFinanceReimbursement({id: 1}),
             createFinanceReimbursement({id: 6, status: ReimbursementStatus.ASSIGNED, accountId: 2, fundId: 3}),
             createFinanceReimbursement({id: 7, status: ReimbursementStatus.APPROVED, accountId: 2, fundId: 3}),
+            createFinanceReimbursement({id: 8, status: ReimbursementStatus.APPROVED, remoteState: ReimbursementStatus.APPROVED, formerPartner: true}),
             createFinanceReimbursement({id: 2, status: ReimbursementStatus.REJECTED, rejectReason: 'Doppelt', invoiceId: null}),
             createFinanceReimbursement({id: 3, status: ReimbursementStatus.PAID, paidOn: '2026-06-10'}),
         ])
@@ -60,6 +61,8 @@ describe('the reimbursements of a member', () => {
         expect(wrapper.find('[data-testid="finance-reimbursement-withdraw-6"]').exists()).toBe(true)
         expect(wrapper.get('[data-testid="finance-reimbursement-6"]').text()).toContain('Zugeordnet')
         expect(wrapper.find('[data-testid="finance-reimbursement-edit-7"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-reimbursement-former-partner-8"]').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="finance-reimbursement-former-partner-7"]').exists()).toBe(false)
         expect(wrapper.find('[data-testid="finance-reimbursement-edit-3"]').exists()).toBe(false)
         expect(wrapper.find('[data-testid="finance-reimbursement-receipt-2"]').exists()).toBe(false)
     })

@@ -320,9 +320,11 @@ class FinanceFederationTest extends RepositoryTestBase {
                 claimPayments(invoices, payments, duesService, partnerClaims),
                 collectedService,
                 new FinanceHolderRepository(),
-                invoicePaymentCodes());
+                invoicePaymentCodes(),
+                mock(ForwardedReimbursements.class));
         transport.serve(server);
-        shares = new FinanceShareService(shareRepo, federationService, stationRepo, financeChanges());
+        shares = new FinanceShareService(
+                shareRepo, federationService, stationRepo, financeChanges(), () -> mock(ForwardedReimbursements.class));
         partnerService = new FinancePartnerService(
                 new FinancePartnerRepository(),
                 federationService,

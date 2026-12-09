@@ -344,7 +344,8 @@ function reimbursement(id: number, status: ReimbursementStatus, description: str
         id, stationId: STATION, memberId: 7, memberName: 'Paul Becker', description, amountCents, status, rejectReason: '',
         invoiceId: 10 + id, accountId: 2, fundId: 2, assignedAt: CREATED, categoryId: 3, paidOn: null, bookingYear: null, bookingNumber: null, bookingReference: null,
         fileName: 'beleg.jpg', mimeType: 'image/jpeg', createdAt: CREATED, updatedAt: CREATED,
-        paidCents: status === ReimbursementStatus.PAID ? amountCents : 0, sorts: false, handles: true, ...parts,
+        paidCents: status === ReimbursementStatus.PAID ? amountCents : 0, partnerAccountId: null, partnerId: null, remoteState: null, formerPartner: false, originPartnerId: null, originRef: null,
+        sorts: false, handles: true, ...parts,
     }
 }
 

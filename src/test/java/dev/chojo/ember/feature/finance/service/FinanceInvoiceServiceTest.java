@@ -237,7 +237,8 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                         new FinanceBudgetRepository()),
                 new FinanceAddressBookRepository(),
                 new PaymentCodeService(),
-                financeBankReads());
+                financeBankReads(),
+                new FinanceReimbursementRepository());
         var arrived = invoices.upload(
                 financeActor(stationSession(keeper)),
                 null,
@@ -278,7 +279,8 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                         new FinanceBudgetRepository()),
                 new FinanceAddressBookRepository(),
                 new PaymentCodeService(),
-                financeBankReads());
+                financeBankReads(),
+                new FinanceReimbursementRepository());
         var keeperSession = stationSession(keeper);
         var entry = new FinanceAddressBookRepository()
                 .create(

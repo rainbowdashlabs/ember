@@ -31,9 +31,13 @@ import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
+import dev.chojo.ember.feature.finance.entity.PartnerPayee;
+import dev.chojo.ember.feature.finance.entity.PartnerReimbursementTarget;
 import dev.chojo.ember.feature.finance.entity.ReimbursementOutcome;
 import dev.chojo.ember.feature.finance.entity.ReimbursementStatus;
+import dev.chojo.ember.feature.finance.entity.ReimbursementStep;
 import dev.chojo.ember.feature.finance.entity.ReimbursementTarget;
+import dev.chojo.ember.feature.finance.entity.ReimbursementTargets;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
@@ -58,6 +62,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
@@ -100,6 +107,9 @@ public class FinanceReimbursementService {
     private final ReimbursementHandlers handlers;
     private final DomainEventBus eventBus;
     private final FinanceChangeLog changes;
+    private final ForwardedReimbursements forwarded;
+    private final FinancePartnerService partners;
+    private final FinanceBankReads bankReads;
 
     @Inject
     public FinanceReimbursementService(
@@ -116,7 +126,10 @@ public class FinanceReimbursementService {
             InvoiceInbox inbox,
             ReimbursementHandlers handlers,
             DomainEventBus eventBus,
-            FinanceChangeLog changes) {
+            FinanceChangeLog changes,
+            ForwardedReimbursements forwarded,
+            FinancePartnerService partners,
+            FinanceBankReads bankReads) {
         this.reimbursements = reimbursements;
         this.invoices = invoices;
         this.payments = payments;
@@ -131,6 +144,9 @@ public class FinanceReimbursementService {
         this.handlers = handlers;
         this.eventBus = eventBus;
         this.changes = changes;
+        this.forwarded = forwarded;
+        this.partners = partners;
+        this.bankReads = bankReads;
     }
 
     /**
@@ -206,15 +222,16 @@ public class FinanceReimbursementService {
 
     /**
      * The places the caller may assign reimbursements to: every account of the station that is not archived, with
-     * its funds that are not archived.
+     * its funds that are not archived, and the accounts partner stations share with the station whose books the
+     * caller keeps through the share.
      *
      * @param session the caller, who sorts reimbursements
-     * @return the accounts with their funds, by name
+     * @return the accounts with their funds and the partner stations' accounts, each by name
      */
-    public List<ReimbursementTarget> targets(StationSession session) {
+    public ReimbursementTargets targets(StationSession session) {
         if (!access.actorOf(session).sortsInbox()) throw FinanceRefusal.REIMBURSEMENT_NOT_SORTED_BY_YOU.raise();
         var funds = fundsOf(session.stationId());
-        return accounts.findByStation(session.stationId()).stream()
+        var own = accounts.findByStation(session.stationId()).stream()
                 .filter(account -> !account.archived())
                 .map(account -> new ReimbursementTarget(
                         account.id(),
@@ -226,6 +243,13 @@ public class FinanceReimbursementService {
                 .filter(target -> !target.funds().isEmpty())
                 .sorted(Comparator.comparing(ReimbursementTarget::accountName, String.CASE_INSENSITIVE_ORDER))
                 .toList();
+        var shared = partners.reached(session).stream()
+                .filter(reached -> reached.access().books())
+                .map(reached -> new PartnerReimbursementTarget(
+                        reached.account().id(), reached.account().name(), partners.nameOf(reached.partner())))
+                .sorted(Comparator.comparing(PartnerReimbursementTarget::accountName, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+        return new ReimbursementTargets(own, shared);
     }
 
     private Map<Integer, List<FinanceFund>> fundsOf(int stationId) {
@@ -298,7 +322,9 @@ public class FinanceReimbursementService {
     }
 
     /**
-     * Changes a reimbursement that is not approved yet, and its receipt with it. Its assignment stays.
+     * Changes a reimbursement that is not approved yet, and its receipt with it. Its assignment here stays; one
+     * forwarded to a partner station is recalled first and goes back to sorting, and the change fails where the
+     * partner station refuses the recall or does not answer.
      *
      * @param session       the caller, who filed it
      * @param reimbursement the reimbursement, already checked by {@link FinanceReimbursementGuards}
@@ -316,7 +342,7 @@ public class FinanceReimbursementService {
         String text = checkedDescription(description);
         requireAmount(amountCents);
         int invoiceId = receiptIdOf(reimbursement);
-        Transactions.run(() -> {
+        afterRecall(ChangeActor.of(session), reimbursement, current -> {
             var invoice = lockedDraft(invoiceId);
             if (!reimbursements.update(reimbursement.id(), text, amountCents)) {
                 throw FinanceRefusal.REIMBURSEMENT_STATE_LOCKED.raise();
@@ -334,6 +360,8 @@ public class FinanceReimbursementService {
 
     /**
      * Takes back a reimbursement that is not approved yet. Its receipt goes with it, since nothing was booked on it.
+     * One forwarded to a partner station is recalled first, and the withdrawal fails where the partner station refuses
+     * the recall or does not answer.
      *
      * @param session       the caller, who filed it
      * @param reimbursement the reimbursement, already checked by {@link FinanceReimbursementGuards}
@@ -341,7 +369,8 @@ public class FinanceReimbursementService {
     public void withdraw(StationSession session, FinanceReimbursement reimbursement) {
         requireOwn(session, reimbursement);
         requireUnapproved(reimbursement);
-        Transactions.run(() -> {
+        int invoiceId = receiptIdOf(reimbursement);
+        afterRecall(ChangeActor.of(session), reimbursement, current -> {
             closing.close(reimbursement, ReimbursementOutcome.WITHDRAWN, "", Set.of(InvoiceStatus.INBOX));
             changes.record(ChangeActor.of(session), reimbursementEntry(reimbursement, ChangeAction.WITHDRAWN));
         });
@@ -350,51 +379,133 @@ public class FinanceReimbursementService {
 
     /**
      * Assigns a reimbursement that is not approved yet to an account of the station and a fund of it, where it lands
-     * with their bookkeepers, who are told.
+     * with their bookkeepers, who are told, or forwards it to an account a partner station shares, where it lands with
+     * the bookkeepers there. One forwarded before is recalled from its partner station first, and the assignment fails
+     * where that station refuses the recall or does not answer.
      *
-     * @param session       the caller, who sorts reimbursements and did not file this one
-     * @param reimbursement the reimbursement, already checked by {@link FinanceReimbursementGuards}
-     * @param accountId     the account, not archived
-     * @param fundId        the fund of the account, its first fund when left out
+     * @param session          the caller, who sorts reimbursements and did not file this one
+     * @param reimbursement    the reimbursement, already checked by {@link FinanceReimbursementGuards}
+     * @param accountId        the account, not archived; null when it goes to a partner station
+     * @param fundId           the fund of the account, its first fund when left out
+     * @param partnerAccountId the partner station's account, whose books the caller keeps through the share; null for
+     *                         an account of the station
      * @return the reimbursement
      */
     public FinanceReimbursement assign(
-            StationSession session, FinanceReimbursement reimbursement, int accountId, @Nullable Integer fundId) {
+            StationSession session,
+            FinanceReimbursement reimbursement,
+            @Nullable Integer accountId,
+            @Nullable Integer fundId,
+            @Nullable Integer partnerAccountId) {
         requireUnapproved(reimbursement);
         requireNotOwn(session, reimbursement);
+        if (reimbursement.fromPartner()) throw FinanceRefusal.REIMBURSEMENT_STATE_LOCKED.raise();
         if (!access.actorOf(session).sortsInbox()) throw FinanceRefusal.REIMBURSEMENT_NOT_SORTED_BY_YOU.raise();
-        var account = accounts.findById(accountId)
+        if ((accountId == null) == (partnerAccountId == null)) throw FinanceRefusal.ACCOUNT_NOT_HERE.raise();
+        if (partnerAccountId != null) return forward(session, reimbursement, partnerAccountId);
+        int ownAccount = Objects.requireNonNull(accountId, "one of the two is set");
+        var account = accounts.findById(ownAccount)
                 .filter(found -> found.stationId() == session.stationId())
                 .orElseThrow(FinanceRefusal.ACCOUNT_NOT_HERE::raise);
         if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
-        int fund = access.fundOf(accountId, fundId);
+        int fund = access.fundOf(ownAccount, fundId);
         int invoiceId = receiptIdOf(reimbursement);
-        Transactions.run(() -> {
-            place(lockedDraft(invoiceId), accountId, fund);
-            if (!reimbursements.assign(reimbursement.id(), accountId, fund)) {
+        afterRecall(ChangeActor.of(session), reimbursement, current -> {
+            place(lockedDraft(invoiceId), ownAccount, fund);
+            if (!reimbursements.assign(reimbursement.id(), ownAccount, fund)) {
                 throw FinanceRefusal.REIMBURSEMENT_STATE_LOCKED.raise();
             }
             changes.record(
                     ChangeActor.of(session),
-                    reimbursementEntry(reimbursement, ChangeAction.ASSIGNED).on(accountId, fund));
+                    reimbursementEntry(reimbursement, ChangeAction.ASSIGNED).on(ownAccount, fund));
         });
         Integer memberId = reimbursement.memberId();
         Transactions.afterCommit(() -> eventBus.publish(new ReimbursementAssigned(
                 session.stationId(),
                 reimbursement.id(),
-                accountId,
+                ownAccount,
                 fund,
                 memberId,
                 reimbursement.memberName(),
                 reimbursement.description(),
                 session.member().id())));
-        log.info("Assigned reimbursement {} to account {} and fund {}", reimbursement.id(), accountId, fund);
+        log.info("Assigned reimbursement {} to account {} and fund {}", reimbursement.id(), ownAccount, fund);
         return reread(session, reimbursement.id());
     }
 
     /**
+     * Forwards a reimbursement to an account a partner station shares, whose books the caller keeps through the share.
+     * The receipt is checked against the size limit before anything is asked of a partner, and what is sent is read
+     * again under the lock, so a change of the member made meanwhile goes along. The receipt stays locked across the
+     * call to the partner station on purpose, so a change, withdrawal or other sorting waits for it. Where a step here
+     * fails after the partner station took the reimbursement, its recall is queued, so no copy stays there.
+     */
+    private FinanceReimbursement forward(
+            StationSession session, FinanceReimbursement reimbursement, int partnerAccountId) {
+        var target = partners.reached(session).stream()
+                .filter(reached -> reached.account().id() == partnerAccountId)
+                .findFirst()
+                .orElseThrow(FinanceRefusal.SHARED_ACCOUNT_NOT_HERE::raise);
+        if (!target.access().books()) throw FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU.raise();
+        int invoiceId = receiptIdOf(reimbursement);
+        forwarded.requireSendable(reimbursement);
+        var delivered = new AtomicBoolean();
+        try {
+            afterRecall(ChangeActor.of(session), reimbursement, current -> {
+                requireUnapproved(current);
+                var body = forwarded.prepare(current);
+                forwarded.deliver(session, body, target);
+                delivered.set(true);
+                place(lockedDraft(invoiceId), null, null);
+                if (!reimbursements.forward(
+                        reimbursement.id(), partnerAccountId, target.partner().id())) {
+                    throw FinanceRefusal.REIMBURSEMENT_STATE_LOCKED.raise();
+                }
+                changes.record(ChangeActor.of(session), reimbursementEntry(reimbursement, ChangeAction.FORWARDED));
+            });
+        } catch (RuntimeException e) {
+            if (delivered.get()) forwarded.queueRecall(target.partner().id(), reimbursement.id());
+            throw e;
+        }
+        return reread(session, reimbursement.id());
+    }
+
+    /**
+     * Runs a step on a reimbursement under the lock of its receipt, after recalling it from the partner station it is
+     * forwarded to. The lock is held across the call to the partner station on purpose, so concurrent steps on the
+     * reimbursement wait. Where the step fails after the partner station already took the recall back, the recall is
+     * kept here in a transaction of its own, so this station never shows the reimbursement at a partner that dropped it.
+     */
+    private void afterRecall(
+            ChangeActor actor, FinanceReimbursement reimbursement, Consumer<FinanceReimbursement> step) {
+        int invoiceId = receiptIdOf(reimbursement);
+        var recalled = new AtomicReference<@Nullable FinanceReimbursement>();
+        try {
+            Transactions.run(() -> {
+                lockedDraft(invoiceId);
+                var current = current(reimbursement);
+                if (forwarded.recall(actor, current)) recalled.set(current);
+                step.accept(current);
+            });
+        } catch (RuntimeException e) {
+            var taken = recalled.get();
+            if (taken != null) forwarded.keepRecall(actor, taken);
+            throw e;
+        }
+    }
+
+    /** A reimbursement as it stands now, read again under the lock of its receipt. */
+    private FinanceReimbursement current(FinanceReimbursement reimbursement) {
+        return reimbursements
+                .findById(reimbursement.stationId(), reimbursement.id())
+                .orElseThrow(FinanceRefusal.REIMBURSEMENT_NOT_HERE::raise);
+    }
+
+    /**
      * Takes an assigned reimbursement back to sorting: its assignment is cleared and its receipt stays. Whoever sorts
-     * reimbursements does so to assign it elsewhere, a handler for one that is not theirs to pay.
+     * reimbursements does so to assign it elsewhere, a handler for one that is not theirs to pay. One forwarded to a
+     * partner station is recalled from it first. One a partner station forwarded here goes back to that station,
+     * which sorts it again.
      *
      * @param session       the caller, who sorts or handles it and did not file it
      * @param reimbursement the reimbursement, already checked by {@link FinanceReimbursementGuards}
@@ -406,11 +517,18 @@ public class FinanceReimbursementService {
         if (!reader.sorts(reimbursement) && !reader.handles(reimbursement)) {
             throw FinanceRefusal.REIMBURSEMENT_NOT_HANDLED_BY_YOU.raise();
         }
+        var actor = ChangeActor.of(session);
+        if (reimbursement.fromPartner()) {
+            forwarded.giveBack(actor, reimbursement);
+            return;
+        }
         int invoiceId = receiptIdOf(reimbursement);
-        Transactions.run(() -> {
+        afterRecall(actor, reimbursement, current -> {
             place(lockedDraft(invoiceId), null, null);
-            if (!reimbursements.unassign(reimbursement.id())) throw FinanceRefusal.REIMBURSEMENT_STATE_LOCKED.raise();
-            changes.record(ChangeActor.of(session), reimbursementEntry(reimbursement, ChangeAction.RETURNED));
+            if (!reimbursements.unassign(reimbursement.id()) && !reimbursement.forwarded()) {
+                throw FinanceRefusal.REIMBURSEMENT_STATE_LOCKED.raise();
+            }
+            changes.record(actor, reimbursementEntry(reimbursement, ChangeAction.RETURNED));
         });
         log.info("Took reimbursement {} back to sorting", reimbursement.id());
     }
@@ -484,6 +602,7 @@ public class FinanceReimbursementService {
             changes.record(
                     ChangeActor.of(session),
                     reimbursementEntry(reimbursement, ChangeAction.APPROVED).on(accountId, placed));
+            forwarded.reportStep(reimbursement, ReimbursementStep.APPROVED, "");
         });
         Transactions.afterCommit(() -> eventBus.publish(new FinanceInvoiceApproved(session.stationId(), invoiceId)));
         log.info("Approved reimbursement {} on account {}", reimbursement.id(), accountId);
@@ -524,6 +643,7 @@ public class FinanceReimbursementService {
                     text,
                     Set.of(InvoiceStatus.INBOX, InvoiceStatus.OPEN));
             changes.record(ChangeActor.of(session), reimbursementEntry(reimbursement, ChangeAction.REJECTED));
+            forwarded.reportStep(reimbursement, ReimbursementStep.REJECTED, text);
         });
         Integer memberId = reimbursement.memberId();
         if (memberId != null) {
@@ -542,6 +662,28 @@ public class FinanceReimbursementService {
                         reimbursement.description())
                 .on(reimbursement.accountId(), reimbursement.fundId())
                 .about(reimbursement.memberId());
+    }
+
+    /**
+     * Where the member of a reimbursement a partner station forwarded here is paid to, for whoever handles it and keeps
+     * the books of its account or fund. A read by somebody keeping the books of a fund only is recorded.
+     *
+     * @param session       the caller
+     * @param reimbursement the reimbursement, already checked by {@link FinanceReimbursementGuards}
+     * @return the member's name and bank details, without an IBAN where the partner station sent none
+     */
+    public PartnerPayee payee(StationSession session, FinanceReimbursement reimbursement) {
+        Integer accountId = reimbursement.accountId();
+        Integer invoiceId = reimbursement.invoiceId();
+        if (!reimbursement.fromPartner() || accountId == null || invoiceId == null) {
+            throw FinanceRefusal.PAYEE_WITHOUT_IBAN.raise();
+        }
+        var reader = reader(session);
+        if (!reader.handles(reimbursement)) throw FinanceRefusal.REIMBURSEMENT_NOT_HANDLED_BY_YOU.raise();
+        reader.actor().requireKept(accountId, reimbursement.fundId());
+        var payee = reimbursements.partnerPayeeOf(invoiceId).orElseThrow(FinanceRefusal.PAYEE_WITHOUT_IBAN::raise);
+        if (payee.iban() != null) bankReads.partnerPayeeRead(session, reimbursement.id(), payee.name(), "details");
+        return payee;
     }
 
     /**

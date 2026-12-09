@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:284fdb3a2c98ccb4a7b27ec044be824de0e18f3e1a2b175cf72e1a710670719d",
-  "generatedAt": "2026-12-09T16:32:30Z",
+  "schemaHash": "sha256:cdb183bfc31ae19af761f7d14c4d091b146d09c4a4bbe50050ef1e2548802d0a",
+  "generatedAt": "2026-12-09T17:04:24Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -21102,7 +21102,7 @@
     "finance_reimbursement": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:436fc70534995f0b16bf5594e3fb45a1476fad4fcef62b45256557b5c390e285",
+      "tableHash": "sha256:2929b8dc02151589048105b608563866fc28844dee36ee86b78a2ac471d13329",
       "columns": [
         {
           "name": "id",
@@ -21194,6 +21194,55 @@
           "nullable": false,
           "verified": true,
           "description": "When it was last changed."
+        },
+        {
+          "name": "partner_account_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the account of a partner station the reimbursement was forwarded to, NULL while it is not forwarded or once the partner station no longer shares the account."
+        },
+        {
+          "name": "partner_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the partner station the reimbursement was forwarded to, NULL while it is not forwarded or once the partnership ended."
+        },
+        {
+          "name": "remote_state",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "How far the partner station a reimbursement was forwarded to has taken it, as it last reported: ASSIGNED, APPROVED or PAID. NULL while it is not forwarded."
+        },
+        {
+          "name": "origin_partner_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the partner station that forwarded the reimbursement here, NULL for one filed here or once the partnership ended."
+        },
+        {
+          "name": "origin_ref",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The reimbursement at the partner station that forwarded it here, NULL for one filed here. Kept after the partnership ended, which marks a forwarded reimbursement. Of the reimbursements a partner station forwarded under one reference, at most one runs, so one given back can be forwarded again."
+        },
+        {
+          "name": "payee_iban",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The IBAN of the member of the partner station a forwarded reimbursement is paid to, as that station sent it. Read only for its payment; removed once it is paid in full and when it ends otherwise."
+        },
+        {
+          "name": "payee_bic",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The BIC of the member a forwarded reimbursement is paid to, or NULL. Removed with the IBAN."
         }
       ],
       "foreignKeys": [
@@ -21218,6 +21267,24 @@
         {
           "column": "member_id",
           "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "origin_partner_id",
+          "refTable": "federation_partner",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "partner_account_id",
+          "refTable": "finance_partner_account",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "partner_id",
+          "refTable": "federation_partner",
           "refColumn": "id",
           "onDelete": "SET NULL"
         },
@@ -21251,10 +21318,91 @@
             "strategy": "RETAIN",
             "reason": "FK ON DELETE SET NULL; only a paid reimbursement is left when its member is deleted, since a running one is withdrawn with its receipt first. The paid one is a booked record whose receipt invoice keeps the member's name as entered, and the reimbursement keeps only what was asked back",
             "legalBasis": "Bookkeeping records are kept for ten years under the German tax code (Abgabenordnung section 147)"
+          },
+          {
+            "column": "payee_iban",
+            "strategy": "RETAIN",
+            "reason": "Set only on a reimbursement a partner station forwarded here, for the partner station's member, who is no member here; removed once it is paid in full or ends otherwise, and when the partner station recalls it on that member's deletion before it is approved",
+            "legalBasis": "Needed to pay back the money the member asked for through their station, Art. 6(1)(b) GDPR"
+          },
+          {
+            "column": "payee_bic",
+            "strategy": "RETAIN",
+            "reason": "Removed together with payee_iban",
+            "legalBasis": "Needed to pay back the money the member asked for through their station, Art. 6(1)(b) GDPR"
           }
         ]
       },
       "description": "A member asking for money they laid out for the station back. Its receipt is kept as an incoming invoice; while the reimbursement runs, the invoice's status shows where it stands: in the inbox it is submitted, or assigned once an account and fund are set, open it is approved, paid it is paid."
+    },
+    "finance_reimbursement_report": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:9a2117da4cb41e518d15149e046845fee4f6a59f4c7e702dd5e90eac96fb616b",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "partner_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the partner station to tell."
+        },
+        {
+          "name": "ref",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The reimbursement at the station it was filed with, which both stations name it by."
+        },
+        {
+          "name": "state",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The step: APPROVED, PAID, UNPAID, REJECTED or RETURNED to the station it came from, RECALLED to the station it was forwarded to."
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Why it was rejected, for its member; empty otherwise."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the step happened."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "partner_id",
+          "refTable": "federation_partner",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "A delivery note to a partner station, no data about a person"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account; a rejection reason is the station's own note, delivered and removed"
+      },
+      "description": "A step of a forwarded reimbursement waiting until the other station has been told: approved, paid, rejected or returned as reported by the station it was forwarded to, or recalled by the station it came from when its member is deleted. Written in the transaction of the step, sent by a sweep and removed once delivered."
     },
     "finance_settings": {
       "feature": "finance",

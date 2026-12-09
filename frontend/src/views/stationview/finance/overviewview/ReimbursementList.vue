@@ -59,6 +59,9 @@ function changeable(reimbursement: FinanceReimbursement): boolean {
       <MutedText tag="p" size="sm">
         {{ reimbursement.paidOn ? t('finance.reimbursements.paidOn', {date: formatDate(reimbursement.paidOn)}) : t('finance.reimbursements.filedOn', {date: formatDate(reimbursement.createdAt, timezone)}) }}
       </MutedText>
+      <MutedText v-if="reimbursement.formerPartner" tag="p" size="sm" :data-testid="`finance-reimbursement-former-partner-${reimbursement.id}`">
+        {{ t('finance.reimbursements.atFormerPartnerHint') }}
+      </MutedText>
       <p v-if="reimbursement.status === ReimbursementStatus.REJECTED" class="text-sm text-error" :data-testid="`finance-reimbursement-reason-${reimbursement.id}`">
         {{ t('finance.reimbursements.rejectedBecause', {reason: reimbursement.rejectReason}) }}
       </p>

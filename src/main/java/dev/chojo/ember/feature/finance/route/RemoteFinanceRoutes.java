@@ -34,6 +34,7 @@ import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.entity.MemberBankDetails;
+import dev.chojo.ember.feature.finance.entity.ReimbursementStep;
 import dev.chojo.ember.feature.finance.service.FinanceStatementService;
 import dev.chojo.ember.feature.members.entity.MemberCompletion;
 import io.javalin.router.JavalinDefaultRoutingApi;
@@ -48,7 +49,8 @@ import java.util.UUID;
 /**
  * The finances a station shares with its federation partners, served to them: the accounts shared with a partner,
  * read by its viewers and kept by its managers, the budgets of those accounts and those given to the partner, and
- * what keeping the books takes, the address book and the members' bank details included. Keeping the books also
+ * what keeping the books takes, the address book and the members' bank details included, and the reimbursements
+ * forwarded to a shared account, with their reports and recalls. Keeping the books also
  * takes the dues paid into the account and its bank statements; the year state and report are read by viewers too,
  * with the members' receipts only for the bookkeepers. Closing and reopening a year stay with the station.
  *
@@ -67,6 +69,7 @@ public class RemoteFinanceRoutes implements Routes {
     private static final String YEAR = ACCOUNT + "/years/{year}";
     private static final String PARTNER_COPY = ACCOUNT + "/partner-copies/{entryId}";
     private static final String CLAIM = ACCOUNT + "/claims/{claimId}";
+    private static final String REIMBURSEMENT = "/remote/finance/reimbursements/{reimbursementId}";
 
     public static final FederationEndpoint LIST_ACCOUNTS = FederationEndpoint.getList(
             FederationSurface.FINANCE_SHARE, "/remote/finance/accounts", RemoteFinanceAccount.class);
@@ -224,6 +227,17 @@ public class RemoteFinanceRoutes implements Routes {
     public static final FederationEndpoint REPORT_COLLECTED = FederationEndpoint.post(
             FederationSurface.FINANCE_SHARE, "/remote/finance/collected", RemoteCollectedPayment.class, Void.class);
 
+    public static final FederationEndpoint FORWARD_REIMBURSEMENT = FederationEndpoint.post(
+                    FederationSurface.FINANCE_SHARE,
+                    ACCOUNT + "/reimbursements",
+                    RemoteReimbursementForward.class,
+                    Void.class)
+            .withActor();
+    public static final FederationEndpoint REPORT_REIMBURSEMENT = FederationEndpoint.post(
+            FederationSurface.FINANCE_SHARE, REIMBURSEMENT + "/report", RemoteReimbursementReport.class, Void.class);
+    public static final FederationEndpoint RECALL_REIMBURSEMENT =
+            FederationEndpoint.post(FederationSurface.FINANCE_SHARE, REIMBURSEMENT + "/recall", Void.class, Void.class);
+
     public static final List<FederationEndpoint> CONTRACT = List.of(
             LIST_ACCOUNTS,
             GET_SETTINGS,
@@ -272,7 +286,10 @@ public class RemoteFinanceRoutes implements Routes {
             SYNC_CLAIMS,
             PAY_PARTNER_COPY,
             UNDO_PARTNER_COPY_PAYMENT,
-            REPORT_COLLECTED);
+            REPORT_COLLECTED,
+            FORWARD_REIMBURSEMENT,
+            REPORT_REIMBURSEMENT,
+            RECALL_REIMBURSEMENT);
 
     private final FederationEndpoints endpoints;
 
@@ -412,4 +429,38 @@ public class RemoteFinanceRoutes implements Routes {
             @Nullable String preset,
             @Nullable String mapping,
             boolean detect) {}
+
+    /**
+     * A reimbursement a member filed with the calling station, forwarded to an account or fund it is shared, with what
+     * paying it takes: the member's name and bank details, the one exception to members' data staying at their
+     * station, since nobody could pay them otherwise.
+     *
+     * @param reimbursementId the reimbursement at the calling station, which both stations name it by
+     * @param description     what the money was laid out for
+     * @param amountCents     the amount asked back
+     * @param memberName      the member's name
+     * @param iban            the member's IBAN, or null where they gave none
+     * @param bic             the member's BIC, or null
+     * @param fileName        the receipt's file name
+     * @param mimeType        the receipt's type, or null
+     * @param data            the receipt in Base64, held to the limit files travel with
+     */
+    public record RemoteReimbursementForward(
+            int reimbursementId,
+            String description,
+            long amountCents,
+            String memberName,
+            @Nullable String iban,
+            @Nullable String bic,
+            String fileName,
+            @Nullable String mimeType,
+            String data) {}
+
+    /**
+     * A step a forwarded reimbursement took at the station it was forwarded to.
+     *
+     * @param step   approved, paid, rejected or returned
+     * @param reason why it was rejected, empty otherwise
+     */
+    public record RemoteReimbursementReport(ReimbursementStep step, String reason) {}
 }

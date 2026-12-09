@@ -18,7 +18,7 @@ import org.jspecify.annotations.Nullable;
  * @param memberId        the member who filed it, or null once they are gone
  * @param memberName      the member's name as the receipt carries it
  * @param description     what the money was laid out for
- * @param assignedBy      the member who assigned it
+ * @param assignedBy      the member who assigned it, or null for one a partner station forwarded here
  */
 public record ReimbursementAssigned(
         int stationId,
@@ -28,5 +28,5 @@ public record ReimbursementAssigned(
         @Nullable Integer memberId,
         String memberName,
         String description,
-        int assignedBy)
+        @Nullable Integer assignedBy)
         implements DomainEvent {}

@@ -1564,6 +1564,49 @@ CREATE UNIQUE INDEX idx_finance_invoice_bills_claim
 COMMENT ON COLUMN ember_schema.finance_invoice.bills_claim_id IS
     'References the claim of the dues an issued invoice bills, NULL for an invoice owning its own claim. Of the invoices billing one claim at most one is not cancelled.';
 
+-- A reimbursement assigned to an account a partner station shares is forwarded there, and the partner reports back how it moves on.
+ALTER TABLE ember_schema.finance_reimbursement
+    ADD COLUMN partner_account_id INTEGER REFERENCES ember_schema.finance_partner_account (id) ON DELETE SET NULL,
+    ADD COLUMN partner_id         INTEGER REFERENCES ember_schema.federation_partner (id) ON DELETE SET NULL,
+    ADD COLUMN remote_state       TEXT CHECK (remote_state IN ('ASSIGNED', 'APPROVED', 'PAID')),
+    ADD COLUMN origin_partner_id  INTEGER REFERENCES ember_schema.federation_partner (id) ON DELETE SET NULL,
+    ADD COLUMN origin_ref         INTEGER,
+    ADD COLUMN payee_iban         TEXT,
+    ADD COLUMN payee_bic          TEXT,
+    ADD CONSTRAINT finance_reimbursement_one_place CHECK (account_id IS NULL OR partner_account_id IS NULL);
+
+CREATE UNIQUE INDEX idx_finance_reimbursement_origin
+    ON ember_schema.finance_reimbursement (origin_partner_id, origin_ref) WHERE outcome IS NULL;
+
+COMMENT ON COLUMN ember_schema.finance_reimbursement.partner_account_id IS 'References the account of a partner station the reimbursement was forwarded to, NULL while it is not forwarded or once the partner station no longer shares the account.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.partner_id IS 'References the partner station the reimbursement was forwarded to, NULL while it is not forwarded or once the partnership ended.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.remote_state IS 'How far the partner station a reimbursement was forwarded to has taken it, as it last reported: ASSIGNED, APPROVED or PAID. NULL while it is not forwarded.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.origin_partner_id IS 'References the partner station that forwarded the reimbursement here, NULL for one filed here or once the partnership ended.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.origin_ref IS 'The reimbursement at the partner station that forwarded it here, NULL for one filed here. Kept after the partnership ended, which marks a forwarded reimbursement. Of the reimbursements a partner station forwarded under one reference, at most one runs, so one given back can be forwarded again.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.payee_iban IS 'The IBAN of the member of the partner station a forwarded reimbursement is paid to, as that station sent it. Read only for its payment; removed once it is paid in full and when it ends otherwise.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.payee_bic IS 'The BIC of the member a forwarded reimbursement is paid to, or NULL. Removed with the IBAN.';
+
+CREATE TABLE ember_schema.finance_reimbursement_report
+(
+    id         SERIAL PRIMARY KEY,
+    partner_id INTEGER     NOT NULL REFERENCES ember_schema.federation_partner (id) ON DELETE CASCADE,
+    ref        INTEGER     NOT NULL,
+    state      TEXT        NOT NULL CHECK (state IN ('APPROVED', 'PAID', 'UNPAID', 'REJECTED', 'RETURNED', 'RECALLED')),
+    reason     TEXT        NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_finance_reimbursement_report_partner ON ember_schema.finance_reimbursement_report (partner_id);
+
+COMMENT ON TABLE ember_schema.finance_reimbursement_report IS
+    'A step of a forwarded reimbursement waiting until the other station has been told: approved, paid, rejected or returned as reported by the station it was forwarded to, or recalled by the station it came from when its member is deleted. Written in the transaction of the step, sent by a sweep and removed once delivered.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement_report.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement_report.partner_id IS 'References the partner station to tell.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement_report.ref IS 'The reimbursement at the station it was filed with, which both stations name it by.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement_report.state IS 'The step: APPROVED, PAID, UNPAID, REJECTED or RETURNED to the station it came from, RECALLED to the station it was forwarded to.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement_report.reason IS 'Why it was rejected, for its member; empty otherwise.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement_report.created_at IS 'When the step happened.';
+
 INSERT INTO ember_schema.station_permission (name)
 VALUES ('FINANCE_MANAGER'), ('FINANCE_REIMBURSE'), ('FINANCE_BUDGET_READ')
 ON CONFLICT (name) DO NOTHING;

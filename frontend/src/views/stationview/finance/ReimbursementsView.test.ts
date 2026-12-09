@@ -7,14 +7,14 @@ import {mountFinancePage} from '@/test/finance'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {computed} from 'vue'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
-import {AccountAccess, CategoryDirection, ReimbursementStatus, type FinanceFund, type MemberBankDetails, type ReadableAccount, type ReadableFund, type ReimbursementTarget} from '@/api/generated/schema'
+import {AccountAccess, CategoryDirection, ReimbursementStatus, type FinanceFund, type MemberBankDetails, type ReadableAccount, type ReadableFund, type ReimbursementTargets} from '@/api/generated/schema'
 import {createFinanceAccount, createFinanceCategory, createFinanceFund, createFinanceReimbursement} from '@/test/mocks/factories'
 import ReimbursementsView from './ReimbursementsView.vue'
 
 const api = vi.hoisted(() => ({
     listFunds: vi.fn(async (): Promise<FinanceFund[]> => [createFinanceFund({id: 7, accountId: 2, name: 'Kasse'})]),
     listReimbursements: vi.fn(),
-    listReimbursementTargets: vi.fn(async (): Promise<ReimbursementTarget[]> => []),
+    listReimbursementTargets: vi.fn(async (): Promise<ReimbursementTargets> => ({accounts: [], partners: []})),
     listReadableAccounts: vi.fn(),
     listMyFunds: vi.fn(async (): Promise<ReadableFund[]> => []),
     listCategories: vi.fn(),
@@ -24,7 +24,9 @@ const api = vi.hoisted(() => ({
     rejectReimbursement: vi.fn(async () => {}),
     payReimbursement: vi.fn(async () => ({})),
     getMemberBank: vi.fn(async (): Promise<MemberBankDetails | null> => null),
+    getReimbursementPayee: vi.fn(),
     memberPaymentCodePath: (id: number) => `/finance/members/${id}/payment-code`,
+    invoicePaymentCodePath: (id: number) => `/finance/invoices/${id}/payment-code`,
     getPaymentCode: vi.fn(),
 }))
 
@@ -38,10 +40,13 @@ const GIRO = createFinanceAccount({id: 5, name: 'Giro'})
 const YOUTH = createFinanceFund({id: 8, accountId: 2, name: 'Jugend'})
 const GEAR = createFinanceCategory({id: 3, name: 'Ausrüstung', direction: CategoryDirection.EXPENSE})
 const DUES = createFinanceCategory({id: 4, name: 'Beiträge', direction: CategoryDirection.INCOME})
-const TARGETS: ReimbursementTarget[] = [
-    {accountId: 2, accountName: 'Kasse', funds: [{id: 7, name: 'Kasse'}, {id: 8, name: 'Jugend'}]},
-    {accountId: 5, accountName: 'Giro', funds: [{id: 9, name: 'Giro'}]},
-]
+const TARGETS: ReimbursementTargets = {
+    accounts: [
+        {accountId: 2, accountName: 'Kasse', funds: [{id: 7, name: 'Kasse'}, {id: 8, name: 'Jugend'}]},
+        {accountId: 5, accountName: 'Giro', funds: [{id: 9, name: 'Giro'}]},
+    ],
+    partners: [{partnerAccountId: 11, accountName: 'Girokonto', partnerName: 'Förderverein'}],
+}
 
 let view: VueWrapper | null = null
 
@@ -115,13 +120,39 @@ describe('ReimbursementsView', () => {
         await flushPromises()
 
         expect(wrapper.find('[data-testid="finance-reimbursement-assign-fund"]').exists()).toBe(false)
-        await wrapper.get('[data-testid="finance-reimbursement-assign-account"]').setValue('2')
+        await wrapper.get('[data-testid="finance-reimbursement-assign-account"]').setValue('a:2')
         await wrapper.get('[data-testid="finance-reimbursement-assign-fund"]').setValue('8')
         await wrapper.get('[data-testid="finance-reimbursement-assign-submit"]').trigger('click')
         await flushPromises()
 
-        expect(api.assignReimbursement).toHaveBeenCalledWith(1, {accountId: 2, fundId: 8})
+        expect(api.assignReimbursement).toHaveBeenCalledWith(1, {accountId: 2, fundId: 8, partnerAccountId: null})
         expect(api.listReimbursements).toHaveBeenCalledTimes(2)
+    })
+
+    it('forwards one to an account a partner shares, leaving the fund to the partner', async () => {
+        const wrapper = await page([{account: KASSE, access: AccountAccess.BOOKKEEPER, fundId: null}])
+        await wrapper.get('[data-testid="finance-reimbursement-assign-1"]').trigger('click')
+        await flushPromises()
+
+        await wrapper.get('[data-testid="finance-reimbursement-assign-account"]').setValue('p:11')
+        expect(wrapper.find('[data-testid="finance-reimbursement-assign-fund"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-reimbursement-forward-hint"]').exists()).toBe(true)
+        await wrapper.get('[data-testid="finance-reimbursement-assign-submit"]').trigger('click')
+        await flushPromises()
+
+        expect(api.assignReimbursement).toHaveBeenCalledWith(1, {accountId: null, fundId: null, partnerAccountId: 11})
+    })
+
+    it('shows a forwarded one at its partner and one kept by a former partner', async () => {
+        api.listReimbursements.mockResolvedValue([
+            createFinanceReimbursement({id: 5, status: ReimbursementStatus.ASSIGNED, remoteState: ReimbursementStatus.ASSIGNED, partnerAccountId: 11, description: 'Seile', sorts: true}),
+            createFinanceReimbursement({id: 6, status: ReimbursementStatus.APPROVED, remoteState: ReimbursementStatus.APPROVED, formerPartner: true, description: 'Zelt'}),
+        ])
+        const wrapper = await page([{account: KASSE, access: AccountAccess.BOOKKEEPER, fundId: null}])
+
+        expect(wrapper.get('[data-testid="finance-reimbursements-to-sort"]').text()).toContain('Girokonto (Förderverein)')
+        expect(wrapper.get('[data-testid="finance-reimbursements-to-handle"]').text()).toContain('Beim früheren Partner')
+        expect(wrapper.find('[data-testid="finance-reimbursement-approve-5"]').exists()).toBe(false)
     })
 
     it('approves on the assigned account under a spending category, showing the member has no bank details', async () => {
@@ -178,6 +209,46 @@ describe('ReimbursementsView', () => {
         expect(wrapper.find('[data-testid="finance-reimbursement-assign-3"]').exists()).toBe(false)
         expect(wrapper.find('[data-testid="finance-reimbursement-reject-3"]').exists()).toBe(false)
         expect(wrapper.find('[data-testid="finance-reimbursement-assign-1"]').exists()).toBe(true)
+    })
+
+    it('pays one a partner forwarded to the bank details it sent along, with the code of its receipt', async () => {
+        api.listReimbursements.mockResolvedValue([
+            createFinanceReimbursement({id: 7, memberId: null, originRef: 3, originPartnerId: 4, status: ReimbursementStatus.APPROVED, accountId: 2, fundId: 7, handles: true}),
+        ])
+        api.getReimbursementPayee.mockResolvedValue({reimbursementId: 7, name: 'Fiona Test', iban: 'DE89370400440532013000', bic: null})
+        const wrapper = await page([{account: KASSE, access: AccountAccess.BOOKKEEPER, fundId: null}])
+        await wrapper.get('[data-testid="finance-reimbursement-pay-7"]').trigger('click')
+        await flushPromises()
+
+        expect(api.getMemberBank).not.toHaveBeenCalled()
+        expect(wrapper.get('[data-testid="finance-reimbursement-payout-iban"]').text()).toBe('DE89 3704 0044 0532 0130 00')
+        expect(wrapper.find('[data-testid="finance-reimbursement-partner-payee"]').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="finance-reimbursement-payout-code"]').exists()).toBe(true)
+    })
+
+    it('tells a failed read of a forwarded payee apart from a partner that sent no IBAN', async () => {
+        api.listReimbursements.mockResolvedValue([
+            createFinanceReimbursement({id: 7, memberId: null, originRef: 3, originPartnerId: 4, status: ReimbursementStatus.APPROVED, accountId: 2, fundId: 7, handles: true}),
+        ])
+        api.getReimbursementPayee.mockResolvedValue({reimbursementId: 7, name: 'Fiona Test', iban: null, bic: null})
+        const wrapper = await page([{account: KASSE, access: AccountAccess.BOOKKEEPER, fundId: null}])
+        await wrapper.get('[data-testid="finance-reimbursement-pay-7"]').trigger('click')
+        await flushPromises()
+        expect(wrapper.find('[data-testid="finance-reimbursement-partner-no-bank"]').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="finance-reimbursement-partner-payee-failed"]').exists()).toBe(false)
+    })
+
+    it('shows that the forwarded payee could not be read when the request fails', async () => {
+        api.listReimbursements.mockResolvedValue([
+            createFinanceReimbursement({id: 7, memberId: null, originRef: 3, originPartnerId: 4, status: ReimbursementStatus.APPROVED, accountId: 2, fundId: 7, handles: true}),
+        ])
+        api.getReimbursementPayee.mockRejectedValue(new Error('refused'))
+        const wrapper = await page([{account: KASSE, access: AccountAccess.BOOKKEEPER, fundId: null}])
+        await wrapper.get('[data-testid="finance-reimbursement-pay-7"]').trigger('click')
+        await flushPromises()
+
+        expect(wrapper.find('[data-testid="finance-reimbursement-partner-payee-failed"]').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="finance-reimbursement-partner-no-bank"]').exists()).toBe(false)
     })
 
     it('shows that the bank details are hidden when the request for them is refused', async () => {

@@ -60,8 +60,9 @@ import type {
     HolderDraft,
     MemberBankDetails,
     MemberBankRequest,
+    PartnerPayee,
     ReadableAccount,
-    ReimbursementTarget,
+    ReimbursementTargets,
     RestrictionAudience,
     TransferDraft,
     SignUpPayment,
@@ -364,9 +365,15 @@ export async function listReimbursements(): Promise<FinanceReimbursement[]> {
     return res.data
 }
 
-/** The accounts and funds the reader may assign reimbursements to, for whoever sorts them. */
-export async function listReimbursementTargets(): Promise<ReimbursementTarget[]> {
-    const res = await client.get<ReimbursementTarget[]>('/finance/reimbursements/targets')
+/** The accounts and funds the reader may assign reimbursements to, and the partners' accounts to forward them to. */
+export async function listReimbursementTargets(): Promise<ReimbursementTargets> {
+    const res = await client.get<ReimbursementTargets>('/finance/reimbursements/targets')
+    return res.data
+}
+
+/** Where the member of a reimbursement a partner forwarded here is paid to. */
+export async function getReimbursementPayee(id: number): Promise<PartnerPayee> {
+    const res = await client.get<PartnerPayee>(`/finance/reimbursements/${id}/payee`)
     return res.data
 }
 
@@ -386,7 +393,7 @@ export async function submitReimbursement(upload: ReimbursementUpload): Promise<
     })
 }
 
-/** Assigns a reimbursement not approved yet to an account and one of its funds. */
+/** Assigns a reimbursement not approved yet to an account and one of its funds, or forwards it to a partner's account. */
 export async function assignReimbursement(id: number, request: FinanceReimbursementAssignment): Promise<FinanceReimbursement> {
     const res = await client.post<FinanceReimbursement>(`/finance/reimbursements/${id}/assignment`, request)
     return res.data

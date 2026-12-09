@@ -184,7 +184,10 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                 inbox,
                 handlers,
                 eventBus,
-                financeChanges());
+                financeChanges(),
+                mock(ForwardedReimbursements.class),
+                mock(FinancePartnerService.class),
+                financeBankReads());
         reimbursementGuards = new FinanceReimbursementGuards(reimbursements, new FinanceReimbursementRepository());
         setup = new FinanceSetupService(
                 new FinanceHolderRepository(),
@@ -319,15 +322,15 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
         var filed = file();
         assertRefused(
                 FinanceRefusal.REIMBURSEMENT_NOT_SORTED_BY_YOU,
-                () -> reimbursements.assign(session(warden), filed, account.id(), null));
+                () -> reimbursements.assign(session(warden), filed, account.id(), null, null));
         assertRefused(
                 FinanceRefusal.ACCOUNT_NOT_HERE,
-                () -> reimbursements.assign(session(keeper), filed, foreign.id(), null));
+                () -> reimbursements.assign(session(keeper), filed, foreign.id(), null, null));
         assertRefused(
                 FinanceRefusal.FUND_NOT_HERE,
-                () -> reimbursements.assign(session(keeper), filed, account.id(), foreignFund.id()));
+                () -> reimbursements.assign(session(keeper), filed, account.id(), foreignFund.id(), null));
 
-        var assigned = reimbursements.assign(session(keeper), filed, shared.id(), null);
+        var assigned = reimbursements.assign(session(keeper), filed, shared.id(), null, null);
         assertEquals(ReimbursementStatus.ASSIGNED, assigned.status());
         assertEquals(shared.id(), assigned.accountId());
         assertEquals(firstFundOf(shared), assigned.fundId());
@@ -338,7 +341,7 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                         && announced.reimbursementId() == filed.id()
                         && announced.accountId() == shared.id()));
 
-        var moved = reimbursements.assign(session(second), assigned, account.id(), youth.id());
+        var moved = reimbursements.assign(session(second), assigned, account.id(), youth.id(), null);
         assertEquals(account.id(), moved.accountId());
         assertEquals(youth.id(), moved.fundId());
         assertEquals(
@@ -353,7 +356,7 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
         var own = fileAs(keeper);
         assertRefused(
                 FinanceRefusal.REIMBURSEMENT_OWN,
-                () -> reimbursements.assign(session(keeper), own, account.id(), null));
+                () -> reimbursements.assign(session(keeper), own, account.id(), null, null));
         reimbursements.reject(session(second), own, "Aufgeräumt");
         reimbursements.reject(session(keeper), moved, "Aufgeräumt");
     }
@@ -361,7 +364,7 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
     /** The accounts and funds a sorter may assign to are every account and fund of the station not archived. */
     @Test
     void theTargetsAreTheStationsAccountsAndFunds() {
-        var targets = reimbursements.targets(session(keeper));
+        var targets = reimbursements.targets(session(keeper)).accounts();
 
         var onAccount = targets.stream()
                 .filter(target -> target.accountId() == account.id())
@@ -516,7 +519,7 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                 FinanceRefusal.REIMBURSEMENT_STATE_LOCKED,
                 () -> reimbursements.returnToSorting(session(keeper), returned));
 
-        var again = reimbursements.assign(session(keeper), returned, account.id(), youth.id());
+        var again = reimbursements.assign(session(keeper), returned, account.id(), youth.id(), null);
         reimbursements.returnToSorting(session(warden), again);
         reimbursements.reject(session(keeper), file(), "Aufgeräumt");
     }
@@ -534,7 +537,7 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
         assertEquals(1250, changed.amountCents());
         assertEquals(1250L, receipt(filed).amountCents());
 
-        var assigned = reimbursements.assign(session(keeper), changed, account.id(), null);
+        var assigned = reimbursements.assign(session(keeper), changed, account.id(), null, null);
         var changedAgain = reimbursements.update(session(member), assigned, "Handschuhe", 1300);
         assertEquals(ReimbursementStatus.ASSIGNED, changedAgain.status());
         assertEquals(account.id(), changedAgain.accountId());
@@ -559,7 +562,7 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.REIMBURSEMENT_STATE_LOCKED,
                 () -> reimbursements.approve(session(keeper), unsorted, null, gear.id(), 4590));
-        var filed = reimbursements.assign(session(second), unsorted, account.id(), null);
+        var filed = reimbursements.assign(session(second), unsorted, account.id(), null, null);
         assertRefused(
                 FinanceRefusal.INVOICE_CATEGORY_DIRECTION,
                 () -> reimbursements.approve(session(keeper), filed, null, dues.id(), 4590));
@@ -577,7 +580,7 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                 () -> reimbursements.update(session(member), approved, "Mehr", 9999));
         assertRefused(
                 FinanceRefusal.REIMBURSEMENT_STATE_LOCKED,
-                () -> reimbursements.assign(session(keeper), approved, shared.id(), null));
+                () -> reimbursements.assign(session(keeper), approved, shared.id(), null, null));
         assertRefused(
                 FinanceRefusal.REIMBURSEMENT_STATE_LOCKED,
                 () -> reimbursements.returnToSorting(session(keeper), approved));
@@ -670,8 +673,8 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
         assertNull(receipt(stale).accountId());
 
         var current = reimbursementGuards.requireReimbursement(session(keeper), stale.id());
-        var moved = reimbursements.assign(session(keeper), current, account.id(), youth.id());
-        var before = reimbursements.assign(session(second), moved, shared.id(), null);
+        var moved = reimbursements.assign(session(keeper), current, account.id(), youth.id(), null);
+        var before = reimbursements.assign(session(second), moved, shared.id(), null, null);
         assertRefused(
                 FinanceRefusal.REIMBURSEMENT_STATE_LOCKED,
                 () -> reimbursements.approve(session(keeper), moved, null, gear.id(), 4590));
@@ -695,7 +698,7 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
         categories.setArchived(old.id(), true);
         assertRefused(
                 FinanceRefusal.ACCOUNT_ARCHIVED,
-                () -> reimbursements.assign(session(keeper), filed, closed.id(), null));
+                () -> reimbursements.assign(session(keeper), filed, closed.id(), null, null));
         assertRefused(
                 FinanceRefusal.BOOKING_CATEGORY_ARCHIVED,
                 () -> reimbursements.approve(session(keeper), filed, null, old.id(), 4590));
@@ -750,7 +753,7 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
      */
     @Test
     void aSecondPersonActsOnOnesOwnReimbursement() {
-        var filed = reimbursements.assign(session(second), fileAs(keeper), account.id(), null);
+        var filed = reimbursements.assign(session(second), fileAs(keeper), account.id(), null, null);
         var listed = reimbursements.handled(session(keeper)).stream()
                 .filter(found -> found.id() == filed.id())
                 .findFirst()
@@ -842,7 +845,7 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
 
     /** A reimbursement of the member, assigned by a sorter. */
     private static FinanceReimbursement assigned(int accountId, Integer fundId) {
-        return reimbursements.assign(session(keeper), file(), accountId, fundId);
+        return reimbursements.assign(session(keeper), file(), accountId, fundId, null);
     }
 
     private static int firstFundOf(FinanceAccount of) {

@@ -21,7 +21,7 @@ import {
   type FinanceReimbursement,
   type ReadableAccount,
   type ReadableFund,
-  type ReimbursementTarget,
+  type ReimbursementTargets,
 } from '@/api/generated/schema'
 import {listCategories, listMyFunds, listReadableAccounts, listReimbursements, listReimbursementTargets, returnReimbursement} from '@/api/finance'
 import {accountNameIn, booksOn, type FinanceReachView} from '@/components/finance/reach'
@@ -54,7 +54,8 @@ const today = computed(() => stationToday(stationTimezone.value))
 const reimbursements = ref<FinanceReimbursement[]>([])
 const accounts = ref<ReadableAccount[]>([])
 const myFunds = ref<ReadableFund[]>([])
-const targets = ref<ReimbursementTarget[]>([])
+const NO_TARGETS: ReimbursementTargets = {accounts: [], partners: []}
+const targets = ref<ReimbursementTargets>(NO_TARGETS)
 const categories = ref<FinanceCategory[]>([])
 const target = ref<FinanceReimbursement | null>(null)
 const assignOpen = ref(false)
@@ -78,7 +79,7 @@ const {loading, failure, reload} = useAsyncLoader(async () => {
   categories.value = loadedCategories
   const sorts = loaded.some(entry => entry.sorts) || hasPermission(StationPermission.FINANCE_MANAGER)
     || readable.some(entry => entry.access === AccountAccess.BOOKKEEPER)
-  targets.value = sorts ? await listReimbursementTargets().catch(() => []) : []
+  targets.value = sorts ? await listReimbursementTargets().catch(() => NO_TARGETS) : NO_TARGETS
 })
 
 /** Whether a reimbursement belongs with the ones to approve and pay rather than the ones to sort. */
@@ -89,14 +90,24 @@ function inHandling(reimbursement: FinanceReimbursement): boolean {
 const toSort = computed(() => reimbursements.value.filter(entry => !inHandling(entry)))
 const toHandle = computed(() => reimbursements.value.filter(inHandling))
 
+/** Where a reimbursement is assigned: an own account with its fund, a partner's account, or nothing yet. */
 function placeName(reimbursement: FinanceReimbursement): string {
+  if (reimbursement.formerPartner) return t('finance.reimbursements.atFormerPartner')
+  if (reimbursement.remoteState !== null) return partnerPlace(reimbursement)
   const accountId = reimbursement.accountId
   if (accountId === null) return ''
-  const known = targets.value.find(entry => entry.accountId === accountId)
+  const known = targets.value.accounts.find(entry => entry.accountId === accountId)
   const fund = known?.funds.find(entry => entry.id === reimbursement.fundId)
     ?? myFunds.value.find(entry => entry.fund.id === reimbursement.fundId)?.fund
   const account = known?.accountName ?? accountNameIn(reach.value, accountId) ?? t('finance.budgets.someAccount')
   return fund && fund.name !== account ? `${account} · ${fund.name}` : account
+}
+
+function partnerPlace(reimbursement: FinanceReimbursement): string {
+  const known = targets.value.partners.find(entry => entry.partnerAccountId === reimbursement.partnerAccountId)
+  return known
+    ? t('finance.reimbursements.partnerAccount', {account: known.accountName, partner: known.partnerName})
+    : t('finance.reimbursements.atPartner')
 }
 
 function keeps(reimbursement: FinanceReimbursement): boolean {

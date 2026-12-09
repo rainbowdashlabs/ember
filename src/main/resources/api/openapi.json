@@ -33154,10 +33154,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/ReimbursementTarget"
-                  }
+                  "$ref" : "#/components/schemas/ReimbursementTargets"
                 }
               }
             }
@@ -33264,7 +33261,7 @@
     },
     "/api/v1/finance/reimbursements/{id}/assignment" : {
       "post" : {
-        "summary" : "Assign a reimbursement that is not approved yet to an account and fund",
+        "summary" : "Assign a reimbursement to an account and fund, or forward it to a partner",
         "tags" : [ "Finance" ],
         "responses" : {
           "200" : {
@@ -33309,6 +33306,33 @@
               "application/octet-stream" : {
                 "schema" : {
                   "type" : "string"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/reimbursements/{id}/payee" : {
+      "get" : {
+        "summary" : "Where the member of a reimbursement a partner forwarded here is paid to",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PartnerPayee"
                 }
               }
             }
@@ -79769,6 +79793,32 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "partnerAccountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "partnerId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "remoteState" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ReimbursementStatus"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "formerPartner" : {
+            "type" : "boolean"
+          },
+          "originPartnerId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "originRef" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
           "sorts" : {
             "type" : "boolean"
           },
@@ -79776,7 +79826,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "id", "stationId", "memberId", "memberName", "description", "amountCents", "status", "rejectReason", "invoiceId", "accountId", "fundId", "assignedAt", "categoryId", "paidOn", "bookingYear", "bookingNumber", "bookingReference", "fileName", "mimeType", "createdAt", "updatedAt", "paidCents", "sorts", "handles" ]
+        "required" : [ "id", "stationId", "memberId", "memberName", "description", "amountCents", "status", "rejectReason", "invoiceId", "accountId", "fundId", "assignedAt", "categoryId", "paidOn", "bookingYear", "bookingNumber", "bookingReference", "fileName", "mimeType", "createdAt", "updatedAt", "paidCents", "partnerAccountId", "partnerId", "remoteState", "formerPartner", "originPartnerId", "originRef", "sorts", "handles" ]
       },
       "FinanceReimbursementApproval" : {
         "type" : "object",
@@ -79799,10 +79849,14 @@
         "type" : "object",
         "properties" : {
           "accountId" : {
-            "type" : "integer",
+            "type" : [ "integer", "null" ],
             "format" : "int32"
           },
           "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "partnerAccountId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
           }
@@ -92178,6 +92232,25 @@
         },
         "required" : [ "event", "publicFields", "places", "questions", "datePlaces" ]
       },
+      "PartnerPayee" : {
+        "type" : "object",
+        "properties" : {
+          "reimbursementId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "iban" : {
+            "type" : "string"
+          },
+          "bic" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "reimbursementId", "name", "iban", "bic" ]
+      },
       "PartnerPlacesView" : {
         "type" : "object",
         "properties" : {
@@ -92198,6 +92271,22 @@
           }
         },
         "required" : [ "partnerId", "slotBudget", "partnerConfirms", "taken" ]
+      },
+      "PartnerReimbursementTarget" : {
+        "type" : "object",
+        "properties" : {
+          "partnerAccountId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "accountName" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "partnerAccountId", "accountName", "partnerName" ]
       },
       "PartnerResponse" : {
         "type" : "object",
@@ -97700,6 +97789,24 @@
           }
         },
         "required" : [ "accountId", "accountName", "funds" ]
+      },
+      "ReimbursementTargets" : {
+        "type" : "object",
+        "properties" : {
+          "accounts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReimbursementTarget"
+            }
+          },
+          "partners" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PartnerReimbursementTarget"
+            }
+          }
+        },
+        "required" : [ "accounts", "partners" ]
       },
       "RelatedFilesRequest" : {
         "type" : "object",

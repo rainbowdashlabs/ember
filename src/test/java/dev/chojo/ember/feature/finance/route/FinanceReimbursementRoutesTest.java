@@ -12,8 +12,10 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.FinanceReimbursement;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
+import dev.chojo.ember.feature.finance.entity.PartnerReimbursementTarget;
 import dev.chojo.ember.feature.finance.entity.ReimbursementStatus;
 import dev.chojo.ember.feature.finance.entity.ReimbursementTarget;
+import dev.chojo.ember.feature.finance.entity.ReimbursementTargets;
 import dev.chojo.ember.feature.finance.service.FinanceReimbursementGuards;
 import dev.chojo.ember.feature.finance.service.FinanceReimbursementService;
 import org.junit.jupiter.api.Test;
@@ -105,7 +107,8 @@ class FinanceReimbursementRoutesTest {
         when(guards.requireReimbursement(any(), eq(5))).thenReturn(reimbursement);
         when(reimbursements.approve(any(), eq(reimbursement), isNull(), eq(8), eq(4590L)))
                 .thenReturn(reimbursement);
-        when(reimbursements.assign(any(), eq(reimbursement), eq(2), eq(6))).thenReturn(reimbursement);
+        when(reimbursements.assign(any(), eq(reimbursement), eq(2), eq(6), isNull()))
+                .thenReturn(reimbursement);
         when(guards.requireReimbursement(any(), eq(9))).thenThrow(FinanceRefusal.REIMBURSEMENT_NOT_HERE.raise());
         var session = harness.as(TestSessions.member(STATION));
 
@@ -132,23 +135,28 @@ class FinanceReimbursementRoutesTest {
         assertEquals(204, rejected.code());
         assertEquals(FinanceRefusal.REIMBURSEMENT_NOT_HERE, refusalOf(outOfReach));
         verify(reimbursements).approve(any(), eq(reimbursement), isNull(), eq(8), eq(4590L));
-        verify(reimbursements).assign(any(), eq(reimbursement), eq(2), eq(6));
+        verify(reimbursements).assign(any(), eq(reimbursement), eq(2), eq(6), isNull());
         verify(reimbursements).returnToSorting(any(), eq(reimbursement));
         verify(reimbursements).reject(any(), eq(reimbursement), eq("Kein Beleg"));
     }
 
-    /** The places to assign to are the service's to give. */
+    /** The places to assign to are the service's to give, and a payee goes only to a reader of the reimbursement. */
     @Test
     void theTargetsComeFromTheService() {
+        when(guards.requireReimbursement(any(), eq(9))).thenThrow(FinanceRefusal.REIMBURSEMENT_NOT_HERE.raise());
         when(reimbursements.targets(any()))
-                .thenReturn(List.of(
-                        new ReimbursementTarget(2, "Kasse", List.of(new ReimbursementTarget.TargetFund(6, "Kasse")))));
+                .thenReturn(new ReimbursementTargets(
+                        List.of(new ReimbursementTarget(
+                                2, "Kasse", List.of(new ReimbursementTarget.TargetFund(6, "Kasse")))),
+                        List.of(new PartnerReimbursementTarget(4, "Girokonto", "Förderverein"))));
         var session = harness.as(TestSessions.member(STATION));
 
         var targets = harness.request(client -> client.get(PREFIX + "/finance/reimbursements/targets", session));
+        var payee = harness.request(client -> client.get(PREFIX + "/finance/reimbursements/9/payee", session));
 
         assertEquals(200, targets.code());
-        verify(guards, never()).requireReimbursement(any(), any(Integer.class));
+        assertEquals(FinanceRefusal.REIMBURSEMENT_NOT_HERE, refusalOf(payee));
+        verify(reimbursements, never()).payee(any(), any());
     }
 
     /** The receipt's file goes to whoever reads the reimbursement; for anybody else it is not there. */
@@ -196,6 +204,12 @@ class FinanceReimbursementRoutesTest {
                 Instant.EPOCH,
                 Instant.EPOCH,
                 0L,
+                null,
+                null,
+                null,
+                false,
+                null,
+                null,
                 false,
                 false);
     }

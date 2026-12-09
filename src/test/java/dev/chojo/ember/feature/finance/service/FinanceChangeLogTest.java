@@ -145,7 +145,11 @@ class FinanceChangeLogTest extends RepositoryTestBase {
                 mock(FinanceReimbursementService.class),
                 memberNameResolver);
         shares = new FinanceShareService(
-                new FinanceShareRepository(), mock(FederationService.class), stationRepo, financeChanges());
+                new FinanceShareRepository(),
+                mock(FederationService.class),
+                stationRepo,
+                financeChanges(),
+                () -> mock(ForwardedReimbursements.class));
         var categories = new FinanceCategoryService(
                 categoryRepo,
                 new FinanceBudgetRepository(),

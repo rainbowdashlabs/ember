@@ -8,12 +8,7 @@ package dev.chojo.ember.feature.finance.handler;
 import dev.chojo.ember.event.DomainEventHandler;
 import dev.chojo.ember.event.events.FinanceInvoicePaid;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
-import dev.chojo.ember.feature.notifications.entity.Delivery;
-import dev.chojo.ember.feature.notifications.entity.NotificationData;
-import dev.chojo.ember.feature.notifications.entity.NotificationLinks;
-import dev.chojo.ember.feature.notifications.entity.NotificationParams;
 import dev.chojo.ember.feature.notifications.entity.NotificationType;
-import dev.chojo.ember.feature.notifications.entity.StationAudience;
 import dev.chojo.ember.feature.notifications.service.Notifier;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -43,13 +38,8 @@ public class ReceiptInvoicePaidHandler implements DomainEventHandler<FinanceInvo
         reimbursements.findByInvoice(event.invoiceId()).ifPresent(reimbursement -> {
             Integer memberId = reimbursement.memberId();
             if (memberId == null) return;
-            notifier.notify(
-                    StationAudience.member(memberId),
-                    NotificationType.FINANCE_REIMBURSEMENT_PAID,
-                    NotificationData.of(
-                            new NotificationParams.ReimbursementProgress(reimbursement.description()),
-                            NotificationLinks.ownFinances()),
-                    Delivery.EVERY_TIME);
+            ReimbursementProgressNotice.send(
+                    notifier, memberId, NotificationType.FINANCE_REIMBURSEMENT_PAID, reimbursement.description());
         });
     }
 }

@@ -68,6 +68,8 @@ import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceFi
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceSettings;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteGivenBudget;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteInvoiceUpload;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteReimbursementForward;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteReimbursementReport;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteStatementUpload;
 import dev.chojo.ember.feature.members.entity.MemberCompletion;
 import dev.chojo.ember.feature.members.service.StationMemberService;
@@ -107,6 +109,9 @@ public class FinanceFederationServer implements FederationServer {
     /** The largest file served to or taken from a partner station. */
     static final int MAX_FILE_BYTES = 10 * 1024 * 1024;
 
+    /** The longest Base64 text a file within {@link #MAX_FILE_BYTES} is sent as, checked before it is decoded. */
+    private static final int MAX_BASE64_CHARS = (MAX_FILE_BYTES + 2) / 3 * 4;
+
     private final FinanceShareRepository shares;
     private final FederationService federation;
     private final StationRepository stations;
@@ -130,6 +135,7 @@ public class FinanceFederationServer implements FederationServer {
     private final FinanceCollectedService collected;
     private final FinanceHolderRepository holders;
     private final InvoicePaymentCodes invoiceCodes;
+    private final ForwardedReimbursements forwardedReimbursements;
 
     @Inject
     public FinanceFederationServer(
@@ -155,7 +161,8 @@ public class FinanceFederationServer implements FederationServer {
             FinanceClaimPayments claimPayments,
             FinanceCollectedService collected,
             FinanceHolderRepository holders,
-            InvoicePaymentCodes invoiceCodes) {
+            InvoicePaymentCodes invoiceCodes,
+            ForwardedReimbursements forwardedReimbursements) {
         this.shares = shares;
         this.federation = federation;
         this.stations = stations;
@@ -179,6 +186,7 @@ public class FinanceFederationServer implements FederationServer {
         this.collected = collected;
         this.holders = holders;
         this.invoiceCodes = invoiceCodes;
+        this.forwardedReimbursements = forwardedReimbursements;
     }
 
     @Override
@@ -186,6 +194,47 @@ public class FinanceFederationServer implements FederationServer {
         serveBooks(endpoints);
         serveCollecting(endpoints);
         serveDuesStatementsAndYears(endpoints);
+        serveReimbursements(endpoints);
+    }
+
+    private void serveReimbursements(FederationEndpoints endpoints) {
+        endpoints.serve(RemoteFinanceRoutes.FORWARD_REIMBURSEMENT, this::forwardReimbursement);
+        endpoints.<RemoteReimbursementReport, Void>serve(
+                RemoteFinanceRoutes.REPORT_REIMBURSEMENT, (partner, params, body) -> {
+                    reportReimbursement(partner, params, body);
+                    return null;
+                });
+        endpoints.<Void, Void>serve(RemoteFinanceRoutes.RECALL_REIMBURSEMENT, (partner, params, body) -> {
+            recallReimbursement(partner, params);
+            return null;
+        });
+    }
+
+    /**
+     * Takes in a reimbursement the partner forwards to an account or fund shared with it to keep the books; its
+     * bookkeepers here handle it from then on.
+     */
+    @Nullable
+    Void forwardReimbursement(ServingPartner partner, PathParams params, Acting<RemoteReimbursementForward> request) {
+        return write(partner, params, request, false, (shared, body, changedBy) -> {
+            var forward = required(body);
+            forwardedReimbursements.receive(partner.partnerId(), shared, forward, decoded(forward.data()), changedBy);
+            return null;
+        });
+    }
+
+    /**
+     * Takes a step the partner reports of a reimbursement this station forwarded to it. Reports come as long as the
+     * partnership lasts, whether or not the finances are still shared.
+     */
+    void reportReimbursement(ServingPartner partner, PathParams params, @Nullable RemoteReimbursementReport report) {
+        forwardedReimbursements.applyReport(
+                partner, params.integer("reimbursementId"), required(report), changeActor(partner, null));
+    }
+
+    /** Takes back a reimbursement the partner forwarded here, unless it was approved here meanwhile. */
+    void recallReimbursement(ServingPartner partner, PathParams params) {
+        forwardedReimbursements.recallHere(partner, params.integer("reimbursementId"), changeActor(partner, null));
     }
 
     private void serveCollecting(FederationEndpoints endpoints) {
@@ -929,6 +978,7 @@ public class FinanceFederationServer implements FederationServer {
 
     private static byte[] decoded(@Nullable String base64) {
         if (base64 == null) throw FinanceRefusal.PARTNER_FILE_UNREADABLE.raise();
+        if (base64.length() > MAX_BASE64_CHARS) throw FinanceRefusal.PARTNER_FILE_TOO_LARGE.raise();
         byte[] data;
         try {
             data = Base64.getDecoder().decode(base64);

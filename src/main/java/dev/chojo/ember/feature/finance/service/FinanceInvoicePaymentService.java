@@ -9,6 +9,7 @@ import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.event.events.FinanceInvoicePaid;
+import dev.chojo.ember.event.events.FinanceInvoicePaymentUndone;
 import dev.chojo.ember.feature.documents.entity.Document;
 import dev.chojo.ember.feature.documents.repository.DocumentRepository;
 import dev.chojo.ember.feature.documents.service.DocumentService;
@@ -185,7 +186,7 @@ public class FinanceInvoicePaymentService {
     }
 
     /**
-     * Undoes one payment of an invoice on an account whose books the caller keeps.
+     * Undoes one payment of an invoice on an account whose books the caller keeps, and announces it.
      *
      * @param account   the invoice's account, whose books the caller keeps
      * @param view      the invoice
@@ -203,6 +204,7 @@ public class FinanceInvoicePaymentService {
                 .filter(after -> after.status() == InvoiceStatus.PAID)
                 .isPresent();
         if (!stillPaid && invoices.markUnpaid(invoice.id())) documentService.deletePaidCopy(document(invoice));
+        eventBus.publish(new FinanceInvoicePaymentUndone(invoice.stationId(), invoice.id()));
         log.info("Undid payment {} of invoice {}", bookingId, invoice.id());
     }
 

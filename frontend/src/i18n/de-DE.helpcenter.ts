@@ -3356,6 +3356,15 @@ volumes:
             assignText: 'Mit dem Pfeil ordnest du eine beantragte Erstattung zu. Wähle das Konto und, wenn es mehrere '
                 + 'hat, den Topf. Solange sie nicht freigegeben ist, ordnest du sie im Menü mit den drei Punkten neu zu '
                 + 'oder schickst sie mit „Zurück zum Sortieren“ zurück.',
+            forwardText: 'Führst du die Bücher eines Kontos einer Partnerorganisation, weil es deiner Organisation geteilt wird, '
+                + 'steht es ebenfalls zur Wahl. Die Erstattung geht dann mit Beleg, Name und Bankverbindung des Mitglieds dorthin, '
+                + 'und die Kassenwarte dort geben sie frei und zahlen sie aus. Hier steht, wie weit sie ist. Ändert das '
+                + 'Mitglied sie, zieht es sie zurück oder ordnest du sie neu zu, wird sie dort zuerst zurückgeholt; nach der '
+                + 'Freigabe dort geht das nicht mehr. Endet die Partnerschaft, kommt eine noch nicht freigegebene Erstattung '
+                + 'zurück zum Sortieren.',
+            partnerText: 'Leitet eine Partnerorganisation eine Erstattung an ein Konto weiter, das ihr geteilt wird, steht sie '
+                + 'hier zugeordnet wie jede andere. Die Bankverbindung des Mitglieds kam mit ihr und wird nach der Auszahlung '
+                + 'gelöscht. Schickst du sie zurück zum Sortieren, geht sie an die Partnerorganisation zurück.',
             approveText: 'Mit dem Haken gibst du eine zugeordnete Erstattung frei. Sie wird vom zugeordneten Konto bezahlt; '
                 + 'den Topf kannst du unter den Töpfen wechseln, deren Bücher du führst. Wähle die Kategorie. Passt das '
                 + 'Konto nicht, schickst du sie im Menü zurück zum Sortieren. Darunter steht die Bankverbindung des Mitglieds mit einem Zahlcode für die '

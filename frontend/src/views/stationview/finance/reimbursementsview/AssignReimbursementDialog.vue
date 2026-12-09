@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
-import type {FinanceReimbursement, ReimbursementTarget} from '@/api/generated/schema'
+import type {FinanceReimbursement, ReimbursementTargets} from '@/api/generated/schema'
 import {assignReimbursement} from '@/api/finance'
 import FormDialog from '@/components/feedback/FormDialog.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
@@ -16,60 +16,80 @@ import {formatCents} from '@/components/finance/money'
 import {useDialogForm} from '@/composables/useDialogForm'
 
 /**
- * Assigns a reimbursement to an account of the organisation and one of its funds, or to another one while it is not
- * approved. Its bookkeepers are notified and approve and pay it from there. A fund is offered only on an account
+ * Assigns a reimbursement to an account of the organisation and one of its funds, or forwards it to an account a
+ * partner organisation shares, whose bookkeepers there choose the fund. It may be sent elsewhere while it is not
+ * approved. The bookkeepers it lands with are notified and approve and pay it. A fund is offered only on an own account
  * with more than one.
  */
 const open = defineModel<boolean>({required: true})
 
 const props = defineProps<{
   reimbursement: FinanceReimbursement | null
-  /** The accounts and funds reimbursements may be assigned to. */
-  targets: readonly ReimbursementTarget[]
+  /** The accounts and funds reimbursements may be assigned to, and the partners' accounts. */
+  targets: ReimbursementTargets
   onAssigned: () => Promise<void> | void
 }>()
 
 const {t} = useI18n()
-const accountId = ref<number | null>(null)
+const place = ref<string | null>(null)
 const fundId = ref<number | null>(null)
-const funds = computed(() => props.targets.find(entry => entry.accountId === accountId.value)?.funds ?? [])
+const accountId = computed(() => place.value?.startsWith('a:') ? Number(place.value.slice(2)) : null)
+const partnerAccountId = computed(() => place.value?.startsWith('p:') ? Number(place.value.slice(2)) : null)
+const funds = computed(() => props.targets.accounts.find(entry => entry.accountId === accountId.value)?.funds ?? [])
 
-function idOf(value: string | number | null | undefined): number | null {
-  return value === null || value === undefined || value === '' ? null : Number(value)
-}
-
-const accountValue = computed({
-  get: () => accountId.value,
-  set: value => {
-    accountId.value = idOf(value)
+const placeValue = computed({
+  get: () => place.value,
+  set: (value: string | number | null | undefined) => {
+    place.value = value === null || value === undefined || value === '' ? null : String(value)
     fundId.value = funds.value[0]?.id ?? null
   },
 })
-const fundValue = computed({get: () => fundId.value, set: value => { fundId.value = idOf(value) }})
+const fundValue = computed({
+  get: () => fundId.value,
+  set: (value: string | number | null | undefined) => { fundId.value = value === null || value === undefined || value === '' ? null : Number(value) },
+})
+
+/** Where the reimbursement stands now, as a choice of the select, or nothing where it is not among the choices. */
+function currentPlace(reimbursement: FinanceReimbursement | null): string | null {
+  if (reimbursement?.accountId != null && props.targets.accounts.some(entry => entry.accountId === reimbursement.accountId)) {
+    return `a:${reimbursement.accountId}`
+  }
+  if (reimbursement?.partnerAccountId != null && props.targets.partners.some(entry => entry.partnerAccountId === reimbursement.partnerAccountId)) {
+    return `p:${reimbursement.partnerAccountId}`
+  }
+  return null
+}
 
 const {running, failure, run: assign} = useDialogForm(open, () => {
-  const current = props.reimbursement
-  const known = props.targets.some(entry => entry.accountId === current?.accountId)
-  accountId.value = known ? current?.accountId ?? null : null
-  fundId.value = known ? current?.fundId ?? funds.value[0]?.id ?? null : null
+  place.value = currentPlace(props.reimbursement)
+  fundId.value = place.value?.startsWith('a:') ? props.reimbursement?.fundId ?? funds.value[0]?.id ?? null : null
 }, async () => {
-  if (!props.reimbursement || accountId.value === null) return false
-  await assignReimbursement(props.reimbursement.id, {accountId: accountId.value, fundId: fundId.value})
+  if (!props.reimbursement || place.value === null) return false
+  await assignReimbursement(props.reimbursement.id, {
+    accountId: accountId.value,
+    fundId: accountId.value === null ? null : fundId.value,
+    partnerAccountId: partnerAccountId.value,
+  })
 }, () => props.onAssigned())
 </script>
 
 <template>
   <FormDialog v-model="open" :ready="reimbursement !== null" :title="t('finance.reimbursements.assignTitle')"
               :submit-label="t('finance.reimbursements.assign')" :submit-icon="['fas', 'arrow-right']" :failure="failure" :running="running"
-              :disabled="accountId === null" submit-testid="finance-reimbursement-assign-submit" @submit="assign">
+              :disabled="place === null" submit-testid="finance-reimbursement-assign-submit" @submit="assign">
     <template v-if="reimbursement">
       <MutedText tag="p">{{ t('finance.reimbursements.summary', {member: reimbursement.memberName, description: reimbursement.description, amount: formatCents(reimbursement.amountCents)}) }}</MutedText>
       <MutedText tag="p" size="sm">{{ t('finance.reimbursements.assignHint') }}</MutedText>
       <div class="grid gap-4 sm:grid-cols-2">
         <LabelledField :label="t('finance.invoices.account')">
-          <SelectInput v-model="accountValue" data-testid="finance-reimbursement-assign-account">
+          <SelectInput v-model="placeValue" data-testid="finance-reimbursement-assign-account">
             <option :value="null" disabled>{{ t('finance.bookings.pickAccount') }}</option>
-            <option v-for="entry in targets" :key="entry.accountId" :value="entry.accountId">{{ entry.accountName }}</option>
+            <option v-for="entry in targets.accounts" :key="`a${entry.accountId}`" :value="`a:${entry.accountId}`">{{ entry.accountName }}</option>
+            <optgroup v-if="targets.partners.length > 0" :label="t('finance.reimbursements.partnerAccounts')">
+              <option v-for="entry in targets.partners" :key="`p${entry.partnerAccountId}`" :value="`p:${entry.partnerAccountId}`">
+                {{ t('finance.reimbursements.partnerAccount', {account: entry.accountName, partner: entry.partnerName}) }}
+              </option>
+            </optgroup>
           </SelectInput>
         </LabelledField>
         <LabelledField v-if="funds.length > 1" :label="t('finance.funds.fund')">
@@ -78,6 +98,9 @@ const {running, failure, run: assign} = useDialogForm(open, () => {
           </SelectInput>
         </LabelledField>
       </div>
+      <MutedText v-if="partnerAccountId !== null" tag="p" size="sm" data-testid="finance-reimbursement-forward-hint">
+        {{ t('finance.reimbursements.forwardHint') }}
+      </MutedText>
     </template>
   </FormDialog>
 </template>

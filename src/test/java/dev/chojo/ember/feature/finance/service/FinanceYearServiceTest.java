@@ -197,7 +197,10 @@ class FinanceYearServiceTest extends RepositoryTestBase {
                 inbox,
                 handlers,
                 eventBus,
-                financeChanges());
+                financeChanges(),
+                mock(ForwardedReimbursements.class),
+                mock(FinancePartnerService.class),
+                financeBankReads());
         reimbursementGuards = new FinanceReimbursementGuards(reimbursements, new FinanceReimbursementRepository());
         var yearRepo = new FinanceYearRepository();
         years = new FinanceYearService(
@@ -515,6 +518,7 @@ class FinanceYearServiceTest extends RepositoryTestBase {
                 reimbursements.submit(
                         session(filer), TestUploads.of("beleg.pdf", "application/pdf", PDF), "Getränke", 1_200),
                 account.account().id(),
+                null,
                 null);
         var receipt = invoiceRepo.findById(filed.invoiceId()).orElseThrow();
         invoiceRepo
@@ -558,6 +562,7 @@ class FinanceYearServiceTest extends RepositoryTestBase {
                 reimbursements.submit(
                         session(filer), TestUploads.of("Quittung.pdf", "application/pdf", PDF), "Getränke", 1_200),
                 account.account().id(),
+                null,
                 null);
         reimbursements.approve(session(keeper), filed, null, gear.id(), 1_200);
         var approved = reimbursementGuards.requireReimbursement(session(keeper), filed.id());

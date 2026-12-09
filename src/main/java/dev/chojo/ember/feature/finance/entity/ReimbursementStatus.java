@@ -43,6 +43,33 @@ public enum ReimbursementStatus {
         if (outcome == ReimbursementOutcome.REJECTED) return REJECTED;
         if (outcome == ReimbursementOutcome.WITHDRAWN) return WITHDRAWN;
         if (receipt == null) return WITHDRAWN;
+        return ofReceipt(receipt, assigned);
+    }
+
+    /**
+     * The status of a reimbursement forwarded to a partner station, whose receipt stays here as the member's copy while
+     * the partner station handles it. While the partnership lasts, the partner station's last report shows where it
+     * stands. Once the partnership ended, one the partner station approved or paid stays as it reported, and any other
+     * goes back to sorting.
+     *
+     * @param outcome        how it ended, or null while it runs
+     * @param receipt        the status of the member's copy of its receipt, or null when it is gone
+     * @param remoteState    what the partner station last reported
+     * @param partnerPresent whether the partnership still lasts
+     * @return the status
+     */
+    public static ReimbursementStatus forwarded(
+            @Nullable ReimbursementOutcome outcome,
+            @Nullable InvoiceStatus receipt,
+            ReimbursementStatus remoteState,
+            boolean partnerPresent) {
+        if (outcome == ReimbursementOutcome.REJECTED) return REJECTED;
+        if (outcome == ReimbursementOutcome.WITHDRAWN || receipt == null) return WITHDRAWN;
+        if (remoteState == APPROVED || remoteState == PAID) return remoteState;
+        return partnerPresent ? ASSIGNED : SUBMITTED;
+    }
+
+    private static ReimbursementStatus ofReceipt(InvoiceStatus receipt, boolean assigned) {
         return switch (receipt) {
             case INBOX -> assigned ? ASSIGNED : SUBMITTED;
             case OPEN -> APPROVED;
