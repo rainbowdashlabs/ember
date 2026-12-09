@@ -137,6 +137,20 @@ class QuizAnswerGraderTest {
     }
 
     @Test
+    void aGapCountsForAnyOfItsVariants() {
+        var q = question(
+                QuizQuestionType.FILL_IN_THE_BLANK,
+                "{\"text\":\"Die Feuerwehr löscht [Brände|Feuer] und rettet [Menschen].\"}",
+                2);
+        assertEquals(2, grader.autoGrade(q, "{\"gaps\":{\"0\":\"feuer\",\"1\":\"Menschen\"}}"));
+        assertEquals(2, grader.autoGrade(q, "{\"gaps\":{\"0\":\"Brände\",\"1\":\"Menschen\"}}"));
+        assertEquals(1, grader.autoGrade(q, "{\"gaps\":{\"0\":\"Brand\",\"1\":\"Menschen\"}}"));
+        var oneGap =
+                question(QuizQuestionType.FILL_IN_THE_BLANK, "{\"text\":\"Die Feuerwehr löscht [Brände|Feuer].\"}", 1);
+        assertEquals(1, grader.autoGrade(oneGap, "{\"text\":\"Feuer\"}"));
+    }
+
+    @Test
     void fillInTheBlankWithoutAnswersNeedsManualGrading() {
         assertTrue(grader.autoGrade(question(QuizQuestionType.FILL_IN_THE_BLANK, "[]", 4), "{\"text\":\"x\"}") < 0);
         assertTrue(grader.autoGrade(

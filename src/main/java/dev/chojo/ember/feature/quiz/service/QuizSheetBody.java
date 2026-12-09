@@ -142,12 +142,18 @@ public sealed interface QuizSheetBody {
 
             if (withAnswers) {
                 if (!hasText || !hasAnswers) return new SheetGaps(List.of(), List.of(), answers, 0);
+                var variants = QuizGapText.variantsOf(text);
                 return new SheetGaps(
                         List.of(),
                         split(text, index -> {
                             String answer = index < answers.size() ? answers.get(index) : "?";
                             Integer number = wordBank ? words.indexOf(answer) + 1 : null;
-                            return SheetGapPart.gap(answer, number, MIN_GAP_WIDTH_CM);
+                            String shown = wordBank
+                                            || index >= variants.size()
+                                            || variants.get(index).size() < 2
+                                    ? answer
+                                    : String.join(" / ", variants.get(index));
+                            return SheetGapPart.gap(shown, number, MIN_GAP_WIDTH_CM);
                         }),
                         answers,
                         0);

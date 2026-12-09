@@ -11,7 +11,7 @@ import SubHeader from '@/components/typography/SubHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import GapTextView from '@/components/quiz/GapTextView.vue'
-import { gapAnswersOf, gapTextProblem, type GapTextProblem } from '@/components/quiz/gapText'
+import { gapVariantsOf, gapTextProblem, type GapTextProblem } from '@/components/quiz/gapText'
 
 /**
  * The sentence of a gap question with its answers in square brackets, a preview of it as the learner
@@ -29,7 +29,7 @@ const PROBLEM_KEYS: Readonly<Record<GapTextProblem, string>> = {
 }
 const id = useId()
 
-const answers = computed(() => gapAnswersOf(text.value))
+const answers = computed(() => gapVariantsOf(text.value).map(variants => variants.join(' / ')))
 const problem = computed(() => gapTextProblem(text.value))
 </script>
 

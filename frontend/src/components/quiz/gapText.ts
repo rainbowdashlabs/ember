@@ -35,9 +35,27 @@ export function parseGapText(text: string | null | undefined): GapPart[] {
     return parts
 }
 
-/** The answers written in brackets, in order. */
+/**
+ * The right variants of a gap's answer, in the order written: the answer split at the bar, so "Brände|Feuer"
+ * accepts either word. The first is the one shown as the solution.
+ */
+export function gapVariants(answer: string): string[] {
+    return answer.split('|').map(variant => variant.trim()).filter(variant => variant !== '')
+}
+
+/** The answer a gap shows as its solution: its first variant, or the answer as written when it has none. */
+export function shownGapAnswer(answer: string): string {
+    return gapVariants(answer)[0] ?? answer
+}
+
+/** The answers written in brackets, in order, each as the variant shown. */
 export function gapAnswersOf(text: string | null | undefined): string[] {
-    return parseGapText(text).flatMap(part => part.gap ? [part.answer] : [])
+    return parseGapText(text).flatMap(part => part.gap ? [shownGapAnswer(part.answer)] : [])
+}
+
+/** The right variants of every gap written in brackets, in order. */
+export function gapVariantsOf(text: string | null | undefined): string[][] {
+    return parseGapText(text).flatMap(part => part.gap ? [gapVariants(part.answer)] : [])
 }
 
 /** What a gap is shown as where its answer must not be seen, the same mark the server puts into a test's text. */
@@ -64,6 +82,6 @@ export type GapTextProblem = 'noGap' | 'emptyGap' | 'unknownGap'
 export function gapTextProblem(text: string | null | undefined): GapTextProblem | null {
     const answers = gapAnswersOf(text)
     if (answers.length === 0) return 'noGap'
-    if (answers.some(answer => answer === '')) return 'emptyGap'
+    if (answers.some(answer => answer === '') || gapVariantsOf(text).some(variants => variants.length === 0)) return 'emptyGap'
     return answers.some(answer => answer === UNKNOWN_GAP) ? 'unknownGap' : null
 }

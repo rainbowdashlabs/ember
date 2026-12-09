@@ -16,6 +16,7 @@ import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -183,12 +184,23 @@ public class QuizAnswerGrader {
         return ppc > 0 ? Math.min(correct * ppc, maxPoints) : 0;
     }
 
+    /** Whether a written gap matches one of its right variants, regardless of case and surrounding space. */
+    private static boolean accepts(List<String> variants, String given) {
+        String written = given.trim();
+        return variants.stream().anyMatch(variant -> variant.trim().equalsIgnoreCase(written));
+    }
+
     /**
      * Scores a fill-in-the-blank answer. Answers arrive either as a map of gap index to
-     * text, or as a single text for the one-gap questions that predate the map form.
+     * text, or as a single text for the one-gap questions that predate the map form. A gap counts when it matches
+     * any of the variants written in its brackets.
      */
     private double gradeFillBlank(JsonNode config, JsonNode answer, double maxPoints) {
         var correctAnswers = config.get("answers");
+        if ((correctAnswers == null || !correctAnswers.isArray() || correctAnswers.isEmpty()) && config.has("text")) {
+            correctAnswers = Json.MAPPER.valueToTree(
+                    QuizGapText.answersOf(config.path("text").asString(null)));
+        }
         if (correctAnswers == null || !correctAnswers.isArray()) return -1;
         if (correctAnswers.isEmpty()) return -1;
 
@@ -197,16 +209,14 @@ public class QuizAnswerGrader {
 
         var gaps = answer.get("gaps");
         if (gaps != null && gaps.isObject()) {
+            var variants = QuizGapText.variantsOf(config.path("text").asString(null));
+            var shown = new ArrayList<String>();
+            for (var answerNode : correctAnswers) shown.add(answerNode.asString());
             int correct = 0;
             for (int i = 0; i < correctAnswers.size(); i++) {
                 var given = gaps.get(String.valueOf(i));
-                if (given != null
-                        && given.asString()
-                                .trim()
-                                .equalsIgnoreCase(
-                                        correctAnswers.get(i).asString().trim())) {
-                    correct++;
-                }
+                var accepted = QuizGapText.acceptedAt(variants, shown, i);
+                if (given != null && accepts(accepted, given.asString())) correct++;
             }
             if (ppc > 0) return Math.min(correct * ppc, maxPoints);
             int total = correctAnswers.size();
@@ -215,12 +225,10 @@ public class QuizAnswerGrader {
 
         String given = answer.has("text") ? answer.get("text").asString().trim() : "";
         if (given.isEmpty()) return 0;
-        for (var a : correctAnswers) {
-            if (a.asString().trim().equalsIgnoreCase(given)) {
-                return ppc > 0 ? ppc : maxPoints;
-            }
-        }
-        return 0;
+        var anyVariant = new ArrayList<String>();
+        for (var a : correctAnswers) anyVariant.add(a.asString());
+        QuizGapText.variantsOf(config.path("text").asString(null)).forEach(anyVariant::addAll);
+        return accepts(anyVariant, given) ? (ppc > 0 ? ppc : maxPoints) : 0;
     }
 
     private double gradeEnumeration(JsonNode config, JsonNode answer, double maxPoints) {

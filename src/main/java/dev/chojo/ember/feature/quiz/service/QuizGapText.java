@@ -11,6 +11,7 @@ import dev.chojo.ember.util.Json;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
@@ -49,6 +50,24 @@ public final class QuizGapText {
 
         static Part gap(@Nullable String answer) {
             return new Part("", true, answer);
+        }
+
+        /**
+         * The right variants of a gap, in the order written: its answer split at the bar, so "[Brände|Feuer]" accepts
+         * either word. Empty for plain text and for a gap of the older form.
+         */
+        public List<String> variants() {
+            if (answer == null) return List.of();
+            return Arrays.stream(answer.split("\\|"))
+                    .map(String::strip)
+                    .filter(variant -> !variant.isEmpty())
+                    .toList();
+        }
+
+        /** The variant shown as a gap's solution, the first one written; the answer as written when it has none. */
+        public @Nullable String shown() {
+            var variants = variants();
+            return variants.isEmpty() ? answer : variants.getFirst();
         }
     }
 
@@ -97,11 +116,28 @@ public final class QuizGapText {
         plain.setLength(0);
     }
 
-    /** The answers written in brackets, in order. */
+    /** The answers written in brackets, in order, each as its shown variant. */
     public static List<String> answersOf(@Nullable String text) {
         return parse(text).stream()
                 .filter(part -> part.gap() && part.answer() != null)
-                .map(Part::answer)
+                .map(Part::shown)
+                .toList();
+    }
+
+    /**
+     * The words that count as right in the gap at an index: its variants when the text gives any, otherwise the one
+     * answer kept for it.
+     */
+    public static List<String> acceptedAt(List<List<String>> variants, List<String> answers, int index) {
+        if (index < variants.size() && !variants.get(index).isEmpty()) return variants.get(index);
+        return index < answers.size() ? List.of(answers.get(index).strip()) : List.of();
+    }
+
+    /** The right variants of every gap written in brackets, in order. */
+    public static List<List<String>> variantsOf(@Nullable String text) {
+        return parse(text).stream()
+                .filter(part -> part.gap() && part.answer() != null)
+                .map(Part::variants)
                 .toList();
     }
 
@@ -158,7 +194,10 @@ public final class QuizGapText {
         boolean olderForm = parse(text).stream().anyMatch(part -> part.gap() && part.answer() == null);
         if (olderForm || answersOf(text).isEmpty()) text = fromOlderForm(text, config.answers());
         var answers = answersOf(text);
-        if (answers.isEmpty() || answers.stream().anyMatch(String::isBlank) || answers.contains("?")) {
+        if (answers.isEmpty()
+                || answers.stream().anyMatch(String::isBlank)
+                || answers.contains("?")
+                || variantsOf(text).stream().anyMatch(List::isEmpty)) {
             throw QuizRefusal.QUIZ_GAP_TEXT_DOES_NOT_FIT.raise();
         }
         return new QuestionConfig.FillInTheBlank(text, answers, config.distractors(), config.pointsPerCorrect());
@@ -168,7 +207,7 @@ public final class QuizGapText {
     public static String plain(@Nullable String text) {
         var shown = new StringBuilder();
         for (var part : parse(text)) {
-            shown.append(part.gap() ? Objects.requireNonNullElse(part.answer(), GAP_MARKER) : part.text());
+            shown.append(part.gap() ? Objects.requireNonNullElse(part.shown(), GAP_MARKER) : part.text());
         }
         return shown.toString();
     }

@@ -56,3 +56,10 @@ describe('answerMarks', () => {
         expect(enumerationMarks(['A', 'B', 'C', 'D', 'E'], 'A\nC\nE', {requiredCount: 3}).missing).toEqual([])
     })
 })
+
+describe('gapMarks with variants', () => {
+    it('counts a gap right for any of its variants', () => {
+        expect(gapMarks(['Brände', 'Menschen'], {'0': 'feuer', '1': 'Tiere'}, [['Brände', 'Feuer'], ['Menschen']]).map(mark => mark.mark))
+            .toEqual(['right', 'wrong'])
+    })
+})

@@ -8,7 +8,7 @@ import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import type {QuizQuestion, QuizTestAnswer} from '@/api/generated/schema'
 import {gapMarks, type Mark} from '@/components/quiz/answerMarks'
-import {parseGapText} from '@/components/quiz/gapText'
+import {gapVariants, gapVariantsOf, parseGapText, shownGapAnswer} from '@/components/quiz/gapText'
 import BareButton from '@/components/button/BareButton.vue'
 
 /**
@@ -45,7 +45,7 @@ const gaps = computed<Record<string, string>>(() => {
 })
 
 /** The marks the grader's rules give each gap; the reviewer's tick decides the points and marks a gap right. */
-const marks = computed(() => gapMarks(correctAnswers.value, gaps.value))
+const marks = computed(() => gapMarks(correctAnswers.value, gaps.value, gapVariantsOf(config.value.text as string | undefined)))
 
 function gapMark(gapIdx: number): Mark {
   if (props.answer && props.isPartRight(props.answer.id, gapIdx)) return 'right'
@@ -72,7 +72,7 @@ function toggle(gapIdx: number) {
           data-testid="gap-review-gap"
           @click="toggle(part.number - 1)"
         >{{ gaps[String(part.number - 1)] || '-' }}</BareButton>
-        <span v-if="gapMark(part.number - 1) !== 'right'" class="text-xs text-success" data-testid="gap-review-expected">{{ correctAnswers[part.number - 1] ?? part.answer }}</span>
+        <span v-if="gapMark(part.number - 1) !== 'right'" class="text-xs text-success" data-testid="gap-review-expected">{{ gapVariants(part.answer).join(' / ') || correctAnswers[part.number - 1] || shownGapAnswer(part.answer) }}</span>
       </span>
     </template>
   </p>

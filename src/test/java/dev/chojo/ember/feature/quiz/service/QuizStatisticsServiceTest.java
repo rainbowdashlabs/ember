@@ -106,4 +106,22 @@ class QuizStatisticsServiceTest {
         assertEquals(List.of(new WrongEntry("LF", "Drehleiter", 1)), connect.wrongEntries());
         assertNull(connect.shareRight());
     }
+
+    @Test
+    void aVariantOfAGapIsNoWrongEntry() {
+        var gap = question(
+                QuizQuestionType.FILL_IN_THE_BLANK,
+                1,
+                new QuestionConfig.FillInTheBlank("Die Feuerwehr löscht [Brände|Feuer].", List.of("Brände"), null, 1));
+
+        var statistics = QuizStatisticsService.statisticsOf(
+                gap,
+                Instant.EPOCH,
+                List.of(
+                        new HandedInAnswer(1, "{\"gaps\":{\"0\":\"Feuer\"}}", 1.0, true),
+                        new HandedInAnswer(1, "{\"gaps\":{\"0\":\"Brand\"}}", 0.0, true)),
+                null);
+
+        assertEquals(List.of(new WrongEntry("1", "Brand", 1)), statistics.wrongEntries());
+    }
 }

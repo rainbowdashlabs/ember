@@ -19,6 +19,7 @@ Regeln:
 - title ist immer "Ergänze den Lückentext."
 - config.text ist der ganze Text, jedes Lückenwort steht in eckigen Klammern, mindestens eine Lücke
 - Eckige Klammern kommen im Text nur als Lückenmarkierung vor
+- Gelten in einer Lücke mehrere Wörter als richtig, stehen sie mit | getrennt in der Klammer, das gebräuchlichste zuerst, z. B. [Brände|Feuer]
 {shape}
 - Verwende die Sprache des Nutzerprompts
 - Formuliere Fragen und Antworten in informeller Sprache (du-Form)

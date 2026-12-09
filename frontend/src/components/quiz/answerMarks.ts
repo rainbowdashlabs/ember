@@ -36,12 +36,20 @@ export function trueFalseMarks(correct: boolean, given: boolean | null): {true: 
     return {true: markOf(true), false: markOf(false)}
 }
 
-/** Per gap: whether it holds its word, trimmed and without regard to case, and the word it takes. */
-export function gapMarks(answers: readonly string[], gaps: Readonly<Record<string, string>>): {mark: Mark; expected: string}[] {
+/**
+ * Per gap: whether it holds its word or one of the variants written for it, trimmed and without regard to case, and
+ * the word it shows as its solution.
+ */
+export function gapMarks(
+    answers: readonly string[],
+    gaps: Readonly<Record<string, string>>,
+    variants: readonly (readonly string[])[] = [],
+): {mark: Mark; expected: string}[] {
     return answers.map((expected, index) => {
-        const given = (gaps[String(index)] ?? '').trim()
+        const given = (gaps[String(index)] ?? '').trim().toLowerCase()
         if (!given) return {mark: 'missed' as const, expected}
-        return {mark: given.toLowerCase() === expected.trim().toLowerCase() ? 'right' as const : 'wrong' as const, expected}
+        const accepted = variants[index]?.length ? variants[index] : [expected]
+        return {mark: accepted.some(variant => variant.trim().toLowerCase() === given) ? 'right' as const : 'wrong' as const, expected}
     })
 }
 

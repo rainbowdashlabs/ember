@@ -9,7 +9,7 @@ import FillGapField from './FillGapField.vue'
 import MarkedGap from './MarkedGap.vue'
 import { gapMarks } from '@/components/quiz/answerMarks'
 import { usedWordFlags, wordListOf } from './fillWords'
-import { GAP_MARKER, gapTextWithoutAnswers } from '@/components/quiz/gapText'
+import { GAP_MARKER, gapTextWithoutAnswers, gapVariantsOf } from '@/components/quiz/gapText'
 
 /**
  * Answers a gap question: a text field per gap, or where the question offers a word list, a choice of
@@ -40,7 +40,7 @@ const textPieces = computed(() => shownText.value.split(GAP_MARKER))
 const inline = computed(() => fillGapCount.value > 0 && textPieces.value.length - 1 === fillGapCount.value)
 const chosen = computed(() => Array.from({ length: fillGapCount.value }, (_, index) => props.fillGaps[String(index)] ?? ''))
 const used = computed(() => usedWordFlags(words.value, chosen.value))
-const marks = computed(() => gapMarks(fillAnswers.value, props.fillGaps))
+const marks = computed(() => gapMarks(fillAnswers.value, props.fillGaps, gapVariantsOf(props.config.text as string | undefined)))
 </script>
 
 <template>

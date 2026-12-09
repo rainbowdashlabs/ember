@@ -117,6 +117,8 @@ public class QuizStatisticsService {
 
     private static void countWrongEntries(QuestionConfig config, JsonNode answer, Map<WrongKey, Integer> wrong) {
         List<String> fillAnswers = config instanceof QuestionConfig.FillInTheBlank fill ? fill.answers() : null;
+        List<List<String>> fillVariants =
+                config instanceof QuestionConfig.FillInTheBlank fill ? QuizGapText.variantsOf(fill.text()) : List.of();
         List<QuestionConfig.Connect.Pair> connectPairs =
                 config instanceof QuestionConfig.Connect connect ? connect.pairs() : null;
         if (fillAnswers != null) {
@@ -126,7 +128,8 @@ public class QuizStatisticsService {
                 var given = gaps.get(String.valueOf(i));
                 if (given == null) continue;
                 String text = given.asString().strip();
-                if (!text.isEmpty() && !text.equalsIgnoreCase(fillAnswers.get(i).strip())) {
+                var accepted = QuizGapText.acceptedAt(fillVariants, fillAnswers, i);
+                if (!text.isEmpty() && accepted.stream().noneMatch(text::equalsIgnoreCase)) {
                     wrong.merge(new WrongKey(String.valueOf(i + 1), text), 1, Integer::sum);
                 }
             }

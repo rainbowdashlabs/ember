@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import { gapAnswersOf } from '@/components/quiz/gapText'
+import { gapVariantsOf } from '@/components/quiz/gapText'
 import { distractorsOf } from '@/components/quiz/connectEntries'
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
@@ -24,7 +24,10 @@ const cfg = computed<Record<string, unknown>>(() => {
 const mcOptions = computed(() => (cfg.value.options as { text: string; correct: boolean }[]) ?? [])
 const tfCorrect = computed(() => cfg.value.correctAnswer as boolean)
 const freeAnswers = computed(() => (cfg.value.answers as string[]) ?? [])
-const fillAnswers = computed(() => (cfg.value.answers as string[] | undefined) ?? gapAnswersOf(cfg.value.text as string | undefined))
+const fillAnswers = computed(() => {
+  const variants = gapVariantsOf(cfg.value.text as string | undefined)
+  return variants.length > 0 ? variants.map(words => words.join(' / ')) : (cfg.value.answers as string[] | undefined) ?? []
+})
 const fillDistractors = computed(() => (cfg.value.distractors as string[]) ?? [])
 const connectPairs = computed(() => (cfg.value.pairs as { left: string; right: string }[]) ?? [])
 const connectDistractors = computed(() => distractorsOf(cfg.value))

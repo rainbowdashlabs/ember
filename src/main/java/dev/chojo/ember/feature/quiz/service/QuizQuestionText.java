@@ -85,7 +85,9 @@ final class QuizQuestionText {
 
     private static List<String> gaps(@Nullable String text, @Nullable List<String> distractors) {
         var lines = new ArrayList<String>();
-        lines.add("Lückentext, die richtigen Wörter stehen in eckigen Klammern: " + (text != null ? text : ""));
+        lines.add(
+                "Lückentext, die richtigen Wörter stehen in eckigen Klammern, mehrere richtige Wörter einer Lücke mit |"
+                        + " getrennt: " + (text != null ? text : ""));
         lines.addAll(prefixed("Falsches Wort: ", distractors));
         return lines;
     }

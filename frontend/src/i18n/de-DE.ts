@@ -11698,7 +11698,7 @@ export default {
                 mcScoringHint: 'Jede richtige Antwort gibt Punkte, jede falsche zieht Punkte ab. Das Ergebnis ist mindestens 0.',
                 fillText: 'Lückentext',
                 fillTextPlaceholder: 'Ein C-Schlauch ist [15 Meter] lang.',
-                fillTextHint: 'Schreib den ganzen Satz und setze jedes Lückenwort in eckige Klammern, z. B. Ein C-Schlauch ist [15 Meter] lang.',
+                fillTextHint: 'Schreib den ganzen Satz und setze jedes Lückenwort in eckige Klammern, z. B. Ein C-Schlauch ist [15 Meter] lang. Gelten mehrere Wörter als richtig, trenn sie in der Klammer mit einem Strich, z. B. [Brände{\'|\'}Feuer]. Das erste Wort ist die angezeigte Lösung.',
                 fillPreview: 'So sieht die Frage aus:',
                 fillNoGap: 'Setze mindestens ein Lückenwort in eckige Klammern.',
                 fillEmptyGap: 'Eine Lücke ist leer. Schreib das Wort zwischen die eckigen Klammern.',

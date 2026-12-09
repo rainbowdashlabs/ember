@@ -6,6 +6,7 @@
 import {QuizQuestionType, type QuizQuestion} from '@/api/generated/schema'
 import {enumerationMarks, gapMarks} from '@/components/quiz/answerMarks'
 import {expectedCount} from '@/components/quiz/enumerationItems'
+import {gapVariantsOf} from '@/components/quiz/gapText'
 
 type Config = Record<string, unknown>
 
@@ -42,7 +43,7 @@ export function initialRightParts(question: QuizQuestion, answer: string | null 
     const right = new Set<number>()
     if (question.quizQuestionType === QuizQuestionType.FILL_IN_THE_BLANK) {
         const gaps = (parsed(answer).gaps as Record<string, string> | undefined) ?? {}
-        gapMarks((config.answers as string[] | undefined) ?? [], gaps)
+        gapMarks((config.answers as string[] | undefined) ?? [], gaps, gapVariantsOf(config.text as string | undefined))
             .forEach((mark, index) => { if (mark.mark === 'right') right.add(index) })
     } else if (question.quizQuestionType === QuizQuestionType.ENUMERATION) {
         enumerationMarks((config.answers as string[] | undefined) ?? [], enumerationLines(answer).join('\n'), {
