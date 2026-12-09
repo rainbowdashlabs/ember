@@ -37,6 +37,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceYearRepository;
 import dev.chojo.ember.feature.finance.service.FinanceAccessService;
 import dev.chojo.ember.feature.finance.service.FinanceOwnDonationService;
 import dev.chojo.ember.feature.finance.service.FinanceStatementService;
+import dev.chojo.ember.feature.generator.service.GeneratorTestBase;
 import dev.chojo.ember.feature.mail.service.EmailService;
 import dev.chojo.ember.feature.members.entity.Permission;
 import org.junit.jupiter.api.BeforeAll;
@@ -75,6 +76,7 @@ class DemoFinanceSeederTest extends DemoTestBase {
     private static FinanceAccessService access;
     private static FinanceStatementService statementService;
     private static FinanceOwnDonationService ownDonations;
+    private static GeneratorTestBase.Wiring wiring;
 
     @BeforeAll
     static void seedTheTreasury() {
@@ -84,6 +86,7 @@ class DemoFinanceSeederTest extends DemoTestBase {
         access = demo.access();
         statementService = demo.statements();
         ownDonations = demo.ownDonations();
+        wiring = demo.wiring();
         seeder.seed(run);
     }
 
@@ -270,7 +273,7 @@ class DemoFinanceSeederTest extends DemoTestBase {
 
     /**
      * The membership fee is a standing fee with last year's period paid in full and this year's paid in full and in
-     * part, one entry waived and one billed; the association issued a receipt,
+     * part, one entry waived and one billed; the association issued a receipt stating its exemption,
      * a collective receipt and the dues invoice; and the statement waits for review with its fee matched.
      */
     @Test
@@ -304,14 +307,19 @@ class DemoFinanceSeederTest extends DemoTestBase {
             assertTrue(entries.stream().anyMatch(entry -> entry.status() == DuesStatus.WAIVED));
             assertTrue(entries.stream().anyMatch(entry -> entry.documentId() != null));
 
-            var kinds = new FinanceDocumentRepository()
-                    .findByStation(station.stationId()).stream()
-                            .map(document -> document.kind())
-                            .toList();
+            var issued = new FinanceDocumentRepository().findByStation(station.stationId());
+            var kinds = issued.stream().map(document -> document.kind()).toList();
             assertTrue(kinds.containsAll(List.of(
                     FinanceDocumentKind.INVOICE,
                     FinanceDocumentKind.DONATION_RECEIPT,
                     FinanceDocumentKind.COLLECTIVE_RECEIPT)));
+            var receipt = issued.stream()
+                    .filter(document -> document.kind() == FinanceDocumentKind.DONATION_RECEIPT)
+                    .findFirst()
+                    .orElseThrow();
+            String printed = wiring.textOf(receipt.documentId()).replaceAll("\\s+", " ");
+            assertTrue(printed.contains("von der Körperschaftsteuer"), printed);
+            assertTrue(printed.contains("des Finanzamtes Musterstadt,"), printed);
 
             var giro = stationAccounts.stream()
                     .filter(account -> account.iban() != null)

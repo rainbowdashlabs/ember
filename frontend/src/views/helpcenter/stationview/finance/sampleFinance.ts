@@ -75,7 +75,7 @@ function audience(parts: Partial<RestrictionAudience> = {}): RestrictionAudience
 export const SAMPLE_HOLDERS: readonly FinanceHolder[] = [
     {
         id: 1, stationId: STATION, name: 'Förderverein der Feuerwehr Musterstadt e.V.', address: 'Wachstraße 12\n12345 Musterstadt',
-        taxNumber: '12/345/67890', taxOffice: 'Finanzamt Musterstadt', exemptionKind: ExemptionKind.EXEMPTION_NOTICE, exemptionNoticeDate: '2025-03-14',
+        taxNumber: '12/345/67890', taxOffice: 'Musterstadt', exemptionKind: ExemptionKind.EXEMPTION_NOTICE, exemptionNoticeDate: '2025-03-14',
         exemptionPeriodFrom: 2021, exemptionPeriodTo: 2023,
         exemptPurposes: 'Förderung des Feuerschutzes', signatory: 'Sabine Hoffmann', vatNote: null, vatLiable: true,
         createdAt: CREATED,

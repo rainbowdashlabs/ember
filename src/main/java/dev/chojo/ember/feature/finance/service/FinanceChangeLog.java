@@ -16,6 +16,8 @@ import dev.chojo.ember.feature.finance.entity.FinanceFund;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
+import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
+import dev.chojo.ember.util.EuroAmounts;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -24,7 +26,6 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -197,7 +198,7 @@ public class FinanceChangeLog {
     /** A booking as one line of the history: its reference, amount and what it was for. */
     private String label(FinanceBooking booking, Names names) {
         String what = booking.purpose().isBlank() ? names.category(booking.categoryId()) : booking.purpose();
-        String amount = String.format(Locale.GERMANY, "%,.2f €", booking.amountCents() / 100.0);
+        String amount = EuroAmounts.figures(booking.amountCents(), DocumentLanguage.DE);
         String label = booking.reference(names.startMonth(booking.stationId())) + ", " + amount;
         return what.isBlank() ? label : label + ", " + what;
     }

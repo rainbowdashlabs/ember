@@ -118,6 +118,7 @@ abstract class DemoTestBase extends RepositoryTestBase {
      * @param statements    the bank statements
      * @param shares        what a station shares with its partners
      * @param ownDonations  what members donated and the receipts they draw themselves
+     * @param wiring        the document generator, which reads back the text of an issued document
      */
     protected record FinanceDemo(
             DemoFinanceSeeder seeder,
@@ -125,7 +126,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
             FinanceAccessService access,
             FinanceStatementService statements,
             FinanceShareService shares,
-            FinanceOwnDonationService ownDonations) {}
+            FinanceOwnDonationService ownDonations,
+            GeneratorTestBase.Wiring wiring) {}
 
     /**
      * The finance demo on a federation of its own, for a test that seeds no partner.
@@ -448,6 +450,6 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 new GuardianPolicy(stationMemberRepo),
                 payees,
                 documents);
-        return new FinanceDemo(seeder, partnerSeeder, access, statements, shares, ownDonations);
+        return new FinanceDemo(seeder, partnerSeeder, access, statements, shares, ownDonations, wiring);
     }
 }

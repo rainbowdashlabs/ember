@@ -26,6 +26,7 @@ import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
+import dev.chojo.ember.feature.finance.entity.FinanceDays;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesFee;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPayment;
@@ -1570,10 +1571,10 @@ public class FinanceDuesService {
      */
     private CheckedPlan checked(int stationId, DuesPlanDraft draft, boolean newCategory, boolean ownCategory) {
         String name = checkedName(draft.name());
-        FinanceBookingService.requireYearInRange(draft.year());
+        FinanceDays.requireInRange(draft.year());
         LocalDate dueOn = draft.dueOn();
         if (dueOn == null) throw FinanceRefusal.DUES_DUE_DATE_MISSING.raise();
-        FinanceBookingService.requireYearInRange(dueOn.getYear());
+        FinanceDays.requireInRange(dueOn.getYear());
         long amount = FinanceAmounts.requirePositive(draft.amountCents());
         int categoryId = checkedCategory(stationId, draft.categoryId(), newCategory, ownCategory);
         var rates = checkedRates(Objects.requireNonNullElse(draft.rates(), List.of()));

@@ -13,18 +13,17 @@ import dev.chojo.ember.feature.notifications.entity.NotificationData;
 import dev.chojo.ember.feature.notifications.entity.NotificationParams;
 import dev.chojo.ember.feature.notifications.entity.NotificationType;
 import dev.chojo.ember.i18n.Localizer;
+import dev.chojo.ember.util.EuroAmounts;
 import dev.chojo.ember.util.Markdown;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.util.Arrays;
-import java.util.Currency;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -431,9 +430,7 @@ public class NotificationText {
     private static void localizeAmountParam(String locale, Map<String, String> params) {
         params.computeIfPresent(AMOUNT_PARAM, (key, value) -> {
             if (!WHOLE_NUMBER.matcher(value).matches()) return value;
-            var format = NumberFormat.getCurrencyInstance(Locale.forLanguageTag(locale));
-            format.setCurrency(Currency.getInstance("EUR"));
-            return format.format(Long.parseLong(value) / 100.0);
+            return EuroAmounts.figures(Long.parseLong(value), Locale.forLanguageTag(locale));
         });
     }
 

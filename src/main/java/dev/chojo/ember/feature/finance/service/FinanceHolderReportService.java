@@ -36,8 +36,6 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
-import java.math.BigDecimal;
-import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -49,6 +47,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.function.LongFunction;
 import java.util.stream.Collectors;
 
 /**
@@ -389,32 +388,28 @@ public class FinanceHolderReportService {
         return data;
     }
 
-    private static Map<String, Object> sumsOf(Sums sums, NumberFormat money) {
+    private static Map<String, Object> sumsOf(Sums sums, LongFunction<String> money) {
         var row = new LinkedHashMap<String, Object>();
-        row.put("opening", format(sums.opening(), money));
-        row.put("income", format(sums.income(), money));
-        row.put("expense", format(sums.expense(), money));
-        row.put("transfers", format(sums.transfers(), money));
-        row.put("closing", format(sums.closing(), money));
+        row.put("opening", money.apply(sums.opening()));
+        row.put("income", money.apply(sums.income()));
+        row.put("expense", money.apply(sums.expense()));
+        row.put("transfers", money.apply(sums.transfers()));
+        row.put("closing", money.apply(sums.closing()));
         return row;
     }
 
     private static List<Map<String, Object>> categoryRows(
-            Map<Integer, long[]> byCategory, Map<Integer, FinanceCategory> categoryById, NumberFormat money) {
+            Map<Integer, long[]> byCategory, Map<Integer, FinanceCategory> categoryById, LongFunction<String> money) {
         var rows = new ArrayList<Map<String, Object>>();
         byCategory.forEach((categoryId, sums) -> {
             var row = new LinkedHashMap<String, Object>();
             row.put("name", FinanceYearReportService.nameOf(categoryById, categoryId));
-            row.put("income", format(sums[0], money));
-            row.put("expense", format(sums[1], money));
+            row.put("income", money.apply(sums[0]));
+            row.put("expense", money.apply(sums[1]));
             rows.add(row);
         });
         rows.sort((left, right) ->
                 String.valueOf(left.get("name")).compareToIgnoreCase(String.valueOf(right.get("name"))));
         return rows;
-    }
-
-    private static String format(long cents, NumberFormat money) {
-        return money.format(BigDecimal.valueOf(cents, 2));
     }
 }

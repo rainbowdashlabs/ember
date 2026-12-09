@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.finance.service;
 
 import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
+import dev.chojo.ember.feature.finance.entity.FinanceDays;
 import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
@@ -24,8 +25,6 @@ final class EInvoiceValues {
     private static final int NAME_LIMIT = 200;
     private static final int NUMBER_TEXT_LIMIT = 30;
     private static final Pattern PLAIN_AMOUNT = Pattern.compile("\\d+(\\.\\d{1,5})?");
-    private static final int FIRST_YEAR = 1900;
-    private static final int LAST_YEAR = 2200;
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
     private static final BigDecimal TEN = BigDecimal.TEN;
     private static final int QUANTITY_DECIMALS = 4;
@@ -174,6 +173,6 @@ final class EInvoiceValues {
      * @return the day, null outside the years an invoice takes
      */
     static @Nullable LocalDate inRange(LocalDate day) {
-        return day.getYear() < FIRST_YEAR || day.getYear() > LAST_YEAR ? null : day;
+        return FinanceDays.inRange(day.getYear()) ? day : null;
     }
 }

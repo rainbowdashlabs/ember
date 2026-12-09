@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.generator.service;
 
 import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
 import dev.chojo.ember.feature.generator.entity.FinanceFacts;
+import dev.chojo.ember.util.EuroAmounts;
 import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;

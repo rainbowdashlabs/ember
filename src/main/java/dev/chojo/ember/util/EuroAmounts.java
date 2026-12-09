@@ -3,19 +3,23 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-package dev.chojo.ember.feature.generator.service;
+package dev.chojo.ember.util;
 
 import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
 
+import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.util.Currency;
 import java.util.Locale;
 
 /**
- * Amounts of euro as a finance document prints them: in figures with the currency, and in words, as a donation
- * receipt has to state the amount. Amounts are whole euro cents and never below zero.
+ * Amounts of euro as reports, notifications and generated documents show them: in figures with the currency, and in
+ * words, as a donation receipt has to state the amount. Amounts are whole euro cents; in words they are never below
+ * zero.
  */
 public final class EuroAmounts {
+    private static final Currency EURO = Currency.getInstance("EUR");
+    private static final char NO_BREAK_SPACE = '\u00a0';
     private static final String[] GERMAN_ONES = {
         "",
         "ein",
@@ -70,7 +74,8 @@ public final class EuroAmounts {
     private EuroAmounts() {}
 
     /**
-     * An amount in figures, such as {@code 1.234,50 €} in German and {@code €1,234.50} in English.
+     * An amount in figures as a generated document prints it, such as {@code 1.234,50 €} in German and
+     * {@code €1,234.50} in English, with a plain space where the locale puts a no-break space.
      *
      * @param cents    the amount in euro cents
      * @param language the language the document is written in
@@ -78,9 +83,21 @@ public final class EuroAmounts {
      */
     public static String figures(long cents, DocumentLanguage language) {
         var locale = language == DocumentLanguage.EN ? Locale.UK : Locale.GERMANY;
+        return figures(cents, locale).replace(NO_BREAK_SPACE, ' ');
+    }
+
+    /**
+     * An amount in figures in the format of a locale, such as {@code 1.234,50 €} in German, keeping the no-break
+     * space the locale puts between the amount and the sign.
+     *
+     * @param cents  the amount in euro cents, of either sign
+     * @param locale the locale whose format applies
+     * @return the amount in figures
+     */
+    public static String figures(long cents, Locale locale) {
         var format = NumberFormat.getCurrencyInstance(locale);
-        format.setCurrency(Currency.getInstance("EUR"));
-        return format.format(cents / 100.0).replace(' ', ' ');
+        format.setCurrency(EURO);
+        return format.format(BigDecimal.valueOf(cents, 2));
     }
 
     /**

@@ -41,6 +41,7 @@ import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.owner.Owner;
 import dev.chojo.ember.util.DocumentWord;
+import dev.chojo.ember.util.EuroAmounts;
 import dev.chojo.ember.util.StoredDay;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;

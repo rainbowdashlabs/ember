@@ -11,6 +11,7 @@ import dev.chojo.ember.api.refusal.RefusalDetail;
 import dev.chojo.ember.feature.finance.entity.AccountSummary;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceClosedYear;
+import dev.chojo.ember.feature.finance.entity.FinanceDays;
 import dev.chojo.ember.feature.finance.entity.FinanceYearReopening;
 import dev.chojo.ember.feature.finance.entity.FinanceYearState;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
@@ -136,7 +137,7 @@ public class FinanceYearService {
      */
     public FinanceYearState close(
             StationSession session, ReadableAccount readable, int year, @Nullable Long countedCents) {
-        FinanceBookingService.requireYearInRange(year);
+        FinanceDays.requireInRange(year);
         if (countedCents == null) throw FinanceRefusal.YEAR_COUNT_MISSING.raise();
         var account = access.requireBookkeeper(session, readable.account().id());
         Transactions.run(() -> {
@@ -205,7 +206,7 @@ public class FinanceYearService {
      * @param reason  why the year is reopened
      */
     public void reopen(StationSession session, FinanceAccount account, int year, @Nullable String reason) {
-        FinanceBookingService.requireYearInRange(year);
+        FinanceDays.requireInRange(year);
         String why = reason == null ? "" : reason.strip();
         if (why.isEmpty()) throw FinanceRefusal.REOPEN_REASON_MISSING.raise();
         if (why.length() > REASON_LIMIT) throw FinanceRefusal.FINANCE_TEXT_TOO_LONG.raise();

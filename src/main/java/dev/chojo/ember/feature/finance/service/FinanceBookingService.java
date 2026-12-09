@@ -23,6 +23,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
+import dev.chojo.ember.feature.finance.entity.FinanceDays;
 import dev.chojo.ember.feature.finance.entity.FinanceFund;
 import dev.chojo.ember.feature.finance.entity.FinanceSettings;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
@@ -74,8 +75,6 @@ import java.util.stream.Collectors;
 public class FinanceBookingService {
     private static final Logger log = LoggerFactory.getLogger(FinanceBookingService.class);
     private static final int PURPOSE_LIMIT = 140;
-    private static final int FIRST_YEAR = 1900;
-    private static final int LAST_YEAR = 2200;
 
     private final FinanceBookingRepository bookings;
     private final FinanceAccountRepository accounts;
@@ -320,7 +319,7 @@ public class FinanceBookingService {
      * @return the bookings, the earliest first
      */
     public List<BookingLine> bookingsFor(Set<Integer> readable, ReadableAccount account, int year) {
-        requireYearInRange(year);
+        FinanceDays.requireInRange(year);
         return bookings.findByAccountAndYear(account.account().id(), year, account.fundId()).stream()
                 .map(line -> {
                     Integer other = line.otherAccountId();
@@ -356,7 +355,7 @@ public class FinanceBookingService {
         var account = readable.account();
         int accountId = account.id();
         Integer fundId = readable.fundId();
-        requireYearInRange(year);
+        FinanceDays.requireInRange(year);
         var span = settingsOf(account.stationId()).yearNamed(year);
         var start = openingOf(account, fundId);
         LocalDate openingOn = start.openingOn();
@@ -422,7 +421,7 @@ public class FinanceBookingService {
         var account = keptWhole(readable);
         int accountId = account.id();
         if (balanceCents != null) FinanceAmounts.requireWithinLimit(balanceCents);
-        if (openingOn != null) requireDayInRange(openingOn);
+        FinanceDays.requireDayInRange(openingOn);
         return Transactions.call(() -> {
             bookings.lockAccount(accountId);
             if (bookings.anyClosed(accountId)) throw FinanceRefusal.OPENING_AFTER_BOOKINGS.raise();
@@ -937,7 +936,7 @@ public class FinanceBookingService {
         FinanceAmounts.requireWithinLimit(draft.amountCents());
         LocalDate day = draft.bookedOn();
         if (day == null) throw FinanceRefusal.BOOKING_DATE_MISSING.raise();
-        requireDayInRange(day);
+        FinanceDays.requireDayInRange(day);
         return day;
     }
 
@@ -959,7 +958,7 @@ public class FinanceBookingService {
         FinanceAmounts.requireWithinLimit(draft.amountCents());
         LocalDate day = draft.bookedOn();
         if (day == null) throw FinanceRefusal.BOOKING_DATE_MISSING.raise();
-        requireDayInRange(day);
+        FinanceDays.requireDayInRange(day);
         Integer categoryId = draft.categoryId();
         if (categoryId == null) throw FinanceRefusal.BOOKING_CATEGORY_MISSING.raise();
         var category = categories
@@ -999,21 +998,6 @@ public class FinanceBookingService {
         String purpose = Texts.strip(typed);
         if (purpose.length() > PURPOSE_LIMIT) throw FinanceRefusal.BOOKING_PURPOSE_TOO_LONG.raise();
         return purpose;
-    }
-
-    /**
-     * Refuses a financial year far outside any the books are kept for.
-     *
-     * @param year the financial year
-     */
-    public static void requireYearInRange(int year) {
-        if (year < FIRST_YEAR || year > LAST_YEAR) throw FinanceRefusal.FINANCIAL_YEAR_INVALID.raise();
-    }
-
-    private static void requireDayInRange(LocalDate day) {
-        if (day.getYear() < FIRST_YEAR || day.getYear() > LAST_YEAR) {
-            throw FinanceRefusal.BOOKING_DATE_OUT_OF_RANGE.raise();
-        }
     }
 
     private LocalDate today(int stationId) {

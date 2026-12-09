@@ -18,6 +18,7 @@ import dev.chojo.ember.feature.finance.entity.ExemptionKind;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
+import dev.chojo.ember.feature.finance.entity.FinanceDays;
 import dev.chojo.ember.feature.finance.entity.FinanceDocument;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentMail;
@@ -563,7 +564,7 @@ public class FinanceDocumentService {
                 .orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise);
         var issuedOn = issuedOn(session, null);
         receiptHolder(holder.id(), issuedOn);
-        FinanceBookingService.requireYearInRange(request.year());
+        FinanceDays.requireInRange(request.year());
         if ((request.memberId() == null) == (request.counterpartyId() == null)) {
             throw FinanceRefusal.FINANCE_RECIPIENT_MISSING.raise();
         }
@@ -608,7 +609,7 @@ public class FinanceDocumentService {
         var givers = guardians.householdOf(me);
         var issuedOn = issuedOn(session, null);
         var holder = requireReceiptHolder(session, request.holderId(), issuedOn);
-        FinanceBookingService.requireYearInRange(request.year());
+        FinanceDays.requireInRange(request.year());
         var template = requireTemplate(session, FinanceDocumentKind.COLLECTIVE_RECEIPT);
         var recipient =
                 recipientOf(session.stationId(), new FinanceDocumentRecipient(me, null, null, request.address(), null));
@@ -1115,7 +1116,7 @@ public class FinanceDocumentService {
         var day = asked != null
                 ? asked
                 : StationFormat.today(stations.findById(session.stationId()).orElse(null));
-        FinanceBookingService.requireYearInRange(day.getYear());
+        FinanceDays.requireInRange(day.getYear());
         return day;
     }
 

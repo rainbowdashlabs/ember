@@ -37,6 +37,7 @@ import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.feature.station.service.StationLogoService;
 import dev.chojo.ember.util.CsvWriter;
 import dev.chojo.ember.util.DocumentName;
+import dev.chojo.ember.util.EuroAmounts;
 import dev.chojo.ember.util.ExportedDocument;
 import dev.chojo.ember.util.TypstCompiler;
 import jakarta.inject.Inject;
@@ -48,16 +49,13 @@ import org.slf4j.LoggerFactory;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
-import java.text.NumberFormat;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
-import java.util.Currency;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -67,6 +65,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.LongFunction;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -89,7 +88,6 @@ public class FinanceYearReportService {
     private static final Logger log = LoggerFactory.getLogger(FinanceYearReportService.class);
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     private static final DateTimeFormatter MOMENT = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
-    private static final Currency EURO = Currency.getInstance("EUR");
 
     private final FinanceBookingService bookingService;
     private final FinanceYearService yearService;
@@ -415,12 +413,12 @@ public class FinanceYearReportService {
         data.put("closedAt", closedAt == null ? "" : MOMENT.format(closedAt.atZone(zone)));
         data.put("closedBy", Objects.requireNonNullElse(state.closedBy(), ""));
         var counted = state.countedCents();
-        data.put("counted", counted == null || fundName != null ? "" : money.format(BigDecimal.valueOf(counted, 2)));
-        data.put("opening", money.format(BigDecimal.valueOf(summary.openingCents(), 2)));
-        data.put("income", money.format(BigDecimal.valueOf(summary.incomeCents(), 2)));
-        data.put("expense", money.format(BigDecimal.valueOf(summary.expenseCents(), 2)));
-        data.put("transfers", money.format(BigDecimal.valueOf(summary.transferCents(), 2)));
-        data.put("closing", money.format(BigDecimal.valueOf(summary.closingCents(), 2)));
+        data.put("counted", counted == null || fundName != null ? "" : money.apply(counted));
+        data.put("opening", money.apply(summary.openingCents()));
+        data.put("income", money.apply(summary.incomeCents()));
+        data.put("expense", money.apply(summary.expenseCents()));
+        data.put("transfers", money.apply(summary.transferCents()));
+        data.put("closing", money.apply(summary.closingCents()));
         data.put("categories", categoryRows(content, money));
         data.put("budgets", budgetRows(content, money));
         data.put("bookings", bookingRows(content, withVoucher, money));
@@ -428,13 +426,13 @@ public class FinanceYearReportService {
         return data;
     }
 
-    private static List<Map<String, Object>> categoryRows(Content content, NumberFormat money) {
+    private static List<Map<String, Object>> categoryRows(Content content, LongFunction<String> money) {
         var rows = new ArrayList<Map<String, Object>>();
         content.byCategory().forEach((categoryId, sums) -> {
             var row = new LinkedHashMap<String, Object>();
             row.put("name", nameOf(content.categories(), categoryId));
-            row.put("income", money.format(BigDecimal.valueOf(sums[0], 2)));
-            row.put("expense", money.format(BigDecimal.valueOf(sums[1], 2)));
+            row.put("income", money.apply(sums[0]));
+            row.put("expense", money.apply(sums[1]));
             rows.add(row);
         });
         rows.sort((left, right) ->
@@ -442,7 +440,7 @@ public class FinanceYearReportService {
         return rows;
     }
 
-    private static List<Map<String, Object>> budgetRows(Content content, NumberFormat money) {
+    private static List<Map<String, Object>> budgetRows(Content content, LongFunction<String> money) {
         var rows = new ArrayList<Map<String, Object>>();
         for (var line : content.budgets()) {
             var budget = line.budget();
@@ -455,9 +453,9 @@ public class FinanceYearReportService {
                 var row = new LinkedHashMap<String, Object>();
                 row.put("name", name);
                 row.put("side", side.name());
-                row.put("planned", money.format(BigDecimal.valueOf(planned, 2)));
-                row.put("used", money.format(BigDecimal.valueOf(used, 2)));
-                row.put("left", money.format(BigDecimal.valueOf(planned - used, 2)));
+                row.put("planned", money.apply(planned));
+                row.put("used", money.apply(used));
+                row.put("left", money.apply(planned - used));
                 rows.add(row);
             }
         }
@@ -465,7 +463,7 @@ public class FinanceYearReportService {
     }
 
     private static List<Map<String, Object>> bookingRows(
-            Content content, Set<Integer> withVoucher, NumberFormat money) {
+            Content content, Set<Integer> withVoucher, LongFunction<String> money) {
         var rows = new ArrayList<Map<String, Object>>();
         for (var line : content.lines()) {
             var booking = line.booking();
@@ -475,7 +473,7 @@ public class FinanceYearReportService {
             row.put("category", categoryOf(content, line));
             row.put("party", booking.counterpartyName());
             row.put("purpose", booking.purpose());
-            row.put("amount", money.format(BigDecimal.valueOf(booking.amountCents(), 2)));
+            row.put("amount", money.apply(booking.amountCents()));
             row.put("voucher", withVoucher.contains(booking.id()));
             rows.add(row);
         }
@@ -505,7 +503,7 @@ public class FinanceYearReportService {
      * The bookings of the year removed or changed after their day, one row each: the number, the day, what was done,
      * when and by whom, and the removed booking or the fields changed.
      */
-    private static List<Map<String, Object>> changeRows(Content content, NumberFormat money, ZoneId zone) {
+    private static List<Map<String, Object>> changeRows(Content content, LongFunction<String> money, ZoneId zone) {
         boolean english = content.english();
         var rows = new ArrayList<Map<String, Object>>();
         for (var late : content.late()) rows.add(changeRow(late, money, zone, english));
@@ -522,7 +520,7 @@ public class FinanceYearReportService {
      * @param english whether the report is in English
      * @return the row
      */
-    static Map<String, Object> changeRow(LateChange late, NumberFormat money, ZoneId zone, boolean english) {
+    static Map<String, Object> changeRow(LateChange late, LongFunction<String> money, ZoneId zone, boolean english) {
         var change = late.change();
         var row = new LinkedHashMap<String, Object>();
         row.put("number", bookingNumberOf(change));
@@ -576,7 +574,7 @@ public class FinanceYearReportService {
         };
     }
 
-    private static String whatOf(FinanceChange change, NumberFormat money, boolean english) {
+    private static String whatOf(FinanceChange change, LongFunction<String> money, boolean english) {
         var before = change.before();
         var after = change.after();
         if (change.action() == ChangeAction.DELETED || before == null || after == null) return change.label();
@@ -592,10 +590,11 @@ public class FinanceYearReportService {
         return String.join("; ", parts);
     }
 
-    private static String fieldValue(String field, @Nullable Object value, NumberFormat money, boolean english) {
+    private static String fieldValue(
+            String field, @Nullable Object value, LongFunction<String> money, boolean english) {
         if (value == null || value.toString().isBlank()) return english ? "(empty)" : "(leer)";
         if ("amountCents".equals(field) && value instanceof Number cents) {
-            return money.format(BigDecimal.valueOf(cents.longValue(), 2));
+            return money.apply(cents.longValue());
         }
         if ("bookedOn".equals(field)) {
             try {
@@ -811,11 +810,10 @@ public class FinanceYearReportService {
      * How a report of a station writes amounts: in euros, in the station's format.
      *
      * @param station the station
-     * @return the format
+     * @return the amount in figures for a number of cents
      */
-    static NumberFormat moneyOf(Station station) {
-        var format = NumberFormat.getCurrencyInstance(StationFormat.localeOf(station));
-        format.setCurrency(EURO);
-        return format;
+    static LongFunction<String> moneyOf(Station station) {
+        var locale = StationFormat.localeOf(station);
+        return cents -> EuroAmounts.figures(cents, locale);
     }
 }

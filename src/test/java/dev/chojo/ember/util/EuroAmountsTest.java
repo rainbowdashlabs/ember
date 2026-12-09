@@ -3,16 +3,18 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-package dev.chojo.ember.feature.generator.service;
+package dev.chojo.ember.util;
 
 import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
 import org.junit.jupiter.api.Test;
+
+import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Amounts in words as a donation receipt states them, in German and in English, from a single cent up to the
- * highest amount a finance document takes.
+ * highest amount a finance document takes, and in figures per locale.
  */
 class EuroAmountsTest {
     private static final long HIGHEST = 99_999_999_999L;
@@ -54,6 +56,22 @@ class EuroAmountsTest {
     void figuresOfTheHighestAmount() {
         assertEquals("€999,999,999.99", EuroAmounts.figures(HIGHEST, DocumentLanguage.EN));
         assertEquals("€0.01", EuroAmounts.figures(1, DocumentLanguage.EN));
+    }
+
+    /**
+     * The figures follow the locale and keep its no-break space, for either sign, while a generated document gets a
+     * plain space.
+     */
+    @Test
+    void figuresPerLocale() {
+        assertEquals("1.234,50\u00a0€", EuroAmounts.figures(123_450, Locale.GERMANY));
+        assertEquals("1.234,50\u00a0€", EuroAmounts.figures(123_450, Locale.forLanguageTag("de")));
+        assertEquals("-0,01\u00a0€", EuroAmounts.figures(-1, Locale.GERMANY));
+        assertEquals("€1,234.50", EuroAmounts.figures(123_450, Locale.UK));
+        assertEquals("€1,234.50", EuroAmounts.figures(123_450, Locale.forLanguageTag("en")));
+        assertEquals("-€0.01", EuroAmounts.figures(-1, Locale.UK));
+        assertEquals("1.234,50 €", EuroAmounts.figures(123_450, DocumentLanguage.DE));
+        assertEquals("999.999.999,99 €", EuroAmounts.figures(HIGHEST, DocumentLanguage.DE));
     }
 
     private static String german(long cents) {

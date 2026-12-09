@@ -10,10 +10,17 @@ import dev.chojo.ember.api.refusal.RefusalResponse;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import java.time.LocalDate;
 
-/** The small rules finance shares: the amount limit, the direction of an invoice and the label of a year. */
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * The small rules finance shares: the amount limit, the range of years, the direction of an invoice and the label of
+ * a year.
+ */
 class FinanceHelpersTest {
 
     /** The limit holds for both signs, one cent past it is refused, and a positive amount is above zero. */
@@ -29,6 +36,26 @@ class FinanceHelpersTest {
                 () -> FinanceAmounts.requireWithinLimit(-FinanceAmounts.LIMIT_CENTS - 1));
         assertRefused(FinanceRefusal.PAYMENT_AMOUNT_NOT_POSITIVE, () -> FinanceAmounts.requirePositive(0));
         assertEquals(1, FinanceAmounts.requirePositive(1));
+    }
+
+    /** The years from 1900 to 2200 are taken; a year or a day one past either end is refused with its own refusal. */
+    @Test
+    void yearsStayWithinTheRange() {
+        assertTrue(FinanceDays.inRange(1900));
+        assertTrue(FinanceDays.inRange(2200));
+        assertFalse(FinanceDays.inRange(1899));
+        assertFalse(FinanceDays.inRange(2201));
+        FinanceDays.requireInRange(2026);
+        assertRefused(FinanceRefusal.FINANCIAL_YEAR_INVALID, () -> FinanceDays.requireInRange(1899));
+        assertRefused(FinanceRefusal.FINANCIAL_YEAR_INVALID, () -> FinanceDays.requireInRange(2201));
+        FinanceDays.requireDayInRange(null);
+        FinanceDays.requireDayInRange(LocalDate.of(2200, 12, 31));
+        assertRefused(
+                FinanceRefusal.BOOKING_DATE_OUT_OF_RANGE,
+                () -> FinanceDays.requireDayInRange(LocalDate.of(1899, 12, 31)));
+        assertRefused(
+                FinanceRefusal.BOOKING_DATE_OUT_OF_RANGE,
+                () -> FinanceDays.requireDayInRange(LocalDate.of(2201, 1, 1)));
     }
 
     /** A form naming no direction means an incoming invoice; an unknown one is refused. */

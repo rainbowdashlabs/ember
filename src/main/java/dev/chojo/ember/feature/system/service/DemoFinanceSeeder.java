@@ -208,8 +208,7 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
             Betrag der Zuwendung: {{finance.amount}} ({{finance.amountInWords}}), Tag der Zuwendung: \
             {{finance.donationDate}}
 
-            Wir sind wegen {{finance.exemptPurposes}} nach dem Freistellungsbescheid des {{finance.taxOffice}}, \
-            Steuernummer {{finance.taxNumber}}, vom {{finance.exemptionNoticeDate}} von der Körperschaftsteuer befreit.
+            {{finance.exemptionStatement}}
 
             Musterstadt, {{finance.date}}\\
             {{finance.signatory}}""";
@@ -368,7 +367,7 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                             HOLDER,
                             ADDRESS,
                             "12/345/67890",
-                            "Finanzamt Musterstadt",
+                            "Musterstadt",
                             ExemptionKind.EXEMPTION_NOTICE,
                             today.minusYears(1).withDayOfMonth(1),
                             year - 4,

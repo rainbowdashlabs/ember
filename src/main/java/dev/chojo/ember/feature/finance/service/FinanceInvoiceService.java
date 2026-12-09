@@ -21,6 +21,7 @@ import dev.chojo.ember.feature.finance.entity.ChangeEntry;
 import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
+import dev.chojo.ember.feature.finance.entity.FinanceDays;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoicePosition;
 import dev.chojo.ember.feature.finance.entity.FinanceReach;
@@ -81,8 +82,6 @@ public class FinanceInvoiceService {
     private static final Logger log = LoggerFactory.getLogger(FinanceInvoiceService.class);
     private static final int NUMBER_LIMIT = 100;
     private static final int NOTE_LIMIT = 2000;
-    private static final int FIRST_YEAR = 1900;
-    private static final int LAST_YEAR = 2200;
     private static final int RETENTION_YEARS = 10;
 
     private final FinanceInvoiceRepository invoices;
@@ -750,8 +749,8 @@ public class FinanceInvoiceService {
                 || (vat != null && (vat < 0 || (amount != null && vat > amount)))) {
             throw FinanceRefusal.INVOICE_VAT_INVALID.raise();
         }
-        requireInRange(draft.invoiceDate());
-        requireInRange(draft.dueDate());
+        FinanceDays.requireDayInRange(draft.invoiceDate());
+        FinanceDays.requireDayInRange(draft.dueDate());
         if (Objects.requireNonNullElse(draft.invoiceNumber(), "").length() > NUMBER_LIMIT
                 || Objects.requireNonNullElse(draft.note(), "").length() > NOTE_LIMIT) {
             throw FinanceRefusal.FINANCE_TEXT_TOO_LONG.raise();
@@ -795,12 +794,6 @@ public class FinanceInvoiceService {
 
     private static boolean complete(InvoiceDraft draft) {
         return draft.accountId() != null && draft.amountCents() != null && draft.categoryId() != null;
-    }
-
-    private static void requireInRange(@Nullable LocalDate day) {
-        if (day != null && (day.getYear() < FIRST_YEAR || day.getYear() > LAST_YEAR)) {
-            throw FinanceRefusal.BOOKING_DATE_OUT_OF_RANGE.raise();
-        }
     }
 
     /**
