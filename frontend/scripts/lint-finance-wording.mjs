@@ -29,6 +29,7 @@ const FORBIDDEN = [
     {pattern: /beitragsplan/i, instead: 'Sammlung, Teilnahmebeitrag, or Beiträge'},
     {pattern: /wiederkehrende[nrs]? beitr/i, instead: 'Mitgliedsbeitrag'},
     {pattern: /(?<!veranlagungs)zeitr[aä]um/i, instead: 'Jahr'},
+    {pattern: /meine finanzen/i, instead: 'Übersicht'},
 ]
 
 /** The locale files of the app with the key prefixes of their finance texts. */

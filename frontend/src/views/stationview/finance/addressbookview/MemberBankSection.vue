@@ -30,7 +30,7 @@ import {memberBankColumns, memberBankRows, type MemberBankRow} from './memberBan
 
 /**
  * Every member of the station with the bank details they are paid back to, for whoever keeps the
- * books. Members enter their own under Meine Finanzen; for a member without a login the details are
+ * books. Members enter their own on the finance overview; for a member without a login the details are
  * entered, changed and removed here, and a payment code is drawn for whoever has some. Whoever keeps the books of a
  * fund only sees the members their fund pays or is paid by, opens one IBAN at a time, which is recorded, and changes
  * nothing.

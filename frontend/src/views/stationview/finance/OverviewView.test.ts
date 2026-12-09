@@ -43,7 +43,7 @@ async function shown() {
     return view
 }
 
-/** The reader's finance page: the station's finances as far as they read them, then their own part. */
+/** The finance home, the overview: the reader's own part first, then the organisation as far as their role reaches it. */
 describe('OverviewView', () => {
     beforeEach(() => {
         vi.clearAllMocks()
@@ -59,18 +59,21 @@ describe('OverviewView', () => {
 
         const view = await shown()
 
+        expect(view.html().indexOf('finance-overview-for-me')).toBeLessThan(view.html().indexOf('finance-overview-organisation'))
         const card = view.get('[data-testid="finance-overview-shared-acc-9"]')
         expect(card.text()).toContain('Jugendkasse')
         expect(card.text()).toContain('von Wache Nord')
         expect(card.get('a').attributes('href')).toBe('/station/finance/partners/st-2/accounts/acc-9')
     })
 
-    it('shows only the own part to a member who reads no account', async () => {
+    it('shows only the part for the member to a member without a role', async () => {
         api.getFinanceOverview.mockResolvedValue(overview())
 
         const view = await shown()
 
-        expect(view.find('[data-testid="finance-own-bank"]').exists()).toBe(true)
+        expect(view.get('[data-testid="finance-overview-for-me"]').text()).toContain('Für mich')
+        expect(view.find('[data-testid="finance-overview-for-me"] [data-testid="finance-own-bank"]').exists()).toBe(true)
+        expect(view.find('[data-testid="finance-overview-organisation"]').exists()).toBe(false)
         for (const section of ['accounts', 'invoices', 'reimbursements', 'dues', 'budgets', 'categories']) {
             expect(view.find(`[data-testid="finance-overview-${section}"]`).exists()).toBe(false)
         }

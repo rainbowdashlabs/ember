@@ -5,10 +5,7 @@
  */
 <script setup lang="ts">
 import {useI18n} from 'vue-i18n'
-import NeutralContainer from '@/components/container/NeutralContainer.vue'
-import SubHeader from '@/components/typography/SubHeader.vue'
-import MutedText from '@/components/typography/MutedText.vue'
-import AppLink from '@/components/navigation/AppLink.vue'
+import OverviewList from '@/components/finance/OverviewList.vue'
 import DuesStatusBadge from '@/components/finance/DuesStatusBadge.vue'
 import {duesMissing, duesOverdue} from '@/components/finance/dues'
 import {formatCents} from '@/components/finance/money'
@@ -29,30 +26,16 @@ const {t} = useI18n()
 </script>
 
 <template>
-  <section class="space-y-2" data-testid="finance-overview-dues">
-    <SubHeader>{{ t('finance.overview.dues') }}</SubHeader>
-    <NeutralContainer class="space-y-3">
-      <MutedText tag="p" size="sm" data-testid="finance-overview-dues-sums">
-        {{ t('finance.overview.duesSums', {count: dues.count, amount: formatCents(dues.leftCents)}) }}
-      </MutedText>
-      <ul class="divide-y divide-(--border)">
-        <li v-for="entry in dues.first" :key="entry.id" class="flex flex-wrap items-center justify-between gap-2 py-2"
-            :data-testid="`finance-overview-dues-${entry.id}`">
-          <div class="min-w-0">
-            <AppLink :href="`/station/finance/dues/${entry.planId}`" class="font-medium">
-              {{ entry.memberName }}: {{ entry.planName }}
-            </AppLink>
-            <MutedText tag="p" size="sm">{{ t('finance.dues.dueOn', {date: formatDate(entry.dueOn)}) }}</MutedText>
-          </div>
-          <div class="flex items-center gap-2">
-            <DuesStatusBadge :status="entry.status" :overdue="duesOverdue(entry, today)" :unregistered="entry.unregistered"/>
-            <span class="font-mono">{{ formatCents(duesMissing(entry)) }}</span>
-          </div>
-        </li>
-      </ul>
-      <AppLink href="/station/finance/dues" data-testid="finance-overview-dues-all">
-        {{ t('finance.overview.toDues') }}
-      </AppLink>
-    </NeutralContainer>
-  </section>
+  <OverviewList :title="t('finance.overview.dues')" test-id="finance-overview-dues"
+                :summary="t('finance.overview.duesSums', {count: dues.count, amount: formatCents(dues.leftCents)})"
+                :items="dues.first" :item-key="entry => entry.id" :href="entry => `/station/finance/dues/${entry.planId}`"
+                :row-test-id="entry => `finance-overview-dues-${entry.id}`"
+                all-href="/station/finance/dues" :all-label="t('finance.overview.toDues')">
+    <template #title="{item}">{{ item.memberName }}: {{ item.planName }}</template>
+    <template #subline="{item}">{{ t('finance.dues.dueOn', {date: formatDate(item.dueOn)}) }}</template>
+    <template #trailing="{item}">
+      <DuesStatusBadge :status="item.status" :overdue="duesOverdue(item, today)" :unregistered="item.unregistered"/>
+      <span class="font-mono">{{ formatCents(duesMissing(item)) }}</span>
+    </template>
+  </OverviewList>
 </template>

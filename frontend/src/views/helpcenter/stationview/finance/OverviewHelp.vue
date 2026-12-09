@@ -11,11 +11,12 @@ import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import HelpFeatureItem from '@/components/helpcenter/HelpFeatureItem.vue'
 import OwnFinancesHelp from './overviewhelp/OwnFinancesHelp.vue'
 import OwnDonationsHelp from './overviewhelp/OwnDonationsHelp.vue'
+import OrganisationOverviewHelp from './overviewhelp/OrganisationOverviewHelp.vue'
 
 /**
- * The finance area and the page it opens on, the reader's own finances: holders and accounts, the donations
- * with the receipts members draw themselves, who reaches an account, the reader's bank details, and what each
- * page of the area is for.
+ * The finance area and the page it opens on, the overview: holders and accounts, the part "Für mich" with the
+ * reader's dues, reimbursements, bank details and donations, the sections of the organisation below it, who reaches
+ * an account, and what each page of the area is for.
  */
 const {t} = useI18n()
 </script>
@@ -32,6 +33,8 @@ const {t} = useI18n()
 
     <OwnDonationsHelp/>
 
+    <OrganisationOverviewHelp/>
+
     <HelpSection :title="t('helpCenter.financeOverview.accessTitle')">
       <p>{{ t('helpCenter.financeOverview.accessText') }}</p>
       <p>{{ t('helpCenter.financeOverview.managerText') }}</p>
@@ -39,7 +42,7 @@ const {t} = useI18n()
 
     <HelpSection :title="t('helpCenter.financeOverview.pagesTitle')">
       <div class="space-y-2">
-        <HelpFeatureItem :icon="['fas', 'wallet']" :title="t('sidebar.financeOwn')"
+        <HelpFeatureItem :icon="['fas', 'wallet']" :title="t('sidebar.financeOverview')"
                          :description="t('helpCenter.financeOverview.pageOwn')"/>
         <HelpFeatureItem :icon="['fas', 'building-columns']" :title="t('sidebar.financeAccounts')"
                          :description="t('helpCenter.financeOverview.pageAccounts')"/>

@@ -662,7 +662,7 @@ export default {
         generatedDocuments: 'Erstellte Dokumente',
         documentFonts: 'Schriftarten',
         finance: 'Finanzen',
-        financeOwn: 'Meine Finanzen',
+        financeOverview: 'Übersicht',
         financeAccounts: 'Konten',
         financeAddressBook: 'Adressbuch',
         financeInvoices: 'Rechnungen',
@@ -1136,8 +1136,8 @@ export default {
             subtitle: 'Die Konten, deren Bücher du führst oder die du einsehen darfst',
         },
         'finance-overview': {
-            title: 'Meine Finanzen',
-            subtitle: 'Was die Finanzen der Organisation mit dir zu tun haben',
+            title: 'Übersicht',
+            subtitle: 'Was dich betrifft und was du in den Finanzen der Organisation betreust',
         },
         'finance-address-book': {
             title: 'Adressbuch',
@@ -2883,6 +2883,8 @@ export default {
             removeConfirm: 'Deine Bankverbindung entfernen? Erstattungen können dann erst wieder überwiesen werden, wenn du eine neue einträgst.',
         },
         overview: {
+            forMe: 'Für mich',
+            organisation: 'Organisation',
             accounts: 'Konten',
             accountYear: 'Im Jahr {year}: Einnahmen {income}, Ausgaben {expense}',
             invoices: 'Offene Rechnungen',
@@ -2923,7 +2925,7 @@ export default {
             tabMembers: 'Mitglieder',
         },
         memberBanks: {
-            hint: 'Mitglieder tragen ihre Bankverbindung selbst unter Meine Finanzen ein. Hier pflegst du sie für Mitglieder ohne Zugang zu Ember.',
+            hint: 'Mitglieder tragen ihre Bankverbindung selbst in der Übersicht der Finanzen ein. Hier pflegst du sie für Mitglieder ohne Zugang zu Ember.',
             member: 'Mitglied',
             none: 'keine Bankverbindung',
             edit: 'Bankverbindung eintragen oder ändern',
@@ -3377,7 +3379,7 @@ export default {
             paidOn: 'Ausgezahlt am {date}',
             rejectedBecause: 'Abgelehnt: {reason}',
             empty: 'Gerade wartet keine Erstattung.',
-            notYours: 'Erstattungen sortiert und bearbeitet, wer die Finanzen einrichtet oder bei einem Konto oder Topf die Bücher führt. Deine eigenen Erstattungen findest du unter Meine Finanzen.',
+            notYours: 'Erstattungen sortiert und bearbeitet, wer die Finanzen einrichtet oder bei einem Konto oder Topf die Bücher führt. Deine eigenen Erstattungen findest du in der Übersicht unter „Für mich“.',
             toSort: 'Zu sortieren',
             toHandle: 'Freizugeben und auszuzahlen',
             assignedTo: 'Zugeordnet zu',
@@ -3410,7 +3412,7 @@ export default {
             purpose: 'Erstattung {description}',
             bankHidden: 'Bankverbindung nur für Kassenwarte sichtbar',
             ownHandled: 'Eigene Erstattung: Eine andere Person ändert sie, gibt sie frei, zahlt sie aus oder lehnt sie ab.',
-            noBank: 'Das Mitglied hat noch keine Bankverbindung eingetragen. Es kann sie unter Meine Finanzen eintragen, oder du trägst sie im Adressbuch unter Mitglieder ein.',
+            noBank: 'Das Mitglied hat noch keine Bankverbindung eingetragen. Es kann sie in der Übersicht der Finanzen eintragen, oder du trägst sie im Adressbuch unter Mitglieder ein.',
         },
         funds: {
             share: 'Mit Partnerorganisationen teilen',
@@ -3551,7 +3553,7 @@ export default {
                     DUE_DATE_CUTS_OFF: 'zahlt ab dem nächsten Jahr',
                     JOINING_YEAR: 'zahlt schon im Jahr des Eintritts',
                 },
-                membersRaiseHint: 'Mitglieder legen ihren Beitrag unter Meine Finanzen selbst fest, mindestens den Betrag des Jahres.',
+                membersRaiseHint: 'Mitglieder legen ihren Beitrag in der Übersicht der Finanzen selbst fest, mindestens den Betrag des Jahres.',
                 problem: {
                     name: 'Gib dem Beitrag einen Namen mit höchstens 95 Zeichen.',
                     account: 'Wähle ein Konto.',
@@ -3591,7 +3593,7 @@ export default {
             plan: 'Beiträge',
             member: 'Mitglied',
             left: 'Offener Betrag',
-            notYours: 'Beiträge sieht, wer ein Konto liest, auf das Beiträge gezahlt werden. Deine eigenen Beiträge findest du unter Meine Finanzen.',
+            notYours: 'Beiträge sieht, wer ein Konto liest, auf das Beiträge gezahlt werden. Deine eigenen Beiträge findest du in der Übersicht unter „Für mich“.',
             entriesEmpty: 'Hier zahlt niemand.',
             addMembers: 'Mitglieder hinzufügen',
             addMembersHint: 'Wer hier noch keinen Beitrag hat, kommt dazu. Ohne Auswahl kommen alle aktuellen Mitglieder dazu, die noch fehlen.',
@@ -3612,7 +3614,7 @@ export default {
             unwaive: 'Erlass zurücknehmen',
             menu: 'Weitere Aktionen',
             membersRaise: 'Mitglieder dürfen mehr zahlen',
-            membersRaiseHint: 'Mitglieder legen ihren Beitrag unter Meine Finanzen selbst fest, mindestens den verlangten Betrag.',
+            membersRaiseHint: 'Mitglieder legen ihren Beitrag in der Übersicht der Finanzen selbst fest, mindestens den verlangten Betrag.',
             setOwnAmount: 'Beitrag festlegen',
             atLeast: 'Mindestens {amount}',
             chosenMore: 'Das Mitglied zahlt freiwillig {amount}.',
@@ -6237,7 +6239,7 @@ export default {
         },
         FINANCE_MANAGER: {
             label: 'Finanzen einrichten',
-            desc: 'Kann Kontoinhaber und Konten anlegen und festlegen, wer die Bücher eines Kontos führt und wer es einsehen darf. Zeigt selbst keine Beträge und keine Buchungen.',
+            desc: 'Legt Kontoinhaber, Konten, Töpfe und Kategorien an, bestimmt, wer die Bücher eines Kontos oder Topfs führt oder sie einsieht, teilt Konten mit Partnerorganisationen und öffnet abgeschlossene Jahre wieder. Sortiert den Rechnungseingang und beantragte Erstattungen und sieht dabei deren Beträge. Buchungen und Kontostände sieht nur, wer das Konto auch einsieht.',
         },
         PROCEDURE_MANAGER: {
             label: 'Abläufe verwalten',

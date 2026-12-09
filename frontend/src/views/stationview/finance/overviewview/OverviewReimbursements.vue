@@ -5,10 +5,7 @@
  */
 <script setup lang="ts">
 import {useI18n} from 'vue-i18n'
-import NeutralContainer from '@/components/container/NeutralContainer.vue'
-import SubHeader from '@/components/typography/SubHeader.vue'
-import MutedText from '@/components/typography/MutedText.vue'
-import AppLink from '@/components/navigation/AppLink.vue'
+import OverviewList from '@/components/finance/OverviewList.vue'
 import ReimbursementStatusBadge from '@/components/finance/ReimbursementStatusBadge.vue'
 import {formatCents} from '@/components/finance/money'
 import {useSession} from '@/composables/useSession'
@@ -31,32 +28,16 @@ const page = '/station/finance/reimbursements'
 </script>
 
 <template>
-  <section class="space-y-2" :data-testid="testId">
-    <SubHeader>{{ title }}</SubHeader>
-    <NeutralContainer class="space-y-3">
-      <MutedText tag="p" size="sm" :data-testid="`${testId}-sums`">
-        {{ t('finance.overview.reimbursementSums', {count: reimbursements.count, amount: formatCents(reimbursements.totalCents)}) }}
-      </MutedText>
-      <ul class="divide-y divide-(--border)">
-        <li v-for="reimbursement in reimbursements.first" :key="reimbursement.id" class="flex flex-wrap items-center justify-between gap-2 py-2"
-            :data-testid="`finance-overview-reimbursement-${reimbursement.id}`">
-          <div class="min-w-0">
-            <AppLink :href="page" class="font-medium">
-              {{ reimbursement.memberName }}: {{ reimbursement.description }}
-            </AppLink>
-            <MutedText tag="p" size="sm">
-              {{ t('finance.reimbursements.filedOn', {date: formatDate(reimbursement.createdAt, stationTimezone)}) }}
-            </MutedText>
-          </div>
-          <div class="flex items-center gap-2">
-            <ReimbursementStatusBadge :status="reimbursement.status"/>
-            <span class="font-mono">{{ formatCents(reimbursement.amountCents) }}</span>
-          </div>
-        </li>
-      </ul>
-      <AppLink :href="page" :data-testid="`${testId}-all`">
-        {{ t('finance.overview.toReimbursements') }}
-      </AppLink>
-    </NeutralContainer>
-  </section>
+  <OverviewList :title="title" :test-id="testId"
+                :summary="t('finance.overview.reimbursementSums', {count: reimbursements.count, amount: formatCents(reimbursements.totalCents)})"
+                :items="reimbursements.first" :item-key="entry => entry.id" :href="() => page"
+                :row-test-id="entry => `finance-overview-reimbursement-${entry.id}`"
+                :all-href="page" :all-label="t('finance.overview.toReimbursements')">
+    <template #title="{item}">{{ item.memberName }}: {{ item.description }}</template>
+    <template #subline="{item}">{{ t('finance.reimbursements.filedOn', {date: formatDate(item.createdAt, stationTimezone)}) }}</template>
+    <template #trailing="{item}">
+      <ReimbursementStatusBadge :status="item.status"/>
+      <span class="font-mono">{{ formatCents(item.amountCents) }}</span>
+    </template>
+  </OverviewList>
 </template>

@@ -2625,10 +2625,11 @@ volumes:
             holdersText: 'Ein Kontoinhaber ist, wem das Geld gehört: die Organisation selbst, ihr Förderverein oder die '
                 + 'Jugendfeuerwehr. Jedes Konto gehört genau einem Kontoinhaber.',
             accountsText: 'Ein Konto ist, wo das Geld liegt: ein Bankkonto, eine Kasse oder ein Verrechnungskonto.',
-            ownTitle: 'Meine Finanzen',
-            ownText: 'Öffnest du den Bereich Finanzen, landest du bei Meine Finanzen. Hier steht, was die Finanzen '
-                + 'der Organisation mit dir zu tun haben.',
-            overviewText: 'Führst du bei einem Konto die Bücher oder darfst es einsehen, steht oben der Überblick: '
+            ownTitle: 'Für mich',
+            ownText: 'Öffnest du den Bereich Finanzen, landest du in der Übersicht. Sie beginnt mit „Für mich“: deine '
+                + 'Beiträge, deine Erstattungen, deine Bankverbindung und deine Zuwendungen.',
+            organisationTitle: 'Organisation',
+            overviewText: 'Führst du bei einem Konto die Bücher oder darfst es einsehen, folgt unter „Organisation“ der Überblick: '
                 + 'jedes deiner Konten mit dem Stand von heute und den Einnahmen und Ausgaben im Geschäftsjahr, die '
                 + 'offenen Rechnungen mit den nächsten fälligen, die Budgets des laufenden Geschäftsjahres mit Ausgaben, Einnahmen und Stand und die '
                 + 'Einnahmen und Ausgaben je Kategorie. Sortierst oder bearbeitest du Erstattungen, stehen dort auch die '
@@ -2636,8 +2637,8 @@ volumes:
                 + 'warten: wie viele, was sie zusammen ausmachen und die fünf ältesten. Liest du '
                 + 'ein Konto, auf das Beiträge gezahlt werden, stehen dort auch die offenen Beiträge mit den zuerst '
                 + 'fälligen; jeder führt zu seiner Liste.',
-            overviewEmptyText: 'Ein Teil erscheint nur, wenn etwas darin steht. Darfst du kein Konto einsehen, siehst '
-                + 'du hier nur deine eigenen Angaben.',
+            overviewEmptyText: 'Ein Teil erscheint nur, wenn etwas darin steht. Hast du in den Finanzen keine Rolle, '
+                + 'siehst du nur „Für mich“.',
             duesText: 'Oben stehen deine Mitgliedsbeiträge: was du zahlst, bis wann und was schon bezahlt ist. Bei '
                 + 'einem offenen Beitrag stehen Empfänger, IBAN und Verwendungszweck, und der Zahlcode füllt die '
                 + 'Überweisung in deiner Banking-App aus.',
@@ -2677,8 +2678,8 @@ volumes:
             managerText: 'Wer die Finanzen einrichtet, legt Kontoinhaber und Konten an. Ein Konto sieht diese Person '
                 + 'trotzdem nur, wenn sie sich selbst dort einträgt.',
             pagesTitle: 'Die Seiten im Bereich Finanzen',
-            pageOwn: 'Der Überblick über deine Konten, offene Rechnungen und Budgets, deine Beiträge, deine '
-                + 'Erstattungen, deine Spenden mit ihren Bestätigungen und deine Bankverbindung.',
+            pageOwn: 'Zuerst deine Beiträge, deine Erstattungen, deine Bankverbindung und deine Spenden mit ihren '
+                + 'Bestätigungen, darunter der Überblick über die Konten, Rechnungen und Budgets, die du einsiehst.',
             pageReimbursements: 'Erstattungen der Mitglieder freigeben, auszahlen oder ablehnen. Nur für Kassenwarte.',
             pageDues: 'Mitgliedsbeiträge planen, Zahlungen buchen und sehen, wer noch fehlt. Für alle, die ein Konto lesen, auf das Beiträge gezahlt werden.',
             pageDocuments: 'Zuwendungsbestätigungen ausstellen und per E-Mail verschicken. Für Kassenwarte.',
@@ -2858,7 +2859,7 @@ volumes:
                 + 'Einträge und Mitglieder.',
             membersTitle: 'Bankverbindungen der Mitglieder',
             membersText: 'Im Reiter Mitglieder stehen alle Mitglieder der Organisation mit ihrer Bankverbindung. Die meisten '
-                + 'tragen sie selbst unter Meine Finanzen ein. Für Mitglieder ohne Zugang zu Ember trägst du sie hier '
+                + 'tragen sie selbst in der Übersicht der Finanzen ein. Für Mitglieder ohne Zugang zu Ember trägst du sie hier '
                 + 'mit dem Stift ein, änderst oder entfernst sie. Das Mitglied, sein Haushalt und die anderen '
                 + 'Kassenwarte ganzer Konten bekommen dann eine Benachrichtigung mit der gekürzten neuen IBAN.',
             membersCodeText: 'Hat ein Mitglied eine Bankverbindung, zeigst du auch für es einen Zahlcode, zum Beispiel '
@@ -3276,7 +3277,7 @@ volumes:
             missingText: 'Unter „Offene Beiträge“ stehen alle Beiträge, die noch nicht bezahlt sind. Eine '
                 + 'Zahlung buchst du direkt hier mit dem Geldschein.',
             memberTitle: 'Für die Mitglieder',
-            memberText: 'Jedes Mitglied sieht seine Beiträge unter Meine Finanzen, mit Empfänger, IBAN, '
+            memberText: 'Jedes Mitglied sieht seine Beiträge in der Übersicht der Finanzen, mit Empfänger, IBAN, '
                 + 'Verwendungszweck und einem Zahlcode für die Banking-App.',
             noticeText: 'Ein Mitglied wird benachrichtigt, wenn es einen Beitrag zu zahlen hat, mit den Zahlungsdaten, und '
                 + 'wenn sein Beitrag ganz bezahlt ist.',
@@ -3344,11 +3345,11 @@ volumes:
                 + 'alle Beträge, wie sie sind. Neue Mitglieder kommen mit „Mitglieder hinzufügen“ dazu. Bearbeiten und Löschen '
                 + 'der Liste stehen im Menü daneben. Einen Beitrag oder eine ganze Liste, auf die noch nichts gezahlt wurde, '
                 + 'kannst du entfernen.',
-            referenceText: 'Jeder Beitrag hat ein Kürzel wie B7K3F9Q. Es steht vorn im Verwendungszweck, den Mitglieder unter '
-                + 'Meine Finanzen und im Zahlcode sehen. Steht es in einer Zeile des Kontoauszugs, gehört die Zahlung zu '
+            referenceText: 'Jeder Beitrag hat ein Kürzel wie B7K3F9Q. Es steht vorn im Verwendungszweck, den Mitglieder in der '
+                + 'Übersicht der Finanzen und im Zahlcode sehen. Steht es in einer Zeile des Kontoauszugs, gehört die Zahlung zu '
                 + 'diesem Beitrag, gleich wer überwiesen hat, auch als Teilbetrag. Ein vertipptes Kürzel passt zu keinem '
                 + 'Beitrag; die Zeile wird dann wie bisher vorgeschlagen.',
-            raiseText: 'Mit „Mitglieder dürfen mehr zahlen“ legen Mitglieder ihren Beitrag unter Meine Finanzen selbst fest, '
+            raiseText: 'Mit „Mitglieder dürfen mehr zahlen“ legen Mitglieder ihren Beitrag in der Übersicht der Finanzen selbst fest, '
                 + 'mindestens den Betrag, den die Liste für sie vorsieht oder den die Organisation von Hand gesetzt hat. So zahlt '
                 + 'etwa jemand freiwillig mehr für den Verein. Was noch fehlt, rechnet die Liste nur mit diesem '
                 + 'Mindestbetrag; was jemand freiwillig mehr zahlt, ist ein Plus.',

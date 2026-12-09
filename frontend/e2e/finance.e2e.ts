@@ -191,7 +191,7 @@ async function fundKeeper(request: APIRequestContext, stationId?: string): Promi
 test.describe('Finance', () => {
     test.describe.configure({mode: 'serial'})
 
-    /** Meine Finanzen shows the treasurer the accounts, the invoices waiting, the budgets and the missing dues. */
+    /** The overview shows the treasurer the accounts, the invoices waiting, the budgets and the missing dues. */
     test('the treasurer sees the state of the treasury at a glance', async ({browser, request}) => {
         const {treasurer} = await treasury(request, 0)
         const page = await pageOf(browser, request, treasurer)

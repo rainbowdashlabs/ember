@@ -17,6 +17,7 @@ import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useSession} from '@/composables/useSession'
 import {stationToday} from '@/util/format'
 import OwnBankCard from './overviewview/OwnBankCard.vue'
+import OverviewGroup from './overviewview/OverviewGroup.vue'
 import OverviewAccounts from './overviewview/OverviewAccounts.vue'
 import OverviewInvoices from './overviewview/OverviewInvoices.vue'
 import OverviewReimbursements from './overviewview/OverviewReimbursements.vue'
@@ -29,13 +30,13 @@ import OwnDonationsCard from './overviewview/OwnDonationsCard.vue'
 import {rollUpCategories} from './overviewview/categorySums'
 
 /**
- * The station's finances as far as the reader reads them, and the reader's own side of them. The
- * accounts they read with their balance and the year's sums, the invoices still waiting, the reimbursements
- * waiting for them to sort and those waiting for them to approve or pay, the dues still missing under the plans of accounts they read, the running
- * budgets they see and the year's sums per category, each shown only where there is something in it;
- * then one card per matter of the reader's own: their dues, the reimbursements they asked for, what they
- * donated with the receipts for it, and the bank details they are paid back to. A member who reads no account
- * sees only their own part, never empty boxes.
+ * The finance home, the overview. It opens with what concerns the reader: their open and paid dues with the payment
+ * code, the reimbursements they asked for, the bank details they are paid back to, and what they donated with the
+ * receipts for it. Below follow the sections of the organisation their role reaches: the accounts they read with
+ * their balance and the year's sums, the invoices still waiting, the reimbursements waiting for them to sort and
+ * those waiting for them to approve or pay, the dues still missing under the plans of accounts they read, the running
+ * budgets they see and the year's sums per category, each shown only where there is something in it. A member
+ * without a role sees only their own part, never empty boxes.
  */
 const {t} = useI18n()
 const {sessionInfo, stationTimezone} = useSession()
@@ -60,28 +61,44 @@ const yearLabel = computed(() => overview.value
   ? financialYearLabel(overview.value.year, Number(overview.value.yearStart.slice(5, 7)))
   : '')
 const categorySums = computed(() => overview.value ? rollUpCategories(overview.value.categories, categories.value) : [])
+const shows = computed(() => {
+  const loaded = overview.value
+  return {
+    accounts: !!loaded && (loaded.accounts.length > 0 || shared.value.length > 0),
+    invoices: !!loaded && loaded.openInvoices.count > 0,
+    toSort: !!loaded && loaded.sortReimbursements.count > 0,
+    toHandle: !!loaded && loaded.handleReimbursements.count > 0,
+    dues: !!loaded && loaded.missingDues.count > 0,
+    budgets: !!loaded && loaded.budgets.length > 0,
+    categories: categorySums.value.length > 0,
+  }
+})
+const reachesOrganisation = computed(() => Object.values(shows.value).some(Boolean))
 </script>
 
 <template>
   <ViewContent :title="t('pages.finance-overview.title')" :subtitle="t('pages.finance-overview.subtitle')">
     <div class="space-y-6">
+      <OverviewGroup :title="t('finance.overview.forMe')" data-testid="finance-overview-for-me">
+        <OwnDuesCard/>
+        <OwnReimbursementsCard :timezone="stationTimezone"/>
+        <OwnBankCard :name="name" :timezone="stationTimezone"/>
+        <OwnDonationsCard/>
+      </OverviewGroup>
       <FailureAlert :failure="failure"/>
       <Spinner v-if="loading" size="lg"/>
-      <template v-else-if="overview">
-        <OverviewAccounts v-if="overview.accounts.length > 0 || shared.length > 0" :accounts="overview.accounts" :shared="shared" :year-label="yearLabel"/>
-        <OverviewInvoices v-if="overview.openInvoices.count > 0" :invoices="overview.openInvoices"/>
-        <OverviewReimbursements v-if="overview.sortReimbursements.count > 0" :reimbursements="overview.sortReimbursements"
+      <OverviewGroup v-else-if="overview && reachesOrganisation" :title="t('finance.overview.organisation')"
+                     data-testid="finance-overview-organisation">
+        <OverviewAccounts v-if="shows.accounts" :accounts="overview.accounts" :shared="shared" :year-label="yearLabel"/>
+        <OverviewInvoices v-if="shows.invoices" :invoices="overview.openInvoices"/>
+        <OverviewReimbursements v-if="shows.toSort" :reimbursements="overview.sortReimbursements"
                                 :title="t('finance.overview.reimbursementsToSort')" test-id="finance-overview-reimbursements-to-sort"/>
-        <OverviewReimbursements v-if="overview.handleReimbursements.count > 0" :reimbursements="overview.handleReimbursements"
+        <OverviewReimbursements v-if="shows.toHandle" :reimbursements="overview.handleReimbursements"
                                 :title="t('finance.overview.reimbursementsToHandle')" test-id="finance-overview-reimbursements"/>
-        <OverviewDues v-if="overview.missingDues.count > 0" :dues="overview.missingDues" :today="today"/>
-        <OverviewBudgets v-if="overview.budgets.length > 0" :budgets="overview.budgets"/>
-        <OverviewCategories v-if="categorySums.length > 0" :sums="categorySums" :year-label="yearLabel"/>
-      </template>
-      <OwnDuesCard/>
-      <OwnReimbursementsCard :timezone="stationTimezone"/>
-      <OwnDonationsCard/>
-      <OwnBankCard :name="name" :timezone="stationTimezone"/>
+        <OverviewDues v-if="shows.dues" :dues="overview.missingDues" :today="today"/>
+        <OverviewBudgets v-if="shows.budgets" :budgets="overview.budgets"/>
+        <OverviewCategories v-if="shows.categories" :sums="categorySums" :year-label="yearLabel"/>
+      </OverviewGroup>
     </div>
   </ViewContent>
 </template>
