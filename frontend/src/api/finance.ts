@@ -8,6 +8,7 @@ import client from './client'
 import {createCrudResource, queryParams} from './crud'
 import {uploadFile} from './upload'
 import type {
+    FinanceChecklist,
     FinanceClosedYear,
     ReportableHolder,
     AccountRequest,
@@ -365,6 +366,12 @@ export async function createTransfer(request: TransferDraft): Promise<FinanceBoo
 /** Changes the day, the amount and the purpose of a transfer, named by either of its bookings. */
 export async function updateTransfer(bookingId: number, request: TransferDraft): Promise<FinanceBooking[]> {
     const res = await client.put<FinanceBooking[]>(`/finance/transfers/${bookingId}`, request)
+    return res.data
+}
+
+/** Which steps of the finance setup the organisation has done; for finance managers. */
+export async function getFinanceChecklist(): Promise<FinanceChecklist> {
+    const res = await client.get<FinanceChecklist>('/finance/setup/checklist')
     return res.data
 }
 

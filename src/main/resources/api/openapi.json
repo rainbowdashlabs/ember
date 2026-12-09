@@ -33939,6 +33939,24 @@
         } ]
       }
     },
+    "/api/v1/finance/setup/checklist" : {
+      "get" : {
+        "summary" : "Show which steps of the finance setup the station has done",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceChecklist"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/finance/setup/funds/{id}" : {
       "put" : {
         "summary" : "Change a fund's name, holder, opening share and people",
@@ -78222,6 +78240,24 @@
           }
         },
         "required" : [ "id", "accountId", "fundId", "budgetId", "subject", "subjectId", "subjectMemberId", "bookingYear", "bookingNumber", "bookingReference", "action", "actorKind", "actorName", "partnerName", "label", "before", "after", "happenedAt" ]
+      },
+      "FinanceChecklist" : {
+        "type" : "object",
+        "properties" : {
+          "holder" : {
+            "type" : "boolean"
+          },
+          "account" : {
+            "type" : "boolean"
+          },
+          "bookkeepers" : {
+            "type" : "boolean"
+          },
+          "reimburse" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "holder", "account", "bookkeepers", "reimburse" ]
       },
       "FinanceClosedYear" : {
         "type" : "object",

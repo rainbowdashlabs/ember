@@ -20,6 +20,7 @@ import RegistrationsPanel from './overviewview/RegistrationsPanel.vue'
 import UpcomingEventsPanel from './overviewview/UpcomingEventsPanel.vue'
 import TrialPanel from './overviewview/TrialPanel.vue'
 import SetupChecklist from './overviewview/SetupChecklist.vue'
+import FinanceSetupChecklist from '@/components/finance/FinanceSetupChecklist.vue'
 import OnboardingTaskCard from '@/components/onboarding/OnboardingTaskCard.vue'
 
 const {t} = useI18n()
@@ -36,6 +37,7 @@ const profileIncomplete = computed(() => sessionInfo.value?.profileComplete === 
   <ViewContent :title="t('pages.dashboard-overview.title')" :subtitle="t('pages.dashboard-overview.subtitle')">
     <div class="space-y-6">
       <SetupChecklist/>
+      <FinanceSetupChecklist until-done/>
       <OnboardingTaskCard v-if="hasPermission(StationPermission.STATION_ADMINISTRATOR)" level="STATION"/>
       <OnboardingTaskCard level="MEMBER"/>
       <ErrorContainer v-if="profileIncomplete" class="flex items-center justify-between gap-4">

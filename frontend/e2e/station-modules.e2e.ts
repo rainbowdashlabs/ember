@@ -169,4 +169,23 @@ test.describe('Station modules', () => {
             await setModule(page, 'INVENTORY', true)
             await page.request.delete(`/api/v1/events/${eventId}`, {headers})
         })
+
+    /**
+     * The seeded partner keeps its finances, switched on as if before. While finance is on, its row links to the
+     * finance setup, which opens with the checklist of what is still to do; switched off, the link goes with it.
+     */
+    test('finance links to its setup and checklist while it is on', async ({partnerManagerPage: page}) => {
+        await page.goto('/station/manage/modules')
+        const link = page.getByTestId('module-finance-setup')
+        await expect(link).toBeVisible()
+
+        await link.click()
+        await expect(page).toHaveURL(/\/station\/finance\/setup/)
+        await expect(page.getByTestId('finance-setup-checklist')).toBeVisible()
+
+        await setModule(page, 'FINANCE', false)
+        await expect(page.getByTestId('module-finance-setup')).toHaveCount(0)
+        await setModule(page, 'FINANCE', true)
+        await expect(page.getByTestId('module-finance-setup')).toBeVisible()
+    })
 })

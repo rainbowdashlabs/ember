@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:7dd4a9c08427293df9d983258a6669599a2da38dcd324979e99a8fbdb6ce12f4",
-  "generatedAt": "2026-12-09T19:34:45Z",
+  "schemaHash": "sha256:2e4ad07a940cc342164cf47a7a0dc85c1551c2c566157c81c44fa1442368836d",
+  "generatedAt": "2026-12-09T21:20:54Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -21513,7 +21513,7 @@
     "finance_settings": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:c1728cee4064b54ad2e326761342ffd2198f49959f166dc9f93ac33dd5f6410d",
+      "tableHash": "sha256:46847b1d707ad462ca98522b498db166862b689aea84afc9efa0104a821e0951",
       "columns": [
         {
           "name": "station_id",
@@ -21535,6 +21535,13 @@
           "nullable": false,
           "verified": true,
           "description": "Who sees the station's budgets: ACCOUNT_READERS for the people who read an account (each account's budgets to its readers), MEMBERS for every member holding FINANCE_BUDGET_READ, PUBLIC also for anybody on the station's public pages. Open budgets show amounts and use, never bookings or names."
+        },
+        {
+          "name": "reimburse_granted_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "verified": true,
+          "description": "When the station first switched finance on and its Team type was granted to request reimbursements; NULL while that never happened. Switching finance off and on again grants nothing a second time."
         }
       ],
       "foreignKeys": [

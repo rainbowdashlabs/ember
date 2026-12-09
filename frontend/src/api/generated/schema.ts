@@ -41213,6 +41213,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/setup/checklist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show which steps of the finance setup the station has done */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceChecklist"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/setup/funds/{id}": {
         parameters: {
             query?: never;
@@ -85696,6 +85732,12 @@ export interface components {
             /** Format: int32 */
             subjectMemberId: number | null;
         };
+        FinanceChecklist: {
+            account: boolean;
+            bookkeepers: boolean;
+            holder: boolean;
+            reimburse: boolean;
+        };
         FinanceClosedYear: {
             closedAt: components["schemas"]["Instant"];
             closedBy: string | null;
@@ -97425,6 +97467,7 @@ export type FinanceBudget = components['schemas']['FinanceBudget'];
 export type FinanceBudgetsConfig = components['schemas']['FinanceBudgetsConfig'];
 export type FinanceCategory = components['schemas']['FinanceCategory'];
 export type FinanceChange = components['schemas']['FinanceChange'];
+export type FinanceChecklist = components['schemas']['FinanceChecklist'];
 export type FinanceClosedYear = components['schemas']['FinanceClosedYear'];
 export type FinanceCollectiveReceiptIssue = components['schemas']['FinanceCollectiveReceiptIssue'];
 export type FinanceCsvFormat = components['schemas']['FinanceCsvFormat'];

@@ -1707,6 +1707,8 @@ volumes:
             effectsTitle: 'Was ein ausgeschaltetes Modul mitnimmt',
             effectsText: 'Ein ausgeschaltetes Modul verschwindet ganz: Seine Seiten sind nicht mehr erreichbar, seine Benachrichtigungen werden weder angezeigt noch gezählt noch gemailt, und seine Berechtigungen stehen nicht mehr zur Auswahl und gelten nicht. Partnerwachen und öffentliche Seiten sehen nichts mehr davon. Vergebene Berechtigungen und vorhandene Benachrichtigungen bleiben gespeichert und sind wieder da, sobald das Modul eingeschaltet wird.',
             clusterText: 'Schaltet der Verband ein Modul oder einen Teil davon ab, ist der Schalter gesperrt und nennt den Verband.',
+            financeTitle: 'Finanzen',
+            financeText: 'Bei einer neuen Organisation sind die Finanzen ausgeschaltet. Schaltest du sie zum ersten Mal ein, darf das Team danach Erstattungen beantragen. Diese Berechtigung kannst du unter Mitglieder → Typberechtigungen wieder wegnehmen; beim nächsten Einschalten kommt sie nicht zurück. Wer die Finanzen einrichtet, sieht neben den eingeschalteten Finanzen „Einrichten“ und kommt damit zur Einrichtung.',
             tip: 'Module können jederzeit wieder aktiviert werden - die Daten bleiben erhalten.',
         },
         import: {
@@ -2689,7 +2691,8 @@ volumes:
             pageInvoices: 'Erhaltene und gestellte Rechnungen, vom Eingang bis zur Zahlung. Hier stellen Kassenwarte auch Rechnungen aus.',
             pageBudgets: 'Was die Organisation in einem Geschäftsjahr ausgeben will und einzunehmen erwartet, soweit sie es dir zeigt. Hier plant auch die Finanzverwaltung die Budgets.',
             pageSetup: 'Kontoinhaber, Konten und Kategorien anlegen, festlegen, wer welches Konto nutzt, wann das '
-                + 'Geschäftsjahr beginnt und wer die Budgets sieht.',
+                + 'Geschäftsjahr beginnt und wer die Budgets sieht. Solange dort noch etwas fehlt, zeigt die Übersicht '
+                + 'oben eine Liste der offenen Schritte.',
             searchTitle: 'Schnellsuche',
             searchText: 'Die Schnellsuche (Strg + K) findet ab zwei Zeichen Rechnungen nach ihrer Nummer, Rechnungen und '
                 + 'Beiträge nach ihrer Zahlungsreferenz, Buchungen nach ihrer Nummer wie 2026-0007 oder nur 0007 und '
@@ -2735,6 +2738,9 @@ volumes:
             whatIsText: 'Hier legst du an, wem das Geld gehört, wo es liegt und wofür es geplant ist. Die Seite hat '
                 + 'fünf Reiter: Konten, Kontoinhaber, Kategorien, Haushaltsplan und Partnerorganisationen.',
             noMoneyText: 'Beträge und Buchungen siehst du hier nicht. Dafür musst du bei einem Konto eingetragen sein.',
+            checklistTitle: 'Was noch fehlt',
+            checklistText: 'Oben zeigt eine Liste, was noch fehlt: ein Kontoinhaber mit Anschrift und Freistellungsbescheid, ein Konto, ein Kassenwart bei jedem Konto und jemand, der Erstattungen beantragen darf. Ein Haken zeigt einen erledigten Schritt. Ein Klick auf einen Schritt führt dorthin, wo du ihn erledigst. Wer Erstattungen beantragen darf, legst du unter Mitglieder → Typberechtigungen fest. Ein Konto, das eine Partnerorganisation teilt, zählt als Kontoinhaber und Konto; ist es nur zum Einsehen geteilt, sitzt der Kassenwart bei der Partnerorganisation.',
+            checklistOverviewText: 'Bis alles erledigt ist, steht dieselbe Liste auch in der Finanzübersicht und auf deiner Startseite.',
             holdersTitle: 'Kontoinhaber',
             holdersText: 'Lege zuerst die Kontoinhaber an, zum Beispiel den Förderverein und die Jugendfeuerwehr. '
                 + 'Klicke dazu im Reiter Kontoinhaber auf „Kontoinhaber anlegen“. Nur der Name muss ausgefüllt sein.',

@@ -83,9 +83,12 @@ import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceOnboardingRepository;
 import dev.chojo.ember.feature.finance.repository.FinancePartnerRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceShareRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
+import dev.chojo.ember.feature.finance.service.FinanceOnboardingService;
+import dev.chojo.ember.feature.finance.service.ReimbursementHandlers;
 import dev.chojo.ember.feature.form.entity.Form;
 import dev.chojo.ember.feature.form.entity.FormPurpose;
 import dev.chojo.ember.feature.generator.service.EventRequirementService;
@@ -155,6 +158,7 @@ import dev.chojo.ember.feature.quiz.service.QuizService;
 import dev.chojo.ember.feature.quiz.service.QuizTestService;
 import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.station.entity.Station;
+import dev.chojo.ember.feature.station.entity.StationModule;
 import dev.chojo.ember.feature.station.service.ModuleAvailability;
 import dev.chojo.ember.feature.station.service.StationService;
 import dev.chojo.ember.feature.storage.backend.StorageBackendResolver;
@@ -356,7 +360,8 @@ class DemoServiceTest extends DemoTestBase {
                         TestAccountLinks.service(accountRepo, stationRepo, stationMemberRepo),
                         new DomainEventBus(Set.of())),
                 clusterRepo,
-                new ModuleAvailability(stationRepo, clusterRepo));
+                new ModuleAvailability(stationRepo, clusterRepo),
+                new DomainEventBus(Set.of()));
 
         var groupService = newMemberGroupService();
         var tagService = new UserTagService(
@@ -622,7 +627,8 @@ class DemoServiceTest extends DemoTestBase {
                 memberIdentityFactory,
                 demoConfig,
                 apiConfig,
-                demoClock);
+                demoClock,
+                new FinanceOnboardingRepository());
         var equipmentSeeder = new DemoEquipmentSeeder(equipmentNeedRepo, eventRepo, inventoryRepo, artRepo);
         var inventoryPictures = new InventoryPictureService(
                 imageVariantWriter, inventoryRepo, artRepo, new InventorySetRepository(), stationRepo);
@@ -680,7 +686,7 @@ class DemoServiceTest extends DemoTestBase {
                 privateTags,
                 new FinanceDuesRepository());
         var checklistSeederLocal = new DemoChecklistSeeder(checklistService);
-        var stationSeeder = new DemoStationSeeder(accountRepo, stationRepo);
+        var stationSeeder = new DemoStationSeeder(accountRepo, stationRepo, new FinanceOnboardingRepository());
         var mirrorStationSeeder = new DemoMirrorStationSeeder(
                 stationRepo,
                 stationMemberRepo,
@@ -923,6 +929,36 @@ class DemoServiceTest extends DemoTestBase {
         assertTrue(
                 stations.stream().anyMatch(s -> "Jugendfeuerwehr Musterstadt".equals(s.name())),
                 "Station 'Jugendfeuerwehr Musterstadt' should exist");
+    }
+
+    /**
+     * The full demo stations and the partner keep their finances, switched on as if before, so switching finance off
+     * and on in a story grants nothing, and the partner's checklist takes the shared giro account as its own; the
+     * mirror, the third station and the station left for the wizard start without them, like every new station.
+     */
+    @Test
+    @Order(3)
+    void financeIsOnWhereTheDemoKeepsIt() {
+        var onboarding = new FinanceOnboardingRepository();
+        for (String name : List.of("Jugendfeuerwehr Musterstadt", "JF Partnerwache")) {
+            var station = stationNamed(name);
+            assertFalse(stationRepo.findDisabledModules(station.id()).contains(StationModule.FINANCE), name);
+            assertTrue(onboarding.wasGranted(station.id()), name);
+        }
+        var financeAccounts = new FinanceAccountRepository();
+        var checklist = new FinanceOnboardingService(
+                        onboarding,
+                        financeAccounts,
+                        new FinancePartnerRepository(),
+                        new ReimbursementHandlers(financeAccounts, new FinanceFundRepository(), restrictionService),
+                        restrictionService)
+                .checklist(stationNamed("JF Partnerwache").id());
+        assertTrue(
+                checklist.holder() && checklist.account() && checklist.bookkeepers(),
+                "the partner keeps its money on the shared giro account, kept by one of its own: " + checklist);
+        for (String name : List.of("FF Musterstadt", "JF Nachbarstadt", "Wache Neuhausen (Einrichtung)")) {
+            assertTrue(stationRepo.findDisabledModules(stationNamed(name).id()).contains(StationModule.FINANCE), name);
+        }
     }
 
     /** Every demo station holds a calendar feed for a shared screen, showing what all members may see. */

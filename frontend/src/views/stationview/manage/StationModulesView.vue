@@ -59,7 +59,8 @@ const {loading, failure: loadFailure} = useAsyncLoader(async () => {
       <FailureAlert :failure="failure"/>
 
       <StationModuleList v-if="!loading" :disabled-modules="disabledModules" :cluster-denied="clusterDenied"
-                         :cluster-name="clusterName" :saving="modulesSaving" @toggle="toggleModule"/>
+                         :cluster-name="clusterName" :saving="modulesSaving"
+                         :sets-up-finances="hasPermission(StationPermission.FINANCE_MANAGER)" @toggle="toggleModule"/>
     </div>
   </ViewContent>
 </template>

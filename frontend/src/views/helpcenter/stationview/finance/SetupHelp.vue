@@ -24,13 +24,14 @@ import BankFields from '@/views/stationview/finance/setupview/BankFields.vue'
 import HolderCard from '@/views/stationview/finance/setupview/HolderCard.vue'
 import {setupTabs} from '@/views/stationview/finance/setupview/setupTabs'
 import PlanningHelp from './setuphelp/PlanningHelp.vue'
+import FinanceChecklistCard from '@/components/finance/FinanceChecklistCard.vue'
 import {SAMPLE_GROUPS, SAMPLE_HOLDERS, SAMPLE_SETUPS, SAMPLE_TAGS, SAMPLE_TODAY} from './sampleFinance'
 
 /**
  * The finance setup: the holders the money belongs to, the accounts with their kind and bank details,
  * who keeps the books of an account and who reads it, archiving and deleting. It shows that an account
- * naming nobody is seen by nobody, the person setting it up included. The categories, the start of the
- * financial year and who sees the budgets follow in {@link PlanningHelp}.
+ * naming nobody is seen by nobody, the person setting it up included, and the checklist of what is still open. The
+ * categories, the start of the financial year and who sees the budgets follow in {@link PlanningHelp}.
  */
 const {t} = useI18n()
 
@@ -59,6 +60,14 @@ const table = useDataTable<AccountSetup>({
       <NeutralContainer inert>
         <TabBar :model-value="'accounts'" :tabs="tabs"/>
       </NeutralContainer>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.financeSetup.checklistTitle')">
+      <p>{{ t('helpCenter.financeSetup.checklistText') }}</p>
+      <div inert>
+        <FinanceChecklistCard :checklist="{holder: true, account: true, bookkeepers: false, reimburse: true}" manages-members/>
+      </div>
+      <p>{{ t('helpCenter.financeSetup.checklistOverviewText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.financeSetup.holdersTitle')">

@@ -139,7 +139,8 @@ CREATE TABLE ember_schema.finance_settings
 (
     station_id        INTEGER  PRIMARY KEY REFERENCES ember_schema.station (id) ON DELETE CASCADE,
     year_start_month  SMALLINT NOT NULL DEFAULT 1 CHECK (year_start_month BETWEEN 1 AND 12),
-    budget_visibility TEXT     NOT NULL DEFAULT 'ACCOUNT_READERS' CHECK (budget_visibility IN ('ACCOUNT_READERS', 'MEMBERS', 'PUBLIC'))
+    budget_visibility TEXT     NOT NULL DEFAULT 'ACCOUNT_READERS' CHECK (budget_visibility IN ('ACCOUNT_READERS', 'MEMBERS', 'PUBLIC')),
+    reimburse_granted_at TIMESTAMPTZ
 );
 
 COMMENT ON TABLE ember_schema.finance_settings IS
@@ -149,6 +150,8 @@ COMMENT ON COLUMN ember_schema.finance_settings.year_start_month IS
     'The month the financial year starts in, 1 for January. A financial year is named after the calendar year it starts in.';
 COMMENT ON COLUMN ember_schema.finance_settings.budget_visibility IS
     'Who sees the station''s budgets: ACCOUNT_READERS for the people who read an account (each account''s budgets to its readers), MEMBERS for every member holding FINANCE_BUDGET_READ, PUBLIC also for anybody on the station''s public pages. Open budgets show amounts and use, never bookings or names.';
+COMMENT ON COLUMN ember_schema.finance_settings.reimburse_granted_at IS
+    'When the station first switched finance on and its Team type was granted to request reimbursements; NULL while that never happened. Switching finance off and on again grants nothing a second time.';
 
 CREATE TABLE ember_schema.finance_address_field
 (
@@ -1646,3 +1649,10 @@ COMMENT ON COLUMN ember_schema.finance_partner_signup_billing.registration_id IS
 COMMENT ON COLUMN ember_schema.finance_partner_signup_billing.partner_id IS 'References the partner station billed, NULL once the partnership ended.';
 COMMENT ON COLUMN ember_schema.finance_partner_signup_billing.remote_member_id IS 'The member at the partner station the sign-up was for, as that station names them.';
 COMMENT ON COLUMN ember_schema.finance_partner_signup_billing.name IS 'The participant''s name as the invoice lists it: the name the partner station last sent, or a placeholder naming the partner station. Kept under the bookkeeping duty with its invoice.';
+
+-- Finance starts switched off: no organisation gets finance pages it did not ask for.
+
+INSERT INTO ember_schema.station_disabled_module (station_id, module)
+SELECT id, 'FINANCE'
+FROM ember_schema.station
+ON CONFLICT DO NOTHING;

@@ -55,6 +55,7 @@ public class DemoFreshStationSeeder implements DemoSeeder {
                 DiscoveryVisibility.NEW_STATION_DEFAULT);
         stationRepository.updateTimezone(freshStation.id(), "Europe/Berlin");
         stationRepository.updateLocale(freshStation.id(), "de-DE");
+        stationRepository.switchOffForNewStation(freshStation.id());
 
         var freshAdminAccount = accountRepository.create("setup-admin@ember.local", "Setup", "Admin", true);
         accountRepository.setUid(freshAdminAccount.id(), DemoUids.account("setup-admin@ember.local"));

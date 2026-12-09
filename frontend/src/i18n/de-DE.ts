@@ -2873,6 +2873,15 @@ export default {
         webRemoved: 'Webfassung entfernt.',
     },
     finance: {
+        checklist: {
+            title: 'Finanzen einrichten',
+            hint: 'Diese Schritte fehlen noch, bis die Finanzen benutzt werden können.',
+            done: 'Alles eingerichtet.',
+            holder: 'Kontoinhaber mit Anschrift und Freistellungsbescheid',
+            account: 'Ein Konto angelegt',
+            bookkeepers: 'Jedes Konto hat einen Kassenwart',
+            reimburse: 'Jemand darf Erstattungen beantragen',
+        },
         kind: {
             BANK: 'Bankkonto',
             CASH: 'Kasse',
@@ -7397,6 +7406,7 @@ export default {
         moduleInventoryMemberChecks: 'Mitglieder prüfen',
         moduleInventoryContainerChecks: 'Behälter prüfen',
         modulePartNeedsModule: 'Nur mit eingeschaltetem Inventar',
+        moduleFinanceSetup: 'Einrichten',
         moduleInventoryText: 'Ausrüstung, Lager und Ausgaben an Mitglieder verwalten.',
         moduleNewsText: 'Neuigkeiten für die ganze Wache veröffentlichen.',
         moduleEventsText: 'Termine planen und Anmeldungen sammeln.',

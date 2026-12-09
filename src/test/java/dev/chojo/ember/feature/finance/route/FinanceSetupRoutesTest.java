@@ -13,9 +13,11 @@ import dev.chojo.ember.api.refusal.GeneralRefusal;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceChecklist;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.service.FinanceAccessService;
+import dev.chojo.ember.feature.finance.service.FinanceOnboardingService;
 import dev.chojo.ember.feature.finance.service.FinanceSetupService;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.HttpStatus;
@@ -44,8 +46,24 @@ class FinanceSetupRoutesTest {
 
     private final FinanceSetupService setup = mock(FinanceSetupService.class);
     private final FinanceAccessService access = mock(FinanceAccessService.class);
+    private final FinanceOnboardingService onboarding = mock(FinanceOnboardingService.class);
     private final RouteHarness harness =
-            RouteHarness.serving(new FinanceSetupRoutes(setup), new FinanceAccountRoutes(access));
+            RouteHarness.serving(new FinanceSetupRoutes(setup, onboarding), new FinanceAccountRoutes(access));
+
+    /** The setup checklist is for finance managers and shows a mark per step. */
+    @Test
+    void theChecklistIsForFinanceManagers() {
+        when(onboarding.checklist(STATION)).thenReturn(new FinanceChecklist(true, false, false, true));
+        var manager = harness.as(TestSessions.member(STATION, StationPermission.FINANCE_MANAGER));
+        var member = harness.as(TestSessions.member(STATION, StationPermission.FINANCE_REIMBURSE));
+
+        var listed = json(harness.request(client -> client.get(PREFIX + "/finance/setup/checklist", manager)));
+        var refused = harness.request(client -> client.get(PREFIX + "/finance/setup/checklist", member));
+
+        assertEquals(true, listed.get("holder").asBoolean());
+        assertEquals(false, listed.get("bookkeepers").asBoolean());
+        assertEquals(HttpStatus.FORBIDDEN.getCode(), refused.code());
+    }
 
     /** The finance permission lists the holders. */
     @Test

@@ -13,8 +13,10 @@ import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.AccountSetup;
 import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceChecklist;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
+import dev.chojo.ember.feature.finance.service.FinanceOnboardingService;
 import dev.chojo.ember.feature.finance.service.FinanceSetupService;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.station.entity.StationModule;
@@ -43,14 +45,21 @@ import static dev.chojo.ember.api.RouteSupport.requireOwnedOrNotFound;
 @Singleton
 public class FinanceSetupRoutes implements Routes {
     private final FinanceSetupService setup;
+    private final FinanceOnboardingService onboarding;
 
     @Inject
-    public FinanceSetupRoutes(FinanceSetupService setup) {
+    public FinanceSetupRoutes(FinanceSetupService setup, FinanceOnboardingService onboarding) {
         this.setup = setup;
+        this.onboarding = onboarding;
     }
 
     @Override
     public void register(JavalinDefaultRoutingApi routes, String prefix) {
+        routes.get(
+                prefix + "/finance/setup/checklist",
+                this::checklist,
+                StationPermission.FINANCE_MANAGER,
+                StationModule.FINANCE);
         routes.get(
                 prefix + "/finance/holders",
                 this::listHolders,
@@ -96,6 +105,16 @@ public class FinanceSetupRoutes implements Routes {
                 this::deleteAccount,
                 StationPermission.FINANCE_MANAGER,
                 StationModule.FINANCE);
+    }
+
+    @OpenApi(
+            path = "/api/v1/finance/setup/checklist",
+            methods = HttpMethod.GET,
+            summary = "Show which steps of the finance setup the station has done",
+            tags = {"Finance"},
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceChecklist.class)))
+    private void checklist(Context ctx) {
+        ctx.json(onboarding.checklist(StationSession.from(ctx).stationId()));
     }
 
     @OpenApi(

@@ -164,6 +164,7 @@ public class ClusterService {
         requireCluster(clusterId);
 
         Station station = stationRepository.create(name.trim(), DiscoveryVisibility.NEW_STATION_DEFAULT);
+        stationRepository.switchOffForNewStation(station.id());
         joinStation(clusterId, station.id());
         log.info("Cluster {} created station {}", clusterId, station.id());
         return station;

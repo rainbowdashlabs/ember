@@ -28,6 +28,7 @@ import OwnDuesCard from './overviewview/OwnDuesCard.vue'
 import OwnReimbursementsCard from './overviewview/OwnReimbursementsCard.vue'
 import OwnDonationsCard from './overviewview/OwnDonationsCard.vue'
 import {rollUpCategories} from './overviewview/categorySums'
+import FinanceSetupChecklist from '@/components/finance/FinanceSetupChecklist.vue'
 
 /**
  * The finance home, the overview. It opens with what concerns the reader: their open and paid dues with the payment
@@ -36,7 +37,8 @@ import {rollUpCategories} from './overviewview/categorySums'
  * their balance and the year's sums, the invoices still waiting, the reimbursements waiting for them to sort and
  * those waiting for them to approve or pay, the dues still missing under the plans of accounts they read, the running
  * budgets they see and the year's sums per category, each shown only where there is something in it. A member
- * without a role sees only their own part, never empty boxes.
+ * without a role sees only their own part, never empty boxes. Finance managers see the setup checklist on top
+ * until every step is done.
  */
 const {t} = useI18n()
 const {sessionInfo, stationTimezone} = useSession()
@@ -79,6 +81,7 @@ const reachesOrganisation = computed(() => Object.values(shows.value).some(Boole
 <template>
   <ViewContent :title="t('pages.finance-overview.title')" :subtitle="t('pages.finance-overview.subtitle')">
     <div class="space-y-6">
+      <FinanceSetupChecklist until-done/>
       <OverviewGroup :title="t('finance.overview.forMe')" data-testid="finance-overview-for-me">
         <OwnDuesCard/>
         <OwnReimbursementsCard :timezone="stationTimezone"/>

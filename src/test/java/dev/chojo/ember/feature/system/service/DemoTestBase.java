@@ -26,6 +26,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceOnboardingRepository;
 import dev.chojo.ember.feature.finance.repository.FinancePartnerRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceShareRepository;
@@ -89,7 +90,7 @@ abstract class DemoTestBase extends RepositoryTestBase {
      */
     protected static DemoRunContext seedDemoStations() {
         var run = new DemoRunContext(new PasswordHasher().hash(DemoSeeder.PASSWORD));
-        new DemoStationSeeder(accountRepo, stationRepo).seed(run);
+        new DemoStationSeeder(accountRepo, stationRepo, new FinanceOnboardingRepository()).seed(run);
         new DemoMemberSeeder(
                         accountRepo,
                         stationMemberRepo,

@@ -124,6 +124,16 @@ public enum StationModule implements RouteRole {
     }
 
     /**
+     * The modules a new station starts without. The station switches them on once it wants them, so no organisation
+     * gets pages it never asked for.
+     *
+     * @return a new set of those modules
+     */
+    public static Set<StationModule> offWhenCreated() {
+        return EnumSet.of(FINANCE);
+    }
+
+    /**
      * The given modules together with every part of them.
      *
      * @param modules the modules
