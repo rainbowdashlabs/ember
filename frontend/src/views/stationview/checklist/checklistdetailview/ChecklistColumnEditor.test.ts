@@ -23,7 +23,7 @@ vi.mock('@/api', () => ({
     },
 }))
 
-const COLUMN: ColumnResponse = {id: 4, label: 'Helm', description: '', position: 0, duesPlanId: null}
+const COLUMN: ColumnResponse = {id: 4, label: 'Helm', description: '', position: 0, duesPlanId: null, feeTieCleared: false}
 
 /** The editor's own handle on the question, as its delete button calls it. */
 interface Editor {

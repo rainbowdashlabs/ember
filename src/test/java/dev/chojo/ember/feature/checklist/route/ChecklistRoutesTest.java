@@ -60,7 +60,7 @@ class ChecklistRoutesTest {
         var checklists = mock(ChecklistService.class);
         when(checklists.findById(5))
                 .thenReturn(Optional.of(new Checklist(5, 3, "Kleidung", null, null, null, null, null, null, null)));
-        when(checklists.findColumn(8)).thenReturn(Optional.of(new ChecklistColumn(8, 5, 0, "Hose", null, null)));
+        when(checklists.findColumn(8)).thenReturn(Optional.of(new ChecklistColumn(8, 5, 0, "Hose", null, null, false)));
         when(checklists.membersOfStation(List.of(11, 12), 3)).thenReturn(List.of(11));
         when(checklists.addMembers(5, List.of(11))).thenReturn(new ManualAddResult(1, 0, 0));
         when(checklists.rowsOfChecklist(List.of(1, 2), 5)).thenReturn(List.of(1));
@@ -146,11 +146,11 @@ class ChecklistRoutesTest {
         var checklists = mock(ChecklistService.class);
         var date = LocalDate.of(2027, 7, 10);
         var list = new Checklist(5, 3, "Lager", null, null, null, null, null, 17, date);
-        var tied = new ChecklistColumn(9, 5, 1, "Bezahlt", null, 40);
+        var tied = new ChecklistColumn(9, 5, 1, "Bezahlt", null, 40, false);
         when(checklists.findById(5)).thenReturn(Optional.of(list));
         when(checklists.findColumn(9)).thenReturn(Optional.of(tied));
         when(checklists.findEntry(1)).thenReturn(Optional.of(new ChecklistEntry(1, 5, 11, null, null)));
-        when(checklists.tieColumn(tied, 41)).thenReturn(new ChecklistColumn(9, 5, 1, "Bezahlt", null, 41));
+        when(checklists.tieColumn(tied, 41)).thenReturn(new ChecklistColumn(9, 5, 1, "Bezahlt", null, 41, false));
         when(dues.plansFollowing(any(), eq(17), eq(date))).thenReturn(List.of(plan(41)));
         when(modules.isOn(3, StationModule.FINANCE)).thenReturn(true);
         var harness = RouteHarness.serving(new ChecklistRoutes(

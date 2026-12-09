@@ -640,7 +640,12 @@ public class ChecklistRoutes implements Routes {
 
     private ColumnResponse toColumnResponse(ChecklistColumn column) {
         return new ColumnResponse(
-                column.id(), column.position(), column.label(), column.description(), column.duesPlanId());
+                column.id(),
+                column.position(),
+                column.label(),
+                column.description(),
+                column.duesPlanId(),
+                column.feeTieCleared());
     }
 
     private CellResponse toCellResponse(ChecklistCell cell) {
@@ -740,12 +745,19 @@ public class ChecklistRoutes implements Routes {
     public record SourceOccurrenceResponse(
             Integer eventId, LocalDate eventDate, @Nullable String eventName) {}
 
+    /**
+     * One column of a checklist.
+     *
+     * @param duesPlanId    the dues plan whose payments tick the column, or null for a column ticked by hand
+     * @param feeTieCleared whether the column lost its tie to a dues plan as the checklist moved to another date
+     */
     public record ColumnResponse(
             int id,
             int position,
             String label,
             String description,
-            @Nullable Integer duesPlanId) {}
+            @Nullable Integer duesPlanId,
+            boolean feeTieCleared) {}
 
     /**
      * The payment request a column follows.

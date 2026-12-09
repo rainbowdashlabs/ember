@@ -227,6 +227,7 @@ public class ChecklistService {
         repository.updateMetadata(id, name, description, mode);
         if (filter != null) {
             repository.replaceFilter(id, filter.userTypes(), filter.groupIds(), filter.tagIds(), filter.memberIds());
+            clearFeeTiesOnMove(id, null, null);
             repository.updateSourceEvent(id, null, null);
         }
         log.info("Updated checklist {} (name='{}', mode={}, filterReplaced={})", id, name, mode, filter != null);
@@ -240,9 +241,36 @@ public class ChecklistService {
      */
     public Checklist followOccurrence(int id, OccurrenceSpec occurrence) {
         repository.replaceFilter(id, List.of(), List.of(), List.of(), List.of());
+        clearFeeTiesOnMove(id, occurrence.eventId(), occurrence.date());
         repository.updateSourceEvent(id, occurrence.eventId(), occurrence.date());
         log.info("Checklist {} now follows appointment {} on {}", id, occurrence.eventId(), occurrence.date());
         return repository.findById(id).orElseThrow();
+    }
+
+    /**
+     * Unties the columns of a checklist from the fees of the date it followed once it follows another date or its
+     * filter, since those fees belong to the old date; each such column shows that it lost its tie. A list that keeps
+     * its date keeps its ties.
+     */
+    private void clearFeeTiesOnMove(int id, @Nullable Integer eventId, @Nullable LocalDate date) {
+        var current = repository.findById(id).orElse(null);
+        if (current == null || current.sourceEventId() == null) return;
+        if (Objects.equals(current.sourceEventId(), eventId) && Objects.equals(current.sourceEventDate(), date)) return;
+        int cleared = repository.clearFeeTies(id);
+        if (cleared > 0) log.info("Checklist {} moved to another date; {} columns lost their fee", id, cleared);
+    }
+
+    /**
+     * Moves the checklists that follow a one-off appointment along with it to its new day. Their columns keep their
+     * fees, which move along with the appointment too.
+     *
+     * @param eventId the appointment
+     * @param from    the day it was on
+     * @param to      the day it is on now
+     */
+    public void moveDate(int eventId, LocalDate from, LocalDate to) {
+        int moved = repository.moveSourceDate(eventId, from, to);
+        if (moved > 0) log.info("Moved {} checklists of appointment {} from {} to {}", moved, eventId, from, to);
     }
 
     public boolean delete(int id) {

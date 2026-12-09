@@ -34,6 +34,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesRate;
 import dev.chojo.ember.feature.finance.entity.FinanceOwnDues;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
+import dev.chojo.ember.feature.finance.entity.SignUpPaymentState;
 import dev.chojo.ember.feature.finance.handler.EventDuesAnswerHandler;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
@@ -63,12 +64,15 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
@@ -1029,6 +1033,171 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
         assertEquals(Set.of(adultRow.id()), tiedTicks);
         assertEquals(Set.of(youthRow.id()), handTicks);
         assertFalse(tiedTicks.contains(readerRow.id()) || tiedTicks.contains(waivedRow.id()));
+    }
+
+    /**
+     * Whoever handles the registrations of an appointment date sees per sign-up whether its fee is paid, partly paid,
+     * open or let go, without amounts; an appointment of another station is not there.
+     */
+    @Test
+    void organisersSeeWhetherEachSignUpPaid() {
+        var eventDues = new EventDuesService(
+                dues,
+                new FinanceDuesRepository(),
+                eventRepo,
+                eventRegistrationRepo,
+                stationMemberRepo,
+                occurrenceCalendar);
+        var date = LocalDate.of(2047, 8, 14);
+        var course = oneTimeEvent("Lehrgang", date);
+        var withdrawn = stationMemberRepo.create(
+                station.id(),
+                accountRepo
+                        .create("dues-organiser-withdrawn@test.com", "Wanda", "Withdrawn")
+                        .id());
+        var released = stationMemberRepo.create(
+                station.id(),
+                accountRepo
+                        .create("dues-organiser-released@test.com", "Rita", "Released")
+                        .id());
+        for (var member : List.of(adult, youth, reader, payingReader, withdrawn, released)) {
+            eventRegistrationRepo.create(course.id(), member.id(), date, RegistrationStatus.ACCEPTED, null);
+        }
+        var plan = eventDues.createFor(
+                stationSession(keeper, StationPermission.EVENT_EDIT),
+                FinanceDuesService.DuesTarget.own(account.id()),
+                new DuesPlanDraft(fees.id(), "Lehrgang 2047", 2047, 3000L, DUE, List.of()),
+                course.id(),
+                date);
+        var entries = dues.entries(session(keeper), plan);
+        dues.pay(session(keeper), entryOf(entries, adult), DUE, null, null);
+        dues.pay(session(keeper), entryOf(entries, youth), DUE, 1000L, null);
+        dues.waive(session(keeper), entryOf(entries, reader), "Ausbilder");
+        dues.pay(session(keeper), entryOf(entries, withdrawn), DUE, 1000L, null);
+        dues.pay(session(keeper), entryOf(entries, released), DUE, null, null);
+        var withdrawnSignUp = eventRegistrationRepo.findByEventAndDate(course.id(), date).stream()
+                .filter(registration -> registration.memberId() == withdrawn.id())
+                .findFirst()
+                .orElseThrow();
+        eventRegistrationRepo.updateStatus(withdrawnSignUp.id(), RegistrationStatus.WITHDRAWN);
+        stationMemberRepo.setFormer(released.id(), true);
+
+        var states = new HashMap<Integer, SignUpPaymentState>();
+        eventDues
+                .paymentsOf(station.id(), course.id(), date)
+                .forEach(each -> states.put(each.memberId(), each.state()));
+
+        assertEquals(
+                Map.of(
+                        adult.id(), SignUpPaymentState.PAID,
+                        youth.id(), SignUpPaymentState.PARTLY_PAID,
+                        reader.id(), SignUpPaymentState.WAIVED,
+                        payingReader.id(), SignUpPaymentState.OPEN),
+                states);
+        assertEquals(List.of(), eventDues.paymentsOf(station.id(), course.id(), date.plusDays(1)));
+        assertRefused(
+                FinanceRefusal.DUES_EVENT_NOT_HERE, () -> eventDues.paymentsOf(elsewhere.id(), course.id(), date));
+    }
+
+    /**
+     * A checklist pointed at another date of an appointment loses the fee ties of its columns, which then show that
+     * they no longer follow a fee; kept on its date it keeps them, and tying or untying a column by hand drops the mark.
+     */
+    @Test
+    void aChecklistMovedToAnotherDateLosesItsFeeTies() {
+        var checklists = new ChecklistService(
+                checklistRepo,
+                stationMemberRepo,
+                memberGroupRepo,
+                userTagRepo,
+                eventRegistrationRepo,
+                privateTags,
+                new FinanceDuesRepository());
+        var date = LocalDate.of(2048, 5, 2);
+        var drill = oneTimeEvent("Übung", date);
+        var plan = dues.create(
+                session(keeper),
+                account.id(),
+                new DuesPlanDraft(fees.id(), "Übung 2048", 2048, 500L, DUE, List.of()),
+                payers(adult));
+        var list = checklistRepo.create(station.id(), "Übung", "", RestrictionMode.OR, keeper.id(), drill.id(), date);
+        var column = checklists.tieColumn(checklists.addColumn(list.id(), "Bezahlt", "", null), plan.id());
+
+        checklists.followOccurrence(list.id(), new ChecklistService.OccurrenceSpec(drill.id(), date));
+        assertEquals(plan.id(), checklists.findColumn(column.id()).orElseThrow().duesPlanId());
+
+        checklists.followOccurrence(list.id(), new ChecklistService.OccurrenceSpec(drill.id(), date.plusDays(7)));
+        var moved = checklists.findColumn(column.id()).orElseThrow();
+        assertNull(moved.duesPlanId());
+        assertTrue(moved.feeTieCleared());
+
+        assertFalse(checklists.tieColumn(moved, null).feeTieCleared());
+
+        var retied = checklists.tieColumn(moved, plan.id());
+        checklists.update(list.id(), "Übung", "", RestrictionMode.OR, ChecklistService.FilterSpec.empty());
+        var filtered = checklists.findColumn(retied.id()).orElseThrow();
+        assertNull(filtered.duesPlanId());
+        assertTrue(filtered.feeTieCleared());
+    }
+
+    /**
+     * A checklist following a one-off appointment moves along with it to its new day and keeps its fee ties; one
+     * following another date of the appointment stays where it is.
+     */
+    @Test
+    void aChecklistMovesAlongWithItsAppointment() {
+        var checklists = new ChecklistService(
+                checklistRepo,
+                stationMemberRepo,
+                memberGroupRepo,
+                userTagRepo,
+                eventRegistrationRepo,
+                privateTags,
+                new FinanceDuesRepository());
+        var date = LocalDate.of(2048, 6, 6);
+        var drill = oneTimeEvent("Übung verschoben", date);
+        var plan = dues.create(
+                session(keeper),
+                account.id(),
+                new DuesPlanDraft(fees.id(), "Übung verschoben 2048", 2048, 500L, DUE, List.of()),
+                payers(adult));
+        var list = checklistRepo.create(
+                station.id(), "Übung verschoben", "", RestrictionMode.OR, keeper.id(), drill.id(), date);
+        var column = checklists.tieColumn(checklists.addColumn(list.id(), "Bezahlt", "", null), plan.id());
+        var other = checklistRepo.create(
+                station.id(), "Übung später", "", RestrictionMode.OR, keeper.id(), drill.id(), date.plusDays(14));
+
+        checklists.moveDate(drill.id(), date, date.plusDays(3));
+
+        assertEquals(
+                date.plusDays(3),
+                checklistRepo.findById(list.id()).orElseThrow().sourceEventDate());
+        var kept = checklists.findColumn(column.id()).orElseThrow();
+        assertEquals(plan.id(), kept.duesPlanId());
+        assertFalse(kept.feeTieCleared());
+        assertEquals(
+                date.plusDays(14),
+                checklistRepo.findById(other.id()).orElseThrow().sourceEventDate());
+    }
+
+    private StationEvent oneTimeEvent(String name, LocalDate date) {
+        var start = date.atTime(10, 0).atZone(ZoneId.of("Europe/Berlin")).toInstant();
+        return eventRepo.create(
+                station.id(),
+                name,
+                "",
+                StationEvent.EventType.ONE_TIME,
+                null,
+                start,
+                start.plusSeconds(3600),
+                null,
+                true,
+                RegistrationDeadline.none(),
+                false,
+                null,
+                null,
+                null,
+                null);
     }
 
     private static Set<Integer> ticksOf(ChecklistService checklists, int listId, int columnId) {

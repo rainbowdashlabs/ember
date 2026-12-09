@@ -64,6 +64,7 @@ import type {
     ReimbursementTarget,
     RestrictionAudience,
     TransferDraft,
+    SignUpPayment,
 } from './generated/schema'
 
 const holders = createCrudResource<FinanceHolder, HolderDraft>('/finance/holders')
@@ -439,6 +440,15 @@ export async function listDuesPlans(): Promise<FinanceDuesPlan[]> {
 /** The payment requests of one date of an appointment, paid into accounts the reader reads. */
 export async function listEventFees(eventId: number, date: string): Promise<FinanceDuesPlan[]> {
     const res = await client.get<FinanceDuesPlan[]>('/finance/dues/plans/event', {params: {eventId, date}})
+    return res.data
+}
+
+/**
+ * How far each sign-up of one date of an appointment paid its fees, for whoever handles its registrations: a state
+ * per member, without amounts.
+ */
+export async function listSignUpPayments(eventId: number, date: string): Promise<SignUpPayment[]> {
+    const res = await client.get<SignUpPayment[]>(`/events/${eventId}/dates/${date}/payments`)
     return res.data
 }
 

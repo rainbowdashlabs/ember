@@ -25798,6 +25798,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events/{id}/dates/{date}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How far each sign-up of one date of an appointment paid its fees, without amounts */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    date: components["schemas"]["LocalDate"];
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SignUpPayment"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/events/{id}/dates/{date}/restore": {
         parameters: {
             query?: never;
@@ -82556,6 +82595,7 @@ export interface components {
             description: string;
             /** Format: int32 */
             duesPlanId: number | null;
+            feeTieCleared: boolean;
             /** Format: int32 */
             id: number;
             label: string;
@@ -93993,6 +94033,13 @@ export interface components {
             statement: string;
             webAuthnOptionsJson: string | null;
         };
+        SignUpPayment: {
+            /** Format: int32 */
+            memberId: number;
+            state: components["schemas"]["SignUpPaymentState"];
+        };
+        /** @enum {string} */
+        SignUpPaymentState: "PAID" | "PARTLY_PAID" | "OPEN" | "WAIVED";
         Simple: {
             required: boolean;
         };
@@ -97955,6 +98002,8 @@ export type SigningKeyStatus = components['schemas']['SigningKeyStatus'];
 export type SigningSecretRequest = components['schemas']['SigningSecretRequest'];
 export type SigningStartRequest = components['schemas']['SigningStartRequest'];
 export type SigningStartResponse = components['schemas']['SigningStartResponse'];
+export type SignUpPayment = components['schemas']['SignUpPayment'];
+export type SignUpPaymentState = components['schemas']['SignUpPaymentState'];
 export type Simple = components['schemas']['Simple'];
 export type SizeRequest = components['schemas']['SizeRequest'];
 export type SizeStatResponse = components['schemas']['SizeStatResponse'];
@@ -99922,6 +99971,13 @@ export const ShareScope = {
 export const SidebarMode = {
     SECTIONS: "SECTIONS",
     TREE: "TREE",
+} as const;
+
+export const SignUpPaymentState = {
+    OPEN: "OPEN",
+    PAID: "PAID",
+    PARTLY_PAID: "PARTLY_PAID",
+    WAIVED: "WAIVED",
 } as const;
 
 export const SignatureImageSource = {

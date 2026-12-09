@@ -35,6 +35,8 @@ const props = defineProps<{
   date: string
   eventName: string
   canEditEvent: boolean
+  /** The heading of the panel, the fee's own where left out, such as the part of an event group it belongs to. */
+  heading?: string
 }>()
 
 const {t} = useI18n()
@@ -75,7 +77,7 @@ async function asked(plan: FinanceDuesPlan) {
     <OwnDuesCard :for-event="{eventId, date}"/>
     <NeutralContainer v-if="plans.length > 0 || mayAsk" class="space-y-3" data-testid="event-fee-panel">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <SubHeader>{{ t('finance.dues.event.title') }}</SubHeader>
+        <SubHeader>{{ heading ?? t('finance.dues.event.title') }}</SubHeader>
         <PrimaryButton v-if="mayAsk" :icon="['fas', 'plus']" data-testid="event-fee-ask" @click="asking = true">
           {{ t('finance.dues.event.ask') }}
         </PrimaryButton>

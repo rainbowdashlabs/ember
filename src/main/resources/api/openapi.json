@@ -23998,6 +23998,43 @@
         }
       }
     },
+    "/api/v1/events/{id}/dates/{date}/payments" : {
+      "get" : {
+        "summary" : "How far each sign-up of one date of an appointment paid its fees, without amounts",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SignUpPayment"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "date",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          }
+        } ]
+      }
+    },
     "/api/v1/events/{id}/dates/{date}/restore" : {
       "post" : {
         "summary" : "Restore a cancelled date",
@@ -69916,9 +69953,12 @@
           "duesPlanId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "feeTieCleared" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "id", "position", "label", "description", "duesPlanId" ]
+        "required" : [ "id", "position", "label", "description", "duesPlanId", "feeTieCleared" ]
       },
       "ColumnSpecRequest" : {
         "type" : "object",
@@ -102823,6 +102863,23 @@
             "type" : "boolean"
           }
         }
+      },
+      "SignUpPayment" : {
+        "type" : "object",
+        "properties" : {
+          "memberId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "state" : {
+            "$ref" : "#/components/schemas/SignUpPaymentState"
+          }
+        },
+        "required" : [ "memberId", "state" ]
+      },
+      "SignUpPaymentState" : {
+        "type" : "string",
+        "enum" : [ "PAID", "PARTLY_PAID", "OPEN", "WAIVED" ]
       },
       "SignatureAskResponse" : {
         "type" : "object",

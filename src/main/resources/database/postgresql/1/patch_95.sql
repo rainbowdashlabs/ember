@@ -979,10 +979,13 @@ COMMENT ON COLUMN ember_schema.finance_document_mail.sent_by IS 'References the 
 COMMENT ON COLUMN ember_schema.finance_document_mail.sent_at IS 'When it was handed to the station''s outgoing mail.';
 
 ALTER TABLE ember_schema.checklist_column
-    ADD COLUMN dues_plan_id INTEGER REFERENCES ember_schema.finance_dues_plan (id) ON DELETE SET NULL;
+    ADD COLUMN dues_plan_id INTEGER REFERENCES ember_schema.finance_dues_plan (id) ON DELETE SET NULL,
+    ADD COLUMN fee_tie_cleared BOOLEAN NOT NULL DEFAULT FALSE;
 
 COMMENT ON COLUMN ember_schema.checklist_column.dues_plan_id IS
     'References the dues plan, such as the fee of the appointment the checklist follows, whose payments tick the column: a row is ticked once its member paid in full, and nobody ticks it by hand. NULL for a column ticked by hand.';
+COMMENT ON COLUMN ember_schema.checklist_column.fee_tie_cleared IS
+    'Whether the column lost its tie to a dues plan because the checklist was pointed at another appointment date or at its filter, so the column shows that it no longer follows a fee. Cleared once the column is tied or untied by hand.';
 
 -- Budgets, dues plans and invoices on an account belong to one of its funds, so each holder plans, collects and pays its own money.
 ALTER TABLE ember_schema.finance_budget

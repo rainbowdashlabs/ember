@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:8f14c89e1c98862f36ff1fbd5b6cdad7a6ba996358bd83c0e1df2e7521fae704",
-  "generatedAt": "2026-12-09T15:44:06Z",
+  "schemaHash": "sha256:284fdb3a2c98ccb4a7b27ec044be824de0e18f3e1a2b175cf72e1a710670719d",
+  "generatedAt": "2026-12-09T16:32:30Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -4657,7 +4657,7 @@
     "checklist_column": {
       "feature": "checklist",
       "scope": "STATION",
-      "tableHash": "sha256:8d23c9b74771b73be884b46f3e9733e19d5ad914900ba6a15b3add46d5aacb44",
+      "tableHash": "sha256:1e3bbc95ce2a90c0e5a3510c16d4982677dc0d32df50875f9202573c6736d47e",
       "columns": [
         {
           "name": "id",
@@ -4695,6 +4695,13 @@
           "nullable": true,
           "verified": true,
           "description": "References the dues plan, such as the fee of the appointment the checklist follows, whose payments tick the column: a row is ticked once its member paid in full, and nobody ticks it by hand. NULL for a column ticked by hand."
+        },
+        {
+          "name": "fee_tie_cleared",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether the column lost its tie to a dues plan because the checklist was pointed at another appointment date or at its filter, so the column shows that it no longer follows a fee. Cleared once the column is tied or untied by hand."
         }
       ],
       "foreignKeys": [

@@ -486,6 +486,24 @@ public class FinanceDuesRepository {
     }
 
     /**
+     * The entries of every plan that follows one date of an appointment, read at once.
+     *
+     * @param eventId the appointment
+     * @param date    its date
+     * @return the entries
+     */
+    public List<FinanceDuesEntry> findEntriesFollowing(int eventId, LocalDate date) {
+        return query(ENTRY_SELECT + """
+
+                WHERE p.source_event_id = :event_id
+                  AND p.source_event_date = :event_date
+                ORDER BY e.id;""")
+                .single(call().bind("event_id", eventId).bind("event_date", date))
+                .map(FinanceDuesEntry.map())
+                .all();
+    }
+
+    /**
      * One entry of a station.
      *
      * @param stationId the station

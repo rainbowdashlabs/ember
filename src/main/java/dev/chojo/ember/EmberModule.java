@@ -82,6 +82,7 @@ import dev.chojo.ember.feature.board.service.FederatedBoardStructureProxy;
 import dev.chojo.ember.feature.board.service.FederatedTicketDetailProxy;
 import dev.chojo.ember.feature.board.service.FederatedTicketProxy;
 import dev.chojo.ember.feature.board.service.TicketCommentTarget;
+import dev.chojo.ember.feature.checklist.handler.ChecklistDateMovedHandler;
 import dev.chojo.ember.feature.checklist.route.ChecklistRoutes;
 import dev.chojo.ember.feature.cluster.ClusterModule;
 import dev.chojo.ember.feature.cluster.handler.ClusterApplicationResolvedHandler;
@@ -1006,6 +1007,7 @@ public class EmberModule extends AbstractModule {
         eventBinder.addBinding().to(EventDuesAnswerHandler.class);
         eventBinder.addBinding().to(EventDuesSignUpsHandler.class);
         eventBinder.addBinding().to(EventDuesDateMovedHandler.class);
+        eventBinder.addBinding().to(ChecklistDateMovedHandler.class);
         eventBinder.addBinding().to(ReceiptInvoiceApprovedHandler.class);
         eventBinder.addBinding().to(ProcurementInvoiceApprovedHandler.class);
         eventBinder.addBinding().to(ProcurementInvoiceAmountChangedHandler.class);

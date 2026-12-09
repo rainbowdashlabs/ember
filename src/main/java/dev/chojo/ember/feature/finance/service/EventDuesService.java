@@ -14,7 +14,10 @@ import dev.chojo.ember.feature.events.repository.EventRegistrationRepository;
 import dev.chojo.ember.feature.events.repository.EventRepository;
 import dev.chojo.ember.feature.events.service.OccurrenceCalendar;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
+import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
+import dev.chojo.ember.feature.finance.entity.SignUpPayment;
+import dev.chojo.ember.feature.finance.entity.SignUpPaymentState;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
@@ -23,7 +26,10 @@ import jakarta.inject.Singleton;
 import org.slf4j.Logger;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.TreeMap;
 
 import static org.slf4j.LoggerFactory.getLogger;
 
@@ -90,6 +96,33 @@ public class EventDuesService {
                 new FinanceDuesService.EventSource(eventId, date));
         log.info("Asked a fee for appointment {} on {} with dues plan {}", eventId, date, plan.id());
         return plan;
+    }
+
+    /**
+     * How far each sign-up of one date of an appointment of the caller's station paid the fees asked for it, for
+     * whoever handles its registrations: a state per member accepted on that date who still belongs to the station,
+     * without amounts, accounts or bookings. A member who withdrew, was turned down or left the station is left out
+     * whatever they paid, and so is a date without a fee.
+     *
+     * @param stationId the caller's station, whose appointment it has to be
+     * @param eventId   the appointment
+     * @param date      its date
+     * @return the state per member accepted and owing a fee, by member id
+     */
+    public List<SignUpPayment> paymentsOf(int stationId, int eventId, LocalDate date) {
+        events.findById(eventId)
+                .filter(found -> found.stationId() == stationId)
+                .orElseThrow(FinanceRefusal.DUES_EVENT_NOT_HERE::raise);
+        var signedUp = new HashSet<>(current(stationId, acceptedOn(eventId, date)));
+        var byMember = new TreeMap<Integer, List<FinanceDuesEntry>>();
+        for (var entry : plans.findEntriesFollowing(eventId, date)) {
+            Integer memberId = entry.memberId();
+            if (memberId == null || !signedUp.contains(memberId)) continue;
+            byMember.computeIfAbsent(memberId, id -> new ArrayList<>()).add(entry);
+        }
+        return byMember.entrySet().stream()
+                .map(each -> new SignUpPayment(each.getKey(), SignUpPaymentState.of(each.getValue())))
+                .toList();
     }
 
     /**

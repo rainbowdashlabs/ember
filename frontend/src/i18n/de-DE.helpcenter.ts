@@ -4541,7 +4541,10 @@ volumes:
             feeTitle: 'Teilnahmebeitrag',
             feeText: 'Wird für den Termin ein Beitrag verlangt, siehst du hier deinen Beitrag und die deiner Kinder, mit '
                 + 'Stand und Zahlcode. Wer die Bücher des Kontos liest, sieht jede Zahlungsaufforderung mit der Zahl der '
-                + 'Bezahlten; wer den Termin bearbeiten darf und die Bücher eines Kontos führt, verlangt hier einen Beitrag.',
+                + 'Bezahlten; wer den Termin bearbeiten darf und die Bücher eines Kontos führt, verlangt hier einen Beitrag. '
+                + 'Wer die Anmeldungen bearbeitet, sieht bei jeder Zusage ein Zeichen: bezahlt, teilweise bezahlt, offen oder '
+                + 'erlassen, ohne Beträge. In der Tabellenansicht steht es in der Spalte „Beitrag“. Gehört der Termin zu einer '
+                + 'Terminreihe, steht der Beitrag jedes Termins auch auf der Seite der Terminreihe.',
             documentsToBringDownloadText: '„Herunterladen" füllt das Dokument mit den Daten der Person und des Termins aus und legt es zusätzlich bei ihren Dokumenten ab. Drucke es aus, unterschreibe es und bring es zum Termin mit. Ändert die Wache die Vorlage, wird beim nächsten Herunterladen ein neues Dokument erstellt.',
             documentsToBringScanText: 'Statt das Papier mitzubringen, kannst du das unterschriebene Exemplar einscannen oder fotografieren und mit „Hochladen“ einreichen, für dich selbst und für jedes deiner Kinder. Danach bestätigt eine Meldung, dass der Scan angekommen ist. Dafür brauchst du kein Recht zum Hochladen von Dokumenten. Der Scan wird bei den Dokumenten der Person abgelegt und steht auf „Scan eingereicht, wartet auf Bestätigung", bis die Terminverwaltung ihn prüft. Solange er wartet, fragt niemand nach der Online-Unterschrift für dieses Dokument und es kommen keine Erinnerungen. Solange er wartet, heißt der Knopf „Ersetzen“: Ein neuer Scan ersetzt den wartenden. Mit „Scan zurückziehen“ wird ein wartender Scan entfernt, und die Unterschriften werden wieder angefragt. Ein bestätigter Scan lässt sich nicht mehr ersetzen.',
             documentsToBringPartnersText: 'Ist der Termin mit Partnerwachen geteilt, bekommen auch deren angemeldete Mitglieder eine Kachel, mit dem Namen ihrer Wache. Sie unterschreiben bei ihrer eigenen Wache, das versiegelte Exemplar kommt hierher zurück und lässt sich mit „Herunterladen" speichern. „Wird bei der Partnerwache unterschrieben" heißt, dass die Partnerwache das Dokument übernommen hat. „Unterschrift fehlt" heißt, dass die Partnerwache nicht unterschreiben kann, etwa mit einer älteren Version von Ember; die Anmeldung gilt trotzdem, und mit „Papierexemplar bestätigen" lässt sich ein unterschriebenes Papierexemplar bestätigen.',
@@ -4856,7 +4859,10 @@ volumes:
             feeTitle: 'Bezahlt-Spalte',
             feeText: 'Folgt die Checkliste einem Termin, für den ein Teilnahmebeitrag verlangt wird, lässt sich eine Spalte '
                 + 'beim Bearbeiten mit der Zahlungsaufforderung verknüpfen. Sie hakt sich selbst ab, sobald jemand vollständig '
-                + 'bezahlt hat, und lässt sich nicht von Hand abhaken.',
+                + 'bezahlt hat, und lässt sich nicht von Hand abhaken. Folgt die Checkliste danach einem anderen Termin oder '
+                + 'wieder ihrem Filter, gehört der Beitrag nicht mehr dazu: Die Spalte wird wieder von Hand abgehakt und zeigt ein Zeichen, dass '
+                + 'sie nicht mehr mit einem Beitrag verbunden ist. Wählst du beim Bearbeiten einen neuen Beitrag oder '
+                + 'speicherst sie ohne, verschwindet das Zeichen.',
             columnsTitle: 'Spalten verwalten',
             columnsText: 'Über das Drei-Punkte-Menü einer Spalte kannst du sie umbenennen, beschreiben, umsortieren oder löschen. Beim Löschen wird die Anzahl der abgehakten Zellen angezeigt.',
         },

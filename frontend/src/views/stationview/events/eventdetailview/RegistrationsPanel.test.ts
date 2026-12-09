@@ -4,12 +4,20 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {describe, expect, it, vi} from 'vitest'
+import {flushPromises} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
 import RegistrationsPanel from './RegistrationsPanel.vue'
-import {RegistrationStatus, type RegistrationResponse, type StationEvent} from '@/api/generated/schema'
+import FailureAlert from '@/components/feedback/FailureAlert.vue'
+import {RegistrationStatus, SignUpPaymentState, type RegistrationResponse, type StationEvent} from '@/api/generated/schema'
 import type {QueueEntry} from '@/util/registrationQueue'
 
 vi.mock('@/composables/useSession', () => ({useSession: () => ({hasPermission: () => true})}))
+vi.mock('@/composables/usePermissions', () => ({usePermissions: () => ({hasPermission: () => true, isModuleEnabled: () => true})}))
+
+const finance = vi.hoisted(() => ({
+  listSignUpPayments: vi.fn(async () => [] as {memberId: number, state: SignUpPaymentState}[]),
+}))
+vi.mock('@/api/finance', () => finance)
 
 const event = {id: 4, name: 'Samstag', requiresRegistration: true, requiresConfirmation: true} as StationEvent
 
@@ -58,6 +66,42 @@ function panel(eventGroupPart: boolean, extra: Record<string, unknown> = {}) {
 }
 
 describe('RegistrationsPanel', () => {
+  it('reads the payments again when the sign-ups change, and shows a failed read', async () => {
+    finance.listSignUpPayments.mockRejectedValueOnce(new Error('down'))
+    const accepted = [signUp(31, RegistrationStatus.ACCEPTED, '2026-11-01T10:00:00Z')]
+    const shown = await panel(false, {effectiveDate: '2026-12-04', registrations: accepted,
+      nonPendingRegistrations: [{status: RegistrationStatus.ACCEPTED, entries: accepted}]})
+    await flushPromises()
+    expect(shown.findComponent(FailureAlert).props('failure')).not.toBeNull()
+
+    finance.listSignUpPayments.mockResolvedValueOnce([{memberId: 31, state: SignUpPaymentState.OPEN}])
+    const more = [...accepted, signUp(32, RegistrationStatus.ACCEPTED, '2026-11-02T10:00:00Z')]
+    await shown.setProps({registrations: more, nonPendingRegistrations: [{status: RegistrationStatus.ACCEPTED, entries: more}]})
+    await flushPromises()
+
+    expect(finance.listSignUpPayments).toHaveBeenCalledTimes(2)
+    expect(shown.findComponent(FailureAlert).props('failure')).toBeNull()
+    expect(shown.get('[data-testid="sign-up-payment-31"]').text()).toBe('Offen')
+  })
+
+  /** Whoever handles the registrations sees per accepted sign-up whether its fee is paid, without an amount. */
+  it('marks each accepted sign-up with how far it paid the fee of the date', async () => {
+    finance.listSignUpPayments.mockResolvedValueOnce([
+      {memberId: 21, state: SignUpPaymentState.PAID},
+      {memberId: 22, state: SignUpPaymentState.PARTLY_PAID},
+    ])
+    const accepted = [signUp(21, RegistrationStatus.ACCEPTED, '2026-11-01T10:00:00Z'), signUp(22, RegistrationStatus.ACCEPTED, '2026-11-01T10:00:00Z'),
+      signUp(23, RegistrationStatus.ACCEPTED, '2026-11-01T10:00:00Z')]
+    const shown = await panel(false, {effectiveDate: '2026-12-04', registrations: accepted,
+      nonPendingRegistrations: [{status: RegistrationStatus.ACCEPTED, entries: accepted}]})
+    await flushPromises()
+
+    expect(finance.listSignUpPayments).toHaveBeenCalledWith(4, '2026-12-04')
+    expect(shown.get('[data-testid="sign-up-payment-21"]').text()).toBe('Bezahlt')
+    expect(shown.get('[data-testid="sign-up-payment-22"]').text()).toBe('Teilweise bezahlt')
+    expect(shown.find('[data-testid="sign-up-payment-23"]').exists()).toBe(false)
+  })
+
   it('offers signing somebody up on an appointment of its own and not on a part of an event group', async () => {
     expect((await panel(false)).find('[data-testid="manual-register"]').exists()).toBe(true)
     expect((await panel(true)).find('[data-testid="manual-register"]').exists()).toBe(false)

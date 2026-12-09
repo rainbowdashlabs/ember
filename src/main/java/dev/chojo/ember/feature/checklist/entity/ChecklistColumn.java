@@ -17,6 +17,7 @@ import org.jspecify.annotations.Nullable;
  * @param label       the short column label
  * @param description optional long-form description shown on hover or in editors
  * @param duesPlanId  the dues plan whose payments tick the column, or null for a column ticked by hand
+ * @param feeTieCleared whether the column lost its tie to a dues plan as the checklist moved to another date
  */
 public record ChecklistColumn(
         int id,
@@ -24,7 +25,8 @@ public record ChecklistColumn(
         int position,
         String label,
         String description,
-        @Nullable Integer duesPlanId) {
+        @Nullable Integer duesPlanId,
+        boolean feeTieCleared) {
 
     public static RowMapping<ChecklistColumn> map() {
         return row -> new ChecklistColumn(
@@ -33,7 +35,8 @@ public record ChecklistColumn(
                 row.getInt("position"),
                 row.getString("label"),
                 row.getString("description"),
-                row.getObject("dues_plan_id", Integer.class));
+                row.getObject("dues_plan_id", Integer.class),
+                row.getBoolean("fee_tie_cleared"));
     }
 
     /**

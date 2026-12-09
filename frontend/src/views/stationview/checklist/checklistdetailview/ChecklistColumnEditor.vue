@@ -71,7 +71,7 @@ const {running: saving, failure: saveFailure, run: runSave} = useAsyncAction(
       }
       if (props.column) {
         await checklists.updateColumn(props.checklistId, props.column.id, payload)
-        if ((props.column.duesPlanId ?? null) !== duesPlanId.value) {
+        if ((props.column.duesPlanId ?? null) !== duesPlanId.value || props.column.feeTieCleared) {
           await checklists.tieColumn(props.checklistId, props.column.id, duesPlanId.value)
         }
       } else {
@@ -144,7 +144,7 @@ const {show: showDeleteConfirm, requestDelete, confirm: applyDelete} = useConfir
         <FieldLabel>{{ t('checklist.columnDescription') }}</FieldLabel>
         <TextAreaInput v-model="description" :placeholder="t('checklist.columnDescriptionPlaceholder')" :rows="2"/>
       </div>
-      <ChecklistColumnFeeField v-if="column && source" v-model="duesPlanId" :source="source"/>
+      <ChecklistColumnFeeField v-if="column && source" v-model="duesPlanId" :source="source" :cleared="column.feeTieCleared"/>
       <div>
         <FieldLabel>{{ t('checklist.columnPosition') }}</FieldLabel>
         <NumberInput
