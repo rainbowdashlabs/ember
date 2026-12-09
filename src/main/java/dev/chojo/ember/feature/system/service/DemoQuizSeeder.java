@@ -1118,8 +1118,8 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
     }
 
     /**
-     * An enumeration whose answers are listed one per line: the first {@code requiredCount} lines count, each in
-     * any order or, with {@code ordered}, only in its own place.
+     * An enumeration with one field per expected answer, its answers counting in any order. With {@code ordered},
+     * naming all of them in their order adds the order points, which its automatic points include.
      */
     private void createEnumerationQuestion(
             int catalogId,
@@ -1137,7 +1137,7 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                 title,
                 "",
                 null,
-                requiredCount,
+                config.autoPoints(),
                 true,
                 Json.MAPPER.writeValueAsString(config),
                 position);
