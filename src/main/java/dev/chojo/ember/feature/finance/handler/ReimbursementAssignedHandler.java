@@ -43,9 +43,7 @@ public class ReimbursementAssignedHandler implements DomainEventHandler<Reimburs
     public void handle(ReimbursementAssigned event) {
         var landing =
                 handlers.keepers(event.stationId()).landsWith(event.accountId(), event.fundId(), event.memberId());
-        var audience = landing.isEmpty()
-                ? ReimbursementSubmittedHandler.sorters(handlers, event.stationId())
-                : StationAudience.members(landing);
+        var audience = landing.isEmpty() ? handlers.sorters(event.stationId()) : StationAudience.members(landing);
         notifier.notify(
                 audience.except(event.memberId()).except(event.assignedBy()),
                 NotificationType.FINANCE_REIMBURSEMENT_ASSIGNED,

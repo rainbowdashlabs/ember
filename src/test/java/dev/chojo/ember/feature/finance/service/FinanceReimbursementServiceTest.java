@@ -900,6 +900,26 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
     }
 
     /**
+     * The lean count of the sidebar matches the overview for every reader: the sorter who also keeps the books, the
+     * member who filed them, and members who neither sort nor keep books.
+     */
+    @Test
+    void theWaitingCountMatchesTheOverview() {
+        file();
+        assigned(shared.id(), null);
+        var approved = assigned(shared.id(), null);
+        reimbursements.approve(session(second), approved, null, gear.id(), 4590);
+
+        assertTrue(reimbursements.waitingCount(station.id(), financeActor(session(second))) >= 3);
+        for (var reader : List.of(second, keeper, other, warden)) {
+            var open = reimbursements.open(session(reader));
+            assertEquals(
+                    open.toSort().count() + open.toHandle().count(),
+                    reimbursements.waitingCount(station.id(), financeActor(session(reader))));
+        }
+    }
+
+    /**
      * Before a member is marked former, the finances show their open claims, their running reimbursements and the
      * accounts nobody else keeps the books of. Kinds and counts show to everybody asking; the amounts only to a reader
      * of every account they come from, and those of reimbursements not yet sorted to whoever sorts them. With finance

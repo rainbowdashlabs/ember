@@ -61,7 +61,8 @@ public class NotificationText {
     /** The kind a notice of dues from before the kind was carried names, a word that fits every kind. */
     private static final String OLDER_DUES_KIND = "DUES";
 
-    private static final List<String> DATE_PARAMS = List.of("eventDate", "firstEventDate", "nextDate", "expiresOn");
+    private static final List<String> DATE_PARAMS =
+            List.of("eventDate", "firstEventDate", "nextDate", "expiresOn", "dueOn");
     private static final Pattern ISO_DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
     private static final String AMOUNT_PARAM = "amount";
     private static final Pattern WHOLE_NUMBER = Pattern.compile("-?\\d{1,18}");

@@ -11,6 +11,7 @@ import dev.chojo.ember.feature.events.repository.EventRegistrationRepository;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.repository.LendingCartRepository;
 import dev.chojo.ember.feature.federation.repository.LendingRepository;
+import dev.chojo.ember.feature.finance.service.FinanceTodos;
 import dev.chojo.ember.feature.inventory.service.InventoryService;
 import dev.chojo.ember.feature.inventory.service.ItemMovementService;
 import dev.chojo.ember.feature.lostandfound.repository.LostAndFoundRepository;
@@ -42,6 +43,7 @@ public class SidebarCountService {
     private final ProcedureService procedureService;
     private final StationMemberService stationMemberService;
     private final GuardianPolicy guardians;
+    private final FinanceTodos financeTodos;
 
     @Inject
     public SidebarCountService(
@@ -59,7 +61,8 @@ public class SidebarCountService {
             ItemMovementService movementService,
             ProcedureService procedureService,
             StationMemberService stationMemberService,
-            GuardianPolicy guardians) {
+            GuardianPolicy guardians,
+            FinanceTodos financeTodos) {
         this.notificationInbox = notificationInbox;
         this.requirementsService = requirementsService;
         this.profileFieldChangeRepository = profileFieldChangeRepository;
@@ -75,6 +78,7 @@ public class SidebarCountService {
         this.procedureService = procedureService;
         this.stationMemberService = stationMemberService;
         this.guardians = guardians;
+        this.financeTodos = financeTodos;
     }
 
     public SidebarCounts getCounts(StationSession session) {
@@ -142,6 +146,8 @@ public class SidebarCountService {
                             stationId, memberId, guardians.householdOf(memberId));
         }
 
+        var finance = financeTodos.countsOf(session);
+
         return new SidebarCounts(
                 notifications,
                 requirements,
@@ -155,7 +161,10 @@ public class SidebarCountService {
                 lostAndFoundPending,
                 myInventoryCount,
                 openMovements,
-                procedureCount);
+                procedureCount,
+                finance.invoices(),
+                finance.reimbursements(),
+                finance.own());
     }
 
     /**
@@ -186,5 +195,11 @@ public class SidebarCountService {
             int myInventoryCount,
             /** The station's movements that are still walking a chain, whatever they are for. */
             int openMovements,
-            int procedureCount) {}
+            int procedureCount,
+            /** The invoices in the finance inbox to sort and the incoming invoices to pay soon. */
+            int financeInvoices,
+            /** The reimbursements waiting to be sorted, approved or paid by the reader. */
+            int financeReimbursements,
+            /** The open amounts the reader and the members in their care owe. */
+            int financeOwn) {}
 }

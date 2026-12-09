@@ -116,6 +116,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -164,6 +165,7 @@ class FinanceFederationTest extends RepositoryTestBase {
     private static FinanceDuesGuards duesGuards;
     private static FinanceStatementService statementService;
     private static FinanceFederationServer server;
+    private static FinanceInboxArrivals arrivals;
     private static FinanceDocumentService documentService;
     private static ForwardedFinanceCalls forwarded;
     private static final FinanceYearRepository yearRepo = new FinanceYearRepository();
@@ -300,6 +302,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                 newStationLogoService(),
                 new Api(),
                 new FinanceChangeRepository());
+        arrivals = mock(FinanceInboxArrivals.class);
         server = new FinanceFederationServer(
                 shareRepo,
                 federationService,
@@ -324,7 +327,8 @@ class FinanceFederationTest extends RepositoryTestBase {
                 collectedService,
                 new FinanceHolderRepository(),
                 invoicePaymentCodes(),
-                mock(ForwardedReimbursements.class));
+                mock(ForwardedReimbursements.class),
+                arrivals);
         transport.serve(server);
         shares = new FinanceShareService(
                 shareRepo, federationService, stationRepo, financeChanges(), () -> mock(ForwardedReimbursements.class));
@@ -478,6 +482,7 @@ class FinanceFederationTest extends RepositoryTestBase {
         assertTrue(forwarded.counterparties(session, stationUid, uid).isEmpty());
         assertTrue(forwarded.memberBanks(session, stationUid, uid).isEmpty());
 
+        clearInvocations(arrivals);
         var invoice = federated.upload(
                 session,
                 stationUid,
@@ -485,6 +490,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                 TestUploads.of("rechnung.pdf", "application/pdf", PDF),
                 null,
                 InvoiceDirection.INCOMING);
+        verify(arrivals).arrived(association.id(), null);
         var filled = forwarded.changeInvoice(
                 session,
                 stationUid,

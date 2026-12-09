@@ -1447,6 +1447,7 @@ CREATE TABLE ember_schema.finance_claim
     reference           TEXT,
     purpose             TEXT        NOT NULL DEFAULT '',
     due_on              DATE,
+    due_notice_sent_on  DATE,
     draft               BOOLEAN     NOT NULL DEFAULT FALSE,
     release_kind        TEXT CHECK (release_kind IN ('WAIVED', 'UNREGISTERED', 'LEFT', 'CANCELLED', 'PARTNER_ENDED')),
     release_note        TEXT        NOT NULL DEFAULT '',
@@ -1470,6 +1471,7 @@ CREATE INDEX idx_finance_claim_reference ON ember_schema.finance_claim (referenc
 CREATE INDEX idx_finance_claim_member ON ember_schema.finance_claim (member_id) WHERE member_id IS NOT NULL;
 CREATE INDEX idx_finance_claim_counterparty ON ember_schema.finance_claim (counterparty_id) WHERE counterparty_id IS NOT NULL;
 CREATE INDEX idx_finance_claim_category ON ember_schema.finance_claim (category_id) WHERE category_id IS NOT NULL;
+CREATE INDEX idx_finance_claim_invoice_due ON ember_schema.finance_claim (due_on) WHERE invoice_id IS NOT NULL AND NOT draft AND release_kind IS NULL;
 
 COMMENT ON TABLE ember_schema.finance_claim IS
     'What somebody owes the station or the station owes somebody, open until its payments reach its amount, settled then, or let go. Exactly one owner holds it: a dues entry, an invoice, or a partner station whose dues it copies. Whether it is open or settled is never stored; it follows from its payments.';
@@ -1494,6 +1496,7 @@ COMMENT ON COLUMN ember_schema.finance_claim.label IS 'What the claim is for as 
 COMMENT ON COLUMN ember_schema.finance_claim.reference IS 'The payment reference a bank statement line names it by, or NULL; unique on its account and drawn unique across the instance.';
 COMMENT ON COLUMN ember_schema.finance_claim.purpose IS 'The purpose a payment of the claim carries by default.';
 COMMENT ON COLUMN ember_schema.finance_claim.due_on IS 'The day it is due, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_claim.due_notice_sent_on IS 'The due day the bookkeepers were last notified of for an invoice coming or being due, or NULL; a notice goes out again once due_on differs from it.';
 COMMENT ON COLUMN ember_schema.finance_claim.draft IS 'Whether it is still a draft without amount or account, such as an invoice in the inbox.';
 COMMENT ON COLUMN ember_schema.finance_claim.release_kind IS 'Why it was let go: WAIVED by hand, UNREGISTERED from the appointment it follows, LEFT the payers of a standing fee, CANCELLED as an invoice, PARTNER_ENDED with the partnership; NULL while it is owed.';
 COMMENT ON COLUMN ember_schema.finance_claim.release_note IS 'The reason shown to the member and the bookkeepers, empty when none was given.';

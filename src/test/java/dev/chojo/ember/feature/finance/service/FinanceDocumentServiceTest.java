@@ -90,10 +90,16 @@ import dev.chojo.ember.feature.mail.service.MailTemplateRenderer;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
+import dev.chojo.ember.feature.notifications.entity.Delivery;
+import dev.chojo.ember.feature.notifications.entity.NotificationData;
+import dev.chojo.ember.feature.notifications.entity.NotificationParams;
+import dev.chojo.ember.feature.notifications.entity.NotificationType;
+import dev.chojo.ember.feature.notifications.service.Notifier;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.restriction.RestrictionType;
 import org.jspecify.annotations.Nullable;
+import dev.chojo.ember.feature.station.service.ModuleAvailability;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -102,9 +108,11 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Arrays;
+import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -128,8 +136,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -511,6 +521,57 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         assertEquals(
                 700,
                 documents.issueDonationReceipt(session(keeper), gift, receipt()).amountCents());
+    }
+
+    /**
+     * An issued invoice still open after its due day notifies its bookkeepers once, as money to ask after. An invoice
+     * for dues only bills the dues, which have their own reminder: it is never notified, and the dues count once among
+     * the member's open amounts.
+     */
+    @Test
+    void anOverdueIssuedInvoiceIsNotifiedAndADuesInvoiceIsNot() {
+        var claims = new FinanceClaimRepository();
+        var dueOn = LocalDate.now(ZoneOffset.UTC).minusDays(2);
+        var issuedOn = dueOn.minusDays(5);
+        var issued = documents.issueInvoice(
+                session(keeper),
+                new FinanceInvoiceIssue(
+                        giro.id(), fees.id(), recipient(), charge(1200), "Saalmiete", issuedOn, dueOn, null));
+        int owedBefore = claims.countOwedBy(wiring.station().id(), List.of(donor.id()));
+        var plan = duesService.create(
+                session(keeper),
+                giro.id(),
+                new DuesPlanDraft(fees.id(), "Beitrag überfällig", dueOn.getYear(), 2400L, dueOn, List.of()),
+                new RestrictionAudience(List.of(), List.of(), List.of(), List.of(donor.id()), RestrictionMode.AND));
+        var entry = duesService.entries(session(keeper), plan).getFirst();
+        var billed = documents.issueDuesInvoice(
+                session(keeper), entry, new FinanceDuesInvoiceIssue(issuedOn, null, null, null));
+        assertEquals(owedBefore + 1, claims.countOwedBy(wiring.station().id(), List.of(donor.id())));
+
+        var notifier = mock(Notifier.class);
+        new FinanceDueNotices(
+                        claims,
+                        new ReimbursementHandlers(
+                                new FinanceAccountRepository(), new FinanceFundRepository(), restrictionService),
+                        stationRepo,
+                        notifier,
+                        new ModuleAvailability(stationRepo, clusterRepo))
+                .sweep(Instant.now());
+
+        verify(notifier)
+                .notify(
+                        any(),
+                        eq(NotificationType.FINANCE_INVOICE_DUE),
+                        argThat(data -> linksTo(data, issued.invoiceId())
+                                && data.params() instanceof NotificationParams.InvoiceDue due
+                                && !due.incoming()),
+                        eq(Delivery.EVERY_TIME));
+        verify(notifier, never()).notify(any(), any(), argThat(data -> linksTo(data, billed.invoiceId())), any());
+    }
+
+    private static boolean linksTo(NotificationData data, int invoiceId) {
+        return data.link() != null
+                && Integer.valueOf(invoiceId).equals(data.link().routeParams().get("id"));
     }
 
     /** An invoice for dues is settled by paying the dues, and opened again when that payment is undone. */

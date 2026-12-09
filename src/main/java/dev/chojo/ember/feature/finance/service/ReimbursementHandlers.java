@@ -5,11 +5,13 @@
  */
 package dev.chojo.ember.feature.finance.service;
 
+import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceFund;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
+import dev.chojo.ember.feature.notifications.entity.StationAudience;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.restriction.service.RestrictionService;
@@ -114,6 +116,18 @@ public class ReimbursementHandlers {
         return bookkeepers.getOrDefault(id, List.of()).stream()
                 .filter(keeper -> !keeper.equals(memberId))
                 .toList();
+    }
+
+    /**
+     * Whoever sorts the reimbursements and the invoice inbox of a station: the holders of the finance manager
+     * permission and the bookkeepers of any whole account.
+     *
+     * @param stationId the station
+     * @return the audience
+     */
+    public StationAudience sorters(int stationId) {
+        return StationAudience.holders(stationId, StationPermission.FINANCE_MANAGER)
+                .and(StationAudience.members(anyBookkeeper(bookkeepers(stationId))));
     }
 
     /**

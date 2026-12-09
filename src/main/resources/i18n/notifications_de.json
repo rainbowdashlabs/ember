@@ -247,7 +247,9 @@
     "FINANCE_DUES_PAID": "Zahlung eingegangen: {planName}",
     "FINANCE_DUES_OVERDUE": "Zahlung überfällig: {planName}",
     "FINANCE_BANK_CHANGED": "Bankverbindung geändert: {memberName}",
-    "FINANCE_MEMBER_LEFT": "Ausgeschieden mit offenen Finanzen: {memberName}"
+    "FINANCE_MEMBER_LEFT": "Ausgeschieden mit offenen Finanzen: {memberName}",
+    "FINANCE_INVOICE_DUE": "Rechnung fällig: {name}",
+    "FINANCE_INBOX_ARRIVED": "Neue Rechnungen im Eingang"
   },
   "digest": {
     "subject.one": "{stationName}: 1 neue Benachrichtigung",
@@ -341,7 +343,9 @@
     "FINANCE_DUES_PAID": "Zahlung eingegangen",
     "FINANCE_DUES_OVERDUE": "Zahlung überfällig",
     "FINANCE_BANK_CHANGED": "Bankverbindung geändert",
-    "FINANCE_MEMBER_LEFT": "Mitglied mit offenen Finanzen ausgeschieden"
+    "FINANCE_MEMBER_LEFT": "Mitglied mit offenen Finanzen ausgeschieden",
+    "FINANCE_INVOICE_DUE": "Rechnung fällig",
+    "FINANCE_INBOX_ARRIVED": "Neue Rechnungen im Eingang"
   },
   "message": {
     "notification.newNews": "{title} - von {author}",
@@ -466,7 +470,13 @@
     "notification.financeMemberLeft.CLAIMS_REIMBURSEMENTS": "{memberName} ist ausgeschieden. Offene Posten: {claims}. Laufende Erstattungen: {reimbursements}.",
     "notification.financeMemberLeft.CLAIMS_SOLE": "{memberName} ist ausgeschieden. Offene Posten: {claims}. Für {soleOf} ist kein Kassenwart mehr eingetragen.",
     "notification.financeMemberLeft.REIMBURSEMENTS_SOLE": "{memberName} ist ausgeschieden. Laufende Erstattungen: {reimbursements}. Für {soleOf} ist kein Kassenwart mehr eingetragen.",
-    "notification.financeMemberLeft.CLAIMS_REIMBURSEMENTS_SOLE": "{memberName} ist ausgeschieden. Offene Posten: {claims}. Laufende Erstattungen: {reimbursements}. Für {soleOf} ist kein Kassenwart mehr eingetragen."
+    "notification.financeMemberLeft.CLAIMS_REIMBURSEMENTS_SOLE": "{memberName} ist ausgeschieden. Offene Posten: {claims}. Laufende Erstattungen: {reimbursements}. Für {soleOf} ist kein Kassenwart mehr eingetragen.",
+    "notification.financeInvoiceDue": "Rechnung {name} ist am {dueOn} fällig.",
+    "notification.financeInvoiceDue.INCOMING": "Rechnung {name} ist am {dueOn} zu bezahlen.",
+    "notification.financeInvoiceDue.INCOMING_UNNAMED": "Eine Rechnung ist am {dueOn} zu bezahlen.",
+    "notification.financeInvoiceDue.OUTGOING": "Rechnung {name} war am {dueOn} fällig und ist noch offen.",
+    "notification.financeInvoiceDue.OUTGOING_UNNAMED": "Eine gestellte Rechnung war am {dueOn} fällig und ist noch offen.",
+    "notification.financeInboxArrived": "Neue Rechnungen liegen im Eingang."
   },
   "push": {
     "testTitle": "Push-Benachrichtigungen sind eingerichtet",

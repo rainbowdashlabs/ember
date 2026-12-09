@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:2e4ad07a940cc342164cf47a7a0dc85c1551c2c566157c81c44fa1442368836d",
-  "generatedAt": "2026-12-09T21:20:54Z",
+  "schemaHash": "sha256:13b9f62f1ea149167052e7408ab3709f0adfd2d7bf7c451898b551012dede38f",
+  "generatedAt": "2026-12-09T21:52:49Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -17932,7 +17932,7 @@
     "finance_claim": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:5463c230c89d8c380e963393cd04fc61e85e28bd6c4dbb9807c9410523866729",
+      "tableHash": "sha256:c36629feacb134a94dfd76b67684b0a083dede2664f523371d7ca85ae2f6e51b",
       "columns": [
         {
           "name": "id",
@@ -18080,6 +18080,13 @@
           "nullable": true,
           "verified": true,
           "description": "The day it is due, or NULL."
+        },
+        {
+          "name": "due_notice_sent_on",
+          "type": "date",
+          "nullable": true,
+          "verified": true,
+          "description": "The due day the bookkeepers were last notified of for an invoice coming or being due, or NULL; a notice goes out again once due_on differs from it."
         },
         {
           "name": "draft",

@@ -48,6 +48,7 @@ const table = useDataTable<InvoiceView>({
     <HelpSection :title="t('helpCenter.financeInvoices.uploadTitle')">
       <p>{{ t('helpCenter.financeInvoices.uploadText') }}</p>
       <p>{{ t('helpCenter.financeInvoices.mailText') }}</p>
+      <p>{{ t('helpCenter.financeInvoices.noticesText') }}</p>
       <div inert>
         <FileUploadField :max-size="INVOICE_MAX_BYTES" :label="t('finance.invoices.uploadPick')" :hint="t('finance.invoices.uploadHint')" disabled droppable/>
       </div>

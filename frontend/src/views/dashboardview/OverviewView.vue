@@ -19,6 +19,7 @@ import AwaitingAnswerPanel from './overviewview/AwaitingAnswerPanel.vue'
 import RegistrationsPanel from './overviewview/RegistrationsPanel.vue'
 import UpcomingEventsPanel from './overviewview/UpcomingEventsPanel.vue'
 import TrialPanel from './overviewview/TrialPanel.vue'
+import FinancePanel from './overviewview/FinancePanel.vue'
 import SetupChecklist from './overviewview/SetupChecklist.vue'
 import FinanceSetupChecklist from '@/components/finance/FinanceSetupChecklist.vue'
 import OnboardingTaskCard from '@/components/onboarding/OnboardingTaskCard.vue'
@@ -53,6 +54,7 @@ const profileIncomplete = computed(() => sessionInfo.value?.profileComplete === 
       <div class="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-6">
         <TrialPanel v-if="isModuleEnabled(StationModule.WAITING_LIST)"/>
         <NotificationsPanel/>
+        <FinancePanel v-if="isModuleEnabled(StationModule.FINANCE)"/>
         <OpenMovementsPanel v-if="isModuleEnabled(StationModule.INVENTORY_MOVEMENTS)"/>
         <SelfChecksPanel v-if="isModuleEnabled(StationModule.INVENTORY_SELF_CHECKS)"/>
         <AwaitingAnswerPanel v-if="isModuleEnabled(StationModule.EVENTS)" ref="awaitingAnswer"/>

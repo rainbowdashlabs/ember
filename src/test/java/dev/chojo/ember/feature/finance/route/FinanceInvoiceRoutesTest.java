@@ -20,6 +20,7 @@ import dev.chojo.ember.feature.finance.entity.InvoiceOrigin;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.service.FinanceAccessService;
+import dev.chojo.ember.feature.finance.service.FinanceInboxArrivals;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceGuards;
 import dev.chojo.ember.feature.finance.service.FinanceInvoicePaymentService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceService;
@@ -57,13 +58,14 @@ class FinanceInvoiceRoutesTest {
     private final FinanceInvoiceGuards guards = mock(FinanceInvoiceGuards.class);
     private final InvoicePaymentCodes codes = mock(InvoicePaymentCodes.class);
     private final FinanceAccessService access = mock(FinanceAccessService.class);
+    private final FinanceInboxArrivals arrivals = mock(FinanceInboxArrivals.class);
     private final RouteHarness harness =
-            RouteHarness.serving(new FinanceInvoiceRoutes(invoices, payments, guards, codes, access));
+            RouteHarness.serving(new FinanceInvoiceRoutes(invoices, payments, guards, codes, access, arrivals));
 
     /** An upload without a direction is an incoming invoice; one with an unknown direction is refused. */
     @Test
     void anUploadTakesItsDirection() {
-        when(invoices.upload(any(), isNull(), isNull(), any(), isNull(), eq(InvoiceDirection.INCOMING)))
+        when(arrivals.upload(any(), any(), isNull(), eq(InvoiceDirection.INCOMING)))
                 .thenReturn(view());
         var session = harness.as(TestSessions.member(STATION));
 
@@ -130,7 +132,12 @@ class FinanceInvoiceRoutesTest {
         var position = new FinanceInvoicePosition("Saalmiete", BigDecimal.valueOf(2), "Tag", 4000, 19);
         when(realInvoices.positions(invoice)).thenReturn(List.of(position));
         var guarded = RouteHarness.serving(new FinanceInvoiceRoutes(
-                realInvoices, payments, new FinanceInvoiceGuards(realInvoices, realAccess), codes, realAccess));
+                realInvoices,
+                payments,
+                new FinanceInvoiceGuards(realInvoices, realAccess),
+                codes,
+                realAccess,
+                arrivals));
         String path = PREFIX + "/finance/invoices/4/positions";
 
         var read = guarded.request(client ->

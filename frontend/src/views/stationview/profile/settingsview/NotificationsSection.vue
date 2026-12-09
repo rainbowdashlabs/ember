@@ -51,6 +51,8 @@ const allRows: NotifyRow[] = [
   {type: 'FINANCE_REIMBURSEMENT_SUBMITTED', label: 'notifyReimbursementSubmitted', hint: 'notifyReimbursementSubmittedHint'},
   {type: 'FINANCE_REIMBURSEMENT_ASSIGNED', label: 'notifyReimbursementAssigned', hint: 'notifyReimbursementAssignedHint'},
   {type: 'FINANCE_MEMBER_LEFT', label: 'notifyMemberLeft', hint: 'notifyMemberLeftHint'},
+  {type: 'FINANCE_INVOICE_DUE', label: 'notifyInvoiceDue', hint: 'notifyInvoiceDueHint'},
+  {type: 'FINANCE_INBOX_ARRIVED', label: 'notifyInboxArrived', hint: 'notifyInboxArrivedHint'},
 ]
 
 /**

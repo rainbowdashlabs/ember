@@ -1147,6 +1147,8 @@ volumes:
             notifications: 'Benachrichtigungen - Neue Nachrichten, Statusänderungen und andere Hinweise. Du kannst sie als gelesen markieren.',
             exchanges: 'Tausch-Anfragen - Wenn du einen Tausch von Ausrüstung angefragt hast, siehst du hier den aktuellen Status.',
             registrations: 'Meine Anmeldungen - Termine, zu denen du dich angemeldet hast, mit ihrem Status (bestätigt, offen, abgelehnt).',
+            finance: 'Finanzen: Ist das Finanz-Modul an, stehen hier deine Beiträge und deine Erstattungen wie unter „Für mich“. Führst du Bücher oder sortierst, '
+                + 'steht darüber, wie viele Rechnungen und Erstattungen auf dich warten, mit einem Link zu ihrer Seite.',
             profileIncomplete: 'Profil unvollständig - Wenn Pflichtfelder in deinem Profil fehlen, wirst du hier daran erinnert.',
             onboardingTitle: 'Deine ersten Schritte',
             onboardingText: 'Auf der Startseite steht eine Liste mit Dingen, die du einmal erledigen solltest: '
@@ -3144,6 +3146,10 @@ volumes:
                 + 'das Feld oder wähle sie aus. Jede Datei wird eine Rechnung im Eingang.',
             mailText: 'Rechnungen können auch per Mail ankommen: Unter Verwalten im Post-Import legt eine Regel für den '
                 + 'Rechnungseingang jeden passenden Anhang als Rechnung in den Eingang.',
+            noticesText: 'Wer den Eingang sortiert, bekommt eine Benachrichtigung, wenn neue Rechnungen dort ankommen: hochgeladen, '
+                + 'per Mail abgelegt, bei einer Beschaffung hochgeladen oder von einer Partnerorganisation. Solange sie ungelesen ist, kommt keine weitere. Drei Tage vor der Fälligkeit einer erhaltenen '
+                + 'Rechnung und am Tag nach der Fälligkeit einer gestellten, die noch offen ist, bekommen die Kassenwarte ihres '
+                + 'Kontos oder Topfs eine Benachrichtigung. In der Seitenleiste steht, wie viele Rechnungen auf dich warten.',
             readingTitle: 'Was aus der Datei gelesen wird',
             readingText: 'Ist eine Rechnung eine E-Rechnung (ZUGFeRD oder Factur-X als PDF, XRechnung als XML), '
                 + 'werden Rechnungsnummer, Rechnungsdatum, Fälligkeit, Bruttobetrag, Umsatzsteuer und der Name des '

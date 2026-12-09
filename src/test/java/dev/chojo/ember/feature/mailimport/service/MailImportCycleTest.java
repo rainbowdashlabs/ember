@@ -20,6 +20,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.finance.service.FinanceInboxArrivals;
 import dev.chojo.ember.feature.finance.service.InvoiceFileReader;
 import dev.chojo.ember.feature.finance.service.InvoiceInbox;
 import dev.chojo.ember.feature.finance.service.InvoiceSamples;
@@ -161,7 +162,8 @@ class MailImportCycleTest extends RepositoryTestBase {
                 logRepository,
                 filingParts.originRepository(),
                 new DocumentIntake(filingParts.quotaService()),
-                naming);
+                naming,
+                mock(FinanceInboxArrivals.class));
         return new MailImportService(
                 mailboxRepository,
                 ruleRepository,

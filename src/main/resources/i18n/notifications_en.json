@@ -247,7 +247,9 @@
     "FINANCE_DUES_PAID": "Payment received: {planName}",
     "FINANCE_DUES_OVERDUE": "Payment overdue: {planName}",
     "FINANCE_BANK_CHANGED": "Bank details changed: {memberName}",
-    "FINANCE_MEMBER_LEFT": "Left with open finances: {memberName}"
+    "FINANCE_MEMBER_LEFT": "Left with open finances: {memberName}",
+    "FINANCE_INVOICE_DUE": "Invoice due: {name}",
+    "FINANCE_INBOX_ARRIVED": "New invoices in the inbox"
   },
   "digest": {
     "subject.one": "{stationName}: 1 new notification",
@@ -341,7 +343,9 @@
     "FINANCE_DUES_PAID": "Payment received",
     "FINANCE_DUES_OVERDUE": "Payment overdue",
     "FINANCE_BANK_CHANGED": "Bank details changed",
-    "FINANCE_MEMBER_LEFT": "Member left with open finances"
+    "FINANCE_MEMBER_LEFT": "Member left with open finances",
+    "FINANCE_INVOICE_DUE": "Invoice due",
+    "FINANCE_INBOX_ARRIVED": "New invoices in the inbox"
   },
   "message": {
     "notification.newNews": "{title} - by {author}",
@@ -466,7 +470,13 @@
     "notification.financeMemberLeft.CLAIMS_REIMBURSEMENTS": "{memberName} has left. Open items: {claims}. Running reimbursements: {reimbursements}.",
     "notification.financeMemberLeft.CLAIMS_SOLE": "{memberName} has left. Open items: {claims}. {soleOf} no longer has a treasurer.",
     "notification.financeMemberLeft.REIMBURSEMENTS_SOLE": "{memberName} has left. Running reimbursements: {reimbursements}. {soleOf} no longer has a treasurer.",
-    "notification.financeMemberLeft.CLAIMS_REIMBURSEMENTS_SOLE": "{memberName} has left. Open items: {claims}. Running reimbursements: {reimbursements}. {soleOf} no longer has a treasurer."
+    "notification.financeMemberLeft.CLAIMS_REIMBURSEMENTS_SOLE": "{memberName} has left. Open items: {claims}. Running reimbursements: {reimbursements}. {soleOf} no longer has a treasurer.",
+    "notification.financeInvoiceDue": "Invoice {name} is due on {dueOn}.",
+    "notification.financeInvoiceDue.INCOMING": "Invoice {name} is to be paid by {dueOn}.",
+    "notification.financeInvoiceDue.INCOMING_UNNAMED": "An invoice is to be paid by {dueOn}.",
+    "notification.financeInvoiceDue.OUTGOING": "Invoice {name} was due on {dueOn} and is still open.",
+    "notification.financeInvoiceDue.OUTGOING_UNNAMED": "An issued invoice was due on {dueOn} and is still open.",
+    "notification.financeInboxArrived": "New invoices are waiting in the inbox."
   },
   "push": {
     "testTitle": "Push notifications are set up",

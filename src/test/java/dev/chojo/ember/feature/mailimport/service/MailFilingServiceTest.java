@@ -18,6 +18,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.finance.service.FinanceInboxArrivals;
 import dev.chojo.ember.feature.finance.service.InvoiceFileReader;
 import dev.chojo.ember.feature.finance.service.InvoiceInbox;
 import dev.chojo.ember.feature.mailimport.entity.MailImportOutcome;
@@ -62,6 +63,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class MailFilingServiceTest extends RepositoryTestBase {
@@ -80,6 +84,7 @@ class MailFilingServiceTest extends RepositoryTestBase {
     private static int ruleId;
     private static FinanceFixture finance;
     private static final FinanceInvoiceRepository invoiceRepository = new FinanceInvoiceRepository();
+    private static final FinanceInboxArrivals arrivals = mock(FinanceInboxArrivals.class);
 
     private static final Instant ARRIVED = Instant.parse("2026-09-10T08:15:00Z");
 
@@ -110,7 +115,8 @@ class MailFilingServiceTest extends RepositoryTestBase {
                 logRepository,
                 originRepository,
                 new DocumentIntake(quotaService),
-                stationId -> List.of(new SubjectMemberMatch.Candidate(memberId, "Anna Weber")));
+                stationId -> List.of(new SubjectMemberMatch.Candidate(memberId, "Anna Weber")),
+                arrivals);
         mailbox = new MailMailboxRepository()
                 .create(
                         station.id(),
@@ -480,6 +486,7 @@ class MailFilingServiceTest extends RepositoryTestBase {
                 "invoice");
 
         assertEquals(InvoiceStatus.INBOX, invoice.status());
+        verify(arrivals, atLeastOnce()).arrived(station.id(), null);
         assertEquals(InvoiceDirection.INCOMING, invoice.direction());
         assertEquals(finance.account().id(), invoice.accountId());
         assertEquals(finance.expense().id(), invoice.categoryId());

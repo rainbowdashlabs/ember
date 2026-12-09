@@ -220,15 +220,17 @@ export const STATION_NAV: Entry[] = [
     },
     {
         kind: 'group', key: 'finance', label: 'sidebar.finance', icon: 'coins', prefix: ['/station/finance'], visible: runs(StationModule.FINANCE),
+        badge: ({counts}) => counts.financeOwn + counts.financeInvoices + counts.financeReimbursements,
         children: [
-            {kind: 'page', key: 'finance-overview', label: 'sidebar.financeOverview', icon: 'wallet', to: '/station/finance'},
+            {kind: 'page', key: 'finance-overview', label: 'sidebar.financeOverview', icon: 'wallet', to: '/station/finance', badge: ({counts}) => counts.financeOwn},
             {kind: 'page', key: 'finance-budgets', label: 'sidebar.financeBudgets', icon: 'piggy-bank', to: '/station/finance/budgets', visible: holdsFinance('readsBudgetPlan')},
             {kind: 'page', key: 'finance-accounts', label: 'sidebar.financeAccounts', icon: 'building-columns', to: '/station/finance/accounts', visible: either(holdsFinance('readsAccount'), can(StationPermission.FINANCE_MANAGER))},
             {
                 kind: 'group', key: 'finance-bookkeeping', label: 'sidebar.financeBookkeeping', icon: 'book',
+                badge: ({counts}) => counts.financeInvoices + counts.financeReimbursements,
                 children: [
-                    {kind: 'page', key: 'finance-invoices', label: 'sidebar.financeInvoices', icon: 'file-invoice-dollar', to: '/station/finance/invoices', visible: either(holdsFinance('sortsInbox'), holdsFinance('keepsFundBooks'))},
-                    {kind: 'page', key: 'finance-reimbursements', label: 'sidebar.financeReimbursements', icon: 'hand-holding-dollar', to: '/station/finance/reimbursements', visible: holdsFinance('worksReimbursements')},
+                    {kind: 'page', key: 'finance-invoices', label: 'sidebar.financeInvoices', icon: 'file-invoice-dollar', to: '/station/finance/invoices', badge: ({counts}) => counts.financeInvoices, visible: either(holdsFinance('sortsInbox'), holdsFinance('keepsFundBooks'))},
+                    {kind: 'page', key: 'finance-reimbursements', label: 'sidebar.financeReimbursements', icon: 'hand-holding-dollar', to: '/station/finance/reimbursements', badge: ({counts}) => counts.financeReimbursements, visible: holdsFinance('worksReimbursements')},
                     {kind: 'page', key: 'finance-dues', label: 'sidebar.financeDues', icon: 'money-check', to: '/station/finance/dues', visible: holdsFinance('readsStationAccount')},
                 ],
             },

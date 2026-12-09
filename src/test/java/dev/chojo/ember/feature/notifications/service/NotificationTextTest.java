@@ -521,6 +521,17 @@ class NotificationTextTest {
         assertFalse(text.resolveFeedTitle("de", reminder).contains("2026-09-20"));
     }
 
+    /** The due day of an invoice reads the way the reader's language writes it. */
+    @Test
+    void anInvoiceDueDayReadsInTheReadersLanguage() {
+        var due = notificationWith(
+                NotificationType.FINANCE_INVOICE_DUE,
+                new NotificationParams.InvoiceDue("RE-2026-0001", LocalDate.parse("2026-09-20"), true),
+                207);
+        assertTrue(text.resolveMessage("de", due).contains("20.09.2026"), text.resolveMessage("de", due));
+        assertTrue(text.resolveMessage("en", due).contains("Sep 20, 2026"), text.resolveMessage("en", due));
+    }
+
     /** Where every placeholder falls away the title is the bare category, never "News: ". */
     @Test
     void resolveFeedTitleFallsBackToCategoryWhenNoTemplateMatches() {

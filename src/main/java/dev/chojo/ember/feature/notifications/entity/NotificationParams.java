@@ -734,4 +734,24 @@ public sealed interface NotificationParams {
             return parts.isEmpty() ? null : String.join("_", parts);
         }
     }
+
+    /**
+     * An invoice is coming due or was due and is still open: an incoming one a few days before its due day, an
+     * outgoing one from the day after it.
+     *
+     * @param name     the invoice number, or else the party's name, empty where it has neither
+     * @param dueOn    the day it is due
+     * @param incoming whether the station pays it, rather than being paid
+     */
+    record InvoiceDue(@Nullable String name, LocalDate dueOn, boolean incoming) implements NotificationParams {
+        /** The sentence for an invoice the station pays or is paid, with or without a name to show. */
+        @Override
+        public @Nullable String variant() {
+            String side = incoming ? "INCOMING" : "OUTGOING";
+            return name == null || name.isBlank() ? side + "_UNNAMED" : side;
+        }
+    }
+
+    /** New invoices arrived in the inbox. It carries nothing, so the inbox has one unread notice however many came. */
+    record InboxArrived() implements NotificationParams {}
 }

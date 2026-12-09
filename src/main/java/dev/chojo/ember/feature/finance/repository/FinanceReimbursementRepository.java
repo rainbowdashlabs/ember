@@ -6,12 +6,14 @@
 package dev.chojo.ember.feature.finance.repository;
 
 import dev.chojo.ember.feature.finance.entity.FinanceReimbursement;
+import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.PartnerPayee;
 import dev.chojo.ember.feature.finance.entity.ReimbursementOutcome;
 import dev.chojo.ember.feature.finance.entity.ReimbursementReceipt;
 import dev.chojo.ember.feature.finance.entity.ReimbursementReport;
 import dev.chojo.ember.feature.finance.entity.ReimbursementStatus;
 import dev.chojo.ember.feature.finance.entity.ReimbursementStep;
+import dev.chojo.ember.feature.finance.entity.WaitingReimbursement;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
@@ -57,6 +59,50 @@ public class FinanceReimbursementRepository {
                 ORDER BY r.created_at DESC, r.id DESC;""")
                 .single(call().bind("station_id", stationId))
                 .map(FinanceReimbursement.map())
+                .all();
+    }
+
+    /**
+     * The reimbursements of a station that may still wait for somebody, read lean for counting: running ones whose
+     * receipt is still there and not yet paid, and the ones forwarded to a partner station that did not report them
+     * paid. Each carries the status the full read derives.
+     *
+     * @param stationId the station
+     * @return the reimbursements
+     */
+    public List<WaitingReimbursement> findWaiting(int stationId) {
+        return query("""
+                        SELECT r.member_id, r.account_id, r.fund_id, r.remote_state, r.partner_id,
+                               CASE WHEN c.draft THEN 'INBOX'
+                                    WHEN i.cancelled OR c.release_kind IS NOT NULL THEN 'CANCELLED'
+                                    WHEN abs(%1$s) >= c.amount_cents THEN 'PAID'
+                                    ELSE 'OPEN' END AS invoice_status
+                        FROM finance_reimbursement r
+                            JOIN finance_invoice i ON i.id = r.invoice_id
+                            JOIN finance_claim c ON c.invoice_id = i.id
+                        WHERE r.station_id = :station_id
+                          AND r.outcome IS NULL
+                          AND (r.remote_state IS NOT NULL AND r.remote_state <> 'PAID'
+                               OR r.remote_state IS NULL
+                                  AND (c.draft OR NOT i.cancelled AND c.release_kind IS NULL AND abs(%1$s) < c.amount_cents));""".formatted(FinanceClaimRepository.PAID))
+                .single(call().bind("station_id", stationId))
+                .map(row -> {
+                    Integer accountId = row.getObject("account_id", Integer.class);
+                    var receipt = InvoiceStatus.valueOf(row.getString("invoice_status"));
+                    String remote = row.getString("remote_state");
+                    var status = remote == null
+                            ? ReimbursementStatus.of(null, receipt, accountId != null)
+                            : ReimbursementStatus.forwarded(
+                                    null,
+                                    receipt,
+                                    ReimbursementStatus.valueOf(remote),
+                                    row.getObject("partner_id", Integer.class) != null);
+                    return new WaitingReimbursement(
+                            row.getObject("member_id", Integer.class),
+                            accountId,
+                            row.getObject("fund_id", Integer.class),
+                            status);
+                })
                 .all();
     }
 

@@ -44,6 +44,7 @@ import dev.chojo.ember.feature.finance.service.FinanceDuesPeriodService;
 import dev.chojo.ember.feature.finance.service.FinanceDuesService;
 import dev.chojo.ember.feature.finance.service.FinanceFederationServer;
 import dev.chojo.ember.feature.finance.service.FinanceFundService;
+import dev.chojo.ember.feature.finance.service.FinanceInboxArrivals;
 import dev.chojo.ember.feature.finance.service.FinanceInvoicePaymentService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceService;
 import dev.chojo.ember.feature.finance.service.FinanceOwnDonationService;
@@ -350,7 +351,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 collected,
                 holders,
                 invoicePaymentCodes(),
-                mock(ForwardedReimbursements.class)));
+                mock(ForwardedReimbursements.class),
+                mock(FinanceInboxArrivals.class)));
         var shares = new FinanceShareService(
                 shareRepo, federation, stationRepo, financeChanges(), () -> mock(ForwardedReimbursements.class));
         var partners = new FinancePartnerService(

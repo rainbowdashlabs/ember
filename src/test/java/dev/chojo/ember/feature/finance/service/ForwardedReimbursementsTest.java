@@ -336,7 +336,8 @@ class ForwardedReimbursementsTest extends RepositoryTestBase {
                 collectedService,
                 new FinanceHolderRepository(),
                 invoicePaymentCodes(),
-                forwarded);
+                forwarded,
+                mock(FinanceInboxArrivals.class));
         transport.serve(server);
         shares = new FinanceShareService(shareRepo, federationService, stationRepo, financeChanges(), () -> forwarded);
         partnerService = new FinancePartnerService(

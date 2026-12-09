@@ -85,6 +85,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 /** Invoices: the inbox, checking, cancelling, removing, who reads which, and staying out of the documents. */
 class FinanceInvoiceServiceTest extends RepositoryTestBase {
@@ -97,6 +98,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     private static FinanceInvoiceGuards invoiceGuards;
     private static final ProcurementPrices PRICES = new ProcurementPrices(new ProcurementRepository());
     private static ProcurementInvoiceService procurementInvoices;
+    private static FinanceInboxArrivals inboxArrivals;
     private static FinanceInvoicePaymentService payments;
     private static FinanceBookingService bookingService;
     private static FinanceBookingGuards bookingGuards;
@@ -150,8 +152,9 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 financeChanges(),
                 new FinanceBookingRepository());
         invoiceGuards = new FinanceInvoiceGuards(invoices, financeAccess());
+        inboxArrivals = mock(FinanceInboxArrivals.class);
         procurementInvoices = new ProcurementInvoiceService(
-                procurementRepo, invoices, PRICES, new ModuleAvailability(stationRepo, clusterRepo));
+                procurementRepo, invoices, PRICES, new ModuleAvailability(stationRepo, clusterRepo), inboxArrivals);
         var bookingService = new FinanceBookingService(
                 bookings,
                 accounts,
@@ -1419,6 +1422,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
 
         var buyer = stationSession(member, StationPermission.INVENTORY_PROCUREMENT);
         procurementInvoices.handIn(buyer, order, TestUploads.of("stiefel.pdf", "application/pdf", PDF), null);
+        verify(inboxArrivals).arrived(station.id(), member.id());
         var handedIn = procurementRepo.findById(order.id()).orElseThrow();
         assertNull(handedIn.priceCents());
         var seen = procurementInvoices.linkedInvoices(buyer).get(handedIn.invoiceId());

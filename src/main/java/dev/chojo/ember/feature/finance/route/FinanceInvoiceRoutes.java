@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.service.FinanceAccessService;
+import dev.chojo.ember.feature.finance.service.FinanceInboxArrivals;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceGuards;
 import dev.chojo.ember.feature.finance.service.FinanceInvoicePaymentService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceService;
@@ -47,6 +48,7 @@ public class FinanceInvoiceRoutes implements Routes {
     private final FinanceInvoiceGuards guards;
     private final InvoicePaymentCodes codes;
     private final FinanceAccessService access;
+    private final FinanceInboxArrivals arrivals;
 
     @Inject
     public FinanceInvoiceRoutes(
@@ -54,12 +56,14 @@ public class FinanceInvoiceRoutes implements Routes {
             FinanceInvoicePaymentService payments,
             FinanceInvoiceGuards guards,
             InvoicePaymentCodes codes,
-            FinanceAccessService access) {
+            FinanceAccessService access,
+            FinanceInboxArrivals arrivals) {
         this.invoices = invoices;
         this.payments = payments;
         this.guards = guards;
         this.codes = codes;
         this.access = access;
+        this.arrivals = arrivals;
     }
 
     @Override
@@ -114,10 +118,8 @@ public class FinanceInvoiceRoutes implements Routes {
     private void upload(Context ctx) {
         var session = StationSession.from(ctx);
         var direction = InvoiceDirection.parse(ctx.formParam("direction"));
-        var created = invoices.upload(
-                access.actorOf(session),
-                null,
-                null,
+        var created = arrivals.upload(
+                session,
                 invoices.requestFile(session.stationId(), ctx.uploadedFile("file")),
                 ctx.formParam("title"),
                 direction);

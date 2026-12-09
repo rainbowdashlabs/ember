@@ -94,6 +94,9 @@ public class FinanceReimbursementService {
     private static final int OVERVIEW_LIMIT = 5;
     private static final Set<ReimbursementStatus> UNAPPROVED =
             Set.of(ReimbursementStatus.SUBMITTED, ReimbursementStatus.ASSIGNED);
+    /** The states in which an assigned reimbursement waits for its handlers to approve or pay it. */
+    private static final Set<ReimbursementStatus> HANDLED =
+            Set.of(ReimbursementStatus.ASSIGNED, ReimbursementStatus.APPROVED);
 
     private final FinanceReimbursementRepository reimbursements;
     private final FinanceInvoiceRepository invoices;
@@ -223,6 +226,38 @@ public class FinanceReimbursementService {
                         reimbursement -> reimbursement.handles()
                                 && (reimbursement.status() == ReimbursementStatus.ASSIGNED
                                         || reimbursement.status() == ReimbursementStatus.APPROVED)));
+    }
+
+    /**
+     * How many running reimbursements wait for a member, counted as {@link #open} sorts them into the ones to sort and
+     * the ones to handle, from a lean read. The bookkeepers of the station are only read for a sorter and only for a
+     * reimbursement on books they do not keep themselves, since only then does it land with them for want of anybody
+     * else.
+     *
+     * @param stationId the station
+     * @param actor     the member, as {@link FinanceAccessService#actorOf} reads them
+     * @return the count
+     */
+    public int waitingCount(int stationId, FinanceActor actor) {
+        ReimbursementHandlers.Keepers keepers = null;
+        int count = 0;
+        for (var reimbursement : reimbursements.findWaiting(stationId)) {
+            if (Objects.equals(actor.memberId(), reimbursement.memberId())) continue;
+            if (reimbursement.status() == ReimbursementStatus.SUBMITTED) {
+                if (actor.sortsInbox()) count++;
+                continue;
+            }
+            Integer accountId = reimbursement.accountId();
+            if (accountId == null || !HANDLED.contains(reimbursement.status())) continue;
+            if (actor.reach().books(accountId, reimbursement.fundId())) {
+                count++;
+                continue;
+            }
+            if (!actor.sortsInbox()) continue;
+            if (keepers == null) keepers = handlers.keepers(stationId);
+            if (keepers.handles(actor, accountId, reimbursement.fundId(), reimbursement.memberId())) count++;
+        }
+        return count;
     }
 
     private static FinanceOverviewReimbursements waiting(

@@ -113,6 +113,18 @@ describe('notificationMessage', () => {
         expect(message({claims: '1', reimbursements: '1', soleOf: 'Girokonto'}).startsWith('notification.financeMemberLeftClaimsReimbursementsSole ')).toBe(true)
     })
 
+    it('words an invoice coming due by whether the station pays it and whether it has a name', () => {
+        const message = (params: Record<string, string>) => notificationMessage(t, {
+            type: NotificationType.FINANCE_INVOICE_DUE,
+            localeKey: 'notification.financeInvoiceDue',
+            params: {dueOn: '2026-12-12', ...params},
+        })
+        expect(message({name: 'RE-1', incoming: 'true'}).startsWith('notification.financeInvoiceDueIncoming ')).toBe(true)
+        expect(message({name: '', incoming: 'true'}).startsWith('notification.financeInvoiceDueIncomingUnnamed ')).toBe(true)
+        expect(message({name: 'RE-2', incoming: 'false'}).startsWith('notification.financeInvoiceDueOutgoing ')).toBe(true)
+        expect(message({name: '', incoming: 'false'}).startsWith('notification.financeInvoiceDueOutgoingUnnamed ')).toBe(true)
+    })
+
     it('shows an older owed dues notice by the plan only, with the plain word for dues as its kind', () => {
         const message = notificationMessage(t, {
             type: NotificationType.FINANCE_DUES_OWED,

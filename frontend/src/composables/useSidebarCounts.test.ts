@@ -26,6 +26,9 @@ function counts(notifications: number): SidebarCounts {
         myInventoryCount: 0,
         openMovements: 0,
         procedureCount: 0,
+        financeInvoices: 0,
+        financeReimbursements: 0,
+        financeOwn: 0,
     }
 }
 

@@ -10,6 +10,7 @@ import dev.chojo.ember.feature.documents.service.ContentSniffer;
 import dev.chojo.ember.feature.documents.service.DocumentIntake;
 import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.finance.entity.InvoiceArrival;
+import dev.chojo.ember.feature.finance.service.FinanceInboxArrivals;
 import dev.chojo.ember.feature.finance.service.InvoiceFileReader;
 import dev.chojo.ember.feature.finance.service.InvoiceInbox;
 import dev.chojo.ember.feature.mailimport.entity.MailImportOutcome;
@@ -51,6 +52,7 @@ public class MailFilingService {
     private final MailOriginRepository originRepository;
     private final DocumentIntake intake;
     private final MemberNaming memberNaming;
+    private final FinanceInboxArrivals inboxArrivals;
 
     /**
      * How the members of a station are looked up for the subject guess.
@@ -75,8 +77,10 @@ public class MailFilingService {
             MailImportLogRepository logRepository,
             MailOriginRepository originRepository,
             DocumentIntake intake,
-            MemberNaming memberNaming) {
+            MemberNaming memberNaming,
+            FinanceInboxArrivals inboxArrivals) {
         this.documentService = documentService;
+        this.inboxArrivals = inboxArrivals;
         this.invoiceInbox = invoiceInbox;
         this.logRepository = logRepository;
         this.originRepository = originRepository;
@@ -194,8 +198,9 @@ public class MailFilingService {
     }
 
     /**
-     * Puts the attachment into the finance inbox as an invoice. Tags, hiding and members belong to documents and
-     * do not apply; the rule's account and category are put on it only while they are usable.
+     * Puts the attachment into the finance inbox as an invoice and notifies whoever sorts the inbox. Tags, hiding and
+     * members belong to documents and do not apply; the rule's account and category are put on it only while they are
+     * usable.
      */
     private int fileAsInvoice(
             MailMailbox mailbox,
@@ -205,7 +210,7 @@ public class MailFilingService {
             Attachment attachment,
             String sniffed,
             byte[] data) {
-        return invoiceInbox
+        int documentId = invoiceInbox
                 .receive(
                         mailbox.stationId(),
                         new InvoiceArrival(
@@ -218,6 +223,8 @@ public class MailFilingService {
                                 finance.accountId(),
                                 finance.categoryId()))
                 .documentId();
+        inboxArrivals.arrived(mailbox.stationId(), null);
+        return documentId;
     }
 
     /**

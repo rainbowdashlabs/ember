@@ -217,7 +217,11 @@ class FinanceClaimServiceTest extends RepositoryTestBase {
      */
     @Test
     void everyEntryOwnsOneClaimAfterItsPlan() {
+        var repo = new FinanceClaimRepository();
+        int owedBefore = repo.countOwedBy(station.id(), List.of(adult.id(), youth.id()));
         var plan = plan("Beitrag Anlage", adult, youth);
+        assertEquals(owedBefore + 2, repo.countOwedBy(station.id(), List.of(adult.id(), youth.id())));
+        assertEquals(0, repo.countOwedBy(station.id(), List.of()));
         var entries = dues.entries(session(keeper), plan);
 
         assertEquals(2, entries.size());

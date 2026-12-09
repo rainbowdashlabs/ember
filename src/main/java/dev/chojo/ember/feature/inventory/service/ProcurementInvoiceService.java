@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.inventory.service;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.refusal.InventoryRefusal;
 import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
+import dev.chojo.ember.feature.finance.service.FinanceInboxArrivals;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceService.NamedInvoice;
 import dev.chojo.ember.feature.inventory.entity.Procurement;
@@ -44,14 +45,17 @@ public class ProcurementInvoiceService {
     private final FinanceInvoiceService invoices;
     private final ProcurementPrices prices;
     private final ModuleAvailability modules;
+    private final FinanceInboxArrivals arrivals;
 
     @Inject
     public ProcurementInvoiceService(
             ProcurementRepository procurements,
             FinanceInvoiceService invoices,
             ProcurementPrices prices,
-            ModuleAvailability modules) {
+            ModuleAvailability modules,
+            FinanceInboxArrivals arrivals) {
         this.procurements = procurements;
+        this.arrivals = arrivals;
         this.invoices = invoices;
         this.prices = prices;
         this.modules = modules;
@@ -71,8 +75,9 @@ public class ProcurementInvoiceService {
     }
 
     /**
-     * Hands in the file of a procurement's invoice: it goes into the finance inbox as an incoming invoice and the
-     * procurement names it. An invoice the procurement named before is shared out again among those left.
+     * Hands in the file of a procurement's invoice: it goes into the finance inbox as an incoming invoice, the
+     * procurement names it, and whoever sorts the inbox is notified. An invoice the procurement named before is shared
+     * out again among those left.
      *
      * @param session     the caller, who manages procurements
      * @param procurement the procurement, of the caller's station
@@ -83,6 +88,7 @@ public class ProcurementInvoiceService {
             StationSession session, Procurement procurement, @Nullable UploadedFile file, @Nullable String title) {
         var invoice = invoices.receiveForProcurement(session, file, title);
         Transactions.run(() -> name(procurement, invoice.id()));
+        arrivals.arrived(session.stationId(), session.member().id());
     }
 
     /**

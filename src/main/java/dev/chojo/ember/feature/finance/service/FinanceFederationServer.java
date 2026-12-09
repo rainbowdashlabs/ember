@@ -137,6 +137,8 @@ public class FinanceFederationServer implements FederationServer {
     private final InvoicePaymentCodes invoiceCodes;
     private final ForwardedReimbursements forwardedReimbursements;
 
+    private final FinanceInboxArrivals arrivals;
+
     @Inject
     public FinanceFederationServer(
             FinanceShareRepository shares,
@@ -162,8 +164,10 @@ public class FinanceFederationServer implements FederationServer {
             FinanceCollectedService collected,
             FinanceHolderRepository holders,
             InvoicePaymentCodes invoiceCodes,
-            ForwardedReimbursements forwardedReimbursements) {
+            ForwardedReimbursements forwardedReimbursements,
+            FinanceInboxArrivals arrivals) {
         this.shares = shares;
+        this.arrivals = arrivals;
         this.federation = federation;
         this.stations = stations;
         this.categories = categories;
@@ -467,7 +471,7 @@ public class FinanceFederationServer implements FederationServer {
     }
 
     InvoiceView upload(ServingPartner partner, PathParams params, Acting<RemoteInvoiceUpload> request) {
-        return write(partner, params, request, false, (shared, body, changedBy) -> {
+        var uploaded = write(partner, params, request, false, (shared, body, changedBy) -> {
             var file = required(body);
             var upload = new DocumentIntake.Upload(file.fileName(), file.mimeType(), decoded(file.data()));
             var direction = Objects.requireNonNullElse(file.direction(), InvoiceDirection.INCOMING);
@@ -480,6 +484,8 @@ public class FinanceFederationServer implements FederationServer {
                     direction);
             return view;
         });
+        arrivals.arrived(partner.servingStationId(), null);
+        return uploaded;
     }
 
     InvoiceView changeInvoice(ServingPartner partner, PathParams params, Acting<InvoiceDraft> request) {

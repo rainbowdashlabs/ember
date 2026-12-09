@@ -152,6 +152,104 @@ public class FinanceClaimRepository {
     }
 
     /**
+     * The open claims of invoices on accounts, due between two days, whose bookkeepers were not yet notified of that
+     * due day: drafts, cancelled invoices and the receipts of reimbursements left out, as are the claims of dues, which
+     * an invoice only bills.
+     *
+     * @param from  the earliest due day
+     * @param until the latest due day
+     * @return the claims, the one due first first
+     */
+    public List<FinanceClaim> dueNoticeCandidates(LocalDate from, LocalDate until) {
+        return query("SELECT * FROM (" + SELECT + " " + """
+                        WHERE c.invoice_id IS NOT NULL AND NOT c.draft AND c.release_kind IS NULL
+                          AND c.account_id IS NOT NULL
+                          AND c.due_on BETWEEN :from AND :until
+                          AND c.due_notice_sent_on IS DISTINCT FROM c.due_on
+                          AND NOT EXISTS (SELECT 1 FROM finance_invoice i WHERE i.id = c.invoice_id AND i.cancelled)
+                          AND NOT EXISTS (SELECT 1 FROM finance_reimbursement r WHERE r.invoice_id = c.invoice_id)) o
+                        WHERE state = 'OPEN'
+                        ORDER BY due_on, id;""")
+                .single(call().bind("from", from).bind("until", until))
+                .map(FinanceClaim.map())
+                .all();
+    }
+
+    /**
+     * Records that the bookkeepers of a claim were notified of its current due day.
+     *
+     * @param id the claim
+     */
+    public void markDueNoticeSent(int id) {
+        query("UPDATE finance_claim SET due_notice_sent_on = due_on WHERE id = :id;")
+                .single(call().bind("id", id))
+                .update();
+    }
+
+    /**
+     * How many invoices of a station wait for a reader: those in the inbox, for a reader who sorts it, and the open
+     * incoming ones due by a day on the accounts and funds whose books the reader keeps. The receipts of
+     * reimbursements are left out; they wait as reimbursements.
+     *
+     * @param stationId  the station
+     * @param sorts      whether the reader sorts the inbox
+     * @param accountIds the accounts whose books the reader keeps as a whole
+     * @param fundIds    the funds whose books the reader keeps on their own
+     * @param dueBy      the last due day that counts
+     * @return the count
+     */
+    public int countWaitingInvoices(
+            int stationId,
+            boolean sorts,
+            Collection<Integer> accountIds,
+            Collection<Integer> fundIds,
+            LocalDate dueBy) {
+        return query("""
+                        SELECT count(*) FILTER (WHERE c.draft AND :sorts)
+                             + count(*) FILTER (
+                                   WHERE NOT c.draft AND c.direction = 'PAYABLE' AND c.release_kind IS NULL
+                                     AND NOT i.cancelled AND c.due_on <= :due_by AND abs(%s) < c.amount_cents
+                                     AND (c.account_id = ANY(:account_ids::INT[]) OR c.fund_id = ANY(:fund_ids::INT[])))
+                                   AS waiting
+                        FROM finance_claim c JOIN finance_invoice i ON i.id = c.invoice_id
+                        WHERE c.station_id = :station_id
+                          AND NOT EXISTS (SELECT 1 FROM finance_reimbursement r WHERE r.invoice_id = c.invoice_id);""", PAID)
+                .single(call().bind("station_id", stationId)
+                        .bind("sorts", sorts)
+                        .bind("account_ids", List.copyOf(accountIds), PostgreSqlTypes.INTEGER)
+                        .bind("fund_ids", List.copyOf(fundIds), PostgreSqlTypes.INTEGER)
+                        .bind("due_by", dueBy))
+                .map(row -> row.getInt("waiting"))
+                .first()
+                .orElse(0);
+    }
+
+    /**
+     * How many open dues some members of a station owe, the claims the own finances show them.
+     *
+     * @param stationId the station
+     * @param memberIds the members
+     * @return the count
+     */
+    public int countOwedBy(int stationId, Collection<Integer> memberIds) {
+        if (memberIds.isEmpty()) return 0;
+        return query("""
+                        SELECT count(*) AS owed
+                        FROM finance_claim c
+                        WHERE c.station_id = :station_id AND c.member_id = ANY(:member_ids::INT[])
+                          AND c.dues_entry_id IS NOT NULL
+                          AND c.direction = 'RECEIVABLE' AND NOT c.draft AND c.release_kind IS NULL
+                          AND abs(%s) < c.amount_cents
+                          AND NOT EXISTS (SELECT 1 FROM finance_invoice i WHERE i.id = c.invoice_id AND i.cancelled)
+                          AND NOT EXISTS (SELECT 1 FROM finance_reimbursement r WHERE r.invoice_id = c.invoice_id);""", PAID)
+                .single(call().bind("station_id", stationId)
+                        .bind("member_ids", List.copyOf(memberIds), PostgreSqlTypes.INTEGER))
+                .map(row -> row.getInt("owed"))
+                .first()
+                .orElse(0);
+    }
+
+    /**
      * The bookings that paid on some claims, each claim's earliest first.
      *
      * @param claimIds the claims

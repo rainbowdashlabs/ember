@@ -16,7 +16,8 @@ const NO_FINANCE_ROLES: FinanceRoles = {readsAccount: false, readsStationAccount
  * The station sidebar for one reader: what they may reach is there, and nothing else.
  */
 describe('STATION_NAV', () => {
-    function readerWith(permissions: string[], modules: string[] = Object.values(StationModule), messagesEnabled = true, finance: Partial<FinanceRoles> = {}): StationNavContext {
+    function readerWith(permissions: string[], modules: string[] = Object.values(StationModule), messagesEnabled = true, finance: Partial<FinanceRoles> = {},
+                        counted: Partial<SidebarCounts> = {}): StationNavContext {
         const session = {
             hasPermission: (permission: string) => permissions.includes(permission),
             isModuleEnabled: (module: string) => modules.includes(module),
@@ -28,7 +29,7 @@ describe('STATION_NAV', () => {
         const everythingElse = new Proxy(session, {get: (target, name) => name in target ? target[name as keyof typeof target] : () => false})
         return {
             session: everythingElse as unknown as StationNavContext['session'],
-            counts: new Proxy({}, {get: () => 0}) as SidebarCounts,
+            counts: new Proxy(counted, {get: (target, name) => target[name as keyof SidebarCounts] ?? 0}) as SidebarCounts,
             boards: [],
             boardBookmarks: [],
             setupSteps: [],
@@ -84,6 +85,18 @@ describe('STATION_NAV', () => {
             const found = section(resolveNav(STATION_NAV, readerWith(permissions, modules, true, finance), key => key), 'finance')
             return found ? navPages([found]).map(page => page.to) : []
         }
+
+        it('counts what waits in the finances on the overview, the invoices and the reimbursements', () => {
+            const counts = {financeOwn: 1, financeInvoices: 2, financeReimbursements: 3}
+            const finance = section(resolveNav(STATION_NAV, readerWith([], undefined, true, {sortsInbox: true, worksReimbursements: true}, counts), key => key), 'finance')
+            const badges = (nodes: NavNode[]): [string, number][] => nodes.flatMap(node =>
+                [[node.key, node.badge] as [string, number], ...badges(node.kind === 'group' ? node.children : [])])
+
+            expect(finance?.badge).toBe(6)
+            expect(Object.fromEntries(badges(finance?.kind === 'group' ? finance.children : []))).toMatchObject({
+                'finance-overview': 1, 'finance-bookkeeping': 5, 'finance-invoices': 2, 'finance-reimbursements': 3,
+            })
+        })
 
         it('leads a member without a role in the finances to their own finances only', () => {
             expect(financePages([])).toEqual(['/station/finance'])

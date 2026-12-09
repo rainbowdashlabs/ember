@@ -13,8 +13,9 @@ import {expiryReminderKey} from './expiry'
  * depending on what they carry: an expiry reminder counts days or members, a date an appointment
  * moved off names the next date only where one is left, a signed document names its member only
  * where somebody else signed it, a withdrawal at a partner station names the member only where
- * the partner shares the name, and the notice about a member who left shows only the open items, running
- * reimbursements and accounts left without a treasurer there are. Every list of notifications asks here, so
+ * the partner shares the name, the notice about a member who left shows only the open items, running
+ * reimbursements and accounts left without a treasurer there are, and an invoice coming due reads by whether the
+ * station pays it and whether it has a name. Every list of notifications asks here, so
  * a type that gains a second sentence gains it everywhere at once.
  *
  * @param type      the notification's type
@@ -37,6 +38,7 @@ export function notificationMessageKey(type: string, localeKey: string, params: 
     }
     if (type === NotificationType.FINANCE_BANK_CHANGED && !params.iban) return 'notification.financeBankChangedRemoved'
     if (type === NotificationType.FINANCE_MEMBER_LEFT) return memberLeftKey(params)
+    if (type === NotificationType.FINANCE_INVOICE_DUE) return invoiceDueKey(params)
     return localeKey
 }
 
@@ -46,6 +48,12 @@ function memberLeftKey(params: Record<string, string>): string {
     const reimbursements = params.reimbursements ? 'Reimbursements' : ''
     const sole = params.soleOf ? 'Sole' : ''
     return `notification.financeMemberLeft${claims}${reimbursements}${sole}`
+}
+
+/** The sentence an invoice coming due is worded by: paid or to be paid by the station, with its name where it has one. */
+function invoiceDueKey(params: Record<string, string>): string {
+    const side = params.incoming === 'true' ? 'Incoming' : 'Outgoing'
+    return `notification.financeInvoiceDue${side}${params.name ? '' : 'Unnamed'}`
 }
 
 /** The sentence a change notice is worded by: with the new start where it moved, with the note where one was written. */

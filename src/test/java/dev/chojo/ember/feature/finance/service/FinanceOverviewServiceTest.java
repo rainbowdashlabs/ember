@@ -34,6 +34,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
@@ -42,20 +43,35 @@ import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
+import dev.chojo.ember.feature.notifications.entity.Audience;
+import dev.chojo.ember.feature.notifications.entity.Delivery;
+import dev.chojo.ember.feature.notifications.entity.NotificationData;
+import dev.chojo.ember.feature.notifications.entity.NotificationLinks;
+import dev.chojo.ember.feature.notifications.entity.NotificationParams;
+import dev.chojo.ember.feature.notifications.entity.NotificationType;
+import dev.chojo.ember.feature.notifications.entity.StationAudience;
+import dev.chojo.ember.feature.notifications.service.Notifier;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
+import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import dev.chojo.ember.feature.station.service.ModuleAvailability;
 import dev.chojo.ember.repository.RepositoryTestBase;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -63,7 +79,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -595,6 +615,237 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
                 .filter(total -> total.categoryId() == category.id())
                 .findFirst()
                 .orElseThrow();
+    }
+
+    /**
+     * The inbox counts for whoever sorts it, an incoming invoice due within three days for the keeper of its account,
+     * and the keepers are notified of that invoice once per due day.
+     */
+    @Test
+    void dueInvoicesAreCountedAndNotifiedOnce() {
+        var keeperSession = stationSession(keeper);
+        var claims = new FinanceClaimRepository();
+        var dueBy = LocalDate.now(ZoneOffset.UTC).plusDays(3);
+        int before = claims.countWaitingInvoices(station.id(), true, Set.of(kept.id()), Set.of(), dueBy);
+        int beforeViewer = claims.countWaitingInvoices(station.id(), false, Set.of(), Set.of(), dueBy);
+        var inbox = upload(keeperSession);
+        var due = invoices.approve(
+                financeActor(keeperSession),
+                invoices.update(
+                        financeActor(keeperSession),
+                        upload(keeperSession),
+                        invoice(kept.id(), 2_500L, LocalDate.now(ZoneOffset.UTC).plusDays(2))));
+
+        assertEquals(before + 2, claims.countWaitingInvoices(station.id(), true, Set.of(kept.id()), Set.of(), dueBy));
+        assertEquals(beforeViewer, claims.countWaitingInvoices(station.id(), false, Set.of(), Set.of(), dueBy));
+
+        var notifier = mock(Notifier.class);
+        var notices = new FinanceDueNotices(
+                claims,
+                new ReimbursementHandlers(
+                        new FinanceAccountRepository(), new FinanceFundRepository(), restrictionService),
+                stationRepo,
+                notifier,
+                new ModuleAvailability(stationRepo, clusterRepo));
+        var now = Instant.now();
+        assertTrue(notices.sweep(now) >= 1);
+        verify(notifier)
+                .notify(
+                        any(),
+                        eq(NotificationType.FINANCE_INVOICE_DUE),
+                        argThat(data -> data.link() != null
+                                && Integer.valueOf(due.invoice().id())
+                                        .equals(data.link().routeParams().get("id"))),
+                        eq(Delivery.EVERY_TIME));
+        assertEquals(0, notices.sweep(now));
+
+        invoices.delete(financeActor(keeperSession), inbox);
+        invoices.delete(financeActor(keeperSession), due);
+    }
+
+    /**
+     * Due notices go to the bookkeepers of an invoice's fund and of its whole account, or without the invoice's name to
+     * the finance managers where nobody keeps either; an outgoing invoice is notified after its due day and a changed
+     * due day notifies again. Cancelled invoices and the receipts of reimbursements are neither notified nor counted,
+     * the invoices of a fund count for its keepers, and the own open amounts count dues only.
+     */
+    @Test
+    void dueNoticesReachTheKeepersAndLeaveOutWhatIsNotToPay() {
+        var here = stationRepo.create("Finance Due Notice Station");
+        try {
+            var holder = setup.createHolder(
+                    here.id(),
+                    new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null),
+                    SYSTEM_ACTOR);
+            var accountKeeper = stationMemberRepo.create(here.id(), keeperAccount.id());
+            var fundKeeper = stationMemberRepo.create(here.id(), viewerAccount.id());
+            var debtor = stationMemberRepo.create(here.id(), managerAccount.id());
+            var cash = setup.createAccount(
+                            here.id(), draft(holder.id(), "Kasse"), only(accountKeeper), nobody(), SYSTEM_ACTOR)
+                    .account();
+            var giro = setup.createAccount(
+                            here.id(), draft(holder.id(), "Giro"), only(accountKeeper), nobody(), SYSTEM_ACTOR)
+                    .account();
+            var camp = new FinanceFundRepository().create(cash.id(), holder.id(), "Zeltlager", 0);
+            restrictionService.setAudience(RestrictionType.FINANCE_FUND_BOOKKEEPERS, camp.id(), only(fundKeeper));
+            var spending = categories.create(here.id(), new CategoryDraft(null, "Material", CategoryDirection.EXPENSE));
+            var income = categories.create(here.id(), new CategoryDraft(null, "Beiträge", CategoryDirection.INCOME));
+            var keeperHere = stationSession(accountKeeper);
+            var today = LocalDate.now(ZoneOffset.UTC);
+
+            var onFund = approved(
+                    keeperHere,
+                    due(InvoiceDirection.INCOMING, cash.id(), spending.id(), camp.id(), today.plusDays(2), null));
+            var unkept = approved(
+                    keeperHere,
+                    due(InvoiceDirection.INCOMING, giro.id(), spending.id(), null, today.plusDays(2), null));
+            var outgoing = approved(
+                    keeperHere,
+                    due(InvoiceDirection.OUTGOING, cash.id(), income.id(), null, today.minusDays(2), debtor.id()));
+            var cancelled = invoices.setCancelled(
+                    financeActor(keeperHere),
+                    approved(
+                            keeperHere,
+                            due(InvoiceDirection.INCOMING, cash.id(), spending.id(), null, today.plusDays(1), null)),
+                    true);
+            var receipt = approved(
+                    keeperHere,
+                    due(InvoiceDirection.INCOMING, cash.id(), spending.id(), null, today.plusDays(1), null));
+            new FinanceReimbursementRepository()
+                    .create(here.id(), debtor.id(), receipt.invoice().id(), "Stiefel", 2_500L);
+            var draftForDebtor = invoices.update(
+                    financeActor(keeperHere),
+                    upload(keeperHere),
+                    due(InvoiceDirection.OUTGOING, cash.id(), income.id(), null, today.minusDays(1), debtor.id()));
+            restrictionService.setAudience(RestrictionType.FINANCE_ACCOUNT_BOOKKEEPERS, giro.id(), nobody());
+
+            var claims = new FinanceClaimRepository();
+            var dueBy = today.plusDays(3);
+            assertEquals(1, claims.countWaitingInvoices(here.id(), false, Set.of(cash.id()), Set.of(), dueBy));
+            assertEquals(1, claims.countWaitingInvoices(here.id(), false, Set.of(), Set.of(camp.id()), dueBy));
+            assertEquals(2, claims.countWaitingInvoices(here.id(), true, Set.of(), Set.of(camp.id()), dueBy));
+            assertEquals(0, claims.countOwedBy(here.id(), List.of(debtor.id())));
+            duesService.create(
+                    keeperHere,
+                    cash.id(),
+                    new DuesPlanDraft(income.id(), "Beitrag", today.getYear(), 3000L, today.plusDays(10), List.of()),
+                    only(debtor));
+            assertEquals(1, claims.countOwedBy(here.id(), List.of(debtor.id())));
+
+            var notifier = mock(Notifier.class);
+            var notices = dueNotices(notifier);
+            var now = Instant.now();
+            notices.sweep(now);
+
+            var toFund = noticeOf(notifier, onFund.invoice().id());
+            assertEquals(StationAudience.members(Set.of(accountKeeper.id(), fundKeeper.id())), toFund.audience());
+            var fundParams = (NotificationParams.InvoiceDue) toFund.data().params();
+            assertFalse(Objects.requireNonNullElse(fundParams.name(), "").isBlank());
+            assertTrue(fundParams.incoming());
+            var managers = StationAudience.holders(here.id(), StationPermission.FINANCE_MANAGER);
+            var toManagersList = noticesTo(notifier, managers);
+            assertEquals(1, toManagersList.size());
+            var toManagers = toManagersList.getFirst();
+            assertEquals(NotificationLinks.financeInvoices(), toManagers.data().link());
+            assertTrue(noticesOf(notifier, unkept.invoice().id()).isEmpty());
+            assertEquals("", ((NotificationParams.InvoiceDue) toManagers.data().params()).name());
+            var asked = noticeOf(notifier, outgoing.invoice().id());
+            assertFalse(((NotificationParams.InvoiceDue) asked.data().params()).incoming());
+            for (int left : List.of(
+                    cancelled.invoice().id(),
+                    receipt.invoice().id(),
+                    draftForDebtor.invoice().id())) {
+                assertTrue(noticesOf(notifier, left).isEmpty());
+            }
+
+            invoices.update(
+                    financeActor(keeperHere),
+                    invoiceGuards.requireInvoice(keeperHere, onFund.invoice().id()),
+                    due(InvoiceDirection.INCOMING, cash.id(), spending.id(), camp.id(), today.plusDays(1), null));
+            var again = mock(Notifier.class);
+            dueNotices(again).sweep(now);
+            assertEquals(1, noticesOf(again, onFund.invoice().id()).size());
+            assertTrue(noticesTo(again, managers).isEmpty());
+        } finally {
+            stationRepo.delete(here.id());
+        }
+    }
+
+    private static InvoiceView approved(StationSession session, InvoiceDraft draft) {
+        return invoices.approve(financeActor(session), invoices.update(financeActor(session), upload(session), draft));
+    }
+
+    private static InvoiceDraft due(
+            InvoiceDirection direction,
+            int accountId,
+            int categoryId,
+            @Nullable Integer fundId,
+            LocalDate dueOn,
+            @Nullable Integer memberId) {
+        return new InvoiceDraft(
+                direction,
+                accountId,
+                categoryId,
+                null,
+                memberId,
+                memberId == null ? "Lieferant" : null,
+                "4711",
+                null,
+                dueOn,
+                2_500L,
+                null,
+                null,
+                null,
+                fundId);
+    }
+
+    private static FinanceDueNotices dueNotices(Notifier notifier) {
+        return new FinanceDueNotices(
+                new FinanceClaimRepository(),
+                new ReimbursementHandlers(
+                        new FinanceAccountRepository(), new FinanceFundRepository(), restrictionService),
+                stationRepo,
+                notifier,
+                new ModuleAvailability(stationRepo, clusterRepo));
+    }
+
+    /** One due notice sent for an invoice. */
+    private record Notice(Audience audience, NotificationData data) {}
+
+    private static Notice noticeOf(Notifier notifier, int invoiceId) {
+        var found = noticesOf(notifier, invoiceId);
+        assertEquals(1, found.size());
+        return found.getFirst();
+    }
+
+    private static List<Notice> noticesOf(Notifier notifier, int invoiceId) {
+        return allNotices(notifier).stream()
+                .filter(notice -> Integer.valueOf(invoiceId)
+                        .equals(notice.data().link().routeParams().get("id")))
+                .toList();
+    }
+
+    private static List<Notice> noticesTo(Notifier notifier, Audience audience) {
+        return allNotices(notifier).stream()
+                .filter(notice -> notice.audience().equals(audience))
+                .toList();
+    }
+
+    private static List<Notice> allNotices(Notifier notifier) {
+        var audiences = ArgumentCaptor.forClass(Audience.class);
+        var data = ArgumentCaptor.forClass(NotificationData.class);
+        verify(notifier, atLeast(0))
+                .notify(
+                        audiences.capture(),
+                        eq(NotificationType.FINANCE_INVOICE_DUE),
+                        data.capture(),
+                        eq(Delivery.EVERY_TIME));
+        var notices = new ArrayList<Notice>();
+        for (int i = 0; i < data.getAllValues().size(); i++) {
+            notices.add(new Notice(
+                    audiences.getAllValues().get(i), data.getAllValues().get(i)));
+        }
+        return notices;
     }
 
     private static List<Integer> invoiceIds(FinanceOverview read) {

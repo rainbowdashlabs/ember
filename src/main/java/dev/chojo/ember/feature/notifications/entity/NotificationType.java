@@ -212,7 +212,10 @@ public enum NotificationType {
     FINANCE_DUES_OVERDUE(NotificationParams.DuesOwed.class, "notification.financeDuesOverdue", StationModule.FINANCE),
     FINANCE_BANK_CHANGED(
             NotificationParams.BankChanged.class, "notification.financeBankChanged", StationModule.FINANCE),
-    FINANCE_MEMBER_LEFT(NotificationParams.MemberLeft.class, "notification.financeMemberLeft", StationModule.FINANCE);
+    FINANCE_MEMBER_LEFT(NotificationParams.MemberLeft.class, "notification.financeMemberLeft", StationModule.FINANCE),
+    FINANCE_INVOICE_DUE(NotificationParams.InvoiceDue.class, "notification.financeInvoiceDue", StationModule.FINANCE),
+    FINANCE_INBOX_ARRIVED(
+            NotificationParams.InboxArrived.class, "notification.financeInboxArrived", StationModule.FINANCE);
 
     private final Class<? extends NotificationParams> paramsType;
     private final String localeKey;
