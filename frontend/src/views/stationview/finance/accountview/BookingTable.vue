@@ -47,6 +47,8 @@ const props = defineProps<{
   movable?: boolean
   /** Whether each booking offers its history, which only the station's own books keep. */
   history?: boolean
+  /** The station's day; a donation booked after it offers no receipt yet, since a receipt is issued today. */
+  today?: string
 }>()
 
 const emit = defineEmits<{
@@ -69,6 +71,7 @@ const hasActions = computed(() => props.history || props.canEdit || props.canRem
 function donation(row: BookingLine): boolean {
   const categoryId = row.booking.categoryId
   return row.booking.amountCents > 0 && categoryId !== null && (props.donationCategories ?? []).includes(categoryId)
+    && (props.today === undefined || row.booking.bookedOn <= props.today)
 }
 
 function signed(cents: number): string {

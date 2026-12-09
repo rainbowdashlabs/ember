@@ -9,7 +9,7 @@ import {useI18n} from 'vue-i18n'
 import {TemplateFinanceKind, type Counterparty, type FinanceReceiptHolder, type MemberCompletion} from '@/api/generated/schema'
 import {issueCollectiveReceipt} from '@/api/finance'
 import FormDialog from '@/components/feedback/FormDialog.vue'
-import DateInput from '@/components/input/datetime/DateInput.vue'
+import MutedText from '@/components/typography/MutedText.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import NumberInput from '@/components/input/number/NumberInput.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
@@ -23,7 +23,8 @@ import {useDialogForm} from '@/composables/useDialogForm'
  * Writes a collective donation receipt: every donation of one donor, a member or an address book entry, to a
  * holder in a year that no receipt confirms yet, drawn from the station's collective receipt template, which is shown,
  * or shown missing, up front. Only a holder with an exemption notice is offered. For a member,
- * one of their guardians can be named as donor instead.
+ * one of their guardians can be named as donor instead. It is issued today and takes the number of this year, also
+ * for the donations of the year before.
  */
 const open = defineModel<boolean>({required: true})
 
@@ -40,7 +41,6 @@ const {t} = useI18n()
 const holderId = ref<number | null>(null)
 const donor = ref<RecipientDraft>(emptyRecipient())
 const year = ref(0)
-const issuedOn = ref('')
 const guardianId = ref<number | null>(null)
 const templateMissing = ref(false)
 const donorMember = computed(() => {
@@ -51,7 +51,7 @@ const donorMember = computed(() => {
 
 const donorChosen = computed(() => (donor.value.payeeKind === 'MEMBER' && donor.value.memberId !== null)
   || (donor.value.payeeKind === 'COUNTERPARTY' && donor.value.counterpartyId !== null))
-const ready = computed(() => holderId.value !== null && donorChosen.value && year.value > 0 && issuedOn.value !== ''
+const ready = computed(() => holderId.value !== null && donorChosen.value && year.value > 0
   && !templateMissing.value)
 const holderValue = computed({
   get: () => holderId.value,
@@ -64,7 +64,6 @@ const {running, failure, run: issue} = useDialogForm(open, () => {
   holderId.value = only && usable.length === 1 ? only.id : null
   donor.value = emptyRecipient()
   year.value = Number(props.today.slice(0, 4)) - 1
-  issuedOn.value = props.today
   guardianId.value = null
 }, async () => {
   if (holderId.value === null) return false
@@ -74,7 +73,6 @@ const {running, failure, run: issue} = useDialogForm(open, () => {
     memberId: request.memberId,
     counterpartyId: request.counterpartyId,
     year: year.value,
-    issuedOn: issuedOn.value,
     address: request.address,
     email: request.email,
     guardianId: donorMember.value ? guardianId.value : null,
@@ -102,8 +100,6 @@ const {running, failure, run: issue} = useDialogForm(open, () => {
     </div>
     <RecipientFields v-model="donor" :members="members" :counterparties="counterparties"/>
     <ReceiptDonorSelect v-if="donorMember" v-model="guardianId" :member-id="donorMember.id" :member-name="donorMember.name"/>
-    <LabelledField :label="t('finance.documents.issuedOn')">
-      <DateInput v-model="issuedOn" data-testid="finance-document-issued-on"/>
-    </LabelledField>
+    <MutedText tag="p" size="sm">{{ t('finance.documents.receiptIssuedToday') }}</MutedText>
   </FormDialog>
 </template>

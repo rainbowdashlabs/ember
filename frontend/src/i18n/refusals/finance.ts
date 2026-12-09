@@ -217,4 +217,5 @@ export default {
     'FI-244': 'Die Zeile passt nicht zu dieser Forderung: anderes Konto, nicht mehr offen, falsche Richtung oder mehr als offen ist',
     'FI-245': 'Zwei Zeilen bezahlen dieselbe Forderung. Bestätige zuerst eine davon',
     'FI-246': 'Diesen offenen Posten gibt es auf diesem Konto nicht',
+    'FI-247': 'Eine Spende, die erst nach heute gebucht ist, lässt sich noch nicht bestätigen. Stelle die Bestätigung aus, wenn sie eingegangen ist.',
 }

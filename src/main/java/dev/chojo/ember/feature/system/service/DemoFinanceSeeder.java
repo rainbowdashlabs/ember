@@ -645,11 +645,10 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                     .filter(booking -> booking.amountCents() > 0)
                     .findFirst()
                     .orElseThrow();
-            documents.issueDonationReceipt(keeper, gift, new FinanceReceiptIssue(today, null, null));
+            documents.issueDonationReceipt(keeper, gift, new FinanceReceiptIssue(null, null));
             documents.issueCollectiveReceipt(
                     keeper,
-                    new FinanceCollectiveReceiptIssue(
-                            holder.id(), donor.id(), null, lastYear, today, BERGER_ADDRESS, null));
+                    new FinanceCollectiveReceiptIssue(holder.id(), donor.id(), null, lastYear, BERGER_ADDRESS, null));
             documents.issueDuesInvoice(keeper, billed, new FinanceDuesInvoiceIssue(today, null, PARENT_ADDRESS, null));
         }
 

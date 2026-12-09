@@ -29,6 +29,15 @@ beforeEach(() => {
 
 /** The template a finance document is drawn from, shown in the dialog that issues it, with no picking. */
 describe('the template of an issued document', () => {
+    it('asks the day of issue of an invoice and issues a donation receipt today without asking', async () => {
+        templates.financeTemplatesInUse.mockResolvedValue([])
+        const invoice = await dialog()
+        const receipt = await dialog(FinanceDocumentKind.DONATION_RECEIPT)
+
+        expect(invoice.find('[data-testid="finance-document-issued-on"]').exists()).toBe(true)
+        expect(receipt.find('[data-testid="finance-document-issued-on"]').exists()).toBe(false)
+    })
+
     it('shows the template in use for the kind', async () => {
         templates.financeTemplatesInUse.mockResolvedValue([{kind: TemplateFinanceKind.INVOICE, templateId: 3, name: 'Rechnung Förderverein'}])
         const wrapper = await dialog()

@@ -464,7 +464,8 @@ public class FinanceDocumentService {
             StationSession session, FinanceBooking booking, FinanceReceiptIssue request) {
         var account = access.requireBookkeeper(session, booking.accountId());
         requireDonation(booking);
-        var issuedOn = issuedOn(session, request.issuedOn());
+        var issuedOn = issuedOn(session, null);
+        requireDonatedBy(List.of(booking), issuedOn);
         var holder = receiptHolder(access.holderOf(account, booking.fundId()), issuedOn);
         if (documents.confirms(booking.id())) throw FinanceRefusal.DONATION_ALREADY_CONFIRMED.raise();
         var template = requireTemplate(session, FinanceDocumentKind.DONATION_RECEIPT);
@@ -490,6 +491,7 @@ public class FinanceDocumentService {
             var current = bookings.findById(booking.id()).orElseThrow(FinanceRefusal.BOOKING_NOT_HERE::raise);
             requireDonation(current);
             if (documents.confirms(current.id())) throw FinanceRefusal.DONATION_ALREADY_CONFIRMED.raise();
+            requireDonatedBy(List.of(current), issuedOn);
             return fileReceipt(
                     session,
                     template,
@@ -519,7 +521,7 @@ public class FinanceDocumentService {
         var holder = holders.findById(request.holderId())
                 .filter(found -> found.stationId() == session.stationId())
                 .orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise);
-        var issuedOn = issuedOn(session, request.issuedOn());
+        var issuedOn = issuedOn(session, null);
         receiptHolder(holder.id(), issuedOn);
         FinanceBookingService.requireYearInRange(request.year());
         if ((request.memberId() == null) == (request.counterpartyId() == null)) {
@@ -650,6 +652,7 @@ public class FinanceDocumentService {
             if (donations.isEmpty() || !confirmable.test(donations)) {
                 throw FinanceRefusal.NO_DONATIONS_TO_CONFIRM.raise();
             }
+            requireDonatedBy(donations, issuedOn);
             return fileReceipt(
                     session,
                     template,
@@ -1081,6 +1084,13 @@ public class FinanceDocumentService {
         return day;
     }
 
+    /** Refuses donations booked after the day a receipt is issued, which it could not confirm as received. */
+    private static void requireDonatedBy(List<FinanceBooking> donations, LocalDate issuedOn) {
+        if (donations.stream().anyMatch(donation -> donation.bookedOn().isAfter(issuedOn))) {
+            throw FinanceRefusal.DONATION_AFTER_TODAY.raise();
+        }
+    }
+
     private String fileNameOf(FinanceDocument document) {
         return document.fileName().isBlank() ? document.reference() + ".pdf" : document.fileName();
     }
@@ -1204,22 +1214,21 @@ public class FinanceDocumentService {
             @Nullable String email) {}
 
     /**
-     * How a donation receipt is issued.
+     * How a donation receipt is issued. It is always issued on the station's today, so it is never dated before the
+     * donation it confirms and takes its number from the year it is really issued in.
      *
-     * @param issuedOn   the day it is issued, today when left out
      * @param address    the donor's postal address to print, the address book's when left out
      * @param email      where it is mailed, the donor's known address when left out
      * @param guardianId a guardian of the member the booking is recorded for, shown as donor instead, or null
      */
     public record FinanceReceiptIssue(
-            @Nullable LocalDate issuedOn,
             @Nullable String address,
             @Nullable String email,
             @Nullable Integer guardianId) {
 
         /** A receipt showing the donor the booking is recorded for. */
-        public FinanceReceiptIssue(@Nullable LocalDate issuedOn, @Nullable String address, @Nullable String email) {
-            this(issuedOn, address, email, null);
+        public FinanceReceiptIssue(@Nullable String address, @Nullable String email) {
+            this(address, email, null);
         }
     }
 
@@ -1229,8 +1238,7 @@ public class FinanceDocumentService {
      * @param holderId       the holder the donations went to
      * @param memberId       the donor as a member, or null
      * @param counterpartyId the donor as an address book entry, or null; exactly one of the two is given
-     * @param year           the calendar year of the donations
-     * @param issuedOn       the day it is issued, today when left out
+     * @param year           the calendar year of the donations, issued on the station's today
      * @param address        the donor's postal address to print, the address book's when left out
      * @param email          where it is mailed, the donor's known address when left out
      * @param guardianId     a guardian of the member, to be named as donor instead, or null
@@ -1240,7 +1248,6 @@ public class FinanceDocumentService {
             @Nullable Integer memberId,
             @Nullable Integer counterpartyId,
             int year,
-            @Nullable LocalDate issuedOn,
             @Nullable String address,
             @Nullable String email,
             @Nullable Integer guardianId) {
@@ -1251,10 +1258,9 @@ public class FinanceDocumentService {
                 @Nullable Integer memberId,
                 @Nullable Integer counterpartyId,
                 int year,
-                @Nullable LocalDate issuedOn,
                 @Nullable String address,
                 @Nullable String email) {
-            this(holderId, memberId, counterpartyId, year, issuedOn, address, email, null);
+            this(holderId, memberId, counterpartyId, year, address, email, null);
         }
     }
 

@@ -24,6 +24,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentRecipient;
+import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoicePosition;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
@@ -74,6 +75,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -106,6 +108,8 @@ import static org.mockito.Mockito.when;
 class FinanceDocumentServiceTest extends GeneratorTestBase {
     private static final String YOUTH_VAT_NOTE = "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.";
     private static final LocalDate ISSUED = LocalDate.of(2026, 10, 1);
+    private static final LocalDate TODAY = LocalDate.now(ZoneId.of("Europe/Berlin"));
+    private static final LocalDate DONATED = TODAY.minusDays(10);
     private static final String STATEMENT_COLUMNS =
             "{\"dateColumn\":\"Tag\",\"amountColumn\":\"Betrag\",\"purposeColumn\":\"Zweck\",\"nameColumn\":\"Name\","
                     + "\"ibanColumn\":\"IBAN\"}";
@@ -291,7 +295,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         "12/345/67890",
                         "Finanzamt Musterstadt",
                         ExemptionKind.EXEMPTION_NOTICE,
-                        LocalDate.of(2025, 5, 1),
+                        TODAY.minusYears(1),
                         null,
                         null,
                         "Förderung des Feuerschutzes",
@@ -453,7 +457,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                     () -> documents.issueCollectiveReceipt(
                             session(keeper),
                             new FinanceCollectiveReceiptIssue(
-                                    giro.holderId(), donor.id(), null, ISSUED.getYear(), ISSUED, null, null)));
+                                    giro.holderId(), donor.id(), null, DONATED.getYear(), null, null)));
 
             int replacement = template("Rechnung neu", TemplateFinanceKind.INVOICE, "Neue Rechnung {{finance.number}}");
             var issued = documents.issueInvoice(session(keeper), invoice(300));
@@ -669,7 +673,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 () -> documents.issueDonationReceipt(session(keeper), cash, receipt()));
         var issued = documents.issueDonationReceipt(session(keeper), gift, receipt());
 
-        assertTrue(issued.reference().startsWith("SP-2026-"));
+        assertTrue(issued.reference().startsWith("SP-" + TODAY.getYear() + "-"));
         assertEquals(null, issued.invoiceId());
         assertTrue(wiring.textOf(issued.documentId()).contains("einhundertzwanzig Euro und fünfzig Cent"));
         assertRefused(
@@ -681,8 +685,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         book(giro, 2500, donations);
         var collective = documents.issueCollectiveReceipt(
                 session(keeper),
-                new FinanceCollectiveReceiptIssue(
-                        giro.holderId(), donor.id(), null, ISSUED.getYear(), ISSUED, null, null));
+                new FinanceCollectiveReceiptIssue(giro.holderId(), donor.id(), null, DONATED.getYear(), null, null));
 
         assertEquals(FinanceDocumentKind.COLLECTIVE_RECEIPT, collective.kind());
         assertEquals(3500L, collective.amountCents());
@@ -692,7 +695,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 () -> documents.issueCollectiveReceipt(
                         session(keeper),
                         new FinanceCollectiveReceiptIssue(
-                                giro.holderId(), donor.id(), null, ISSUED.getYear(), ISSUED, null, null)));
+                                giro.holderId(), donor.id(), null, DONATED.getYear(), null, null)));
     }
 
     /**
@@ -710,7 +713,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         "12/345/67891",
                         "Finanzamt Musterstadt",
                         ExemptionKind.EXEMPTION_NOTICE,
-                        LocalDate.of(2025, 5, 1),
+                        TODAY.minusYears(1),
                         null,
                         null,
                         "Förderung des Feuerschutzes",
@@ -829,7 +832,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         "12/345/67892",
                         "Finanzamt Musterstadt",
                         ExemptionKind.EXEMPTION_NOTICE,
-                        LocalDate.of(2025, 5, 1),
+                        TODAY.minusYears(1),
                         null,
                         null,
                         "Förderung des Feuerschutzes",
@@ -853,8 +856,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 .account();
         book(first, 1000, donations);
         var onSecond = book(second, 2000, donations);
-        var request =
-                new FinanceCollectiveReceiptIssue(holder.id(), donor.id(), null, ISSUED.getYear(), ISSUED, null, null);
+        var request = new FinanceCollectiveReceiptIssue(holder.id(), donor.id(), null, DONATED.getYear(), null, null);
 
         assertRefused(
                 FinanceRefusal.NO_DONATIONS_TO_CONFIRM, () -> documents.issueCollectiveReceipt(session(half), request));
@@ -1116,8 +1118,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 TemplateFinanceKind.DONATION_RECEIPT,
                 "Art",
                 "Art: {{finance.receiptKind}}",
-                () -> documents.issueDonationReceipt(
-                        session(keeper), gift, new FinanceReceiptIssue(ISSUED, null, null)));
+                () -> documents.issueDonationReceipt(session(keeper), gift, new FinanceReceiptIssue(null, null)));
 
         assertEquals(ReceiptKind.MEMBERSHIP_FEE, dues.receiptKind());
         assertTrue(wiring.textOf(issued.documentId()).contains("Art: Mitgliedsbeitrag"));
@@ -1145,9 +1146,9 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
             assertRefused(
                     FinanceRefusal.RECEIPT_DONOR_NOT_GUARDIAN,
                     () -> documents.issueDonationReceipt(
-                            session(keeper), gift, new FinanceReceiptIssue(ISSUED, null, null, other.id())));
+                            session(keeper), gift, new FinanceReceiptIssue(null, null, other.id())));
             var issued = documents.issueDonationReceipt(
-                    session(keeper), gift, new FinanceReceiptIssue(ISSUED, null, null, guardian.id()));
+                    session(keeper), gift, new FinanceReceiptIssue(null, null, guardian.id()));
 
             assertTrue(issued.recipientName().contains("Guardian"), issued.recipientName());
         } finally {
@@ -1183,8 +1184,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
 
         var collective = documents.issueCollectiveReceipt(
                 session(keeper),
-                new FinanceCollectiveReceiptIssue(
-                        giro.holderId(), child.id(), null, year, ISSUED, null, null, parent.id()));
+                new FinanceCollectiveReceiptIssue(giro.holderId(), child.id(), null, year, null, null, parent.id()));
 
         assertEquals(3000L, collective.amountCents());
         assertTrue(collective.recipientName().contains("Parent"), collective.recipientName());
@@ -1449,7 +1449,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
     }
 
     private static FinanceReceiptIssue receipt() {
-        return new FinanceReceiptIssue(ISSUED, null, null);
+        return new FinanceReceiptIssue(null, null);
     }
 
     /**
@@ -1480,8 +1480,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         var later = bookOnFund(shared, associationFund.id());
         var collective = documents.issueCollectiveReceipt(
                 session(keeper),
-                new FinanceCollectiveReceiptIssue(
-                        giro.holderId(), donor.id(), null, ISSUED.getYear(), ISSUED, null, null));
+                new FinanceCollectiveReceiptIssue(giro.holderId(), donor.id(), null, DONATED.getYear(), null, null));
 
         assertEquals(giro.holderId(), issued.holderId());
         assertEquals(giro.holderId(), invoice.holderId());
@@ -1499,51 +1498,13 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
      */
     @Test
     void anExemptionNoticeCarriesReceiptsForFiveYears() {
-        var notice = ISSUED.minusYears(5);
-        var aged = setup.createHolder(
-                wiring.station().id(),
-                new HolderDraft(
-                        "Alter Bescheid",
-                        "Wachstraße 1",
-                        "12/345/67890",
-                        "Finanzamt Musterstadt",
-                        ExemptionKind.EXEMPTION_NOTICE,
-                        notice,
-                        2018,
-                        2020,
-                        "Förderung des Feuerschutzes",
-                        "Karla Keeper",
-                        null),
-                SYSTEM_ACTOR);
-        var account = setup.createAccount(
-                        wiring.station().id(),
-                        new AccountDraft(aged.id(), "Kasse alter Bescheid", AccountKind.CASH, null, null, null, false),
-                        only(keeper),
-                        RestrictionAudience.empty(),
-                        SYSTEM_ACTOR)
-                .account();
-        var first = book(account, 1000, donations);
-        var second = book(account, 2000, donations);
-        var dayAfter = ISSUED.plusDays(1);
+        var atLimit = holderWith("Bescheid am Limit", ExemptionKind.EXEMPTION_NOTICE, TODAY.minusYears(5));
+        var tooOld = holderWith(
+                "Bescheid zu alt",
+                ExemptionKind.EXEMPTION_NOTICE,
+                TODAY.minusYears(5).minusDays(1));
 
-        assertRefused(
-                FinanceRefusal.EXEMPTION_NOTICE_EXPIRED,
-                () -> documents.issueDonationReceipt(
-                        session(keeper), first, new FinanceReceiptIssue(dayAfter, null, null)));
-        assertRefused(
-                FinanceRefusal.EXEMPTION_NOTICE_EXPIRED,
-                () -> documents.issueCollectiveReceipt(
-                        session(keeper),
-                        new FinanceCollectiveReceiptIssue(
-                                aged.id(), donor.id(), null, ISSUED.getYear(), dayAfter, null, null)));
-        var single =
-                documents.issueDonationReceipt(session(keeper), first, new FinanceReceiptIssue(ISSUED, null, null));
-        var collective = documents.issueCollectiveReceipt(
-                session(keeper),
-                new FinanceCollectiveReceiptIssue(aged.id(), donor.id(), null, ISSUED.getYear(), ISSUED, null, null));
-
-        assertEquals(1000, single.amountCents());
-        assertEquals(second.amountCents(), collective.amountCents());
+        assertNoticeCarries(atLimit, tooOld);
     }
 
     /**
@@ -1553,58 +1514,121 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
      */
     @Test
     void aFindingCarriesReceiptsForThreeYears() {
-        var finding = setup.createHolder(
+        var atLimit = holderWith("Feststellung am Limit", ExemptionKind.SEPARATE_FINDING_60A, TODAY.minusYears(3));
+        var tooOld = holderWith(
+                "Feststellung zu alt",
+                ExemptionKind.SEPARATE_FINDING_60A,
+                TODAY.minusYears(3).minusDays(1));
+
+        assertNoticeCarries(atLimit, tooOld);
+        var choice = documents.receiptHolders(session(keeper));
+        assertTrue(
+                choice.stream()
+                        .filter(holder -> holder.id() == tooOld.id())
+                        .findFirst()
+                        .orElseThrow()
+                        .expired(),
+                "past three years today, the finding is marked in the bookkeepers' choice");
+        assertFalse(choice.stream()
+                .filter(holder -> holder.id() == atLimit.id())
+                .findFirst()
+                .orElseThrow()
+                .expired());
+    }
+
+    /** A donation booked after today, the day every receipt is issued on, is confirmed by neither kind of receipt. */
+    @Test
+    void aDonationAfterTodayIsNotConfirmedYet() {
+        var holder = holderWith("Spende morgen", ExemptionKind.EXEMPTION_NOTICE, TODAY.minusYears(1));
+        var account = new FinanceAccountRepository()
+                .findByStation(wiring.station().id()).stream()
+                        .filter(found -> found.holderId() == holder.id())
+                        .findFirst()
+                        .orElseThrow();
+        var tomorrow = TODAY.plusDays(1);
+        var readable = new FinanceAccessService(
+                        new FinanceAccountRepository(),
+                        new FinanceFundRepository(),
+                        restrictionService,
+                        new FinanceBudgetRepository())
+                .requireReadable(session(keeper), account.id());
+        var future = bookingService.create(
+                session(keeper),
+                readable,
+                new BookingDraft(tomorrow, 500, donations.id(), null, donor.id(), null, "Spende morgen"));
+
+        assertRefused(
+                FinanceRefusal.DONATION_AFTER_TODAY,
+                () -> documents.issueDonationReceipt(session(keeper), future, new FinanceReceiptIssue(null, null)));
+        assertRefused(
+                FinanceRefusal.DONATION_AFTER_TODAY,
+                () -> documents.issueCollectiveReceipt(
+                        session(keeper),
+                        new FinanceCollectiveReceiptIssue(
+                                holder.id(), donor.id(), null, tomorrow.getYear(), null, null)));
+    }
+
+    /**
+     * A holder whose notice of the given kind is dated on a day, with an account whose books the keeper keeps and two
+     * donations on it.
+     */
+    private FinanceHolder holderWith(String name, ExemptionKind kind, LocalDate noticeOn) {
+        var holder = setup.createHolder(
                 wiring.station().id(),
                 new HolderDraft(
-                        "Neu gegründet",
+                        name,
                         "Wachstraße 1",
                         "12/345/67890",
                         "Finanzamt Musterstadt",
-                        ExemptionKind.SEPARATE_FINDING_60A,
-                        ISSUED.minusYears(3),
-                        null,
-                        null,
+                        kind,
+                        noticeOn,
+                        kind == ExemptionKind.EXEMPTION_NOTICE ? 2018 : null,
+                        kind == ExemptionKind.EXEMPTION_NOTICE ? 2020 : null,
                         "Förderung des Feuerschutzes",
                         "Karla Keeper",
                         null),
                 SYSTEM_ACTOR);
         var account = setup.createAccount(
                         wiring.station().id(),
-                        new AccountDraft(finding.id(), "Kasse Feststellung", AccountKind.CASH, null, null, null, false),
+                        new AccountDraft(holder.id(), "Kasse " + name, AccountKind.CASH, null, null, null, false),
                         only(keeper),
                         RestrictionAudience.empty(),
                         SYSTEM_ACTOR)
                 .account();
-        var first = book(account, 1100, donations);
-        book(account, 2200, donations);
-        var dayAfter = ISSUED.plusDays(1);
+        book(account, 1000, donations);
+        book(account, 2000, donations);
+        return holder;
+    }
 
+    /**
+     * Receipts are issued today: the holder whose notice is just old enough carries a single and a collective receipt,
+     * the one a day older carries neither.
+     */
+    private void assertNoticeCarries(FinanceHolder atLimit, FinanceHolder tooOld) {
+        var tooOldDonation = donationsOf(tooOld).getFirst();
         assertRefused(
                 FinanceRefusal.EXEMPTION_NOTICE_EXPIRED,
                 () -> documents.issueDonationReceipt(
-                        session(keeper), first, new FinanceReceiptIssue(dayAfter, null, null)));
+                        session(keeper), tooOldDonation, new FinanceReceiptIssue(null, null)));
         assertRefused(
                 FinanceRefusal.EXEMPTION_NOTICE_EXPIRED,
                 () -> documents.issueCollectiveReceipt(
                         session(keeper),
                         new FinanceCollectiveReceiptIssue(
-                                finding.id(), donor.id(), null, ISSUED.getYear(), dayAfter, null, null)));
-        var single =
-                documents.issueDonationReceipt(session(keeper), first, new FinanceReceiptIssue(ISSUED, null, null));
+                                tooOld.id(), donor.id(), null, DONATED.getYear(), null, null)));
+        var first = donationsOf(atLimit).getFirst();
+        var single = documents.issueDonationReceipt(session(keeper), first, new FinanceReceiptIssue(null, null));
         var collective = documents.issueCollectiveReceipt(
                 session(keeper),
-                new FinanceCollectiveReceiptIssue(
-                        finding.id(), donor.id(), null, ISSUED.getYear(), ISSUED, null, null));
+                new FinanceCollectiveReceiptIssue(atLimit.id(), donor.id(), null, DONATED.getYear(), null, null));
 
-        assertEquals(1100, single.amountCents());
-        assertEquals(2200, collective.amountCents());
-        assertTrue(
-                documents.receiptHolders(session(keeper)).stream()
-                        .filter(holder -> holder.id() == finding.id())
-                        .findFirst()
-                        .orElseThrow()
-                        .expired(),
-                "past three years today, the finding is marked in the bookkeepers' choice");
+        assertEquals(TODAY, single.issuedOn());
+        assertEquals(first.amountCents(), single.amountCents());
+        assertEquals(3000 - first.amountCents(), collective.amountCents());
+    }
+
+    private List<FinanceBooking> donationsOf(FinanceHolder holder) {
+        return new FinanceDocumentRepository().unconfirmedDonations(holder.id(), donor.id(), null, DONATED.getYear());
     }
 
     private static FinanceBooking bookOnFund(FinanceAccount account, int fundId) {
@@ -1617,7 +1641,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         return bookingService.create(
                 session(keeper),
                 readable,
-                new BookingDraft(ISSUED.minusDays(5), 4000, donations.id(), null, donor.id(), null, "Spende", fundId));
+                new BookingDraft(DONATED, 4000, donations.id(), null, donor.id(), null, "Spende", fundId));
     }
 
     private static FinanceBooking book(FinanceAccount account, long cents, FinanceCategory category) {
@@ -1630,7 +1654,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         return bookingService.create(
                 session(keeper),
                 readable,
-                new BookingDraft(ISSUED.minusDays(10), cents, category.id(), null, donor.id(), null, "Spende"));
+                new BookingDraft(DONATED, cents, category.id(), null, donor.id(), null, "Spende"));
     }
 
     private static Map<String, byte[]> entriesOf(byte[] zip) throws IOException {

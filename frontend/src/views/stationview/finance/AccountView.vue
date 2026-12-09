@@ -239,8 +239,7 @@ function askReceipt(line: BookingLine) {
 async function issueReceipt(options: IssueOptions) {
   if (!receiptFor.value) return
   await issueDonationReceipt(receiptFor.value.booking.id, {
-    issuedOn: options.issuedOn, address: options.address, email: options.email,
-    guardianId: options.guardianId,
+    address: options.address, email: options.email, guardianId: options.guardianId,
   })
 }
 
@@ -284,7 +283,7 @@ const table = useDataTable<BookingLine>({
         <InvoiceUpload v-if="shared && keepsBooks" :source="source" :on-uploaded="openUploaded"/>
         <PartnerDocuments v-if="source.partner && keepsBooks && !fundOnly" :partner="source.partner"/>
         <PartnerPayees v-if="shared && keepsBooks" :source="source" :counterparties="counterparties" :members="members"/>
-        <BookingTable :table="table" :history="!shared" :invoice-href="source.invoiceHref" :links-dues="source.partner === null" :transfers="source.transfers && keepsWhole" :can-edit="canBook" :can-remove="canRemove"
+        <BookingTable :table="table" :history="!shared" :today="today" :invoice-href="source.invoiceHref" :links-dues="source.partner === null" :transfers="source.transfers && keepsWhole" :can-edit="canBook" :can-remove="canRemove"
                       :donation-categories="keepsWhole && receiptsAllowed ? donationCategories : []" :movable="keepsWhole && severalFunds"
                       @edit="edit" @remove="requestDelete" @receipt="askReceipt" @move="askMove"/>
         <DeletedBookings v-if="!shared && year !== null" :account-id="readable.account.id" :fund-id="selectedFund" :year="year" :start-month="startMonth"

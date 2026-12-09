@@ -85082,7 +85082,6 @@ export interface components {
             guardianId?: number | null;
             /** Format: int32 */
             holderId?: number;
-            issuedOn?: components["schemas"]["LocalDate"] | null;
             /** Format: int32 */
             memberId?: number | null;
             /** Format: int32 */
@@ -85748,7 +85747,6 @@ export interface components {
             email?: string | null;
             /** Format: int32 */
             guardianId?: number | null;
-            issuedOn?: components["schemas"]["LocalDate"] | null;
         };
         FinanceReimbursement: {
             /** Format: int32 */

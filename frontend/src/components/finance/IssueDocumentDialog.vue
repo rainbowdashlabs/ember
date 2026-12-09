@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
-import type {FinanceDocumentKind} from '@/api/generated/schema'
+import {FinanceDocumentKind} from '@/api/generated/schema'
 import FormDialog from '@/components/feedback/FormDialog.vue'
 import DateInput from '@/components/input/datetime/DateInput.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
@@ -30,8 +30,8 @@ export interface IssueOptions {
 /**
  * Issues a document for a record that already names its recipient and amount: a donation receipt for a
  * booking, an invoice for dues, drawn from the station's template of its kind, which is shown, or shown missing,
- * up front. The day of issue and, for an invoice,
- * the due date are chosen; the postal address and the e-mail address fill in or replace what is known of the
+ * up front. An invoice's day of issue and due date are chosen; a donation receipt is always issued today, so it is
+ * never dated before the donation and takes the number of the year it is issued in; the postal address and the e-mail address fill in or replace what is known of the
  * recipient. A receipt for a member's donation can name one of their guardians as donor instead.
  */
 const open = defineModel<boolean>({required: true})
@@ -57,7 +57,8 @@ const address = ref('')
 const email = ref('')
 const guardianId = ref<number | null>(null)
 const templateMissing = ref(false)
-const ready = computed(() => issuedOn.value !== '' && !templateMissing.value)
+const receipt = computed(() => props.kind === FinanceDocumentKind.DONATION_RECEIPT)
+const ready = computed(() => (receipt.value || issuedOn.value !== '') && !templateMissing.value)
 
 const {running, failure, run} = useDialogForm(open, () => {
   issuedOn.value = props.today
@@ -83,7 +84,7 @@ const {running, failure, run} = useDialogForm(open, () => {
     <FinanceTemplateHint :kind="kind" @missing="missing => templateMissing = missing"/>
     <ReceiptDonorSelect v-if="donorMember" v-model="guardianId" :member-id="donorMember.id" :member-name="donorMember.name"/>
     <div class="grid gap-4 sm:grid-cols-2">
-      <LabelledField :label="t('finance.documents.issuedOn')">
+      <LabelledField v-if="!receipt" :label="t('finance.documents.issuedOn')">
         <DateInput v-model="issuedOn" data-testid="finance-document-issued-on"/>
       </LabelledField>
       <LabelledField v-if="asksDueDate" help-as-hint :label="t('finance.documents.dueDate')" :help="t('finance.documents.duesDueHelp')" hint>

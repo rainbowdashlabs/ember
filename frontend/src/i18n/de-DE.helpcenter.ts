@@ -3182,7 +3182,10 @@ volumes:
                 + 'Nummer der Bestätigung.',
             collectiveText: 'Eine Sammelbestätigung fasst alle noch nicht bestätigten Spenden eines Mitglieds oder Eintrags '
                 + 'aus dem Adressbuch in einem Jahr zusammen, über alle Konten des Kontoinhabers. Ausstellen kann sie '
-                + 'nur, wer die Bücher all dieser Konten führt.',
+                + 'nur, wer die Bücher all dieser Konten führt. Jede Zuwendungsbestätigung trägt das Datum von heute, '
+                + 'damit sie nie vor der Spende datiert ist. Wer im Januar die Sammelbestätigung für das Vorjahr '
+                + 'ausstellt, bekommt deshalb eine Nummer des neuen Jahres. Eine Spende, die erst nach heute gebucht '
+                + 'ist, lässt sich noch nicht bestätigen.',
             mailTitle: 'Verschicken und Aufbewahren',
             mailText: 'Über das Menü mit den drei Punkten geht ein Dokument als PDF über den E-Mail-Versand der Wache an den Empfänger oder '
                 + 'an eine Adresse, die du eingibst. Jeder Versand wird mit Zeit und Adresse festgehalten.',

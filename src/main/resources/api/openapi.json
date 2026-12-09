@@ -77664,13 +77664,6 @@
             "type" : "integer",
             "format" : "int32"
           },
-          "issuedOn" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/LocalDate"
-            }, {
-              "type" : "null"
-            } ]
-          },
           "address" : {
             "type" : [ "string", "null" ]
           },
@@ -79457,13 +79450,6 @@
       "FinanceReceiptIssue" : {
         "type" : "object",
         "properties" : {
-          "issuedOn" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/LocalDate"
-            }, {
-              "type" : "null"
-            } ]
-          },
           "address" : {
             "type" : [ "string", "null" ]
           },

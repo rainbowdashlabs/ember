@@ -783,7 +783,13 @@ public enum FinanceRefusal implements Refusal {
     STATEMENT_CLAIM_TWICE(245, HttpStatus.CONFLICT, "Two lines pay the same claim; confirm one of them first"),
 
     /** A claim that is not on the account, out of the caller's reach, or not there at all. */
-    CLAIM_NOT_HERE(246, HttpStatus.NOT_FOUND, "There is no such open item on this account");
+    CLAIM_NOT_HERE(246, HttpStatus.NOT_FOUND, "There is no such open item on this account"),
+
+    /** A donation receipt would confirm a donation booked after today, the day every receipt is issued on. */
+    DONATION_AFTER_TODAY(
+            247,
+            HttpStatus.CONFLICT,
+            "A donation booked after today cannot be confirmed yet; issue the receipt once it has arrived");
 
     private final Definition definition;
 

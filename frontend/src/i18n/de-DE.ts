@@ -3593,6 +3593,7 @@ export default {
             toTemplates: 'Zu den Vorlagen',
             recipient: 'Empfänger',
             issuedOn: 'Ausgestellt am',
+            receiptIssuedToday: 'Die Bestätigung wird mit dem heutigen Datum ausgestellt und bekommt eine Nummer dieses Jahres, auch für die Spenden des Vorjahres. Ist eine Spende des Jahres erst nach heute gebucht, lässt sich die Sammelbestätigung noch nicht ausstellen.',
             dueDate: 'Fällig am',
             duesDueHelp: 'Leer gilt das Fälligkeitsdatum des Beitragsplans, frühestens der Ausstellungstag.',
             sent: 'Verschickt',
