@@ -3,6 +3,8 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
+import type {StorageCategory} from '@/api/generated/schema'
+
 /**
  * Formats a byte count as a human-readable string using binary (1024) units.
  * Uses {@code 0 B} for zero and rounds to one fractional digit for values
@@ -126,10 +128,11 @@ export type StorageLabelTranslator = (key: string) => string
  * Builds a category-to-display-name function bound to a translator. The
  * returned function maps a backend storage category (or any other
  * string for forward compatibility) to its localized display name, falling
- * back to the raw category code when no translation is registered.
+ * back to the raw category code when no translation is registered. The map
+ * is keyed by every category, so a new one without a label fails the type check.
  */
 export function buildStorageCategoryLabeler(t: StorageLabelTranslator): (cat: string) => string {
-    const labels: Record<string, string> = {
+    const labels: Record<StorageCategory, string> = {
         KB_FILES: t('storageMonitoring.categories.kbFiles'),
         BOARD_ATTACHMENTS: t('storageMonitoring.categories.boardAttachments'),
         MEDIA_FILES: t('storageMonitoring.categories.mediaFiles'),
@@ -150,12 +153,19 @@ export function buildStorageCategoryLabeler(t: StorageLabelTranslator): (cat: st
         IMAGE_QUIZ_QUESTION_PICTURE: t('storageMonitoring.categories.quizQuestionPicture'),
         IMAGE_KB_ICON: t('storageMonitoring.categories.kbIcon'),
         IMAGE_KB_IMAGE: t('storageMonitoring.categories.kbImage'),
+        IMAGE_KB_FILE_PICTURE: t('storageMonitoring.categories.kbFilePicture'),
+        IMAGE_SIGNATURE: t('storageMonitoring.categories.signature'),
+        IMAGE_INVENTORY: t('storageMonitoring.categories.inventory'),
+        IMAGE_DOCUMENT_TEMPLATE_PICTURE: t('storageMonitoring.categories.documentTemplatePicture'),
+        IMAGE_ASSOCIATION_DOCUMENT_TEMPLATE_PICTURE: t('storageMonitoring.categories.associationDocumentTemplatePicture'),
+        IMAGE_DISCOVERY_LOGO: t('storageMonitoring.categories.discoveryLogo'),
+        IMAGE_PARTNER_LENDING: t('storageMonitoring.categories.partnerLending'),
         DOCUMENT: t('storageMonitoring.categories.document'),
         DISCOVERY_KEY: t('storageMonitoring.categories.discoveryKey'),
         MAP_TILE_CACHE: t('storageMonitoring.categories.mapTileCache'),
         DEMO_AVATAR: t('storageMonitoring.categories.demoAvatar'),
     }
-    return (cat: string) => labels[cat] ?? cat
+    return (cat: string) => labels[cat as StorageCategory] ?? cat
 }
 
 /**

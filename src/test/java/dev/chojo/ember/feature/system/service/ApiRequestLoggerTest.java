@@ -8,6 +8,8 @@ package dev.chojo.ember.feature.system.service;
 import dev.chojo.ember.conf.file.elements.Metrics;
 import dev.chojo.ember.lifecycle.TaskScheduler;
 import io.javalin.Javalin;
+import io.javalin.http.sse.SseClient;
+import io.javalin.http.sse.SseHandler;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 /**
  * A request is recorded under the route it matched, so a token in its path never reaches the log,
- * and the buffer drops rather than grows or blocks once it is full.
+ * the buffer drops rather than grows or blocks once it is full, and an event stream is left out.
  */
 class ApiRequestLoggerTest {
 
@@ -85,6 +87,26 @@ class ApiRequestLoggerTest {
         assertEquals(ApiRequestLogger.UNMATCHED, logger.pending().getFirst().path());
     }
 
+    @Test
+    void anEventStreamIsNotRecorded() throws Exception {
+        var logger = new ApiRequestLogger(new Metrics(), scheduler, 10);
+        app = Javalin.create(config -> {
+            config.routes.get("/api/v1/messages/events", ctx -> new SseHandler(0, SseClient::close).handle(ctx));
+            config.routes.get("/api/v1/things", ctx -> ctx.result("thing"));
+            config.routes.after(ctx -> {
+                if (!ApiRequestLogger.isEventStream(ctx)) {
+                    logger.record(ctx.method().name(), ApiRequestLogger.routeTemplate(ctx), ctx.statusCode(), 0);
+                }
+            });
+        });
+        app.start(0);
+
+        request("/api/v1/messages/events", "text/event-stream");
+        request("/api/v1/things");
+
+        assertEquals(List.of(new ApiRequestLogger.RequestEntry("GET", "/api/v1/things", 200, 0)), logger.pending());
+    }
+
     private void serveFeed(ApiRequestLogger logger) {
         app = Javalin.create(config -> {
             config.routes.get("/api/v1/public/feed/{token}/events.ics", ctx -> ctx.result("feed"));
@@ -95,9 +117,14 @@ class ApiRequestLoggerTest {
     }
 
     private void request(String path) throws Exception {
+        request(path, "*/*");
+    }
+
+    private void request(String path, String accept) throws Exception {
         try (HttpClient client = HttpClient.newHttpClient()) {
             client.send(
                     HttpRequest.newBuilder(URI.create("http://localhost:" + app.port() + path))
+                            .header("Accept", accept)
                             .GET()
                             .build(),
                     HttpResponse.BodyHandlers.discarding());

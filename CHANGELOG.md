@@ -1,5 +1,14 @@
 # Changelog
 
+## v26.28.2
+
+Monitoring pages show correct API response times and name every kind of stored file.
+
+### Fixes
+
+- **API status figures skewed by open message tabs.** On the API status page under monitoring, the average response times included the connection that keeps a messages tab up to date, which stays open for as long as the tab does. That connection is no longer counted, and its past entries are removed.
+- **Unnamed storage categories.** The storage pages under monitoring showed some categories by their internal code, such as the pictures of inventories, signatures and document template previews. Every category is shown by its name.
+
 ## v26.28.1
 
 The attendance report can be billed with a caregiver key.
