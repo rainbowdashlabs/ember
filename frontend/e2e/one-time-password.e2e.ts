@@ -3,11 +3,12 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import type {Browser, Page} from '@playwright/test'
+import type {Browser} from '@playwright/test'
 import {apiHeaders, expect, pageAsThrowaway, test} from './fixtures/auth'
 import {cast} from './fixtures/cast'
 import {remember} from './fixtures/createdMembers'
 import {createIdentifiedMember} from './fixtures/member'
+import {firstSignIn, handedOver} from './fixtures/oneTimePassword'
 import {unique} from './fixtures/unique'
 
 /**
@@ -19,41 +20,6 @@ import {unique} from './fixtures/unique'
  * the password: it opens the account once, asks for a password of their own, and only then lets
  * them in.
  */
-
-const CHOSEN = 'Selbst-Gewaehlt-2026!'
-
-/** The access details the dialog shows, read off it the way a person reads them off the screen. */
-async function handedOver(page: Page): Promise<{loginName: string; password: string}> {
-    const dialog = page.getByTestId('one-time-password-dialog')
-    await expect(dialog).toBeVisible({timeout: 15_000})
-    const values = dialog.locator('dd')
-    const loginName = (await values.nth(0).textContent())?.trim() ?? ''
-    const password = (await values.nth(1).textContent())?.trim() ?? ''
-    expect(password, 'the password comes in four groups of four').toMatch(/^[a-z2-9]{4}(-[a-z2-9]{4}){3}$/)
-    return {loginName, password}
-}
-
-/**
- * The first sign-in with a one-time password, in a browser that knows nobody: it is sent to choose a
- * password of its own and lands in the application once it has.
- */
-async function firstSignIn(browser: Browser, loginName: string, password: string) {
-    const context = await browser.newContext()
-    const page = await context.newPage()
-    await page.addInitScript(() => window.localStorage.setItem('storage_consent', 'accepted'))
-    await page.goto('/login')
-    await page.getByPlaceholder('E-Mail oder Benutzername').fill(loginName)
-    await page.getByPlaceholder('Passwort', {exact: true}).fill(password)
-    await page.getByRole('button', {name: 'Anmelden', exact: true}).click()
-
-    await expect(page, 'the one-time password asks for a new one first').toHaveURL(/\/set-password/, {timeout: 15_000})
-    await page.getByPlaceholder('Neues Passwort').fill(CHOSEN)
-    await page.getByPlaceholder('Passwort bestätigen').fill(CHOSEN)
-    await page.getByRole('button', {name: 'Passwort festlegen'}).click()
-
-    await expect(page, 'a password of their own lets them in').not.toHaveURL(/\/set-password|\/login/, {timeout: 15_000})
-    await context.close()
-}
 
 /** The one-time password a second time, after it was replaced: it opens nothing any more. */
 async function refusedAgain(browser: Browser, loginName: string, password: string) {
@@ -108,7 +74,7 @@ test.describe('One-time passwords', () => {
         await remember(page, headers, made!.id)
         await page.context().close()
 
-        await firstSignIn(browser, loginName, password)
+        await (await firstSignIn(browser, loginName, password)).context().close()
         await refusedAgain(browser, loginName, password)
     })
 
@@ -133,6 +99,6 @@ test.describe('One-time passwords', () => {
         const {loginName, password} = await handedOver(adminPage)
         expect(loginName).toBe(`${surname.toLowerCase()}@example.test`)
 
-        await firstSignIn(browser, loginName, password)
+        await (await firstSignIn(browser, loginName, password)).context().close()
     })
 })

@@ -3,10 +3,11 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import {apiHeaders, demoAccounts, expect, pageAsThrowaway, test} from './fixtures/auth'
+import {apiHeaders, demoAccounts, expect, freshStepUpProof, pageAsThrowaway, test} from './fixtures/auth'
 import {demoSignIn, sessionHeaders} from './fixtures/session'
 import type {DemoAccount, Page} from './fixtures/auth'
 import {must} from './fixtures/must'
+import {firstSignIn, handedOver} from './fixtures/oneTimePassword'
 import {createIdentifiedMember} from './fixtures/member'
 import {unique} from './fixtures/unique'
 import {displayedDay, stationDay, stationDayAhead} from './fixtures/stationDay'
@@ -235,6 +236,7 @@ async function grant(page: Page, memberId: number, permissions: string[]): Promi
         ...held.map(permission => permission.id),
         ...all.filter(permission => permissions.includes(permission.permission)).map(permission => permission.id),
     ])
+    await freshStepUpProof(page)
     const response = await page.request.put(`/api/v1/station-members/${memberId}/permissions`, {
         headers: await apiHeaders(page),
         data: {permissionIds: [...ids]},
@@ -548,6 +550,8 @@ test.describe('Finance', () => {
         const billings = keeper.getByTestId('partner-billings')
         await expect(billings).toContainText('Nicht abgerechnet')
         await keeper.locator(`[data-testid^="partner-billing-bill-${plan.id}-"]`).click()
+        await keeper.getByTestId('collective-invoice-due').fill(stationDayAhead(14))
+        await keeper.getByTestId('collective-invoice-address').fill('Wehrstraße 3\n12346 Nachbarort')
         await keeper.getByTestId('collective-invoice-email').fill('kasse@partner.example')
         await keeper.getByTestId('collective-invoice-issue').click()
         await expect(billings).toContainText('Sammelrechnung offen')
@@ -762,11 +766,12 @@ test.describe('Finance', () => {
      * and the reimbursement is still assigned, approved and paid after the member has gone.
      */
     test('a member leaves with a running reimbursement, which is still paid', async ({browser, request}) => {
-        const {stationId, manager, treasurer} = await treasury(request, 0)
+        const {manager, treasurer} = await treasury(request, 0)
         const office = await pageOf(browser, request, manager)
         const {surname, id: memberId} = await createIdentifiedMember(office)
         await grant(office, memberId, ['LOGIN', 'USER', 'FINANCE_REIMBURSE'])
-        const leaver = await pageAsThrowaway(browser, request, [], {email: `${surname.toLowerCase()}@example.test`, stationId})
+        const {loginName, password} = await handedOver(office)
+        const leaver = await firstSignIn(browser, loginName, password)
         const description = unique('Abschiedsgeschenk')
 
         await test.step('the member files a reimbursement', async () => {
@@ -799,7 +804,7 @@ test.describe('Finance', () => {
         })
 
         await test.step('the reimbursement is still assigned, approved and paid', async () => {
-            const giro = await giroOf(office)
+            const giro = await giroOf(keeper)
             const assigned = await office.request.post(`/api/v1/finance/reimbursements/${filed.id}/assignment`, {
                 headers: await apiHeaders(office),
                 data: {accountId: giro, fundId: null},
