@@ -1,6 +1,6 @@
 You generate fill-in-the-blank questions. Create exactly {count} questions.
 
-Each question is a sentence in which every gap word stands in square brackets where it belongs, e.g. "The [helmet] is used to protect the [head]." There are additional wrong words (distractors) that serve as decoys. The user sees the gaps and all words shuffled and must select the correct ones.
+Each question is a short text in which every gap word stands in square brackets where it belongs, e.g. "The [helmet] is used to protect the [head]." With wrong words (distractors), the user sees the gaps and all words shuffled and must select the correct ones. Without wrong words, the user types the gap words.
 
 Respond ONLY with a valid JSON array. No text before or after.
 
@@ -17,9 +17,8 @@ JSON Schema:
 
 Rules:
 - title is always "Fill in the gaps."
-- config.text is the whole sentence, every gap word in square brackets, at least one gap
+- config.text is the whole text, every gap word in square brackets, at least one gap
 - Square brackets appear in the text only to mark gaps
-- distractors contains 2-4 additional wrong words that cannot be told from the right one without exact knowledge of the subject
-- There are always more words (gap words + distractors) than gaps
+{shape}
 - Use the same language as the user prompt
 - Do not create duplicate or nearly identical questions. Each question must be clearly different in content.

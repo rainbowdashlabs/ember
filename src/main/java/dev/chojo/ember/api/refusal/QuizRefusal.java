@@ -449,7 +449,11 @@ public enum QuizRefusal implements Refusal {
 
     /** A sample answer to add to a question that keeps none, since only a free answer lists them. */
     QUIZ_SAMPLE_ANSWER_NOT_TAKEN(
-            123, HttpStatus.BAD_REQUEST, "Only a free answer question takes sample answers, so nothing was added");
+            123, HttpStatus.BAD_REQUEST, "Only a free answer question takes sample answers, so nothing was added"),
+
+    /** Parts asked of the AI for a question type that cannot be written: a range turned round or beyond the type. */
+    AI_GENERATION_SHAPE_UNFIT(
+            124, HttpStatus.BAD_REQUEST, "The numbers chosen for a question type do not fit, so nothing was started");
 
     private final Definition definition;
 

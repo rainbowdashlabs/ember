@@ -75969,6 +75969,13 @@
           "categoryId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "shape" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/GenerationShape"
+            }, {
+              "type" : "null"
+            } ]
           }
         }
       },
@@ -76176,6 +76183,87 @@
           }
         },
         "required" : [ "questions", "done" ]
+      },
+      "GenerationShape" : {
+        "type" : "object",
+        "properties" : {
+          "right" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShapeRange"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "wrong" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShapeRange"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "samples" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShapeRange"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "expected" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShapeRange"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "accepted" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShapeRange"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "ordered" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "sentences" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShapeRange"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "gaps" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShapeRange"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "wrongWords" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "pairs" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShapeRange"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "distractors" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShapeRange"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "steps" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShapeRange"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        }
       },
       "GeocodeAnswer" : {
         "type" : "object",
@@ -96472,6 +96560,19 @@
           }
         },
         "required" : [ "type", "host", "port", "username", "knownHostsPinned", "basePath", "credentialFingerprint" ]
+      },
+      "ShapeRange" : {
+        "type" : "object",
+        "properties" : {
+          "min" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "max" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
       },
       "ShareChange" : {
         "type" : "object",

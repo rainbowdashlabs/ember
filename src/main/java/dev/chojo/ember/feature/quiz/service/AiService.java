@@ -33,9 +33,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -137,6 +139,7 @@ public class AiService {
             AiVendor vendor,
             @Nullable String model,
             QuizQuestionType quizQuestionType,
+            GenerationShape shape,
             @Nullable String userPrompt,
             @Nullable String locale,
             @Nullable AiCatalogContext catalog,
@@ -148,7 +151,7 @@ public class AiService {
         String resolvedModel = resolveModel(stationId, vendor, model);
         String effectiveLocale = localeOf(catalog, locale);
 
-        String systemPrompt = typePrompt(quizQuestionType, effectiveLocale)
+        String systemPrompt = typePrompt(quizQuestionType, shape, effectiveLocale)
                 + difficultyOf(catalog, effectiveLocale)
                 + loadPromptFile("no_repeats", effectiveLocale).stripTrailing();
 
@@ -623,13 +626,46 @@ public class AiService {
         }
     }
 
-    /**
-     * The prompt describing a question type, with the rules for wrong answers where the type carries any, so that
-     * they are hard to tell from the right ones.
-     */
+    /** The prompt describing a question type with the parts the type is written with when nobody chose them. */
     String typePrompt(QuizQuestionType type, String locale) {
-        String prompt = loadPromptFile(type.promptFile(), locale).replace("{count}", "1");
+        return typePrompt(type, GenerationShape.defaultsFor(type), locale);
+    }
+
+    /**
+     * The prompt describing a question type, with the rules its parts set and the rules for wrong answers where the
+     * type carries any, so that they are hard to tell from the right ones.
+     *
+     * @param shape the parts the question is built of, completed for the type
+     */
+    String typePrompt(QuizQuestionType type, GenerationShape shape, String locale) {
+        String prompt = loadPromptFile(type.promptFile(), locale)
+                .replace("{count}", "1")
+                .replace("{shape}", shapeRules(type, shape, locale));
         return type.carriesWrongAnswers() ? prompt + loadPromptFile("distractor_rules", locale) : prompt;
+    }
+
+    /** The template of a rule: its exact form where the range holds one number and the language has one. */
+    private static String exactOrRange(Map<String, String> templates, GenerationShape.Rule rule) {
+        String exact = rule.min() == rule.max() ? templates.get(rule.part() + ".exact") : null;
+        return exact != null ? exact : templates.getOrDefault(rule.part(), "");
+    }
+
+    /** The rules the parts of a question set, one line each, in the prompt's language. */
+    String shapeRules(QuizQuestionType type, GenerationShape shape, String locale) {
+        Map<String, String> templates = loadPromptFile("shape", locale)
+                .lines()
+                .filter(line -> line.contains("="))
+                .collect(Collectors.toMap(
+                        line -> line.substring(0, line.indexOf('=')).strip(),
+                        line -> line.substring(line.indexOf('=') + 1).strip(),
+                        (first, second) -> first));
+        return shape.rulesFor(type).stream()
+                .map(rule -> exactOrRange(templates, rule)
+                        .replace("{min}", String.valueOf(rule.min()))
+                        .replace("{max}", String.valueOf(rule.max())))
+                .filter(line -> !line.isBlank())
+                .map(line -> "- " + line)
+                .collect(Collectors.joining("\n"));
     }
 
     /**

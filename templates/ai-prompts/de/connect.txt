@@ -21,9 +21,8 @@ JSON-Schema:
 ]
 
 Regeln:
-- Jede Frage muss mindestens 3 Paare haben
+{shape}
 - Die Zuordnungen müssen eindeutig sein
-- Optional 1 bis 2 Ablenker: Einträge, die zu nichts passen, nur auf einer Seite ("distractorSide": "LEFT" oder "RIGHT"). Sie müssen plausibel klingen, dürfen aber zu keinem Eintrag der anderen Seite passen. Ohne Ablenker "distractors" weglassen.
 - Verwende die Sprache des Nutzerprompts
 - Formuliere Fragen und Antworten in informeller Sprache (du-Form)
 - Erstelle keine Duplikate oder nahezu identische Fragen. Jede Frage muss sich inhaltlich deutlich von den anderen unterscheiden.

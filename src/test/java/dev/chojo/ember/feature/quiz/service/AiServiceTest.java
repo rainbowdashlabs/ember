@@ -150,7 +150,18 @@ class AiServiceTest {
         when(client.chat().completions().create(any(ChatCompletionCreateParams.class)))
                 .thenThrow(new IllegalStateException("offline"));
         var session = service.createQuestionSession(
-                1, 1, AiVendor.OPENAI, null, QuizQuestionType.TRUE_FALSE, "prompt", "de", null, null, null, List.of());
+                1,
+                1,
+                AiVendor.OPENAI,
+                null,
+                QuizQuestionType.TRUE_FALSE,
+                GenerationShape.none(),
+                "prompt",
+                "de",
+                null,
+                null,
+                null,
+                List.of());
 
         assertTrue(service.generateNextQuestion(session, QuizQuestionType.TRUE_FALSE)
                 .isEmpty());
@@ -213,6 +224,7 @@ class AiServiceTest {
                 vendor,
                 "chosen-model",
                 QuizQuestionType.TRUE_FALSE,
+                GenerationShape.none(),
                 "Brandschutz",
                 "de",
                 null,
@@ -357,6 +369,48 @@ class AiServiceTest {
         assertTrue(service.typePrompt(QuizQuestionType.MULTIPLE_CHOICE, "de").contains("typische Verwechslungen"));
         assertTrue(service.typePrompt(QuizQuestionType.CONNECT, "en").contains("typical mix-ups"));
         assertFalse(service.typePrompt(QuizQuestionType.TRUE_FALSE, "de").contains("typische Verwechslungen"));
+    }
+
+    @Test
+    void theChosenPartsReplaceTheFixedNumbersOfEveryTypePrompt() {
+        var choice = new GenerationShape(
+                        new GenerationShape.ShapeRange(2, 3),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null)
+                .completedFor(QuizQuestionType.MULTIPLE_CHOICE);
+        String prompt = service.typePrompt(QuizQuestionType.MULTIPLE_CHOICE, choice, "de");
+
+        assertTrue(prompt.contains("- Jede Frage hat 2 bis 3 richtige Antworten."));
+        assertTrue(prompt.contains("- Jede Frage hat 2 bis 3 falsche Antworten."));
+        for (var type : QuizQuestionType.values()) {
+            if (!type.writtenByAi()) continue;
+            for (var locale : List.of("de", "en")) {
+                assertFalse(service.typePrompt(type, locale).contains("{shape}"), type + " " + locale);
+            }
+        }
+        assertTrue(service.typePrompt(QuizQuestionType.ENUMERATION, "en").contains("- requiredCount is 3:"));
+    }
+
+    @Test
+    void aGapTextWithoutWrongWordsLeavesThemOutInBothLanguages() {
+        var typedGaps = new GenerationShape(null, null, null, null, null, null, null, null, false, null, null, null)
+                .completedFor(QuizQuestionType.FILL_IN_THE_BLANK);
+
+        assertTrue(service.typePrompt(QuizQuestionType.FILL_IN_THE_BLANK, typedGaps, "de")
+                .contains("- Es gibt keine falschen Wörter: \"distractors\" weglassen."));
+        assertTrue(service.typePrompt(QuizQuestionType.FILL_IN_THE_BLANK, typedGaps, "en")
+                .contains("- There are no wrong words: leave out \"distractors\"."));
+        assertTrue(service.typePrompt(QuizQuestionType.FILL_IN_THE_BLANK, typedGaps, "en")
+                .contains("- config.text consists of 1 to 5 sentences."));
     }
 
     @Test

@@ -73,6 +73,8 @@ public class QuizGenerationService {
                 .anyMatch(entry ->
                         entry.asksForQuestions() && !entry.quizQuestionType().writtenByAi());
         if (unwritable) throw QuizRefusal.AI_GENERATION_TYPE_NOT_WRITTEN.raise();
+        request.entries().stream().filter(GenerateEntry::asksForQuestions).forEach(entry -> entry.completedShape()
+                .check(entry.quizQuestionType()));
         var catalog = catalogContext(stationId, request.catalogId());
         List<String> existingTitles = new ArrayList<>(existingTitles(request.catalogId()));
         Map<Integer, QuizCategory> categories = catalogService.findCategories(stationId).stream()
@@ -211,6 +213,7 @@ public class QuizGenerationService {
                 QuizAiSupport.providerOf(turn.request().provider()),
                 turn.request().model(),
                 entry.quizQuestionType(),
+                entry.completedShape(),
                 turn.request().userPrompt(),
                 turn.request().locale(),
                 turn.catalog(),
@@ -218,9 +221,14 @@ public class QuizGenerationService {
                 category == null ? null : category.description(),
                 existingTitles);
         int count = Objects.requireNonNullElse(entry.count(), 0);
+        var shape = entry.completedShape();
         for (int i = 0; i < count; i++) {
             try {
                 for (var question : aiService.generateNextQuestion(chat, entry.quizQuestionType())) {
+                    if (!shape.fits(entry.quizQuestionType().parseConfig(question.config()))) {
+                        log.info("AI wrote a {} question that misses the chosen parts", entry.quizQuestionType());
+                        continue;
+                    }
                     answer.accept(new GeneratedQuestionWithMeta(
                             question.title(), question.config(), entry.quizQuestionType(), entry.categoryId()));
                     existingTitles.add(QuizGapText.nameOf(question.title(), question.config()));
@@ -255,12 +263,26 @@ public class QuizGenerationService {
             @Nullable Integer catalogId,
             List<GenerateEntry> entries) {}
 
+    /**
+     * @param shape the parts the questions are built of; parts left out, or all of them, take the type's defaults
+     */
     public record GenerateEntry(
             QuizQuestionType quizQuestionType,
             @Nullable Integer count,
-            @Nullable Integer categoryId) {
+            @Nullable Integer categoryId,
+            @Nullable GenerationShape shape) {
+
+        public GenerateEntry(QuizQuestionType quizQuestionType, @Nullable Integer count, @Nullable Integer categoryId) {
+            this(quizQuestionType, count, categoryId, null);
+        }
+
         boolean asksForQuestions() {
             return quizQuestionType != null && count != null && count >= 1;
+        }
+
+        /** The parts the questions are built of, every part left out taken from the type's defaults. */
+        GenerationShape completedShape() {
+            return Objects.requireNonNullElse(shape, GenerationShape.none()).completedFor(quizQuestionType);
         }
     }
 

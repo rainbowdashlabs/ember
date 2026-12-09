@@ -82563,6 +82563,7 @@ export interface components {
             /** Format: int32 */
             count?: number | null;
             quizQuestionType?: components["schemas"]["QuizQuestionType"];
+            shape?: components["schemas"]["GenerationShape"] | null;
         };
         GenerateQuestionsRequest: {
             /** Format: int32 */
@@ -82597,6 +82598,20 @@ export interface components {
         GenerationPollResponse: {
             done: boolean;
             questions: components["schemas"]["GeneratedQuestionWithMeta"][];
+        };
+        GenerationShape: {
+            accepted?: components["schemas"]["ShapeRange"] | null;
+            distractors?: components["schemas"]["ShapeRange"] | null;
+            expected?: components["schemas"]["ShapeRange"] | null;
+            gaps?: components["schemas"]["ShapeRange"] | null;
+            ordered?: boolean | null;
+            pairs?: components["schemas"]["ShapeRange"] | null;
+            right?: components["schemas"]["ShapeRange"] | null;
+            samples?: components["schemas"]["ShapeRange"] | null;
+            sentences?: components["schemas"]["ShapeRange"] | null;
+            steps?: components["schemas"]["ShapeRange"] | null;
+            wrong?: components["schemas"]["ShapeRange"] | null;
+            wrongWords?: boolean | null;
         };
         GeocodeAnswer: {
             match: components["schemas"]["GeocodeResult"] | null;
@@ -89517,6 +89532,12 @@ export interface components {
             type: "SFTP";
             username: string;
         };
+        ShapeRange: {
+            /** Format: int32 */
+            max?: number;
+            /** Format: int32 */
+            min?: number;
+        };
         ShareChange: {
             grant?: components["schemas"]["ShareGrant"] | null;
             /** Format: int32 */
@@ -92799,6 +92820,7 @@ export type GenerateQuestionsRequest = components['schemas']['GenerateQuestionsR
 export type GenerationJobResponse = components['schemas']['GenerationJobResponse'];
 export type GenerationJobSummary = components['schemas']['GenerationJobSummary'];
 export type GenerationPollResponse = components['schemas']['GenerationPollResponse'];
+export type GenerationShape = components['schemas']['GenerationShape'];
 export type GeocodeAnswer = components['schemas']['GeocodeAnswer'];
 export type GeocodePrecision = components['schemas']['GeocodePrecision'];
 export type GeocodeResult = components['schemas']['GeocodeResult'];
@@ -93751,6 +93773,7 @@ export type SetValuesRequest = components['schemas']['SetValuesRequest'];
 export type Sftp = components['schemas']['Sftp'];
 export type SftpRequest = components['schemas']['SftpRequest'];
 export type SftpSummary = components['schemas']['SftpSummary'];
+export type ShapeRange = components['schemas']['ShapeRange'];
 export type ShareChange = components['schemas']['ShareChange'];
 export type ShareCount = components['schemas']['ShareCount'];
 export type SharedBrand = components['schemas']['SharedBrand'];

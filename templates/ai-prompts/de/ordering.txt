@@ -16,7 +16,7 @@ JSON-Schema:
 
 Regeln:
 - Die items-Liste muss in der KORREKTEN Reihenfolge sein
-- Jede Frage muss mindestens 3 Elemente haben
+{shape}
 - Verwende die Sprache des Nutzerprompts
 - Formuliere Fragen und Antworten in informeller Sprache (du-Form)
 - Erstelle keine Duplikate oder nahezu identische Fragen. Jede Frage muss sich inhaltlich deutlich von den anderen unterscheiden.

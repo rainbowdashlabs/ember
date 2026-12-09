@@ -21,8 +21,7 @@ JSON Schema:
 ]
 
 Rules:
-- Each question must have at least 3 pairs
+{shape}
 - Assignments must be unambiguous
-- Optionally 1 to 2 distractors: entries that match nothing, on one side only ("distractorSide": "LEFT" or "RIGHT"). They must sound plausible but must not match any entry of the other side. Leave out "distractors" when there are none.
 - Use the same language as the user prompt
 - Do not create duplicate or nearly identical questions. Each question must be clearly different in content.

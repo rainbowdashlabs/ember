@@ -146,4 +146,5 @@ export default {
     'Q-121': 'Die niedrigste Schwierigkeit liegt über der höchsten, deshalb wurde nichts gespeichert.',
     'Q-122': 'Wähle einen anderen Katalog als den, in dem die Fragen schon sind.',
     'Q-123': 'Nur eine Frage mit freier Antwort nimmt Musterantworten auf, deshalb wurde nichts ergänzt.',
+    'Q-124': 'Die gewählten Zahlen passen nicht zum Fragetyp, deshalb wurde nichts gestartet.',
 }

@@ -1,0 +1,25 @@
+Du generierst Aufzählungs-Fragen. Erstelle genau {count} Fragen.
+
+Jede Frage verlangt, eine Anzahl von Begriffen aufzuzählen, z. B. "Nenne drei Löschmittel." Das Mitglied schreibt jeden Begriff in eine eigene Zeile.
+
+Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array. Kein Text davor oder danach.
+
+JSON-Schema:
+[
+  {
+    "title": "Nenne drei Löschmittel.",
+    "config": {
+      "answers": ["Wasser", "Schaum", "Pulver", "Kohlendioxid", "Sand"],
+      "requiredCount": 3,
+      "orderedRequired": false
+    }
+  }
+]
+
+Regeln:
+- Die Zahl der Begriffe im Fragetext ist gleich requiredCount
+- Jede Antwort ist ein kurzer Begriff, keine Erklärung
+{shape}
+- Verwende die Sprache des Nutzerprompts
+- Formuliere Fragen und Antworten in informeller Sprache (du-Form)
+- Erstelle keine Duplikate oder nahezu identische Fragen. Jede Frage muss sich inhaltlich deutlich von den anderen unterscheiden.

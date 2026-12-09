@@ -20,6 +20,7 @@ import dev.chojo.ember.feature.quiz.service.AiService.GeneratedQuestion;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.BatchGenerateRequest;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.GenerateEntry;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.GenerateQuestionsRequest;
+import dev.chojo.ember.feature.quiz.service.QuizGenerationService.GeneratedQuestionWithMeta;
 import dev.chojo.ember.lifecycle.TaskScheduler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,6 +58,8 @@ class QuizGenerationServiceTest {
     private static final int ACCOUNT = 9;
     private static final int CATALOG = 30;
 
+    private static final String BOWLINE = "{\"answers\":[\"Palstek\"],\"lines\":2}";
+
     private final AiService ai = mock(AiService.class);
     private final QuizCatalogService catalogs = mock(QuizCatalogService.class);
     private final QuizQuestionService questions = mock(QuizQuestionService.class);
@@ -88,6 +91,7 @@ class QuizGenerationServiceTest {
                         eq(AiVendor.OPENAI),
                         isNull(),
                         eq(QuizQuestionType.FREE_ANSWER),
+                        any(),
                         isNull(),
                         eq("de"),
                         any(),
@@ -95,11 +99,11 @@ class QuizGenerationServiceTest {
                         eq("Ropes"),
                         any()))
                 .thenAnswer(call -> {
-                    titlesSeen.addAll(call.getArgument(10));
+                    titlesSeen.addAll(call.getArgument(11));
                     return chat;
                 });
         when(ai.generateNextQuestion(chat, QuizQuestionType.FREE_ANSWER))
-                .thenReturn(List.of(new GeneratedQuestion("Bowline?", "{}")))
+                .thenReturn(List.of(new GeneratedQuestion("Bowline?", BOWLINE)))
                 .thenThrow(new IllegalStateException("offline"));
 
         String jobId =
@@ -130,7 +134,7 @@ class QuizGenerationServiceTest {
         assertTrue(service.poll(STATION, jobId).questions().isEmpty());
         verify(ai, never())
                 .createQuestionSession(
-                        anyInt(), anyInt(), any(), any(), any(), any(), any(), any(), any(), any(), any());
+                        anyInt(), anyInt(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -158,6 +162,43 @@ class QuizGenerationServiceTest {
                     type.name());
         }
         verifyNoInteractions(scheduler);
+    }
+
+    /** Parts that cannot be written for a type are refused before any provider is asked. */
+    @Test
+    void unfitPartsAreRefusedBeforeAnythingStarts() {
+        var tooManyRight = new GenerationShape(
+                new GenerationShape.ShapeRange(1, 6), null, null, null, null, null, null, null, null, null, null, null);
+
+        assertEquals(
+                QuizRefusal.AI_GENERATION_SHAPE_UNFIT,
+                refusalOf(() -> service.startQuestions(
+                        STATION,
+                        ACCOUNT,
+                        order(new GenerateEntry(QuizQuestionType.MULTIPLE_CHOICE, 2, null, tooManyRight)))));
+        verifyNoInteractions(scheduler);
+    }
+
+    /** A written question that misses the chosen parts is dropped and the others are kept. */
+    @Test
+    void questionsMissingTheChosenPartsAreDropped() {
+        catalog(STATION);
+        var chat = mock(ChatSession.class);
+        when(ai.createQuestionSession(
+                        anyInt(), anyInt(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
+                .thenReturn(chat);
+        when(ai.generateNextQuestion(chat, QuizQuestionType.FREE_ANSWER))
+                .thenReturn(List.of(new GeneratedQuestion("Without samples?", "{\"answers\":[],\"lines\":2}")))
+                .thenReturn(List.of(new GeneratedQuestion("Bowline?", BOWLINE)));
+
+        String jobId = service.startQuestions(
+                STATION, ACCOUNT, order(new GenerateEntry(QuizQuestionType.FREE_ANSWER, 2, null)));
+
+        assertEquals(
+                List.of("Bowline?"),
+                service.poll(STATION, jobId).questions().stream()
+                        .map(GeneratedQuestionWithMeta::title)
+                        .toList());
     }
 
     @Test
