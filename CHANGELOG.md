@@ -2,11 +2,12 @@
 
 ## v26.28.2
 
-Monitoring pages show correct API response times and name every kind of stored file.
+Quiz catalogs can be opened to the quiz block of the public website. Monitoring pages show correct API response times and name every kind of stored file.
 
 ### Fixes
 
 - **API status figures skewed by open message tabs.** On the API status page under monitoring, the average response times included the connection that keeps a messages tab up to date, which stays open for as long as the tab does. That connection is no longer counted, and its past entries are removed.
+- **Quiz catalogs for the public website.** A quiz catalog could not be opened to the quiz block of a public page, since no setting for it existed. The catalog page has the switch "Usable on the public website".
 - **Unnamed storage categories.** The storage pages under monitoring showed some categories by their internal code, such as the pictures of inventories, signatures and document template previews. Every category is shown by its name.
 
 ## v26.28.1
