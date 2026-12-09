@@ -20,13 +20,30 @@ import org.jspecify.annotations.Nullable;
  *                      it
  * @param leftCents     what is left of the plan after that use, below zero when used beyond it; null whenever the use
  *                      is withheld
+ * @param otherPartsCents what the parts the reader may not see set aside, which the reader sees as further parts; their
+ *                        use is left out of {@code usedCents}
  */
 public record BudgetSide(
         long plannedCents,
         long reservedCents,
         long freeCents,
         @Nullable Long usedCents,
-        @Nullable Long leftCents) {
+        @Nullable Long leftCents,
+        long otherPartsCents) {
+
+    /**
+     * One side of a budget whose parts the reader all sees.
+     *
+     * @param plannedCents  what the budget plans on this side
+     * @param reservedCents what its parts set aside from it
+     * @param freeCents     what is left after its parts
+     * @param usedCents     what the bookings of it and its parts took, or null where withheld
+     * @param leftCents     what is left of the plan after that use, or null where withheld
+     */
+    public BudgetSide(
+            long plannedCents, long reservedCents, long freeCents, @Nullable Long usedCents, @Nullable Long leftCents) {
+        this(plannedCents, reservedCents, freeCents, usedCents, leftCents, 0);
+    }
 
     /** Spending or income. */
     public enum Kind {

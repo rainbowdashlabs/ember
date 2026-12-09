@@ -158,6 +158,8 @@ import dev.chojo.ember.feature.finance.service.FinanceDuesService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoicePaymentService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceService;
 import dev.chojo.ember.feature.finance.service.FinancePartnerClaimService;
+import dev.chojo.ember.feature.finance.service.InvoicePaymentCodes;
+import dev.chojo.ember.feature.finance.service.PaymentCodeService;
 import dev.chojo.ember.feature.finance.service.ReimbursementClosing;
 import dev.chojo.ember.feature.form.repository.FormRepository;
 import dev.chojo.ember.feature.generator.repository.DocumentFontRepository;
@@ -1433,6 +1435,23 @@ public abstract class RepositoryTestBase {
                 new FinanceFundRepository(),
                 restrictionService,
                 new FinanceBudgetRepository());
+    }
+
+    /**
+     * The payment codes of invoices, over the shared repositories.
+     *
+     * @return the codes
+     */
+    protected static InvoicePaymentCodes invoicePaymentCodes() {
+        return new InvoicePaymentCodes(
+                new FinanceAccessService(
+                        new FinanceAccountRepository(),
+                        new FinanceFundRepository(),
+                        restrictionService,
+                        new FinanceBudgetRepository()),
+                new FinanceAddressBookRepository(),
+                new PaymentCodeService(),
+                financeBankReads());
     }
 
     /**

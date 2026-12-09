@@ -60,6 +60,13 @@ describe('the use of a budget', () => {
         expect(cell(view, 'finance-budget-usage-spending-5').exists()).toBe(false)
     })
 
+    it('shows the plan of parts the reader may not see as further parts', () => {
+        const view = createBudgetView({id: 6, categoryId: 1, spendingCents: 100000}, {spending: createBudgetSide(100000, {otherPartsCents: 30000})})
+
+        expect(cell(view, 'finance-budget-other-parts-spending-6').text()).toContain(`300,00${NBSP}€`)
+        expect(cell(view, 'finance-budget-other-parts-income-6').exists()).toBe(false)
+    })
+
     it('leaves the use out where the reader may not see it', () => {
         const view = createBudgetView({id: 7, categoryId: 1, accountId: 9}, {spending: createBudgetSide(10000, {usedCents: null, leftCents: null})})
 

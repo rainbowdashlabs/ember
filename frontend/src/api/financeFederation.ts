@@ -184,6 +184,11 @@ export async function listFederatedMemberBanks(stationUid: string, accountUid: s
     return res.data
 }
 
+/** Where the payment code of an open incoming invoice on a shared account or fund is drawn. */
+export function federatedInvoicePaymentCodePath(stationUid: string, accountUid: string, invoiceId: number): string {
+    return `${federatedAccountPath(stationUid, accountUid)}/invoices/${invoiceId}/payment-code`
+}
+
 /** Where the payment code for an entry or a member of the station keeping a shared account is drawn. */
 export function federatedPaymentCodePath(stationUid: string, accountUid: string, payee: {counterpartyId?: number, memberId?: number}): string {
     const query = payee.counterpartyId !== undefined ? `counterpartyId=${payee.counterpartyId}` : `memberId=${payee.memberId ?? ''}`

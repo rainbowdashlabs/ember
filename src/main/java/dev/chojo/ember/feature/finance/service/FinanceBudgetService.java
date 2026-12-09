@@ -128,6 +128,7 @@ public class FinanceBudgetService {
         boolean manager = actor.manager();
         var owned = actor.ownedBudgets();
         var visible = visibleTo(actor, tree);
+        var hidden = hiddenFrom(actor, tree);
         var owners = budgets.ownersAt(stationId);
         var accountNames = new HashMap<Integer, String>();
         accounts.findByStation(stationId).forEach(account -> accountNames.put(account.id(), account.name()));
@@ -149,7 +150,8 @@ public class FinanceBudgetService {
                         used,
                         showsUse.test(budget),
                         manager,
-                        owned))
+                        owned,
+                        hidden))
                 .toList();
     }
 
@@ -261,8 +263,8 @@ public class FinanceBudgetService {
                 .map(budget -> new RunningBudget(
                         budget,
                         year,
-                        sideOf(budget, tree, used, true, BudgetSide.Kind.SPENDING),
-                        sideOf(budget, tree, used, true, BudgetSide.Kind.INCOME)))
+                        sideOf(budget, tree, used, true, BudgetSide.Kind.SPENDING, Set.of()),
+                        sideOf(budget, tree, used, true, BudgetSide.Kind.INCOME, Set.of())))
                 .toList();
     }
 
@@ -292,27 +294,33 @@ public class FinanceBudgetService {
 
     /**
      * One side of a budget: what it plans, what its parts set aside, and where shown what the bookings of the budget
-     * and of every part below it took, so a budget shows how far its whole plan has come.
+     * and of every part below it took, so a budget shows how far its whole plan has come. Parts the reader may not see
+     * add their plan as further parts, and their use is left out.
      */
     private static BudgetSide sideOf(
             FinanceBudget budget,
             Tree tree,
             Map<Integer, BudgetUsage.Use> used,
             boolean showsUse,
-            BudgetSide.Kind side) {
+            BudgetSide.Kind side,
+            Set<Integer> hidden) {
         long planned = budget.plannedOn(side);
         long reserved = tree.partsOf(budget.id()).stream()
                 .mapToLong(part -> part.plannedOn(side))
                 .sum();
+        long others = tree.partsOf(budget.id()).stream()
+                .filter(part -> hidden.contains(part.id()))
+                .mapToLong(part -> part.plannedOn(side))
+                .sum();
         long free = planned - reserved;
         Long spent = showsUse
-                ? tree.subtreeOf(budget.id()).stream()
+                ? tree.subtreeOf(budget.id(), hidden).stream()
                         .mapToLong(id ->
                                 used.getOrDefault(id, BudgetUsage.Use.NONE).on(side))
                         .sum()
                 : null;
         Long left = spent == null ? null : planned - spent;
-        return new BudgetSide(planned, reserved, free, spent, left);
+        return new BudgetSide(planned, reserved, free, spent, left, others);
     }
 
     /**
@@ -560,7 +568,8 @@ public class FinanceBudgetService {
     /**
      * The budgets an actor sees. A member sees them as the station opens them, all of them only where they may
      * read the plan; the people of a partner station see the budgets of the accounts shared with it, with
-     * everything below them, and the budgets given to it.
+     * everything below them, and the budgets given to it with the parts below them that lie on what they read or on
+     * no account, never a part kept on an account they do not read.
      */
     private Set<Integer> visibleTo(FinanceActor actor, Tree tree) {
         var visible = new HashSet<Integer>();
@@ -578,8 +587,35 @@ public class FinanceBudgetService {
         } else {
             readableByAccount(actor, tree.all()).forEach(budget -> visible.add(budget.id()));
         }
-        actor.ownedBudgets().forEach(id -> visible.addAll(tree.subtreeOf(id)));
+        var hidden = hiddenFrom(actor, tree);
+        actor.ownedBudgets().forEach(id -> visible.addAll(tree.subtreeOf(id, hidden)));
         return visible;
+    }
+
+    /**
+     * The parts below the budgets given to a partner station that it does not see: those kept on an account other
+     * than their given budget's, which the partner does not read. Only a given budget on no account can have such
+     * parts, since a part stays on its budget's account; everything below a hidden part is hidden with it. A member of
+     * the station has none.
+     */
+    private Set<Integer> hiddenFrom(FinanceActor actor, Tree tree) {
+        if (!actor.partner()) return Set.of();
+        var hidden = new HashSet<Integer>();
+        for (int givenId : actor.ownedBudgets()) {
+            var given = tree.find(givenId).orElse(null);
+            if (given == null) continue;
+            for (int partId : tree.subtreeOf(givenId)) {
+                var part = tree.find(partId).orElseThrow();
+                if (partId != givenId
+                        && !actor.ownedBudgets().contains(partId)
+                        && part.accountId() != null
+                        && !Objects.equals(part.accountId(), given.accountId())
+                        && !readsMoneyOf(actor, part)) {
+                    hidden.add(partId);
+                }
+            }
+        }
+        return hidden;
     }
 
     /**
@@ -587,17 +623,17 @@ public class FinanceBudgetService {
      * answered as not being there, so its id reveals nothing.
      */
     private void requireOwnsAtOrAbove(FinanceActor actor, Tree tree, FinanceBudget budget, FinanceRefusal unseen) {
+        if (!visibleTo(actor, tree).contains(budget.id())) throw unseen.raise();
         var owned = actor.ownedBudgets();
         boolean owns = tree.lineOf(budget).stream().anyMatch(line -> owned.contains(line.id()));
         if (owns) return;
-        if (!visibleTo(actor, tree).contains(budget.id())) throw unseen.raise();
         throw FinanceRefusal.BUDGET_NOT_YOURS.raise();
     }
 
     private void requireMayChange(FinanceActor actor, Tree tree, FinanceBudget budget, @Nullable FinanceBudget parent) {
+        if (!visibleTo(actor, tree).contains(budget.id())) throw FinanceRefusal.BUDGET_NOT_HERE.raise();
         var owned = actor.ownedBudgets();
         if (parent != null && tree.lineOf(parent).stream().anyMatch(line -> owned.contains(line.id()))) return;
-        if (!visibleTo(actor, tree).contains(budget.id())) throw FinanceRefusal.BUDGET_NOT_HERE.raise();
         throw FinanceRefusal.BUDGET_NOT_YOURS.raise();
     }
 
@@ -738,7 +774,8 @@ public class FinanceBudgetService {
             Map<Integer, BudgetUsage.Use> used,
             boolean showsUse,
             boolean manager,
-            Set<Integer> owned) {
+            Set<Integer> owned,
+            Set<Integer> hidden) {
         boolean ownsHere = tree.lineOf(budget).stream().anyMatch(line -> owned.contains(line.id()));
         boolean ownsAbove = tree.parentOf(budget)
                 .map(parent -> tree.lineOf(parent).stream().anyMatch(line -> owned.contains(line.id())))
@@ -756,8 +793,8 @@ public class FinanceBudgetService {
                 budget,
                 accountName,
                 budget.yearIn(settings),
-                sideOf(budget, tree, used, showsUse, BudgetSide.Kind.SPENDING),
-                sideOf(budget, tree, used, showsUse, BudgetSide.Kind.INCOME),
+                sideOf(budget, tree, used, showsUse, BudgetSide.Kind.SPENDING, hidden),
+                sideOf(budget, tree, used, showsUse, BudgetSide.Kind.INCOME, hidden),
                 owners,
                 manager || ownsAbove,
                 manager || ownsHere);
@@ -813,11 +850,17 @@ public class FinanceBudgetService {
 
         /** The ids of a budget and every budget below it. */
         private Set<Integer> subtreeOf(int id) {
+            return subtreeOf(id, Set.of());
+        }
+
+        /** A budget and everything below it, leaving out some parts with everything below them. */
+        private Set<Integer> subtreeOf(int id, Set<Integer> without) {
             var ids = new HashSet<Integer>();
             var open = new ArrayDeque<Integer>();
             open.add(id);
             while (!open.isEmpty()) {
                 int next = open.poll();
+                if (without.contains(next) && next != id) continue;
                 if (ids.add(next)) partsOf(next).forEach(part -> open.add(part.id()));
             }
             return ids;

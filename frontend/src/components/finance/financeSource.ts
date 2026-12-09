@@ -51,6 +51,8 @@ export interface FinanceSource extends LedgerEndpoints {
     memberBanks(): Promise<MemberBankDetails[]>
     /** Where the payment code for an address book entry or a member is drawn. */
     paymentCodePath(payee: {counterpartyId?: number, memberId?: number}): string
+    /** Where the payment code of an open incoming invoice is drawn. */
+    invoicePaymentCodePath(invoiceId: number): string
     /** Where a statement under review is. */
     statementHref(statementId: number): string
     /** Closes a year; missing for an account a partner station shares, whose years that station closes. */
@@ -91,6 +93,7 @@ export function localFinanceSource(): FinanceSource {
         paymentCodePath: payee => payee.counterpartyId !== undefined
             ? local.counterpartyPaymentCodePath(payee.counterpartyId)
             : local.memberPaymentCodePath(payee.memberId ?? 0),
+        invoicePaymentCodePath: invoiceId => local.invoicePaymentCodePath(invoiceId),
         statementHref: statementId => `/station/finance/statements/${statementId}`,
         closeYear: (accountId, year, countedCents) => local.closeYear(accountId, year, countedCents),
     }
@@ -123,6 +126,7 @@ export function partnerFinanceSource(stationUid: string, accountUid: string): Fi
         members: () => partner.listFederatedMembers(stationUid, accountUid),
         memberBanks: () => partner.listFederatedMemberBanks(stationUid, accountUid),
         paymentCodePath: payee => partner.federatedPaymentCodePath(stationUid, accountUid, payee),
+        invoicePaymentCodePath: invoiceId => partner.federatedInvoicePaymentCodePath(stationUid, accountUid, invoiceId),
         statementHref: statementId => `${base}/statements/${statementId}`,
     }
 }

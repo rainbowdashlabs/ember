@@ -2817,8 +2817,10 @@ volumes:
                 + 'nur Partnerwachen, bei denen unter Verwalten das Teilen der Finanzen eingeschaltet ist. Neue '
                 + 'Partnerschaften teilen keine Finanzen, bis das jemand einschaltet.',
             shareLevelText: 'Mit „Einsehen“ liest die Partnerwache das Konto nur. Mit „Bücher führen“ bucht sie darauf, '
-                + 'lädt Rechnungen hoch und bezahlt sie. Dafür sieht sie auch euer Adressbuch, die Namen eurer Mitglieder '
-                + 'und deren Bankverbindungen. Der Dialog weist darauf hin, bevor du teilst.',
+                + 'lädt Rechnungen hoch und bezahlt sie. Teilst du das ganze Konto, sieht sie dafür auch euer Adressbuch, '
+                + 'die Namen eurer Mitglieder und deren Bankverbindungen. Bei einem einzelnen Topf bekommt sie nichts '
+                + 'davon: Sie trägt Zahlungsempfänger als Namen ein und ruft für die Rechnungen des Topfs den Zahlcode '
+                + 'ab, was hier im Verlauf festgehalten wird. Der Dialog weist darauf hin, bevor du teilst.',
             shareWhoText: 'Wer bei der Partnerwache das Konto einsieht oder die Bücher führt, legt die Partnerwache selbst '
                 + 'fest. Jede Änderung von dort steht auf der Kontoseite unter „Änderungen“, mit Wache und Person, '
                 + 'neben den Änderungen eurer eigenen Leute.',

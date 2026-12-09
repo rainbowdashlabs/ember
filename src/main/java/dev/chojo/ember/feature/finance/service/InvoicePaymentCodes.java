@@ -7,6 +7,8 @@ package dev.chojo.ember.feature.finance.service;
 
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
+import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.Iban;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
@@ -16,6 +18,8 @@ import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 /**
  * The payment code a banking app scans to pay an incoming invoice: the payee's IBAN from the address book entry or
@@ -52,21 +56,58 @@ public class InvoicePaymentCodes {
      * @return the PNG image
      */
     public byte[] codeFor(StationSession session, InvoiceView view, @Nullable Long amountCents, @Nullable String text) {
+        var invoice = requirePayable(view);
+        access.requireBookkeeperOfFund(session, Objects.requireNonNull(invoice.accountId()), invoice.fundId());
+        var payee = payeeOf(view);
+        var png = draw(view, payee, amountCents, text);
+        reads.invoiceCodeRead(session, payee.counterpartyId(), payee.memberId(), invoice.counterpartyName());
+        return png;
+    }
+
+    /**
+     * The payment code of an open incoming invoice for the people of a partner station who keep the books of the
+     * account or fund shared with them. Where only a fund is shared, drawing it from a payee's bank details is
+     * recorded as the partner station's read.
+     *
+     * @param partner     the partner station's people as the change log records them
+     * @param view        the invoice, on what is shared
+     * @param amountCents the amount, the invoice's amount when left out
+     * @param text        the purpose, the invoice number when left out
+     * @param wholeShare  whether the whole account is shared, which gives the partner the address book anyway
+     * @return the PNG image
+     */
+    public byte[] codeForPartner(
+            ChangeActor partner,
+            InvoiceView view,
+            @Nullable Long amountCents,
+            @Nullable String text,
+            boolean wholeShare) {
+        var invoice = requirePayable(view);
+        var payee = payeeOf(view);
+        var png = draw(view, payee, amountCents, text);
+        if (!wholeShare) {
+            reads.partnerInvoiceCodeRead(
+                    partner, invoice.stationId(), payee.counterpartyId(), payee.memberId(), invoice.counterpartyName());
+        }
+        return png;
+    }
+
+    private static FinanceInvoice requirePayable(InvoiceView view) {
         var invoice = view.invoice();
-        Integer accountId = invoice.accountId();
-        if (accountId == null
+        if (invoice.accountId() == null
                 || invoice.direction() != InvoiceDirection.INCOMING
                 || invoice.status() != InvoiceStatus.OPEN) {
             throw FinanceRefusal.INVOICE_NOT_PAYABLE.raise();
         }
-        access.requireBookkeeperOfFund(session, accountId, invoice.fundId());
-        var payee = payeeOf(view);
+        return invoice;
+    }
+
+    private byte[] draw(InvoiceView view, Payee payee, @Nullable Long amountCents, @Nullable String text) {
+        var invoice = view.invoice();
         Long amount = amountCents == null ? invoice.amountCents() : PaymentCodeService.checkedAmount(amountCents);
         String purpose = text == null || text.isBlank() ? invoice.invoiceNumber() : text;
-        var png = codes.png(
+        return codes.png(
                 new PaymentOrder(invoice.counterpartyName(), new Iban(payee.iban()), payee.bic(), amount, purpose));
-        reads.invoiceCodeRead(session, payee.counterpartyId(), payee.memberId(), invoice.counterpartyName());
-        return png;
     }
 
     /**

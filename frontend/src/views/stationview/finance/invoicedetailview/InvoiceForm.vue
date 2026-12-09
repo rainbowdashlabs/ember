@@ -90,7 +90,7 @@ const note = field('note')
         <option v-for="choice in categoryChoices" :key="choice.id" :value="choice.id">{{ choice.label }}</option>
       </SelectInput>
     </LabelledField>
-    <PayeeFields v-model="draft" :members="members" :counterparties="counterparties"/>
+    <PayeeFields v-model="draft" :members="members" :counterparties="counterparties" :only-listed="!!source && source.partner !== null"/>
     <div class="grid gap-4 sm:grid-cols-3">
       <LabelledField :label="t('finance.invoices.number')" hint>
         <TextInput v-model="invoiceNumber" maxlength="100" data-testid="finance-invoice-number"/>

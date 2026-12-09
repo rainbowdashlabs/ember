@@ -29,12 +29,14 @@ import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.BudgetDraft;
+import dev.chojo.ember.feature.finance.entity.BudgetView;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.ChangeAction;
 import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.ChangeActorKind;
 import dev.chojo.ember.feature.finance.entity.ChangeSubject;
+import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
@@ -104,6 +106,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -314,7 +317,8 @@ class FinanceFederationTest extends RepositoryTestBase {
                 partnerClaims,
                 claimPayments(invoices, payments, duesService, partnerClaims),
                 collectedService,
-                new FinanceHolderRepository());
+                new FinanceHolderRepository(),
+                invoicePaymentCodes());
         transport.serve(server);
         shares = new FinanceShareService(shareRepo, federationService, stationRepo, financeChanges());
         partnerService = new FinancePartnerService(
@@ -649,6 +653,62 @@ class FinanceFederationTest extends RepositoryTestBase {
                 new BudgetDraft(
                         gear.id(), youthAccount.id(), null, "Verein", DAY.getYear(), 5_000, 0, null, first.id()));
         var asking = new ServingPartner(associationSide(), youth.uid());
+        var onAccount = new PathParams(Map.of("accountUid", uid.toString()), Map.of());
+        assertRefused(FinanceRefusal.SHARED_FUND_ONLY, () -> server.counterparties(asking, onAccount));
+        assertRefused(FinanceRefusal.SHARED_FUND_ONLY, () -> server.memberNames(asking, onAccount));
+        assertRefused(FinanceRefusal.SHARED_FUND_ONLY, () -> server.memberBanks(asking, onAccount));
+        assertRefused(
+                FinanceRefusal.SHARED_FUND_ONLY,
+                () -> server.paymentCode(
+                        asking, new PathParams(Map.of("accountUid", uid.toString()), Map.of("memberId", "1"))));
+        var rental = new FinanceAddressBookRepository()
+                .create(
+                        association.id(),
+                        new CounterpartyDraft("Zeltverleih Fonds", "DE89370400440532013000", null, null, null, null));
+        var named = invoices.update(
+                financeActor(stationSession(treasurer)),
+                filled,
+                new InvoiceDraft(
+                        InvoiceDirection.INCOMING,
+                        youthAccount.id(),
+                        gear.id(),
+                        rental.id(),
+                        null,
+                        null,
+                        "Z-2",
+                        null,
+                        null,
+                        4000L,
+                        null,
+                        null,
+                        null,
+                        camp.id()));
+        invoices.approve(financeActor(stationSession(treasurer)), named);
+        var code = server.invoicePaymentCode(
+                asking,
+                new PathParams(
+                        Map.of(
+                                "accountUid",
+                                uid.toString(),
+                                "invoiceId",
+                                String.valueOf(named.invoice().id())),
+                        Map.of("by", "Wolf Wart")));
+        assertEquals("image/png", code.mimeType());
+        var read = new FinanceChangeRepository()
+                .ofSubject(association.id(), ChangeSubject.COUNTERPARTY, rental.id()).stream()
+                        .filter(change -> change.action() == ChangeAction.VIEWED)
+                        .findFirst()
+                        .orElseThrow();
+        assertEquals(ChangeActorKind.PARTNER, read.actorKind());
+        assertEquals("Wolf Wart", read.actorName());
+        assertFalse(read.partnerName().isBlank());
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_HERE,
+                () -> server.invoicePaymentCode(
+                        asking,
+                        new PathParams(
+                                Map.of("accountUid", uid.toString(), "invoiceId", String.valueOf(otherInvoice)),
+                                Map.of())));
         var seenBudgets = server.budgetViews(asking).stream()
                 .map(view -> view.budget().id())
                 .toList();
@@ -1316,6 +1376,114 @@ class FinanceFederationTest extends RepositoryTestBase {
     }
 
     /**
+     * A budget given to a partner station shows only the parts on what the partner reads: a part kept on an account
+     * not shared with it stays out of sight and answers as not there, its plan shows as further parts, and its use is
+     * left out.
+     */
+    @Test
+    void aGivenBudgetHidesPartsOnAccountsThePartnerDoesNotRead() {
+        switchOn();
+        var manager = financeActor(stationSession(treasurer, StationPermission.FINANCE_MANAGER));
+        var frame = budgets.create(
+                manager, new BudgetDraft(gear.id(), null, null, "Rahmen", DAY.getYear(), 10_000, 0, null));
+        var hidden = budgets.create(
+                manager,
+                new BudgetDraft(gear.id(), youthAccount.id(), frame.id(), "Verborgen", DAY.getYear(), 3_000, 0, null));
+        shares.give(frame, List.of(associationSide().id()), SYSTEM_ACTOR);
+        var asking = new ServingPartner(associationSide(), youth.uid());
+        var readable = setup.createAccount(
+                        association.id(),
+                        new AccountDraft(
+                                holder.id(),
+                                "Konto Partner " + System.nanoTime(),
+                                AccountKind.CASH,
+                                null,
+                                null,
+                                null,
+                                false),
+                        RestrictionAudience.empty(),
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
+                .account();
+        shares.share(readable, associationSide().id(), FinanceShareLevel.VIEWER, SYSTEM_ACTOR);
+        Long usedBefore =
+                frameOf(server.budgetViews(asking), frame.id()).spending().usedCents();
+        var tentOnHidden = bookingService.create(
+                stationSession(treasurer),
+                new ReadableAccount(youthAccount, AccountAccess.BOOKKEEPER),
+                new BookingDraft(DAY, -500, gear.id(), null, null, null, "Zelt"));
+
+        var seen = server.budgetViews(asking);
+
+        var shownFrame = frameOf(seen, frame.id());
+        assertTrue(seen.stream().noneMatch(view -> view.budget().id() == hidden.id()), seen::toString);
+        assertEquals(3_000, shownFrame.spending().otherPartsCents());
+        assertNotNull(usedBefore, "the partner reads the use of a budget on no account");
+        assertEquals(usedBefore, shownFrame.spending().usedCents(), "the hidden part's booking is left out");
+        assertRefused(
+                FinanceRefusal.BUDGET_NOT_HERE,
+                () -> server.changePart(
+                        asking,
+                        new PathParams(Map.of("budgetId", String.valueOf(hidden.id())), Map.of()),
+                        new Acting<>(
+                                wolf(),
+                                new BudgetDraft(
+                                        gear.id(),
+                                        youthAccount.id(),
+                                        frame.id(),
+                                        "Verborgen",
+                                        DAY.getYear(),
+                                        1,
+                                        0,
+                                        null))));
+        bookingService.delete(stationSession(treasurer), tentOnHidden);
+        budgets.delete(manager, hidden);
+        budgets.delete(manager, frame);
+    }
+
+    /**
+     * A budget given on an account the partner does not read still shows the parts the partner sets aside in it, since
+     * they stay on the given budget's own account.
+     */
+    @Test
+    void thePartnersOwnPartsOfAGivenBudgetStayInSight() {
+        switchOn();
+        var manager = financeActor(stationSession(treasurer, StationPermission.FINANCE_MANAGER));
+        var frame = budgets.create(
+                manager, new BudgetDraft(gear.id(), youthAccount.id(), null, "Gegeben", DAY.getYear(), 8_000, 0, null));
+        shares.give(frame, List.of(associationSide().id()), SYSTEM_ACTOR);
+        var asking = new ServingPartner(associationSide(), youth.uid());
+
+        var part = server.createPart(
+                asking,
+                PathParams.NONE,
+                new Acting<>(
+                        wolf(),
+                        new BudgetDraft(
+                                gear.id(),
+                                youthAccount.id(),
+                                frame.id(),
+                                "Eigener Teil",
+                                DAY.getYear(),
+                                2_000,
+                                0,
+                                null)));
+
+        var views = server.budgetViews(asking);
+        assertTrue(views.stream().anyMatch(view -> view.budget().id() == part.id()), views::toString);
+        assertEquals(
+                0,
+                views.stream()
+                        .filter(view -> view.budget().id() == frame.id())
+                        .findFirst()
+                        .orElseThrow()
+                        .spending()
+                        .otherPartsCents());
+        budgets.delete(manager, part);
+        budgets.delete(manager, frame);
+    }
+
+    /**
      * The owners of the keeping station's budgets never leave it: the partner reads a given budget without the
      * members, groups and tags named as its owners.
      */
@@ -1464,6 +1632,13 @@ class FinanceFederationTest extends RepositoryTestBase {
     private static void switchOn() {
         federationRepo.upsertCapability(associationSide().id(), CapabilityType.FINANCE_SHARE, Direction.EXPORT, true);
         federationRepo.upsertCapability(youthSide().id(), CapabilityType.FINANCE_SHARE, Direction.IMPORT, true);
+    }
+
+    private static BudgetView frameOf(List<BudgetView> views, int budgetId) {
+        return views.stream()
+                .filter(view -> view.budget().id() == budgetId)
+                .findFirst()
+                .orElseThrow();
     }
 
     private static List<FinanceChange> partnerChangesOnYouthAccount() {

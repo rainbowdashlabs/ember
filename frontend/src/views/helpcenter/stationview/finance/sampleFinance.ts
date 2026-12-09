@@ -148,7 +148,7 @@ interface SampleView {
 }
 
 function side(planned: number, reserved: number, used: number): BudgetSide {
-    return {plannedCents: planned, reservedCents: reserved, freeCents: planned - reserved, usedCents: used, leftCents: planned - used}
+    return {plannedCents: planned, reservedCents: reserved, freeCents: planned - reserved, usedCents: used, leftCents: planned - used, otherPartsCents: 0}
 }
 
 function budget(sample: SampleBudget, view: SampleView = {}): BudgetView {

@@ -45,7 +45,7 @@ import InvoicePreview from './invoicedetailview/InvoicePreview.vue'
 import InvoicePayment from './invoicedetailview/InvoicePayment.vue'
 import PayClaimDialog from '@/components/finance/PayClaimDialog.vue'
 import InvoiceBudgetLine from './invoicedetailview/InvoiceBudgetLine.vue'
-import {invoicePaymentCodePath, listMyFunds} from '@/api/finance'
+import {listMyFunds} from '@/api/finance'
 import {accountNameIn, bookableAccounts, booksOn, wholeBookkeeping, type FinanceReachView} from '@/components/finance/reach'
 import {financialYearOf} from '@/components/finance/financialYear'
 import InvoiceReadingPanel from './invoicedetailview/InvoiceReadingPanel.vue'
@@ -117,9 +117,9 @@ const budgetDay = computed(() => {
   if (dated === '' || financialYearOf(dated, startMonth.value) < financialYearOf(today.value, startMonth.value)) return today.value
   return dated
 })
-/** Where the payment code of an incoming invoice of the station's own is drawn; partners' invoices have none. */
-const codePath = computed(() => view.value && source.value.partner === null && view.value.invoice.direction === InvoiceDirection.INCOMING
-  ? invoicePaymentCodePath(view.value.invoice.id)
+/** Where the payment code of an incoming invoice is drawn, the station's own or one a partner station shares. */
+const codePath = computed(() => view.value && view.value.invoice.direction === InvoiceDirection.INCOMING
+  ? source.value.invoicePaymentCodePath(view.value.invoice.id)
   : null)
 const payOpen = ref(false)
 /** Whether the invoice may carry positions: an outgoing one of the station's own, which it issued. */
@@ -157,7 +157,10 @@ const {loading, failure} = useAsyncLoader(async () => {
   categories.value = loadedCategories
   show(loaded)
   if (handles.value) {
-    const [loadedMembers, loadedEntries] = await Promise.all([from.members().catch(() => []), from.counterparties().catch(() => [])])
+    const partnerFundOnly = from.partner !== null && readables.some(readable => readable.fundId != null)
+    const [loadedMembers, loadedEntries] = partnerFundOnly
+      ? [[], []]
+      : await Promise.all([from.members().catch(() => []), from.counterparties().catch(() => [])])
     members.value = loadedMembers
     counterparties.value = loadedEntries
   }

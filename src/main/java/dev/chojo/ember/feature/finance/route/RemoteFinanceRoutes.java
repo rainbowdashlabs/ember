@@ -134,6 +134,8 @@ public class RemoteFinanceRoutes implements Routes {
             FederationSurface.FINANCE_SHARE, ACCOUNT + "/member-banks", MemberBankDetails.class);
     public static final FederationEndpoint GET_PAYMENT_CODE =
             FederationEndpoint.get(FederationSurface.FINANCE_SHARE, ACCOUNT + "/payment-code", RemoteFinanceFile.class);
+    public static final FederationEndpoint GET_INVOICE_PAYMENT_CODE =
+            FederationEndpoint.get(FederationSurface.FINANCE_SHARE, INVOICE + "/payment-code", RemoteFinanceFile.class);
     public static final FederationEndpoint CREATE_BUDGET = FederationEndpoint.post(
                     FederationSurface.FINANCE_SHARE, "/remote/finance/budgets", BudgetDraft.class, FinanceBudget.class)
             .withActor();
@@ -239,6 +241,7 @@ public class RemoteFinanceRoutes implements Routes {
             GET_MEMBERS,
             GET_MEMBER_BANKS,
             GET_PAYMENT_CODE,
+            GET_INVOICE_PAYMENT_CODE,
             CREATE_BUDGET,
             UPDATE_BUDGET,
             DELETE_BUDGET,

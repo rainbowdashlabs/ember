@@ -103,7 +103,7 @@ const {running: saving, failure, run: submit} = useDialogForm(open, () => {
         <option v-for="choice in categoryChoices" :key="choice.id" :value="choice.id">{{ choice.label }}</option>
       </SelectInput>
     </LabelledField>
-    <PayeeFields v-model="draft" :members="members" :counterparties="counterparties"/>
+    <PayeeFields v-model="draft" :members="members" :counterparties="counterparties" :only-listed="source.partner !== null"/>
     <LabelledField :label="t('finance.bookings.purpose')" hint>
       <TextInput v-model="draft.purpose" :maxlength="PURPOSE_LIMIT" data-testid="finance-booking-purpose"/>
     </LabelledField>

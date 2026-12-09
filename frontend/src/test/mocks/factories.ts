@@ -256,7 +256,7 @@ export function createFinanceBudget(overrides: Partial<FinanceBudget> = {}): Fin
 
 /** One side of a budget with nothing set aside for parts and nothing used yet. */
 export function createBudgetSide(plannedCents: number, overrides: Partial<BudgetSide> = {}): BudgetSide {
-    return {plannedCents, reservedCents: 0, freeCents: plannedCents, usedCents: 0, leftCents: plannedCents, ...overrides}
+    return {plannedCents, reservedCents: 0, freeCents: plannedCents, usedCents: 0, leftCents: plannedCents, otherPartsCents: 0, ...overrides}
 }
 
 /**

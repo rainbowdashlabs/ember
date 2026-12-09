@@ -336,7 +336,8 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 expected,
                 claimPayments(invoices, payments, dues, expected),
                 collected,
-                new FinanceHolderRepository());
+                new FinanceHolderRepository(),
+                invoicePaymentCodes());
         transport.serve(server);
         shares = new FinanceShareService(shareRepo, federationService, stationRepo, financeChanges());
         invoiceGuards = new FinanceInvoiceGuards(invoices, access);

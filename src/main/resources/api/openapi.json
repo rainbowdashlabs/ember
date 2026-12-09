@@ -67139,9 +67139,13 @@
           "leftCents" : {
             "type" : [ "integer", "null" ],
             "format" : "int64"
+          },
+          "otherPartsCents" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "plannedCents", "reservedCents", "freeCents", "usedCents", "leftCents" ]
+        "required" : [ "plannedCents", "reservedCents", "freeCents", "usedCents", "leftCents", "otherPartsCents" ]
       },
       "BudgetView" : {
         "type" : "object",

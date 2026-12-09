@@ -54,6 +54,11 @@ const overplanned = computed(() => [
   {side: 'spending', over: -props.node.view.spending.freeCents},
   {side: 'income', over: -props.node.view.income.freeCents},
 ].filter(split => split.over > 0))
+/** What parts the reader may not see set aside, shown as further parts with their plan. */
+const otherParts = computed(() => [
+  {side: 'spending', amount: props.node.view.spending.otherPartsCents},
+  {side: 'income', amount: props.node.view.income.otherPartsCents},
+].filter(other => other.amount > 0))
 const owners = computed(() => namesSomebody(toRestriction(props.node.view.owners))
   ? audienceWords(props.node.view.owners, props.choices.groups, props.choices.tags, t)
   : '')
@@ -86,6 +91,10 @@ const ownName = computed(() => ownBudgetName(budget.value.name, category.value?.
         <p v-for="split in overplanned" :key="split.side" class="text-xs font-semibold text-error"
            :data-testid="`finance-budget-overplanned-${split.side}-${budget.id}`">
           {{ t(`finance.budgets.overplanned.${split.side}`, {amount: formatCents(split.over)}) }}
+        </p>
+        <p v-for="other in otherParts" :key="`other-${other.side}`" class="text-xs text-(--text-muted)"
+           :data-testid="`finance-budget-other-parts-${other.side}-${budget.id}`">
+          {{ t(`finance.budgets.otherParts.${other.side}`, {amount: formatCents(other.amount)}) }}
         </p>
       </div>
     </Td>

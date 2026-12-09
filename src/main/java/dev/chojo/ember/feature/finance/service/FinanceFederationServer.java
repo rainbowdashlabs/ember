@@ -127,6 +127,7 @@ public class FinanceFederationServer implements FederationServer {
     private final FinanceClaimPayments claimPayments;
     private final FinanceCollectedService collected;
     private final FinanceHolderRepository holders;
+    private final InvoicePaymentCodes invoiceCodes;
 
     @Inject
     public FinanceFederationServer(
@@ -151,7 +152,8 @@ public class FinanceFederationServer implements FederationServer {
             FinancePartnerClaimService partnerClaims,
             FinanceClaimPayments claimPayments,
             FinanceCollectedService collected,
-            FinanceHolderRepository holders) {
+            FinanceHolderRepository holders,
+            InvoicePaymentCodes invoiceCodes) {
         this.shares = shares;
         this.federation = federation;
         this.stations = stations;
@@ -174,6 +176,7 @@ public class FinanceFederationServer implements FederationServer {
         this.claimPayments = claimPayments;
         this.collected = collected;
         this.holders = holders;
+        this.invoiceCodes = invoiceCodes;
     }
 
     @Override
@@ -277,6 +280,9 @@ public class FinanceFederationServer implements FederationServer {
         endpoints.serve(RemoteFinanceRoutes.GET_MEMBERS, (partner, params, body) -> memberNames(partner, params));
         endpoints.serve(RemoteFinanceRoutes.GET_MEMBER_BANKS, (partner, params, body) -> memberBanks(partner, params));
         endpoints.serve(RemoteFinanceRoutes.GET_PAYMENT_CODE, (partner, params, body) -> paymentCode(partner, params));
+        endpoints.serve(
+                RemoteFinanceRoutes.GET_INVOICE_PAYMENT_CODE,
+                (partner, params, body) -> invoicePaymentCode(partner, params));
         endpoints.serve(RemoteFinanceRoutes.CREATE_BUDGET, this::createPart);
         endpoints.serve(RemoteFinanceRoutes.UPDATE_BUDGET, this::changePart);
         endpoints.serve(RemoteFinanceRoutes.DELETE_BUDGET, this::removePart);
@@ -504,22 +510,22 @@ public class FinanceFederationServer implements FederationServer {
     }
 
     List<Counterparty> counterparties(ServingPartner partner, PathParams params) {
-        requireShared(partner, params, true);
+        requireWhole(requireShared(partner, params, true));
         return addressBook.findByStation(partner.servingStationId());
     }
 
     List<MemberCompletion> memberNames(ServingPartner partner, PathParams params) {
-        requireShared(partner, params, true);
+        requireWhole(requireShared(partner, params, true));
         return members.findCompletions(partner.servingStationId());
     }
 
     List<MemberBankDetails> memberBanks(ServingPartner partner, PathParams params) {
-        requireShared(partner, params, true);
+        requireWhole(requireShared(partner, params, true));
         return addressBook.banksAt(partner.servingStationId());
     }
 
     RemoteFinanceFile paymentCode(ServingPartner partner, PathParams params) {
-        requireShared(partner, params, true);
+        requireWhole(requireShared(partner, params, true));
         int stationId = partner.servingStationId();
         Long amount = amount(params, "amountCents", FinanceRefusal.PAYMENT_AMOUNT_NOT_POSITIVE)
                 .orElse(null);
@@ -539,6 +545,26 @@ public class FinanceFederationServer implements FederationServer {
             if (!here) throw FinanceRefusal.MEMBER_NOT_HERE.raise();
             png = addressBookService.memberCode(memberId, amount, text);
         }
+        return new RemoteFinanceFile(
+                "zahlcode.png", "image/png", Base64.getEncoder().encodeToString(png));
+    }
+
+    /**
+     * The payment code of an open incoming invoice on the shared account or fund, for the partner's people who keep
+     * its books. A fund shared on its own gives the partner no address book; drawing the code from a payee's bank
+     * details is then recorded as the read of the partner's person whose name came along.
+     */
+    RemoteFinanceFile invoicePaymentCode(ServingPartner partner, PathParams params) {
+        var shared = requireShared(partner, params, true);
+        var view = invoiceOf(partner, shared, params.integer("invoiceId"), handlesReceipts(shared, params));
+        Long amount = amount(params, "amountCents", FinanceRefusal.PAYMENT_AMOUNT_NOT_POSITIVE)
+                .orElse(null);
+        byte[] png = invoiceCodes.codeForPartner(
+                readerOf(partner, params.query("by").orElse("")),
+                view,
+                amount,
+                params.query("text").orElse(null),
+                shared.fund() == null);
         return new RemoteFinanceFile(
                 "zahlcode.png", "image/png", Base64.getEncoder().encodeToString(png));
     }
@@ -948,12 +974,17 @@ public class FinanceFederationServer implements FederationServer {
         R write(SharedAccount shared, @Nullable B body, ChangeActor changedBy);
     }
 
-    /** The partner's person as the change log records them: the partner station and the name the partner sent. */
-    private ChangeActor changeActor(ServingPartner partner, @Nullable FederationActor actor) {
+    /** The partner's person who read, as the change log records them: the partner station and the name sent along. */
+    private ChangeActor readerOf(ServingPartner partner, String name) {
         return new ChangeActor.Partner(
                 partner.askingStationUid(),
                 FederationDisplayNames.partnerName(stations, partner.row(), ""),
-                actor == null ? "" : Texts.strip(actor.displayName()));
+                Texts.strip(name));
+    }
+
+    /** The partner's person as the change log records them: the partner station and the name the partner sent. */
+    private ChangeActor changeActor(ServingPartner partner, @Nullable FederationActor actor) {
+        return readerOf(partner, actor == null ? "" : actor.displayName());
     }
 
     /** A given budget's name for the partner: its category, its own name, and the financial year it is for. */

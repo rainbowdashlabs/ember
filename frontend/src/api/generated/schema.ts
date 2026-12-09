@@ -81498,6 +81498,8 @@ export interface components {
             /** Format: int64 */
             leftCents: number | null;
             /** Format: int64 */
+            otherPartsCents: number;
+            /** Format: int64 */
             plannedCents: number;
             /** Format: int64 */
             reservedCents: number;

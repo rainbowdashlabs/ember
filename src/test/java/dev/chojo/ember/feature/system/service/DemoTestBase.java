@@ -345,7 +345,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 expected,
                 claimPayments(invoices, payments, duesService, expected),
                 collected,
-                holders));
+                holders,
+                invoicePaymentCodes()));
         var shares = new FinanceShareService(shareRepo, federation, stationRepo, financeChanges());
         var partners = new FinancePartnerService(
                 new FinancePartnerRepository(),

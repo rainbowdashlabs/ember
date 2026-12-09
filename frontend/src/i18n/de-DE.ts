@@ -3140,7 +3140,7 @@ export default {
             },
             share: 'Teilen',
             unshare: 'Nicht mehr teilen',
-            managerNotice: 'Wer bei der Partnerwache die Bücher führt, sieht auch euer Adressbuch, die Namen eurer Mitglieder und die Bankverbindungen eurer Mitglieder, denn das braucht es zum Buchen und Bezahlen. Jede Änderung wird hier mit Wache und Person festgehalten.',
+            managerNotice: 'Wer bei der Partnerwache die Bücher eines ganz geteilten Kontos führt, sieht auch euer Adressbuch, die Namen eurer Mitglieder und die Bankverbindungen eurer Mitglieder, denn das braucht es zum Buchen und Bezahlen. Wird nur ein Topf geteilt, bekommt die Partnerwache nichts davon und trägt Zahlungsempfänger als Namen ein. Jede Änderung wird hier mit Wache und Person festgehalten.',
             sharedAccountsTitle: 'Von Partnerwachen geteilte Konten',
             sharedAccountsHint: 'Diese Konten führt eine Partnerwache. Lege fest, wer von euch sie einsieht und, wo sie zum Bücherführen geteilt sind, wer die Bücher führt.',
             noSharedAccounts: 'Keine Partnerwache teilt ein Konto mit euch.',
@@ -3171,6 +3171,7 @@ export default {
             number: 'Nr.',
             bookedOn: 'Tag',
             payee: 'Zahlungspartner',
+            payeeKept: 'wie bisher eingetragen',
             category: 'Kategorie',
             purpose: 'Verwendungszweck',
             amount: 'Betrag',
@@ -3744,6 +3745,10 @@ export default {
             side: {
                 spending: 'Ausgaben',
                 income: 'Einnahmen',
+            },
+            otherParts: {
+                spending: 'Weitere Teile auf anderen Konten: {amount} Ausgaben, ohne ihren Stand',
+                income: 'Weitere Teile auf anderen Konten: {amount} Einnahmen, ohne ihren Stand',
             },
             overplanned: {
                 spending: 'Teile planen {amount} mehr Ausgaben als das Budget',

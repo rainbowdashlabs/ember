@@ -198,6 +198,29 @@ public class FinanceBankReads implements TaskSource {
     }
 
     /**
+     * Records that the people of a partner station a fund is shared with drew the payment code of an invoice paid to a
+     * payee's bank details, as the partner station's read. Refused while the station is being moved.
+     *
+     * @param partner        the partner station's people
+     * @param stationId      the station whose bank details were read
+     * @param counterpartyId the address book entry the invoice is paid to, or null
+     * @param memberId       the member the invoice is paid to, or null
+     * @param label          the payee's name
+     */
+    public void partnerInvoiceCodeRead(
+            ChangeActor partner,
+            int stationId,
+            @Nullable Integer counterpartyId,
+            @Nullable Integer memberId,
+            String label) {
+        if (counterpartyId != null) {
+            recordRead(partner, stationId, ChangeSubject.COUNTERPARTY, counterpartyId, null, label, "paymentCode");
+        } else if (memberId != null) {
+            recordRead(partner, stationId, ChangeSubject.MEMBER_BANK, memberId, memberId, label, "paymentCode");
+        }
+    }
+
+    /**
      * Refuses an entry that is not the caller's to read before showing whether it holds an IBAN, so a refusal never
      * gives away whose bank details are stored, and records the read last.
      */
@@ -234,12 +257,23 @@ public class FinanceBankReads implements TaskSource {
             @Nullable Integer memberId,
             String label,
             String what) {
-        if (stations.isReadOnlyForTransfer(session.stationId())) {
+        recordRead(ChangeActor.of(session), session.stationId(), subject, subjectId, memberId, label, what);
+    }
+
+    private void recordRead(
+            ChangeActor actor,
+            int stationId,
+            ChangeSubject subject,
+            int subjectId,
+            @Nullable Integer memberId,
+            String label,
+            String what) {
+        if (stations.isReadOnlyForTransfer(stationId)) {
             throw StorageRefusal.STATION_READ_ONLY_FOR_TRANSFER.raise();
         }
         changes.record(
-                ChangeActor.of(session),
-                ChangeEntry.of(session.stationId(), subject, subjectId, ChangeAction.VIEWED, label)
+                actor,
+                ChangeEntry.of(stationId, subject, subjectId, ChangeAction.VIEWED, label)
                         .about(memberId)
                         .fields(null, Map.<String, Object>of("read", what)));
     }

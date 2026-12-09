@@ -155,9 +155,10 @@ const {loading, failure} = useAsyncLoader(async () => {
   categories.value = loadedCategories
   if (bookableAccounts(reach.value).length > 0) {
     const whole = keepsWhole.value
+    const partnerFundOnly = from.partner !== null && account.fundId != null
     const [loadedMembers, loadedEntries, readables, receiptHolders] = await Promise.all([
-      from.members().catch(() => []),
-      from.counterparties().catch(() => []),
+      partnerFundOnly ? Promise.resolve([]) : from.members().catch(() => []),
+      partnerFundOnly ? Promise.resolve([]) : from.counterparties().catch(() => []),
       from.transfers && whole ? listReadableAccounts().catch(() => []) : Promise.resolve([]),
       from.partner || !whole ? Promise.resolve([]) : listReceiptHolders().catch(() => []),
     ])

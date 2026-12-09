@@ -105,7 +105,8 @@ public class FederatedFinanceService {
      * @param endpoint     the partner's endpoint
      * @param reach        what the member has to be able to do on the account
      * @param status       the status the answer carries here
-     * @param namesTheMember whether the partner prints the member's official name on what it answers
+     * @param namesTheMember whether the member's official name goes along, which the partner prints on what it answers
+     *                       or records as the name of who read bank details
      * @param query          the query parameters the call takes from the member; any other is left behind
      */
     record Forwarded(
@@ -134,6 +135,12 @@ public class FederatedFinanceService {
             keep(RemoteFinanceRoutes.GET_MEMBERS),
             keep(RemoteFinanceRoutes.GET_MEMBER_BANKS),
             keep(RemoteFinanceRoutes.GET_PAYMENT_CODE, "counterpartyId", "memberId", "amountCents", "text"),
+            new Forwarded(
+                    RemoteFinanceRoutes.GET_INVOICE_PAYMENT_CODE,
+                    Reach.KEEP_BOOKS,
+                    HttpStatus.OK,
+                    true,
+                    Set.of("amountCents", "text")),
             keep(RemoteFinanceRoutes.GET_DUES_PLANS),
             keep(RemoteFinanceRoutes.GET_DUES_ENTRIES),
             keep(RemoteFinanceRoutes.GET_DUES_PAYMENTS),
