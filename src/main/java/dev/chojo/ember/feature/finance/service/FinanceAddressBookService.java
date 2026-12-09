@@ -77,6 +77,18 @@ public class FinanceAddressBookService {
      */
     public Counterparty create(StationSession session, CounterpartyDraft draft) {
         access.requireKeepsBooks(session);
+        return createNamed(session, draft);
+    }
+
+    /**
+     * Adds a counterparty a bookkeeper names on a record of their fund, such as the partner station a collective
+     * invoice goes to. Naming a party is open to the bookkeepers of a fund too, and is logged like any other entry.
+     *
+     * @param session the caller, already checked to keep the books the record goes to
+     * @param draft   the values entered
+     * @return the stored counterparty
+     */
+    public Counterparty createNamed(StationSession session, CounterpartyDraft draft) {
         return Transactions.call(() -> {
             var created = book.create(session.stationId(), checked(draft));
             changes.record(

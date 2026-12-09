@@ -14,5 +14,7 @@ public enum InvoiceOrigin {
     /** Issued here for dues, billing the dues' claim. */
     DUES,
     /** The receipt of a reimbursement. */
-    RECEIPT
+    RECEIPT,
+    /** Issued here to a partner station for the sign-ups of its members to an appointment. */
+    COLLECTIVE
 }

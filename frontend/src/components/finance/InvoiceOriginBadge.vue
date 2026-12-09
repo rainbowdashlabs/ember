@@ -10,7 +10,7 @@ import {InvoiceOrigin} from '@/api/generated/schema'
 
 /**
  * How an invoice came to the station, for every invoice that was not simply put in as a file: issued here, issued
- * for dues, or a reimbursement's receipt. An uploaded invoice shows nothing.
+ * for dues, issued to a partner station over its members' sign-ups, or a reimbursement's receipt. An uploaded invoice shows nothing.
  */
 defineProps<{
   origin: InvoiceOrigin
@@ -23,6 +23,7 @@ const COLOURS: Record<InvoiceOrigin, string> = {
   [InvoiceOrigin.ISSUED]: 'bg-primary/30',
   [InvoiceOrigin.DUES]: 'bg-success/30',
   [InvoiceOrigin.RECEIPT]: 'bg-info/30',
+  [InvoiceOrigin.COLLECTIVE]: 'bg-secondary/30',
 }
 </script>
 

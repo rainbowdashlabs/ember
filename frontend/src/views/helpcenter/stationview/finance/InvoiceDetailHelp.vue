@@ -48,6 +48,7 @@ const accountName = SAMPLE_SETUPS[0]?.account.name ?? ''
         <InvoiceStatusBadge :status="InvoiceStatus.CANCELLED"/>
         <InvoiceOriginBadge :origin="InvoiceOrigin.ISSUED"/>
         <InvoiceOriginBadge :origin="InvoiceOrigin.DUES"/>
+        <InvoiceOriginBadge :origin="InvoiceOrigin.COLLECTIVE"/>
         <InvoiceOriginBadge :origin="InvoiceOrigin.RECEIPT"/>
       </div>
     </HelpSection>

@@ -10,7 +10,7 @@ import {ColumnTypes, enumOptions, type TableColumn} from '@/components/table/tab
 import type {Translate} from '@/util/failure'
 
 /** The origins in the order a filter offers them. */
-const ORIGIN_ORDER: readonly InvoiceOrigin[] = [InvoiceOrigin.UPLOADED, InvoiceOrigin.ISSUED, InvoiceOrigin.DUES, InvoiceOrigin.RECEIPT]
+const ORIGIN_ORDER: readonly InvoiceOrigin[] = [InvoiceOrigin.UPLOADED, InvoiceOrigin.ISSUED, InvoiceOrigin.DUES, InvoiceOrigin.COLLECTIVE, InvoiceOrigin.RECEIPT]
 
 /**
  * The columns of the invoice list: whether it was received or sent, the due date, the day it was paid, who it is from or

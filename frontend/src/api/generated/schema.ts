@@ -25798,6 +25798,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events/{id}/dates/{date}/collective-invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue a collective invoice to a partner station over its members' sign-ups to one date */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    date: components["schemas"]["LocalDate"];
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CollectiveInvoiceRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceDocument"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{id}/dates/{date}/partner-billings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The sign-ups of partner stations' members per fee of one appointment date, and their billing */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    date: components["schemas"]["LocalDate"];
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PartnerBilling"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/events/{id}/dates/{date}/payments": {
         parameters: {
             query?: never;
@@ -25824,7 +25906,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["SignUpPayment"][];
+                        "application/json": components["schemas"]["SignUpPayments"];
                     };
                 };
             };
@@ -82759,6 +82841,25 @@ export interface components {
             /** Format: int32 */
             quantity: number;
         };
+        CollectiveInvoiceRequest: {
+            address?: string | null;
+            dueDate?: components["schemas"]["LocalDate"] | null;
+            email?: string | null;
+            /** Format: int32 */
+            partnerId?: number;
+            /** Format: int32 */
+            planId?: number;
+            positions?: components["schemas"]["CollectivePosition"][] | null;
+        };
+        CollectivePosition: {
+            /** Format: int64 */
+            amountCents?: number;
+            /** Format: int32 */
+            registrationId?: number;
+            text?: string | null;
+            /** Format: int32 */
+            vatRate?: number;
+        };
         ColumnCreateRequest: {
             description?: string;
             label?: string;
@@ -87823,7 +87924,7 @@ export interface components {
             vatRatePermille: number | null;
         };
         /** @enum {string} */
-        InvoiceOrigin: "UPLOADED" | "ISSUED" | "DUES" | "RECEIPT";
+        InvoiceOrigin: "UPLOADED" | "ISSUED" | "DUES" | "RECEIPT" | "COLLECTIVE";
         InvoicePositionDraft: {
             quantity?: number | null;
             text?: string | null;
@@ -90568,6 +90669,17 @@ export interface components {
             /** Format: int32 */
             registrationId: number;
         };
+        PartnerBilling: {
+            keepsBooks: boolean;
+            mayBill: boolean;
+            /** Format: int32 */
+            partnerId: number | null;
+            partnerName: string;
+            /** Format: int32 */
+            planId: number;
+            planName: string;
+            signUps: components["schemas"]["PartnerSignUp"][];
+        };
         PartnerDocumentToSign: {
             /** Format: int32 */
             memberId: number;
@@ -90626,6 +90738,21 @@ export interface components {
             /** Format: int32 */
             templateId: number;
         };
+        PartnerSignUp: {
+            /** Format: int32 */
+            invoiceId: number | null;
+            name: string;
+            /** Format: int32 */
+            registrationId: number | null;
+            state: components["schemas"]["PartnerSignUpState"];
+        };
+        PartnerSignUpPayment: {
+            /** Format: int32 */
+            registrationId: number;
+            state: components["schemas"]["PartnerSignUpState"];
+        };
+        /** @enum {string} */
+        PartnerSignUpState: "UNBILLED" | "OPEN" | "PARTLY_PAID" | "PAID" | "WITHDRAWN";
         PartnerStationsConfig: {
             autoFillFromPartners?: boolean;
             stationUids?: string[];
@@ -94334,6 +94461,10 @@ export interface components {
             memberId: number;
             state: components["schemas"]["SignUpPaymentState"];
         };
+        SignUpPayments: {
+            members: components["schemas"]["SignUpPayment"][];
+            partners: components["schemas"]["PartnerSignUpPayment"][];
+        };
         /** @enum {string} */
         SignUpPaymentState: "PAID" | "PARTLY_PAID" | "OPEN" | "WAIVED";
         Simple: {
@@ -96779,6 +96910,8 @@ export type Code = components['schemas']['Code'];
 export type CodeBlockConfig = components['schemas']['CodeBlockConfig'];
 export type CodeDetail = components['schemas']['CodeDetail'];
 export type CollectedLine = components['schemas']['CollectedLine'];
+export type CollectiveInvoiceRequest = components['schemas']['CollectiveInvoiceRequest'];
+export type CollectivePosition = components['schemas']['CollectivePosition'];
 export type ColumnCreateRequest = components['schemas']['ColumnCreateRequest'];
 export type ColumnEntry = components['schemas']['ColumnEntry'];
 export type ColumnMapping = components['schemas']['ColumnMapping'];
@@ -97796,6 +97929,7 @@ export type PartLimitRequest = components['schemas']['PartLimitRequest'];
 export type PartnerAgreementOffer = components['schemas']['PartnerAgreementOffer'];
 export type PartnerAgreementState = components['schemas']['PartnerAgreementState'];
 export type PartnerAnswers = components['schemas']['PartnerAnswers'];
+export type PartnerBilling = components['schemas']['PartnerBilling'];
 export type PartnerDocumentToSign = components['schemas']['PartnerDocumentToSign'];
 export type PartnerEventDetail = components['schemas']['PartnerEventDetail'];
 export type PartnerPayee = components['schemas']['PartnerPayee'];
@@ -97804,6 +97938,9 @@ export type PartnerReimbursementTarget = components['schemas']['PartnerReimburse
 export type PartnerResponse = components['schemas']['PartnerResponse'];
 export type PartnerSigner = components['schemas']['PartnerSigner'];
 export type PartnerSignerDocument = components['schemas']['PartnerSignerDocument'];
+export type PartnerSignUp = components['schemas']['PartnerSignUp'];
+export type PartnerSignUpPayment = components['schemas']['PartnerSignUpPayment'];
+export type PartnerSignUpState = components['schemas']['PartnerSignUpState'];
 export type PartnerStationsConfig = components['schemas']['PartnerStationsConfig'];
 export type PartnerStatusCount = components['schemas']['PartnerStatusCount'];
 export type PasskeyCodeResponse = components['schemas']['PasskeyCodeResponse'];
@@ -98316,6 +98453,7 @@ export type SigningSecretRequest = components['schemas']['SigningSecretRequest']
 export type SigningStartRequest = components['schemas']['SigningStartRequest'];
 export type SigningStartResponse = components['schemas']['SigningStartResponse'];
 export type SignUpPayment = components['schemas']['SignUpPayment'];
+export type SignUpPayments = components['schemas']['SignUpPayments'];
 export type SignUpPaymentState = components['schemas']['SignUpPaymentState'];
 export type Simple = components['schemas']['Simple'];
 export type SizeRequest = components['schemas']['SizeRequest'];
@@ -99402,6 +99540,7 @@ export const InvoiceDirection = {
 } as const;
 
 export const InvoiceOrigin = {
+    COLLECTIVE: "COLLECTIVE",
     DUES: "DUES",
     ISSUED: "ISSUED",
     RECEIPT: "RECEIPT",
@@ -99883,6 +100022,14 @@ export const PartnerAgreementState = {
     MISSING: "MISSING",
     PAPER_CONFIRMED: "PAPER_CONFIRMED",
     SIGNED: "SIGNED",
+    WITHDRAWN: "WITHDRAWN",
+} as const;
+
+export const PartnerSignUpState = {
+    OPEN: "OPEN",
+    PAID: "PAID",
+    PARTLY_PAID: "PARTLY_PAID",
+    UNBILLED: "UNBILLED",
     WITHDRAWN: "WITHDRAWN",
 } as const;
 

@@ -244,6 +244,7 @@ const sampleCancellation: CancellationNotice = {
 
     <HelpSection :title="t('helpCenter.eventDetail.feeTitle')">
       <p>{{ t('helpCenter.eventDetail.feeText') }}</p>
+      <p>{{ t('helpCenter.eventDetail.feePartnersText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.eventDetail.documentsToBringTitle')">

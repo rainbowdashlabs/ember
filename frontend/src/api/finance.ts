@@ -66,7 +66,9 @@ import type {
     ReimbursementTargets,
     RestrictionAudience,
     TransferDraft,
-    SignUpPayment,
+    SignUpPayments,
+    PartnerBilling,
+    CollectiveInvoiceRequest,
 } from './generated/schema'
 
 const holders = createCrudResource<FinanceHolder, HolderDraft>('/finance/holders')
@@ -470,10 +472,22 @@ export async function listEventFees(eventId: number, date: string): Promise<Fina
 
 /**
  * How far each sign-up of one date of an appointment paid its fees, for whoever handles its registrations: a state
- * per member, without amounts.
+ * per member, and per sign-up of a partner station's member the state of its collective invoice, without amounts.
  */
-export async function listSignUpPayments(eventId: number, date: string): Promise<SignUpPayment[]> {
-    const res = await client.get<SignUpPayment[]>(`/events/${eventId}/dates/${date}/payments`)
+export async function listSignUpPayments(eventId: number, date: string): Promise<SignUpPayments> {
+    const res = await client.get<SignUpPayments>(`/events/${eventId}/dates/${date}/payments`)
+    return res.data
+}
+
+/** The sign-ups of partner stations' members per fee of one appointment date, and where their billing stands. */
+export async function listPartnerBillings(eventId: number, date: string): Promise<PartnerBilling[]> {
+    const res = await client.get<PartnerBilling[]>(`/events/${eventId}/dates/${date}/partner-billings`)
+    return res.data
+}
+
+/** Issues a collective invoice to a partner station over sign-ups of its members to one appointment date. */
+export async function issueCollectiveInvoice(eventId: number, date: string, request: CollectiveInvoiceRequest): Promise<FinanceDocument> {
+    const res = await client.post<FinanceDocument>(`/events/${eventId}/dates/${date}/collective-invoices`, request)
     return res.data
 }
 

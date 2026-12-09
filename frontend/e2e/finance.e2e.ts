@@ -498,6 +498,73 @@ test.describe('Finance', () => {
         await page.context().close()
     })
 
+    /**
+     * A partner station's member signs up for a shared appointment the treasurer asks a fee for. The fee panel lists
+     * the sign-up as not billed yet; the treasurer bills the partner station with one collective invoice, which the
+     * invoice list marks, and the organiser then sees the sign-up's state on the invoice, without any amount.
+     */
+    test('the treasurer bills a partner station with a collective invoice and the organiser sees its state', async ({browser, request}) => {
+        const {stationId, treasurer, manager} = await treasury(request, 0)
+        const {person: partnerPerson} = await partnerBookkeeper(request)
+        const organiser = await pageOf(browser, request, manager)
+        const start = new Date(Date.now() + 20 * 86_400_000)
+        start.setUTCHours(10, 0, 0, 0)
+        const eventDate = stationDay(start)
+        const created = await organiser.request.post('/api/v1/events', {
+            headers: await apiHeaders(organiser),
+            data: {
+                name: unique('Zeltlager mit Partnern'), description: '', eventType: 'ONE_TIME', startTime: start.toISOString(),
+                endTime: new Date(start.getTime() + 3_600_000).toISOString(), requiresRegistration: true, registrationDeadline: null,
+            },
+        })
+        expect(created.status(), await created.text()).toBe(201)
+        const eventId = (await created.json()).id as number
+        const shared = await organiser.request.put(`/api/v1/events/${eventId}/federation`, {
+            headers: await apiHeaders(organiser), data: {scope: 'ALL_PARTNERS', partnerIds: []},
+        })
+        expect(shared.ok(), await shared.text()).toBe(true)
+
+        const partner = await pageOf(browser, request, partnerPerson)
+        const signedUp = await partner.request.post(`/api/v1/federated/${stationId}/events/${eventId}/register`, {
+            headers: await apiHeaders(partner), data: {eventDate, memberId: null},
+        })
+        expect(signedUp.status(), await signedUp.text()).toBe(201)
+        expect((await signedUp.json()).status, 'the partner\'s sign-up is accepted right away').toBe('ACCEPTED')
+        await partner.context().close()
+
+        const keeper = await pageOf(browser, request, treasurer)
+        const giro = await giroOf(keeper)
+        const categories = await getJson<{id: number; direction: string}[]>(keeper, '/finance/categories')
+        const income = must(categories.find(category => category.direction !== 'EXPENSE'), 'a category taking money in')
+        const fee = await keeper.request.post('/api/v1/finance/dues/plans/event', {
+            headers: await apiHeaders(keeper),
+            data: {accountId: giro, eventId, eventDate, categoryId: income.id, name: unique('Zeltlager'), year: start.getUTCFullYear(),
+                amountCents: 4500, dueOn: eventDate, rates: [], membersRaise: false, fundId: null, partnerAccountId: null},
+        })
+        expect(fee.status(), await fee.text()).toBe(201)
+        const plan = await fee.json() as {id: number}
+
+        await keeper.goto(`/station/events/${eventId}/${eventDate}`)
+        const billings = keeper.getByTestId('partner-billings')
+        await expect(billings).toContainText('Nicht abgerechnet')
+        await keeper.locator(`[data-testid^="partner-billing-bill-${plan.id}-"]`).click()
+        await keeper.getByTestId('collective-invoice-email').fill('kasse@partner.example')
+        await keeper.getByTestId('collective-invoice-issue').click()
+        await expect(billings).toContainText('Sammelrechnung offen')
+
+        const invoices = await getJson<{invoice: {id: number}; origin: string}[]>(keeper, '/finance/invoices')
+        const collective = must(invoices.find(view => view.origin === 'COLLECTIVE'), 'the collective invoice')
+        await keeper.goto('/station/finance/invoices#OUTGOING')
+        await expect(keeper.getByTestId(`finance-invoice-origin-${collective.invoice.id}`)).toHaveText('Sammelrechnung')
+        await keeper.context().close()
+
+        const payments = await getJson<{partners: {registrationId: number; state: string}[]}>(organiser, `/events/${eventId}/dates/${eventDate}/payments`)
+        expect(payments.partners.map(payment => payment.state)).toEqual(['OPEN'])
+        await organiser.goto(`/station/events/${eventId}/${eventDate}#registrations`)
+        await expect(organiser.locator('[data-testid^="partner-sign-up-payment-"]').first()).toHaveText('Sammelrechnung offen')
+        await organiser.context().close()
+    })
+
     /** Whoever sets up the finances without a role on an account sees the accounts in the setup but no money. */
     test('the finance manager sees the setup but no money', async ({browser, request}) => {
         const {manager} = await treasury(request, 0)

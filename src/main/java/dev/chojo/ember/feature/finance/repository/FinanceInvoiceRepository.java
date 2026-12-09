@@ -69,6 +69,8 @@ public class FinanceInvoiceRepository {
                     %s,
                     CASE WHEN i.bills_dues THEN 'DUES'
                          WHEN r.id IS NOT NULL THEN 'RECEIPT'
+                         WHEN EXISTS (SELECT 1 FROM finance_partner_signup_billing pb WHERE pb.invoice_id = i.id)
+                             THEN 'COLLECTIVE'
                          WHEN f.id IS NOT NULL THEN 'ISSUED'
                          ELSE 'UPLOADED' END AS origin,
                     f.id AS issued_id, f.reference AS issued_reference, sent.sent_at AS issued_last_sent_at

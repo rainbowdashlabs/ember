@@ -826,7 +826,13 @@ public enum FinanceRefusal implements Refusal {
     HOLDER_REPORT_NOT_YOURS(
             301,
             HttpStatus.FORBIDDEN,
-            "The year report of a holder is drawn for whoever reads every account and fund it holds");
+            "The year report of a holder is drawn for whoever reads every account and fund it holds"),
+
+    /** A collective invoice naming a sign-up that is not an accepted sign-up of the partner station, or one billed already. */
+    COLLECTIVE_SIGNUP_NOT_OPEN(
+            302,
+            HttpStatus.CONFLICT,
+            "A collective invoice bills accepted sign-ups of the partner station that no invoice bills yet");
 
     private final Definition definition;
 

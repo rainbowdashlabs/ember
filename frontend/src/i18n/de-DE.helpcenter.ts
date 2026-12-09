@@ -3121,7 +3121,8 @@ volumes:
             columnsText: 'Ein roter Pfeil nach links steht für eine erhaltene Rechnung, ein grüner nach rechts für eine gestellte. Ist eine '
                 + 'offene Rechnung überfällig, steht ihr Fälligkeitstag rot da. Klicke auf den Namen, um sie zu öffnen.',
             originText: 'Die Spalte Herkunft markiert, was nicht einfach hochgeladen wurde: eine hier ausgestellte '
-                + 'Rechnung, eine Rechnung für einen Beitrag und den Beleg einer Erstattung. Daneben stehen Konto, '
+                + 'Rechnung, eine Rechnung für einen Beitrag, eine Sammelrechnung an eine Partnerorganisation und den '
+                + 'Beleg einer Erstattung. Daneben stehen Konto, '
                 + 'Kategorie und der Stand: im Eingang, offen, teilweise bezahlt, bezahlt oder storniert.',
             newTitle: 'Eine Ausgangsrechnung anlegen',
             newText: 'Im Reiter Ausgehend legt „Neue Ausgangsrechnung“ eine Rechnung an. Wer die Bücher eines Kontos oder '
@@ -3159,8 +3160,9 @@ volumes:
             whatIsText: 'Links siehst du die Datei der Rechnung, rechts, was über sie bekannt ist. Ein PDF oder ein Bild '
                 + 'erscheint gleich hier, jede Datei kannst du auch speichern.',
             statusText: 'Oben steht, wo die Rechnung steht: im Eingang, offen, teilweise bezahlt, bezahlt oder storniert. '
-                + 'Daneben ist markiert, wenn sie hier ausgestellt wurde, für einen Beitrag oder als Beleg einer Erstattung. '
-                + '„Zurück“ führt auf die Seite, von der du sie geöffnet hast.',
+                + 'Daneben ist markiert, wenn sie hier ausgestellt wurde, für einen Beitrag, als Sammelrechnung an eine '
+                + 'Partnerorganisation oder als Beleg einer Erstattung. „Zurück“ führt auf die Seite, von der du sie '
+                + 'geöffnet hast.',
             documentTitle: 'Eine ausgestellte Rechnung',
             documentText: 'Eine hier ausgestellte Rechnung zeigt ihre Nummer und wann sie zuletzt per E-Mail verschickt '
                 + 'wurde. Wer die Bücher ihres Kontos oder Topfs führt, speichert ihr PDF und schickt sie mit „Per E-Mail '
@@ -4603,6 +4605,15 @@ volumes:
                 + 'Wer die Anmeldungen bearbeitet, sieht bei jeder Zusage ein Zeichen: bezahlt, teilweise bezahlt, offen oder '
                 + 'erlassen, ohne Beträge. In der Tabellenansicht steht es in der Spalte „Beitrag“. Gehört der Termin zu einer '
                 + 'Terminreihe, steht der Beitrag jedes Termins auch auf der Seite der Terminreihe.',
+            feePartnersText: 'Mitglieder von Partnerorganisationen zahlen nicht selbst: Ihre Organisation erhält über ihre '
+                + 'angenommenen Anmeldungen eine Sammelrechnung und rechnet mit ihren Familien selbst ab. Unter '
+                + '„Anmeldungen von Partnerorganisationen“ steht jede Anmeldung je Beitrag und Partnerorganisation, '
+                + 'noch nicht abgerechnet oder mit dem Stand ihrer Sammelrechnung. Wer die Bücher des Topfs des Beitrags '
+                + 'führt, stellt mit „Sammelrechnung stellen“ eine Rechnung mit einer Position je Anmeldung zum Betrag des '
+                + 'Beitrags, beides vorher änderbar. Die Partnerorganisation kommt dabei unter ihrem Namen ins Adressbuch. '
+                + 'Spätere Anmeldungen kommen auf eine weitere Sammelrechnung; wer sich nach der Abrechnung abmeldet, steht '
+                + 'als „Abgerechnet, abgemeldet“ da, und der Kassenwart klärt das von Hand. Wer die Anmeldungen bearbeitet, '
+                + 'sieht den Stand auch bei jeder Anmeldung einer Partnerorganisation, ohne Beträge.',
             documentsToBringDownloadText: '„Herunterladen" füllt das Dokument mit den Daten der Person und des Termins aus und legt es zusätzlich bei ihren Dokumenten ab. Drucke es aus, unterschreibe es und bring es zum Termin mit. Ändert die Wache die Vorlage, wird beim nächsten Herunterladen ein neues Dokument erstellt.',
             documentsToBringScanText: 'Statt das Papier mitzubringen, kannst du das unterschriebene Exemplar einscannen oder fotografieren und mit „Hochladen“ einreichen, für dich selbst und für jedes deiner Kinder. Danach bestätigt eine Meldung, dass der Scan angekommen ist. Dafür brauchst du kein Recht zum Hochladen von Dokumenten. Der Scan wird bei den Dokumenten der Person abgelegt und steht auf „Scan eingereicht, wartet auf Bestätigung", bis die Terminverwaltung ihn prüft. Solange er wartet, fragt niemand nach der Online-Unterschrift für dieses Dokument und es kommen keine Erinnerungen. Solange er wartet, heißt der Knopf „Ersetzen“: Ein neuer Scan ersetzt den wartenden. Mit „Scan zurückziehen“ wird ein wartender Scan entfernt, und die Unterschriften werden wieder angefragt. Ein bestätigter Scan lässt sich nicht mehr ersetzen.',
             documentsToBringPartnersText: 'Ist der Termin mit Partnerwachen geteilt, bekommen auch deren angemeldete Mitglieder eine Kachel, mit dem Namen ihrer Wache. Sie unterschreiben bei ihrer eigenen Wache, das versiegelte Exemplar kommt hierher zurück und lässt sich mit „Herunterladen" speichern. „Wird bei der Partnerwache unterschrieben" heißt, dass die Partnerwache das Dokument übernommen hat. „Unterschrift fehlt" heißt, dass die Partnerwache nicht unterschreiben kann, etwa mit einer älteren Version von Ember; die Anmeldung gilt trotzdem, und mit „Papierexemplar bestätigen" lässt sich ein unterschriebenes Papierexemplar bestätigen.',

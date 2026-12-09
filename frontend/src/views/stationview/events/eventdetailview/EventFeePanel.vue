@@ -24,11 +24,13 @@ import {useSession} from '@/composables/useSession'
 import {stationToday} from '@/util/format'
 import DuesPlanDialog from '../../finance/duesview/DuesPlanDialog.vue'
 import OwnDuesCard from '../../finance/overviewview/OwnDuesCard.vue'
+import PartnerBillingsPanel from './partnerbilling/PartnerBillingsPanel.vue'
 
 /**
  * The fee of one appointment date: what the reader and those they look after owe for it, with the payment code,
  * and for readers of the account it is paid into, each payment request with how many paid. Whoever edits the
  * appointment and keeps the books of an account asks a fee here; everyone signed up for the date then owes it.
+ * Partner stations' members signed up are billed to their station with collective invoices below.
  */
 const props = defineProps<{
   eventId: number
@@ -95,6 +97,7 @@ async function asked(plan: FinanceDuesPlan) {
       </ul>
       <MutedText tag="p" size="sm">{{ t('finance.dues.event.hint') }}</MutedText>
     </NeutralContainer>
+    <PartnerBillingsPanel :event-id="eventId" :date="date" :plans="plans"/>
     <DuesPlanDialog v-if="mayAsk" v-model="asking" :plan="null" :accounts="bookkeeping" :partners="partners" :categories="categories" :choices="choices"
                     :today="today" :event="event" :on-saved="asked"/>
   </div>

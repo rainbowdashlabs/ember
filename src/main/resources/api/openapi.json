@@ -23998,6 +23998,86 @@
         }
       }
     },
+    "/api/v1/events/{id}/dates/{date}/collective-invoices" : {
+      "post" : {
+        "summary" : "Issue a collective invoice to a partner station over its members' sign-ups to one date",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceDocument"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "date",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CollectiveInvoiceRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{id}/dates/{date}/partner-billings" : {
+      "get" : {
+        "summary" : "The sign-ups of partner stations' members per fee of one appointment date, and their billing",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PartnerBilling"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "date",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          }
+        } ]
+      }
+    },
     "/api/v1/events/{id}/dates/{date}/payments" : {
       "get" : {
         "summary" : "How far each sign-up of one date of an appointment paid its fees, without amounts",
@@ -24008,10 +24088,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/SignUpPayment"
-                  }
+                  "$ref" : "#/components/schemas/SignUpPayments"
                 }
               }
             }
@@ -70020,6 +70097,58 @@
         },
         "required" : [ "owningStationId", "inventoryId", "artId", "quantity", "needId", "itemId" ]
       },
+      "CollectiveInvoiceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "planId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "partnerId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "positions" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/CollectivePosition"
+            }
+          },
+          "address" : {
+            "type" : [ "string", "null" ]
+          },
+          "email" : {
+            "type" : [ "string", "null" ]
+          },
+          "dueDate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        }
+      },
+      "CollectivePosition" : {
+        "type" : "object",
+        "properties" : {
+          "registrationId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "text" : {
+            "type" : [ "string", "null" ]
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "vatRate" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "ColumnCreateRequest" : {
         "type" : "object",
         "properties" : {
@@ -84615,7 +84744,7 @@
       },
       "InvoiceOrigin" : {
         "type" : "string",
-        "enum" : [ "UPLOADED", "ISSUED", "DUES", "RECEIPT" ]
+        "enum" : [ "UPLOADED", "ISSUED", "DUES", "RECEIPT", "COLLECTIVE" ]
       },
       "InvoicePositionDraft" : {
         "type" : "object",
@@ -92498,6 +92627,38 @@
         },
         "required" : [ "registrationId", "answers" ]
       },
+      "PartnerBilling" : {
+        "type" : "object",
+        "properties" : {
+          "planId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "planName" : {
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "keepsBooks" : {
+            "type" : "boolean"
+          },
+          "mayBill" : {
+            "type" : "boolean"
+          },
+          "signUps" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PartnerSignUp"
+            }
+          }
+        },
+        "required" : [ "planId", "planName", "partnerId", "partnerName", "keepsBooks", "mayBill", "signUps" ]
+      },
       "PartnerDocumentToSign" : {
         "type" : "object",
         "properties" : {
@@ -92619,6 +92780,43 @@
           }
         },
         "required" : [ "partner", "partnerStationName" ]
+      },
+      "PartnerSignUp" : {
+        "type" : "object",
+        "properties" : {
+          "registrationId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "state" : {
+            "$ref" : "#/components/schemas/PartnerSignUpState"
+          },
+          "invoiceId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "registrationId", "name", "state", "invoiceId" ]
+      },
+      "PartnerSignUpPayment" : {
+        "type" : "object",
+        "properties" : {
+          "registrationId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "state" : {
+            "$ref" : "#/components/schemas/PartnerSignUpState"
+          }
+        },
+        "required" : [ "registrationId", "state" ]
+      },
+      "PartnerSignUpState" : {
+        "type" : "string",
+        "enum" : [ "UNBILLED", "OPEN", "PARTLY_PAID", "PAID", "WITHDRAWN" ]
       },
       "PartnerSigner" : {
         "type" : "object",
@@ -103324,6 +103522,24 @@
       "SignUpPaymentState" : {
         "type" : "string",
         "enum" : [ "PAID", "PARTLY_PAID", "OPEN", "WAIVED" ]
+      },
+      "SignUpPayments" : {
+        "type" : "object",
+        "properties" : {
+          "members" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SignUpPayment"
+            }
+          },
+          "partners" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PartnerSignUpPayment"
+            }
+          }
+        },
+        "required" : [ "members", "partners" ]
       },
       "SignatureAskResponse" : {
         "type" : "object",

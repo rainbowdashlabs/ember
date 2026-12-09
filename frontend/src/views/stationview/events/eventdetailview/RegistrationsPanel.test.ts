@@ -15,7 +15,7 @@ vi.mock('@/composables/useSession', () => ({useSession: () => ({hasPermission: (
 vi.mock('@/composables/usePermissions', () => ({usePermissions: () => ({hasPermission: () => true, isModuleEnabled: () => true})}))
 
 const finance = vi.hoisted(() => ({
-  listSignUpPayments: vi.fn(async () => [] as {memberId: number, state: SignUpPaymentState}[]),
+  listSignUpPayments: vi.fn(async () => ({members: [] as {memberId: number, state: SignUpPaymentState}[], partners: []})),
 }))
 vi.mock('@/api/finance', () => finance)
 
@@ -74,7 +74,7 @@ describe('RegistrationsPanel', () => {
     await flushPromises()
     expect(shown.findComponent(FailureAlert).props('failure')).not.toBeNull()
 
-    finance.listSignUpPayments.mockResolvedValueOnce([{memberId: 31, state: SignUpPaymentState.OPEN}])
+    finance.listSignUpPayments.mockResolvedValueOnce({members: [{memberId: 31, state: SignUpPaymentState.OPEN}], partners: []})
     const more = [...accepted, signUp(32, RegistrationStatus.ACCEPTED, '2026-11-02T10:00:00Z')]
     await shown.setProps({registrations: more, nonPendingRegistrations: [{status: RegistrationStatus.ACCEPTED, entries: more}]})
     await flushPromises()
@@ -86,10 +86,10 @@ describe('RegistrationsPanel', () => {
 
   /** Whoever handles the registrations sees per accepted sign-up whether its fee is paid, without an amount. */
   it('marks each accepted sign-up with how far it paid the fee of the date', async () => {
-    finance.listSignUpPayments.mockResolvedValueOnce([
+    finance.listSignUpPayments.mockResolvedValueOnce({members: [
       {memberId: 21, state: SignUpPaymentState.PAID},
       {memberId: 22, state: SignUpPaymentState.PARTLY_PAID},
-    ])
+    ], partners: []})
     const accepted = [signUp(21, RegistrationStatus.ACCEPTED, '2026-11-01T10:00:00Z'), signUp(22, RegistrationStatus.ACCEPTED, '2026-11-01T10:00:00Z'),
       signUp(23, RegistrationStatus.ACCEPTED, '2026-11-01T10:00:00Z')]
     const shown = await panel(false, {effectiveDate: '2026-12-04', registrations: accepted,

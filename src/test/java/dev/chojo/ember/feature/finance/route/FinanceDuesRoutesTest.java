@@ -7,15 +7,24 @@ package dev.chojo.ember.feature.finance.route;
 
 import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.TestSessions;
+import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
+import dev.chojo.ember.feature.finance.entity.FinanceDocument;
+import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.FinanceOwnDues;
+import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
+import dev.chojo.ember.feature.finance.entity.PartnerSignUpPayment;
+import dev.chojo.ember.feature.finance.entity.PartnerSignUpState;
+import dev.chojo.ember.feature.finance.entity.SignUpPayment;
+import dev.chojo.ember.feature.finance.entity.SignUpPaymentState;
 import dev.chojo.ember.feature.finance.service.EventDuesService;
 import dev.chojo.ember.feature.finance.service.FinanceDuesGuards;
 import dev.chojo.ember.feature.finance.service.FinanceDuesService;
+import dev.chojo.ember.feature.finance.service.PartnerSignUpBillingService;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -41,7 +50,66 @@ class FinanceDuesRoutesTest {
     private final FinanceDuesService dues = mock(FinanceDuesService.class);
     private final FinanceDuesGuards guards = mock(FinanceDuesGuards.class);
     private final EventDuesService eventDues = mock(EventDuesService.class);
-    private final RouteHarness harness = RouteHarness.serving(new FinanceDuesRoutes(dues, guards, eventDues));
+    private final PartnerSignUpBillingService partnerBilling = mock(PartnerSignUpBillingService.class);
+    private final RouteHarness harness =
+            RouteHarness.serving(new FinanceDuesRoutes(dues, guards, eventDues, partnerBilling));
+
+    /**
+     * The payments of a date answer the station's members and the partner sign-ups together; the partner billings are
+     * read and a collective invoice is issued for the appointment and date of the path.
+     */
+    @Test
+    void partnerSignUpsAreReadAndBilledForTheDateOfThePath() {
+        var date = LocalDate.of(2047, 9, 20);
+        when(eventDues.paymentsOf(STATION, 4, date)).thenReturn(List.of(new SignUpPayment(8, SignUpPaymentState.PAID)));
+        when(partnerBilling.paymentsOf(STATION, 4, date))
+                .thenReturn(List.of(new PartnerSignUpPayment(11, PartnerSignUpState.OPEN)));
+        when(partnerBilling.billingsOf(any(), eq(4), eq(date))).thenReturn(List.of());
+        when(partnerBilling.bill(any(), eq(4), eq(date), any()))
+                .thenReturn(new FinanceDocument(
+                        1,
+                        STATION,
+                        2,
+                        FinanceDocumentKind.INVOICE,
+                        2047,
+                        1,
+                        "RE-2047-0001",
+                        4,
+                        30,
+                        InvoiceStatus.OPEN,
+                        5,
+                        null,
+                        9,
+                        "Feuerwehr Nachbarort",
+                        "",
+                        "",
+                        4000,
+                        date,
+                        "Zeltlager",
+                        "re.pdf",
+                        null,
+                        null,
+                        Instant.EPOCH,
+                        List.of()));
+        var organiser = harness.as(TestSessions.member(STATION, StationPermission.EVENT_REGISTRATION));
+        var member = harness.as(TestSessions.member(STATION));
+
+        var payments = RouteHarness.json(
+                harness.request(client -> client.get(PREFIX + "/events/4/dates/2047-09-20/payments", organiser)));
+        var billings =
+                harness.request(client -> client.get(PREFIX + "/events/4/dates/2047-09-20/partner-billings", member));
+        var issued = harness.request(client -> client.post(
+                PREFIX + "/events/4/dates/2047-09-20/collective-invoices",
+                RouteHarness.body(
+                        "{\"planId\":7,\"partnerId\":3,\"positions\":[{\"registrationId\":11,\"amountCents\":4000,\"vatRate\":0}]}"),
+                member));
+
+        assertEquals(8, payments.get("members").get(0).get("memberId").asInt());
+        assertEquals("OPEN", payments.get("partners").get(0).get("state").asText());
+        assertEquals(200, billings.code());
+        assertEquals(201, issued.code());
+        verify(partnerBilling).bill(any(), eq(4), eq(date), any());
+    }
 
     /** The member's own dues and the missing list are read without any dues of the path. */
     @Test

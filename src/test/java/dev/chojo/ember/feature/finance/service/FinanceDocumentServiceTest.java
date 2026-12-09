@@ -5,11 +5,18 @@
  */
 package dev.chojo.ember.feature.finance.service;
 
+import de.chojo.sadu.queries.converter.StandardValueConverter;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.TestUploads;
+import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.event.DomainEventBus;
+import dev.chojo.ember.feature.events.entity.RegistrationDeadline;
+import dev.chojo.ember.feature.events.entity.RegistrationStatus;
+import dev.chojo.ember.feature.events.entity.StationEvent;
+import dev.chojo.ember.feature.events.repository.EventFederationRepository;
+import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
@@ -31,6 +38,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceDocument;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentRecipient;
+import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoicePosition;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
@@ -43,6 +51,10 @@ import dev.chojo.ember.feature.finance.entity.InvoicePositionDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.entity.IssuedDocument;
+import dev.chojo.ember.feature.finance.entity.PartnerBilling;
+import dev.chojo.ember.feature.finance.entity.PartnerSignUp;
+import dev.chojo.ember.feature.finance.entity.PartnerSignUpPayment;
+import dev.chojo.ember.feature.finance.entity.PartnerSignUpState;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.entity.ReceiptKind;
 import dev.chojo.ember.feature.finance.entity.StatementAction;
@@ -59,6 +71,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.finance.repository.FinancePartnerBillingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceYearRepository;
@@ -78,6 +91,7 @@ import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.restriction.RestrictionType;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -88,6 +102,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -95,8 +110,11 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import java.util.zip.ZipInputStream;
 
+import static de.chojo.sadu.queries.api.call.Call.call;
+import static de.chojo.sadu.queries.api.query.Query.query;
 import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.positions;
 import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.row;
 import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.text;
@@ -1386,6 +1404,247 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 .findById(wiring.station().id(), issued.id())
                 .orElseThrow();
         assertRefused(FinanceRefusal.INVOICE_CANCELLED_NOT_SENT, () -> documents.send(session(keeper), gone, null));
+    }
+
+    /**
+     * The accepted sign-ups of a partner station's members to an appointment date with a fee are billed to the partner
+     * station with one collective invoice, one position each, naming the participant as the partner sent the name or
+     * the partner station where it sent none. Organisers see where each sign-up stands without amounts; a sign-up
+     * signed off after billing shows as such, a later sign-up goes on a second invoice, and cancelling an invoice frees
+     * its sign-ups for another one.
+     */
+    @Test
+    void partnerSignUpsAreBilledWithOneCollectiveInvoice() {
+        int stationId = wiring.station().id();
+        int partnerId = partnerOf(stationId, "Feuerwehr Nachbarort");
+        var date = LocalDate.of(2047, 9, 20);
+        var camp = appointmentOn(stationId, date);
+        var federation = new EventFederationRepository();
+        var unnamed = federation.createRegistration(
+                camp.id(), partnerId, UUID.randomUUID(), date, RegistrationStatus.ACCEPTED);
+        var named = federation.createRegistration(
+                camp.id(), partnerId, UUID.randomUUID(), date, RegistrationStatus.ACCEPTED);
+        federation.cacheName(partnerId, named.remoteMemberId(), "Lena Nachbar");
+        var pending = federation.createRegistration(
+                camp.id(), partnerId, UUID.randomUUID(), date, RegistrationStatus.PENDING);
+        var plan = feeOn(camp, date, "Zeltlager 2047", null);
+        var billing = partnerBilling();
+        var organiser = stationSession(other, StationPermission.EVENT_REGISTRATION);
+
+        var before = billing.billingsOf(organiser, camp.id(), date);
+        assertEquals(1, before.size());
+        assertEquals("Feuerwehr Nachbarort", before.getFirst().partnerName());
+        assertFalse(before.getFirst().mayBill());
+        assertEquals(
+                Set.of("Lena Nachbar", "Teilnehmer der Feuerwehr Nachbarort"),
+                before.getFirst().signUps().stream().map(PartnerSignUp::name).collect(Collectors.toSet()));
+        assertTrue(
+                before.getFirst().signUps().stream().allMatch(signUp -> signUp.state() == PartnerSignUpState.UNBILLED));
+        assertTrue(
+                billing.billingsOf(session(keeper), camp.id(), date).getFirst().mayBill());
+        assertEquals(List.of(), billing.billingsOf(session(donor), camp.id(), date));
+        assertRefused(
+                FinanceRefusal.COLLECTIVE_SIGNUP_NOT_OPEN,
+                () -> billing.bill(session(keeper), camp.id(), date, collective(plan.id(), partnerId, pending.id())));
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_HERE,
+                () -> billing.bill(session(other), camp.id(), date, collective(plan.id(), partnerId, unnamed.id())));
+
+        var issued = billing.bill(
+                session(keeper), camp.id(), date, collective(plan.id(), partnerId, unnamed.id(), named.id()));
+
+        assertEquals(8000L, issued.amountCents());
+        assertEquals("Feuerwehr Nachbarort", issued.recipientName());
+        assertEquals(InvoiceOrigin.COLLECTIVE, invoiceView(issued.invoiceId()).origin());
+        var seen = billing.billingsOf(organiser, camp.id(), date).getFirst();
+        assertTrue(seen.signUps().stream()
+                .allMatch(signUp -> signUp.state() == PartnerSignUpState.OPEN && signUp.invoiceId() == null));
+        var kept = billing.billingsOf(session(keeper), camp.id(), date).getFirst();
+        assertFalse(kept.mayBill());
+        assertTrue(kept.signUps().stream().allMatch(signUp -> Objects.equals(signUp.invoiceId(), issued.invoiceId())));
+        assertRefused(
+                FinanceRefusal.COLLECTIVE_SIGNUP_NOT_OPEN,
+                () -> billing.bill(session(keeper), camp.id(), date, collective(plan.id(), partnerId, named.id())));
+        assertEquals(
+                List.of(
+                        new PartnerSignUpPayment(unnamed.id(), PartnerSignUpState.OPEN),
+                        new PartnerSignUpPayment(named.id(), PartnerSignUpState.OPEN)),
+                billing.paymentsOf(stationId, camp.id(), date));
+
+        var later = federation.createRegistration(
+                camp.id(), partnerId, UUID.randomUUID(), date, RegistrationStatus.ACCEPTED);
+        assertTrue(
+                billing.billingsOf(session(keeper), camp.id(), date).getFirst().mayBill());
+        var second = billing.bill(session(keeper), camp.id(), date, collective(plan.id(), partnerId, later.id()));
+        assertNotEquals(issued.invoiceId(), second.invoiceId());
+        assertEquals(4000L, second.amountCents());
+
+        federation.updateRegistrationStatus(named.id(), RegistrationStatus.WITHDRAWN);
+        assertTrue(billing.billingsOf(organiser, camp.id(), date).getFirst().signUps().stream()
+                .anyMatch(signUp -> signUp.state() == PartnerSignUpState.WITHDRAWN));
+        assertFalse(billing.paymentsOf(stationId, camp.id(), date).stream()
+                .anyMatch(payment -> payment.registrationId() == named.id()));
+
+        invoiceService.setCancelled(financeActor(session(keeper)), invoiceView(issued.invoiceId()), true);
+        assertTrue(billing.paymentsOf(stationId, camp.id(), date)
+                .contains(new PartnerSignUpPayment(unnamed.id(), PartnerSignUpState.UNBILLED)));
+        var again = billing.bill(session(keeper), camp.id(), date, collective(plan.id(), partnerId, unnamed.id()));
+        assertEquals(4000L, again.amountCents());
+        assertEquals(
+                1,
+                new FinanceAddressBookRepository()
+                        .findByStation(stationId).stream()
+                                .filter(entry -> entry.name().equals("Feuerwehr Nachbarort"))
+                                .count());
+    }
+
+    /**
+     * A collective invoice stays within the station: an appointment and a partnership of another station are not
+     * there, and only the partner's own accepted sign-ups, each once, go on its invoice. The bookkeeper of one fund
+     * bills the fees of their fund and, without handling registrations, sees only those.
+     */
+    @Test
+    void collectiveInvoicesStayWithTheStationItsPartnerAndTheFund() {
+        int stationId = wiring.station().id();
+        int partnerId = partnerOf(stationId, "Feuerwehr Oberdorf");
+        int otherPartnerId = partnerOf(stationId, "Feuerwehr Unterdorf");
+        var elsewhere = stationRepo.create("Sammelrechnung Fremdwache");
+        int foreignPartner = partnerOf(elsewhere.id(), "Feuerwehr Oberdorf");
+        var date = LocalDate.of(2047, 10, 4);
+        var course = appointmentOn(stationId, date);
+        var foreign = appointmentOn(elsewhere.id(), date);
+        var federation = new EventFederationRepository();
+        var own = federation.createRegistration(
+                course.id(), partnerId, UUID.randomUUID(), date, RegistrationStatus.ACCEPTED);
+        var theirs = federation.createRegistration(
+                course.id(), otherPartnerId, UUID.randomUUID(), date, RegistrationStatus.ACCEPTED);
+        var fundKeeper = stationMemberRepo.create(
+                stationId,
+                accountRepo
+                        .create("doc-collective-fund@test.com", "Fiona", "Fonds")
+                        .id());
+        var youth = new FinanceFundRepository().create(giro.id(), giro.holderId(), "Jugend Sammelrechnung", 0);
+        restrictionService.setAudience(RestrictionType.FINANCE_FUND_BOOKKEEPERS, youth.id(), only(fundKeeper));
+        var wholePlan = feeOn(course, date, "Lehrgang ganz", null);
+        var youthPlan = feeOn(course, date, "Lehrgang Jugend", youth.id());
+        var billing = partnerBilling();
+
+        assertRefused(
+                FinanceRefusal.DUES_EVENT_NOT_HERE, () -> billing.billingsOf(session(keeper), foreign.id(), date));
+        assertRefused(
+                FinanceRefusal.DUES_EVENT_NOT_HERE,
+                () -> billing.bill(
+                        session(keeper), foreign.id(), date, collective(wholePlan.id(), partnerId, own.id())));
+        assertRefused(
+                FinanceRefusal.SHARE_PARTNER_NOT_HERE,
+                () -> billing.bill(
+                        session(keeper), course.id(), date, collective(wholePlan.id(), foreignPartner, own.id())));
+        assertRefused(
+                FinanceRefusal.COLLECTIVE_SIGNUP_NOT_OPEN,
+                () -> billing.bill(
+                        session(keeper), course.id(), date, collective(wholePlan.id(), partnerId, theirs.id())));
+        assertRefused(
+                FinanceRefusal.COLLECTIVE_SIGNUP_NOT_OPEN,
+                () -> billing.bill(
+                        session(keeper), course.id(), date, collective(wholePlan.id(), partnerId, own.id(), own.id())));
+
+        var fundView = billing.billingsOf(session(fundKeeper), course.id(), date);
+        assertEquals(
+                Set.of(youthPlan.id()),
+                fundView.stream().map(PartnerBilling::planId).collect(Collectors.toSet()));
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_HERE,
+                () -> billing.bill(
+                        session(fundKeeper), course.id(), date, collective(wholePlan.id(), partnerId, own.id())));
+        var issued =
+                billing.bill(session(fundKeeper), course.id(), date, collective(youthPlan.id(), partnerId, own.id()));
+        assertEquals(InvoiceOrigin.COLLECTIVE, invoiceView(issued.invoiceId()).origin());
+        assertEquals(youth.id(), invoiceView(issued.invoiceId()).invoice().fundId());
+        stationRepo.delete(elsewhere.id());
+    }
+
+    private static int partnerOf(int stationId, String name) {
+        var partnerStation = stationRepo.create("Partner " + name + " " + UUID.randomUUID());
+        return query("""
+                        INSERT INTO federation_partner (station_id, partner_station_id, status, remote_host,
+                                                        cluster_managed, partner_station_name)
+                        VALUES (:station, :partner::UUID, 'ACTIVE', NULL, FALSE, :name)
+                        RETURNING id;""")
+                .single(call().bind("station", stationId)
+                        .bind("partner", partnerStation.uid(), StandardValueConverter.UUID_STRING)
+                        .bind("name", name))
+                .map(row -> row.getInt("id"))
+                .first()
+                .orElseThrow();
+    }
+
+    private static StationEvent appointmentOn(int stationId, LocalDate date) {
+        var start = date.atTime(10, 0).atZone(ZoneId.of("Europe/Berlin")).toInstant();
+        return eventRepo.create(
+                stationId,
+                "Termin mit Partnern",
+                "",
+                StationEvent.EventType.ONE_TIME,
+                null,
+                start,
+                start.plusSeconds(3600),
+                null,
+                true,
+                RegistrationDeadline.none(),
+                false,
+                null,
+                null,
+                null,
+                null);
+    }
+
+    private static FinanceDuesPlan feeOn(StationEvent event, LocalDate date, String name, @Nullable Integer fundId) {
+        return new EventDuesService(
+                        duesService,
+                        new FinanceDuesRepository(),
+                        eventRepo,
+                        eventRegistrationRepo,
+                        stationMemberRepo,
+                        occurrenceCalendar)
+                .createFor(
+                        stationSession(keeper, StationPermission.EVENT_EDIT),
+                        FinanceDuesService.DuesTarget.own(giro.id()),
+                        new DuesPlanDraft(fees.id(), name, 2047, 4000L, ISSUED, List.of(), false, fundId),
+                        event.id(),
+                        date);
+    }
+
+    private static PartnerSignUpBillingService partnerBilling() {
+        return new PartnerSignUpBillingService(
+                new FinanceDuesRepository(),
+                new FinanceBookingRepository(),
+                new FinancePartnerBillingRepository(),
+                eventRepo,
+                new EventFederationRepository(),
+                new FederationRepository(),
+                access,
+                () -> documents,
+                new FinanceAddressBookRepository(),
+                new FinanceAddressBookService(
+                        new FinanceAddressBookRepository(),
+                        access,
+                        new PaymentCodeService(),
+                        financeChanges(),
+                        new DomainEventBus(Set.of())),
+                stationRepo);
+    }
+
+    private static PartnerSignUpBillingService.CollectiveInvoiceRequest collective(
+            int planId, int partnerId, int... registrationIds) {
+        return new PartnerSignUpBillingService.CollectiveInvoiceRequest(
+                planId,
+                partnerId,
+                Arrays.stream(registrationIds)
+                        .mapToObj(id -> new PartnerSignUpBillingService.CollectivePosition(id, null, 4000L, 0))
+                        .toList(),
+                "Wehrstraße 3\n12346 Nachbarort",
+                "kasse@nachbarort.example",
+                null);
     }
 
     /** A finance template is set up by whoever manages the finances, names finance values, and is meant for no member. */

@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:634cd8f2a6a221e543e34e44cb5cb30f4b178f3408afd54293a222a584ae1557",
-  "generatedAt": "2026-12-09T17:33:52Z",
+  "schemaHash": "sha256:7dd4a9c08427293df9d983258a6669599a2da38dcd324979e99a8fbdb6ce12f4",
+  "generatedAt": "2026-12-09T19:34:45Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -21098,6 +21098,100 @@
         ]
       },
       "description": "Who of this station owns a budget a partner gives to it. Empty means nobody."
+    },
+    "finance_partner_signup_billing": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:9b4740497891f254b0d22c579deb3d350379372aba04aa256543aad7da6da107",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "invoice_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the collective invoice the sign-up is a position of; the row goes with the invoice."
+        },
+        {
+          "name": "plan_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the fee of the appointment date the sign-up was billed for, NULL once the fee is removed."
+        },
+        {
+          "name": "registration_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the partner member's sign-up, NULL once it is gone with the partnership. A sign-up no longer accepted after billing stays linked, for the bookkeeper to settle by hand."
+        },
+        {
+          "name": "partner_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the partner station billed, NULL once the partnership ended."
+        },
+        {
+          "name": "remote_member_id",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The member at the partner station the sign-up was for, as that station names them."
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The participant's name as the invoice lists it: the name the partner station last sent, or a placeholder naming the partner station. Kept under the bookkeeping duty with its invoice."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "invoice_id",
+          "refTable": "finance_invoice",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "partner_id",
+          "refTable": "federation_partner",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "plan_id",
+          "refTable": "finance_dues_plan",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "registration_id",
+          "refTable": "event_federation_registration",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Names members of partner stations, whose own station is their controller"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account of the station; a partner member's name on a collective invoice is kept under the bookkeeping duty with the invoice"
+      },
+      "description": "A position of a collective invoice: one sign-up of a partner station's member to an appointment date with a fee, billed to the partner station. A sign-up on an invoice that is not cancelled is not billed again. Kept with its invoice, so the positions stay readable once the partnership ends."
     },
     "finance_reimbursement": {
       "feature": "finance",

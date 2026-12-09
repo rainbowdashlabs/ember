@@ -1617,3 +1617,30 @@ ALTER TABLE ember_schema.finance_reimbursement
     ADD COLUMN former_mail TEXT;
 
 COMMENT ON COLUMN ember_schema.finance_reimbursement.former_mail IS 'The mail address of the member''s account, copied when the member was marked former while the reimbursement still ran, so its approval, payout or rejection reaches them as a plain mail without signing in; NULL otherwise, and removed once the reimbursement is done.';
+
+-- A partner station is billed for the sign-ups of its members to an appointment with one collective invoice.
+
+CREATE TABLE ember_schema.finance_partner_signup_billing
+(
+    id               SERIAL PRIMARY KEY,
+    invoice_id       INTEGER NOT NULL REFERENCES ember_schema.finance_invoice (id) ON DELETE CASCADE,
+    plan_id          INTEGER REFERENCES ember_schema.finance_dues_plan (id) ON DELETE SET NULL,
+    registration_id  INTEGER REFERENCES ember_schema.event_federation_registration (id) ON DELETE SET NULL,
+    partner_id       INTEGER REFERENCES ember_schema.federation_partner (id) ON DELETE SET NULL,
+    remote_member_id TEXT    NOT NULL,
+    name             TEXT    NOT NULL
+);
+
+CREATE INDEX idx_finance_partner_signup_billing_invoice ON ember_schema.finance_partner_signup_billing (invoice_id);
+CREATE INDEX idx_finance_partner_signup_billing_plan ON ember_schema.finance_partner_signup_billing (plan_id);
+CREATE INDEX idx_finance_partner_signup_billing_registration ON ember_schema.finance_partner_signup_billing (registration_id);
+
+COMMENT ON TABLE ember_schema.finance_partner_signup_billing IS
+    'A position of a collective invoice: one sign-up of a partner station''s member to an appointment date with a fee, billed to the partner station. A sign-up on an invoice that is not cancelled is not billed again. Kept with its invoice, so the positions stay readable once the partnership ends.';
+COMMENT ON COLUMN ember_schema.finance_partner_signup_billing.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_partner_signup_billing.invoice_id IS 'References the collective invoice the sign-up is a position of; the row goes with the invoice.';
+COMMENT ON COLUMN ember_schema.finance_partner_signup_billing.plan_id IS 'References the fee of the appointment date the sign-up was billed for, NULL once the fee is removed.';
+COMMENT ON COLUMN ember_schema.finance_partner_signup_billing.registration_id IS 'References the partner member''s sign-up, NULL once it is gone with the partnership. A sign-up no longer accepted after billing stays linked, for the bookkeeper to settle by hand.';
+COMMENT ON COLUMN ember_schema.finance_partner_signup_billing.partner_id IS 'References the partner station billed, NULL once the partnership ended.';
+COMMENT ON COLUMN ember_schema.finance_partner_signup_billing.remote_member_id IS 'The member at the partner station the sign-up was for, as that station names them.';
+COMMENT ON COLUMN ember_schema.finance_partner_signup_billing.name IS 'The participant''s name as the invoice lists it: the name the partner station last sent, or a placeholder naming the partner station. Kept under the bookkeeping duty with its invoice.';

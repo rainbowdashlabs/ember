@@ -11,15 +11,18 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
+import dev.chojo.ember.feature.finance.entity.FinanceDocument;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPayment;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesRate;
 import dev.chojo.ember.feature.finance.entity.FinanceOwnDues;
-import dev.chojo.ember.feature.finance.entity.SignUpPayment;
+import dev.chojo.ember.feature.finance.entity.PartnerBilling;
+import dev.chojo.ember.feature.finance.entity.SignUpPayments;
 import dev.chojo.ember.feature.finance.service.EventDuesService;
 import dev.chojo.ember.feature.finance.service.FinanceDuesGuards;
 import dev.chojo.ember.feature.finance.service.FinanceDuesService;
+import dev.chojo.ember.feature.finance.service.PartnerSignUpBillingService;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
@@ -55,12 +58,18 @@ public class FinanceDuesRoutes implements Routes {
     private final FinanceDuesService dues;
     private final FinanceDuesGuards guards;
     private final EventDuesService eventDues;
+    private final PartnerSignUpBillingService partnerBilling;
 
     @Inject
-    public FinanceDuesRoutes(FinanceDuesService dues, FinanceDuesGuards guards, EventDuesService eventDues) {
+    public FinanceDuesRoutes(
+            FinanceDuesService dues,
+            FinanceDuesGuards guards,
+            EventDuesService eventDues,
+            PartnerSignUpBillingService partnerBilling) {
         this.dues = dues;
         this.guards = guards;
         this.eventDues = eventDues;
+        this.partnerBilling = partnerBilling;
     }
 
     @Override
@@ -74,6 +83,18 @@ public class FinanceDuesRoutes implements Routes {
                 prefix + "/events/{id}/dates/{date}/payments",
                 this::paymentsOfSignUps,
                 StationPermission.EVENT_REGISTRATION,
+                StationModule.EVENTS,
+                StationModule.FINANCE);
+        routes.get(
+                prefix + "/events/{id}/dates/{date}/partner-billings",
+                this::partnerBillings,
+                StationPermission.LOGIN,
+                StationModule.EVENTS,
+                StationModule.FINANCE);
+        routes.post(
+                prefix + "/events/{id}/dates/{date}/collective-invoices",
+                this::billPartner,
+                StationPermission.LOGIN,
                 StationModule.EVENTS,
                 StationModule.FINANCE);
         routes.get(base + "/plans/{id}", this::plan, StationPermission.LOGIN, StationModule.FINANCE);
@@ -155,15 +176,60 @@ public class FinanceDuesRoutes implements Routes {
                 @OpenApiParam(name = "id", type = Integer.class, required = true),
                 @OpenApiParam(name = "date", type = LocalDate.class, required = true, description = "An ISO date")
             },
-            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = SignUpPayment[].class)))
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = SignUpPayments.class)))
     private void paymentsOfSignUps(Context ctx) {
-        LocalDate date;
+        var date = dateOf(ctx);
+        int stationId = StationSession.from(ctx).stationId();
+        int eventId = pathInt(ctx, "id");
+        ctx.json(new SignUpPayments(
+                eventDues.paymentsOf(stationId, eventId, date), partnerBilling.paymentsOf(stationId, eventId, date)));
+    }
+
+    @OpenApi(
+            path = "/api/v1/events/{id}/dates/{date}/partner-billings",
+            methods = HttpMethod.GET,
+            summary = "The sign-ups of partner stations' members per fee of one appointment date, and their billing",
+            tags = {"Finance"},
+            pathParams = {
+                @OpenApiParam(name = "id", type = Integer.class, required = true),
+                @OpenApiParam(name = "date", type = LocalDate.class, required = true, description = "An ISO date")
+            },
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = PartnerBilling[].class)))
+    private void partnerBillings(Context ctx) {
+        var session = StationSession.from(ctx);
+        int eventId = pathInt(ctx, "id");
+        partnerBilling.requireOwnedEvent(session.stationId(), eventId);
+        ctx.json(partnerBilling.billingsOf(session, eventId, dateOf(ctx)));
+    }
+
+    @OpenApi(
+            path = "/api/v1/events/{id}/dates/{date}/collective-invoices",
+            methods = HttpMethod.POST,
+            summary = "Issue a collective invoice to a partner station over its members' sign-ups to one date",
+            tags = {"Finance"},
+            pathParams = {
+                @OpenApiParam(name = "id", type = Integer.class, required = true),
+                @OpenApiParam(name = "date", type = LocalDate.class, required = true, description = "An ISO date")
+            },
+            requestBody =
+                    @OpenApiRequestBody(
+                            content =
+                                    @OpenApiContent(from = PartnerSignUpBillingService.CollectiveInvoiceRequest.class)),
+            responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = FinanceDocument.class)))
+    private void billPartner(Context ctx) {
+        var session = StationSession.from(ctx);
+        int eventId = pathInt(ctx, "id");
+        partnerBilling.requireOwnedEvent(session.stationId(), eventId);
+        var request = ctx.bodyAsClass(PartnerSignUpBillingService.CollectiveInvoiceRequest.class);
+        ctx.status(HttpStatus.CREATED).json(partnerBilling.bill(session, eventId, dateOf(ctx), request));
+    }
+
+    private static LocalDate dateOf(Context ctx) {
         try {
-            date = LocalDate.parse(ctx.pathParam("date"));
+            return LocalDate.parse(ctx.pathParam("date"));
         } catch (DateTimeParseException e) {
             throw FinanceRefusal.DUES_EVENT_DATE_INVALID.raise();
         }
-        ctx.json(eventDues.paymentsOf(StationSession.from(ctx).stationId(), pathInt(ctx, "id"), date));
     }
 
     @OpenApi(
