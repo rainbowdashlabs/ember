@@ -22,6 +22,7 @@ import {createFinanceCategory, createFinanceFund} from '@/test/mocks/factories'
 import StatementView from './StatementView.vue'
 
 const api = vi.hoisted(() => ({
+    undoPartnerClaimPayment: vi.fn(async () => {}),
     listFunds: vi.fn(async (): Promise<FinanceFund[]> => []),
     listCategories: vi.fn(),
 }))
@@ -53,12 +54,11 @@ function line(id: number, amountCents: number, action: StatementAction, parts: P
         },
         suggestion: outcome ? null : {
             action, claimId: null, claimLabel: null, bookingId: null, bookingYear: null, bookingNumber: null, categoryId: null,
-            counterpartyId: null, memberId: null, counterpartyName: `Name ${id}`, byReference: false, fundId: null, expectedId: null, ...parts,
+            counterpartyId: null, memberId: null, counterpartyName: `Name ${id}`, byReference: false, fundId: null, ...parts,
         },
         claimId: null,
         duesEntryId: null,
         invoiceId: null,
-        expectedId: null,
     }
 }
 
@@ -194,9 +194,22 @@ describe('StatementView', () => {
         expect(wrapper.get('[data-testid="finance-statement-known"]').text()).toContain('4')
     })
 
+    it('takes back a line that paid a partner station\'s copied dues, even one chosen by hand', async () => {
+        const booked = line(5, 2000, StatementAction.SETTLE, {}, StatementOutcome.SETTLED)
+        const copy = {...booked, line: {...booked.line, bookingId: 52}, claimId: 33}
+        const wrapper = await page(statement([copy], StatementStatus.DONE, 0))
+        ledger.statement.mockResolvedValue(statement([line(5, 2000, StatementAction.SETTLE, {claimId: 33})], StatementStatus.OPEN, 0))
+
+        await wrapper.get('[data-testid="finance-statement-undo-5"]').trigger('click')
+        await flushPromises()
+
+        expect(api.undoPartnerClaimPayment).toHaveBeenCalledWith(1, 33, 52)
+        expect(ledger.undoDuesPayment).not.toHaveBeenCalled()
+    })
+
     it('marks a line booked by reference and takes its payment back, reading the statement again', async () => {
         const booked = line(4, 3000, StatementAction.SETTLE, {}, StatementOutcome.SETTLED)
-        const byReference = {...booked, line: {...booked.line, bookingId: 41, byReference: true}, duesEntryId: 9, expectedId: null}
+        const byReference = {...booked, line: {...booked.line, bookingId: 41, byReference: true}, duesEntryId: 9}
         const wrapper = await page(statement([byReference], StatementStatus.DONE, 0))
         ledger.statement.mockResolvedValue(statement([line(4, 3000, StatementAction.SETTLE, {claimId: 9, byReference: true})], StatementStatus.OPEN, 0))
 

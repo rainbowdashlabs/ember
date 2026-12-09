@@ -237,7 +237,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 new StatementSuggestions(statementRepo, addressBook, payees),
                 duesRepo,
                 duesService,
-                FinanceExpectedServices.withoutPartners(bookingService),
+                partnerClaims(bookingService),
                 financeChanges(),
                 new FinanceClaimRepository());
         reports = new FinanceYearReportService(

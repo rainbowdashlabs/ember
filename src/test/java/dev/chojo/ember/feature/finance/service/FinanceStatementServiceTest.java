@@ -191,7 +191,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 new StatementSuggestions(statementRepo, addressBook, payees),
                 duesRepo,
                 duesService,
-                FinanceExpectedServices.withoutPartners(bookingService),
+                partnerClaims(bookingService),
                 financeChanges(),
                 new FinanceClaimRepository());
         guards = new FinanceStatementGuards(statementRepo, access);
@@ -343,8 +343,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                         null,
                         null,
                         null,
-                        line.suggestion().fundId(),
-                        null)));
+                        line.suggestion().fundId())));
 
         assertEquals(youthFund.id(), line.suggestion().fundId());
         int bookingId =

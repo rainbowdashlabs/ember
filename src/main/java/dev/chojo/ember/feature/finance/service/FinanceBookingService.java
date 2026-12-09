@@ -29,7 +29,6 @@ import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
-import dev.chojo.ember.feature.finance.repository.FinanceExpectedRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.station.entity.StationFormat;
@@ -79,7 +78,6 @@ public class FinanceBookingService {
     private final PayeeNames payees;
     private final StationRepository stations;
     private final FinanceFundRepository funds;
-    private final FinanceExpectedRepository expected;
     private final FinanceChangeLog changes;
 
     @Inject
@@ -93,7 +91,6 @@ public class FinanceBookingService {
             PayeeNames payees,
             FinanceFundRepository funds,
             StationRepository stations,
-            FinanceExpectedRepository expected,
             FinanceChangeLog changes) {
         this.funds = funds;
         this.bookings = bookings;
@@ -104,7 +101,6 @@ public class FinanceBookingService {
         this.access = access;
         this.payees = payees;
         this.stations = stations;
-        this.expected = expected;
         this.changes = changes;
     }
 
@@ -141,7 +137,6 @@ public class FinanceBookingService {
                 payees,
                 funds,
                 stations,
-                new FinanceExpectedRepository(),
                 new FinanceChangeLog(new FinanceChangeRepository(), categories, funds));
     }
 
@@ -602,7 +597,7 @@ public class FinanceBookingService {
     }
 
     /**
-     * Refuses a booking that paid an invoice, dues or a payment a partner station expects, which change and go with
+     * Refuses a booking that paid an invoice, dues or a partner station's dues copied here, which change and go with
      * those only, and a donation a receipt confirms, which stays as confirmed.
      *
      * @param booking the booking
@@ -610,7 +605,7 @@ public class FinanceBookingService {
     private void requireNoPayment(FinanceBooking booking) {
         if (invoices.paidBy(booking.id()).isPresent()) throw FinanceRefusal.BOOKING_PAYS_INVOICE.raise();
         if (dues.entryPaidBy(booking.id()).isPresent()) throw FinanceRefusal.BOOKING_PAYS_DUES.raise();
-        if (expected.expectedPaidBy(booking.id()).isPresent()) throw FinanceRefusal.BOOKING_PAYS_EXPECTED.raise();
+        if (bookings.paysClaim(booking.id())) throw FinanceRefusal.BOOKING_PAYS_EXPECTED.raise();
         requireUnconfirmed(booking);
     }
 

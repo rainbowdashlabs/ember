@@ -27,10 +27,10 @@ import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinancePartnerRepository;
 import dev.chojo.ember.feature.finance.route.FinanceDuesRoutes.FinanceDuesPaymentRequest;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteClaimEntry;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteClaimSync;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteClaimSyncResult;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteCollectedPayment;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteExpectedEntry;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteExpectedResult;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteExpectedSync;
 import dev.chojo.ember.lifecycle.Schedule;
 import dev.chojo.ember.lifecycle.ScheduledTask;
 import dev.chojo.ember.lifecycle.TaskScheduler;
@@ -167,14 +167,14 @@ public class FinanceCollectedService implements TaskSource {
                 var open = openOf(planId);
                 var result = transport.send(
                         partner,
-                        RemoteFinanceRoutes.SYNC_EXPECTED.at(mirror.remoteUid(), planId),
-                        new RemoteExpectedSync(partnerCategoryId, plan.name(), open),
-                        RemoteExpectedResult.class);
+                        RemoteFinanceRoutes.SYNC_CLAIMS.at(mirror.remoteUid(), planId),
+                        new RemoteClaimSync(partnerCategoryId, plan.name(), open),
+                        RemoteClaimSyncResult.class);
                 if (result.takenEntryIds().isEmpty()) {
                     dues.setSyncPending(planId, false);
                     return;
                 }
-                var sent = open.stream().map(RemoteExpectedEntry::entryId).collect(Collectors.toSet());
+                var sent = open.stream().map(RemoteClaimEntry::entryId).collect(Collectors.toSet());
                 var taken =
                         result.takenEntryIds().stream().filter(sent::contains).toList();
                 if (taken.isEmpty()) {
@@ -190,10 +190,10 @@ public class FinanceCollectedService implements TaskSource {
         }
     }
 
-    private List<RemoteExpectedEntry> openOf(int planId) {
+    private List<RemoteClaimEntry> openOf(int planId) {
         return dues.findEntries(planId).stream()
                 .filter(entry -> entry.status() == DuesStatus.OPEN)
-                .map(entry -> new RemoteExpectedEntry(
+                .map(entry -> new RemoteClaimEntry(
                         entry.id(), entry.reference(), entry.amountCents(), FinanceDuesService.purposeOf(entry)))
                 .toList();
     }
@@ -249,7 +249,7 @@ public class FinanceCollectedService implements TaskSource {
         var target = reach(entry);
         var booking = FederatedFinanceService.call(() -> transport.send(
                 target.partner(),
-                RemoteFinanceRoutes.PAY_EXPECTED.at(target.mirror().remoteUid(), entry.id()),
+                RemoteFinanceRoutes.PAY_CLAIM.at(target.mirror().remoteUid(), entry.id()),
                 FederatedFinanceService.acting(session, new FinanceDuesPaymentRequest(paidOn, amountCents, purpose)),
                 FinanceBooking.class));
         boolean paidBefore = dues.findEntry(entry.stationId(), entry.id())
@@ -277,7 +277,7 @@ public class FinanceCollectedService implements TaskSource {
         FederatedFinanceService.call(() -> {
             transport.deliver(
                     target.partner(),
-                    RemoteFinanceRoutes.UNDO_EXPECTED.at(target.mirror().remoteUid(), entry.id(), bookingId),
+                    RemoteFinanceRoutes.UNDO_CLAIM_PAYMENT.at(target.mirror().remoteUid(), entry.id(), bookingId),
                     FederatedFinanceService.acting(session, null));
             return true;
         });
@@ -331,9 +331,9 @@ public class FinanceCollectedService implements TaskSource {
         var target = reach(partnerAccountId);
         FederatedFinanceService.call(() -> transport.send(
                 target.partner(),
-                RemoteFinanceRoutes.SYNC_EXPECTED.at(target.mirror().remoteUid(), plan.id()),
-                new RemoteExpectedSync(categoryId, plan.name(), List.of()),
-                RemoteExpectedResult.class));
+                RemoteFinanceRoutes.SYNC_CLAIMS.at(target.mirror().remoteUid(), plan.id()),
+                new RemoteClaimSync(categoryId, plan.name(), List.of()),
+                RemoteClaimSyncResult.class));
     }
 
     /**

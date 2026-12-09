@@ -7,8 +7,6 @@ package dev.chojo.ember.feature.finance.entity;
 
 import org.jspecify.annotations.Nullable;
 
-import java.util.Objects;
-
 /**
  * What a statement line most likely is: an open claim it pays, an invoice or dues, a booking already entered for it,
  * or a new booking with what earlier bookings of the same IBAN suggest.
@@ -26,7 +24,6 @@ import java.util.Objects;
  * @param counterpartyName the name to book it with
  * @param byReference      whether the line carries the reference of that claim, which books it on import
  * @param fundId           the fund of the account the line goes to, or null for the first fund
- * @param expectedId       the payment a partner station expects that the line pays, for {@link StatementAction#EXPECTED}
  */
 public record FinanceStatementSuggestion(
         StatementAction action,
@@ -40,8 +37,7 @@ public record FinanceStatementSuggestion(
         @Nullable Integer memberId,
         String counterpartyName,
         boolean byReference,
-        @Nullable Integer fundId,
-        @Nullable Integer expectedId) {
+        @Nullable Integer fundId) {
 
     /**
      * Paying an open claim.
@@ -64,8 +60,7 @@ public record FinanceStatementSuggestion(
                 claim.memberId(),
                 claim.partyName(),
                 byReference,
-                claim.fundId(),
-                null);
+                claim.fundId());
     }
 
     /**
@@ -87,8 +82,7 @@ public record FinanceStatementSuggestion(
                 booking.memberId(),
                 booking.counterpartyName(),
                 false,
-                booking.fundId(),
-                null);
+                booking.fundId());
     }
 
     /**
@@ -119,30 +113,6 @@ public record FinanceStatementSuggestion(
                 memberId,
                 counterpartyName,
                 false,
-                fundId,
-                null);
-    }
-
-    /**
-     * Pays what a partner station expects on the account, by the reference the line carries.
-     *
-     * @param payment the expected payment
-     * @return the suggestion
-     */
-    public static FinanceStatementSuggestion expectedByReference(FinanceExpectedPayment payment) {
-        return new FinanceStatementSuggestion(
-                StatementAction.EXPECTED,
-                null,
-                payment.planName(),
-                null,
-                null,
-                null,
-                payment.categoryId(),
-                null,
-                null,
-                Objects.requireNonNullElse(payment.partnerName(), ""),
-                true,
-                payment.fundId(),
-                payment.id());
+                fundId);
     }
 }

@@ -40,9 +40,9 @@ import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceChange;
+import dev.chojo.ember.feature.finance.entity.FinanceClaim;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
-import dev.chojo.ember.feature.finance.entity.FinanceExpectedPayment;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
@@ -63,7 +63,6 @@ import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
-import dev.chojo.ember.feature.finance.repository.FinanceExpectedRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
@@ -74,9 +73,9 @@ import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceYearRepository;
 import dev.chojo.ember.feature.finance.route.FinanceInvoiceRoutes.InvoicePaymentRequest;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteClaimEntry;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteClaimSync;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteCollectedPayment;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteExpectedEntry;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteExpectedSync;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceAccount;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
@@ -131,7 +130,7 @@ class FinanceFederationTest extends RepositoryTestBase {
     private static FinanceCategoryService categories;
     private static FinanceBudgetService budgets;
     private static final FinanceShareRepository shareRepo = new FinanceShareRepository();
-    private static FinanceExpectedService expectedService;
+    private static FinancePartnerClaimService partnerClaims;
     private static FinanceCollectedService collectedService;
     private static final FinanceAddressBookRepository addressBook = new FinanceAddressBookRepository();
 
@@ -262,14 +261,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                 claimService(bookingService));
         duesGuards = new FinanceDuesGuards(duesService, new FinanceDuesRepository());
         var statementRepo = new FinanceStatementRepository();
-        expectedService = new FinanceExpectedService(
-                new FinanceExpectedRepository(),
-                bookingService,
-                categoryRepo,
-                new FinanceFundRepository(),
-                federationRepo,
-                transport.transport(),
-                Runnable::run);
+        partnerClaims = partnerClaims(bookingService, transport.transport());
         statementService = new FinanceStatementService(
                 statementRepo,
                 bookingRepo,
@@ -279,7 +271,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                 new StatementSuggestions(statementRepo, addressBook, payees),
                 duesRepo,
                 duesService,
-                expectedService,
+                partnerClaims,
                 financeChanges(),
                 new FinanceClaimRepository());
         var years = new FinanceYearService(
@@ -319,7 +311,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                 years,
                 reports,
                 documentService,
-                expectedService,
+                partnerClaims,
                 collectedService,
                 new FinanceHolderRepository());
         transport.serve(server);
@@ -724,11 +716,11 @@ class FinanceFederationTest extends RepositoryTestBase {
         assertTrue(plan.collectedByPartner());
         var entry = duesService.entries(keeper, plan).getFirst();
         var onAccount = new ReadableAccount(youthAccount, AccountAccess.BOOKKEEPER);
-        var expected = expectedService.expectedOn(onAccount);
+        var expected = copiesOn(youthAccount.id());
         assertEquals(1, expected.size());
         assertEquals(entry.reference(), expected.getFirst().reference());
         assertEquals(camp.id(), expected.getFirst().fundId());
-        assertEquals(4_000, expected.getFirst().amountCents());
+        assertEquals(4_000L, expected.getFirst().amountCents());
 
         String csv = "Tag;Betrag;Zweck;Name;IBAN\n%s;40,00;%s Zeltlager;Anke Prüfer;\n"
                 .formatted(DAY.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")), entry.reference());
@@ -741,7 +733,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                 MAPPING,
                 false);
         var line = view.lines().getFirst().line();
-        assertEquals(StatementOutcome.EXPECTED, line.outcome());
+        assertEquals(StatementOutcome.SETTLED, line.outcome());
         var booking = new FinanceBookingRepository()
                 .findById(Objects.requireNonNull(line.bookingId()))
                 .orElseThrow();
@@ -753,15 +745,20 @@ class FinanceFederationTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.BOOKING_PAYS_EXPECTED, () -> bookingService.delete(stationSession(treasurer), booking));
 
-        expectedService.undoOn(onAccount, expectedService.expectedOn(onAccount).getFirst(), booking.id(), SYSTEM_ACTOR);
-        expectedService.reportSoon();
+        partnerClaims.undoCopy(
+                SYSTEM_ACTOR,
+                onAccount,
+                new FinanceClaimRepository()
+                        .findCopy(associationSide().id(), entry.id())
+                        .orElseThrow(),
+                booking.id());
         assertEquals(
                 DuesStatus.OPEN, duesGuards.requireEntry(keeper, entry.id()).status());
 
         var byHand = duesService.pay(keeper, duesGuards.requireEntry(keeper, entry.id()), DAY, 1_000L, null);
         assertEquals(camp.id(), byHand.fundId());
         assertEquals(1_000, duesGuards.requireEntry(keeper, entry.id()).paidCents());
-        assertEquals(1_000, expectedService.expectedOn(onAccount).getFirst().paidCents());
+        assertEquals(1_000, copiesOn(youthAccount.id()).getFirst().paidCents());
         assertRefused(FinanceRefusal.DUES_HAVE_PAYMENTS, () -> duesService.delete(keeper, plan));
         duesService.undoPayment(keeper, duesGuards.requireEntry(keeper, entry.id()), byHand.id());
         assertEquals(0, duesGuards.requireEntry(keeper, entry.id()).paidCents());
@@ -773,30 +770,28 @@ class FinanceFederationTest extends RepositoryTestBase {
                 only(treasurer));
         var ownReference =
                 duesService.entries(stationSession(treasurer), own).getFirst().reference();
-        var clash = expectedService.sync(
+        var clash = partnerClaims.sync(
                 associationSide().id(),
                 youthAccount,
                 camp.id(),
                 plan.id(),
-                new RemoteExpectedSync(
-                        income.id(),
-                        "Zeltlager",
-                        List.of(new RemoteExpectedEntry(entry.id(), ownReference, 4_000, ""))));
+                new RemoteClaimSync(
+                        income.id(), "Zeltlager", List.of(new RemoteClaimEntry(entry.id(), ownReference, 4_000, ""))));
         assertEquals(List.of(entry.id()), clash.takenEntryIds());
         collectedService.sync(youth.id(), plan.id());
-        assertEquals(
-                entry.reference(),
-                expectedService.expectedOn(onAccount).getFirst().reference());
+        assertEquals(entry.reference(), copiesOn(youthAccount.id()).getFirst().reference());
 
         duesService.delete(keeper, plan);
-        assertTrue(expectedService.expectedOn(onAccount).stream().noneMatch(FinanceExpectedPayment::open));
+        assertTrue(
+                new FinanceClaimRepository().copiesOn(youthAccount.id()).isEmpty(),
+                "a removed plan takes its unpaid copies");
     }
 
     /**
      * Collecting on a partner's account keeps to the share and to the people named for it: a partner's report counts
      * only from the partner the account belongs to and while the finances are imported; the keeping station takes a
      * sync only to keep the books, with an income category and valid references; a member without the books of the
-     * shared account neither sees nor sets up such a plan; a statement line is assigned to an expected payment by
+     * shared account neither sees nor sets up such a plan; a statement line is assigned to a partner's copied dues by
      * hand, never over what is missing; and a reference is drawn again only within its own plan.
      */
     @Test
@@ -823,7 +818,7 @@ class FinanceFederationTest extends RepositoryTestBase {
         assertTrue(duesService.plans(stationSession(auditor)).stream().noneMatch(found -> found.id() == plan.id()));
         var entry = duesService.entries(keeper, plan).getFirst();
         var onAccount = new ReadableAccount(youthAccount, AccountAccess.BOOKKEEPER);
-        var payment = expectedService.expectedOn(onAccount).getFirst();
+        var payment = copiesOn(youthAccount.id()).getFirst();
 
         var fromYouth = new ServingPartner(youthSide(), association.uid());
         var fromAssociation = new ServingPartner(associationSide(), youth.uid());
@@ -844,20 +839,19 @@ class FinanceFederationTest extends RepositoryTestBase {
                 Map.of());
         assertRefused(
                 FinanceRefusal.EXPECTED_PAYMENT_INVALID,
-                () -> server.syncExpected(
+                () -> server.syncClaims(
                         fromAssociation,
                         accountParams,
-                        new RemoteExpectedSync(
-                                income.id(), "X", List.of(new RemoteExpectedEntry(1, "nope", 100, "")))));
+                        new RemoteClaimSync(income.id(), "X", List.of(new RemoteClaimEntry(1, "nope", 100, "")))));
         assertRefused(
                 FinanceRefusal.BOOKING_CATEGORY_DIRECTION,
-                () -> server.syncExpected(
-                        fromAssociation, accountParams, new RemoteExpectedSync(gear.id(), "X", List.of())));
+                () -> server.syncClaims(
+                        fromAssociation, accountParams, new RemoteClaimSync(gear.id(), "X", List.of())));
         shares.share(youthAccount, associationSide().id(), FinanceShareLevel.VIEWER, SYSTEM_ACTOR);
         assertRefused(
                 FinanceRefusal.SHARED_ACCOUNT_READ_ONLY,
-                () -> server.syncExpected(
-                        fromAssociation, accountParams, new RemoteExpectedSync(income.id(), "X", List.of())));
+                () -> server.syncClaims(
+                        fromAssociation, accountParams, new RemoteClaimSync(income.id(), "X", List.of())));
         shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER, SYSTEM_ACTOR);
 
         String csv = "Tag;Betrag;Zweck;Name;IBAN\n%s;50,00;Lager Anke;Anke Prüfer;\n%s;15,00;Lager Anke;Anke Prüfer;\n"
@@ -875,21 +869,21 @@ class FinanceFederationTest extends RepositoryTestBase {
         var tooMuch = view.lines().getFirst().line();
         var fitting = view.lines().getLast().line();
         assertRefused(
-                FinanceRefusal.DUES_OVERPAID,
+                FinanceRefusal.STATEMENT_CLAIM_MISMATCH,
                 () -> statementService.confirm(
                         financeActor(stationSession(treasurer)),
                         view.statement(),
-                        List.of(FinanceStatementDecision.expected(tooMuch.id(), payment.id()))));
+                        List.of(FinanceStatementDecision.settle(tooMuch.id(), payment.id()))));
         var confirmed = statementService.confirm(
                 financeActor(stationSession(treasurer)),
                 view.statement(),
-                List.of(FinanceStatementDecision.expected(fitting.id(), payment.id())));
+                List.of(FinanceStatementDecision.settle(fitting.id(), payment.id())));
         var line = confirmed.lines().stream()
                 .filter(found -> found.line().id() == fitting.id())
                 .findFirst()
                 .orElseThrow();
-        assertEquals(StatementOutcome.EXPECTED, line.line().outcome());
-        assertEquals(payment.id(), line.expectedId());
+        assertEquals(StatementOutcome.SETTLED, line.line().outcome());
+        assertEquals(payment.id(), line.claimId());
         assertEquals(1_500, duesGuards.requireEntry(keeper, entry.id()).paidCents());
 
         String before = entry.reference();
@@ -1483,5 +1477,12 @@ class FinanceFederationTest extends RepositoryTestBase {
 
     private static RestrictionAudience only(StationMember member) {
         return new RestrictionAudience(List.of(), List.of(), List.of(), List.of(member.id()), RestrictionMode.AND);
+    }
+
+    private static List<FinanceClaim> copiesOn(int accountId) {
+        return new FinanceClaimRepository()
+                .openOn(accountId).stream()
+                        .filter(claim -> claim.originPartnerId() != null)
+                        .toList();
     }
 }

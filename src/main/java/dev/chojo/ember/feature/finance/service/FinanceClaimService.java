@@ -35,6 +35,7 @@ import java.util.Objects;
  * Pays claims and takes their payments back: the one place that locks a claim, checks that it is open and that a
  * payment stays within what is still owed, books the payment with the claim's account, fund, category, party and
  * purpose, links it, and records it in the change log. Owners such as dues call it and keep only what is their own.
+ * A payment or undo of a partner station's copy queues its report to that station in the same transaction.
  *
  * <p>The account lock serialises every change on an account; under it the claim is locked, so two payments never
  * both take what is left.
@@ -137,6 +138,10 @@ public class FinanceClaimService {
                     ? bookings.createForPlan(account, draft, actor)
                     : bookings.createForInvoice(account, draft, actor);
             claims.addPayment(booking.id(), claim.id());
+            if (claim.originPartnerId() != null) {
+                claims.addReport(
+                        claim.id(), booking.id(), new FinanceClaimRepository.Paid(amount, booking.bookedOn()), false);
+            }
             changes.record(
                     actor,
                     claimEntry(claim, ChangeAction.PAID)
@@ -168,7 +173,9 @@ public class FinanceClaimService {
                     .filter(found -> found == claim.id())
                     .isPresent();
             if (!paysIt) throw FinanceRefusal.BOOKING_NOT_HERE.raise();
+            var paid = claims.paymentOf(bookingId).orElseThrow(FinanceRefusal.BOOKING_NOT_HERE::raise);
             bookings.removePayment(bookingId, actor);
+            if (claim.originPartnerId() != null) claims.addReport(claim.id(), bookingId, paid, true);
             changes.record(
                     actor, claimEntry(claim, ChangeAction.PAYMENT_UNDONE).fields(Map.of("bookingId", bookingId), null));
         });

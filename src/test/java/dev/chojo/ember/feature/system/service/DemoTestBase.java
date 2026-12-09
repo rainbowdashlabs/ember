@@ -22,7 +22,6 @@ import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
-import dev.chojo.ember.feature.finance.repository.FinanceExpectedRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
@@ -41,7 +40,6 @@ import dev.chojo.ember.feature.finance.service.FinanceDocumentService;
 import dev.chojo.ember.feature.finance.service.FinanceDuesFeeService;
 import dev.chojo.ember.feature.finance.service.FinanceDuesPeriodService;
 import dev.chojo.ember.feature.finance.service.FinanceDuesService;
-import dev.chojo.ember.feature.finance.service.FinanceExpectedService;
 import dev.chojo.ember.feature.finance.service.FinanceFederationServer;
 import dev.chojo.ember.feature.finance.service.FinanceFundService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoicePaymentService;
@@ -298,14 +296,7 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 access,
                 stationRepo,
                 memberNameResolver);
-        var expected = new FinanceExpectedService(
-                new FinanceExpectedRepository(),
-                bookingService,
-                categoryRepo,
-                new FinanceFundRepository(),
-                new FederationRepository(),
-                transport.transport(),
-                Runnable::run);
+        var expected = partnerClaims(bookingService, transport.transport());
         var statements = new FinanceStatementService(
                 statementRepo,
                 bookings,

@@ -26,14 +26,11 @@ public record FinanceStatementView(
      * @param claimId     the claim a line marked SETTLED paid, null otherwise
      * @param duesEntryId the dues owning that claim, so the payment can be undone there, null otherwise
      * @param invoiceId   the invoice owning that claim, null otherwise
-     * @param expectedId  the payment a partner station expects that a line marked EXPECTED took, which undoing
-     *                    goes through; null otherwise
      */
     public record FinanceStatementLineView(
             FinanceStatementLine line,
             @Nullable FinanceStatementSuggestion suggestion,
             @Nullable Integer claimId,
             @Nullable Integer duesEntryId,
-            @Nullable Integer invoiceId,
-            @Nullable Integer expectedId) {}
+            @Nullable Integer invoiceId) {}
 }

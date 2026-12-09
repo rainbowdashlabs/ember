@@ -12,6 +12,7 @@ import dev.chojo.ember.util.sql.SqlSupport;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -36,10 +37,17 @@ public class FinanceClaimRepository {
                          FROM finance_claim_reported_payment rp
                          WHERE rp.claim_id = c.id), 0))""";
 
+    /** What was booked on the copy a statement on {@code finance_claim} touches, without an alias. */
+    private static final String COPY_PAID = """
+            (SELECT COALESCE(sum(b.amount_cents), 0)
+             FROM finance_claim_payment cp JOIN finance_booking b ON b.id = cp.booking_id
+             WHERE cp.claim_id = finance_claim.id)""";
+
     private static final String SELECT = """
             SELECT c.id, c.station_id, c.dues_entry_id, c.invoice_id, c.direction, c.account_id, c.fund_id,
                    c.category_id, c.partner_account_id, c.amount_cents, c.member_id, c.counterparty_id, c.party_name,
-                   c.label, c.reference, c.purpose, c.due_on, c.release_kind, c.release_note,
+                   c.label, c.reference, c.purpose, c.due_on, c.release_kind, c.release_note, c.origin_partner_id,
+                   c.origin_ref,
                    abs(paid.cents) AS paid_cents,
                    CASE WHEN c.draft THEN 'DRAFT'
                         WHEN c.release_kind IS NOT NULL THEN 'RELEASED'
@@ -215,4 +223,245 @@ public class FinanceClaimRepository {
                 .map(row -> row.getInt("claim_id"))
                 .first();
     }
+
+    /**
+     * Stores or updates the copy of a partner station's dues and owes it again. A copy with payments keeps its account,
+     * fund and category, and its amount never goes below what was paid.
+     *
+     * @param copy the copy as the partner station sent it
+     */
+    public void upsertCopy(Copy copy) {
+        query("""
+                INSERT INTO finance_claim(station_id, origin_partner_id, origin_ref, origin_group, direction, account_id,
+                                          fund_id, category_id, amount_cents, party_name, label, reference, purpose)
+                VALUES (:station_id, :partner_id, :ref, :group, 'RECEIVABLE', :account_id, :fund_id, :category_id,
+                        :amount_cents, :party_name, :label, :reference, :purpose)
+                ON CONFLICT (origin_partner_id, origin_ref) DO UPDATE
+                SET origin_group = excluded.origin_group,
+                    account_id = CASE WHEN %1$s > 0 THEN finance_claim.account_id ELSE excluded.account_id END,
+                    fund_id = CASE WHEN %1$s > 0 THEN finance_claim.fund_id ELSE excluded.fund_id END,
+                    category_id = CASE WHEN %1$s > 0 THEN finance_claim.category_id ELSE excluded.category_id END,
+                    amount_cents = GREATEST(excluded.amount_cents, %1$s),
+                    party_name = excluded.party_name,
+                    label = excluded.label,
+                    reference = excluded.reference,
+                    purpose = excluded.purpose,
+                    release_kind = NULL,
+                    release_note = '',
+                    updated_at = now();""".formatted(COPY_PAID))
+                .single(call().bind("station_id", copy.stationId())
+                        .bind("partner_id", copy.partnerId())
+                        .bind("ref", copy.ref())
+                        .bind("group", copy.group())
+                        .bind("account_id", copy.accountId())
+                        .bind("fund_id", copy.fundId())
+                        .bind("category_id", copy.categoryId())
+                        .bind("amount_cents", copy.amountCents())
+                        .bind("party_name", copy.partyName())
+                        .bind("label", copy.label())
+                        .bind("reference", copy.reference())
+                        .bind("purpose", copy.purpose()))
+                .update();
+    }
+
+    /**
+     * Whether a reference is taken on an account by another claim than a partner station's copy.
+     *
+     * @param accountId the account
+     * @param reference the reference
+     * @param partnerId the partner station
+     * @param ref       its dues entry
+     * @return true when another claim carries it
+     */
+    public boolean referenceTaken(int accountId, String reference, int partnerId, int ref) {
+        return SqlSupport.exists(
+                """
+                SELECT 1 FROM finance_claim
+                WHERE account_id = :account_id AND reference = :reference
+                  AND (origin_partner_id IS DISTINCT FROM :partner_id OR origin_ref IS DISTINCT FROM :ref);""",
+                call().bind("account_id", accountId)
+                        .bind("reference", reference)
+                        .bind("partner_id", partnerId)
+                        .bind("ref", ref));
+    }
+
+    /**
+     * Ends the copies of a partner station's plan it no longer sends: one without payments goes, one paid in part
+     * is let go and keeps its payments, and one paid in full stays settled.
+     *
+     * @param partnerId the partner station
+     * @param group     its plan
+     * @param kept      the dues entries it still sends
+     */
+    public void dropCopiesBut(int partnerId, int group, Collection<Integer> kept) {
+        var refs = List.copyOf(kept);
+        query("""
+                DELETE FROM finance_claim c
+                WHERE c.origin_partner_id = :partner_id AND c.origin_group = :group
+                  AND NOT c.origin_ref = ANY(:kept::INT[])
+                  AND NOT EXISTS (SELECT 1 FROM finance_claim_payment cp WHERE cp.claim_id = c.id);""")
+                .single(call().bind("partner_id", partnerId)
+                        .bind("group", group)
+                        .bind("kept", refs, PostgreSqlTypes.INTEGER))
+                .delete();
+        query("""
+                UPDATE finance_claim
+                SET release_kind = 'CANCELLED', updated_at = now()
+                WHERE origin_partner_id = :partner_id AND origin_group = :group
+                  AND NOT origin_ref = ANY(:kept::INT[])
+                  AND release_kind IS NULL
+                  AND %s < amount_cents;""".formatted(COPY_PAID))
+                .single(call().bind("partner_id", partnerId)
+                        .bind("group", group)
+                        .bind("kept", refs, PostgreSqlTypes.INTEGER))
+                .update();
+    }
+
+    /**
+     * Every copy of partner stations' dues on an account, open, settled or let go.
+     *
+     * @param accountId the account
+     * @return the copies
+     */
+    public List<FinanceClaim> copiesOn(int accountId) {
+        return query(SELECT + " WHERE c.account_id = :account_id AND c.origin_partner_id IS NOT NULL ORDER BY c.id;")
+                .single(call().bind("account_id", accountId))
+                .map(FinanceClaim.map())
+                .all();
+    }
+
+    /**
+     * The copy of a partner station's dues entry.
+     *
+     * @param partnerId the partner station
+     * @param ref       its dues entry
+     * @return the copy, empty when there is none
+     */
+    public Optional<FinanceClaim> findCopy(int partnerId, int ref) {
+        return query(SELECT + " WHERE c.origin_partner_id = :partner_id AND c.origin_ref = :ref;")
+                .single(call().bind("partner_id", partnerId).bind("ref", ref))
+                .map(FinanceClaim.map())
+                .first();
+    }
+
+    /**
+     * What a booking paying a claim took, read before it is removed.
+     *
+     * @param bookingId the booking
+     * @return its amount, never negative, and its day
+     */
+    public Optional<Paid> paymentOf(int bookingId) {
+        return query("SELECT abs(amount_cents) AS amount_cents, booked_on FROM finance_booking WHERE id = :id;")
+                .single(call().bind("id", bookingId))
+                .map(row -> new Paid(row.getLong("amount_cents"), row.getObject("booked_on", LocalDate.class)))
+                .first();
+    }
+
+    /**
+     * Queues the report of a payment of a partner station's copy, or of its undo.
+     *
+     * @param claimId   the copy
+     * @param bookingId the booking
+     * @param paid      what it took and when
+     * @param undone    whether it was taken back
+     */
+    public void addReport(int claimId, int bookingId, Paid paid, boolean undone) {
+        query("""
+                INSERT INTO finance_claim_report(claim_id, partner_id, origin_ref, booking_id, amount_cents, paid_on, undone)
+                SELECT c.id, c.origin_partner_id, c.origin_ref, :booking_id, :amount_cents, :paid_on, :undone
+                FROM finance_claim c
+                WHERE c.id = :claim_id AND c.origin_partner_id IS NOT NULL;""")
+                .single(call().bind("claim_id", claimId)
+                        .bind("booking_id", bookingId)
+                        .bind("amount_cents", paid.amountCents())
+                        .bind("paid_on", paid.paidOn())
+                        .bind("undone", undone))
+                .insert();
+    }
+
+    /**
+     * The reports still to send, the oldest first.
+     *
+     * @return the reports
+     */
+    public List<Report> pendingReports() {
+        return query("""
+                        SELECT r.id, r.partner_id AS origin_partner_id, r.origin_ref, r.booking_id, r.amount_cents,
+                               r.paid_on, r.undone
+                        FROM finance_claim_report r
+                        ORDER BY r.id;""")
+                .single()
+                .map(row -> new Report(
+                        row.getInt("id"),
+                        row.getInt("origin_partner_id"),
+                        row.getInt("origin_ref"),
+                        row.getInt("booking_id"),
+                        row.getLong("amount_cents"),
+                        row.getObject("paid_on", LocalDate.class),
+                        row.getBoolean("undone")))
+                .all();
+    }
+
+    /**
+     * Forgets a report once the partner station has it.
+     *
+     * @param id the report
+     */
+    public void forgetReport(int id) {
+        query("DELETE FROM finance_claim_report WHERE id = :id;")
+                .single(call().bind("id", id))
+                .delete();
+    }
+
+    /**
+     * A partner station's dues as copied to an account here.
+     *
+     * @param stationId   the station keeping the account
+     * @param partnerId   the partner station collecting the dues
+     * @param ref         its dues entry
+     * @param group       its plan
+     * @param accountId   the account paid into
+     * @param fundId      the fund paid into
+     * @param categoryId  the category booked on
+     * @param amountCents what is owed
+     * @param partyName   the partner station's name, as payments are booked
+     * @param label       the plan's name
+     * @param reference   the reference the member pays with
+     * @param purpose     the purpose the member writes
+     */
+    public record Copy(
+            int stationId,
+            int partnerId,
+            int ref,
+            int group,
+            int accountId,
+            int fundId,
+            int categoryId,
+            long amountCents,
+            String partyName,
+            String label,
+            String reference,
+            String purpose) {}
+
+    /**
+     * What a payment took.
+     *
+     * @param amountCents the amount, never negative
+     * @param paidOn      the day
+     */
+    public record Paid(long amountCents, LocalDate paidOn) {}
+
+    /**
+     * A report waiting for a partner station.
+     *
+     * @param id          the report
+     * @param partnerId   the partner station
+     * @param ref         its dues entry
+     * @param bookingId   the booking
+     * @param amountCents what was paid
+     * @param paidOn      the day
+     * @param undone      whether it was taken back
+     */
+    public record Report(
+            int id, int partnerId, int ref, int bookingId, long amountCents, LocalDate paidOn, boolean undone) {}
 }

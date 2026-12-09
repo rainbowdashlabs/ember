@@ -36259,6 +36259,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/accounts/{id}/claims/{claimId}/payments/{bookingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take back a booking that paid a partner station's dues copied here, and tell the partner */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    bookingId: number;
+                    claimId: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/accounts/{id}/closed-years": {
         parameters: {
             query?: never;
@@ -36292,82 +36330,6 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/finance/accounts/{id}/expected": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The payments partner stations expect on an account, open ones first */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FinanceExpectedPayment"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/finance/accounts/{id}/expected/{expectedId}/payments/{bookingId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Take back a booking that paid what a partner station expects, and tell the partner */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    bookingId: number;
-                    expectedId: number;
-                    id: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
         options?: never;
         head?: never;
         patch?: never;
@@ -85342,34 +85304,6 @@ export interface components {
             /** Format: int32 */
             year?: number;
         };
-        FinanceExpectedPayment: {
-            /** Format: int32 */
-            accountId: number;
-            /** Format: int64 */
-            amountCents: number;
-            bookingIds: number[];
-            /** Format: int32 */
-            categoryId: number;
-            /** Format: int32 */
-            fundId: number | null;
-            /** Format: int32 */
-            id: number;
-            open: boolean;
-            /** Format: int64 */
-            paidCents: number;
-            /** Format: int32 */
-            partnerId: number;
-            partnerName: string | null;
-            /** Format: uuid */
-            partnerStationUid: string;
-            planName: string;
-            purpose: string;
-            reference: string;
-            /** Format: int32 */
-            remoteEntryId: number;
-            /** Format: int32 */
-            remotePlanId: number;
-        };
         FinanceFund: {
             /** Format: int32 */
             accountId: number;
@@ -85792,8 +85726,6 @@ export interface components {
             counterpartyId?: number | null;
             counterpartyName?: string | null;
             /** Format: int32 */
-            expectedId?: number | null;
-            /** Format: int32 */
             fundId?: number | null;
             /** Format: int32 */
             lineId?: number;
@@ -85829,8 +85761,6 @@ export interface components {
             /** Format: int32 */
             duesEntryId: number | null;
             /** Format: int32 */
-            expectedId: number | null;
-            /** Format: int32 */
             invoiceId: number | null;
             line: components["schemas"]["FinanceStatementLine"];
             suggestion: components["schemas"]["FinanceStatementSuggestion"] | null;
@@ -85852,8 +85782,6 @@ export interface components {
             /** Format: int32 */
             counterpartyId: number | null;
             counterpartyName: string;
-            /** Format: int32 */
-            expectedId: number | null;
             /** Format: int32 */
             fundId: number | null;
             /** Format: int32 */
@@ -93832,7 +93760,7 @@ export interface components {
             people?: string[] | null;
         };
         /** @enum {string} */
-        StatementAction: "BOOK" | "LINK" | "SETTLE" | "EXPECTED" | "IGNORE";
+        StatementAction: "BOOK" | "LINK" | "SETTLE" | "IGNORE";
         StatementClaim: {
             /** Format: int32 */
             claimId: number;
@@ -93851,7 +93779,7 @@ export interface components {
         /** @enum {string} */
         StatementFileFormat: "CAMT053" | "CSV";
         /** @enum {string} */
-        StatementOutcome: "BOOKED" | "LINKED" | "SETTLED" | "EXPECTED" | "IGNORED";
+        StatementOutcome: "BOOKED" | "LINKED" | "SETTLED" | "IGNORED";
         /** @enum {string} */
         StatementStatus: "OPEN" | "DONE";
         StationAiProvider: {
@@ -96546,7 +96474,6 @@ export type FinanceDuesPlanRequest = components['schemas']['FinanceDuesPlanReque
 export type FinanceDuesRate = components['schemas']['FinanceDuesRate'];
 export type FinanceDuesWaiver = components['schemas']['FinanceDuesWaiver'];
 export type FinanceEventDuesRequest = components['schemas']['FinanceEventDuesRequest'];
-export type FinanceExpectedPayment = components['schemas']['FinanceExpectedPayment'];
 export type FinanceFund = components['schemas']['FinanceFund'];
 export type FinanceGivenBudgetSetup = components['schemas']['FinanceGivenBudgetSetup'];
 export type FinanceGiveRequest = components['schemas']['FinanceGiveRequest'];
@@ -99644,7 +99571,6 @@ export const SmtpEncryption = {
 
 export const StatementAction = {
     BOOK: "BOOK",
-    EXPECTED: "EXPECTED",
     IGNORE: "IGNORE",
     LINK: "LINK",
     SETTLE: "SETTLE",
@@ -99657,7 +99583,6 @@ export const StatementFileFormat = {
 
 export const StatementOutcome = {
     BOOKED: "BOOKED",
-    EXPECTED: "EXPECTED",
     IGNORED: "IGNORED",
     LINKED: "LINKED",
     SETTLED: "SETTLED",

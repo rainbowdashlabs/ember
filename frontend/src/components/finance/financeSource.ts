@@ -10,7 +10,6 @@ import {listCompletions} from '@/api/stationMembers'
 import {INVOICE_MAX_BYTES, PARTNER_INVOICE_MAX_BYTES} from './uploads'
 import {DuesStatus} from '@/api/generated/schema'
 import type {
-    FinanceExpectedPayment,
     Counterparty,
     FinanceDuesEntry,
     FinanceYearState,
@@ -60,8 +59,6 @@ export interface FinanceSource extends LedgerEndpoints {
     closeYear?: (accountId: number, year: number, countedCents: number) => Promise<FinanceYearState>
     /** The open dues paid into an account, which statement lines can pay. */
     openDues(accountId: number): Promise<FinanceDuesEntry[]>
-    /** The open payments partner stations expect on an account, which this station books; none through a share. */
-    expectedPayments(accountId: number): Promise<FinanceExpectedPayment[]>
 }
 
 
@@ -101,7 +98,6 @@ export function localFinanceSource(): FinanceSource {
         statementHref: statementId => `/station/finance/statements/${statementId}`,
         closeYear: (accountId, year, countedCents) => local.closeYear(accountId, year, countedCents),
         openDues: async accountId => (await local.listMissingDues()).filter(entry => entry.accountId === accountId),
-        expectedPayments: async accountId => (await local.listExpectedPayments(accountId)).filter(payment => payment.open && payment.paidCents < payment.amountCents),
     }
 }
 
@@ -134,7 +130,6 @@ export function partnerFinanceSource(stationUid: string, accountUid: string): Fi
         paymentCodePath: payee => partner.federatedPaymentCodePath(stationUid, accountUid, payee),
         statementHref: statementId => `${base}/statements/${statementId}`,
         openDues: () => openPartnerDues(stationUid, accountUid),
-        expectedPayments: async () => [],
     }
 }
 

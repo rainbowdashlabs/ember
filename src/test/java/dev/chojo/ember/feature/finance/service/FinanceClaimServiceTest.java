@@ -9,6 +9,8 @@ import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.account.entity.Account;
+import dev.chojo.ember.feature.federation.repository.FederationRepository;
+import dev.chojo.ember.feature.federation.transport.FederationTransport;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
@@ -29,6 +31,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceClaim;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
+import dev.chojo.ember.feature.finance.entity.PaymentReference;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
@@ -36,10 +39,14 @@ import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteClaimEntry;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteClaimSync;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteCollectedPayment;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
@@ -51,12 +58,15 @@ import dev.chojo.ember.repository.RepositoryTestBase;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.Random;
 import java.util.Set;
+import java.util.UUID;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
@@ -67,7 +77,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 /**
  * Claims of dues: one per entry, following its plan until something is paid on it, its state read off its payments
@@ -83,6 +98,8 @@ class FinanceClaimServiceTest extends RepositoryTestBase {
     private static final FinanceChangeRepository changeRepo = new FinanceChangeRepository();
     private static FinanceDuesService dues;
     private static FinanceClaimService claims;
+    private static FinanceBookingService bookingService;
+    private static FinanceCategoryService categories;
     private static FinanceBookingRepository bookingRepo;
 
     private static Station station;
@@ -109,7 +126,7 @@ class FinanceClaimServiceTest extends RepositoryTestBase {
         var holders = new FinanceHolderRepository();
         var access = new FinanceAccessService(accounts, fundRepo, restrictionService, new FinanceBudgetRepository());
         var payees = new PayeeNames(new FinanceAddressBookRepository(), stationMemberRepo, memberNameResolver);
-        var bookingService = new FinanceBookingService(
+        bookingService = new FinanceBookingService(
                 bookingRepo,
                 accounts,
                 categoryRepo,
@@ -141,7 +158,7 @@ class FinanceClaimServiceTest extends RepositoryTestBase {
                 restrictionService,
                 mock(FinanceReceiptTemplates.class),
                 financeChanges());
-        var categories = new FinanceCategoryService(
+        categories = new FinanceCategoryService(
                 categoryRepo,
                 new FinanceBudgetRepository(),
                 bookingRepo,
@@ -564,6 +581,136 @@ class FinanceClaimServiceTest extends RepositoryTestBase {
         claims.changeAmount(actor(), reread(claim), 4000L);
         assertEquals(4000L, reread(claim).amountCents());
         assertEquals(1, changesOf(claim, ChangeAction.CHANGED).size());
+    }
+
+    /**
+     * A category is usable for money going its way or both ways, of the station only, and archived only where it is
+     * the one kept from before; a category going the other way is refused with the caller's own refusal.
+     */
+    @Test
+    void aCategoryIsUsableOnlyItsWayAndOpen() {
+        var expense = categories.create(station.id(), new CategoryDraft(null, "Material", CategoryDirection.EXPENSE));
+        var both = categories.create(station.id(), new CategoryDraft(null, "Allerlei", CategoryDirection.BOTH));
+        var archived = categories.create(station.id(), new CategoryDraft(null, "Altlast", CategoryDirection.INCOME));
+        new FinanceCategoryRepository().setArchived(archived.id(), true);
+        var elsewhere = stationRepo.create("Finance Category Elsewhere");
+        try {
+            assertEquals(
+                    both.id(),
+                    categories
+                            .requireUsable(
+                                    station.id(),
+                                    both.id(),
+                                    CategoryDirection.INCOME,
+                                    null,
+                                    FinanceRefusal.BOOKING_CATEGORY_DIRECTION)
+                            .id());
+            assertRefused(
+                    FinanceRefusal.INVOICE_CATEGORY_DIRECTION,
+                    () -> categories.requireUsable(
+                            station.id(),
+                            expense.id(),
+                            CategoryDirection.INCOME,
+                            null,
+                            FinanceRefusal.INVOICE_CATEGORY_DIRECTION));
+            assertRefused(
+                    FinanceRefusal.BOOKING_CATEGORY_ARCHIVED,
+                    () -> categories.requireUsable(
+                            station.id(),
+                            archived.id(),
+                            CategoryDirection.INCOME,
+                            null,
+                            FinanceRefusal.BOOKING_CATEGORY_DIRECTION));
+            assertEquals(
+                    archived.id(),
+                    categories
+                            .requireUsable(
+                                    station.id(),
+                                    archived.id(),
+                                    CategoryDirection.INCOME,
+                                    archived.id(),
+                                    FinanceRefusal.BOOKING_CATEGORY_DIRECTION)
+                            .id());
+            assertRefused(
+                    FinanceRefusal.CATEGORY_NOT_HERE,
+                    () -> categories.requireUsable(
+                            elsewhere.id(),
+                            fees.id(),
+                            CategoryDirection.INCOME,
+                            null,
+                            FinanceRefusal.BOOKING_CATEGORY_DIRECTION));
+        } finally {
+            stationRepo.delete(elsewhere.id());
+        }
+    }
+
+    /**
+     * A partner station's dues are copied as claims and paid like any; every payment and undo is reported in order,
+     * a report waits while the partner cannot be reached and is not lost when the partner stops sending the dues; a
+     * copy the partner stops sending goes without payments, is let go when paid in part, and stays settled when paid
+     * in full.
+     */
+    @Test
+    void partnerCopiesReportTheirPaymentsInOrder() {
+        var partner = new FederationRepository().createPartner(station.id(), UUID.randomUUID(), null, null, null);
+        var transport = mock(FederationTransport.class);
+        var copies = partnerClaims(bookingService, transport);
+        var random = new Random(7);
+        String unpaid = PaymentReference.draw(PaymentReference.DUES, random);
+        String part = PaymentReference.draw(PaymentReference.DUES, random);
+        String full = PaymentReference.draw(PaymentReference.DUES, random);
+        copies.sync(
+                partner.id(),
+                account,
+                null,
+                7,
+                new RemoteClaimSync(
+                        fees.id(),
+                        "Zeltlager",
+                        List.of(
+                                new RemoteClaimEntry(70, unpaid, 3_000, ""),
+                                new RemoteClaimEntry(71, part, 3_000, ""),
+                                new RemoteClaimEntry(72, full, 3_000, ""))));
+        var repo = new FinanceClaimRepository();
+        doThrow(new IllegalStateException("partner down")).when(transport).deliver(any(), any(), any());
+
+        var paid =
+                copies.payCopy(actor(), kept(), repo.findCopy(partner.id(), 70).orElseThrow(), null, DAY, null);
+        copies.payCopy(actor(), kept(), repo.findCopy(partner.id(), 71).orElseThrow(), 1_000L, DAY, null);
+        copies.payCopy(actor(), kept(), repo.findCopy(partner.id(), 72).orElseThrow(), null, DAY, null);
+        copies.undoCopy(actor(), kept(), repo.findCopy(partner.id(), 70).orElseThrow(), paid.id());
+        copies.sync(partner.id(), account, null, 7, new RemoteClaimSync(fees.id(), "Zeltlager", List.of()));
+
+        assertTrue(repo.findCopy(partner.id(), 70).isEmpty(), "a copy without payments goes");
+        assertEquals(
+                ClaimReleaseKind.CANCELLED,
+                repo.findCopy(partner.id(), 71).orElseThrow().releaseKind());
+        assertEquals(
+                ClaimState.SETTLED,
+                repo.findCopy(partner.id(), 72).orElseThrow().state());
+        assertEquals(
+                4,
+                repo.pendingReports().stream()
+                        .filter(r -> r.partnerId() == partner.id())
+                        .count());
+
+        reset(transport);
+        copies.report();
+        var sent = ArgumentCaptor.forClass(Object.class);
+        verify(transport, times(4)).deliver(any(), any(), sent.capture());
+        var first = (RemoteCollectedPayment) sent.getAllValues().getFirst();
+        var undone = (RemoteCollectedPayment) sent.getAllValues().get(3);
+        assertEquals(70, first.entryId());
+        assertFalse(first.undone());
+        assertEquals(70, undone.entryId());
+        assertTrue(undone.undone());
+        assertTrue(repo.pendingReports().stream().noneMatch(r -> r.partnerId() == partner.id()));
+        assertRefused(
+                FinanceRefusal.EXPECTED_PAYMENT_NOT_HERE,
+                () -> copies.requireCopy(
+                        kept(),
+                        claimOf(dues.entries(session(keeper), plan("Beitrag Kopie", adult)), adult)
+                                .id()));
     }
 
     private static void assertState(FinanceClaim claim, ClaimState state, long paidCents) {

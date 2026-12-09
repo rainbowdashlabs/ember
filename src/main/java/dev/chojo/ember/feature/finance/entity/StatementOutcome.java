@@ -13,8 +13,6 @@ public enum StatementOutcome {
     LINKED,
     /** It paid a claim, an invoice or dues, in full or in part; the payment is its booking. */
     SETTLED,
-    /** It paid what a partner station expects on the account; the payment is its booking, reported to the partner. */
-    EXPECTED,
     /** It was left out on purpose. */
     IGNORED
 }

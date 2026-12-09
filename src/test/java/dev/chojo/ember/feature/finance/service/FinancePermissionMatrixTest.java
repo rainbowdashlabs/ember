@@ -54,7 +54,6 @@ import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
-import dev.chojo.ember.feature.finance.repository.FinanceExpectedRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
@@ -278,14 +277,7 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 financeChanges(),
                 claimService(bookingService));
         var statementRepo = new FinanceStatementRepository();
-        var expected = new FinanceExpectedService(
-                new FinanceExpectedRepository(),
-                bookingService,
-                categoryRepo,
-                new FinanceFundRepository(),
-                federationRepo,
-                transport.transport(),
-                Runnable::run);
+        var expected = partnerClaims(bookingService, transport.transport());
         statements = new FinanceStatementService(
                 statementRepo,
                 bookingRepo,
@@ -1062,7 +1054,7 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 statements.view(financeActor(keeper()), statementGuards.requireStatement(keeper(), statementId));
         int lineId = view.lines().getFirst().line().id();
         return List.of(new FinanceStatementDecision(
-                lineId, StatementAction.IGNORE, null, null, null, null, null, null, null, null, null));
+                lineId, StatementAction.IGNORE, null, null, null, null, null, null, null, null));
     }
 
     private static FinanceReimbursement reimbursement() {

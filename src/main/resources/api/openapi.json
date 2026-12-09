@@ -29763,6 +29763,42 @@
         } ]
       }
     },
+    "/api/v1/finance/accounts/{id}/claims/{claimId}/payments/{bookingId}" : {
+      "delete" : {
+        "summary" : "Take back a booking that paid a partner station's dues copied here, and tell the partner",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "claimId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "bookingId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/finance/accounts/{id}/closed-years" : {
       "get" : {
         "summary" : "The closed financial years of an account, for reopening one, without any of its money",
@@ -29784,72 +29820,6 @@
         },
         "parameters" : [ {
           "name" : "id",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        } ]
-      }
-    },
-    "/api/v1/finance/accounts/{id}/expected" : {
-      "get" : {
-        "summary" : "The payments partner stations expect on an account, open ones first",
-        "tags" : [ "Finance" ],
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/FinanceExpectedPayment"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "parameters" : [ {
-          "name" : "id",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        } ]
-      }
-    },
-    "/api/v1/finance/accounts/{id}/expected/{expectedId}/payments/{bookingId}" : {
-      "delete" : {
-        "summary" : "Take back a booking that paid what a partner station expects, and tell the partner",
-        "tags" : [ "Finance" ],
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
-          }
-        },
-        "parameters" : [ {
-          "name" : "id",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        }, {
-          "name" : "expectedId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        }, {
-          "name" : "bookingId",
           "in" : "path",
           "required" : true,
           "schema" : {
@@ -78455,74 +78425,6 @@
           }
         }
       },
-      "FinanceExpectedPayment" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "partnerId" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "partnerStationUid" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "partnerName" : {
-            "type" : [ "string", "null" ]
-          },
-          "accountId" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "fundId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
-          },
-          "categoryId" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "remotePlanId" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "remoteEntryId" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "planName" : {
-            "type" : "string"
-          },
-          "reference" : {
-            "type" : "string"
-          },
-          "amountCents" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "purpose" : {
-            "type" : "string"
-          },
-          "open" : {
-            "type" : "boolean"
-          },
-          "paidCents" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "bookingIds" : {
-            "type" : "array",
-            "items" : {
-              "type" : "integer",
-              "format" : "int32"
-            }
-          }
-        },
-        "required" : [ "id", "partnerId", "partnerStationUid", "partnerName", "accountId", "fundId", "categoryId", "remotePlanId", "remoteEntryId", "planName", "reference", "amountCents", "purpose", "open", "paidCents", "bookingIds" ]
-      },
       "FinanceFund" : {
         "type" : "object",
         "properties" : {
@@ -79689,10 +79591,6 @@
           "fundId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
-          },
-          "expectedId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
           }
         }
       },
@@ -79778,13 +79676,9 @@
           "invoiceId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
-          },
-          "expectedId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
           }
         },
-        "required" : [ "line", "suggestion", "claimId", "duesEntryId", "invoiceId", "expectedId" ]
+        "required" : [ "line", "suggestion", "claimId", "duesEntryId", "invoiceId" ]
       },
       "FinanceStatementSuggestion" : {
         "type" : "object",
@@ -79832,13 +79726,9 @@
           "fundId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
-          },
-          "expectedId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
           }
         },
-        "required" : [ "action", "claimId", "claimLabel", "bookingId", "bookingYear", "bookingNumber", "categoryId", "counterpartyId", "memberId", "counterpartyName", "byReference", "fundId", "expectedId" ]
+        "required" : [ "action", "claimId", "claimLabel", "bookingId", "bookingYear", "bookingNumber", "categoryId", "counterpartyId", "memberId", "counterpartyName", "byReference", "fundId" ]
       },
       "FinanceStatementView" : {
         "type" : "object",
@@ -103169,7 +103059,7 @@
       },
       "StatementAction" : {
         "type" : "string",
-        "enum" : [ "BOOK", "LINK", "SETTLE", "EXPECTED", "IGNORE" ]
+        "enum" : [ "BOOK", "LINK", "SETTLE", "IGNORE" ]
       },
       "StatementClaim" : {
         "type" : "object",
@@ -103218,7 +103108,7 @@
       },
       "StatementOutcome" : {
         "type" : "string",
-        "enum" : [ "BOOKED", "LINKED", "SETTLED", "EXPECTED", "IGNORED" ]
+        "enum" : [ "BOOKED", "LINKED", "SETTLED", "IGNORED" ]
       },
       "StatementStatus" : {
         "type" : "string",

@@ -2955,9 +2955,9 @@ volumes:
             fundsMoveText: 'Wer die Bücher des ganzen Kontos führt, verschiebt eine Buchung mit „In Topf verschieben“ in '
                 + 'einen anderen Topf, solange ihr Jahr offen ist. Wer nur einen Topf führt, bucht nur dort und sieht keine '
                 + 'Kontoauszüge, keinen Jahresabschluss und nicht den Beginn der Bücher.',
-            expectedText: 'Kassiert eine Partnerwache Beiträge auf diesem Konto, stehen sie unter „Beiträge von Partnerwachen“: '
-                + 'Referenz, Plan, Partnerwache und ein Balken, wie weit bezahlt ist. Eine Kontoauszugszeile mit der Referenz wird '
-                + 'beim Einlesen gebucht und an die Partnerwache gemeldet. Wer die Bücher führt, nimmt eine solche Buchung dort zurück.',
+            expectedText: 'Kassiert eine Partnerwache Beiträge auf diesem Konto, werden Zeilen mit ihrem Kürzel beim Einlesen '
+                + 'erkannt, gebucht und an die Partnerwache gemeldet. In der Durchsicht '
+                + 'des Kontoauszugs nimmt zurück, wer die Bücher führt; auch das erfährt die Partnerwache.',
             yearCloseTitle: 'Jahresabschluss und Prüfung',
             yearCloseText: 'Ist ein Geschäftsjahr vorbei, schließt es ab, wer die Bücher des Kontos führt. Dazu gibst du '
                 + 'den Kontostand zum Jahresende ein, wie ihn der Kontoauszug oder die gezählte Kasse zeigt. Passt er zu '

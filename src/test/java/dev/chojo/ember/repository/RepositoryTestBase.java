@@ -131,22 +131,27 @@ import dev.chojo.ember.feature.federation.service.FederationHttpClient;
 import dev.chojo.ember.feature.federation.service.InventoryShareService;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService;
 import dev.chojo.ember.feature.federation.service.LendingService;
+import dev.chojo.ember.feature.federation.transport.FederationTransport;
 import dev.chojo.ember.feature.feed.repository.FeedMetricsRepository;
 import dev.chojo.ember.feature.feed.repository.FeedTokenRepository;
 import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
 import dev.chojo.ember.feature.finance.service.FinanceAccessService;
 import dev.chojo.ember.feature.finance.service.FinanceBookingService;
+import dev.chojo.ember.feature.finance.service.FinanceCategoryService;
 import dev.chojo.ember.feature.finance.service.FinanceChangeLog;
 import dev.chojo.ember.feature.finance.service.FinanceClaimService;
+import dev.chojo.ember.feature.finance.service.FinancePartnerClaimService;
 import dev.chojo.ember.feature.finance.service.ReimbursementClosing;
 import dev.chojo.ember.feature.form.repository.FormRepository;
 import dev.chojo.ember.feature.generator.repository.DocumentFontRepository;
@@ -1617,5 +1622,47 @@ public abstract class RepositoryTestBase {
                 .findByDuesEntry(entryId)
                 .orElseThrow()
                 .id();
+    }
+
+    /**
+     * The copies of dues partner stations collect here, reporting over the given transport, with reports sent on the
+     * calling thread.
+     *
+     * @param bookings  the bookings
+     * @param transport where reports go
+     * @return the service
+     */
+    protected static FinancePartnerClaimService partnerClaims(
+            FinanceBookingService bookings, FederationTransport transport) {
+        var categoryRepo = new FinanceCategoryRepository();
+        var duesRepo = new FinanceDuesRepository();
+        var categories = new FinanceCategoryService(
+                categoryRepo,
+                new FinanceBudgetRepository(),
+                new FinanceBookingRepository(),
+                new FinanceInvoiceRepository(),
+                duesRepo,
+                new StationRepository(),
+                new ProfileFieldRepository(),
+                financeChanges());
+        return new FinancePartnerClaimService(
+                new FinanceClaimRepository(),
+                claimService(bookings),
+                bookings,
+                categories,
+                new FinanceFundRepository(),
+                new FederationRepository(),
+                transport,
+                Runnable::run);
+    }
+
+    /**
+     * The copies of dues partner stations collect here, for a test without partners to report to.
+     *
+     * @param bookings the bookings
+     * @return the service
+     */
+    protected static FinancePartnerClaimService partnerClaims(FinanceBookingService bookings) {
+        return partnerClaims(bookings, mock(FederationTransport.class));
     }
 }

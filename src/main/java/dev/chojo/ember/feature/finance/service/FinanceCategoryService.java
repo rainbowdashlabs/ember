@@ -10,6 +10,7 @@ import dev.chojo.ember.feature.finance.entity.BudgetSide;
 import dev.chojo.ember.feature.finance.entity.BudgetVisibility;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.CategoryRules;
 import dev.chojo.ember.feature.finance.entity.ChangeAction;
 import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.ChangeEntry;
@@ -296,5 +297,33 @@ public class FinanceCategoryService {
                 ? Objects.requireNonNullElse(draft.receiptKind(), ReceiptKind.DONATION)
                 : ReceiptKind.DONATION;
         return new CategoryDraft(parentId, name, direction, draft.donation(), receiptKind);
+    }
+
+    /**
+     * Refuses a category that cannot take money going a way: one of another station, one going the other way with the
+     * caller's own refusal (a category taking both ways always fits), and an archived one unless it is the one kept.
+     *
+     * @param stationId      the station
+     * @param categoryId     the category
+     * @param wanted         the way the money goes
+     * @param keepArchived   the category kept from before, which stays usable though archived, or null
+     * @param wrongDirection the refusal for a category going the other way
+     * @return the category
+     */
+    public FinanceCategory requireUsable(
+            int stationId,
+            int categoryId,
+            CategoryDirection wanted,
+            @Nullable Integer keepArchived,
+            FinanceRefusal wrongDirection) {
+        var category = categories
+                .findById(categoryId)
+                .filter(found -> found.stationId() == stationId)
+                .orElseThrow(FinanceRefusal.CATEGORY_NOT_HERE::raise);
+        if (!CategoryRules.fits(category.direction(), wanted)) throw wrongDirection.raise();
+        if (!CategoryRules.open(category.id(), category.archived(), keepArchived)) {
+            throw FinanceRefusal.BOOKING_CATEGORY_ARCHIVED.raise();
+        }
+        return category;
     }
 }

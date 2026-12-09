@@ -13,8 +13,6 @@ public enum StatementAction {
     LINK,
     /** Pay an open claim with the line, an invoice or dues, in full or in part. */
     SETTLE,
-    /** Pay with the line what a partner station expects on the account, by the reference it carries. */
-    EXPECTED,
     /** Leave the line out; it is still recognised in later files. */
     IGNORE
 }

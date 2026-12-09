@@ -20,7 +20,6 @@ import org.jspecify.annotations.Nullable;
  * @param bookingId        the booking it is matched to, needed to {@link StatementAction#LINK}
  * @param claimId          the claim it pays, needed to {@link StatementAction#SETTLE}
  * @param fundId           the fund of the account a new booking goes to, the first fund when left out
- * @param expectedId       the payment a partner station expects that the line pays, for {@link StatementAction#EXPECTED}
  */
 public record FinanceStatementDecision(
         int lineId,
@@ -32,11 +31,10 @@ public record FinanceStatementDecision(
         @Nullable String purpose,
         @Nullable Integer bookingId,
         @Nullable Integer claimId,
-        @Nullable Integer fundId,
-        @Nullable Integer expectedId) {
+        @Nullable Integer fundId) {
 
     /**
-     * A decision naming no fund and no payment a partner station expects.
+     * A decision naming no fund.
      *
      * @param lineId           the line
      * @param action           what becomes of it
@@ -58,30 +56,7 @@ public record FinanceStatementDecision(
             @Nullable String purpose,
             @Nullable Integer bookingId,
             @Nullable Integer claimId) {
-        this(
-                lineId,
-                action,
-                categoryId,
-                counterpartyId,
-                memberId,
-                counterpartyName,
-                purpose,
-                bookingId,
-                claimId,
-                null,
-                null);
-    }
-
-    /**
-     * Pays with a line what a partner station expects on the account.
-     *
-     * @param lineId     the line
-     * @param expectedId the expected payment
-     * @return the decision
-     */
-    public static FinanceStatementDecision expected(int lineId, int expectedId) {
-        return new FinanceStatementDecision(
-                lineId, StatementAction.EXPECTED, null, null, null, null, null, null, null, null, expectedId);
+        this(lineId, action, categoryId, counterpartyId, memberId, counterpartyName, purpose, bookingId, claimId, null);
     }
 
     /**

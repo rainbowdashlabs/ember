@@ -26,15 +26,13 @@ export interface StatementChoice {
     bookingId: number | null
     /** The open claim the line pays, an invoice or dues. */
     claimId: number | null
-    /** The payment a partner station expects that the line pays. */
-    expectedId: number | null
     /** The fund of its account a new booking goes to, or null for the account's first fund. */
     fundId: number | null
 }
 
 /** The actions in the order the review offers them. */
 export const STATEMENT_ACTIONS: readonly StatementAction[] = [
-    StatementAction.SETTLE, StatementAction.EXPECTED, StatementAction.LINK, StatementAction.BOOK, StatementAction.IGNORE,
+    StatementAction.SETTLE, StatementAction.LINK, StatementAction.BOOK, StatementAction.IGNORE,
 ]
 
 /**
@@ -53,7 +51,6 @@ export function choiceOf(view: FinanceStatementLineView): StatementChoice {
         counterpartyName: suggestion?.counterpartyName ?? view.line.counterpartyName,
         bookingId: suggestion?.bookingId ?? null,
         claimId: suggestion?.claimId ?? null,
-        expectedId: suggestion?.expectedId ?? null,
         fundId: suggestion?.fundId ?? null,
     }
 }
@@ -68,7 +65,6 @@ export function choiceComplete(choice: StatementChoice): boolean {
         case StatementAction.BOOK: return choice.categoryId !== null
         case StatementAction.LINK: return choice.bookingId !== null
         case StatementAction.SETTLE: return choice.claimId !== null
-        case StatementAction.EXPECTED: return choice.expectedId !== null
         case StatementAction.IGNORE: return true
         default: return false
     }
@@ -96,7 +92,6 @@ export function decisionsOf(lines: readonly FinanceStatementLineView[], choices:
             bookingId: choice.action === StatementAction.LINK ? choice.bookingId : null,
             claimId: choice.action === StatementAction.SETTLE ? choice.claimId : null,
             fundId: choice.action === StatementAction.BOOK ? choice.fundId : null,
-            expectedId: choice.action === StatementAction.EXPECTED ? choice.expectedId : null,
         })
     }
     return decisions

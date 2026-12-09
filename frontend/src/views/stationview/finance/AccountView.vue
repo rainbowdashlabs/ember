@@ -59,7 +59,6 @@ import InvoiceUpload from './invoicesview/InvoiceUpload.vue'
 import SummaryCards from './accountview/SummaryCards.vue'
 import TransferDialog from './accountview/TransferDialog.vue'
 import YearClosePanel from './accountview/YearClosePanel.vue'
-import ExpectedPayments from './accountview/ExpectedPayments.vue'
 import MoveToFundDialog from './accountview/MoveToFundDialog.vue'
 import {usePermissions} from '@/composables/usePermissions'
 
@@ -278,7 +277,6 @@ const table = useDataTable<BookingLine>({
         <YearClosePanel v-if="yearState && !fundOnly" :fund="funds.find(fund => fund.id === selectedFund) ?? null" :account-id="readable.account.id" :account-name="readable.account.name" :state="yearState"
                         :keeps-books="keepsWhole" :manages-finances="managesFinances && !shared" :on-changed="yearLoad.reload" :source="source"/>
         <OpenStatements v-if="keepsWhole" :account-id="readable.account.id" :source="source"/>
-        <ExpectedPayments v-if="!shared && !fundOnly" :account-id="readable.account.id" :keeps-books="keepsWhole" :on-changed="yearLoad.reload"/>
         <OpenInvoices v-if="!fundOnly" :account-id="readable.account.id" :today="today" :source="source"/>
         <AccountActivity v-if="!shared" :account-id="readable.account.id" :fund-id="selectedFund"/>
         <InvoiceUpload v-if="shared && keepsBooks" :source="source" :on-uploaded="openUploaded"/>

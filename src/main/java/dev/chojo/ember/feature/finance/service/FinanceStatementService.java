@@ -21,7 +21,6 @@ import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceClaim;
 import dev.chojo.ember.feature.finance.entity.FinanceCsvMapping;
 import dev.chojo.ember.feature.finance.entity.FinanceCsvPreset;
-import dev.chojo.ember.feature.finance.entity.FinanceExpectedPayment;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.FinanceStatement;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
@@ -99,7 +98,7 @@ public class FinanceStatementService {
     private final StatementSuggestions suggestions;
     private final FinanceDuesRepository dues;
     private final FinanceDuesService duesService;
-    private final FinanceExpectedService expected;
+    private final FinancePartnerClaimService partnerClaims;
     private final FinanceChangeLog changes;
     private final FinanceClaimRepository claims;
 
@@ -113,7 +112,7 @@ public class FinanceStatementService {
             StatementSuggestions suggestions,
             FinanceDuesRepository dues,
             FinanceDuesService duesService,
-            FinanceExpectedService expected,
+            FinancePartnerClaimService partnerClaims,
             FinanceChangeLog changes,
             FinanceClaimRepository claims) {
         this.statements = statements;
@@ -124,7 +123,7 @@ public class FinanceStatementService {
         this.suggestions = suggestions;
         this.dues = dues;
         this.duesService = duesService;
-        this.expected = expected;
+        this.partnerClaims = partnerClaims;
         this.changes = changes;
         this.claims = claims;
     }
@@ -257,16 +256,10 @@ public class FinanceStatementService {
                 .filter(Objects::nonNull)
                 .toList();
         var paidClaims = claims.paidBy(settledBookings);
-        var expectedBookings = lines.stream()
-                .filter(line -> line.outcome() == StatementOutcome.EXPECTED)
-                .map(FinanceStatementLine::bookingId)
-                .filter(Objects::nonNull)
-                .toList();
-        var paidExpected = expected.expectedOfBookings(expectedBookings);
         return new FinanceStatementView(
                 statement,
                 lines.stream()
-                        .map(line -> lineView(line, suggested, paidClaims, paidExpected))
+                        .map(line -> lineView(line, suggested, paidClaims))
                         .toList(),
                 open.stream()
                         .map(claim -> StatementClaim.of(claim, claim.label()))
@@ -276,8 +269,7 @@ public class FinanceStatementService {
     private static FinanceStatementView.FinanceStatementLineView lineView(
             FinanceStatementLine line,
             Map<Integer, FinanceStatementSuggestion> suggested,
-            Map<Integer, FinanceClaim> paidClaims,
-            Map<Integer, Integer> paidExpected) {
+            Map<Integer, FinanceClaim> paidClaims) {
         Integer bookingId = line.bookingId();
         var claim = line.outcome() == StatementOutcome.SETTLED && bookingId != null ? paidClaims.get(bookingId) : null;
         return new FinanceStatementView.FinanceStatementLineView(
@@ -285,8 +277,7 @@ public class FinanceStatementService {
                 line.open() ? suggested.get(line.id()) : null,
                 claim == null ? null : claim.id(),
                 claim == null ? null : claim.duesEntryId(),
-                claim == null ? null : claim.invoiceId(),
-                line.outcome() == StatementOutcome.EXPECTED && bookingId != null ? paidExpected.get(bookingId) : null);
+                claim == null ? null : claim.invoiceId());
     }
 
     private Map<Integer, FinanceStatementSuggestion> suggestionsOf(
@@ -295,15 +286,7 @@ public class FinanceStatementService {
             List<FinanceStatementLine> lines,
             List<FinanceClaim> open,
             boolean inParts) {
-        return suggestions.suggest(
-                account.account().stationId(),
-                statement.accountId(),
-                lines,
-                open,
-                expected.expectedOn(account).stream()
-                        .filter(FinanceExpectedPayment::open)
-                        .toList(),
-                inParts);
+        return suggestions.suggest(account.account().stationId(), statement.accountId(), lines, open, inParts);
     }
 
     /**
@@ -341,7 +324,7 @@ public class FinanceStatementService {
             }
         }
         Transactions.run(() -> statements.completeIfSettled(statement.id()));
-        expected.reportSoon();
+        partnerClaims.reportSoon();
         log.info("Booked {} of {} lines of statement {} by their reference", booked, referenced.size(), statement.id());
     }
 
@@ -360,10 +343,7 @@ public class FinanceStatementService {
             return Transactions.call(() -> {
                 bookings.lockAccount(line.accountId());
                 if (statements.confirmedElsewhere(line)) return false;
-                Integer expectedId = suggestion.expectedId();
-                var decision = expectedId != null
-                        ? FinanceStatementDecision.expected(line.id(), expectedId)
-                        : FinanceStatementDecision.settle(line.id(), Objects.requireNonNull(suggestion.claimId()));
+                var decision = FinanceStatementDecision.settle(line.id(), Objects.requireNonNull(suggestion.claimId()));
                 apply(actor, changedBy, account, line, decision);
                 statements.markByReference(line.id());
                 return true;
@@ -423,7 +403,7 @@ public class FinanceStatementService {
             changes.record(changedBy, statementEntry(statement, ChangeAction.CONFIRMED));
         });
         log.info("Confirmed {} lines of statement {}", decisions.size(), statement.id());
-        expected.reportSoon();
+        partnerClaims.reportSoon();
         var current = statements.findById(statement.id()).orElseThrow(FinanceRefusal.STATEMENT_NOT_HERE::raise);
         return show(actor, account, current);
     }
@@ -481,14 +461,6 @@ public class FinanceStatementService {
                 var booking = settleClaim(actor, changedBy, account, line, claimId, purposeOf(line, decision));
                 settle(line, StatementOutcome.SETTLED, booking.id());
             }
-            case EXPECTED -> {
-                int expectedId = Objects.requireNonNull(decision.expectedId(), "a checked payment names what it pays");
-                if (line.amountCents() <= 0) throw FinanceRefusal.STATEMENT_DUES_MISMATCH.raise();
-                var payment = expected.requireOn(account, expectedId);
-                var booking = expected.payOn(
-                        account, payment, line.bookedOn(), line.amountCents(), purposeOf(line, decision), changedBy);
-                settle(line, StatementOutcome.EXPECTED, booking.id());
-            }
         }
     }
 
@@ -509,6 +481,9 @@ public class FinanceStatementService {
                 .orElseThrow(FinanceRefusal.STATEMENT_CLAIM_MISMATCH::raise);
         long signed = claim.direction() == ClaimDirection.PAYABLE ? -line.amountCents() : line.amountCents();
         if (signed <= 0 || signed > claim.openCents()) throw FinanceRefusal.STATEMENT_CLAIM_MISMATCH.raise();
+        if (claim.originPartnerId() != null) {
+            return partnerClaims.payCopy(changedBy, account, claim, signed, line.bookedOn(), purpose);
+        }
         Integer entryId = claim.duesEntryId();
         if (entryId != null) {
             var entry = dues.findEntry(account.account().stationId(), entryId)
@@ -578,7 +553,6 @@ public class FinanceStatementService {
                     case BOOK -> decision.categoryId() != null;
                     case LINK -> decision.bookingId() != null;
                     case SETTLE -> decision.claimId() != null;
-                    case EXPECTED -> decision.expectedId() != null;
                     case IGNORE -> true;
                 };
         if (!complete) throw FinanceRefusal.STATEMENT_DECISION_INCOMPLETE.raise();

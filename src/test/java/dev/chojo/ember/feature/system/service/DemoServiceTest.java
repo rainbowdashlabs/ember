@@ -79,8 +79,8 @@ import dev.chojo.ember.feature.feed.service.FeedTokenService;
 import dev.chojo.ember.feature.feed.service.StationCalendarFeedService;
 import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
-import dev.chojo.ember.feature.finance.repository.FinanceExpectedRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinancePartnerRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceShareRepository;
@@ -839,7 +839,7 @@ class DemoServiceTest extends DemoTestBase {
                 .findPlans(partner.id(), List.of(), List.of(), List.of(youthMirror.id()), false);
         assertEquals(1, campPlans.size(), "the Partnerwache collects its camp into the shared youth fund");
         assertEquals(1, campPlans.getFirst().paidCount(), "one member paid through the share");
-        var expected = new FinanceExpectedRepository().findOn(giro.id());
+        var expected = new FinanceClaimRepository().copiesOn(giro.id());
         assertEquals(campPlans.getFirst().entryCount(), expected.size());
         assertTrue(
                 expected.stream().allMatch(payment -> payment.fundId() != null && payment.fundId() == youthFund.id()));

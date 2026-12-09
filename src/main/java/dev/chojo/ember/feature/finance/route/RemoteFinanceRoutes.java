@@ -64,7 +64,7 @@ public class RemoteFinanceRoutes implements Routes {
     private static final String DUES_ENTRY = ACCOUNT + "/dues/entries/{entryId}";
     private static final String STATEMENT = ACCOUNT + "/statements/{statementId}";
     private static final String YEAR = ACCOUNT + "/years/{year}";
-    private static final String EXPECTED_ENTRY = ACCOUNT + "/expected/entries/{entryId}";
+    private static final String PARTNER_CLAIM = ACCOUNT + "/claims/partner/{entryId}";
 
     public static final FederationEndpoint LIST_ACCOUNTS = FederationEndpoint.getList(
             FederationSurface.FINANCE_SHARE, "/remote/finance/accounts", RemoteFinanceAccount.class);
@@ -204,19 +204,19 @@ public class RemoteFinanceRoutes implements Routes {
     public static final FederationEndpoint GET_DOCUMENT_FILE = FederationEndpoint.get(
             FederationSurface.FINANCE_SHARE, ACCOUNT + "/documents/{documentId}/file", RemoteFinanceFile.class);
 
-    public static final FederationEndpoint SYNC_EXPECTED = FederationEndpoint.put(
+    public static final FederationEndpoint SYNC_CLAIMS = FederationEndpoint.put(
             FederationSurface.FINANCE_SHARE,
-            ACCOUNT + "/expected/plans/{planId}",
-            RemoteExpectedSync.class,
-            RemoteExpectedResult.class);
-    public static final FederationEndpoint PAY_EXPECTED = FederationEndpoint.post(
+            ACCOUNT + "/claims/plans/{planId}",
+            RemoteClaimSync.class,
+            RemoteClaimSyncResult.class);
+    public static final FederationEndpoint PAY_CLAIM = FederationEndpoint.post(
                     FederationSurface.FINANCE_SHARE,
-                    EXPECTED_ENTRY + "/payments",
+                    PARTNER_CLAIM + "/payments",
                     FinanceDuesRoutes.FinanceDuesPaymentRequest.class,
                     FinanceBooking.class)
             .withActor();
-    public static final FederationEndpoint UNDO_EXPECTED = FederationEndpoint.delete(
-                    FederationSurface.FINANCE_SHARE, EXPECTED_ENTRY + "/payments/{bookingId}", Void.class, Void.class)
+    public static final FederationEndpoint UNDO_CLAIM_PAYMENT = FederationEndpoint.delete(
+                    FederationSurface.FINANCE_SHARE, PARTNER_CLAIM + "/payments/{bookingId}", Void.class, Void.class)
             .withActor();
     public static final FederationEndpoint REPORT_COLLECTED = FederationEndpoint.post(
             FederationSurface.FINANCE_SHARE, "/remote/finance/collected", RemoteCollectedPayment.class, Void.class);
@@ -265,9 +265,9 @@ public class RemoteFinanceRoutes implements Routes {
             GET_YEAR_ARCHIVE,
             LIST_DOCUMENTS,
             GET_DOCUMENT_FILE,
-            SYNC_EXPECTED,
-            PAY_EXPECTED,
-            UNDO_EXPECTED,
+            SYNC_CLAIMS,
+            PAY_CLAIM,
+            UNDO_CLAIM_PAYMENT,
             REPORT_COLLECTED);
 
     private final FederationEndpoints endpoints;
@@ -356,13 +356,13 @@ public class RemoteFinanceRoutes implements Routes {
 
     /**
      * The open dues of one plan of a partner station collected on an account or fund shared with it, sent whole each
-     * time the plan or its dues change. The keeping station then expects exactly these payments for the plan.
+     * time the plan or its dues change. The keeping station then keeps exactly these as copies of the plan's claims.
      *
      * @param categoryId the category of the keeping station the payments are booked on
      * @param planName   the plan's name, for the people of the keeping station
      * @param entries    the dues still open, neither paid in full nor let go
      */
-    public record RemoteExpectedSync(int categoryId, String planName, List<RemoteExpectedEntry> entries) {}
+    public record RemoteClaimSync(int categoryId, String planName, List<RemoteClaimEntry> entries) {}
 
     /**
      * One open dues entry a partner station collects.
@@ -372,15 +372,15 @@ public class RemoteFinanceRoutes implements Routes {
      * @param amountCents what the member owes
      * @param purpose     what the member writes on the transfer
      */
-    public record RemoteExpectedEntry(int entryId, String reference, long amountCents, String purpose) {}
+    public record RemoteClaimEntry(int entryId, String reference, long amountCents, String purpose) {}
 
     /**
      * What the keeping station made of a sync.
      *
-     * @param takenEntryIds the entries whose reference already belongs to other dues on the account; the partner
+     * @param takenEntryIds the entries whose reference already belongs to another claim on the account; the partner
      *                      draws new ones and sends the plan again
      */
-    public record RemoteExpectedResult(List<Integer> takenEntryIds) {}
+    public record RemoteClaimSyncResult(List<Integer> takenEntryIds) {}
 
     /**
      * A payment of dues a station collects on a partner's account, or its undo, as the keeping station reports it.

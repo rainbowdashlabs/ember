@@ -15,7 +15,7 @@ import {
     StatementAction,
     type FinanceCategory,
     type FinanceFund,
-    type FinanceStatementLineView, type FinanceExpectedPayment,
+    type FinanceStatementLineView,
     type StatementClaim,
 } from '@/api/generated/schema'
 import {formatCents} from '@/components/finance/money'
@@ -36,8 +36,6 @@ const props = defineProps<{
   claims: readonly StatementClaim[]
   /** The claims other lines of the review already pay, which this line is not offered. */
   takenClaims?: readonly number[]
-  /** The open payments partner stations expect on the statement's account. */
-  expected?: readonly FinanceExpectedPayment[]
   /** The funds of the statement's account; a picker shows only with more than one. */
   funds?: readonly FinanceFund[]
 }>()
@@ -55,15 +53,11 @@ const suggestion = computed(() => props.view.suggestion)
 const fittingClaims = computed(() => props.claims.filter(claim =>
   (claim.direction === ClaimDirection.PAYABLE) === !income.value && claim.openCents >= Math.abs(props.view.line.amountCents)
   && (claim.claimId === choice.value.claimId || !(props.takenClaims ?? []).includes(claim.claimId))))
-const fittingExpected = computed(() => income.value
-  ? (props.expected ?? []).filter(payment => payment.amountCents - payment.paidCents >= props.view.line.amountCents)
-  : [])
 const categoryChoices = computed(() => props.categories.filter(category => !category.archived
   && (category.direction === CategoryDirection.BOTH
     || category.direction === (income.value ? CategoryDirection.INCOME : CategoryDirection.EXPENSE))))
 const actions = computed(() => STATEMENT_ACTIONS.filter(action => {
   if (action === StatementAction.SETTLE) return fittingClaims.value.length > 0
-  if (action === StatementAction.EXPECTED) return fittingExpected.value.length > 0
   if (action === StatementAction.LINK) return suggestion.value?.action === StatementAction.LINK
   return true
 }))
@@ -83,10 +77,6 @@ const claimValue = computed({
   get: () => choice.value.claimId ?? '',
   set: (value: string | number | null | undefined) => { choice.value = {...choice.value, claimId: numberOf(value)} },
 })
-const expectedValue = computed({
-  get: () => choice.value.expectedId ?? '',
-  set: (value: string | number | null | undefined) => { choice.value = {...choice.value, expectedId: numberOf(value)} },
-})
 const categoryValue = computed({
   get: () => choice.value.categoryId ?? '',
   set: (value: string | number | null | undefined) => { choice.value = {...choice.value, categoryId: numberOf(value)} },
@@ -105,14 +95,6 @@ const categoryValue = computed({
         <option value="">{{ t('finance.statements.pickClaim') }}</option>
         <option v-for="claim in fittingClaims" :key="claim.claimId" :value="claim.claimId">
           {{ t(claim.invoiceId === null ? 'finance.statements.claimKind.dues' : 'finance.statements.claimKind.invoice') }}: {{ claim.partyName }}, {{ claim.label }} ({{ t('finance.statements.duesLeft', {amount: formatCents(claim.openCents)}) }})
-        </option>
-      </SelectInput>
-    </LabelledField>
-    <LabelledField v-else-if="choice.action === StatementAction.EXPECTED" :label="t('finance.statements.expected')">
-      <SelectInput v-model="expectedValue" :data-testid="`finance-statement-expected-${lineId}`">
-        <option value="">{{ t('finance.statements.pickExpected') }}</option>
-        <option v-for="payment in fittingExpected" :key="payment.id" :value="payment.id">
-          {{ payment.reference }}, {{ payment.planName }}, {{ payment.partnerName }} ({{ t('finance.statements.duesLeft', {amount: formatCents(payment.amountCents - payment.paidCents)}) }})
         </option>
       </SelectInput>
     </LabelledField>

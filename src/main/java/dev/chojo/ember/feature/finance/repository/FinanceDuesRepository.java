@@ -661,9 +661,7 @@ public class FinanceDuesRepository {
 
     private boolean referenceTaken(String reference) {
         return query("""
-                        SELECT 1 FROM finance_claim WHERE reference = :reference
-                        UNION ALL
-                        SELECT 1 FROM finance_expected_payment WHERE reference = :reference;""")
+                        SELECT 1 FROM finance_claim WHERE reference = :reference;""")
                 .single(call().bind("reference", reference))
                 .map(row -> true)
                 .first()

@@ -450,10 +450,10 @@ function statementLine(
 
 const NO_SUGGESTION = {
     claimId: null, claimLabel: null, bookingId: null, bookingYear: null, bookingNumber: null, categoryId: null,
-    counterpartyId: null, memberId: null, counterpartyName: '', byReference: false, fundId: null, expectedId: null,
+    counterpartyId: null, memberId: null, counterpartyName: '', byReference: false, fundId: null,
 } as const
 
-const NOTHING_PAID = {claimId: null, duesEntryId: null, invoiceId: null, expectedId: null} as const
+const NOTHING_PAID = {claimId: null, duesEntryId: null, invoiceId: null} as const
 
 /** The open claim of the outfitter's invoice, which the statement review offers to its transfer. */
 export const SAMPLE_STATEMENT_CLAIMS: readonly StatementClaim[] = [
@@ -479,7 +479,7 @@ export const SAMPLE_STATEMENT_LINES: readonly FinanceStatementLineView[] = [
         suggestion: {...NO_SUGGESTION, action: StatementAction.BOOK, counterpartyName: 'Sparkasse'}, ...NOTHING_PAID},
     {line: statementLine(5, '2026-06-30', 12, 'Sparkasse', 'Zinsen', {outcome: StatementOutcome.IGNORED}), suggestion: null, ...NOTHING_PAID},
     {line: statementLine(6, '2026-06-08', 3000, 'Petra Becker', 'B7K3F9Q Jahresbeitrag 2026 Mia Becker',
-        {outcome: StatementOutcome.SETTLED, bookingId: 41, byReference: true}), suggestion: null, claimId: 7, duesEntryId: 1, invoiceId: null, expectedId: null},
+        {outcome: StatementOutcome.SETTLED, bookingId: 41, byReference: true}), suggestion: null, claimId: 7, duesEntryId: 1, invoiceId: null},
 ]
 
 function financeDocument(id: number, kind: FinanceDocumentKind, reference: string, recipientName: string, amountCents: number, parts: Partial<FinanceDocument> = {}): FinanceDocument {

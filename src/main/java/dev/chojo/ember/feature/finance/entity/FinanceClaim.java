@@ -35,6 +35,8 @@ import java.time.LocalDate;
  * @param releaseNote      the reason shown, empty when none
  * @param paidCents        what its payments come to
  * @param state            where it stands
+ * @param originPartnerId  the partner station whose dues the claim copies, or null
+ * @param originRef        the dues entry at that partner station the copy stands for, or null
  */
 public record FinanceClaim(
         int id,
@@ -57,7 +59,9 @@ public record FinanceClaim(
         @Nullable ClaimReleaseKind releaseKind,
         String releaseNote,
         long paidCents,
-        ClaimState state) {
+        ClaimState state,
+        @Nullable Integer originPartnerId,
+        @Nullable Integer originRef) {
 
     /**
      * What is still owed, never below zero.
@@ -96,6 +100,8 @@ public record FinanceClaim(
                 releaseKindOf(row.getString("release_kind")),
                 row.getString("release_note"),
                 row.getLong("paid_cents"),
-                row.getEnum("state", ClaimState.class));
+                row.getEnum("state", ClaimState.class),
+                row.getObject("origin_partner_id", Integer.class),
+                row.getObject("origin_ref", Integer.class));
     }
 }

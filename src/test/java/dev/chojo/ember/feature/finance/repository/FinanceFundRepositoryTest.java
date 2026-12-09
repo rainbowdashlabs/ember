@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.ClaimState;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
@@ -36,16 +37,17 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Funds as they are stored, and the payments a partner station expects on an account. */
+/** Funds as they are stored, and the dues a partner station collects on an account, copied as claims. */
 class FinanceFundRepositoryTest extends RepositoryTestBase {
     private static final FinanceHolderRepository holders = new FinanceHolderRepository();
     private static final FinanceAccountRepository accounts = new FinanceAccountRepository();
     private static final FinanceFundRepository funds = new FinanceFundRepository();
     private static final FinanceBookingRepository bookings = new FinanceBookingRepository();
     private static final FinanceCategoryRepository categories = new FinanceCategoryRepository();
-    private static final FinanceExpectedRepository expected = new FinanceExpectedRepository();
+    private static final FinanceClaimRepository claims = new FinanceClaimRepository();
     private static final FinanceDuesRepository dues = new FinanceDuesRepository();
     private static final FinancePartnerRepository partners = new FinancePartnerRepository();
 
@@ -135,49 +137,61 @@ class FinanceFundRepositoryTest extends RepositoryTestBase {
     }
 
     /**
-     * A payment a partner expects is stored, updated, paid by bookings, reported, withdrawn once the partner no longer
-     * lists it, and its undo waits until it is sent.
+     * A partner station's dues are copied as claims: stored, updated, paid by bookings, reported, ended once the
+     * partner no longer sends them, and their reports wait until they are sent.
      */
     @Test
-    void anExpectedPaymentFollowsItsPartner() {
+    void aPartnersCopyFollowsItsPartner() {
         var partner = new FederationRepository().createPartner(station.id(), UUID.randomUUID(), null, null, null);
-        expected.upsert(partner.id(), account.id(), null, category.id(), 7, 70, "Zeltlager", "ZL-1", 3000, "Anna");
-        expected.upsert(partner.id(), account.id(), null, category.id(), 7, 71, "Zeltlager", "ZL-2", 3000, "Ben");
-        expected.upsert(partner.id(), account.id(), null, category.id(), 7, 70, "Zeltlager", "ZL-1", 3500, "Anna");
+        int fund = funds.findByAccount(account.id()).getFirst().id();
+        claims.upsertCopy(copy(partner.id(), 70, fund, "ZL-1", 3000));
+        claims.upsertCopy(copy(partner.id(), 71, fund, "ZL-2", 3000));
+        claims.upsertCopy(copy(partner.id(), 70, fund, "ZL-1", 3500));
 
-        var anna = expected.findByEntry(partner.id(), 70).orElseThrow();
-        assertEquals(3500, anna.amountCents());
-        assertEquals(anna, expected.findById(anna.id()).orElseThrow());
-        assertEquals(2, expected.findOn(account.id()).size());
-        assertEquals(
-                List.of(anna.id()),
-                expected.findOpenByReferences(account.id(), List.of("ZL-1")).stream()
-                        .map(found -> found.id())
-                        .toList());
-        assertTrue(expected.findOpenByReferences(account.id(), List.of()).isEmpty());
-        assertTrue(expected.referenceTaken(account.id(), "ZL-1", partner.id(), 71));
-        assertFalse(expected.referenceTaken(account.id(), "ZL-1", partner.id(), 70));
+        var anna = claims.findCopy(partner.id(), 70).orElseThrow();
+        assertEquals(3500L, anna.amountCents());
+        assertEquals(2, claims.copiesOn(account.id()).size());
+        assertTrue(claims.referenceTaken(account.id(), "ZL-1", partner.id(), 71));
+        assertFalse(claims.referenceTaken(account.id(), "ZL-1", partner.id(), 70));
 
         var booking = book(null, 3500);
-        expected.addBooking(booking.id(), anna.id());
-        assertEquals(anna.id(), expected.expectedPaidBy(booking.id()).orElseThrow());
-        assertEquals(Map.of(booking.id(), anna.id()), expected.expectedPaidBy(List.of(booking.id())));
-        assertTrue(expected.expectedPaidBy(List.of()).isEmpty());
-        assertEquals(3500, expected.findById(anna.id()).orElseThrow().paidCents());
-        assertTrue(expected.unreported().stream().anyMatch(paid -> paid.bookingId() == booking.id()));
-        assertEquals(3500, expected.booking(booking.id()).orElseThrow().amountCents());
-        expected.markReported(booking.id());
-        assertFalse(expected.unreported().stream().anyMatch(paid -> paid.bookingId() == booking.id()));
+        claims.addPayment(booking.id(), anna.id());
+        claims.addReport(anna.id(), booking.id(), new FinanceClaimRepository.Paid(3500, booking.bookedOn()), false);
+        var report = claims.pendingReports().stream()
+                .filter(pending -> pending.bookingId() == booking.id())
+                .findFirst()
+                .orElseThrow();
+        assertEquals(70, report.ref());
+        claims.forgetReport(report.id());
+        assertTrue(claims.pendingReports().stream().noneMatch(pending -> pending.id() == report.id()));
 
-        expected.dropAllBut(partner.id(), 7, List.of());
-        assertFalse(expected.findById(anna.id()).orElseThrow().open(), "a paid one stays, closed");
-        assertTrue(expected.findByEntry(partner.id(), 71).isEmpty(), "an unpaid one goes");
-
-        int undo = expected.recordUndo(partner.id(), 70, booking.id());
-        assertTrue(expected.pendingUndos().stream().anyMatch(pending -> pending.id() == undo));
-        expected.forgetUndo(undo);
-        assertFalse(expected.pendingUndos().stream().anyMatch(pending -> pending.id() == undo));
+        claims.dropCopiesBut(partner.id(), 7, List.of());
+        assertNull(claims.findCopy(partner.id(), 70).orElseThrow().releaseKind(), "one paid in full stays settled");
+        assertEquals(
+                ClaimState.SETTLED,
+                claims.findCopy(partner.id(), 70).orElseThrow().state());
+        assertTrue(claims.findCopy(partner.id(), 71).isEmpty(), "an unpaid one goes");
+        claims.upsertCopy(copy(partner.id(), 70, fund, "ZL-1", 1000));
+        var again = claims.findCopy(partner.id(), 70).orElseThrow();
+        assertNull(again.releaseKind(), "sent again, it is owed again");
+        assertEquals(3500L, again.amountCents(), "never below what was paid");
         bookings.delete(booking.id(), station.id());
+    }
+
+    private FinanceClaimRepository.Copy copy(int partnerId, int ref, int fund, String reference, long cents) {
+        return new FinanceClaimRepository.Copy(
+                station.id(),
+                partnerId,
+                ref,
+                7,
+                account.id(),
+                fund,
+                category.id(),
+                cents,
+                "Partner",
+                "Zeltlager",
+                reference,
+                "");
     }
 
     /** A plan collected on a partner's account waits for its sync until it is marked done. */

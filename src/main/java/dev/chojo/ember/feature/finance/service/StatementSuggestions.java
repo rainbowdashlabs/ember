@@ -8,7 +8,6 @@ package dev.chojo.ember.feature.finance.service;
 import dev.chojo.ember.feature.finance.entity.ClaimDirection;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceClaim;
-import dev.chojo.ember.feature.finance.entity.FinanceExpectedPayment;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementLine;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementSuggestion;
 import dev.chojo.ember.feature.finance.entity.PaymentReference;
@@ -33,7 +32,7 @@ import java.util.Set;
  * What the open lines of a statement most likely are.
  *
  * <p>In this order: an open claim of the account whose reference the line carries, going the line's way, over what
- * is left of it or less, which books the line on import; then what a partner station expects by its reference. Then
+ * is left of it or less, which books the line on import; a partner station's dues copied here count as claims. Then
  * an open claim over exactly what is left of it, going the line's way, named by its number, its party's name or
  * IBAN, or the purpose a member is asked to write; then one named by the plan's name alone. Else a booking entered
  * by hand on the line's day over its amount that no line stands for yet; else a new booking, with the address book
@@ -72,7 +71,6 @@ public class StatementSuggestions {
      * @param accountId the account of the statement
      * @param lines     the lines of the statement
      * @param claims    the open claims of the account the caller may pay
-     * @param expected  the open payments partner stations expect on the account
      * @param inParts   whether several lines carrying one reference may pay its claim in parts, as on import where
      *                  each line is booked on its own; a review confirming lines together offers a claim once
      * @return the suggestion per open line id
@@ -82,7 +80,6 @@ public class StatementSuggestions {
             int accountId,
             List<FinanceStatementLine> lines,
             List<FinanceClaim> claims,
-            List<FinanceExpectedPayment> expected,
             boolean inParts) {
         var open = lines.stream().filter(FinanceStatementLine::open).toList();
         var suggested = new HashMap<Integer, FinanceStatementSuggestion>();
@@ -112,7 +109,6 @@ public class StatementSuggestions {
         var takenClaims = new HashSet<Integer>();
         var takenBookings = new HashSet<Integer>();
         var assignedByReference = new HashMap<Integer, Long>();
-        var assignedToExpected = new HashMap<Integer, Long>();
         var categories = new HashMap<String, Optional<FinanceStatementRepository.LatestBooked>>();
         for (var line : open) {
             var referenced = byReference(line, onAccount, takenClaims, assignedByReference);
@@ -123,12 +119,6 @@ public class StatementSuggestions {
                         line.id(),
                         FinanceStatementSuggestion.settle(
                                 referenced.get(), referenced.get().label(), true));
-                continue;
-            }
-            var partnerReferenced = expectedByReference(line, expected, assignedToExpected);
-            if (partnerReferenced.isPresent()) {
-                assignedToExpected.merge(partnerReferenced.get().id(), line.amountCents(), Long::sum);
-                suggested.put(line.id(), FinanceStatementSuggestion.expectedByReference(partnerReferenced.get()));
                 continue;
             }
             var blocked = new HashSet<>(takenClaims);
@@ -183,23 +173,6 @@ public class StatementSuggestions {
                 .filter(claim -> Long.signum(signedOpen(claim)) == Long.signum(line.amountCents()))
                 .filter(claim ->
                         Math.abs(line.amountCents()) <= claim.openCents() - assigned.getOrDefault(claim.id(), 0L))
-                .findFirst();
-    }
-
-    /**
-     * The payment a partner station expects whose reference a line carries, over what is left of it or less, as
-     * for own dues. A line over more is left for a person.
-     */
-    private static Optional<FinanceExpectedPayment> expectedByReference(
-            FinanceStatementLine line, List<FinanceExpectedPayment> expected, Map<Integer, Long> assigned) {
-        if (line.amountCents() <= 0 || expected.isEmpty()) return Optional.empty();
-        var references = PaymentReference.foundIn(line.purpose());
-        if (references.isEmpty()) return Optional.empty();
-        return expected.stream()
-                .filter(FinanceExpectedPayment::open)
-                .filter(payment -> references.contains(payment.reference()))
-                .filter(payment ->
-                        line.amountCents() <= payment.missingCents() - assigned.getOrDefault(payment.id(), 0L))
                 .findFirst();
     }
 

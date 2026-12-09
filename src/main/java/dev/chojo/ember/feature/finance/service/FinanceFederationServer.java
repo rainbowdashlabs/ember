@@ -57,9 +57,9 @@ import dev.chojo.ember.feature.finance.route.FinanceInvoiceRoutes.InvoiceCancelR
 import dev.chojo.ember.feature.finance.route.FinanceInvoiceRoutes.InvoicePaymentRequest;
 import dev.chojo.ember.feature.finance.route.FinanceStatementRoutes.FinanceStatementConfirmRequest;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteClaimSync;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteClaimSyncResult;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteCollectedPayment;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteExpectedResult;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteExpectedSync;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceAccount;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceFile;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceSettings;
@@ -122,7 +122,7 @@ public class FinanceFederationServer implements FederationServer {
     private final FinanceYearService years;
     private final FinanceYearReportService reports;
     private final FinanceDocumentService documentService;
-    private final FinanceExpectedService expected;
+    private final FinancePartnerClaimService partnerClaims;
     private final FinanceCollectedService collected;
     private final FinanceHolderRepository holders;
 
@@ -146,7 +146,7 @@ public class FinanceFederationServer implements FederationServer {
             FinanceYearService years,
             FinanceYearReportService reports,
             FinanceDocumentService documentService,
-            FinanceExpectedService expected,
+            FinancePartnerClaimService partnerClaims,
             FinanceCollectedService collected,
             FinanceHolderRepository holders) {
         this.shares = shares;
@@ -167,7 +167,7 @@ public class FinanceFederationServer implements FederationServer {
         this.years = years;
         this.reports = reports;
         this.documentService = documentService;
-        this.expected = expected;
+        this.partnerClaims = partnerClaims;
         this.collected = collected;
         this.holders = holders;
     }
@@ -180,44 +180,40 @@ public class FinanceFederationServer implements FederationServer {
     }
 
     private void serveCollecting(FederationEndpoints endpoints) {
-        endpoints.<RemoteExpectedSync, RemoteExpectedResult>serve(
-                RemoteFinanceRoutes.SYNC_EXPECTED, (partner, params, body) -> syncExpected(partner, params, body));
-        endpoints.serve(RemoteFinanceRoutes.PAY_EXPECTED, this::payExpected);
-        endpoints.serve(RemoteFinanceRoutes.UNDO_EXPECTED, this::undoExpected);
+        endpoints.<RemoteClaimSync, RemoteClaimSyncResult>serve(
+                RemoteFinanceRoutes.SYNC_CLAIMS, (partner, params, body) -> syncClaims(partner, params, body));
+        endpoints.serve(RemoteFinanceRoutes.PAY_CLAIM, this::payClaim);
+        endpoints.serve(RemoteFinanceRoutes.UNDO_CLAIM_PAYMENT, this::undoClaimPayment);
         endpoints.<RemoteCollectedPayment, Void>serve(RemoteFinanceRoutes.REPORT_COLLECTED, (partner, params, body) -> {
             collected.report(partner, body);
             return null;
         });
     }
 
-    RemoteExpectedResult syncExpected(ServingPartner partner, PathParams params, RemoteExpectedSync request) {
+    RemoteClaimSyncResult syncClaims(ServingPartner partner, PathParams params, RemoteClaimSync request) {
         return Transactions.call(() -> {
             var shared = requireWritable(partner, params);
-            return expected.sync(
+            return partnerClaims.sync(
                     partner.partnerId(), shared.account(), shared.fundId(), params.integer("planId"), request);
         });
     }
 
-    FinanceBooking payExpected(ServingPartner partner, PathParams params, Acting<FinanceDuesPaymentRequest> request) {
-        var booking = write(partner, params, request, false, (shared, body, changedBy) -> {
+    FinanceBooking payClaim(ServingPartner partner, PathParams params, Acting<FinanceDuesPaymentRequest> request) {
+        return write(partner, params, request, false, (shared, body, changedBy) -> {
             var asked = required(body);
-            var payment = expected.requireOfPartner(readable(shared), partner.partnerId(), params.integer("entryId"));
-            var created = expected.payOn(
-                    readable(shared), payment, asked.paidOn(), asked.amountCents(), asked.purpose(), changedBy);
-            return created;
+            var copy = partnerClaims.requireCopy(readable(shared), partner.partnerId(), params.integer("entryId"));
+            return partnerClaims.payCopy(
+                    changedBy, readable(shared), copy, asked.amountCents(), asked.paidOn(), asked.purpose());
         });
-        expected.reportSoon();
-        return booking;
     }
 
     @Nullable
-    Void undoExpected(ServingPartner partner, PathParams params, Acting<Void> request) {
+    Void undoClaimPayment(ServingPartner partner, PathParams params, Acting<Void> request) {
         write(partner, params, request, false, (shared, none, changedBy) -> {
-            var payment = expected.requireOfPartner(readable(shared), partner.partnerId(), params.integer("entryId"));
-            expected.undoOn(readable(shared), payment, params.integer("bookingId"), changedBy);
+            var copy = partnerClaims.requireCopy(readable(shared), partner.partnerId(), params.integer("entryId"));
+            partnerClaims.undoCopy(changedBy, readable(shared), copy, params.integer("bookingId"));
             return null;
         });
-        expected.reportSoon();
         return null;
     }
 

@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:907f6789577b56964914d9420101947ece68366da20c1834befc6728d660f2e1",
-  "generatedAt": "2026-12-09T06:03:14Z",
+  "schemaHash": "sha256:be90d373286cb9b9f264a6d2540ccd6e233ed585bab065e5b15f4a38667bb725",
+  "generatedAt": "2026-12-09T06:53:29Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -17925,7 +17925,7 @@
     "finance_claim": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:953f86220dbf6404ccabce5d9e4a23bb2eec5ec7998a161ebc60ec0f232c1cfe",
+      "tableHash": "sha256:5463c230c89d8c380e963393cd04fc61e85e28bd6c4dbb9807c9410523866729",
       "columns": [
         {
           "name": "id",
@@ -17968,6 +17968,13 @@
           "nullable": true,
           "verified": true,
           "description": "The dues entry at the partner station the copy stands for, set exactly with origin_partner_id."
+        },
+        {
+          "name": "origin_group",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The dues plan at the partner station the copy belongs to, set exactly with origin_partner_id. A plan the partner sends again replaces its copies."
         },
         {
           "name": "direction",
@@ -18257,6 +18264,102 @@
         "reason": "Names no member or account"
       },
       "description": "A booking that pays a claim. Several bookings may pay one claim; they add up. The booking is changed and removed through the claim only."
+    },
+    "finance_claim_report": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:458b59ff0922b6c2ea6cc2457cfd9b01dca0da6b115ffce79d26568422b018ad",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "claim_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the copy that was paid, NULL once the partner station no longer sends it; the report still goes out."
+        },
+        {
+          "name": "partner_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the partner station to tell."
+        },
+        {
+          "name": "origin_ref",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The dues entry at the partner station the payment was made for."
+        },
+        {
+          "name": "booking_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The booking that took the money, kept as a number since an undo removes the booking."
+        },
+        {
+          "name": "amount_cents",
+          "type": "int8",
+          "nullable": false,
+          "verified": true,
+          "description": "What was paid, in euro cents."
+        },
+        {
+          "name": "paid_on",
+          "type": "date",
+          "nullable": false,
+          "verified": true,
+          "description": "The day the money arrived."
+        },
+        {
+          "name": "undone",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether the payment was taken back rather than made."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the payment or the undo happened."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "claim_id",
+          "refTable": "finance_claim",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "partner_id",
+          "refTable": "federation_partner",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "A delivery note to a partner station, no data about a person"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account"
+      },
+      "description": "A payment or the undo of a payment of a partner station's copied dues, waiting until the partner station has been told. Written in the transaction of the payment or undo, sent by a sweep and removed once delivered."
     },
     "finance_claim_reported_payment": {
       "feature": "finance",
@@ -19745,266 +19848,6 @@
         "reason": "Names no member or account"
       },
       "description": "A different amount a dues plan sets for the members of a group or the carriers of a tag, such as the youth members. A member matching several rates owes the lowest of them, one matching none the plan's amount."
-    },
-    "finance_expected_booking": {
-      "feature": "finance",
-      "scope": "STATION",
-      "tableHash": "sha256:edae323d3a8a7fe2de1809f955619ca9de7f5e1baa1972841e8fca0b1d0c7417",
-      "columns": [
-        {
-          "name": "booking_id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "References the income booking that took the payment."
-        },
-        {
-          "name": "expected_id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "References the expected payment it took. An expected payment with bookings is kept while the partnership lasts; ending it leaves the booking as an ordinary income."
-        },
-        {
-          "name": "reported",
-          "type": "bool",
-          "nullable": false,
-          "verified": true,
-          "description": "Whether the partner station has been told of the payment. Unreported payments are sent again until it has."
-        }
-      ],
-      "foreignKeys": [
-        {
-          "column": "booking_id",
-          "refTable": "finance_booking",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        },
-        {
-          "column": "expected_id",
-          "refTable": "finance_expected_payment",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        }
-      ],
-      "stationTransfer": {
-        "status": "TRACKED"
-      },
-      "gdprExport": {
-        "status": "IGNORED",
-        "reason": "Links a booking to a payment a partner expects; no data about a person"
-      },
-      "gdprDeletion": {
-        "status": "IGNORED",
-        "reason": "Names no member or account"
-      },
-      "description": "A booking that took a payment a partner station expects. It is changed and removed through the expected payment only."
-    },
-    "finance_expected_payment": {
-      "feature": "finance",
-      "scope": "STATION",
-      "tableHash": "sha256:8a04d75e48b5d89cadc4526b80d7168dec851e3601a4f4e570a26e562051e51a",
-      "columns": [
-        {
-          "name": "id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "Auto-generated primary key."
-        },
-        {
-          "name": "partner_id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "References the partner station collecting the dues."
-        },
-        {
-          "name": "account_id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "References the shared account the dues are paid into."
-        },
-        {
-          "name": "fund_id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "References the fund of the account they are paid into."
-        },
-        {
-          "name": "category_id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "References the category the payments are booked on."
-        },
-        {
-          "name": "remote_plan_id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "The dues plan at the partner station."
-        },
-        {
-          "name": "remote_entry_id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "The dues entry at the partner station that a payment is reported for."
-        },
-        {
-          "name": "plan_name",
-          "type": "text",
-          "nullable": false,
-          "verified": true,
-          "description": "The name of the plan at the partner station, for the people of this station."
-        },
-        {
-          "name": "reference",
-          "type": "text",
-          "nullable": false,
-          "verified": true,
-          "description": "The payment reference the member pays with. No two open expected payments or open dues on one account carry the same."
-        },
-        {
-          "name": "amount_cents",
-          "type": "int8",
-          "nullable": false,
-          "verified": true,
-          "description": "What the member owes, in euro cents."
-        },
-        {
-          "name": "purpose",
-          "type": "text",
-          "nullable": false,
-          "verified": true,
-          "description": "The purpose the member writes on the transfer, as the partner station made it."
-        },
-        {
-          "name": "open",
-          "type": "bool",
-          "nullable": false,
-          "verified": true,
-          "description": "Whether payments are still expected. An entry the partner station no longer lists but which was paid on is kept closed, so its payments stay traceable."
-        },
-        {
-          "name": "created_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "verified": true,
-          "description": "When the partner station first listed it."
-        },
-        {
-          "name": "updated_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "verified": true,
-          "description": "When the partner station last changed it."
-        }
-      ],
-      "foreignKeys": [
-        {
-          "column": "account_id",
-          "refTable": "finance_account",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        },
-        {
-          "column": "category_id",
-          "refTable": "finance_category",
-          "refColumn": "id",
-          "onDelete": "NO ACTION"
-        },
-        {
-          "column": "fund_id",
-          "refTable": "finance_fund",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        },
-        {
-          "column": "partner_id",
-          "refTable": "federation_partner",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        }
-      ],
-      "stationTransfer": {
-        "status": "TRACKED",
-        "rationale": "What partners expect on an account travels with the account, or their payments are no longer recognised after a move."
-      },
-      "gdprExport": {
-        "status": "IGNORED",
-        "reason": "Holds a payment reference and an amount a partner station expects, nothing about a person"
-      },
-      "gdprDeletion": {
-        "status": "IGNORED",
-        "reason": "Names no member or account"
-      },
-      "description": "Dues a partner station collects on an account of this station: the reference its member pays with and the amount, nothing about the member. A statement line carrying the reference is booked on the account with the category named, and the payment is reported back to the partner station."
-    },
-    "finance_expected_undo": {
-      "feature": "finance",
-      "scope": "STATION",
-      "tableHash": "sha256:b83a61d7ddb8349f85d57d2871fcc82d7ffc3f0ca5c2740b0389084e4f9764ba",
-      "columns": [
-        {
-          "name": "id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "Auto-generated primary key."
-        },
-        {
-          "name": "partner_id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "References the partner station to tell."
-        },
-        {
-          "name": "remote_entry_id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "The dues entry at the partner station the payment was reported for."
-        },
-        {
-          "name": "booking_id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "The booking taken back, as it was reported."
-        },
-        {
-          "name": "created_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "verified": true,
-          "description": "When the booking was taken back."
-        }
-      ],
-      "foreignKeys": [
-        {
-          "column": "partner_id",
-          "refTable": "federation_partner",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        }
-      ],
-      "stationTransfer": {
-        "status": "TRACKED"
-      },
-      "gdprExport": {
-        "status": "IGNORED",
-        "reason": "A delivery note to a partner station, no data about a person"
-      },
-      "gdprDeletion": {
-        "status": "IGNORED",
-        "reason": "Names no member or account"
-      },
-      "description": "A payment a partner station expected whose booking was taken back here, waiting until the partner station has been told. Removed once delivered."
     },
     "finance_fund": {
       "feature": "finance",
@@ -21690,7 +21533,7 @@
           "type": "text",
           "nullable": true,
           "verified": true,
-          "description": "NULL while it waits for review; BOOKED when a booking was made from it, LINKED when it was matched to a booking already there, SETTLED when it paid a claim, an invoice or dues, EXPECTED when it paid what a partner station expects on the account, IGNORED when it was left out on purpose. A line whose booking is removed waits for review again."
+          "description": "NULL while it waits for review; BOOKED when a booking was made from it, LINKED when it was matched to a booking already there, SETTLED when it paid a claim (an invoice, dues or a partner station's dues copied here), IGNORED when it was left out on purpose. A line whose booking is removed waits for review again."
         },
         {
           "name": "booking_id",
