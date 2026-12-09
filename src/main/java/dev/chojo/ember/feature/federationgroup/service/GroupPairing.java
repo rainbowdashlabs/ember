@@ -11,6 +11,7 @@ import dev.chojo.ember.feature.federation.entity.FederationPartner;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.service.PairRequestPeers;
 import dev.chojo.ember.feature.federation.service.StationSigner;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.federationgroup.entity.FederationGroup;
 import dev.chojo.ember.feature.federationgroup.entity.GroupExclusion;
 import dev.chojo.ember.feature.federationgroup.entity.GroupMember;
@@ -46,6 +47,9 @@ import java.util.UUID;
  * A pair a station here still waits to have accepted by another station here becomes active, since both are in
  * the group now.
  *
+ * <p>A station here that is no longer a member loses the group from the targets of its shares, so a station that
+ * joins again aims its shares at the group anew rather than finding old ones live again.
+ *
  * <p>Every run locks the group's row first, so two runs for the same group, or a run and the group going, take
  * turns and never undo each other's pairs.
  *
@@ -63,6 +67,7 @@ public class GroupPairing {
     private final StationRepository stations;
     private final StationSigner signer;
     private final PairRequestPeers peers;
+    private final ShareGroupTargets shareTargets;
 
     @Inject
     public GroupPairing(
@@ -71,13 +76,15 @@ public class GroupPairing {
             GroupMembershipRepository memberships,
             StationRepository stations,
             StationSigner signer,
-            PairRequestPeers peers) {
+            PairRequestPeers peers,
+            ShareGroupTargets shareTargets) {
         this.partners = partners;
         this.groups = groups;
         this.memberships = memberships;
         this.stations = stations;
         this.signer = signer;
         this.peers = peers;
+        this.shareTargets = shareTargets;
     }
 
     /**
@@ -95,11 +102,13 @@ public class GroupPairing {
         var exclusions = memberships.findExclusions(group.id());
         Map<String, Boolean> refusedHosts = new HashMap<>();
         Set<Integer> wanted = new HashSet<>();
+        Set<Integer> memberStations = new HashSet<>();
         List<FederationPartner> waiting = new ArrayList<>();
         for (var self : members) {
             if (!self.local()) continue;
             Optional<Station> station = stations.findByUid(self.stationUid());
             if (station.isEmpty()) continue;
+            memberStations.add(station.get().id());
             Map<UUID, FederationPartner> existing = new HashMap<>();
             partners.findPartners(station.get().id())
                     .forEach(partner -> existing.putIfAbsent(partner.partnerStationId(), partner));
@@ -110,11 +119,17 @@ public class GroupPairing {
                 if (pair.status() == FederationPartner.FederationStatus.PENDING) waiting.add(pair);
             }
         }
+        Set<Integer> departed = new HashSet<>();
         for (int held : groups.findHeldPartnerIds(group.id())) {
             if (wanted.contains(held)) continue;
+            partners.findPartnerById(held)
+                    .map(FederationPartner::stationId)
+                    .filter(stationId -> !memberStations.contains(stationId))
+                    .ifPresent(departed::add);
             groups.unlink(held, group.id());
             releaseIfUnheld(held);
         }
+        departed.forEach(stationId -> shareTargets.forget(stationId, group.id()));
         return waiting;
     }
 

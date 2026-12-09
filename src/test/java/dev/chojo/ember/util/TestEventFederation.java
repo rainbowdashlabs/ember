@@ -29,6 +29,7 @@ import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.service.FederationEntityResolver;
 import dev.chojo.ember.feature.federation.service.FederationFanout;
 import dev.chojo.ember.feature.federation.service.FederationService;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.federation.transport.FederationServer;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
 import dev.chojo.ember.feature.generator.service.EventRequirementService;
@@ -133,7 +134,8 @@ public record TestEventFederation(
                 parts.federationRepository(),
                 new EventSharingGuards(parts.crudService()),
                 parts.requirements(),
-                places);
+                places,
+                new ShareGroupTargets());
         var host = new EventPartnerRegistrationService(
                 parts.federationRepository(),
                 shares,

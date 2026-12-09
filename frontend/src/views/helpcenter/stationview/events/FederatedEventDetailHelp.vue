@@ -27,6 +27,7 @@ const EVENT: SharedEvent = {
   repeatUntil: null,
   repeatCount: null,
   eventGroup: null,
+  viaGroups: [],
 }
 
 const PUBLIC_FIELDS: AppointmentField[] = [

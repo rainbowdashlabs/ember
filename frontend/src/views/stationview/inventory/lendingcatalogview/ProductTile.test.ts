@@ -34,7 +34,7 @@ function summary(overrides: Partial<ProductSummary['product']> = {}, distanceKm:
         distanceKm,
         product: {
             inventoryId: 7, name: 'Funk', teaser: 'Digitale Handfunkgeräte', pictureKey: null, icon: null, color: null,
-            kinds: 3, pieces: 0, free: 14, matched: [], rank: 0, sets: [], ...overrides,
+            kinds: 3, pieces: 0, free: 14, matched: [], rank: 0, sets: [], viaGroups: [], ...overrides,
         },
     }
 }

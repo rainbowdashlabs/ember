@@ -47867,7 +47867,7 @@
     },
     "/api/v1/protocols/{id}/sharing" : {
       "put" : {
-        "summary" : "Share a protocol with every partner, or stop sharing it",
+        "summary" : "Share a protocol with every partner or with partners and federation groups, or stop sharing it",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -52169,7 +52169,7 @@
     },
     "/api/v1/quiz/catalogs/{id}/sharing" : {
       "put" : {
-        "summary" : "Share a catalog with every partner, or stop sharing it",
+        "summary" : "Share a catalog with every partner or with partners and federation groups, or stop sharing it",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -62996,6 +62996,13 @@
               "type" : "integer",
               "format" : "int32"
             }
+          },
+          "groupUids" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         }
       },
@@ -65569,15 +65576,42 @@
               "type" : "integer",
               "format" : "int32"
             }
+          },
+          "audiences" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ShareAudience"
+            }
           }
         },
-        "required" : [ "catalogIds" ]
+        "required" : [ "catalogIds", "audiences" ]
       },
       "CatalogSharingRequest" : {
         "type" : "object",
         "properties" : {
           "shared" : {
             "type" : "boolean"
+          },
+          "scope" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShareScope"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "partnerIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "groupUids" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         }
       },
@@ -71454,9 +71488,16 @@
               "type" : "integer",
               "format" : "int32"
             }
+          },
+          "groupUids" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "id", "fileId", "folderId", "scope", "partnerIds" ]
+        "required" : [ "id", "fileId", "folderId", "scope", "partnerIds", "groupUids" ]
       },
       "EntryQuestion" : {
         "type" : "object",
@@ -73942,9 +73983,16 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "viaGroups" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "remoteId", "title", "description", "stationName", "stationUid", "partnerId", "userTypes" ]
+        "required" : [ "remoteId", "title", "description", "stationName", "stationUid", "partnerId", "userTypes", "viaGroups" ]
       },
       "FederatedKbItem" : {
         "type" : "object",
@@ -73974,9 +74022,16 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "viaGroups" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "remoteId", "title", "description", "stationName", "stationUid", "partnerId", "userTypes" ]
+        "required" : [ "remoteId", "title", "description", "stationName", "stationUid", "partnerId", "userTypes", "viaGroups" ]
       },
       "FederatedNewsData" : {
         "type" : "object",
@@ -74006,9 +74061,16 @@
           },
           "visibilityRole" : {
             "$ref" : "#/components/schemas/NewsVisibilityRole"
+          },
+          "viaGroups" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "id", "title", "contentMarkdown", "contentHtml", "authorName", "publishedAt", "commentCount", "visibilityRole" ]
+        "required" : [ "id", "title", "contentMarkdown", "contentHtml", "authorName", "publishedAt", "commentCount", "visibilityRole", "viaGroups" ]
       },
       "FederatedNewsItem" : {
         "type" : "object",
@@ -74327,9 +74389,16 @@
               "type" : "integer",
               "format" : "int32"
             }
+          },
+          "groupUids" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "shared", "scope", "partnerIds" ]
+        "required" : [ "shared", "scope", "partnerIds", "groupUids" ]
       },
       "FederationStatus" : {
         "type" : "string",
@@ -85295,9 +85364,16 @@
               "type" : "integer",
               "format" : "int32"
             }
+          },
+          "groupUids" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "shared", "scope", "visibilityRole", "partnerIds" ]
+        "required" : [ "shared", "scope", "visibilityRole", "partnerIds", "groupUids" ]
       },
       "NewsRequest" : {
         "type" : "object",
@@ -86034,9 +86110,15 @@
               "type" : "integer",
               "format" : "int32"
             }
+          },
+          "groups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ShareGroup"
+            }
           }
         },
-        "required" : [ "grant", "scope", "partnerIds" ]
+        "required" : [ "grant", "scope", "partnerIds", "groups" ]
       },
       "OfferSummary" : {
         "type" : "object",
@@ -89569,15 +89651,42 @@
               "type" : "integer",
               "format" : "int32"
             }
+          },
+          "audiences" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ShareAudience"
+            }
           }
         },
-        "required" : [ "protocolIds" ]
+        "required" : [ "protocolIds", "audiences" ]
       },
       "ProtocolSharingRequest" : {
         "type" : "object",
         "properties" : {
           "shared" : {
             "type" : "boolean"
+          },
+          "scope" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShareScope"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "partnerIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "groupUids" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         }
       },
@@ -93572,9 +93681,16 @@
             "items" : {
               "$ref" : "#/components/schemas/RemoteSet"
             }
+          },
+          "viaGroups" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "inventoryId", "name", "description", "pictureKey", "icon", "color", "address", "kinds", "pieces", "sets" ]
+        "required" : [ "inventoryId", "name", "description", "pictureKey", "icon", "color", "address", "kinds", "pieces", "sets", "viaGroups" ]
       },
       "RemoteProductDays" : {
         "type" : "object",
@@ -93636,9 +93752,16 @@
             "items" : {
               "$ref" : "#/components/schemas/RemoteSetTile"
             }
+          },
+          "viaGroups" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "inventoryId", "name", "teaser", "pictureKey", "icon", "color", "kinds", "pieces", "free", "matched", "rank", "sets" ]
+        "required" : [ "inventoryId", "name", "teaser", "pictureKey", "icon", "color", "kinds", "pieces", "free", "matched", "rank", "sets", "viaGroups" ]
       },
       "RemoteProtocolDetail" : {
         "type" : "object",
@@ -96913,6 +97036,13 @@
               "type" : "integer",
               "format" : "int32"
             }
+          },
+          "groupUids" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         }
       },
@@ -97036,6 +97166,13 @@
             "items" : {
               "type" : "integer",
               "format" : "int32"
+            }
+          },
+          "groupUids" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
             }
           }
         }
@@ -97220,6 +97357,12 @@
             "items" : {
               "type" : "integer",
               "format" : "int32"
+            }
+          },
+          "groups" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/ShareGroup"
             }
           }
         }
@@ -97487,6 +97630,33 @@
           }
         }
       },
+      "ShareAudience" : {
+        "type" : "object",
+        "properties" : {
+          "itemId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "scope" : {
+            "$ref" : "#/components/schemas/ShareScope"
+          },
+          "partnerIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "groupUids" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          }
+        },
+        "required" : [ "itemId", "scope", "partnerIds", "groupUids" ]
+      },
       "ShareChange" : {
         "type" : "object",
         "properties" : {
@@ -97520,6 +97690,12 @@
             "items" : {
               "type" : "integer",
               "format" : "int32"
+            }
+          },
+          "groups" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/ShareGroup"
             }
           }
         }
@@ -97572,13 +97748,36 @@
             "items" : {
               "$ref" : "#/components/schemas/SharePartner"
             }
+          },
+          "groups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ShareGroup"
+            }
           }
         },
-        "required" : [ "share", "inventoryName", "artName", "itemName", "itemInternalId", "pictureKey", "icon", "color", "homogeneous", "partners" ]
+        "required" : [ "share", "inventoryName", "artName", "itemName", "itemInternalId", "pictureKey", "icon", "color", "homogeneous", "partners", "groups" ]
       },
       "ShareGrant" : {
         "type" : "string",
         "enum" : [ "GRANT", "WITHHOLD" ]
+      },
+      "ShareGroup" : {
+        "type" : "object",
+        "properties" : {
+          "groupUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "grant" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShareGrant"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "groupUid", "grant" ]
       },
       "ShareLevel" : {
         "type" : "string",
@@ -97627,9 +97826,15 @@
               "type" : "integer",
               "format" : "int32"
             }
+          },
+          "groups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ShareGroup"
+            }
           }
         },
-        "required" : [ "shared", "grant", "scope", "partnerIds" ]
+        "required" : [ "shared", "grant", "scope", "partnerIds", "groups" ]
       },
       "SharedBrand" : {
         "type" : "object",
@@ -97710,9 +97915,16 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "viaGroups" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "id", "name", "description", "eventType", "dayOfWeek", "startTime", "endTime", "requiresRegistration", "requiresConfirmation", "repeatUntil", "repeatCount", "eventGroup" ]
+        "required" : [ "id", "name", "description", "eventType", "dayOfWeek", "startTime", "endTime", "requiresRegistration", "requiresConfirmation", "repeatUntil", "repeatCount", "eventGroup", "viaGroups" ]
       },
       "SharedMemberCard" : {
         "type" : "object",
@@ -97766,9 +97978,16 @@
           },
           "stationUid" : {
             "type" : [ "string", "null" ]
+          },
+          "viaGroups" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "id", "name", "description", "stationName", "stationUid" ]
+        "required" : [ "id", "name", "description", "stationName", "stationUid", "viaGroups" ]
       },
       "SharedQuizCatalog" : {
         "type" : "object",
@@ -97788,9 +98007,16 @@
           },
           "stationUid" : {
             "type" : [ "string", "null" ]
+          },
+          "viaGroups" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "id", "name", "description", "stationName", "stationUid" ]
+        "required" : [ "id", "name", "description", "stationName", "stationUid", "viaGroups" ]
       },
       "SheetArea" : {
         "type" : "object",

@@ -9,6 +9,7 @@ import dev.chojo.ember.feature.discovery.repository.DiscoveryBlocklistRepository
 import dev.chojo.ember.feature.discovery.repository.DiscoveryPeerRepository;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.service.PairRequestPeers;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.federationgroup.repository.FederationGroupRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupMembershipRepository;
 import dev.chojo.ember.feature.station.repository.StationRepository;
@@ -31,6 +32,7 @@ public final class GroupPairingFixture {
                 new GroupMembershipRepository(),
                 stations,
                 TestStationKeys.signer(),
-                new PairRequestPeers(new DiscoveryPeerRepository(), new DiscoveryBlocklistRepository()));
+                new PairRequestPeers(new DiscoveryPeerRepository(), new DiscoveryBlocklistRepository()),
+                new ShareGroupTargets());
     }
 }

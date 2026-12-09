@@ -49,6 +49,7 @@ export const demoAvailablePartners: PartnerResponse[] = [{
         clusterHome: false,
         clusterManaged: false,
         createdAt: '2026-01-15T10:00:00Z',
+        direct: true,
         federationContract: null,
         inviteCode: null,
         partnerPublicKey: null,

@@ -572,7 +572,13 @@ public enum FederationRefusal implements Refusal {
     GROUP_NOT_IN_DISCOVERY(140, HttpStatus.NOT_FOUND, "That federation group is not listed in discovery here"),
 
     /** The logo of a federation group that this instance keeps none of, or does not show. */
-    GROUP_LOGO_NOT_HERE(141, HttpStatus.NOT_FOUND, "This instance keeps no logo for that federation group");
+    GROUP_LOGO_NOT_HERE(141, HttpStatus.NOT_FOUND, "This instance keeps no logo for that federation group"),
+
+    /** Something shared with a federation group the sharing station is no member of. */
+    SHARE_GROUP_NOT_JOINED(
+            150,
+            HttpStatus.BAD_REQUEST,
+            "Only federation groups the station is a member of can be shared with, so nothing was saved");
 
     private static final Map<String, FederationRefusal> BY_CODE =
             Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(FederationRefusal::code, Function.identity()));

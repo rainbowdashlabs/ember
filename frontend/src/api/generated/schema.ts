@@ -58642,7 +58642,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Share a protocol with every partner, or stop sharing it */
+        /** Share a protocol with every partner or with partners and federation groups, or stop sharing it */
         put: {
             parameters: {
                 query?: never;
@@ -65547,7 +65547,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Share a catalog with every partner, or stop sharing it */
+        /** Share a catalog with every partner or with partners and federation groups, or stop sharing it */
         put: {
             parameters: {
                 query?: never;
@@ -78438,6 +78438,7 @@ export interface components {
             fileId?: number;
             /** Format: int32 */
             folderId?: number;
+            groupUids?: string[] | null;
             partnerIds?: number[];
             shared?: boolean;
         };
@@ -79292,9 +79293,13 @@ export interface components {
             unseen: number;
         };
         CatalogSharing: {
+            audiences: components["schemas"]["ShareAudience"][];
             catalogIds: number[];
         };
         CatalogSharingRequest: {
+            groupUids?: string[] | null;
+            partnerIds?: number[] | null;
+            scope?: components["schemas"]["ShareScope"] | null;
             shared?: boolean;
         };
         CatalogTransfer: {
@@ -81266,6 +81271,7 @@ export interface components {
             fileId: number | null;
             /** Format: int32 */
             folderId: number | null;
+            groupUids: string[];
             /** Format: int32 */
             id: number;
             partnerIds: number[];
@@ -82107,6 +82113,7 @@ export interface components {
             stationUid: string | null;
             title: string;
             userTypes: string[];
+            viaGroups: string[];
         };
         FederatedKbItem: {
             description: string;
@@ -82118,6 +82125,7 @@ export interface components {
             stationUid: string | null;
             title: string;
             userTypes: string[];
+            viaGroups: string[];
         };
         FederatedNewsData: {
             authorName: string;
@@ -82129,6 +82137,7 @@ export interface components {
             id: number;
             publishedAt: string;
             title: string;
+            viaGroups: string[];
             visibilityRole: components["schemas"]["NewsVisibilityRole"];
         };
         FederatedNewsItem: {
@@ -82237,6 +82246,7 @@ export interface components {
         /** @enum {string} */
         FederationShareKind: "KNOWLEDGE_BASE" | "BOARD" | "QUIZ" | "PROTOCOL" | "EVENT" | "INVENTORY";
         FederationShareResponse: {
+            groupUids: string[] | null;
             partnerIds: number[] | null;
             scope: components["schemas"]["ShareScope"] | null;
             shared: boolean;
@@ -86040,6 +86050,7 @@ export interface components {
             label?: string;
         };
         NewsFederationShareResponse: {
+            groupUids: string[] | null;
             partnerIds: number[] | null;
             scope: components["schemas"]["ShareScope"] | null;
             shared: boolean;
@@ -86290,6 +86301,7 @@ export interface components {
         };
         OfferShare: {
             grant: components["schemas"]["ShareGrant"];
+            groups: components["schemas"]["ShareGroup"][];
             partnerIds: number[];
             scope: components["schemas"]["ShareScope"];
         };
@@ -87486,9 +87498,13 @@ export interface components {
             position?: number | null;
         };
         ProtocolSharing: {
+            audiences: components["schemas"]["ShareAudience"][];
             protocolIds: number[];
         };
         ProtocolSharingRequest: {
+            groupUids?: string[] | null;
+            partnerIds?: number[] | null;
+            scope?: components["schemas"]["ShareScope"] | null;
             shared?: boolean;
         };
         ProviderBlock: {
@@ -88820,6 +88836,7 @@ export interface components {
             pictureKey: string | null;
             pieces: components["schemas"]["RemotePiece"][];
             sets: components["schemas"]["RemoteSet"][];
+            viaGroups: string[] | null;
         };
         RemoteProductDays: {
             days: components["schemas"]["RemoteDay"][];
@@ -88841,6 +88858,7 @@ export interface components {
             rank: number;
             sets: components["schemas"]["RemoteSetTile"][];
             teaser: string;
+            viaGroups: string[] | null;
         };
         RemoteProtocolDetail: {
             items: components["schemas"]["TestProtocolItem"][];
@@ -89888,6 +89906,7 @@ export interface components {
             fields?: components["schemas"]["EventFieldEntry"][];
         };
         SetFederationShareRequest: {
+            groupUids?: string[] | null;
             partnerIds?: number[];
             scope?: components["schemas"]["ShareScope"];
         };
@@ -89923,6 +89942,7 @@ export interface components {
             allowed?: boolean;
         };
         SetNewsFederationShareRequest: {
+            groupUids?: string[] | null;
             partnerIds?: number[];
             scope?: components["schemas"]["ShareScope"];
             visibilityRole?: components["schemas"]["NewsVisibilityRole"];
@@ -89986,6 +90006,7 @@ export interface components {
         };
         SetShareRequest: {
             grant?: components["schemas"]["ShareGrant"];
+            groups?: components["schemas"]["ShareGroup"][] | null;
             partnerIds?: number[];
             scope?: components["schemas"]["ShareScope"];
         };
@@ -90087,8 +90108,16 @@ export interface components {
             /** Format: int32 */
             min?: number;
         };
+        ShareAudience: {
+            groupUids: string[];
+            /** Format: int32 */
+            itemId: number;
+            partnerIds: number[];
+            scope: components["schemas"]["ShareScope"];
+        };
         ShareChange: {
             grant?: components["schemas"]["ShareGrant"] | null;
+            groups?: components["schemas"]["ShareGroup"][] | null;
             /** Format: int32 */
             id?: number;
             level?: components["schemas"]["ShareLevel"] | null;
@@ -90113,6 +90142,7 @@ export interface components {
         ShareDetail: {
             artName: string | null;
             color: string | null;
+            groups: components["schemas"]["ShareGroup"][];
             homogeneous: boolean;
             icon: string | null;
             inventoryName: string | null;
@@ -90138,6 +90168,7 @@ export interface components {
             requiresConfirmation: boolean;
             requiresRegistration: boolean;
             startTime: string;
+            viaGroups: string[] | null;
         };
         SharedMemberCard: {
             card: components["schemas"]["MemberCard"];
@@ -90158,6 +90189,7 @@ export interface components {
             name: string;
             stationName: string;
             stationUid: string | null;
+            viaGroups: string[];
         };
         SharedQuizCatalog: {
             description: string;
@@ -90166,9 +90198,15 @@ export interface components {
             name: string;
             stationName: string;
             stationUid: string | null;
+            viaGroups: string[];
         };
         /** @enum {string} */
         ShareGrant: "GRANT" | "WITHHOLD";
+        ShareGroup: {
+            grant: components["schemas"]["ShareGrant"] | null;
+            /** Format: uuid */
+            groupUid: string;
+        };
         /** @enum {string} */
         ShareLevel: "INVENTORY" | "ART" | "ITEM";
         SharePartner: {
@@ -90180,6 +90218,7 @@ export interface components {
         ShareScope: "ALL_PARTNERS" | "SPECIFIC";
         ShareSetting: {
             grant: components["schemas"]["ShareGrant"] | null;
+            groups: components["schemas"]["ShareGroup"][];
             partnerIds: number[];
             scope: components["schemas"]["ShareScope"] | null;
             shared: boolean;
@@ -94350,6 +94389,7 @@ export type Sftp = components['schemas']['Sftp'];
 export type SftpRequest = components['schemas']['SftpRequest'];
 export type SftpSummary = components['schemas']['SftpSummary'];
 export type ShapeRange = components['schemas']['ShapeRange'];
+export type ShareAudience = components['schemas']['ShareAudience'];
 export type ShareChange = components['schemas']['ShareChange'];
 export type ShareCount = components['schemas']['ShareCount'];
 export type SharedBrand = components['schemas']['SharedBrand'];
@@ -94360,6 +94400,7 @@ export type SharedPage = components['schemas']['SharedPage'];
 export type SharedProtocolView = components['schemas']['SharedProtocolView'];
 export type SharedQuizCatalog = components['schemas']['SharedQuizCatalog'];
 export type ShareGrant = components['schemas']['ShareGrant'];
+export type ShareGroup = components['schemas']['ShareGroup'];
 export type ShareLevel = components['schemas']['ShareLevel'];
 export type SharePartner = components['schemas']['SharePartner'];
 export type ShareScope = components['schemas']['ShareScope'];

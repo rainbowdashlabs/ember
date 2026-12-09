@@ -11,6 +11,8 @@ import dev.chojo.ember.feature.events.entity.EventGroupPartnerRegistration;
 import dev.chojo.ember.feature.events.entity.EventGroupShare;
 import dev.chojo.ember.feature.events.entity.RegistrationStatus;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
+import dev.chojo.ember.feature.federation.share.ShareReachSql;
+import dev.chojo.ember.feature.federation.share.ShareTargetKind;
 import dev.chojo.ember.feature.restriction.RestrictionSql;
 import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.util.sql.SqlSupport;
@@ -41,7 +43,10 @@ public class EventGroupPartnerRepository {
         return query("SELECT scope FROM event_group_share WHERE event_group_id = :event_group_id;")
                 .single(call().bind("event_group_id", eventGroupId))
                 .map(row -> new EventGroupShare(
-                        eventGroupId, row.getEnum("scope", ShareScope.class), targets(eventGroupId)))
+                        eventGroupId,
+                        row.getEnum("scope", ShareScope.class),
+                        targets(eventGroupId),
+                        ShareReachSql.findGroupUids(ShareTargetKind.EVENT_GROUP, eventGroupId)))
                 .first();
     }
 
@@ -59,8 +64,9 @@ public class EventGroupPartnerRepository {
      * @param eventGroupId the event group
      * @param scope        every partner, or the ones named
      * @param partnerIds   the partners named
+     * @param groupIds     the local ids of the federation groups named
      */
-    public void setShare(int eventGroupId, ShareScope scope, List<Integer> partnerIds) {
+    public void setShare(int eventGroupId, ShareScope scope, List<Integer> partnerIds, List<Integer> groupIds) {
         query("""
                 INSERT INTO event_group_share(event_group_id, scope) VALUES (:event_group_id, :scope)
                 ON CONFLICT (event_group_id) DO UPDATE SET scope = :scope;""")
@@ -75,6 +81,7 @@ public class EventGroupPartnerRepository {
                     .single(call().bind("event_group_id", eventGroupId).bind("partner_id", partnerId))
                     .insert();
         }
+        ShareReachSql.replaceGroups(ShareTargetKind.EVENT_GROUP, eventGroupId, groupIds);
     }
 
     /**
@@ -89,7 +96,8 @@ public class EventGroupPartnerRepository {
     }
 
     /**
-     * Whether a station shares one of its event groups with a partner. An event group not every member of
+     * Whether a station shares one of its event groups with a partner, by name or through a federation group
+     * that holds the pair. An event group not every member of
      * the station may see is never shared, whatever its share defines.
      *
      * @param eventGroupId the event group
@@ -98,18 +106,18 @@ public class EventGroupPartnerRepository {
      * @return true where the partner may reach the event group
      */
     public boolean isSharedWith(int eventGroupId, int partnerId, int stationId) {
-        return query("""
+        return query(
+                        """
                 SELECT EXISTS(SELECT 1
                               FROM event_group_share gs
                                   JOIN event_group g ON g.id = gs.event_group_id
                               WHERE g.id = :event_group_id
                                 AND g.station_id = :station_id
                                 AND %s
-                                AND (gs.scope = 'ALL_PARTNERS'
-                                     OR (gs.scope = 'SPECIFIC'
-                                         AND exists (SELECT 1 FROM event_group_share_target t
-                                                     WHERE t.event_group_id = gs.event_group_id
-                                                       AND t.partner_id = :partner_id)))) AS shared;""", RestrictionSql.unrestricted(RestrictionType.EVENT_GROUP_VIEW, "g.id"))
+                                AND %s) AS shared;""",
+                        RestrictionSql.unrestricted(RestrictionType.EVENT_GROUP_VIEW, "g.id"),
+                        ShareReachSql.reaches(
+                                ShareTargetKind.EVENT_GROUP, "gs.scope", "gs.event_group_id", ":partner_id"))
                 .single(call().bind("event_group_id", eventGroupId)
                         .bind("station_id", stationId)
                         .bind("partner_id", partnerId))

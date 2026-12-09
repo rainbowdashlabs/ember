@@ -252,3 +252,143 @@ COMMENT ON COLUMN ember_schema.discovery_group_cache.logo_checked_at IS 'When th
 COMMENT ON COLUMN ember_schema.discovery_group_cache.logo_stored IS 'Whether this instance keeps a copy of the group''s logo, which the discovery page shows in place of the other instance''s own.';
 COMMENT ON COLUMN ember_schema.discovery_group_cache.logo_etag IS 'The entity tag the other instance sent with the logo copied here, asked back with so an unchanged logo is not sent again. NULL when none was sent.';
 COMMENT ON COLUMN ember_schema.discovery_group_cache.logo_last_modified IS 'The modification date the other instance sent with the logo copied here, as it was sent. NULL when none was sent.';
+-- Quiz catalogs and test protocols were shared with every partner whatever scope a share stored, and their target
+-- tables were never read. From now on the scope and the targets count, so every share stored so far becomes a share
+-- with every partner, as it was served, and the unread targets go.
+
+UPDATE ember_schema.federation_quiz_share
+SET share_scope = 'ALL_PARTNERS'
+WHERE share_scope <> 'ALL_PARTNERS';
+
+UPDATE ember_schema.federation_protocol_share
+SET share_scope = 'ALL_PARTNERS'
+WHERE share_scope <> 'ALL_PARTNERS';
+
+DELETE FROM ember_schema.federation_quiz_share_target;
+
+DELETE FROM ember_schema.federation_protocol_share_target;
+
+-- Content can be shared with a federation group instead of with each member station. A share is aimed at groups
+-- next to partners and reaches every station whose pair with the sharing station the group currently holds.
+
+CREATE TABLE IF NOT EXISTS ember_schema.event_federation_share_target_group
+(
+    share_id INT NOT NULL REFERENCES ember_schema.event_federation_share (id) ON DELETE CASCADE,
+    group_id INT NOT NULL REFERENCES ember_schema.federation_group (id) ON DELETE CASCADE,
+    PRIMARY KEY (share_id, group_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_event_federation_share_target_group_group
+    ON ember_schema.event_federation_share_target_group (group_id);
+
+COMMENT ON TABLE ember_schema.event_federation_share_target_group IS
+    'The federation groups an appointment is shared with, where its share is aimed at groups. A group reaches the member stations it currently holds a pair with.';
+COMMENT ON COLUMN ember_schema.event_federation_share_target_group.share_id IS 'The appointment share.';
+COMMENT ON COLUMN ember_schema.event_federation_share_target_group.group_id IS 'A federation group the station is a member of.';
+
+CREATE TABLE IF NOT EXISTS ember_schema.event_template_federation_share_target_group
+(
+    share_id INT NOT NULL REFERENCES ember_schema.event_template_federation_share (id) ON DELETE CASCADE,
+    group_id INT NOT NULL REFERENCES ember_schema.federation_group (id) ON DELETE CASCADE,
+    PRIMARY KEY (share_id, group_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_event_template_federation_share_target_group_group
+    ON ember_schema.event_template_federation_share_target_group (group_id);
+
+COMMENT ON TABLE ember_schema.event_template_federation_share_target_group IS
+    'The federation groups an appointment made from the template is shared with, where the template''s share is aimed at groups.';
+COMMENT ON COLUMN ember_schema.event_template_federation_share_target_group.share_id IS 'The template share.';
+COMMENT ON COLUMN ember_schema.event_template_federation_share_target_group.group_id IS 'A federation group the station is a member of.';
+
+CREATE TABLE IF NOT EXISTS ember_schema.event_group_share_target_group
+(
+    event_group_id INT NOT NULL REFERENCES ember_schema.event_group_share (event_group_id) ON DELETE CASCADE,
+    group_id INT NOT NULL REFERENCES ember_schema.federation_group (id) ON DELETE CASCADE,
+    PRIMARY KEY (event_group_id, group_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_event_group_share_target_group_group
+    ON ember_schema.event_group_share_target_group (group_id);
+
+COMMENT ON TABLE ember_schema.event_group_share_target_group IS
+    'The federation groups an event group is shared with, where its share is aimed at groups. Its parts carry the same groups.';
+COMMENT ON COLUMN ember_schema.event_group_share_target_group.event_group_id IS 'The shared event group.';
+COMMENT ON COLUMN ember_schema.event_group_share_target_group.group_id IS 'A federation group the station is a member of.';
+
+CREATE TABLE IF NOT EXISTS ember_schema.news_federation_share_target_group
+(
+    share_id INT NOT NULL REFERENCES ember_schema.news_federation_share (id) ON DELETE CASCADE,
+    group_id INT NOT NULL REFERENCES ember_schema.federation_group (id) ON DELETE CASCADE,
+    PRIMARY KEY (share_id, group_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_news_federation_share_target_group_group
+    ON ember_schema.news_federation_share_target_group (group_id);
+
+COMMENT ON TABLE ember_schema.news_federation_share_target_group IS
+    'The federation groups a news entry is shared with, where its share is aimed at groups.';
+COMMENT ON COLUMN ember_schema.news_federation_share_target_group.share_id IS 'The news share.';
+COMMENT ON COLUMN ember_schema.news_federation_share_target_group.group_id IS 'A federation group the station is a member of.';
+
+CREATE TABLE IF NOT EXISTS ember_schema.federation_kb_share_target_group
+(
+    share_id INT NOT NULL REFERENCES ember_schema.federation_kb_share (id) ON DELETE CASCADE,
+    group_id INT NOT NULL REFERENCES ember_schema.federation_group (id) ON DELETE CASCADE,
+    PRIMARY KEY (share_id, group_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_federation_kb_share_target_group_group
+    ON ember_schema.federation_kb_share_target_group (group_id);
+
+COMMENT ON TABLE ember_schema.federation_kb_share_target_group IS
+    'The federation groups a knowledge folder or article is shared with, where its share is aimed at groups.';
+COMMENT ON COLUMN ember_schema.federation_kb_share_target_group.share_id IS 'The knowledge share.';
+COMMENT ON COLUMN ember_schema.federation_kb_share_target_group.group_id IS 'A federation group the station is a member of.';
+
+CREATE TABLE IF NOT EXISTS ember_schema.federation_quiz_share_target_group
+(
+    share_id INT NOT NULL REFERENCES ember_schema.federation_quiz_share (id) ON DELETE CASCADE,
+    group_id INT NOT NULL REFERENCES ember_schema.federation_group (id) ON DELETE CASCADE,
+    PRIMARY KEY (share_id, group_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_federation_quiz_share_target_group_group
+    ON ember_schema.federation_quiz_share_target_group (group_id);
+
+COMMENT ON TABLE ember_schema.federation_quiz_share_target_group IS
+    'The federation groups a quiz catalog is shared with, where its share is aimed at groups.';
+COMMENT ON COLUMN ember_schema.federation_quiz_share_target_group.share_id IS 'The quiz catalog share.';
+COMMENT ON COLUMN ember_schema.federation_quiz_share_target_group.group_id IS 'A federation group the station is a member of.';
+
+CREATE TABLE IF NOT EXISTS ember_schema.federation_protocol_share_target_group
+(
+    share_id INT NOT NULL REFERENCES ember_schema.federation_protocol_share (id) ON DELETE CASCADE,
+    group_id INT NOT NULL REFERENCES ember_schema.federation_group (id) ON DELETE CASCADE,
+    PRIMARY KEY (share_id, group_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_federation_protocol_share_target_group_group
+    ON ember_schema.federation_protocol_share_target_group (group_id);
+
+COMMENT ON TABLE ember_schema.federation_protocol_share_target_group IS
+    'The federation groups a test protocol is shared with, where its share is aimed at groups.';
+COMMENT ON COLUMN ember_schema.federation_protocol_share_target_group.share_id IS 'The test protocol share.';
+COMMENT ON COLUMN ember_schema.federation_protocol_share_target_group.group_id IS 'A federation group the station is a member of.';
+
+CREATE TABLE IF NOT EXISTS ember_schema.federation_inventory_share_target_group
+(
+    share_id    INT  NOT NULL REFERENCES ember_schema.federation_inventory_share (id) ON DELETE CASCADE,
+    group_id    INT  NOT NULL REFERENCES ember_schema.federation_group (id) ON DELETE CASCADE,
+    share_grant TEXT NOT NULL DEFAULT 'GRANT' CHECK (share_grant IN ('GRANT', 'WITHHOLD')),
+    PRIMARY KEY (share_id, group_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_federation_inventory_share_target_group_group
+    ON ember_schema.federation_inventory_share_target_group (group_id);
+
+COMMENT ON TABLE ember_schema.federation_inventory_share_target_group IS
+    'The federation groups a lending rule is aimed at, each offering or holding back the gear of the rule''s level on its own. A partner the rule targets directly follows the rule''s own grant instead; between two groups the offer wins.';
+COMMENT ON COLUMN ember_schema.federation_inventory_share_target_group.share_id IS 'The lending rule, which fixes the inventory, kind or piece it is about.';
+COMMENT ON COLUMN ember_schema.federation_inventory_share_target_group.group_id IS 'A federation group the station is a member of.';
+COMMENT ON COLUMN ember_schema.federation_inventory_share_target_group.share_grant IS 'GRANT offers the gear to the members of the group, WITHHOLD takes it back out of a wider offer for them.';

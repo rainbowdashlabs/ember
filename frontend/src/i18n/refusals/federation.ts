@@ -155,4 +155,5 @@ export default {
     'X-137': 'Die andere Instanz kann die Föderationsgruppe nicht übernehmen, sie bleibt hier',
     'X-140': 'Diese Föderationsgruppe ist hier nicht im Verzeichnis zu finden',
     'X-141': 'Für diese Föderationsgruppe gibt es hier kein Logo',
+    'X-150': 'Geteilt werden kann nur mit Föderationsgruppen, in denen die Organisation Mitglied ist, es wurde nichts gespeichert',
 }

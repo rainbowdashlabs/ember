@@ -17,10 +17,10 @@ const {t} = useI18n()
 
 const sample = computed<OfferProduct>(() => ({
   inventoryId: 1, name: 'Funkgeräte', description: 'Handfunkgeräte für Übungen.', pictureKey: null, icon: null, color: null,
-  homogeneous: false, pieceCount: 14, share: {grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: []}, offered: true, visible: null,
+  homogeneous: false, pieceCount: 14, share: {grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: [], groups: []}, offered: true, visible: null,
   kinds: [
     {artId: 1, name: 'FuG 8b', description: '', pictureKey: null, pieceCount: 10, share: null, visible: null},
-    {artId: 2, name: 'Koffer', description: '', pictureKey: null, pieceCount: 2, share: {grant: 'WITHHOLD', scope: 'ALL_PARTNERS', partnerIds: []}, visible: null},
+    {artId: 2, name: 'Koffer', description: '', pictureKey: null, pieceCount: 2, share: {grant: 'WITHHOLD', scope: 'ALL_PARTNERS', partnerIds: [], groups: []}, visible: null},
   ],
   pieces: [],
   sets: [

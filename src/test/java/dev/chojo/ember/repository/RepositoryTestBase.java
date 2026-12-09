@@ -135,6 +135,7 @@ import dev.chojo.ember.feature.federation.service.FederationHttpClient;
 import dev.chojo.ember.feature.federation.service.InventoryShareService;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService;
 import dev.chojo.ember.feature.federation.service.LendingService;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.feed.repository.FeedMetricsRepository;
 import dev.chojo.ember.feature.feed.repository.FeedTokenRepository;
 import dev.chojo.ember.feature.form.repository.FormRepository;
@@ -760,7 +761,8 @@ public abstract class RepositoryTestBase {
                 new InventoryShareRepository(),
                 TestFederationServices.of(new FederationRepository(), stationRepo),
                 inventoryRepo,
-                artRepo);
+                artRepo,
+                new ShareGroupTargets());
         inventoryTagService = new InventoryTagService(inventoryTagRepo, inventoryRepo, inventoryShareService);
         clusterInventoryTagRepo = new ClusterInventoryTagRepository();
         clusterInventoryTagService = new ClusterInventoryTagService(clusterInventoryTagRepo, inventoryTagRepo);

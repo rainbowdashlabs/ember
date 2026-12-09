@@ -53,6 +53,7 @@ const sample = computed<ProductDetail>(() => ({
         {artId: null, itemId: 1, quantity: 1, name: t('helpCenter.inventoryLendingProduct.samplePiece')},
       ],
     }],
+    viaGroups: [],
   },
 }))
 

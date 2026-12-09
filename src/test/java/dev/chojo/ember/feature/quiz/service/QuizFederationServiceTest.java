@@ -10,12 +10,16 @@ import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.feature.federation.FederationTestContracts;
 import dev.chojo.ember.feature.federation.FederationTestTransport;
+import dev.chojo.ember.feature.federation.entity.FederationPartner;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.service.FederationEntityResolver;
 import dev.chojo.ember.feature.federation.service.FederationFanout;
 import dev.chojo.ember.feature.federation.service.FederationHttpClient;
 import dev.chojo.ember.feature.federation.service.FederationService;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
+import dev.chojo.ember.feature.federation.transport.ServingPartner;
+import dev.chojo.ember.feature.federationgroup.service.GroupFixture;
 import dev.chojo.ember.feature.media.MediaLayoutFixtures;
 import dev.chojo.ember.feature.media.service.ImageVariants;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
@@ -45,6 +49,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 import static dev.chojo.ember.feature.federation.FederationTestContracts.pathIs;
 import static org.junit.jupiter.api.Assertions.*;
@@ -106,7 +112,8 @@ class QuizFederationServiceTest extends RepositoryTestBase {
                         imageService,
                         pictureService,
                         mock(StorageQuotaService.class),
-                        new Api()));
+                        new Api()),
+                new ShareGroupTargets());
         transport.serve(service, pictureFederation);
 
         station = stationRepo.create("QuizFedStation");
@@ -468,8 +475,8 @@ class QuizFederationServiceTest extends RepositoryTestBase {
                         any(),
                         eq(station.id()),
                         eq(RemoteQuizRoutes.RemoteCatalogSummary.class)))
-                .thenReturn(List.of(
-                        new RemoteQuizRoutes.RemoteCatalogSummary(99, "RemoteCatalog", "remote desc", "2026-01-01")));
+                .thenReturn(List.of(new RemoteQuizRoutes.RemoteCatalogSummary(
+                        99, "RemoteCatalog", "remote desc", "2026-01-01", List.of())));
 
         var items = service.browseSharedQuiz(station.id());
         assertTrue(items.stream().anyMatch(i -> i.name().equals("RemoteCatalog")));
@@ -505,11 +512,95 @@ class QuizFederationServiceTest extends RepositoryTestBase {
     @Test
     @Order(40)
     void sharedQuizItemCarriesItsParts() {
-        var item = new QuizFederationService.SharedQuizItem(42, "Test Catalog", "A description", 7, 3);
+        var item = new QuizFederationService.SharedQuizItem(42, "Test Catalog", "A description", 7, 3, List.of());
         assertEquals(42, item.id());
         assertEquals("Test Catalog", item.name());
         assertEquals("A description", item.description());
         assertEquals(7, item.sourceStationId());
         assertEquals(3, item.partnerId());
+    }
+
+    @Test
+    @Order(90)
+    void aCatalogSharedWithPartnersAndGroupsReachesOnlyThemAndKeepsItsDefault() {
+        var groups = new GroupFixture(stationRepo, clusterRepo);
+        var owner = stationRepo.create("QuizGroupOwner " + UUID.randomUUID());
+        var fellow = stationRepo.create("QuizGroupMember " + UUID.randomUUID());
+        var later = stationRepo.create("QuizGroupLater " + UUID.randomUUID());
+        var excluded = stationRepo.create("QuizGroupExcluded " + UUID.randomUUID());
+        var named = stationRepo.create("QuizGroupNamed " + UUID.randomUUID());
+        var outsider = stationRepo.create("QuizGroupOutsider " + UUID.randomUUID());
+        for (var partner : List.of(named, outsider)) {
+            federationService.acceptInvite(
+                    partner.id(), owner.id(), federationService.ensureStationKey(owner.id()), null, null);
+        }
+        var groupUid = groups.groupOf(owner, fellow, excluded);
+        groups.exclude(groupUid, owner, excluded, true);
+        var catalog = quizCatalogRepo.create(owner.id(), "Kreisfragen", "", false, CatalogMetadata.none(), null);
+
+        service.setShared(owner.id(), catalog.id(), true);
+        assertEquals(
+                ShareScope.ALL_PARTNERS,
+                service.findSharingAudiences(owner.id()).getFirst().scope());
+        assertEquals(
+                List.of(),
+                servedCatalog(owner, outsider, catalog.id()).orElseThrow().viaGroups());
+
+        service.setShared(
+                owner.id(),
+                catalog.id(),
+                true,
+                ShareScope.SPECIFIC,
+                List.of(rowOf(owner, named).id(), rowOf(named, owner).id()),
+                List.of(groupUid));
+
+        assertEquals(1, federationRepo.findQuizShares(owner.id()).size());
+        var audience = service.findSharingAudiences(owner.id()).getFirst();
+        assertEquals(List.of(rowOf(owner, named).id()), audience.partnerIds(), "another station's row is left out");
+        assertEquals(List.of(groupUid), audience.groupUids());
+        service.setShared(owner.id(), catalog.id(), true);
+        assertEquals(audience, service.findSharingAudiences(owner.id()).getFirst(), "no scope keeps the audience");
+        assertEquals(
+                List.of(groupUid),
+                servedCatalog(owner, fellow, catalog.id()).orElseThrow().viaGroups());
+        assertEquals(
+                List.of(groupUid),
+                service.browseSharedCatalogs(fellow.id()).stream()
+                        .filter(shared -> shared.id() == catalog.id())
+                        .findFirst()
+                        .orElseThrow()
+                        .viaGroups());
+        assertEquals(
+                List.of(),
+                servedCatalog(owner, named, catalog.id()).orElseThrow().viaGroups());
+        assertTrue(servedCatalog(owner, outsider, catalog.id()).isEmpty());
+        assertThrows(RefusalResponse.class, () -> service.serveCatalog(servingTo(owner, outsider), catalog.id()));
+        assertTrue(federationRepo
+                .findPartnerByStationAndRemoteUid(owner.id(), excluded.uid())
+                .isEmpty());
+
+        groups.join(groupUid, owner, later);
+        assertTrue(servedCatalog(owner, later, catalog.id()).isPresent());
+        groups.leave(groupUid, fellow);
+        assertTrue(federationRepo
+                .findPartnerByStationAndRemoteUid(owner.id(), fellow.uid())
+                .isEmpty());
+    }
+
+    private static FederationPartner rowOf(Station owner, Station reader) {
+        return federationRepo
+                .findPartnerByStationAndRemoteUid(owner.id(), reader.uid())
+                .orElseThrow();
+    }
+
+    private static ServingPartner servingTo(Station owner, Station reader) {
+        return new ServingPartner(rowOf(owner, reader), reader.uid());
+    }
+
+    private static Optional<RemoteQuizRoutes.RemoteCatalogSummary> servedCatalog(
+            Station owner, Station reader, int catalogId) {
+        return service.serveCatalogs(servingTo(owner, reader)).stream()
+                .filter(summary -> summary.id() == catalogId)
+                .findFirst();
     }
 }

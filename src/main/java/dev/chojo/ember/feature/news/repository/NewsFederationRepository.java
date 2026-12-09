@@ -6,6 +6,8 @@
 package dev.chojo.ember.feature.news.repository;
 
 import dev.chojo.ember.feature.federation.entity.ShareScope;
+import dev.chojo.ember.feature.federation.share.ShareReachSql;
+import dev.chojo.ember.feature.federation.share.ShareTargetKind;
 import dev.chojo.ember.feature.news.entity.NewsFederationShare;
 import dev.chojo.ember.feature.news.entity.NewsVisibilityRole;
 import dev.chojo.ember.feature.restriction.RestrictionSql;
@@ -13,8 +15,11 @@ import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.util.sql.SqlSupport;
 import jakarta.inject.Singleton;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
@@ -26,6 +31,14 @@ import static de.chojo.sadu.queries.api.query.Query.query;
 public class NewsFederationRepository {
 
     private static final String SHARE_COLUMNS = "id, news_id, scope, visibility_role";
+
+    private static final String SHARED_NEWS = """
+            SELECT %s
+            FROM news_federation_share nfs
+                JOIN news n ON n.id = nfs.news_id
+            WHERE n.station_id = :station_id
+              AND n.published_at IS NOT NULL
+              AND %s;""";
 
     /**
      * Finds the federation share configuration for a news article.
@@ -103,8 +116,8 @@ public class NewsFederationRepository {
 
     /**
      * Finds news IDs shared with a partner for a given station.
-     * A news article is shared if it has scope='ALL_PARTNERS', or scope='SPECIFIC' with the partner in targets.
-     * Only published news articles are returned.
+     * A news article is shared if it has scope='ALL_PARTNERS', or scope='SPECIFIC' and targets the partner or
+     * a federation group that holds the pair. Only published news articles are returned.
      *
      * <p>An entry that not every member of the owning station may read is never among them, whatever
      * the share defines, the same way an event that not everybody may know about is never handed over.
@@ -117,20 +130,56 @@ public class NewsFederationRepository {
      * @return the list of shared news IDs
      */
     public List<Integer> findSharedNewsIds(int partnerId, int stationId) {
-        return query("""
-                SELECT nfs.news_id
-                FROM news_federation_share nfs
-                    JOIN news n ON n.id = nfs.news_id
-                WHERE n.station_id = :station_id
-                  AND n.published_at IS NOT NULL
-                  AND %s
-                  AND (nfs.scope = 'ALL_PARTNERS'
-                       OR (nfs.scope = 'SPECIFIC'
-                           AND exists (SELECT 1 FROM news_federation_share_target nfst
-                                       WHERE nfst.share_id = nfs.id AND nfst.partner_id = :partner_id)));""", RestrictionSql.unrestricted(RestrictionType.NEWS, "n.id"))
+        return query(SHARED_NEWS, "nfs.news_id", sharedNewsFilter())
                 .single(call().bind("station_id", stationId).bind("partner_id", partnerId))
                 .map(row -> row.getInt("news_id"))
                 .all();
+    }
+
+    /**
+     * The news shared with a partner, each with the federation groups its share is aimed at that hold the pair.
+     *
+     * @param partnerId the federation partner ID
+     * @param stationId the station ID
+     * @return the group uids per shared entry, in the order of {@link #findSharedNewsIds}
+     */
+    public Map<Integer, List<UUID>> findSharedNewsGroups(int partnerId, int stationId) {
+        var reached = new LinkedHashMap<Integer, List<UUID>>();
+        query(
+                        SHARED_NEWS,
+                        "nfs.news_id, "
+                                + ShareReachSql.viaGroups(ShareTargetKind.NEWS, "nfs.scope", "nfs.id", ":partner_id"),
+                        sharedNewsFilter())
+                .single(call().bind("station_id", stationId).bind("partner_id", partnerId))
+                .map(row -> Map.entry(row.getInt("news_id"), ShareReachSql.viaGroups(row)))
+                .all()
+                .forEach(entry -> reached.put(entry.getKey(), entry.getValue()));
+        return reached;
+    }
+
+    private static String sharedNewsFilter() {
+        return RestrictionSql.unrestricted(RestrictionType.NEWS, "n.id") + " AND "
+                + ShareReachSql.reaches(ShareTargetKind.NEWS, "nfs.scope", "nfs.id", ":partner_id");
+    }
+
+    /**
+     * Replaces the federation groups a news share is aimed at.
+     *
+     * @param shareId  the share ID
+     * @param groupIds the local ids of the groups
+     */
+    public void setShareGroups(int shareId, List<Integer> groupIds) {
+        ShareReachSql.replaceGroups(ShareTargetKind.NEWS, shareId, groupIds);
+    }
+
+    /**
+     * The federation groups a news share is aimed at.
+     *
+     * @param shareId the share ID
+     * @return the group uids
+     */
+    public List<UUID> findShareGroups(int shareId) {
+        return ShareReachSql.findGroupUids(ShareTargetKind.NEWS, shareId);
     }
 
     /**

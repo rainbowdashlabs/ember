@@ -24,6 +24,7 @@ const partnerProtocol: SharedProtocolView = {
   description: '',
   stationName: t('helpCenter.sample.stations.dlrgNeustadt'),
   stationUid: null,
+  viaGroups: [],
 }
 </script>
 

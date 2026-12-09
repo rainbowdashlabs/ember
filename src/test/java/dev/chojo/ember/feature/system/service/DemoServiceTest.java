@@ -67,6 +67,7 @@ import dev.chojo.ember.feature.federation.service.InventoryShareService;
 import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.federation.service.OutboundHttp;
 import dev.chojo.ember.feature.federation.service.RemoteUrlValidator;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
 import dev.chojo.ember.feature.federationgroup.transport.GroupDeparture;
 import dev.chojo.ember.feature.feed.entity.StationFeedLevel;
@@ -302,7 +303,8 @@ class DemoServiceTest extends RepositoryTestBase {
                 federationFanout,
                 federationEntityResolver,
                 mock(KbPdfExportService.class),
-                new KbAccessService(knowledgeBaseRepo, memberGroupRepo, userTagRepo, privateTags));
+                new KbAccessService(knowledgeBaseRepo, memberGroupRepo, userTagRepo, privateTags),
+                new ShareGroupTargets());
         var quizQuestionService = new QuizQuestionService(quizCatalogRepo, quizQuestionPictureRepo);
         var quizService = new QuizService(
                 new QuizCatalogService(quizCatalogRepo),
@@ -317,7 +319,8 @@ class DemoServiceTest extends RepositoryTestBase {
                 stationRepo,
                 federationFanout,
                 federationEntityResolver,
-                federationTransport);
+                federationTransport,
+                new ShareGroupTargets());
         var imageVariantStorage = new StorageService(new StorageBackendResolver(kbBackend), kbBackend);
         var imageVariantWriter = new ImageVariants(imageVariantStorage);
         var avatarService = new AvatarService(imageVariantWriter);
@@ -400,7 +403,8 @@ class DemoServiceTest extends RepositoryTestBase {
                 memberNameResolver,
                 federationFanout,
                 federationEntityResolver,
-                federationTransport);
+                federationTransport,
+                new ShareGroupTargets());
         var lendingService = new LendingService(
                 lendingRepo,
                 federationTransport,
@@ -410,7 +414,12 @@ class DemoServiceTest extends RepositoryTestBase {
                 clusterRepo,
                 itemCustodyService,
                 borrowedGearService,
-                new InventoryShareService(new InventoryShareRepository(), federationService, inventoryRepo, artRepo),
+                new InventoryShareService(
+                        new InventoryShareRepository(),
+                        federationService,
+                        inventoryRepo,
+                        artRepo,
+                        new ShareGroupTargets()),
                 artRepo,
                 lineTargetService,
                 new EquipmentAvailabilityService(
@@ -609,7 +618,12 @@ class DemoServiceTest extends RepositoryTestBase {
                 imageVariantWriter, inventoryRepo, artRepo, new InventorySetRepository(), stationRepo);
         var lendingSeeder = new DemoLendingSeeder(
                 lendingService,
-                new InventoryShareService(new InventoryShareRepository(), federationService, inventoryRepo, artRepo),
+                new InventoryShareService(
+                        new InventoryShareRepository(),
+                        federationService,
+                        inventoryRepo,
+                        artRepo,
+                        new ShareGroupTargets()),
                 inventoryRepo,
                 artRepo,
                 new InventorySetService(new InventorySetRepository(), inventoryRepo, artRepo, inventoryPictures),

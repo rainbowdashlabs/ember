@@ -732,7 +732,7 @@ public class FederationService {
     /**
      * Shares a knowledge entry, with everybody or with named stations.
      *
-     * @param partnerIds the partnerships it is for, read only when the scope names stations
+     * @param partnerIds the partnerships it is for, read only with a specific scope
      */
     public FederationShare createKbShare(
             int stationId,
@@ -740,16 +740,35 @@ public class FederationService {
             @Nullable Integer folderId,
             ShareScope shareScope,
             List<Integer> partnerIds) {
+        return createKbShare(stationId, fileId, folderId, shareScope, partnerIds, List.of());
+    }
+
+    /**
+     * Shares a knowledge entry, with everybody or with named stations and federation groups.
+     *
+     * @param partnerIds the partnerships it is for, read only with a specific scope
+     * @param groupIds   the local ids of the federation groups it is for, read only with a specific
+     *                   scope
+     */
+    public FederationShare createKbShare(
+            int stationId,
+            @Nullable Integer fileId,
+            @Nullable Integer folderId,
+            ShareScope shareScope,
+            List<Integer> partnerIds,
+            List<Integer> groupIds) {
         var share = repository.createKbShare(stationId, fileId, folderId, shareScope);
         if (shareScope == ShareScope.SPECIFIC) {
             repository.setKbShareTargets(share.id(), partnerIds);
+            repository.setKbShareGroups(share.id(), groupIds);
         }
         log.info(
-                "Created knowledge-base federation share {} for station {} (scope {}, {} targets)",
+                "Created knowledge-base federation share {} for station {} (scope {}, {} partner(s), {} group(s))",
                 share.id(),
                 stationId,
                 shareScope,
-                partnerIds.size());
+                partnerIds.size(),
+                groupIds.size());
         return share;
     }
 

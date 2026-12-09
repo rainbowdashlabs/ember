@@ -11373,6 +11373,54 @@
       },
       "description": "Specific partners an event share is targeted to."
     },
+    "event_federation_share_target_group": {
+      "feature": "events",
+      "scope": "STATION",
+      "tableHash": "sha256:1d06fc240c6373f35f97424efff7023a0d9063b227c818c2aae9a0748af516fe",
+      "columns": [
+        {
+          "name": "share_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The appointment share."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "A federation group the station is a member of."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "group_id",
+          "refTable": "federation_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "share_id",
+          "refTable": "event_federation_share",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Holds federation groups by this instance's own ids, which the destination instance does not share: it rebuilds each group from the roster under new ids. The share moves with its partners, and the station aims its shares at its groups again after a move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Event structure/template data, not per-member"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Event structure/template data, not per-member"
+      },
+      "description": "The federation groups an appointment is shared with, where its share is aimed at groups. A group reaches the member stations it currently holds a pair with."
+    },
     "event_field": {
       "feature": "events",
       "scope": "STATION",
@@ -12767,6 +12815,54 @@
       },
       "description": "The partners an event group is shared with where its share names them one by one."
     },
+    "event_group_share_target_group": {
+      "feature": "events",
+      "scope": "STATION",
+      "tableHash": "sha256:0b393d33d346cdbcd0194cc586daf6f59ca8874eef5d38aa6dee5af2703c0618",
+      "columns": [
+        {
+          "name": "event_group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The shared event group."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "A federation group the station is a member of."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "event_group_id",
+          "refTable": "event_group_share",
+          "refColumn": "event_group_id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "group_id",
+          "refTable": "federation_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Holds federation groups by this instance's own ids, which the destination instance does not share: it rebuilds each group from the roster under new ids. The share moves with its partners, and the station aims its shares at its groups again after a move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Event group structure, not per-member"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Event group structure, not per-member"
+      },
+      "description": "The federation groups an event group is shared with, where its share is aimed at groups. Its parts carry the same groups."
+    },
     "event_group_view_restriction": {
       "feature": "events",
       "scope": "STATION",
@@ -13860,6 +13956,54 @@
         "reason": "Event structure/template data, not per-member"
       },
       "description": "The partners an appointment made from the template is shared with, where the share names them."
+    },
+    "event_template_federation_share_target_group": {
+      "feature": "events",
+      "scope": "STATION",
+      "tableHash": "sha256:aa95a861ce6918e6a32d1e1ac65084864b7a6ab849f756583a2366d555de90f4",
+      "columns": [
+        {
+          "name": "share_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The template share."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "A federation group the station is a member of."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "group_id",
+          "refTable": "federation_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "share_id",
+          "refTable": "event_template_federation_share",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Holds federation groups by this instance's own ids, which the destination instance does not share: it rebuilds each group from the roster under new ids. The share moves with its partners, and the station aims its shares at its groups again after a move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Event structure/template data, not per-member"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Event structure/template data, not per-member"
+      },
+      "description": "The federation groups an appointment made from the template is shared with, where the template's share is aimed at groups."
     },
     "event_template_field": {
       "feature": "events",
@@ -15964,6 +16108,61 @@
       },
       "description": "Specific partners an inventory share is targeted to."
     },
+    "federation_inventory_share_target_group": {
+      "feature": "federation",
+      "scope": "STATION",
+      "tableHash": "sha256:acf0e23c3eec6984510738d35bbcc97db3b3da478ca5304b54c07e8b5ece6263",
+      "columns": [
+        {
+          "name": "share_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The lending rule, which fixes the inventory, kind or piece it is about."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "A federation group the station is a member of."
+        },
+        {
+          "name": "share_grant",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "GRANT offers the gear to the members of the group, WITHHOLD takes it back out of a wider offer for them."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "group_id",
+          "refTable": "federation_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "share_id",
+          "refTable": "federation_inventory_share",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Holds federation groups by this instance's own ids, which the destination instance does not share: it rebuilds each group from the roster under new ids. The share moves with its partners, and the station aims its shares at its groups again after a move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "The federation groups a lending rule is aimed at, each offering or holding back the gear of the rule's level on its own. A partner the rule targets directly follows the rule's own grant instead; between two groups the offer wins."
+    },
     "federation_invite_token": {
       "feature": "federation",
       "scope": "STATION",
@@ -16148,6 +16347,54 @@
         "reason": "Federation metadata, no personal data"
       },
       "description": "Specific partners a KB share is targeted to (when scope is SPECIFIC)."
+    },
+    "federation_kb_share_target_group": {
+      "feature": "federation",
+      "scope": "STATION",
+      "tableHash": "sha256:8d3a540f2f912d6f4684bafbbc2cbadf8ecabc4c7a7d8e57db9d042bd8e1d3ef",
+      "columns": [
+        {
+          "name": "share_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The knowledge share."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "A federation group the station is a member of."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "group_id",
+          "refTable": "federation_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "share_id",
+          "refTable": "federation_kb_share",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Holds federation groups by this instance's own ids, which the destination instance does not share: it rebuilds each group from the roster under new ids. The share moves with its partners, and the station aims its shares at its groups again after a move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "The federation groups a knowledge folder or article is shared with, where its share is aimed at groups."
     },
     "federation_lending_message": {
       "feature": "federation",
@@ -17282,6 +17529,54 @@
       },
       "description": "Specific partners a protocol share is targeted to."
     },
+    "federation_protocol_share_target_group": {
+      "feature": "federation",
+      "scope": "STATION",
+      "tableHash": "sha256:394e36d20239c90d55166b9075d75fcea69a7a45986917cb85a976389b715f45",
+      "columns": [
+        {
+          "name": "share_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The test protocol share."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "A federation group the station is a member of."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "group_id",
+          "refTable": "federation_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "share_id",
+          "refTable": "federation_protocol_share",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Holds federation groups by this instance's own ids, which the destination instance does not share: it rebuilds each group from the roster under new ids. The share moves with its partners, and the station aims its shares at its groups again after a move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "The federation groups a test protocol is shared with, where its share is aimed at groups."
+    },
     "federation_quiz_share": {
       "feature": "federation",
       "scope": "STATION",
@@ -17394,6 +17689,54 @@
         "reason": "Federation metadata, no personal data"
       },
       "description": "Specific partners a quiz share is targeted to."
+    },
+    "federation_quiz_share_target_group": {
+      "feature": "federation",
+      "scope": "STATION",
+      "tableHash": "sha256:ff6240c0c44f6c0034d4b9b3e6357aa3fef10d899e13183f65be794327fca9c6",
+      "columns": [
+        {
+          "name": "share_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The quiz catalog share."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "A federation group the station is a member of."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "group_id",
+          "refTable": "federation_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "share_id",
+          "refTable": "federation_quiz_share",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Holds federation groups by this instance's own ids, which the destination instance does not share: it rebuilds each group from the roster under new ids. The share moves with its partners, and the station aims its shares at its groups again after a move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "The federation groups a quiz catalog is shared with, where its share is aimed at groups."
     },
     "feed_metric_daily": {
       "feature": "feed",
@@ -26402,6 +26745,54 @@
         "status": "IGNORED",
         "reason": "News federation/acknowledgement metadata — pending detailed review"
       }
+    },
+    "news_federation_share_target_group": {
+      "feature": "federation",
+      "scope": "STATION",
+      "tableHash": "sha256:5cd9a7387cf3352a46e6cf2dab4fcf45ef3ff472b9307623f3b1c1e009ea61aa",
+      "columns": [
+        {
+          "name": "share_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The news share."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "A federation group the station is a member of."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "group_id",
+          "refTable": "federation_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "share_id",
+          "refTable": "news_federation_share",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Holds federation groups by this instance's own ids, which the destination instance does not share: it rebuilds each group from the roster under new ids. The share moves with its partners, and the station aims its shares at its groups again after a move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "News federation/acknowledgement metadata: pending detailed review"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "News federation/acknowledgement metadata: pending detailed review"
+      },
+      "description": "The federation groups a news entry is shared with, where its share is aimed at groups."
     },
     "news_restriction": {
       "feature": "news",

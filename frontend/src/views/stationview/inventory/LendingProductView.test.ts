@@ -55,6 +55,7 @@ const DETAIL: ProductDetail = {
         ],
         pieces: [{itemId: 14, name: 'Siedler von Catan', description: '', pictureKey: null, free: true, fields: null}],
         sets: [],
+        viaGroups: [],
     },
 }
 

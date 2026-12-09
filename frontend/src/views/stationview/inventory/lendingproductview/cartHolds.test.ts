@@ -15,6 +15,7 @@ const PRODUCT = {
     kinds: [{artId: 3, name: 'Bierbank', description: '', pictureKey: null, icon: null, color: null, free: 6, fields: null, pieces: null}],
     pieces: [{itemId: 14, name: 'Lampe', description: '', pictureKey: null, free: true, fields: null}],
     sets: [BENCHES],
+    viaGroups: [],
 } satisfies RemoteProduct
 
 function line(values: Partial<CartLineView>): CartLineView {

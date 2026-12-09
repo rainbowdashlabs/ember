@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.federation.repository;
 
+import de.chojo.sadu.mapper.rowmapper.RowMapping;
 import de.chojo.sadu.queries.converter.StandardValueConverter;
 import dev.chojo.ember.feature.federation.entity.CapabilityType;
 import dev.chojo.ember.feature.federation.entity.ChangeType;
@@ -18,6 +19,9 @@ import dev.chojo.ember.feature.federation.entity.FederationPartner;
 import dev.chojo.ember.feature.federation.entity.FederationShare;
 import dev.chojo.ember.feature.federation.entity.PublicPartnerSummary;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
+import dev.chojo.ember.feature.federation.share.Reached;
+import dev.chojo.ember.feature.federation.share.ShareReachSql;
+import dev.chojo.ember.feature.federation.share.ShareTargetKind;
 import dev.chojo.ember.util.sql.SqlSupport;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -578,6 +582,158 @@ public class FederationRepository {
                 .single(call().bind("share_id", shareId))
                 .map(row -> row.getInt("partner_id"))
                 .all();
+    }
+
+    /**
+     * Replaces the federation groups one knowledge share is aimed at.
+     *
+     * @param shareId  the share
+     * @param groupIds the local ids of the groups
+     */
+    public void setKbShareGroups(int shareId, List<Integer> groupIds) {
+        ShareReachSql.replaceGroups(ShareTargetKind.KNOWLEDGE, shareId, groupIds);
+    }
+
+    /** The local ids of the federation groups one knowledge share is aimed at. */
+    public List<Integer> findKbShareGroupIds(int shareId) {
+        return ShareReachSql.findGroupIds(ShareTargetKind.KNOWLEDGE, shareId);
+    }
+
+    /** The uids of the federation groups one knowledge share is aimed at. */
+    public List<UUID> findKbShareGroupUids(int shareId) {
+        return ShareReachSql.findGroupUids(ShareTargetKind.KNOWLEDGE, shareId);
+    }
+
+    /**
+     * The knowledge shares of a station that reach one partner, each with the federation groups it reaches
+     * the partner through.
+     *
+     * @param stationId the serving station
+     * @param partnerId the serving station's row of the partner
+     * @return the shares reaching it
+     */
+    public List<Reached<FederationShare>> findKbSharesReaching(int stationId, int partnerId) {
+        return sharesReaching(
+                "federation_kb_share",
+                FEDERATION_KB_SHARE_COLUMNS,
+                ShareTargetKind.KNOWLEDGE,
+                FederationShare.mapKb(),
+                stationId,
+                partnerId);
+    }
+
+    /**
+     * The quiz catalog shares of a station that reach one partner, each with the federation groups it
+     * reaches the partner through.
+     *
+     * @param stationId the serving station
+     * @param partnerId the serving station's row of the partner
+     * @return the shares reaching it
+     */
+    public List<Reached<FederationShare>> findQuizSharesReaching(int stationId, int partnerId) {
+        return sharesReaching(
+                "federation_quiz_share",
+                FEDERATION_QUIZ_SHARE_COLUMNS,
+                ShareTargetKind.QUIZ,
+                FederationShare.mapQuiz(),
+                stationId,
+                partnerId);
+    }
+
+    /**
+     * The test protocol shares of a station that reach one partner, each with the federation groups it
+     * reaches the partner through.
+     *
+     * @param stationId the serving station
+     * @param partnerId the serving station's row of the partner
+     * @return the shares reaching it
+     */
+    public List<Reached<FederationShare>> findProtocolSharesReaching(int stationId, int partnerId) {
+        return sharesReaching(
+                "federation_protocol_share",
+                FEDERATION_PROTOCOL_SHARE_COLUMNS,
+                ShareTargetKind.PROTOCOL,
+                FederationShare.mapProtocol(),
+                stationId,
+                partnerId);
+    }
+
+    private static List<Reached<FederationShare>> sharesReaching(
+            String table,
+            String columns,
+            ShareTargetKind kind,
+            RowMapping<FederationShare> mapping,
+            int stationId,
+            int partnerId) {
+        return query(
+                        "SELECT %s, %s FROM %s s WHERE s.station_id = :station_id AND %s ORDER BY s.id;",
+                        SqlSupport.alias("s", columns),
+                        ShareReachSql.viaGroups(kind, "s.share_scope", "s.id", ":partner_id"),
+                        table,
+                        ShareReachSql.reaches(kind, "s.share_scope", "s.id", ":partner_id"))
+                .single(call().bind("station_id", stationId).bind("partner_id", partnerId))
+                .map(row -> new Reached<>(mapping.map(row), ShareReachSql.viaGroups(row)))
+                .all();
+    }
+
+    /**
+     * Sets who one quiz catalog share reaches: its scope, the partners and the federation groups it targets.
+     *
+     * @param shareId    the share
+     * @param scope      every partner, or the ones named
+     * @param partnerIds the partners named, kept only with a specific scope
+     * @param groupIds   the local ids of the groups named, kept only with a specific scope
+     */
+    public void setQuizShareAudience(int shareId, ShareScope scope, List<Integer> partnerIds, List<Integer> groupIds) {
+        setAudience("federation_quiz_share", ShareTargetKind.QUIZ, shareId, scope, partnerIds, groupIds);
+    }
+
+    /**
+     * Sets who one test protocol share reaches: its scope, the partners and the federation groups it targets.
+     *
+     * @param shareId    the share
+     * @param scope      every partner, or the ones named
+     * @param partnerIds the partners named, kept only with a specific scope
+     * @param groupIds   the local ids of the groups named, kept only with a specific scope
+     */
+    public void setProtocolShareAudience(
+            int shareId, ShareScope scope, List<Integer> partnerIds, List<Integer> groupIds) {
+        setAudience("federation_protocol_share", ShareTargetKind.PROTOCOL, shareId, scope, partnerIds, groupIds);
+    }
+
+    private static void setAudience(
+            String table,
+            ShareTargetKind kind,
+            int shareId,
+            ShareScope scope,
+            List<Integer> partnerIds,
+            List<Integer> groupIds) {
+        query("UPDATE %s SET share_scope = :share_scope WHERE id = :id;", table)
+                .single(call().bind("id", shareId).bind("share_scope", scope))
+                .update();
+        boolean specific = scope == ShareScope.SPECIFIC;
+        ShareReachSql.replacePartners(kind, shareId, specific ? partnerIds : List.of());
+        ShareReachSql.replaceGroups(kind, shareId, specific ? groupIds : List.of());
+    }
+
+    /** The partners one quiz catalog share is aimed at. */
+    public List<Integer> findQuizShareTargets(int shareId) {
+        return ShareReachSql.findPartnerIds(ShareTargetKind.QUIZ, shareId);
+    }
+
+    /** The uids of the federation groups one quiz catalog share is aimed at. */
+    public List<UUID> findQuizShareGroupUids(int shareId) {
+        return ShareReachSql.findGroupUids(ShareTargetKind.QUIZ, shareId);
+    }
+
+    /** The partners one test protocol share is aimed at. */
+    public List<Integer> findProtocolShareTargets(int shareId) {
+        return ShareReachSql.findPartnerIds(ShareTargetKind.PROTOCOL, shareId);
+    }
+
+    /** The uids of the federation groups one test protocol share is aimed at. */
+    public List<UUID> findProtocolShareGroupUids(int shareId) {
+        return ShareReachSql.findGroupUids(ShareTargetKind.PROTOCOL, shareId);
     }
 
     public boolean deleteKbShare(int id, int stationId) {

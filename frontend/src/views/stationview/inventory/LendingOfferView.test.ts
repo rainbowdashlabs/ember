@@ -24,7 +24,7 @@ const i18n = createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': {},
 
 function product(inventoryId: number, offered: boolean): OfferProduct {
     return {inventoryId, name: `P${inventoryId}`, description: '', pictureKey: null, icon: null, color: null, homogeneous: true,
-        pieceCount: 1, share: offered ? {grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: []} : null, offered, visible: null, kinds: [], pieces: [], sets: []}
+        pieceCount: 1, share: offered ? {grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: [], groups: []} : null, offered, visible: null, kinds: [], pieces: [], sets: []}
 }
 
 async function view() {
