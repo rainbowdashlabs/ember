@@ -101,7 +101,7 @@ const approvable = computed(() => draft.value !== null && readyForApproval(draft
 const savable = computed(() => draft.value !== null && invoiceProblem(draft.value) === null)
 const keepsAccountBooks = computed(() => view.value?.invoice.accountId != null && !view.value.ownReceipt
   && keepsBooksOf(view.value.invoice.accountId, view.value.invoice.fundId))
-const payable = computed(() => view.value?.invoice.status === InvoiceStatus.OPEN && keepsAccountBooks.value)
+const payable = computed(() => view.value?.invoice.status === InvoiceStatus.OPEN && !view.value.invoice.billsDues && keepsAccountBooks.value)
 const accountName = computed(() => accountNameIn(reach.value, view.value?.invoice.accountId) ?? '')
 const today = computed(() => stationToday(stationTimezone.value))
 /**
@@ -237,6 +237,8 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
               <Alert v-if="view.invoice.status === InvoiceStatus.INBOX && !approvable" variant="info" data-testid="finance-invoice-incomplete">
                 {{ t('finance.invoices.incomplete') }}
               </Alert>
+              <InvoicePayment v-if="view.invoice.paidCents > 0" :view="view" :account-name="accountName" :start-month="startMonth"
+                              :keeps-books="keepsAccountBooks && !view.invoice.billsDues" :on-undone="reloadInvoice" :source="source"/>
               <FailureAlert :failure="acting.failure.value ?? removeFailure"/>
               <InvoiceActions :status="view.invoice.status" :busy="acting.running.value" :savable="savable" :approvable="approvable" :payable="payable"
                               @save="save" @approve="approve" @cancel="cancel" @remove="requestDelete(view)" @pay="payOpen = true"/>
@@ -245,8 +247,8 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
               <Alert v-if="view.ownReceipt" variant="info" data-testid="finance-invoice-own-receipt">
                 {{ t('finance.reimbursements.ownHandled') }}
               </Alert>
-              <InvoicePayment v-if="view.invoice.status === InvoiceStatus.PAID" :view="view" :account-name="accountName" :start-month="startMonth"
-                              :keeps-books="keepsAccountBooks" :on-undone="reloadInvoice" :source="source"/>
+              <InvoicePayment v-if="view.invoice.paidCents > 0" :view="view" :account-name="accountName" :start-month="startMonth"
+                              :keeps-books="keepsAccountBooks && !view.invoice.billsDues" :on-undone="reloadInvoice" :source="source"/>
               <InvoiceFacts :invoice="view.invoice" :categories="categories" :accounts="accounts" :funds="funds"/>
               <InvoiceBudgetLine v-if="source.partner === null" :account-id="view.invoice.accountId" :fund-id="view.invoice.fundId" :category-id="view.invoice.categoryId"
                                  :day="budgetDay" :start-month="startMonth"/>

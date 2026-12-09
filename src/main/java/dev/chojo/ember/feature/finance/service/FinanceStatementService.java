@@ -448,7 +448,13 @@ public class FinanceStatementService {
                         || expected != line.amountCents()) {
                     throw FinanceRefusal.STATEMENT_INVOICE_MISMATCH.raise();
                 }
-                var booking = payments.payOn(account, view, line.bookedOn(), purposeOf(line, decision), changedBy);
+                var booking = payments.payOn(
+                        account,
+                        view,
+                        line.bookedOn(),
+                        Math.abs(line.amountCents()),
+                        purposeOf(line, decision),
+                        changedBy);
                 settle(line, StatementOutcome.PAID, booking.id());
             }
             case DUES -> {

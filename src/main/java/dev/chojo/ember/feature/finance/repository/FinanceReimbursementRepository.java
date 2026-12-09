@@ -27,12 +27,13 @@ public class FinanceReimbursementRepository {
                 r.id, r.station_id, r.member_id, r.invoice_id, r.suggested_account_id, r.description, r.amount_cents, r.outcome,
                 r.reject_reason, r.created_at, r.updated_at,
                 i.status AS invoice_status, i.amount_cents AS invoice_amount_cents, i.account_id, i.category_id,
-                i.paid_on, i.counterparty_name,
+                i.paid_on, i.counterparty_name, i.paid_cents,
                 d.file_name, d.mime_type,
                 b.year AS booking_year, b.number AS booking_number
             FROM
                 finance_reimbursement r
-                LEFT JOIN finance_invoice i ON i.id = r.invoice_id
+                LEFT JOIN """ + FinanceInvoiceSql.INVOICES + """
+                    i ON i.id = r.invoice_id
                 LEFT JOIN member_document d ON d.id = i.document_id
                 LEFT JOIN finance_booking b ON b.id = i.booking_id""";
 

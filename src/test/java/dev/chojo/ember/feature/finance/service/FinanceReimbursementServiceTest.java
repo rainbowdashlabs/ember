@@ -28,6 +28,7 @@ import dev.chojo.ember.feature.finance.entity.HolderDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
+import dev.chojo.ember.feature.finance.entity.ReimbursementOutcome;
 import dev.chojo.ember.feature.finance.entity.ReimbursementStatus;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
@@ -71,6 +72,7 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
     private static final byte[] PDF = "%PDF-1.4\n%%EOF\n".getBytes(StandardCharsets.US_ASCII);
     private static final List<DomainEvent> published = new ArrayList<>();
     private static final FinanceInvoiceRepository invoiceRepo = new FinanceInvoiceRepository();
+    private static ReimbursementClosing closing;
     private static FinanceReimbursementService reimbursements;
     private static FinanceReimbursementGuards reimbursementGuards;
     private static FinanceInvoiceService invoices;
@@ -154,7 +156,9 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                 categoryRepo,
                 stationRepo,
                 reimbursementRepo,
-                eventBus);
+                eventBus,
+                claimService(bookingService));
+        closing = new ReimbursementClosing(reimbursementRepo, invoiceRepo, memberDocumentRepo, documents);
         reimbursements = new FinanceReimbursementService(
                 reimbursementRepo,
                 invoiceRepo,
@@ -162,7 +166,7 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                 access,
                 categoryRepo,
                 payees,
-                new ReimbursementClosing(reimbursementRepo, invoiceRepo, memberDocumentRepo, documents),
+                closing,
                 intake,
                 inbox,
                 handlers,
@@ -415,7 +419,7 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                 () -> reimbursements.update(session(member), approved, "Mehr", 9999, null));
         assertTrue(published.stream().anyMatch(event -> event instanceof FinanceInvoiceApproved));
 
-        var booking = reimbursements.pay(session(keeper), approved, LocalDate.now(), null);
+        var booking = reimbursements.pay(session(keeper), approved, LocalDate.now(), null, null);
         assertEquals(-4590, booking.amountCents());
         assertEquals("Stiefel", booking.purpose());
         var paid = reimbursementGuards.requireReimbursement(session(member), filed.id());
@@ -424,9 +428,24 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
 
         var receipt = invoiceRepo.findView(station.id(), filed.invoiceId()).orElseThrow();
         assertRefused(FinanceRefusal.INVOICE_IS_RECEIPT, () -> invoices.delete(financeActor(session(keeper)), receipt));
-        payments.undo(session(keeper), receipt);
+        payments.undo(session(keeper), receipt, receipt.invoice().bookingId());
         var approvedAgain = reimbursementGuards.requireReimbursement(session(member), filed.id());
         assertEquals(ReimbursementStatus.APPROVED, approvedAgain.status());
+
+        var part = reimbursements.pay(session(keeper), approvedAgain, LocalDate.now(), 1000L, null);
+        var partly = reimbursementGuards.requireReimbursement(session(member), filed.id());
+        assertEquals(ReimbursementStatus.APPROVED, partly.status());
+        assertEquals(1000L, partly.paidCents());
+        assertRefused(
+                FinanceRefusal.CLAIM_HAS_PAYMENTS, () -> reimbursements.reject(session(keeper), partly, "Doppelt"));
+        assertRefused(
+                FinanceRefusal.CLAIM_HAS_PAYMENTS,
+                () -> closing.close(
+                        partly, ReimbursementOutcome.WITHDRAWN, "", Set.of(InvoiceStatus.INBOX, InvoiceStatus.OPEN)));
+        payments.undo(
+                session(keeper),
+                invoiceRepo.findView(station.id(), filed.invoiceId()).orElseThrow(),
+                part.id());
         var open = invoiceRepo.findView(station.id(), filed.invoiceId()).orElseThrow();
         assertRefused(
                 FinanceRefusal.INVOICE_IS_RECEIPT,
@@ -489,7 +508,7 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
         assertEquals(InvoiceStatus.OPEN, receipt(filed).status());
 
         var approved = reimbursementGuards.requireReimbursement(session(keeper), filed.id());
-        reimbursements.pay(session(second), approved, LocalDate.now(), null);
+        reimbursements.pay(session(second), approved, LocalDate.now(), null, null);
         assertRefused(
                 FinanceRefusal.REIMBURSEMENT_STATE_LOCKED,
                 () -> reimbursements.reject(session(keeper), approved, "Doppelt"));
@@ -534,14 +553,18 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                         draftOf(approvedReceipt.invoice(), account.id(), gear.id())));
         assertRefused(
                 FinanceRefusal.REIMBURSEMENT_OWN,
-                () -> reimbursements.pay(session(keeper), approved, LocalDate.now(), null));
+                () -> reimbursements.pay(session(keeper), approved, LocalDate.now(), null, null));
         var open = invoiceRepo.findView(station.id(), filed.invoiceId()).orElseThrow();
         assertRefused(
-                FinanceRefusal.REIMBURSEMENT_OWN, () -> payments.pay(session(keeper), open, LocalDate.now(), null));
+                FinanceRefusal.REIMBURSEMENT_OWN,
+                () -> payments.pay(session(keeper), open, LocalDate.now(), null, null));
 
-        payments.pay(session(second), open, LocalDate.now(), null);
+        payments.pay(session(second), open, LocalDate.now(), null, null);
         var paidReceipt = invoiceRepo.findView(station.id(), filed.invoiceId()).orElseThrow();
-        assertRefused(FinanceRefusal.REIMBURSEMENT_OWN, () -> payments.undo(session(keeper), paidReceipt));
+        assertRefused(
+                FinanceRefusal.REIMBURSEMENT_OWN,
+                () -> payments.undo(
+                        session(keeper), paidReceipt, paidReceipt.invoice().bookingId()));
         assertEquals(
                 filed.invoiceId(),
                 invoiceGuards

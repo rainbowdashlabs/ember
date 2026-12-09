@@ -6,7 +6,6 @@
 package dev.chojo.ember.feature.finance.repository;
 
 import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
-import dev.chojo.ember.feature.finance.entity.ClaimReleaseKind;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPayment;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
@@ -55,12 +54,18 @@ public class FinanceDuesRepository {
             (SELECT d.id, d.plan_id, d.member_id, d.member_name, c.amount_cents, d.minimum_cents, c.reference,
                     c.release_kind IS NOT NULL AS waived, c.release_note AS waive_reason,
                     c.release_kind IS NOT DISTINCT FROM 'UNREGISTERED' AS unregistered, d.amount_set, d.left_on,
-                    d.document_id, d.created_at, d.updated_at, c.id AS claim_id, c.account_id, c.fund_id,
+                    (SELECT f.id
+                     FROM finance_invoice bi JOIN finance_document f ON f.invoice_id = bi.id
+                     WHERE bi.bills_claim_id = c.id AND NOT bi.cancelled) AS document_id,
+                    d.created_at, d.updated_at, c.id AS claim_id, c.account_id, c.fund_id,
                     c.partner_account_id
              FROM finance_dues_entry d JOIN finance_claim c ON c.dues_entry_id = d.id)""";
 
     /** The claim an entry owns, for statements that start from the entry. */
     private static final String CLAIM_OF = "(SELECT c.id FROM finance_claim c WHERE c.dues_entry_id = :entry_id)";
+
+    /** The claim an entry owns, for statements that name the entry as {@code :id}. */
+    private static final String CLAIM_OF_ID = "(SELECT c.id FROM finance_claim c WHERE c.dues_entry_id = :id)";
 
     private static final String PLAN_SELECT = """
             SELECT
@@ -666,24 +671,12 @@ public class FinanceDuesRepository {
     }
 
     /**
-     * Sets by hand the least a member owes, which a change of the plan's amounts then leaves alone. A higher amount
-     * the member chose to pay stays where asked to.
+     * Records by hand the least a member owes, which a change of the plan's amounts then leaves alone.
      *
      * @param id          the entry
      * @param amountCents what the member owes at least
-     * @param keepChoice  whether a higher amount the member chose stays
      */
-    public void setAmount(int id, long amountCents, boolean keepChoice) {
-        query("""
-                UPDATE finance_claim c
-                SET amount_cents = CASE WHEN :keep AND c.amount_cents > d.minimum_cents
-                                        THEN GREATEST(c.amount_cents, :amount_cents)
-                                        ELSE :amount_cents END,
-                    updated_at = now()
-                FROM finance_dues_entry d
-                WHERE d.id = :id AND c.dues_entry_id = d.id;""")
-                .single(call().bind("id", id).bind("amount_cents", amountCents).bind("keep", keepChoice))
-                .update();
+    public void setMinimum(int id, long amountCents) {
         query("""
                 UPDATE finance_dues_entry
                 SET minimum_cents = :amount_cents, amount_set = TRUE, updated_at = now()
@@ -759,37 +752,6 @@ public class FinanceDuesRepository {
     }
 
     /**
-     * Lets go of dues, or owes them again, because the member left or came back to the appointment the plan follows.
-     *
-     * @param id           the entry
-     * @param unregistered whether the member is no longer signed up
-     */
-    public void setUnregistered(int id, boolean unregistered) {
-        query("""
-                UPDATE finance_claim
-                SET release_kind = CASE WHEN :unregistered THEN 'UNREGISTERED' END, release_note = '',
-                    updated_at = now()
-                WHERE dues_entry_id = :id;""")
-                .single(call().bind("id", id).bind("unregistered", unregistered))
-                .update();
-    }
-
-    /**
-     * Sets what a member chose to pay on their dues, never below the least they owe, which stays as it is.
-     *
-     * @param id          the entry
-     * @param amountCents what the member chose to pay
-     */
-    public void chooseAmount(int id, long amountCents) {
-        query("""
-                UPDATE finance_claim
-                SET amount_cents = :amount_cents, updated_at = now()
-                WHERE dues_entry_id = :id;""")
-                .single(call().bind("id", id).bind("amount_cents", amountCents))
-                .update();
-    }
-
-    /**
      * Gives dues the amount their plan now sets for their member as the least they owe, keeping a higher amount the
      * member chose, unless the amount was set by hand, the dues were let go, something was paid on them, or an invoice
      * was issued for them.
@@ -810,7 +772,8 @@ public class FinanceDuesRepository {
                           AND c.dues_entry_id = e.id
                           AND NOT e.amount_set
                           AND c.release_kind IS NULL
-                          AND e.document_id IS NULL
+                          AND NOT EXISTS (SELECT 1 FROM finance_invoice bi
+                                          WHERE bi.bills_claim_id = c.id AND NOT bi.cancelled)
                           AND NOT EXISTS (SELECT 1 FROM finance_claim_payment cp WHERE cp.claim_id = c.id)
                           AND NOT EXISTS (SELECT 1 FROM finance_claim_reported_payment rp WHERE rp.claim_id = c.id);""")
                 .single(call().bind("id", id).bind("amount_cents", amountCents))
@@ -837,75 +800,17 @@ public class FinanceDuesRepository {
     }
 
     /**
-     * Lets dues go, or takes that back.
-     *
-     * @param id     the entry
-     * @param waived whether the dues are let go
-     * @param reason why, empty when taken back
-     */
-    public void setWaived(int id, boolean waived, String reason) {
-        release(id, waived ? ClaimReleaseKind.WAIVED : null, reason);
-    }
-
-    /**
-     * Lets the claim of dues go for a reason, or owes it again.
-     *
-     * @param id   the entry
-     * @param kind why the dues are let go, null to owe them again
-     * @param note the reason shown, empty when none
-     */
-    public void release(int id, @Nullable ClaimReleaseKind kind, String note) {
-        query("""
-                UPDATE finance_claim
-                SET release_kind = :kind, release_note = :note, updated_at = now()
-                WHERE dues_entry_id = :id;""")
-                .single(call().bind("id", id)
-                        .bind("kind", kind == null ? null : kind.name())
-                        .bind("note", kind == null ? "" : note))
-                .update();
-    }
-
-    /**
-     * Lets go of the invoice issued for dues, so a new one can be issued for them.
-     *
-     * @param id the entry
-     */
-    public void clearDocument(int id) {
-        query("UPDATE finance_dues_entry SET document_id = NULL, updated_at = now() WHERE id = :id;")
-                .single(call().bind("id", id))
-                .update();
-    }
-
-    /**
-     * Records the invoice issued for dues, unless one was issued already.
-     *
-     * @param id         the entry
-     * @param documentId the invoice
-     * @return whether the entry took it; false when it had one
-     */
-    public boolean setDocument(int id, int documentId) {
-        return query("""
-                UPDATE finance_dues_entry
-                SET document_id = :document_id, updated_at = now()
-                WHERE id = :id AND document_id IS NULL;""")
-                .single(call().bind("id", id).bind("document_id", documentId))
-                .update()
-                .changed();
-    }
-
-    /**
-     * The outgoing invoice issued for dues.
+     * The invoice issued for dues that is not cancelled.
      *
      * @param entryId the entry
-     * @return the invoice's id, empty while none was issued or once it is gone
+     * @return the invoice's id, empty while none is issued
      */
     public Optional<Integer> invoiceOf(int entryId) {
         return query("""
-                SELECT f.invoice_id
-                FROM finance_dues_entry e JOIN finance_document f ON f.id = e.document_id
-                WHERE e.id = :id AND f.invoice_id IS NOT NULL;""")
+                SELECT id FROM finance_invoice
+                WHERE bills_claim_id = %s AND NOT cancelled;""".formatted(CLAIM_OF_ID))
                 .single(call().bind("id", entryId))
-                .map(row -> row.getInt("invoice_id"))
+                .map(row -> row.getInt("id"))
                 .first();
     }
 
@@ -1002,6 +907,34 @@ public class FinanceDuesRepository {
                         SELECT 1 FROM finance_claim_payment WHERE claim_id = %1$s
                         UNION ALL
                         SELECT 1 FROM finance_claim_reported_payment WHERE claim_id = %1$s;""".formatted(CLAIM_OF), call().bind("entry_id", entryId));
+    }
+
+    /**
+     * Whether an invoice was ever issued for an entry, cancelled or not; such an invoice keeps its number and needs
+     * the dues it bills.
+     *
+     * @param entryId the entry
+     * @return true when one was
+     */
+    public boolean entryInvoiced(int entryId) {
+        return exists(
+                "SELECT 1 FROM finance_invoice WHERE bills_claim_id = %s;".formatted(CLAIM_OF),
+                call().bind("entry_id", entryId));
+    }
+
+    /**
+     * Whether an invoice was ever issued for dues of a plan, cancelled or not.
+     *
+     * @param planId the plan
+     * @return true when one was
+     */
+    public boolean planInvoiced(int planId) {
+        return exists("""
+                        SELECT 1
+                        FROM finance_invoice i
+                             JOIN finance_claim c ON c.id = i.bills_claim_id
+                             JOIN finance_dues_entry e ON e.id = c.dues_entry_id
+                        WHERE e.plan_id = :plan_id;""", call().bind("plan_id", planId));
     }
 
     /**

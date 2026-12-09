@@ -4,23 +4,25 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {ref} from 'vue'
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import type {FinanceInvoice} from '@/api/generated/schema'
 import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
 import FormDialog from '@/components/feedback/FormDialog.vue'
 import DateInput from '@/components/input/datetime/DateInput.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
+import MoneyInput from '@/components/finance/MoneyInput.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import {useDialogForm} from '@/composables/useDialogForm'
 import {usePaymentCodePicture} from '@/composables/usePaymentCodePicture'
 
 /**
- * Pays an open invoice: on the day given, it is booked on the invoice's account with the invoice's
- * category and payee, as spending for an invoice received and as income for one sent. A PDF is kept
- * with a stamp from then on. The purpose starts as the invoice number. Where the payee's IBAN is known, a payment
- * code over the amount and the invoice number shows, so a banking app fills the transfer.
+ * Pays on an open invoice: on the day given, the amount is booked on the invoice's account with the invoice's
+ * category and payee, as spending for an invoice received and as income for one sent. The amount starts as the open
+ * rest; less is a part payment. Once the invoice is paid in full, a PDF is kept with a stamp. The purpose starts as
+ * the invoice number. Where the payee's IBAN is known, a payment code over the open rest and the invoice number
+ * shows, so a banking app fills the transfer.
  */
 const open = defineModel<boolean>({required: true})
 
@@ -38,6 +40,9 @@ const props = withDefaults(defineProps<{
 const {t} = useI18n()
 const paidOn = ref('')
 const purpose = ref('')
+const amountCents = ref<number | null>(null)
+const amountInvalid = ref(false)
+const openCents = computed(() => Math.max(0, (props.invoice.amountCents ?? 0) - props.invoice.paidCents))
 
 const {picture, draw: drawCode, release} = usePaymentCodePicture(open)
 
@@ -45,19 +50,31 @@ const {running, failure, run: pay} = useDialogForm(open, () => {
   release()
   paidOn.value = props.today
   purpose.value = props.invoice.invoiceNumber
-  if (props.codePath) void drawCode(props.codePath, {amountCents: null, text: props.invoice.invoiceNumber}).catch(() => undefined)
+  amountCents.value = openCents.value
+  const partlyPaid = props.invoice.paidCents > 0
+  if (props.codePath) {
+    void drawCode(props.codePath, {amountCents: partlyPaid ? openCents.value : null, text: props.invoice.invoiceNumber}).catch(() => undefined)
+  }
 }, async () => {
-  await props.source.payInvoice(props.invoice.id, {paidOn: paidOn.value, purpose: purpose.value.trim() || null})
+  await props.source.payInvoice(props.invoice.id, {
+    paidOn: paidOn.value,
+    amountCents: amountCents.value,
+    purpose: purpose.value.trim() || null,
+  })
 }, () => props.onPaid())
 </script>
 
 <template>
   <FormDialog v-model="open" :title="t('finance.payment.title')" :hint="t('finance.payment.hint')" :submit-label="t('finance.payment.pay')"
-              :submit-icon="['fas', 'money-bill-wave']" :failure="failure" :running="running" :disabled="paidOn === ''"
+              :submit-icon="['fas', 'money-bill-wave']" :failure="failure" :running="running"
+              :disabled="paidOn === '' || amountInvalid || amountCents === null || amountCents <= 0"
               submit-testid="finance-payment-submit" @submit="pay">
     <div class="grid gap-4 sm:grid-cols-2">
       <LabelledField :label="t('finance.payment.paidOn')">
         <DateInput v-model="paidOn" data-testid="finance-payment-day"/>
+      </LabelledField>
+      <LabelledField help-as-hint :label="t('finance.payment.amount')" :help="t('finance.payment.amountHint')">
+        <MoneyInput v-model="amountCents" v-model:invalid="amountInvalid" data-testid="finance-payment-amount"/>
       </LabelledField>
       <LabelledField :label="t('finance.bookings.purpose')" hint>
         <TextInput v-model="purpose" maxlength="140" data-testid="finance-payment-purpose"/>

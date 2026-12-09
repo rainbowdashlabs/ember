@@ -70,6 +70,7 @@ public class ReimbursementClosing {
             var invoice = invoices.lock(invoiceId)
                     .filter(found -> receiptStates.contains(found.status()))
                     .orElseThrow(FinanceRefusal.REIMBURSEMENT_STATE_LOCKED::raise);
+            if (invoice.paidCents() > 0) throw FinanceRefusal.CLAIM_HAS_PAYMENTS.raise();
             var document = documents
                     .findById(invoice.documentId())
                     .filter(found -> !found.sealed())

@@ -239,11 +239,13 @@ function invoice(id: number, status: InvoiceStatus, parts: Partial<FinanceInvoic
             id, stationId: STATION, documentId: id, direction: InvoiceDirection.INCOMING, status, accountId: null, fundId: null, categoryId: null,
             counterpartyId: null, memberId: null, counterpartyName: '', invoiceNumber: '', invoiceDate: null, dueDate: null,
             amountCents: null, vatRatePermille: null, vatCents: null, note: '', bookingId: null, paidOn: null, paidCopy: false,
-            createdBy: null, createdAt: CREATED, updatedAt: CREATED,
+            createdBy: null, createdAt: CREATED, updatedAt: CREATED, claimId: id, billsDues: false,
+            paidCents: status === InvoiceStatus.PAID ? (parts.amountCents ?? 0) : 0,
             ...parts,
         },
         title, fileName: `${title}.pdf`, mimeType: 'application/pdf', sizeBytes: 48213,
         bookingYear: booking?.year ?? null, bookingNumber: booking?.number ?? null, reading: null, ownReceipt: false, fileWithheld: false,
+        payments: [],
     }
 }
 
@@ -327,7 +329,8 @@ function reimbursement(id: number, status: ReimbursementStatus, description: str
     return {
         id, stationId: STATION, memberId: 7, memberName: 'Paul Becker', description, amountCents, status, rejectReason: '',
         invoiceId: 10 + id, accountId: 2, suggestedAccountId: null, categoryId: 3, paidOn: null, bookingYear: null, bookingNumber: null,
-        fileName: 'beleg.jpg', mimeType: 'image/jpeg', createdAt: CREATED, updatedAt: CREATED, ...parts,
+        fileName: 'beleg.jpg', mimeType: 'image/jpeg', createdAt: CREATED, updatedAt: CREATED,
+        paidCents: status === ReimbursementStatus.PAID ? amountCents : 0, ...parts,
     }
 }
 

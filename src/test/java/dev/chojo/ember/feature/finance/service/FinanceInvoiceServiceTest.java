@@ -28,6 +28,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
+import dev.chojo.ember.feature.finance.entity.InvoicePaymentLine;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.entity.ReadingSource;
@@ -163,7 +164,8 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 categoryRepo,
                 stationRepo,
                 new FinanceReimbursementRepository(),
-                new DomainEventBus(Set.of()));
+                new DomainEventBus(Set.of()),
+                claimService(bookingService));
         bookingGuards = new FinanceBookingGuards(
                 access, new FinanceBookingRepository(), new FinanceAccountRepository(), new FinanceFundRepository());
         bookingRepo = bookings;
@@ -593,7 +595,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                         financeActor(stationSession(keeper)),
                         upload(stationSession(keeper)),
                         draft(account.id(), gear.id(), 900L)));
-        payments.pay(stationSession(keeper), open, LocalDate.of(2026, 2, 1), null);
+        payments.pay(stationSession(keeper), open, LocalDate.of(2026, 2, 1), null, null);
         var paid = invoiceGuards.requireInvoice(
                 stationSession(keeper), open.invoice().id());
 
@@ -681,7 +683,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 financeActor(keeperSession),
                 invoices.update(financeActor(keeperSession), uploaded, draft(account.id(), gear.id(), 4_200L)));
 
-        var booking = payments.pay(keeperSession, open, LocalDate.of(2026, 4, 2), null);
+        var booking = payments.pay(keeperSession, open, LocalDate.of(2026, 4, 2), null, null);
 
         assertEquals(-4_200, booking.amountCents());
         assertEquals("4711", booking.purpose());
@@ -696,17 +698,17 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 () -> bookingService.delete(keeperSession, bookingGuards.requireBooking(keeperSession, booking.id())));
         assertRefused(
                 FinanceRefusal.INVOICE_NOT_PAYABLE,
-                () -> payments.pay(keeperSession, paid, LocalDate.of(2026, 4, 2), null));
+                () -> payments.pay(keeperSession, paid, LocalDate.of(2026, 4, 2), null, null));
         assertRefused(FinanceRefusal.INVOICE_RETAINED, () -> invoices.delete(financeActor(keeperSession), paid));
 
-        payments.undo(keeperSession, paid);
+        payments.undo(keeperSession, paid, paid.invoice().bookingId());
 
         var reopened =
                 invoiceGuards.requireInvoice(keeperSession, open.invoice().id());
         assertEquals(InvoiceStatus.OPEN, reopened.invoice().status());
         assertFalse(reopened.invoice().paidCopy());
         assertTrue(bookingRepo.findById(booking.id()).isEmpty());
-        assertRefused(FinanceRefusal.INVOICE_NOT_PAYABLE, () -> payments.undo(keeperSession, reopened));
+        assertRefused(FinanceRefusal.INVOICE_NOT_PAYABLE, () -> payments.undo(keeperSession, reopened, booking.id()));
         ChangeLogAssertions.assertDeletedCopy(booking, keeperSession.member().displayName());
     }
 
@@ -736,7 +738,11 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
 
         var kept = invoices.update(financeActor(keeperSession), named, draft(split.id(), gear.id(), 950L));
         var booking = payments.pay(
-                keeperSession, invoices.approve(financeActor(keeperSession), kept), LocalDate.of(2026, 4, 2), null);
+                keeperSession,
+                invoices.approve(financeActor(keeperSession), kept),
+                LocalDate.of(2026, 4, 2),
+                null,
+                null);
 
         assertEquals(youthFund.id(), kept.invoice().fundId());
         assertEquals(first.id(), unnamed.invoice().fundId());
@@ -786,7 +792,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         var fundSession = stationSession(fundKeeper);
 
         var read = invoiceGuards.requireInvoice(fundSession, ours.invoice().id());
-        var booking = payments.pay(fundSession, read, LocalDate.of(2026, 4, 3), null);
+        var booking = payments.pay(fundSession, read, LocalDate.of(2026, 4, 3), null, null);
 
         assertEquals(youthFund.id(), booking.fundId());
         assertRefused(
@@ -878,9 +884,9 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         var open = invoices.approve(financeActor(keeperSession), outgoing);
         assertRefused(
                 FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
-                () -> payments.pay(stationSession(viewer), open, LocalDate.of(2025, 5, 1), null));
+                () -> payments.pay(stationSession(viewer), open, LocalDate.of(2025, 5, 1), null, null));
 
-        var booking = payments.pay(keeperSession, open, LocalDate.of(2025, 5, 1), "Beitrag");
+        var booking = payments.pay(keeperSession, open, LocalDate.of(2025, 5, 1), null, "Beitrag");
 
         assertEquals(1_500, booking.amountCents());
         assertFalse(invoiceGuards
@@ -889,7 +895,9 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 .paidCopy());
         bookingRepo.close(account.id(), 2025, keeper.id());
         var paid = invoiceGuards.requireInvoice(keeperSession, open.invoice().id());
-        assertRefused(FinanceRefusal.YEAR_CLOSED, () -> payments.undo(keeperSession, paid));
+        assertRefused(
+                FinanceRefusal.YEAR_CLOSED,
+                () -> payments.undo(keeperSession, paid, paid.invoice().bookingId()));
     }
 
     /** Removing a paid invoice's document after its years removes the stamped copy with it. */
@@ -907,7 +915,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         var open = invoices.approve(
                 financeActor(keeperSession),
                 invoices.update(financeActor(keeperSession), uploaded, draft(account.id(), gear.id(), 77L)));
-        payments.pay(keeperSession, open, LocalDate.of(2026, 3, 3), null);
+        payments.pay(keeperSession, open, LocalDate.of(2026, 3, 3), null, null);
         var paid = invoiceGuards.requireInvoice(keeperSession, open.invoice().id());
         var document = memberDocumentRepo.findById(paid.invoice().documentId()).orElseThrow();
         assertTrue(documents.readPaidCopy(document).isPresent());
@@ -915,6 +923,57 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         documents.delete(document);
 
         assertTrue(documents.readPaidCopy(document).isEmpty());
+    }
+
+    /**
+     * An invoice is paid in parts: each payment books what was given, the invoice stays open with its open rest until
+     * the last one, and undoing one payment opens a paid invoice again while the other payment stays.
+     */
+    @Test
+    void anInvoiceIsPaidInParts() {
+        var keeperSession = stationSession(keeper);
+        var open = openInvoice(10_000L);
+
+        var first = payments.pay(keeperSession, open, LocalDate.of(2026, 3, 1), 4_000L, null);
+        var partly = invoiceGuards.requireInvoice(keeperSession, open.invoice().id());
+        assertEquals(InvoiceStatus.OPEN, partly.invoice().status());
+        assertEquals(4_000L, partly.invoice().paidCents());
+        assertEquals(6_000L, partly.invoice().openCents());
+        assertEquals(-4_000L, first.amountCents());
+        assertRefused(
+                FinanceRefusal.DUES_OVERPAID,
+                () -> payments.pay(keeperSession, partly, LocalDate.of(2026, 3, 2), 7_000L, null));
+
+        var second = payments.pay(keeperSession, partly, LocalDate.of(2026, 3, 2), null, null);
+        var paid = invoiceGuards.requireInvoice(keeperSession, open.invoice().id());
+        assertEquals(InvoiceStatus.PAID, paid.invoice().status());
+        assertEquals(-6_000L, second.amountCents());
+        assertEquals(LocalDate.of(2026, 3, 2), paid.invoice().paidOn());
+        assertEquals(
+                List.of(first.id(), second.id()),
+                paid.payments().stream().map(InvoicePaymentLine::bookingId).toList());
+
+        payments.undo(keeperSession, paid, first.id());
+        var reopened =
+                invoiceGuards.requireInvoice(keeperSession, open.invoice().id());
+        assertEquals(InvoiceStatus.OPEN, reopened.invoice().status());
+        assertEquals(6_000L, reopened.invoice().paidCents());
+        assertTrue(bookingRepo.findById(second.id()).isPresent());
+    }
+
+    /** Once money was paid on an invoice, its amount does not go below the payments, but may go down to above them. */
+    @Test
+    void anInvoiceWithAPaymentKeepsWhatWasPaid() {
+        var keeperSession = stationSession(keeper);
+        var open = openInvoice(10_000L);
+        payments.pay(keeperSession, open, LocalDate.of(2026, 3, 1), 4_000L, null);
+        var partly = invoiceGuards.requireInvoice(keeperSession, open.invoice().id());
+
+        assertRefused(
+                FinanceRefusal.CLAIM_HAS_PAYMENTS,
+                () -> invoices.update(financeActor(keeperSession), partly, draft(account.id(), gear.id(), 3_000L)));
+        var lowered = invoices.update(financeActor(keeperSession), partly, draft(account.id(), gear.id(), 5_000L));
+        assertEquals(InvoiceStatus.OPEN, lowered.invoice().status());
     }
 
     /** A payment books the invoice as it was read: one changed in between is not marked paid. */
@@ -929,7 +988,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
 
         assertRefused(
                 FinanceRefusal.INVOICE_NOT_PAYABLE,
-                () -> payments.pay(keeperSession, open, LocalDate.of(2026, 3, 3), null));
+                () -> payments.pay(keeperSession, open, LocalDate.of(2026, 3, 3), null, null));
         assertEquals(
                 InvoiceStatus.OPEN,
                 invoiceGuards
@@ -946,7 +1005,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 financeActor(keeperSession),
                 invoices.update(
                         financeActor(keeperSession), upload(keeperSession), draft(account.id(), gear.id(), 55L)));
-        var booking = payments.pay(keeperSession, open, LocalDate.of(2026, 3, 4), null);
+        var booking = payments.pay(keeperSession, open, LocalDate.of(2026, 3, 4), null, null);
         var paid = invoiceGuards.requireInvoice(keeperSession, open.invoice().id());
 
         assertRefused(
@@ -955,9 +1014,36 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                         keeperSession,
                         bookingGuards.requireBooking(keeperSession, booking.id()),
                         new BookingDraft(LocalDate.of(2026, 3, 4), -55, gear.id(), null, null, null, null)));
-        assertRefused(FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU, () -> payments.undo(stationSession(viewer), paid));
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
+                () -> payments.undo(stationSession(viewer), paid, paid.invoice().bookingId()));
         assertEquals("2026/27", FinanceInvoicePaymentService.yearLabel(7, 2026));
         assertEquals("2026", FinanceInvoicePaymentService.yearLabel(1, 2026));
+    }
+
+    /** An invoice paid in part is kept from its last payment on, and a cancelled one keeps what was paid on it. */
+    @Test
+    void aPartPaidInvoiceIsKeptFromItsLastPaymentAndCancelledWithItsMoney() {
+        var keeperSession = stationSession(keeper);
+        var open = openInvoice(10_000L);
+        payments.pay(keeperSession, open, LocalDate.of(2026, 3, 1), 2_000L, null);
+        var partly = invoiceGuards.requireInvoice(keeperSession, open.invoice().id());
+        payments.pay(keeperSession, partly, LocalDate.of(2026, 6, 1), 3_000L, null);
+        var later = invoiceGuards.requireInvoice(keeperSession, open.invoice().id());
+
+        assertTrue(invoices.retainedOn(later.invoice(), LocalDate.of(2036, 12, 31)));
+        assertFalse(invoices.retainedOn(later.invoice(), LocalDate.of(2037, 1, 1)));
+        assertRefused(FinanceRefusal.INVOICE_RETAINED, () -> invoices.delete(financeActor(keeperSession), later));
+
+        var cancelled = invoices.setCancelled(financeActor(keeperSession), later, true);
+        assertEquals(InvoiceStatus.CANCELLED, cancelled.invoice().status());
+        assertEquals(5_000L, cancelled.invoice().paidCents());
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_PAYABLE,
+                () -> payments.pay(keeperSession, cancelled, LocalDate.of(2026, 6, 2), 1_000L, null));
+        var reopened = invoices.setCancelled(financeActor(keeperSession), cancelled, false);
+        assertEquals(InvoiceStatus.OPEN, reopened.invoice().status());
+        assertEquals(5_000L, reopened.invoice().openCents());
     }
 
     /** A paid invoice is kept until ten years after the end of the financial year it was paid in. */
@@ -968,7 +1054,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 financeActor(keeperSession),
                 invoices.update(
                         financeActor(keeperSession), upload(keeperSession), draft(account.id(), gear.id(), 10L)));
-        payments.pay(keeperSession, open, LocalDate.of(2026, 6, 1), null);
+        payments.pay(keeperSession, open, LocalDate.of(2026, 6, 1), null, null);
         var paid =
                 invoiceGuards.requireInvoice(keeperSession, open.invoice().id()).invoice();
 

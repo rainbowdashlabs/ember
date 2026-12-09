@@ -215,7 +215,8 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 categoryRepo,
                 stationRepo,
                 reimbursementRepo,
-                eventBus);
+                eventBus,
+                claimService(bookingService));
         reimbursements = new FinanceReimbursementService(
                 reimbursementRepo,
                 invoiceRepo,
@@ -489,6 +490,7 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                         invoiceGuards.requireInvoice(
                                 session, openInvoice().invoice().id()),
                         DAY,
+                        null,
                         null),
                 FinanceRefusal.INVOICE_NOT_HERE,
                 ALLOWED,
@@ -501,7 +503,7 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 partner -> server.pay(
                         partner,
                         invoiceParams(partner, openInvoice()),
-                        new Acting<>(actor(), new InvoicePaymentRequest(DAY, null))),
+                        new Acting<>(actor(), new InvoicePaymentRequest(DAY, null, null))),
                 ALLOWED,
                 FinanceRefusal.SHARED_ACCOUNT_READ_ONLY,
                 ALLOWED);
@@ -863,6 +865,7 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                         reimbursementGuards.requireReimbursement(
                                 session, approvedReimbursement().id()),
                         DAY,
+                        null,
                         null),
                 FinanceRefusal.REIMBURSEMENT_NOT_HERE,
                 ALLOWED,

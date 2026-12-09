@@ -27,11 +27,12 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param accountId     the account the receipt is on, null while it is on none
  * @param suggestedAccountId the account the member suggested, null for none
  * @param categoryId    the category the receipt is booked under, null while it has none
- * @param paidOn        the day it was paid, null while unpaid
- * @param bookingYear   the financial year of the booking that paid it, null while unpaid
- * @param bookingNumber that booking's number, null while unpaid
+ * @param paidOn        the day it was paid in full, null while not
+ * @param bookingYear   the financial year of the latest booking that paid on it, null while nothing was paid
+ * @param bookingNumber that booking's number, null while nothing was paid
  * @param fileName      the name of the receipt's file, null once the receipt is gone
  * @param mimeType      what kind of file the receipt is, null once the receipt is gone
+ * @param paidCents     what was paid on its receipt so far, which while partly paid is less than its amount
  */
 public record FinanceReimbursement(
         int id,
@@ -52,7 +53,8 @@ public record FinanceReimbursement(
         @Nullable String fileName,
         @Nullable String mimeType,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        long paidCents) {
 
     /** Reads a reimbursement row joined with its receipt invoice, its file and the booking that paid it. */
     public static RowMapping<FinanceReimbursement> map() {
@@ -81,7 +83,8 @@ public record FinanceReimbursement(
                     row.getString("file_name"),
                     row.getString("mime_type"),
                     row.get("created_at", INSTANT_TIMESTAMP),
-                    row.get("updated_at", INSTANT_TIMESTAMP));
+                    row.get("updated_at", INSTANT_TIMESTAMP),
+                    Objects.requireNonNullElse(row.getObject("paid_cents", Long.class), 0L));
         };
     }
 }

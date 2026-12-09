@@ -472,9 +472,11 @@ class ProcurementRoutesTest {
         when(procurementInvoices.linkedInvoices(any())).thenReturn(Map.of());
         when(procurementInvoices.onInvoice(STATION, 21)).thenReturn(List.of(bought));
         when(invoiceGuards.requireInvoice(any(StationSession.class), eq(21)))
-                .thenReturn(new InvoiceView(invoiceOf(21, 10_000L), "", "", "", 0, null, null, null, false, false));
+                .thenReturn(new InvoiceView(
+                        invoiceOf(21, 10_000L), "", "", "", 0, null, null, null, false, false, List.of()));
         when(invoiceGuards.requireInvoice(nullable(FinanceActor.class), eq(21)))
-                .thenReturn(new InvoiceView(invoiceOf(21, 10_000L), "", "", "", 0, null, null, null, false, false));
+                .thenReturn(new InvoiceView(
+                        invoiceOf(21, 10_000L), "", "", "", 0, null, null, null, false, false, List.of()));
         var inventories = mock(InventoryService.class);
         when(inventories.findById(INVENTORY))
                 .thenReturn(Optional.of(new Inventory(
@@ -582,6 +584,9 @@ class ProcurementRoutesTest {
                 false,
                 null,
                 Instant.EPOCH,
-                Instant.EPOCH);
+                Instant.EPOCH,
+                1,
+                0,
+                false);
     }
 }

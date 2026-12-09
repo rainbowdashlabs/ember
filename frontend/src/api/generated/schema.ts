@@ -39510,7 +39510,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Pay an open invoice: book its amount on its account and mark it paid */
+        /** Pay on an open invoice, in part or what is still owed, by a booking on its account */
         post: {
             parameters: {
                 query?: never;
@@ -39537,27 +39537,7 @@ export interface paths {
                 };
             };
         };
-        /** Undo the payment of an invoice: remove its booking and open it again */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -39599,6 +39579,43 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/invoices/{id}/payments/{bookingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Undo one payment of an invoice: remove its booking, and open the invoice again where it was paid */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    bookingId: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -85404,10 +85421,13 @@ export interface components {
             accountId: number | null;
             /** Format: int64 */
             amountCents: number | null;
+            billsDues: boolean;
             /** Format: int32 */
             bookingId: number | null;
             /** Format: int32 */
             categoryId: number | null;
+            /** Format: int32 */
+            claimId: number;
             /** Format: int32 */
             counterpartyId: number | null;
             counterpartyName: string;
@@ -85427,6 +85447,8 @@ export interface components {
             /** Format: int32 */
             memberId: number | null;
             note: string;
+            /** Format: int64 */
+            paidCents: number;
             paidCopy: boolean;
             paidOn: components["schemas"]["LocalDate"] | null;
             /** Format: uuid */
@@ -85650,6 +85672,8 @@ export interface components {
             memberId: number | null;
             memberName: string;
             mimeType: string | null;
+            /** Format: int64 */
+            paidCents: number;
             paidOn: components["schemas"]["LocalDate"] | null;
             rejectReason: string;
             /** Format: uuid */
@@ -85670,6 +85694,8 @@ export interface components {
             fundId?: number | null;
         };
         FinanceReimbursementPayment: {
+            /** Format: int64 */
+            amountCents?: number | null;
             paidOn?: components["schemas"]["LocalDate"];
             purpose?: string | null;
         };
@@ -87227,7 +87253,20 @@ export interface components {
             /** Format: int32 */
             vatRatePermille: number | null;
         };
+        InvoicePaymentLine: {
+            /** Format: int64 */
+            amountCents: number;
+            bookedOn: components["schemas"]["LocalDate"];
+            /** Format: int32 */
+            bookingId: number;
+            /** Format: int32 */
+            number: number;
+            /** Format: int32 */
+            year: number;
+        };
         InvoicePaymentRequest: {
+            /** Format: int64 */
+            amountCents?: number | null;
             paidOn?: components["schemas"]["LocalDate"];
             purpose?: string | null;
         };
@@ -87278,6 +87317,7 @@ export interface components {
             invoice: components["schemas"]["FinanceInvoice"];
             mimeType: string;
             ownReceipt: boolean;
+            payments: components["schemas"]["InvoicePaymentLine"][];
             reading: components["schemas"]["InvoiceReading"] | null;
             /** Format: int64 */
             sizeBytes: number;
@@ -96721,6 +96761,7 @@ export type InvoiceCancelRequest = components['schemas']['InvoiceCancelRequest']
 export type InvoiceDirection = components['schemas']['InvoiceDirection'];
 export type InvoiceDraft = components['schemas']['InvoiceDraft'];
 export type InvoiceLine = components['schemas']['InvoiceLine'];
+export type InvoicePaymentLine = components['schemas']['InvoicePaymentLine'];
 export type InvoicePaymentRequest = components['schemas']['InvoicePaymentRequest'];
 export type InvoicePositionDraft = components['schemas']['InvoicePositionDraft'];
 export type InvoiceProcurement = components['schemas']['InvoiceProcurement'];

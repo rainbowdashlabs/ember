@@ -97,7 +97,7 @@ public class FinanceInvoiceRoutes implements Routes {
         routes.post(
                 prefix + "/finance/invoices/{id}/payment", this::pay, StationPermission.LOGIN, StationModule.FINANCE);
         routes.delete(
-                prefix + "/finance/invoices/{id}/payment",
+                prefix + "/finance/invoices/{id}/payments/{bookingId}",
                 this::undoPayment,
                 StationPermission.LOGIN,
                 StationModule.FINANCE);
@@ -261,7 +261,7 @@ public class FinanceInvoiceRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/finance/invoices/{id}/payment",
             methods = HttpMethod.POST,
-            summary = "Pay an open invoice: book its amount on its account and mark it paid",
+            summary = "Pay on an open invoice, in part or what is still owed, by a booking on its account",
             tags = {"Finance"},
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = InvoicePaymentRequest.class)),
@@ -270,30 +270,38 @@ public class FinanceInvoiceRoutes implements Routes {
         var session = StationSession.from(ctx);
         var view = guards.requireInvoice(session, pathInt(ctx, "id"));
         var request = ctx.bodyAsClass(InvoicePaymentRequest.class);
-        ctx.status(HttpStatus.CREATED).json(payments.pay(session, view, request.paidOn(), request.purpose()));
+        ctx.status(HttpStatus.CREATED)
+                .json(payments.pay(session, view, request.paidOn(), request.amountCents(), request.purpose()));
     }
 
     @OpenApi(
-            path = "/api/v1/finance/invoices/{id}/payment",
+            path = "/api/v1/finance/invoices/{id}/payments/{bookingId}",
             methods = HttpMethod.DELETE,
-            summary = "Undo the payment of an invoice: remove its booking and open it again",
+            summary =
+                    "Undo one payment of an invoice: remove its booking, and open the invoice again where it was paid",
             tags = {"Finance"},
-            pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
+            pathParams = {
+                @OpenApiParam(name = "id", type = Integer.class, required = true),
+                @OpenApiParam(name = "bookingId", type = Integer.class, required = true)
+            },
             responses = @OpenApiResponse(status = "204"))
     private void undoPayment(Context ctx) {
         var session = StationSession.from(ctx);
-        payments.undo(session, guards.requireInvoice(session, pathInt(ctx, "id")));
+        payments.undo(session, guards.requireInvoice(session, pathInt(ctx, "id")), pathInt(ctx, "bookingId"));
         ctx.status(HttpStatus.NO_CONTENT);
     }
 
     /**
      * How an invoice is paid.
      *
-     * @param paidOn  the day the money moved
-     * @param purpose what the statement shows, the invoice number when left out
+     * @param paidOn      the day the money moved
+     * @param amountCents what was paid, everything still owed when left out
+     * @param purpose     what the statement shows, the invoice's purpose when left out
      */
     public record InvoicePaymentRequest(
-            LocalDate paidOn, @Nullable String purpose) {}
+            LocalDate paidOn,
+            @Nullable Long amountCents,
+            @Nullable String purpose) {}
 
     /** Whether an invoice is cancelled from now on. */
     public record InvoiceCancelRequest(boolean cancelled) {}

@@ -169,7 +169,7 @@ class FinanceInvoiceRoutesTest {
         when(guards.requireInvoice(nullable(FinanceActor.class), eq(4))).thenReturn(view);
         when(guards.requireInvoiceFile(any(), eq(4))).thenReturn(view);
         when(payments.file(view, true)).thenReturn(Optional.of(new byte[] {3}));
-        when(payments.pay(any(), eq(view), eq(LocalDate.of(2026, 3, 1)), eq("R-1")))
+        when(payments.pay(any(), eq(view), eq(LocalDate.of(2026, 3, 1)), isNull(), eq("R-1")))
                 .thenReturn(new FinanceBooking(
                         1,
                         STATION,
@@ -194,15 +194,15 @@ class FinanceInvoiceRoutesTest {
                 PREFIX + "/finance/invoices/4/payment",
                 RouteHarness.body("{\"paidOn\":\"2026-03-01\",\"purpose\":\"R-1\"}"),
                 session));
-        var undone = harness.request(client -> client.delete(PREFIX + "/finance/invoices/4/payment", null, session));
+        var undone = harness.request(client -> client.delete(PREFIX + "/finance/invoices/4/payments/9", null, session));
         var original =
                 harness.request(client -> client.get(PREFIX + "/finance/invoices/4/file?original=true", session));
 
         assertEquals(201, paid.code());
         assertEquals(204, undone.code());
         assertEquals(200, original.code());
-        verify(payments).pay(any(), eq(view), eq(LocalDate.of(2026, 3, 1)), eq("R-1"));
-        verify(payments).undo(any(), eq(view));
+        verify(payments).pay(any(), eq(view), eq(LocalDate.of(2026, 3, 1)), isNull(), eq("R-1"));
+        verify(payments).undo(any(), eq(view), eq(9));
         verify(payments).file(view, true);
     }
 
@@ -264,8 +264,11 @@ class FinanceInvoiceRoutesTest {
                 false,
                 null,
                 Instant.EPOCH,
-                Instant.EPOCH);
+                Instant.EPOCH,
+                1,
+                0,
+                false);
         return new InvoiceView(
-                invoice, "Rechnung", "rechnung.pdf", "application/pdf", 2, null, null, null, false, false);
+                invoice, "Rechnung", "rechnung.pdf", "application/pdf", 2, null, null, null, false, false, List.of());
     }
 }

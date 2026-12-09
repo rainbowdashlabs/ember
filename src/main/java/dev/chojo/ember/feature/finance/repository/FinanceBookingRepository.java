@@ -55,7 +55,14 @@ public class FinanceBookingRepository {
                     LEFT JOIN finance_booking o
                         ON o.transfer_id = b.transfer_id AND o.station_id = b.station_id AND o.id <> b.id
                     LEFT JOIN finance_account oa ON oa.id = o.account_id
-                    LEFT JOIN finance_invoice fi ON fi.booking_id = b.id
+                    LEFT JOIN LATERAL (SELECT i.id
+                                       FROM finance_claim_payment cp
+                                            JOIN finance_invoice i
+                                                ON i.id = (SELECT c.invoice_id FROM finance_claim c WHERE c.id = cp.claim_id)
+                                                OR i.bills_claim_id = cp.claim_id
+                                       WHERE cp.booking_id = b.id
+                                       ORDER BY i.cancelled, i.id DESC
+                                       LIMIT 1) fi ON TRUE
                     LEFT JOIN finance_document_booking fdb ON fdb.booking_id = b.id
                     LEFT JOIN finance_document fd ON fd.id = fdb.document_id
                 WHERE b.account_id = :account_id
@@ -369,7 +376,7 @@ public class FinanceBookingRepository {
                 UNION ALL
                 SELECT 1 FROM finance_closed_year WHERE account_id = :account_id
                 UNION ALL
-                SELECT 1 FROM finance_invoice WHERE account_id = :account_id
+                SELECT 1 FROM finance_claim WHERE account_id = :account_id
                 UNION ALL
                 SELECT 1 FROM finance_dues_plan WHERE account_id = :account_id
                 UNION ALL
@@ -442,5 +449,17 @@ public class FinanceBookingRepository {
                 .bind("counterparty_name", booking.counterpartyName())
                 .bind("purpose", booking.purpose())
                 .bind("fund_id", booking.fundId());
+    }
+
+    /**
+     * Whether a booking pays a claim, an invoice or dues.
+     *
+     * @param bookingId the booking
+     * @return true when it does
+     */
+    public boolean paysClaim(int bookingId) {
+        return SqlSupport.exists(
+                "SELECT 1 FROM finance_claim_payment WHERE booking_id = :booking_id;",
+                call().bind("booking_id", bookingId));
     }
 }

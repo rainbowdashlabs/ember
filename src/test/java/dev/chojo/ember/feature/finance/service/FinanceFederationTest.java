@@ -59,6 +59,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
@@ -209,7 +210,8 @@ class FinanceFederationTest extends RepositoryTestBase {
                 categoryRepo,
                 stationRepo,
                 reimbursements,
-                eventBus);
+                eventBus,
+                claimService(bookingService));
         categories = new FinanceCategoryService(
                 categoryRepo,
                 new FinanceBudgetRepository(),
@@ -947,7 +949,11 @@ class FinanceFederationTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.REIMBURSEMENT_OWN,
                 () -> payments.pay(
-                        keeper, invoices.requireOn(association.id(), youthAccount.id(), receipt, true), DAY, null));
+                        keeper,
+                        invoices.requireOn(association.id(), youthAccount.id(), receipt, true),
+                        DAY,
+                        null,
+                        null));
 
         forwarded.pay(stationSession(warden), stationUid, uid, receipt, DAY, null);
         assertEquals(
@@ -1205,13 +1211,19 @@ class FinanceFederationTest extends RepositoryTestBase {
                         accountParams(Map.of("bookingId", String.valueOf(gift.id())), Map.of()),
                         new Acting<Void>(wolf(), null)));
 
-        int duesInvoice = openInvoice(3_000);
         var dues = new FinanceDuesRepository();
         int plan = dues.createPlan(
                 association.id(), youthAccount.id(), income.id(), "Beitrag", DAY.getYear(), 3_000, DAY, treasurer.id());
         int entry = dues.createEntry(plan, treasurer.id(), "Tanja Kasse", 3_000).orElseThrow();
         var invoiceFile = documents.storeInvoice(
                 association.id(), "RE", "re.pdf", "application/pdf", PDF, Uploader.member(treasurer.id()));
+        int duesClaim = new FinanceClaimRepository()
+                .findByDuesEntry(entry)
+                .orElseThrow()
+                .id();
+        int duesInvoice = new FinanceInvoiceRepository()
+                .createBilling(association.id(), invoiceFile.id(), duesClaim, treasurer.id())
+                .id();
         int invoiceNumber = issued.nextNumber(holder.id(), FinanceDocumentKind.INVOICE, DAY.getYear());
         int issuedInvoice = issued.create(new FinanceDocumentRepository.Issued(
                 association.id(),
@@ -1232,12 +1244,11 @@ class FinanceFederationTest extends RepositoryTestBase {
                 "Beitrag",
                 null,
                 treasurer.id()));
-        dues.setDocument(entry, issuedInvoice);
         var invoice = accountParams(Map.of("invoiceId", String.valueOf(duesInvoice)), Map.of());
         var actor = new FederationActor(warden.uid(), "Wolf Wart");
         assertRefused(
                 FinanceRefusal.INVOICE_SETTLED_BY_DUES,
-                () -> server.pay(asking, invoice, new Acting<>(actor, new InvoicePaymentRequest(DAY, null))));
+                () -> server.pay(asking, invoice, new Acting<>(actor, new InvoicePaymentRequest(DAY, null, null))));
         assertRefused(
                 FinanceRefusal.INVOICE_SETTLED_BY_DUES,
                 () -> payments.payOn(
@@ -1245,12 +1256,21 @@ class FinanceFederationTest extends RepositoryTestBase {
                         invoices.requireOn(association.id(), youthAccount.id(), duesInvoice, true),
                         DAY,
                         null,
+                        null,
                         ChangeActor.of(stationSession(treasurer))));
-        var invoiceRepo = new FinanceInvoiceRepository();
-        invoiceRepo.markPaid(invoiceRepo.findById(duesInvoice).orElseThrow(), gift.id(), DAY);
+        new FinanceClaimRepository().addPayment(gift.id(), duesClaim);
         assertRefused(
                 FinanceRefusal.INVOICE_SETTLED_BY_DUES,
-                () -> server.undoPayment(asking, invoice, new Acting<Void>(actor, null)));
+                () -> server.undoPayment(
+                        asking,
+                        accountParams(
+                                Map.of(
+                                        "invoiceId",
+                                        String.valueOf(duesInvoice),
+                                        "bookingId",
+                                        String.valueOf(gift.id())),
+                                Map.of()),
+                        new Acting<Void>(actor, null)));
     }
 
     /** The owners of a budget given to a partner station split it, but never change the given budget itself. */

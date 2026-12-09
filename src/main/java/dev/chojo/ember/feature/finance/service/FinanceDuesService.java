@@ -33,7 +33,6 @@ import dev.chojo.ember.feature.finance.entity.FinanceOwnDues;
 import dev.chojo.ember.feature.finance.entity.FinancePartnerAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceReach;
 import dev.chojo.ember.feature.finance.entity.Iban;
-import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.PaymentOrder;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
@@ -660,6 +659,7 @@ public class FinanceDuesService {
                 lockTarget(plan.accountId());
                 dues.lockEntriesOf(plan.id());
                 if (dues.planHasPayments(plan.id())) throw FinanceRefusal.DUES_HAVE_PAYMENTS.raise();
+                if (dues.planInvoiced(plan.id())) throw FinanceRefusal.DUES_INVOICE_EXISTS.raise();
                 dues.deletePlan(plan.id());
             });
         } catch (RuntimeException e) {
@@ -793,9 +793,13 @@ public class FinanceDuesService {
                 return addEntries(plan, List.of(memberId));
             }
             if (accepted && entry.unregistered()) {
-                dues.setUnregistered(entry.id(), false);
+                claims.reopen(ChangeActor.system("signed up again"), claims.ofDuesEntry(entry.id()));
             } else if (!accepted && leavable(entry)) {
-                dues.setUnregistered(entry.id(), true);
+                claims.release(
+                        ChangeActor.system("signed off"),
+                        claims.ofDuesEntry(entry.id()),
+                        ClaimReleaseKind.UNREGISTERED,
+                        "");
             }
             return List.<Integer>of();
         });
@@ -867,18 +871,9 @@ public class FinanceDuesService {
             StationSession session, FinanceDuesEntry current, long amount, AmountChange change) {
         boolean memberChoseMore = current.amountCents() > current.minimumCents();
         long owed = change == AmountChange.LEAST && memberChoseMore ? Math.max(current.amountCents(), amount) : amount;
-        if (owed < current.paidCents()) throw FinanceRefusal.DUES_BELOW_PAID.raise();
-        switch (change) {
-            case CHOICE -> dues.chooseAmount(current.id(), amount);
-            case LEAST -> dues.setAmount(current.id(), amount, true);
-            case LEAST_ONLY -> dues.setAmount(current.id(), amount, false);
-        }
-        var after = reread(session, current);
-        if (after.status() == DuesStatus.PAID) {
-            var last = dues.findPayments(after.id()).getLast();
-            settleInvoice(after, last.bookingId(), last.bookedOn());
-        }
-        return after;
+        claims.changeAmount(ChangeActor.of(session), claims.ofDuesEntry(current.id()), owed);
+        if (change != AmountChange.CHOICE) dues.setMinimum(current.id(), amount);
+        return reread(session, current);
     }
 
     /**
@@ -898,12 +893,7 @@ public class FinanceDuesService {
             dues.lockEntry(entry.id());
             var current = reread(session, entry);
             if (current.status() != DuesStatus.OPEN) throw FinanceRefusal.DUES_NOT_OPEN.raise();
-            dues.setWaived(entry.id(), true, text);
-            cancelInvoice(current);
-            changes.record(
-                    ChangeActor.of(session),
-                    duesEntry(session.stationId(), current, ChangeAction.RELEASED)
-                            .fields(null, Map.of("reason", text)));
+            claims.release(ChangeActor.of(session), claims.ofDuesEntry(current.id()), ClaimReleaseKind.WAIVED, text);
         });
         collectedChanged(session.stationId(), entry.planId());
         return reread(session, entry);
@@ -921,19 +911,6 @@ public class FinanceDuesService {
     }
 
     /**
-     * Cancels the open invoice issued for dues that were let go, and lets go of it, so dues owed again get a new
-     * invoice rather than the cancelled one back.
-     */
-    private void cancelInvoice(FinanceDuesEntry entry) {
-        var invoiceId = dues.invoiceOf(entry.id());
-        if (invoiceId.isEmpty()) return;
-        invoices.findById(invoiceId.get())
-                .filter(invoice -> invoice.status() == InvoiceStatus.OPEN)
-                .ifPresent(invoice -> invoices.setStatus(invoice.id(), InvoiceStatus.OPEN, InvoiceStatus.CANCELLED));
-        dues.clearDocument(entry.id());
-    }
-
-    /**
      * Takes back that dues were let go, so they are owed again.
      *
      * @param session the caller, who keeps the books of the plan's account
@@ -943,8 +920,9 @@ public class FinanceDuesService {
     public FinanceDuesEntry unwaive(StationSession session, FinanceDuesEntry entry) {
         requireKeeps(session, entry);
         Transactions.run(() -> {
-            dues.setWaived(entry.id(), false, "");
-            changes.record(ChangeActor.of(session), duesEntry(session.stationId(), entry, ChangeAction.REOPENED));
+            lockTarget(entry.accountId());
+            dues.lockEntry(entry.id());
+            claims.reopen(ChangeActor.of(session), claims.ofDuesEntry(entry.id()));
         });
         collectedChanged(session.stationId(), entry.planId());
         return reread(session, entry);
@@ -965,6 +943,7 @@ public class FinanceDuesService {
             lockTarget(entry.accountId());
             dues.lockEntry(entry.id());
             if (dues.entryHasPayments(entry.id())) throw FinanceRefusal.DUES_HAVE_PAYMENTS.raise();
+            if (dues.entryInvoiced(entry.id())) throw FinanceRefusal.DUES_INVOICE_EXISTS.raise();
             var removed = duesEntry(session.stationId(), entry, ChangeAction.DELETED)
                     .fields(Map.of("amountCents", entry.amountCents(), "reference", entry.reference()), null);
             dues.deleteEntry(entry.id());
@@ -1039,9 +1018,6 @@ public class FinanceDuesService {
             if (current.status() != DuesStatus.OPEN) throw FinanceRefusal.DUES_NOT_OPEN.raise();
             var created = claims.payOn(
                     actor, account, claims.ofDuesEntry(current.id()).id(), amountCents, paidOn, purpose);
-            if (reread(stationId, current).status() == DuesStatus.PAID) {
-                settleInvoice(current, created.id(), created.bookedOn());
-            }
             return created;
         });
         announcePaid(stationId, reread(stationId, entry));
@@ -1182,17 +1158,6 @@ public class FinanceDuesService {
     public static String purposeOf(FinanceDuesEntry entry) {
         String purpose = entry.reference() + " " + entry.planName() + " " + entry.memberName();
         return purpose.length() > PURPOSE_LIMIT ? purpose.substring(0, PURPOSE_LIMIT) : purpose;
-    }
-
-    /**
-     * Marks the invoice issued for dues paid, while it is open, by the booking that completed them: the payment
-     * just booked, or the latest one when a lower amount set by hand completed them.
-     */
-    private void settleInvoice(FinanceDuesEntry entry, int bookingId, LocalDate paidOn) {
-        dues.invoiceOf(entry.id())
-                .flatMap(invoices::findById)
-                .filter(invoice -> invoice.status() == InvoiceStatus.OPEN)
-                .ifPresent(invoice -> invoices.markPaid(invoice, bookingId, paidOn));
     }
 
     /** Where the dues of a station are paid to, reading its accounts and holders once. */
@@ -1396,10 +1361,7 @@ public class FinanceDuesService {
         dues.setLeftOn(entry.id(), null);
         if (entry.status() != DuesStatus.WAIVED || entry.paidCents() != 0) return false;
         if (claims.ofDuesEntry(entry.id()).releaseKind() != ClaimReleaseKind.LEFT) return false;
-        dues.setWaived(entry.id(), false, "");
-        changes.record(
-                ChangeActor.system("came back to the payers"),
-                duesEntry(entry.stationId(), entry, ChangeAction.REOPENED));
+        claims.reopen(ChangeActor.system("came back to the payers"), claims.ofDuesEntry(entry.id()));
         return true;
     }
 
@@ -1413,11 +1375,8 @@ public class FinanceDuesService {
             dues.setLeftOn(entry.id(), today);
             return;
         }
-        dues.release(entry.id(), ClaimReleaseKind.LEFT, reason);
-        changes.record(
-                ChangeActor.system("left the payers"),
-                duesEntry(entry.stationId(), entry, ChangeAction.RELEASED).fields(null, Map.of("reason", reason)));
-        cancelInvoice(entry);
+        claims.release(
+                ChangeActor.system("left the payers"), claims.ofDuesEntry(entry.id()), ClaimReleaseKind.LEFT, reason);
         dues.setLeftOn(entry.id(), today);
     }
 

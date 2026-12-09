@@ -10,6 +10,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoicePosition;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
+import dev.chojo.ember.feature.finance.entity.InvoicePaymentLine;
 import dev.chojo.ember.feature.finance.entity.InvoiceReading;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
@@ -29,7 +30,6 @@ import java.util.Set;
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
 import static dev.chojo.ember.util.sql.SqlSupport.exists;
-import static dev.chojo.ember.util.sql.SqlSupport.insertReturning;
 
 /** Stores the invoices kept with a station's finances. */
 @Singleton
@@ -37,7 +37,11 @@ public class FinanceInvoiceRepository {
     private static final String COLUMNS = """
             id, station_id, document_id, direction, status, account_id, fund_id, category_id, counterparty_id, member_id,
             counterparty_name, invoice_number, invoice_date, due_date, amount_cents, vat_rate_permille, vat_cents,
-            note, booking_id, paid_on, paid_copy, created_by, created_at, updated_at, reading""";
+            note, booking_id, paid_on, paid_copy, created_by, created_at, updated_at, reading, claim_id, paid_cents,
+            bills_dues""";
+
+    private static final String INVOICES = FinanceInvoiceSql.INVOICES;
+
     private static final String QUALIFIED = SqlSupport.alias("i", COLUMNS);
     /** The columns of an invoice in a list, its reading without the positions, which only one invoice shows. */
     private static final String LISTED = QUALIFIED.replace("i.reading", "i.reading - 'lines' AS reading");
@@ -55,11 +59,11 @@ public class FinanceInvoiceRepository {
                     d.title, d.file_name, d.mime_type, d.size_bytes,
                     b.year AS booking_year, b.number AS booking_number
                 FROM
-                    finance_invoice i
+                    %s i
                     JOIN member_document d ON d.id = i.document_id
                     LEFT JOIN finance_booking b ON b.id = i.booking_id
                 WHERE i.station_id = :station_id
-                ORDER BY i.created_at DESC, i.id DESC;""", LISTED)
+                ORDER BY i.created_at DESC, i.id DESC;""", LISTED, INVOICES)
                 .single(call().bind("station_id", stationId))
                 .map(FinanceInvoiceRepository::view)
                 .all();
@@ -74,10 +78,10 @@ public class FinanceInvoiceRepository {
     public List<FinanceInvoice> findNamedByProcurements(int stationId) {
         return query("""
                 SELECT %s
-                FROM finance_invoice
+                FROM %s i
                 WHERE station_id = :station_id
                   AND id IN (SELECT invoice_id FROM equipment_procurement
-                             WHERE station_id = :station_id AND invoice_id IS NOT NULL);""", COLUMNS)
+                             WHERE station_id = :station_id AND invoice_id IS NOT NULL);""", COLUMNS, INVOICES)
                 .single(call().bind("station_id", stationId))
                 .map(FinanceInvoice.map())
                 .all();
@@ -98,12 +102,12 @@ public class FinanceInvoiceRepository {
                     d.title, d.file_name, d.mime_type, d.size_bytes,
                     b.year AS booking_year, b.number AS booking_number
                 FROM
-                    finance_invoice i
+                    %s i
                     JOIN member_document d ON d.id = i.document_id
                     LEFT JOIN finance_booking b ON b.id = i.booking_id
                 WHERE i.station_id = :station_id
                   AND i.account_id = :account_id
-                ORDER BY i.created_at DESC, i.id DESC;""", LISTED)
+                ORDER BY i.created_at DESC, i.id DESC;""", LISTED, INVOICES)
                 .single(call().bind("station_id", stationId).bind("account_id", accountId))
                 .map(FinanceInvoiceRepository::view)
                 .all();
@@ -119,11 +123,11 @@ public class FinanceInvoiceRepository {
     public List<FinanceInvoice> findOpenOn(int stationId, int accountId) {
         return query("""
                 SELECT %s
-                FROM finance_invoice
+                FROM %s i
                 WHERE station_id = :station_id
                   AND account_id = :account_id
                   AND status = 'OPEN'
-                ORDER BY due_date NULLS LAST, id;""", COLUMNS)
+                ORDER BY due_date NULLS LAST, id;""", COLUMNS, INVOICES)
                 .single(call().bind("station_id", stationId).bind("account_id", accountId))
                 .map(FinanceInvoice.map())
                 .all();
@@ -138,10 +142,10 @@ public class FinanceInvoiceRepository {
     public List<FinanceInvoice> findWaiting(int stationId) {
         return query("""
                 SELECT %s
-                FROM finance_invoice
+                FROM %s i
                 WHERE station_id = :station_id
                   AND status IN ('INBOX', 'OPEN')
-                ORDER BY due_date NULLS LAST, id;""", COLUMNS)
+                ORDER BY due_date NULLS LAST, id;""", COLUMNS, INVOICES)
                 .single(call().bind("station_id", stationId))
                 .map(FinanceInvoice.map())
                 .all();
@@ -161,14 +165,32 @@ public class FinanceInvoiceRepository {
                     d.title, d.file_name, d.mime_type, d.size_bytes,
                     b.year AS booking_year, b.number AS booking_number
                 FROM
-                    finance_invoice i
+                    %s i
                     JOIN member_document d ON d.id = i.document_id
                     LEFT JOIN finance_booking b ON b.id = i.booking_id
                 WHERE i.station_id = :station_id
-                  AND i.id = :id;""", QUALIFIED)
+                  AND i.id = :id;""", QUALIFIED, INVOICES)
                 .single(call().bind("station_id", stationId).bind("id", id))
                 .map(FinanceInvoiceRepository::view)
-                .first();
+                .first()
+                .map(view -> view.withPayments(paymentsOf(view.invoice().claimId())));
+    }
+
+    /**
+     * The bookings that paid on a claim, the earliest first.
+     *
+     * @param claimId the claim an invoice owns or bills
+     * @return the payments
+     */
+    public List<InvoicePaymentLine> paymentsOf(int claimId) {
+        return query("""
+                        SELECT b.id AS booking_id, b.booked_on, b.amount_cents, b.year, b.number
+                        FROM finance_claim_payment cp JOIN finance_booking b ON b.id = cp.booking_id
+                        WHERE cp.claim_id = :claim_id
+                        ORDER BY b.booked_on, b.id;""")
+                .single(call().bind("claim_id", claimId))
+                .map(InvoicePaymentLine.map())
+                .all();
     }
 
     private static InvoiceView view(Row row) throws SQLException {
@@ -182,7 +204,8 @@ public class FinanceInvoiceRepository {
                 row.getObject("booking_number", Integer.class),
                 readingOf(row.getString("reading")),
                 false,
-                false);
+                false,
+                List.of());
     }
 
     private static @Nullable InvoiceReading readingOf(@Nullable String json) {
@@ -206,37 +229,45 @@ public class FinanceInvoiceRepository {
      */
     public boolean prefill(
             int id, InvoiceReading reading, @Nullable Integer counterpartyId, @Nullable String partyName) {
-        return query("""
-                UPDATE finance_invoice
-                SET reading = CAST(:reading AS jsonb),
-                    invoice_number = CASE WHEN invoice_number = '' THEN COALESCE(:invoice_number, '') ELSE invoice_number END,
-                    invoice_date = COALESCE(invoice_date, :invoice_date),
-                    due_date = COALESCE(due_date, :due_date),
-                    vat_cents = CASE WHEN amount_cents IS NULL THEN COALESCE(vat_cents, :vat_cents) ELSE vat_cents END,
-                    amount_cents = COALESCE(amount_cents, :amount_cents),
-                    vat_rate_permille = COALESCE(vat_rate_permille, :vat_rate_permille),
-                    counterparty_id = CASE
-                        WHEN counterparty_id IS NULL AND member_id IS NULL AND counterparty_name = '' THEN :counterparty_id
-                        ELSE counterparty_id END,
-                    counterparty_name = CASE
-                        WHEN counterparty_id IS NULL AND member_id IS NULL AND counterparty_name = ''
-                            THEN COALESCE(:counterparty_name, '')
-                        ELSE counterparty_name END,
-                    updated_at = now()
-                WHERE id = :id
-                  AND status = 'INBOX';""")
+        boolean draft = query("""
+                        UPDATE finance_claim
+                        SET due_on = COALESCE(due_on, :due_date),
+                            amount_cents = COALESCE(amount_cents, :amount_cents),
+                            counterparty_id = CASE
+                                WHEN counterparty_id IS NULL AND member_id IS NULL AND party_name = '' THEN :counterparty_id
+                                ELSE counterparty_id END,
+                            party_name = CASE
+                                WHEN counterparty_id IS NULL AND member_id IS NULL AND party_name = ''
+                                    THEN COALESCE(:counterparty_name, '')
+                                ELSE party_name END,
+                            updated_at = now()
+                        WHERE invoice_id = :id
+                          AND draft;""")
                 .single(call().bind("id", id)
-                        .bind("reading", Json.MAPPER.writeValueAsString(reading))
-                        .bind("invoice_number", reading.invoiceNumber())
-                        .bind("invoice_date", reading.invoiceDate())
                         .bind("due_date", reading.dueDate())
                         .bind("amount_cents", reading.amountCents())
-                        .bind("vat_cents", reading.vatCents())
-                        .bind("vat_rate_permille", reading.vatRatePermille())
                         .bind("counterparty_id", counterpartyId)
                         .bind("counterparty_name", partyName))
                 .update()
                 .changed();
+        if (!draft) return false;
+        query("""
+                UPDATE finance_invoice i
+                SET reading = CAST(:reading AS jsonb),
+                    invoice_number = CASE WHEN invoice_number = '' THEN COALESCE(:invoice_number, '') ELSE invoice_number END,
+                    invoice_date = COALESCE(invoice_date, :invoice_date),
+                    vat_cents = COALESCE(vat_cents, :vat_cents),
+                    vat_rate_permille = COALESCE(vat_rate_permille, :vat_rate_permille),
+                    updated_at = now()
+                WHERE id = :id;""")
+                .single(call().bind("id", id)
+                        .bind("reading", Json.MAPPER.writeValueAsString(reading))
+                        .bind("invoice_number", reading.invoiceNumber())
+                        .bind("invoice_date", reading.invoiceDate())
+                        .bind("vat_cents", reading.vatCents())
+                        .bind("vat_rate_permille", reading.vatRatePermille()))
+                .update();
+        return true;
     }
 
     /**
@@ -246,7 +277,10 @@ public class FinanceInvoiceRepository {
      * @return the invoice, empty when there is none of that id
      */
     public Optional<FinanceInvoice> findById(int id) {
-        return SqlSupport.findById("finance_invoice", COLUMNS, id, FinanceInvoice.map());
+        return query("SELECT %s FROM %s i WHERE id = :id;", COLUMNS, INVOICES)
+                .single(call().bind("id", id))
+                .map(FinanceInvoice.map())
+                .first();
     }
 
     /**
@@ -256,10 +290,12 @@ public class FinanceInvoiceRepository {
      * @return the invoice, empty when there is none of that id
      */
     public Optional<FinanceInvoice> lock(int id) {
-        return query("SELECT %s FROM finance_invoice WHERE id = :id FOR UPDATE;", COLUMNS)
-                .single(call().bind("id", id))
-                .map(FinanceInvoice.map())
-                .first();
+        query("""
+                SELECT i.id
+                FROM finance_invoice i JOIN finance_claim c ON c.invoice_id = i.id OR c.id = i.bills_claim_id
+                WHERE i.id = :id
+                FOR UPDATE;""").single(call().bind("id", id)).map(row -> 1).first();
+        return findById(id);
     }
 
     /**
@@ -280,24 +316,80 @@ public class FinanceInvoiceRepository {
             @Nullable Integer createdBy,
             @Nullable Integer accountId,
             @Nullable Integer categoryId) {
-        return insertReturning(
-                """
-                INSERT
-                INTO
-                    finance_invoice(station_id, document_id, direction, status, created_by, account_id, category_id,
-                                    fund_id)
-                VALUES
-                    (:station_id, :document_id, :direction, 'INBOX', :created_by, :account_id, :category_id,
-                     (SELECT min(f.id) FROM finance_fund f WHERE f.account_id = :account_id))
-                RETURNING %s;""",
-                call().bind("station_id", stationId)
+        int id = query("""
+                        INSERT INTO finance_invoice(station_id, document_id, direction, created_by)
+                        VALUES (:station_id, :document_id, :direction, :created_by)
+                        RETURNING id;""")
+                .single(call().bind("station_id", stationId)
                         .bind("document_id", documentId)
                         .bind("direction", direction)
-                        .bind("created_by", createdBy)
+                        .bind("created_by", createdBy))
+                .map(row -> row.getInt("id"))
+                .first()
+                .orElseThrow();
+        query("""
+                INSERT INTO finance_claim(station_id, invoice_id, direction, draft, account_id, fund_id, category_id,
+                                          created_by)
+                VALUES (:station_id, :invoice_id, :direction, TRUE, :account_id,
+                        (SELECT min(f.id) FROM finance_fund f WHERE f.account_id = :account_id), :category_id,
+                        :created_by);""")
+                .single(call().bind("station_id", stationId)
+                        .bind("invoice_id", id)
+                        .bind("direction", claimDirection(direction))
                         .bind("account_id", accountId)
-                        .bind("category_id", categoryId),
-                FinanceInvoice.map(),
-                COLUMNS);
+                        .bind("category_id", categoryId)
+                        .bind("created_by", createdBy))
+                .insert();
+        return findById(id).orElseThrow();
+    }
+
+    /**
+     * Records a document as an invoice issued for dues: it owns no claim, it bills the dues' claim.
+     *
+     * @param stationId  the station
+     * @param documentId the document holding its file
+     * @param claimId    the claim of the dues it bills
+     * @param createdBy  the member issuing it
+     * @return the stored invoice
+     */
+    public FinanceInvoice createBilling(int stationId, int documentId, int claimId, @Nullable Integer createdBy) {
+        int id = query("""
+                        INSERT INTO finance_invoice(station_id, document_id, direction, created_by, bills_claim_id)
+                        VALUES (:station_id, :document_id, 'OUTGOING', :created_by, :claim_id)
+                        RETURNING id;""")
+                .single(call().bind("station_id", stationId)
+                        .bind("document_id", documentId)
+                        .bind("created_by", createdBy)
+                        .bind("claim_id", claimId))
+                .map(row -> row.getInt("id"))
+                .first()
+                .orElseThrow();
+        return findById(id).orElseThrow();
+    }
+
+    /**
+     * Sets the invoice's own fields of an issued invoice for dues: its number, dates and VAT.
+     *
+     * @param id    the invoice
+     * @param draft the values
+     */
+    public void describe(int id, InvoiceDraft draft) {
+        query("""
+                UPDATE finance_invoice
+                SET invoice_number = :invoice_number, invoice_date = :invoice_date,
+                    vat_rate_permille = :vat_rate_permille, vat_cents = :vat_cents, note = :note, updated_at = now()
+                WHERE id = :id;""")
+                .single(call().bind("id", id)
+                        .bind("invoice_number", Objects.requireNonNullElse(draft.invoiceNumber(), ""))
+                        .bind("invoice_date", draft.invoiceDate())
+                        .bind("vat_rate_permille", draft.vatRatePermille())
+                        .bind("vat_cents", draft.vatCents())
+                        .bind("note", Objects.requireNonNullElse(draft.note(), "")))
+                .update();
+    }
+
+    private static String claimDirection(InvoiceDirection direction) {
+        return direction == InvoiceDirection.INCOMING ? "PAYABLE" : "RECEIVABLE";
     }
 
     /**
@@ -307,7 +399,7 @@ public class FinanceInvoiceRepository {
      * @param fundId the fund
      */
     public void setFund(int id, int fundId) {
-        query("UPDATE finance_invoice SET fund_id = :fund_id WHERE id = :id;")
+        query("UPDATE finance_claim SET fund_id = :fund_id WHERE invoice_id = :id;")
                 .single(call().bind("id", id).bind("fund_id", fundId))
                 .update();
     }
@@ -322,45 +414,56 @@ public class FinanceInvoiceRepository {
      * @return the stored invoice, empty when there is none of that id or its status moved
      */
     public Optional<FinanceInvoice> update(int id, InvoiceStatus expected, InvoiceDraft draft, String name) {
-        return query("""
+        var current = findById(id).filter(found -> found.status() == expected);
+        if (current.isEmpty()) return Optional.empty();
+        query("""
                 UPDATE finance_invoice
                 SET direction = :direction,
-                    account_id = :account_id,
-                    fund_id = COALESCE(CAST(:fund_id AS INTEGER),
-                                       (SELECT min(f.id) FROM finance_fund f WHERE f.account_id = :account_id)),
-                    category_id = :category_id,
-                    counterparty_id = :counterparty_id,
-                    member_id = :member_id,
-                    counterparty_name = :counterparty_name,
                     invoice_number = :invoice_number,
                     invoice_date = :invoice_date,
-                    due_date = :due_date,
-                    amount_cents = :amount_cents,
                     vat_rate_permille = :vat_rate_permille,
                     vat_cents = :vat_cents,
                     note = :note,
                     updated_at = now()
-                WHERE id = :id
-                  AND status = :expected
-                RETURNING %s;""", COLUMNS)
+                WHERE id = :id;""")
                 .single(call().bind("id", id)
-                        .bind("expected", expected)
                         .bind("direction", draft.direction())
+                        .bind("invoice_number", Objects.requireNonNullElse(draft.invoiceNumber(), ""))
+                        .bind("invoice_date", draft.invoiceDate())
+                        .bind("vat_rate_permille", draft.vatRatePermille())
+                        .bind("vat_cents", draft.vatCents())
+                        .bind("note", Objects.requireNonNullElse(draft.note(), "")))
+                .update();
+        query("""
+                UPDATE finance_claim
+                SET direction = :claim_direction,
+                    account_id = :account_id,
+                    fund_id = CASE WHEN CAST(:account_id AS INTEGER) IS NULL THEN NULL
+                                   ELSE COALESCE(CAST(:fund_id AS INTEGER),
+                                                 (SELECT min(f.id) FROM finance_fund f WHERE f.account_id = :account_id)) END,
+                    category_id = :category_id,
+                    counterparty_id = :counterparty_id,
+                    member_id = :member_id,
+                    party_name = :counterparty_name,
+                    due_on = :due_date,
+                    amount_cents = :amount_cents,
+                    label = :invoice_number,
+                    purpose = :invoice_number,
+                    updated_at = now()
+                WHERE invoice_id = :id;""")
+                .single(call().bind("id", id)
+                        .bind("claim_direction", claimDirection(draft.direction()))
                         .bind("account_id", draft.accountId())
                         .bind("fund_id", draft.fundId())
                         .bind("category_id", draft.categoryId())
                         .bind("counterparty_id", draft.counterpartyId())
                         .bind("member_id", draft.memberId())
                         .bind("counterparty_name", name)
-                        .bind("invoice_number", Objects.requireNonNullElse(draft.invoiceNumber(), ""))
-                        .bind("invoice_date", draft.invoiceDate())
                         .bind("due_date", draft.dueDate())
                         .bind("amount_cents", draft.amountCents())
-                        .bind("vat_rate_permille", draft.vatRatePermille())
-                        .bind("vat_cents", draft.vatCents())
-                        .bind("note", Objects.requireNonNullElse(draft.note(), "")))
-                .map(FinanceInvoice.map())
-                .first();
+                        .bind("invoice_number", Objects.requireNonNullElse(draft.invoiceNumber(), "")))
+                .update();
+        return findById(id);
     }
 
     /**
@@ -372,12 +475,17 @@ public class FinanceInvoiceRepository {
      * @return whether an invoice was changed
      */
     public boolean setStatus(int id, InvoiceStatus expected, InvoiceStatus status) {
-        return query("""
-                UPDATE finance_invoice SET status = :status, updated_at = now()
-                WHERE id = :id AND status = :expected;""")
-                .single(call().bind("id", id).bind("expected", expected).bind("status", status))
-                .update()
-                .changed();
+        var current = findById(id).filter(found -> found.status() == expected);
+        if (current.isEmpty()) return false;
+        boolean cancelled = status == InvoiceStatus.CANCELLED;
+        query("UPDATE finance_invoice SET cancelled = :cancelled, updated_at = now() WHERE id = :id;")
+                .single(call().bind("id", id).bind("cancelled", cancelled))
+                .update();
+        query("""
+                UPDATE finance_claim
+                SET release_kind = CASE WHEN :cancelled THEN 'CANCELLED' END, release_note = '', updated_at = now()
+                WHERE invoice_id = :id;""").single(call().bind("id", id).bind("cancelled", cancelled)).update();
+        return true;
     }
 
     /**
@@ -388,41 +496,12 @@ public class FinanceInvoiceRepository {
      */
     public boolean approve(int id) {
         return query("""
-                UPDATE finance_invoice SET status = 'OPEN', updated_at = now()
-                WHERE id = :id
-                  AND status = 'INBOX'
+                UPDATE finance_claim SET draft = FALSE, updated_at = now()
+                WHERE invoice_id = :id
+                  AND draft
                   AND account_id IS NOT NULL
                   AND amount_cents IS NOT NULL
                   AND category_id IS NOT NULL;""").single(call().bind("id", id)).update().changed();
-    }
-
-    /**
-     * Marks an open invoice paid by a booking, if it still stands as it was booked.
-     *
-     * @param booked    the invoice as it was read when the booking was made
-     * @param bookingId the booking that paid it
-     * @param paidOn    the day it was paid
-     * @return whether an invoice was changed; false when it was no longer open or was changed in between
-     */
-    public boolean markPaid(FinanceInvoice booked, int bookingId, LocalDate paidOn) {
-        return query("""
-                UPDATE finance_invoice
-                SET status = 'PAID', booking_id = :booking_id, paid_on = :paid_on, updated_at = now()
-                WHERE id = :id
-                  AND status = 'OPEN'
-                  AND direction = :direction
-                  AND account_id = :account_id
-                  AND amount_cents = :amount_cents
-                  AND category_id = :category_id;""")
-                .single(call().bind("id", booked.id())
-                        .bind("booking_id", bookingId)
-                        .bind("paid_on", paidOn)
-                        .bind("direction", booked.direction())
-                        .bind("account_id", booked.accountId())
-                        .bind("amount_cents", booked.amountCents())
-                        .bind("category_id", booked.categoryId()))
-                .update()
-                .changed();
     }
 
     /**
@@ -433,9 +512,7 @@ public class FinanceInvoiceRepository {
      */
     public boolean settledByDues(int id) {
         return exists("""
-                SELECT 1
-                FROM finance_document f JOIN finance_dues_entry e ON e.document_id = f.id
-                WHERE f.invoice_id = :id;""", call().bind("id", id));
+                SELECT 1 FROM finance_invoice WHERE id = :id AND bills_claim_id IS NOT NULL;""", call().bind("id", id));
     }
 
     /**
@@ -473,10 +550,10 @@ public class FinanceInvoiceRepository {
      */
     public Set<Integer> settledByDuesAt(int stationId) {
         return Set.copyOf(query("""
-                SELECT f.invoice_id
-                FROM finance_document f JOIN finance_dues_entry e ON e.document_id = f.id
-                WHERE f.station_id = :station_id
-                  AND f.invoice_id IS NOT NULL;""")
+                SELECT id AS invoice_id
+                FROM finance_invoice
+                WHERE station_id = :station_id
+                  AND bills_claim_id IS NOT NULL;""")
                 .single(call().bind("station_id", stationId))
                 .map(row -> row.getInt("invoice_id"))
                 .all());
@@ -489,10 +566,10 @@ public class FinanceInvoiceRepository {
      * @return whether an invoice was changed; false when it was not paid
      */
     public boolean markUnpaid(int id) {
-        return query("""
-                UPDATE finance_invoice
-                SET status = 'OPEN', booking_id = NULL, paid_on = NULL, paid_copy = FALSE, updated_at = now()
-                WHERE id = :id AND status = 'PAID';""").single(call().bind("id", id)).update().changed();
+        return query("UPDATE finance_invoice SET paid_copy = FALSE, updated_at = now() WHERE id = :id AND paid_copy;")
+                .single(call().bind("id", id))
+                .update()
+                .changed();
     }
 
     /**
@@ -503,11 +580,32 @@ public class FinanceInvoiceRepository {
      * @return whether the invoice was changed; false when its payment was undone in between
      */
     public boolean markPaidCopy(int id, int bookingId) {
-        return query(
-                        "UPDATE finance_invoice SET paid_copy = TRUE WHERE id = :id AND status = 'PAID' AND booking_id = :booking_id;")
+        return query("""
+                        UPDATE finance_invoice i SET paid_copy = TRUE
+                        WHERE i.id = :id
+                          AND EXISTS (SELECT 1 FROM %s v WHERE v.id = i.id AND v.status = 'PAID' AND v.booking_id = :booking_id);""".formatted(INVOICES))
                 .single(call().bind("id", id).bind("booking_id", bookingId))
                 .update()
                 .changed();
+    }
+
+    /**
+     * The day of the last payment on the claim an invoice owns or bills.
+     *
+     * @param id the invoice
+     * @return the day, empty while nothing was paid on it
+     */
+    public Optional<LocalDate> lastPaymentOn(int id) {
+        return query("""
+                        SELECT max(b.booked_on) AS paid_on
+                        FROM finance_invoice i
+                             JOIN finance_claim c ON c.invoice_id = i.id OR c.id = i.bills_claim_id
+                             JOIN finance_claim_payment cp ON cp.claim_id = c.id
+                             JOIN finance_booking b ON b.id = cp.booking_id
+                        WHERE i.id = :id;""")
+                .single(call().bind("id", id))
+                .map(row -> row.getObject("paid_on", LocalDate.class))
+                .first();
     }
 
     /**
@@ -517,7 +615,9 @@ public class FinanceInvoiceRepository {
      * @return the invoice, empty when the booking paid none
      */
     public Optional<FinanceInvoice> paidBy(int bookingId) {
-        return query("SELECT %s FROM finance_invoice WHERE booking_id = :booking_id;", COLUMNS)
+        return query("""
+                        SELECT %s FROM %s i
+                        WHERE claim_id = (SELECT claim_id FROM finance_claim_payment WHERE booking_id = :booking_id);""", COLUMNS, INVOICES)
                 .single(call().bind("booking_id", bookingId))
                 .map(FinanceInvoice.map())
                 .first();
@@ -530,7 +630,9 @@ public class FinanceInvoiceRepository {
      * @return true when at least one invoice names it
      */
     public boolean categoryUsed(int categoryId) {
-        return exists("SELECT 1 FROM finance_invoice WHERE category_id = :id;", call().bind("id", categoryId));
+        return exists(
+                "SELECT 1 FROM finance_claim WHERE invoice_id IS NOT NULL AND category_id = :id;",
+                call().bind("id", categoryId));
     }
 
     /**

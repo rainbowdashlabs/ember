@@ -42,7 +42,11 @@ vi.mock('@/composables/useAuthImage', async () => {
 
 const i18n = () => createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': deDE, en: {}}})
 const stubs = {Modal: {template: '<div><slot/></div>'}}
-const PAID = createFinanceInvoice({id: 7, status: InvoiceStatus.PAID, accountId: 5, bookingId: 31, paidOn: '2026-04-28', paidCopy: true})
+const PAID = createFinanceInvoice({id: 7, status: InvoiceStatus.PAID, accountId: 5, amountCents: 5000, paidCents: 5000, bookingId: 31, paidOn: '2026-04-28', paidCopy: true})
+const PAYMENTS = [
+    {bookingId: 30, bookedOn: '2026-04-02', amountCents: 2000, year: 2026, number: 6},
+    {bookingId: 31, bookedOn: '2026-04-28', amountCents: 3000, year: 2026, number: 7},
+]
 
 beforeEach(() => {
     vi.clearAllMocks()
@@ -50,9 +54,9 @@ beforeEach(() => {
 })
 
 describe('paying an invoice', () => {
-    it('pays on the day and with the purpose given, starting from today and the invoice number', async () => {
+    it('pays on the day, the amount and with the purpose given, starting from today, the open rest and the invoice number', async () => {
         const onPaid = vi.fn()
-        const invoice = createFinanceInvoice({id: 7, status: InvoiceStatus.OPEN, invoiceNumber: 'R-17'})
+        const invoice = createFinanceInvoice({id: 7, status: InvoiceStatus.OPEN, invoiceNumber: 'R-17', amountCents: 5000, paidCents: 2000})
         const wrapper = mount(PayInvoiceDialog, {props: {modelValue: true, invoice, today: '2026-06-15', onPaid}, global: {plugins: [i18n()], stubs}})
 
         expect((wrapper.get('[data-testid="finance-payment-purpose"]').element as HTMLInputElement).value).toBe('R-17')
@@ -60,8 +64,19 @@ describe('paying an invoice', () => {
         await wrapper.get('[data-testid="finance-payment-submit"]').trigger('click')
         await flushPromises()
 
-        expect(ledger.payInvoice).toHaveBeenCalledWith(7, {paidOn: '2026-06-12', purpose: 'R-17'})
+        expect(ledger.payInvoice).toHaveBeenCalledWith(7, {paidOn: '2026-06-12', amountCents: 3000, purpose: 'R-17'})
         expect(onPaid).toHaveBeenCalled()
+    })
+
+    it('takes a part payment below the open rest', async () => {
+        const invoice = createFinanceInvoice({id: 7, status: InvoiceStatus.OPEN, invoiceNumber: 'R-17', amountCents: 5000})
+        const wrapper = mount(PayInvoiceDialog, {props: {modelValue: true, invoice, today: '2026-06-15', onPaid: vi.fn()}, global: {plugins: [i18n()], stubs}})
+
+        await wrapper.get('[data-testid="finance-payment-amount"]').setValue('12,50')
+        await wrapper.get('[data-testid="finance-payment-submit"]').trigger('click')
+        await flushPromises()
+
+        expect(ledger.payInvoice).toHaveBeenCalledWith(7, {paidOn: '2026-06-15', amountCents: 1250, purpose: 'R-17'})
     })
 })
 
@@ -91,7 +106,7 @@ describe('the payment code of an invoice', () => {
 
 describe('a paid invoice', () => {
     function payment(keepsBooks = true, onUndone = vi.fn()) {
-        const view = createInvoiceView({...PAID}, {bookingYear: 2026, bookingNumber: 7})
+        const view = createInvoiceView({...PAID}, {bookingYear: 2026, bookingNumber: 7, payments: PAYMENTS})
         return mount(InvoicePayment, {props: {view, accountName: 'Girokonto', startMonth: 4, keepsBooks, onUndone}, global: {plugins: [i18n()], stubs}})
     }
 
@@ -105,18 +120,35 @@ describe('a paid invoice', () => {
         expect(wrapper.text()).toContain('von Girokonto')
     })
 
-    it('takes the payment back only after a question that the booking is deleted', async () => {
+    it('lists every booking that paid on it', async () => {
+        const wrapper = payment()
+        await flushPromises()
+
+        expect(wrapper.get('[data-testid="finance-invoice-payment-30"]').text()).toContain('20,00')
+        expect(wrapper.get('[data-testid="finance-invoice-payment-31"]').text()).toContain('2026/27-0007')
+    })
+
+    it('shows what is paid and what is open while partly paid', async () => {
+        const view = createInvoiceView({...PAID, status: InvoiceStatus.OPEN, paidCents: 2000, paidOn: null}, {payments: PAYMENTS.slice(0, 1)})
+        const wrapper = mount(InvoicePayment, {props: {view, accountName: 'Girokonto', startMonth: 4, keepsBooks: true, onUndone: vi.fn()}, global: {plugins: [i18n()], stubs}})
+        await flushPromises()
+
+        expect(wrapper.get('[data-testid="finance-invoice-part-paid"]').text()).toContain('offen 30,00')
+        expect(wrapper.find('[data-testid="finance-invoice-paid-line"]').exists()).toBe(false)
+    })
+
+    it('takes one payment back only after a question that the booking is deleted', async () => {
         const onUndone = vi.fn()
         const wrapper = payment(true, onUndone)
         await flushPromises()
-        await wrapper.get('[data-testid="finance-payment-undo"]').trigger('click')
+        await wrapper.get('[data-testid="finance-payment-undo-31"]').trigger('click')
 
         expect(ledger.undoInvoicePayment).not.toHaveBeenCalled()
         expect(wrapper.findComponent(ConfirmDeleteModal).props('message')).toContain('Die Buchung wird gelöscht')
         await wrapper.findComponent(ConfirmDeleteModal).vm.$emit('confirm')
         await flushPromises()
 
-        expect(ledger.undoInvoicePayment).toHaveBeenCalledWith(7)
+        expect(ledger.undoInvoicePayment).toHaveBeenCalledWith(7, 31)
         expect(onUndone).toHaveBeenCalled()
     })
 
@@ -124,7 +156,7 @@ describe('a paid invoice', () => {
         ledger.undoInvoicePayment.mockRejectedValueOnce({response: {status: 409, data: {code: 'FI-049'}}})
         const wrapper = payment()
         await flushPromises()
-        await wrapper.get('[data-testid="finance-payment-undo"]').trigger('click')
+        await wrapper.get('[data-testid="finance-payment-undo-31"]').trigger('click')
         await wrapper.findComponent(ConfirmDeleteModal).vm.$emit('confirm')
         await flushPromises()
 
@@ -135,7 +167,7 @@ describe('a paid invoice', () => {
         const wrapper = payment(false)
         await flushPromises()
 
-        expect(wrapper.find('[data-testid="finance-payment-undo"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-payment-undo-31"]').exists()).toBe(false)
     })
 
     it('shows the stamped copy, and the original once asked for', async () => {

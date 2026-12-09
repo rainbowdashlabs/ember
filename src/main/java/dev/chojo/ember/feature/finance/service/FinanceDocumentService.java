@@ -24,6 +24,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceDocumentMail;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentRecipient;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
+import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoiceTotals;
 import dev.chojo.ember.feature.finance.entity.Iban;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
@@ -126,6 +127,7 @@ public class FinanceDocumentService {
     private final EmailService mail;
     private final MailTemplateRenderer mailTexts;
     private final StationRepository stations;
+    private final FinanceClaimService claims;
 
     @Inject
     public FinanceDocumentService(
@@ -147,7 +149,8 @@ public class FinanceDocumentService {
             DocumentRepository fileRecords,
             EmailService mail,
             MailTemplateRenderer mailTexts,
-            StationRepository stations) {
+            StationRepository stations,
+            FinanceClaimService claims) {
         this.documents = documents;
         this.access = access;
         this.accounts = accounts;
@@ -167,6 +170,7 @@ public class FinanceDocumentService {
         this.mail = mail;
         this.mailTexts = mailTexts;
         this.stations = stations;
+        this.claims = claims;
     }
 
     /**
@@ -381,7 +385,8 @@ public class FinanceDocumentService {
                 positions,
                 checkedText(request.purpose(), PURPOSE_LIMIT),
                 issuedOn,
-                request.dueDate()));
+                request.dueDate(),
+                null));
         return reread(session, id);
     }
 
@@ -433,8 +438,8 @@ public class FinanceDocumentService {
                     FinanceInvoicePositions.single(current.planName(), current.leftCents()),
                     FinanceDuesService.purposeOf(current),
                     issuedOn,
-                    dueDate);
-            if (!dues.setDocument(entry.id(), filed)) throw FinanceRefusal.DUES_INVOICE_EXISTS.raise();
+                    dueDate,
+                    claims.ofDuesEntry(current.id()).id());
             return filed;
         });
         return reread(session, id);
@@ -705,7 +710,8 @@ public class FinanceDocumentService {
             FinanceInvoicePositions.Checked positions,
             String purpose,
             LocalDate issuedOn,
-            @Nullable LocalDate dueDate) {
+            @Nullable LocalDate dueDate,
+            @Nullable Integer billsClaim) {
         var totals = positions.totals();
         long amount = totals.grossCents();
         var holder =
@@ -732,8 +738,6 @@ public class FinanceDocumentService {
                 invoiceFacts(totals));
         var stored = draw(session, template, facts);
         int me = session.member().id();
-        var invoice =
-                invoices.create(session.stationId(), stored, InvoiceDirection.OUTGOING, me, account.id(), categoryId);
         var draft = new InvoiceDraft(
                 InvoiceDirection.OUTGOING,
                 account.id(),
@@ -749,9 +753,17 @@ public class FinanceDocumentService {
                 totals.vatCents() > 0 ? totals.vatCents() : null,
                 purpose,
                 fundId);
-        invoices.update(invoice.id(), InvoiceStatus.INBOX, draft, recipient.name())
-                .orElseThrow(FinanceRefusal.INVOICE_NOT_HERE::raise);
-        if (!invoices.approve(invoice.id())) throw FinanceRefusal.INVOICE_NOT_HERE.raise();
+        FinanceInvoice invoice;
+        if (billsClaim != null) {
+            invoice = invoices.createBilling(session.stationId(), stored, billsClaim, me);
+            invoices.describe(invoice.id(), draft);
+        } else {
+            invoice = invoices.create(
+                    session.stationId(), stored, InvoiceDirection.OUTGOING, me, account.id(), categoryId);
+            invoices.update(invoice.id(), InvoiceStatus.INBOX, draft, recipient.name())
+                    .orElseThrow(FinanceRefusal.INVOICE_NOT_HERE::raise);
+            if (!invoices.approve(invoice.id())) throw FinanceRefusal.INVOICE_NOT_HERE.raise();
+        }
         int id = documents.create(issued(
                 session,
                 holder,

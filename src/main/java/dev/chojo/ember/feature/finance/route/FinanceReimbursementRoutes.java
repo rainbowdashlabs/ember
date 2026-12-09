@@ -209,7 +209,8 @@ public class FinanceReimbursementRoutes implements Routes {
         var reimbursement = guards.requireReimbursement(session, pathInt(ctx, "id"));
         var request = ctx.bodyAsClass(FinanceReimbursementPayment.class);
         ctx.status(HttpStatus.CREATED)
-                .json(reimbursements.pay(session, reimbursement, request.paidOn(), request.purpose()));
+                .json(reimbursements.pay(
+                        session, reimbursement, request.paidOn(), request.amountCents(), request.purpose()));
     }
 
     private static long amountOf(@Nullable String value) {
@@ -265,9 +266,12 @@ public class FinanceReimbursementRoutes implements Routes {
     /**
      * How a reimbursement is paid.
      *
-     * @param paidOn  the day the money moved
-     * @param purpose what the statement shows, what the money was laid out for when left out
+     * @param paidOn      the day the money moved
+     * @param amountCents what was paid, everything still owed when left out
+     * @param purpose     what the statement shows, what the money was laid out for when left out
      */
     public record FinanceReimbursementPayment(
-            LocalDate paidOn, @Nullable String purpose) {}
+            LocalDate paidOn,
+            @Nullable Long amountCents,
+            @Nullable String purpose) {}
 }

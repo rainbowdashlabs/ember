@@ -221,7 +221,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 categoryRepo,
                 stationRepo,
                 reimbursementRepo,
-                bus);
+                bus,
+                claimService(bookingService));
         var inbox = new InvoiceInbox(
                 invoiceRepo, accounts, categoryRepo, wiring.documents(), new InvoiceFileReader(), addressBook);
         var handlers = new ReimbursementHandlers(accounts, restrictionService);
@@ -258,7 +259,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 memberDocumentRepo,
                 mail,
                 mock(MailTemplateRenderer.class),
-                stationRepo);
+                stationRepo,
+                claimService(bookingService));
         var setup = new FinanceSetupService(
                 holders,
                 accounts,

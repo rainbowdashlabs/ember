@@ -214,4 +214,6 @@ export default {
     'FI-239': 'Dieser Kontoinhaber ist nicht umsatzsteuerpflichtig. Seine Rechnungen weisen keine Umsatzsteuer aus, jede Position steht bei 0 Prozent',
     'FI-240': 'Ein Kontoinhaber, der nicht umsatzsteuerpflichtig ist, druckt seinen Hinweis zur Umsatzsteuer auf jede Rechnung. Trag ihn zuerst beim Kontoinhaber ein',
     'FI-241': 'Der Baustein „Positionen“ gehört in den Hauptteil einer Vorlage für Rechnungen',
+    'FI-242': 'Darauf wurde schon Geld gezahlt. Konto, Topf, Kategorie und Richtung bleiben, und der Betrag muss über dem Gezahlten bleiben',
+    'FI-243': 'Diese Buchung bezahlt eine Rechnung oder einen Beitrag und bleibt deshalb in ihrem Topf',
 }

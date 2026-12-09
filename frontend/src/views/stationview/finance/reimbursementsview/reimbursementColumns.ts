@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {ReimbursementStatus, type FinanceReimbursement} from '@/api/generated/schema'
-import {formatCents} from '@/components/finance/money'
+import {amountWithOpenRest} from '@/components/finance/money'
 import {ColumnTypes, enumOptions, type TableColumn} from '@/components/table/tableColumn'
 import type {Translate} from '@/util/failure'
 
@@ -28,7 +28,7 @@ export function reimbursementColumns(t: Translate, accountName: (id: number) => 
             label: t('finance.bookings.amount'),
             type: ColumnTypes.NUMBER,
             value: entry => entry.amountCents,
-            display: entry => formatCents(entry.amountCents),
+            display: entry => amountWithOpenRest(t, entry.amountCents, entry.status === ReimbursementStatus.APPROVED ? entry.paidCents : 0),
         },
         {key: 'account', label: t('finance.invoices.account'), type: ColumnTypes.TEXT, value: entry => entry.accountId === null ? '' : accountName(entry.accountId)},
         {

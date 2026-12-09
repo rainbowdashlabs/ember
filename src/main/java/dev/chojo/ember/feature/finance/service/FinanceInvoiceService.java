@@ -419,6 +419,10 @@ public class FinanceInvoiceService {
             throw FinanceRefusal.INVOICE_INCOMPLETE.raise();
         }
         Transactions.run(() -> {
+            var current = invoices.lock(invoice.id())
+                    .filter(found -> found.status() == invoice.status())
+                    .orElseThrow(FinanceRefusal.INVOICE_STATE_LOCKED::raise);
+            requirePaymentsKept(current, placed);
             var changed = invoices.update(invoice.id(), invoice.status(), placed, name)
                     .orElseThrow(FinanceRefusal.INVOICE_STATE_LOCKED::raise);
             changes.change(
@@ -431,6 +435,21 @@ public class FinanceInvoiceService {
             eventBus.publish(new FinanceInvoiceAmountChanged(actor.stationId(), invoice.id()));
         }
         return viewFor(actor, invoice.id());
+    }
+
+    /**
+     * Refuses a change to an invoice with a payment that moves what was paid: its account, fund, category and
+     * direction stay, and its amount stays above what was paid, since an invoice is settled by paying it, never by
+     * lowering its amount.
+     */
+    private static void requirePaymentsKept(FinanceInvoice invoice, InvoiceDraft draft) {
+        if (invoice.paidCents() == 0) return;
+        boolean moved = !Objects.equals(invoice.accountId(), draft.accountId())
+                || !Objects.equals(invoice.fundId(), draft.fundId())
+                || !Objects.equals(invoice.categoryId(), draft.categoryId())
+                || invoice.direction() != draft.direction();
+        long amount = Objects.requireNonNullElse(draft.amountCents(), 0L);
+        if (moved || amount <= invoice.paidCents()) throw FinanceRefusal.CLAIM_HAS_PAYMENTS.raise();
     }
 
     /**
@@ -476,6 +495,7 @@ public class FinanceInvoiceService {
         requireNoReceipt(invoice);
         if (!cancelled) requireNotIssued(invoice);
         Transactions.run(() -> {
+            invoices.lock(invoice.id());
             if (!invoices.setStatus(invoice.id(), from, cancelled ? InvoiceStatus.CANCELLED : InvoiceStatus.OPEN)) {
                 throw FinanceRefusal.INVOICE_STATE_LOCKED.raise();
             }
@@ -487,8 +507,9 @@ public class FinanceInvoiceService {
     }
 
     /**
-     * Removes an invoice with its file. A paid invoice is part of the books and is kept until ten years after the
-     * end of the financial year it was paid in. An invoice the station issued keeps its number and is never removed;
+     * Removes an invoice with its file. An invoice with a payment is part of the books and is kept until ten years
+     * after the end of the financial year of its last payment; past that it goes with its claim, and its bookings
+     * stay. An invoice the station issued keeps its number and is never removed;
      * it is cancelled instead.
      *
      * @param actor who handles the invoice
@@ -499,7 +520,7 @@ public class FinanceInvoiceService {
         actor.requireHandles(invoice);
         requireNoReceipt(invoice);
         requireNotIssued(invoice);
-        if (invoice.status() == InvoiceStatus.PAID && retainedOn(invoice, today(invoice.stationId()))) {
+        if (invoice.paidCents() > 0 && retainedOn(invoice, today(invoice.stationId()))) {
             throw FinanceRefusal.INVOICE_RETAINED.raise();
         }
         Transactions.run(() -> {
@@ -538,15 +559,17 @@ public class FinanceInvoiceService {
     }
 
     /**
-     * Whether a paid invoice still has to be kept on a day: until ten years after the end of the financial year it
-     * was paid in, as the tax code asks of bookkeeping records.
+     * Whether an invoice with a payment still has to be kept on a day: until ten years after the end of the
+     * financial year of its last payment, as the tax code asks of bookkeeping records.
      *
-     * @param invoice the invoice, paid
+     * @param invoice the invoice, with a payment
      * @param day     the day asked about
      * @return true while it has to be kept
      */
     boolean retainedOn(FinanceInvoice invoice, LocalDate day) {
-        LocalDate paidOn = Objects.requireNonNull(invoice.paidOn(), "a paid invoice has a day it was paid");
+        var lastPayment = invoices.lastPaymentOn(invoice.id());
+        if (lastPayment.isEmpty()) return false;
+        LocalDate paidOn = lastPayment.get();
         var yearEnd = categories.settings(invoice.stationId()).yearOf(paidOn).end();
         return day.isBefore(yearEnd.plusYears(RETENTION_YEARS));
     }

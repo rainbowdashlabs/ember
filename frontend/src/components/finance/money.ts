@@ -76,3 +76,16 @@ export function centsAsInput(cents: number): string {
     const absolute = Math.abs(cents)
     return `${sign}${Math.floor(absolute / 100)},${String(absolute % 100).padStart(2, '0')}`
 }
+
+/**
+ * An amount as lists show it: with the open rest behind it while it is partly paid, such as `60,00 € (offen 30,00 €)`.
+ *
+ * @param t           the translation
+ * @param amountCents what is owed in full
+ * @param paidCents   what was paid on it so far, zero where nothing is owed any more
+ * @return the amount, with the open rest while partly paid
+ */
+export function amountWithOpenRest(t: (key: string, named?: Record<string, unknown>) => string, amountCents: number, paidCents: number): string {
+    if (paidCents <= 0 || paidCents >= amountCents) return formatCents(amountCents)
+    return t('finance.payment.amountOpen', {amount: formatCents(amountCents), open: formatCents(amountCents - paidCents)})
+}

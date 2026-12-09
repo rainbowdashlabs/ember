@@ -5,9 +5,13 @@
  */
 package dev.chojo.ember.feature.finance.repository;
 
+import dev.chojo.ember.feature.finance.entity.ClaimReleaseKind;
 import dev.chojo.ember.feature.finance.entity.FinanceClaim;
+import dev.chojo.ember.util.sql.SqlSupport;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 
+import java.util.List;
 import java.util.Optional;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
@@ -87,6 +91,76 @@ public class FinanceClaimRepository {
         query("INSERT INTO finance_claim_payment(booking_id, claim_id) VALUES (:booking_id, :claim_id);")
                 .single(call().bind("booking_id", bookingId).bind("claim_id", claimId))
                 .insert();
+    }
+
+    /**
+     * Lets a claim go, or takes that back.
+     *
+     * @param id   the claim
+     * @param kind why it is let go, null to owe it again
+     * @param note the reason shown, ignored when owed again
+     */
+    public void release(int id, @Nullable ClaimReleaseKind kind, String note) {
+        query("""
+                UPDATE finance_claim
+                SET release_kind = :kind, release_note = :note, updated_at = now()
+                WHERE id = :id;""")
+                .single(call().bind("id", id)
+                        .bind("kind", kind == null ? null : kind.name())
+                        .bind("note", kind == null ? "" : note))
+                .update();
+    }
+
+    /**
+     * Sets what is owed on a claim.
+     *
+     * @param id          the claim
+     * @param amountCents what is owed in full
+     */
+    public void setAmount(int id, long amountCents) {
+        query("UPDATE finance_claim SET amount_cents = :amount_cents, updated_at = now() WHERE id = :id;")
+                .single(call().bind("id", id).bind("amount_cents", amountCents))
+                .update();
+    }
+
+    /**
+     * Whether an issued invoice that is not cancelled bills a claim.
+     *
+     * @param id the claim
+     * @return true while it is billed
+     */
+    public boolean billed(int id) {
+        return SqlSupport.exists(
+                "SELECT 1 FROM finance_invoice WHERE bills_claim_id = :id AND NOT cancelled;", call().bind("id", id));
+    }
+
+    /**
+     * Cancels the issued invoice that bills a claim, so a new one can be issued for it.
+     *
+     * @param id the claim
+     */
+    public void cancelBilling(int id) {
+        query(
+                        "UPDATE finance_invoice SET cancelled = TRUE, updated_at = now() WHERE bills_claim_id = :id AND NOT cancelled;")
+                .single(call().bind("id", id))
+                .update();
+    }
+
+    /**
+     * The bookings that paid a claim, the earliest first.
+     *
+     * @param claimId the claim
+     * @return the bookings' ids
+     */
+    public List<Integer> paymentBookings(int claimId) {
+        return query("""
+                SELECT cp.booking_id
+                FROM finance_claim_payment cp JOIN finance_booking b ON b.id = cp.booking_id
+                WHERE cp.claim_id = :claim_id
+                ORDER BY b.booked_on, b.id;""")
+                .single(call().bind("claim_id", claimId))
+                .map(row -> row.getInt("booking_id"))
+                .all();
     }
 
     /**

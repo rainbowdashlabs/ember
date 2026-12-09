@@ -196,9 +196,10 @@ public class ProcurementRepository {
      */
     public Optional<Long> lockAmountToShare(int invoiceId) {
         return query("""
-                SELECT amount_cents FROM finance_invoice
-                WHERE id = :id AND direction = 'INCOMING' AND amount_cents IS NOT NULL
-                FOR UPDATE;""")
+                SELECT c.amount_cents
+                FROM finance_invoice i JOIN finance_claim c ON c.invoice_id = i.id
+                WHERE i.id = :id AND i.direction = 'INCOMING' AND c.amount_cents IS NOT NULL
+                FOR UPDATE OF i;""")
                 .single(call().bind("id", invoiceId))
                 .map(row -> row.getLong("amount_cents"))
                 .first();

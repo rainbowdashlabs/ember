@@ -60,6 +60,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -537,16 +538,21 @@ public class FinanceYearReportService {
     /** The files of the invoices, read for the ZIP; an invoice whose file is gone is left out. */
     private List<Voucher> vouchersOf(List<Candidate> candidates, Content content) {
         var vouchers = new ArrayList<Voucher>();
+        var nameOf = new HashMap<Integer, String>();
+        var dataOf = new HashMap<Integer, Optional<byte[]>>();
         for (var candidate : candidates) {
-            var data = payments.file(candidate.view(), false).orElse(null);
+            int invoiceId = candidate.view().invoice().id();
+            var data = dataOf.computeIfAbsent(invoiceId, id -> payments.file(candidate.view(), false))
+                    .orElse(null);
             if (data == null) continue;
             var booking = candidate.booking();
-            String number = numberOf(booking.year(), booking.number());
-            vouchers.add(new Voucher(
-                    booking.id(),
-                    voucherPrefix(content)
-                            + voucherName(number, candidate.view().fileName()),
-                    data));
+            String name = nameOf.computeIfAbsent(
+                    invoiceId,
+                    id -> voucherPrefix(content)
+                            + voucherName(
+                                    numberOf(booking.year(), booking.number()),
+                                    candidate.view().fileName()));
+            vouchers.add(new Voucher(booking.id(), name, data));
         }
         return vouchers;
     }

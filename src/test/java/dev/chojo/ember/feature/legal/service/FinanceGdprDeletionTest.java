@@ -117,7 +117,9 @@ class FinanceGdprDeletionTest extends RepositoryTestBase {
         invoices.update(paid.id(), InvoiceStatus.INBOX, receipt(giro.id(), gear.id(), 1200), NAME)
                 .orElseThrow();
         invoices.approve(paid.id());
-        invoices.markPaid(invoices.findById(paid.id()).orElseThrow(), paidOut.id(), DAY);
+        new FinanceClaimRepository()
+                .addPayment(
+                        paidOut.id(), invoices.findById(paid.id()).orElseThrow().claimId());
         paidReimbursement = reimbursements.create(stationId, memberId, paid.id(), null, "Getränke", 1200);
 
         var openDocument = documents.storeInvoice(
@@ -193,7 +195,7 @@ class FinanceGdprDeletionTest extends RepositoryTestBase {
         assertEquals(2, count("finance_dues_plan", "created_by IS NULL"));
         assertEquals(
                 1, count("finance_closed_year c JOIN finance_account a ON a.id = c.account_id", "c.closed_by IS NULL"));
-        assertEquals(0, count("finance_invoice", "member_id IS NOT NULL"));
+        assertEquals(0, count("finance_claim", "member_id IS NOT NULL"));
         assertTrue(new FinanceAddressBookRepository().bankOf(member.id()).isEmpty());
     }
 

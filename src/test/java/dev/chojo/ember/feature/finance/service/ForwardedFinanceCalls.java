@@ -117,7 +117,7 @@ final class ForwardedFinanceCalls {
                 accountUid,
                 HandlerType.POST,
                 "invoices/" + invoiceId + "/payment",
-                new InvoicePaymentRequest(paidOn, purpose));
+                new InvoicePaymentRequest(paidOn, null, purpose));
     }
 
     @SuppressWarnings("unchecked")

@@ -482,7 +482,8 @@ public class FinanceFederationServer implements FederationServer {
             var asked = required(body);
             var view = invoiceOf(
                     partner, shared, params.integer("invoiceId"), shared.level().books());
-            var booking = payments.payOn(readable(shared), view, asked.paidOn(), asked.purpose(), changedBy);
+            var booking = payments.payOn(
+                    readable(shared), view, asked.paidOn(), asked.amountCents(), asked.purpose(), changedBy);
             return booking;
         });
     }
@@ -492,7 +493,7 @@ public class FinanceFederationServer implements FederationServer {
         return write(partner, params, request, false, (shared, none, changedBy) -> {
             var view = invoiceOf(
                     partner, shared, params.integer("invoiceId"), shared.level().books());
-            payments.undoOn(shared.account(), view, changedBy);
+            payments.undoOn(shared.account(), view, params.integer("bookingId"), changedBy);
             return null;
         });
     }

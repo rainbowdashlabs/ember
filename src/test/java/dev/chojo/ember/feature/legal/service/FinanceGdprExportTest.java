@@ -205,11 +205,16 @@ class FinanceGdprExportTest extends RepositoryTestBase {
         var invoices = new FinanceInvoiceRepository();
         var duesInvoiceDocument = documents.storeInvoice(
                 stationId, "RE-2026-0001", "re.pdf", "application/pdf", DUES_INVOICE, Uploader.member(member.id()));
-        var duesInvoice = invoices.create(
-                stationId, duesInvoiceDocument.id(), InvoiceDirection.OUTGOING, member.id(), giro.id(), fees.id());
-        invoices.update(
+        var duesInvoice = invoices.createBilling(
+                stationId,
+                duesInvoiceDocument.id(),
+                new FinanceClaimRepository()
+                        .findByDuesEntry(entry)
+                        .orElseThrow()
+                        .id(),
+                member.id());
+        invoices.describe(
                 duesInvoice.id(),
-                duesInvoice.status(),
                 new InvoiceDraft(
                         InvoiceDirection.OUTGOING,
                         giro.id(),
@@ -223,8 +228,7 @@ class FinanceGdprExportTest extends RepositoryTestBase {
                         6000L,
                         null,
                         null,
-                        "Beitrag 2026"),
-                "Erna Export");
+                        "Beitrag 2026"));
         int invoiceNumber = financeDocuments.nextNumber(holder.id(), FinanceDocumentKind.INVOICE, 2026);
         int issuedInvoice = financeDocuments.create(new FinanceDocumentRepository.Issued(
                 stationId,
@@ -245,7 +249,6 @@ class FinanceGdprExportTest extends RepositoryTestBase {
                 "Beitrag 2026",
                 null,
                 member.id()));
-        dues.setDocument(entry, issuedInvoice);
         financeDocuments.addMail(issuedInvoice, MAILED_TO, member.id());
         documents.storePaidCopy(duesInvoiceDocument, PAID_COPY);
 
@@ -328,7 +331,7 @@ class FinanceGdprExportTest extends RepositoryTestBase {
 
         assertEquals(1, tables.get("finance_member_bank").size());
         assertEquals(2, tables.get("finance_booking").size());
-        assertEquals(2, tables.get("finance_invoice").size());
+        assertEquals(2, tables.get("finance_claim").size());
         assertEquals(1, tables.get("finance_reimbursement").size());
         assertEquals(1, tables.get("finance_dues_entry").size());
         assertEquals(2, tables.get("finance_document").size());
@@ -339,7 +342,7 @@ class FinanceGdprExportTest extends RepositoryTestBase {
                 "finance_statement", "finance_statement_line", "finance_year_reopening", "finance_document_booking")));
         for (var table : ignored) assertFalse(tables.containsKey(table), table);
         assertTrue(tables.getOrDefault("finance_change", List.of()).isEmpty());
-        for (var table : List.of("finance_invoice", "finance_reimbursement", "finance_document")) {
+        for (var table : List.of("finance_claim", "finance_reimbursement", "finance_document")) {
             assertTrue(
                     tables.get(table).stream()
                             .allMatch(row -> Integer.valueOf(member.id()).equals(row.get("member_id"))),

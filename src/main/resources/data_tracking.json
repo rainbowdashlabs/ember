@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:ae1cf5eb8a720f0fc0500a62f07712f78042e483221a253e5534bcda3d75abf1",
-  "generatedAt": "2026-12-09T04:12:49Z",
+  "schemaHash": "sha256:907f6789577b56964914d9420101947ece68366da20c1834befc6728d660f2e1",
+  "generatedAt": "2026-12-09T04:35:03Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -18978,7 +18978,7 @@
     "finance_dues_entry": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:24e93b159c0043893a6704faee9d843c075ed09ccf9b12270a59ebd2af505411",
+      "tableHash": "sha256:d417481f5693675dce589ebf8f49857d97e28cae6d1700f7ec5663b1e1ee7213",
       "columns": [
         {
           "name": "id",
@@ -19042,22 +19042,9 @@
           "nullable": false,
           "verified": true,
           "description": "When the entry was last changed."
-        },
-        {
-          "name": "document_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "References the invoice issued for the dues, NULL while none was. Paying the dues in full settles that invoice."
         }
       ],
       "foreignKeys": [
-        {
-          "column": "document_id",
-          "refTable": "finance_document",
-          "refColumn": "id",
-          "onDelete": "SET NULL"
-        },
         {
           "column": "member_id",
           "refTable": "station_member",
@@ -20518,7 +20505,7 @@
     "finance_invoice": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:238ba04fa3cb21cee42fda455fb3f3dcadff6179d2eae234f962e20e9970019f",
+      "tableHash": "sha256:b60128fa9a87881b8df3e3adfa9603d761db7883908d7863997ae65b268b9dd0",
       "columns": [
         {
           "name": "id",
@@ -20549,46 +20536,11 @@
           "description": "INCOMING for an invoice the station pays, OUTGOING for one it is paid on."
         },
         {
-          "name": "status",
-          "type": "text",
+          "name": "cancelled",
+          "type": "bool",
           "nullable": false,
           "verified": true,
-          "description": "INBOX while it waits to be checked, OPEN while it waits for payment, PAID once a booking settled it, CANCELLED when it is not paid on purpose."
-        },
-        {
-          "name": "account_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "References the account it is paid from or into, NULL while it is in the inbox without one. Its readers read the invoice."
-        },
-        {
-          "name": "category_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "References what the money is for, NULL while it is in the inbox without one."
-        },
-        {
-          "name": "counterparty_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "References the address book entry it is from or to, or NULL."
-        },
-        {
-          "name": "member_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "References the member it is from or to, or NULL."
-        },
-        {
-          "name": "counterparty_name",
-          "type": "text",
-          "nullable": false,
-          "verified": true,
-          "description": "The name of whoever it is from or to as it was when entered, empty when not known yet."
+          "description": "Whether the invoice was cancelled. An invoice owning its claim lets the claim go with it; an issued invoice for dues only stops billing the dues' claim, which stays owed and can be invoiced anew."
         },
         {
           "name": "invoice_number",
@@ -20603,20 +20555,6 @@
           "nullable": true,
           "verified": true,
           "description": "The day printed on the invoice, or NULL."
-        },
-        {
-          "name": "due_date",
-          "type": "date",
-          "nullable": true,
-          "verified": true,
-          "description": "The day it has to be paid by, or NULL."
-        },
-        {
-          "name": "amount_cents",
-          "type": "int8",
-          "nullable": true,
-          "verified": true,
-          "description": "The gross amount in euro cents, NULL while it is in the inbox without one."
         },
         {
           "name": "vat_rate_permille",
@@ -20638,20 +20576,6 @@
           "nullable": false,
           "verified": true,
           "description": "Free text for the bookkeepers, empty when none."
-        },
-        {
-          "name": "booking_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "References the booking that paid it, NULL until it is paid. That booking is changed and removed through the invoice only."
-        },
-        {
-          "name": "paid_on",
-          "type": "date",
-          "nullable": true,
-          "verified": true,
-          "description": "The day it was paid, set exactly while it is paid."
         },
         {
           "name": "paid_copy",
@@ -20689,35 +20613,17 @@
           "description": "What was read from the invoice's file as it arrived: the source (E_INVOICE or PAYMENT_CODE) with the invoice number, dates, gross amount, VAT, the name of whoever it is from or to, for an incoming invoice the IBAN and BIC, and the positions of an e-invoice (name, quantity, unit, unit price, net amount, VAT rate). NULL when nothing could be read. Prefills empty fields only and is never changed afterwards."
         },
         {
-          "name": "fund_id",
+          "name": "bills_claim_id",
           "type": "int4",
           "nullable": true,
           "verified": true,
-          "description": "References the fund of its account the invoice belongs to, which its payment is booked on. NULL exactly for an invoice on no account yet; an invoice placed on an account without a fund named takes its first fund."
+          "description": "References the claim of the dues an issued invoice bills, NULL for an invoice owning its own claim. Of the invoices billing one claim at most one is not cancelled."
         }
       ],
       "foreignKeys": [
         {
-          "column": "account_id",
-          "refTable": "finance_account",
-          "refColumn": "id",
-          "onDelete": "NO ACTION"
-        },
-        {
-          "column": "booking_id",
-          "refTable": "finance_booking",
-          "refColumn": "id",
-          "onDelete": "SET NULL"
-        },
-        {
-          "column": "category_id",
-          "refTable": "finance_category",
-          "refColumn": "id",
-          "onDelete": "RESTRICT"
-        },
-        {
-          "column": "counterparty_id",
-          "refTable": "finance_counterparty",
+          "column": "bills_claim_id",
+          "refTable": "finance_claim",
           "refColumn": "id",
           "onDelete": "SET NULL"
         },
@@ -20734,18 +20640,6 @@
           "onDelete": "CASCADE"
         },
         {
-          "column": "fund_id",
-          "refTable": "finance_fund",
-          "refColumn": "id",
-          "onDelete": "RESTRICT"
-        },
-        {
-          "column": "member_id",
-          "refTable": "station_member",
-          "refColumn": "id",
-          "onDelete": "SET NULL"
-        },
-        {
           "column": "station_id",
           "refTable": "station",
           "refColumn": "id",
@@ -20759,23 +20653,12 @@
         ]
       },
       "gdprExport": {
-        "status": "TRACKED",
-        "identityColumns": [
-          {
-            "type": "MEMBER_ID",
-            "column": "member_id"
-          }
-        ]
+        "status": "IGNORED",
+        "reason": "Who owes or is owed on an invoice is kept on its claim, which the export carries"
       },
       "gdprDeletion": {
         "status": "TRACKED",
         "strategies": [
-          {
-            "column": "member_id",
-            "strategy": "RETAIN",
-            "reason": "FK ON DELETE SET NULL; the invoice keeps the name of whoever it is from or to as entered",
-            "legalBasis": "Invoices are kept for ten years under the German tax code (Abgabenordnung section 147)"
-          },
           {
             "column": "created_by",
             "strategy": "NULL",
@@ -20783,7 +20666,7 @@
           }
         ]
       },
-      "description": "An invoice kept with a station's finances: the document it is, what was owed, to or from whom, on which account and whether it is paid. It arrives in the inbox and is checked into an open invoice once its account, amount and category are known."
+      "description": "An invoice kept with a station's finances: the document it is, its number, dates and VAT. What is owed, by whom, on which account and what was paid are kept on the claim the invoice owns, or, for an invoice issued for dues, on the dues' claim it bills. It arrives in the inbox as a draft and is checked into an open invoice once its account, amount and category are known."
     },
     "finance_member_bank": {
       "feature": "finance",

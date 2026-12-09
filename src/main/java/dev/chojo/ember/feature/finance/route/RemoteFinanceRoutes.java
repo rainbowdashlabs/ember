@@ -131,7 +131,7 @@ public class RemoteFinanceRoutes implements Routes {
                     FinanceBooking.class)
             .withActor();
     public static final FederationEndpoint UNDO_PAYMENT = FederationEndpoint.delete(
-                    FederationSurface.FINANCE_SHARE, INVOICE + "/payment", Void.class, Void.class)
+                    FederationSurface.FINANCE_SHARE, INVOICE + "/payments/{bookingId}", Void.class, Void.class)
             .withActor();
     public static final FederationEndpoint GET_COUNTERPARTIES = FederationEndpoint.getList(
             FederationSurface.FINANCE_SHARE, ACCOUNT + "/counterparties", Counterparty.class);

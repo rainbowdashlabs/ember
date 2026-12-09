@@ -38,7 +38,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * A station's finances at a glance: for a member on the finance page, and for anybody on the station's public
@@ -200,7 +199,7 @@ public class FinanceOverviewService {
         long payable = 0;
         long receivable = 0;
         for (var invoice : waiting) {
-            long amount = Objects.requireNonNullElse(invoice.amountCents(), 0L);
+            long amount = invoice.openCents();
             if (invoice.direction() == InvoiceDirection.INCOMING) payable += amount;
             else receivable += amount;
         }

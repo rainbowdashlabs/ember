@@ -32538,7 +32538,7 @@
     },
     "/api/v1/finance/invoices/{id}/payment" : {
       "post" : {
-        "summary" : "Pay an open invoice: book its amount on its account and mark it paid",
+        "summary" : "Pay on an open invoice, in part or what is still owed, by a booking on its account",
         "tags" : [ "Finance" ],
         "responses" : {
           "201" : {
@@ -32570,24 +32570,6 @@
             }
           }
         }
-      },
-      "delete" : {
-        "summary" : "Undo the payment of an invoice: remove its booking and open it again",
-        "tags" : [ "Finance" ],
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
-          }
-        },
-        "parameters" : [ {
-          "name" : "id",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        } ]
       }
     },
     "/api/v1/finance/invoices/{id}/payment-code" : {
@@ -32626,6 +32608,34 @@
           "in" : "query",
           "schema" : {
             "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/invoices/{id}/payments/{bookingId}" : {
+      "delete" : {
+        "summary" : "Undo one payment of an invoice: remove its booking, and open the invoice again where it was paid",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "bookingId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         } ]
       }
@@ -78741,9 +78751,20 @@
           },
           "updatedAt" : {
             "$ref" : "#/components/schemas/Instant"
+          },
+          "claimId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "paidCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "billsDues" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "id", "stationId", "documentId", "direction", "status", "accountId", "fundId", "categoryId", "counterpartyId", "memberId", "counterpartyName", "invoiceNumber", "invoiceDate", "dueDate", "amountCents", "vatRatePermille", "vatCents", "note", "bookingId", "paidOn", "paidCopy", "createdBy", "createdAt", "updatedAt" ]
+        "required" : [ "id", "stationId", "documentId", "direction", "status", "accountId", "fundId", "categoryId", "counterpartyId", "memberId", "counterpartyName", "invoiceNumber", "invoiceDate", "dueDate", "amountCents", "vatRatePermille", "vatCents", "note", "bookingId", "paidOn", "paidCopy", "createdBy", "createdAt", "updatedAt", "claimId", "paidCents", "billsDues" ]
       },
       "FinanceInvoiceHolder" : {
         "type" : "object",
@@ -79354,9 +79375,13 @@
           },
           "updatedAt" : {
             "$ref" : "#/components/schemas/Instant"
+          },
+          "paidCents" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "id", "stationId", "memberId", "memberName", "description", "amountCents", "status", "rejectReason", "invoiceId", "accountId", "suggestedAccountId", "categoryId", "paidOn", "bookingYear", "bookingNumber", "fileName", "mimeType", "createdAt", "updatedAt" ]
+        "required" : [ "id", "stationId", "memberId", "memberName", "description", "amountCents", "status", "rejectReason", "invoiceId", "accountId", "suggestedAccountId", "categoryId", "paidOn", "bookingYear", "bookingNumber", "fileName", "mimeType", "createdAt", "updatedAt", "paidCents" ]
       },
       "FinanceReimbursementApproval" : {
         "type" : "object",
@@ -79384,6 +79409,10 @@
         "properties" : {
           "paidOn" : {
             "$ref" : "#/components/schemas/LocalDate"
+          },
+          "amountCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
           },
           "purpose" : {
             "type" : [ "string", "null" ]
@@ -83859,11 +83888,40 @@
         },
         "required" : [ "name", "quantity", "unit", "unitPriceCents", "netCents", "vatRatePermille" ]
       },
+      "InvoicePaymentLine" : {
+        "type" : "object",
+        "properties" : {
+          "bookingId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "bookedOn" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "bookingId", "bookedOn", "amountCents", "year", "number" ]
+      },
       "InvoicePaymentRequest" : {
         "type" : "object",
         "properties" : {
           "paidOn" : {
             "$ref" : "#/components/schemas/LocalDate"
+          },
+          "amountCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
           },
           "purpose" : {
             "type" : [ "string", "null" ]
@@ -84014,9 +84072,15 @@
           },
           "fileWithheld" : {
             "type" : "boolean"
+          },
+          "payments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoicePaymentLine"
+            }
           }
         },
-        "required" : [ "invoice", "title", "fileName", "mimeType", "sizeBytes", "bookingYear", "bookingNumber", "reading", "ownReceipt", "fileWithheld" ]
+        "required" : [ "invoice", "title", "fileName", "mimeType", "sizeBytes", "bookingYear", "bookingNumber", "reading", "ownReceipt", "fileWithheld", "payments" ]
       },
       "IssueFromStockRequest" : {
         "type" : "object",

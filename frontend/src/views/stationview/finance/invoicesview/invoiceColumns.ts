@@ -3,9 +3,9 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import type {InvoiceView} from '@/api/generated/schema'
+import {InvoiceStatus, type InvoiceView} from '@/api/generated/schema'
 import {INVOICE_STATUS_ORDER} from '@/components/finance/invoices'
-import {formatCents} from '@/components/finance/money'
+import {amountWithOpenRest} from '@/components/finance/money'
 import {ColumnTypes, enumOptions, type TableColumn} from '@/components/table/tableColumn'
 import type {Translate} from '@/util/failure'
 
@@ -35,7 +35,7 @@ export function invoiceColumns(t: Translate, accountName: (id: number) => string
             label: t('finance.invoices.amount'),
             type: ColumnTypes.NUMBER,
             value: view => view.invoice.amountCents,
-            display: view => view.invoice.amountCents === null ? '' : formatCents(view.invoice.amountCents),
+            display: view => view.invoice.amountCents === null ? '' : amountWithOpenRest(t, view.invoice.amountCents, view.invoice.status === InvoiceStatus.OPEN ? view.invoice.paidCents : 0),
         },
         {key: 'account', label: t('finance.invoices.account'), type: ColumnTypes.TEXT, value: view => view.invoice.accountId === null ? '' : accountName(view.invoice.accountId)},
         {

@@ -767,7 +767,19 @@ public enum FinanceRefusal implements Refusal {
 
     /** The positions block outside the body of an invoice template, the one document that has positions. */
     FINANCE_POSITIONS_OUTSIDE_INVOICE(
-            241, HttpStatus.BAD_REQUEST, "The positions block belongs in the body of an invoice template");
+            241, HttpStatus.BAD_REQUEST, "The positions block belongs in the body of an invoice template"),
+
+    /**
+     * A change to what money was already paid on: its account, fund, category or direction, an amount not above what
+     * was paid, or turning down a reimbursement partly paid out.
+     */
+    CLAIM_HAS_PAYMENTS(
+            242,
+            HttpStatus.CONFLICT,
+            "Money was already paid on it, so its account, fund, category and direction stay, and its amount stays above what was paid"),
+
+    /** A booking paying an invoice or dues moved to another fund, which would leave its payment on the wrong fund. */
+    BOOKING_PAYS_CLAIM(243, HttpStatus.CONFLICT, "This booking pays an invoice or dues, so it stays on its fund");
 
     private final Definition definition;
 

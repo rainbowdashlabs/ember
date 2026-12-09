@@ -25,9 +25,12 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param vatRatePermille  the VAT rate in tenths of a percent for reference, or null; an issued invoice sets it only
  *                         where all its taxed positions share one rate, and it is never read to work the tax out again
  * @param vatCents         the VAT contained in the gross amount for reference, or null
- * @param bookingId        the booking that paid it, null until it is paid
- * @param paidOn           the day it was paid, set exactly while it is paid
+ * @param bookingId        the latest booking that paid on it, null while nothing was paid
+ * @param paidOn           the day of its last payment, set exactly while it is paid in full
  * @param paidCopy         whether a copy of its file with a paid stamp is served in place of the original
+ * @param claimId          the claim the invoice owns, or the claim of the dues an issued dues invoice bills
+ * @param paidCents        what was paid on that claim so far, which may be less than its amount
+ * @param billsDues        whether it is an invoice issued for dues, which is paid and changed at the dues
  */
 public record FinanceInvoice(
         int id,
@@ -53,7 +56,20 @@ public record FinanceInvoice(
         boolean paidCopy,
         @Nullable Integer createdBy,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        int claimId,
+        long paidCents,
+        boolean billsDues) {
+
+    /**
+     * What is still owed on the invoice, never below zero.
+     *
+     * @return the open rest in cents
+     */
+    public long openCents() {
+        long amount = amountCents == null ? 0 : amountCents;
+        return Math.max(0, amount - paidCents);
+    }
 
     /** Reads an invoice row. */
     public static RowMapping<FinanceInvoice> map() {
@@ -81,6 +97,9 @@ public record FinanceInvoice(
                 row.getBoolean("paid_copy"),
                 row.getObject("created_by", Integer.class),
                 row.get("created_at", INSTANT_TIMESTAMP),
-                row.get("updated_at", INSTANT_TIMESTAMP));
+                row.get("updated_at", INSTANT_TIMESTAMP),
+                row.getInt("claim_id"),
+                row.getLong("paid_cents"),
+                row.getBoolean("bills_dues"));
     }
 }

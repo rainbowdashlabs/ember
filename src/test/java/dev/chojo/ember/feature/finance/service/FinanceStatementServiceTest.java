@@ -45,6 +45,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
@@ -165,7 +166,8 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 categoryRepo,
                 stationRepo,
                 reimbursementRepo,
-                new DomainEventBus(Set.of()));
+                new DomainEventBus(Set.of()),
+                claimService(bookingService));
         duesService = new FinanceDuesService(
                 duesRepo,
                 invoiceRepo,
@@ -833,9 +835,21 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
     @Test
     void aDuesInvoiceIsNotPaidFromAStatement() {
         var account = newAccount("Giro dues invoice");
-        int invoice = openInvoice(account, 2_500, "RE-2026-9001");
         var file = newDocumentService()
                 .storeInvoice(station.id(), "RE", "re.pdf", "application/pdf", PDF, Uploader.member(keeper.id()));
+        int plan = duesRepo.createPlan(
+                station.id(), account.id(), dues.id(), "Beitrag", 2026, 2_500, day(3, 1), keeper.id());
+        int entry = duesRepo.createEntry(plan, viewer.id(), "Vio Viewer", 2_500).orElseThrow();
+        var invoices = new FinanceInvoiceRepository();
+        int invoice = invoices.createBilling(
+                        station.id(),
+                        file.id(),
+                        new FinanceClaimRepository()
+                                .findByDuesEntry(entry)
+                                .orElseThrow()
+                                .id(),
+                        keeper.id())
+                .id();
         var issued = new FinanceDocumentRepository();
         int number = issued.nextNumber(holder.id(), FinanceDocumentKind.INVOICE, 2026);
         int document = issued.create(new FinanceDocumentRepository.Issued(
@@ -857,11 +871,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 "Beitrag",
                 null,
                 keeper.id()));
-        int plan = duesRepo.createPlan(
-                station.id(), account.id(), dues.id(), "Beitrag", 2026, 2_500, day(3, 1), keeper.id());
-        int entry = duesRepo.createEntry(plan, viewer.id(), "Vio Viewer", 2_500).orElseThrow();
-        duesRepo.setDocument(entry, document);
-        var view = upload(account, "Tag;Betrag;Zweck;Name;IBAN\n02.03.2026;-25,00;RE-2026-9001;Ausstatter GmbH;\n");
+        var view = upload(account, "Tag;Betrag;Zweck;Name;IBAN\n02.03.2026;25,00;RE-2026-9001;Vio Viewer;\n");
 
         assertRefused(
                 FinanceRefusal.INVOICE_SETTLED_BY_DUES,

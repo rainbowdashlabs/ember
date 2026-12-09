@@ -170,10 +170,12 @@ public class FinanceYearRepository {
         return count(
                 """
                 SELECT count(*)
-                FROM finance_invoice
+                FROM """ + FinanceInvoiceSql.INVOICES + """
+                    i
                 WHERE account_id = :account_id
                   AND status = 'INBOX'
                   AND COALESCE(invoice_date, created_at::date) >= :from
-                  AND COALESCE(invoice_date, created_at::date) < :until;""", call().bind("account_id", accountId).bind("from", from).bind("until", until));
+                  AND COALESCE(invoice_date, created_at::date) < :until;""",
+                call().bind("account_id", accountId).bind("from", from).bind("until", until));
     }
 }

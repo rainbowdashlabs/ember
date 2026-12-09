@@ -26,6 +26,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
@@ -284,6 +285,18 @@ class FinanceFundServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.FUND_MOVE_REFUSED,
                 () -> funds.moveBookings(session(keeper), giro.id(), youthFund.id(), List.of(old.id())));
+
+        var dues = new FinanceDuesRepository();
+        int plan =
+                dues.createPlan(station.id(), giro.id(), donations.id(), "Beitrag Move", 2026, 700, DAY, keeper.id());
+        int entry = dues.createEntry(plan, keeper.id(), "Kai Kasse", 700).orElseThrow();
+        var paying = bookings.create(session(keeper), whole, income(DAY, 700, null));
+        var claims = new FinanceClaimRepository();
+        claims.addPayment(
+                paying.id(), claims.findByDuesEntry(entry).orElseThrow().id());
+        assertRefused(
+                FinanceRefusal.BOOKING_PAYS_CLAIM,
+                () -> funds.moveBookings(session(keeper), giro.id(), youthFund.id(), List.of(paying.id())));
     }
 
     /** A booking naming no fund on an account with one fund lands in that fund, and another fund is added right away. */

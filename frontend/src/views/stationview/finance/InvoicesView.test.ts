@@ -24,7 +24,7 @@ vi.mock('@/api/ledger', async original => ({...await original<typeof import('@/a
 vi.mock('@/api/finance', () => api)
 
 const INBOX = createInvoiceView({id: 1, status: InvoiceStatus.INBOX}, {title: 'Scan Juni'})
-const OVERDUE = createInvoiceView({id: 2, status: InvoiceStatus.OPEN, counterpartyName: 'Müller GmbH', dueDate: '2020-01-31', accountId: 5})
+const OVERDUE = createInvoiceView({id: 2, status: InvoiceStatus.OPEN, counterpartyName: 'Müller GmbH', dueDate: '2020-01-31', accountId: 5, amountCents: 5000, paidCents: 2000})
 const PAID = createInvoiceView({id: 3, status: InvoiceStatus.PAID, counterpartyName: 'Gemeinde', dueDate: '2020-01-31'})
 
 /** The invoice list: the tabs by status, overdue ones marked, and who may put files into the inbox. */
@@ -45,6 +45,14 @@ describe('InvoicesView', () => {
         expect(view.text()).toContain('Müller GmbH')
         await view.findAll('[role="tab"]')[4]!.trigger('click')
         expect(view.findAll('[data-testid="finance-invoice-row"]')).toHaveLength(3)
+    })
+
+    it('shows the open rest of an invoice paid in part', async () => {
+        const view = await mountSuspended(InvoicesView)
+        await flushPromises()
+        await view.findAll('[role="tab"]')[1]!.trigger('click')
+
+        expect(view.text()).toContain('(offen 30,00')
     })
 
     it('marks an open invoice past its due date, and not a paid one', async () => {

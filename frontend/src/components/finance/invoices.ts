@@ -200,7 +200,7 @@ export function invoiceCategories(categories: readonly FinanceCategory[], direct
 /**
  * Whether a reader may change an invoice: one on an account by whoever keeps that account's books or those of its
  * fund, one in the inbox without an account by whoever keeps the books of a whole account or sets up the finances. A
- * paid one is changed by nobody.
+ * paid one, and one issued for dues, which is changed at the dues, by nobody.
  *
  * @param invoice       the invoice
  * @param bookkeeperOf  the accounts the reader keeps the books of as a whole
@@ -208,12 +208,12 @@ export function invoiceCategories(categories: readonly FinanceCategory[], direct
  * @param keepsFund     whether the reader keeps the books of a fund
  */
 export function mayHandle(
-    invoice: Pick<FinanceInvoice, 'accountId' | 'status'> & {fundId?: number | null},
+    invoice: Pick<FinanceInvoice, 'accountId' | 'status'> & {fundId?: number | null, billsDues?: boolean},
     bookkeeperOf: readonly number[],
     managesFinances: boolean,
     keepsFund: (fundId: number) => boolean = () => false,
 ): boolean {
-    if (invoice.status === InvoiceStatus.PAID) return false
+    if (invoice.status === InvoiceStatus.PAID || invoice.billsDues) return false
     if (invoice.accountId !== null) {
         return bookkeeperOf.includes(invoice.accountId) || (invoice.fundId != null && keepsFund(invoice.fundId))
     }

@@ -490,54 +490,32 @@ CREATE TABLE ember_schema.finance_invoice
     station_id        INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
     document_id       INTEGER     NOT NULL UNIQUE REFERENCES ember_schema.member_document (id) ON DELETE CASCADE,
     direction         TEXT        NOT NULL CHECK (direction IN ('INCOMING', 'OUTGOING')),
-    status            TEXT        NOT NULL CHECK (status IN ('INBOX', 'OPEN', 'PAID', 'CANCELLED')),
-    account_id        INTEGER REFERENCES ember_schema.finance_account (id),
-    category_id       INTEGER REFERENCES ember_schema.finance_category (id) ON DELETE RESTRICT,
-    counterparty_id   INTEGER REFERENCES ember_schema.finance_counterparty (id) ON DELETE SET NULL,
-    member_id         INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
-    counterparty_name TEXT        NOT NULL DEFAULT '',
+    cancelled         BOOLEAN     NOT NULL DEFAULT FALSE,
     invoice_number    TEXT        NOT NULL DEFAULT '',
     invoice_date      DATE,
-    due_date          DATE,
-    amount_cents      BIGINT CHECK (amount_cents IS NULL OR amount_cents BETWEEN 1 AND 99999999999),
     vat_rate_permille INTEGER CHECK (vat_rate_permille IS NULL OR vat_rate_permille BETWEEN 0 AND 1000),
     vat_cents         BIGINT CHECK (vat_cents IS NULL OR vat_cents BETWEEN 0 AND 99999999999),
     note              TEXT        NOT NULL DEFAULT '',
-    booking_id        INTEGER UNIQUE REFERENCES ember_schema.finance_booking (id) ON DELETE SET NULL,
-    paid_on           DATE,
     paid_copy         BOOLEAN     NOT NULL DEFAULT FALSE,
     created_by        INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
     created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
-    CHECK (counterparty_id IS NULL OR member_id IS NULL),
-    CHECK ((status = 'PAID') = (paid_on IS NOT NULL)),
-    CHECK (status = 'INBOX' OR (account_id IS NOT NULL AND amount_cents IS NOT NULL AND category_id IS NOT NULL))
+    updated_at        TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_finance_invoice_station_status ON ember_schema.finance_invoice (station_id, status);
-CREATE INDEX idx_finance_invoice_account ON ember_schema.finance_invoice (account_id) WHERE account_id IS NOT NULL;
+CREATE INDEX idx_finance_invoice_station ON ember_schema.finance_invoice (station_id);
 
 COMMENT ON TABLE ember_schema.finance_invoice IS
-    'An invoice kept with a station''s finances: the document it is, what was owed, to or from whom, on which account and whether it is paid. It arrives in the inbox and is checked into an open invoice once its account, amount and category are known.';
+    'An invoice kept with a station''s finances: the document it is, its number, dates and VAT. What is owed, by whom, on which account and what was paid are kept on the claim the invoice owns, or, for an invoice issued for dues, on the dues'' claim it bills. It arrives in the inbox as a draft and is checked into an open invoice once its account, amount and category are known.';
 COMMENT ON COLUMN ember_schema.finance_invoice.id IS 'Auto-generated primary key.';
 COMMENT ON COLUMN ember_schema.finance_invoice.station_id IS 'References the station the invoice belongs to.';
 COMMENT ON COLUMN ember_schema.finance_invoice.document_id IS 'References the document holding the invoice''s file, of the kind INVOICE.';
+COMMENT ON COLUMN ember_schema.finance_invoice.cancelled IS 'Whether the invoice was cancelled. An invoice owning its claim lets the claim go with it; an issued invoice for dues only stops billing the dues'' claim, which stays owed and can be invoiced anew.';
 COMMENT ON COLUMN ember_schema.finance_invoice.direction IS 'INCOMING for an invoice the station pays, OUTGOING for one it is paid on.';
-COMMENT ON COLUMN ember_schema.finance_invoice.status IS 'INBOX while it waits to be checked, OPEN while it waits for payment, PAID once a booking settled it, CANCELLED when it is not paid on purpose.';
-COMMENT ON COLUMN ember_schema.finance_invoice.account_id IS 'References the account it is paid from or into, NULL while it is in the inbox without one. Its readers read the invoice.';
-COMMENT ON COLUMN ember_schema.finance_invoice.category_id IS 'References what the money is for, NULL while it is in the inbox without one.';
-COMMENT ON COLUMN ember_schema.finance_invoice.counterparty_id IS 'References the address book entry it is from or to, or NULL.';
-COMMENT ON COLUMN ember_schema.finance_invoice.member_id IS 'References the member it is from or to, or NULL.';
-COMMENT ON COLUMN ember_schema.finance_invoice.counterparty_name IS 'The name of whoever it is from or to as it was when entered, empty when not known yet.';
 COMMENT ON COLUMN ember_schema.finance_invoice.invoice_number IS 'The number printed on the invoice, empty when not entered.';
 COMMENT ON COLUMN ember_schema.finance_invoice.invoice_date IS 'The day printed on the invoice, or NULL.';
-COMMENT ON COLUMN ember_schema.finance_invoice.due_date IS 'The day it has to be paid by, or NULL.';
-COMMENT ON COLUMN ember_schema.finance_invoice.amount_cents IS 'The gross amount in euro cents, NULL while it is in the inbox without one.';
 COMMENT ON COLUMN ember_schema.finance_invoice.vat_rate_permille IS 'The VAT rate in tenths of a percent for reference, such as 190 for 19 percent, or NULL.';
 COMMENT ON COLUMN ember_schema.finance_invoice.vat_cents IS 'The VAT contained in the gross amount in euro cents for reference, or NULL.';
 COMMENT ON COLUMN ember_schema.finance_invoice.note IS 'Free text for the bookkeepers, empty when none.';
-COMMENT ON COLUMN ember_schema.finance_invoice.booking_id IS 'References the booking that paid it, NULL until it is paid. That booking is changed and removed through the invoice only.';
-COMMENT ON COLUMN ember_schema.finance_invoice.paid_on IS 'The day it was paid, set exactly while it is paid.';
 COMMENT ON COLUMN ember_schema.finance_invoice.paid_copy IS 'Whether a copy of its file with a paid stamp is kept beside the original and served in its place.';
 COMMENT ON COLUMN ember_schema.finance_invoice.created_by IS 'References the member who put it in, NULL when it arrived by mail or the member is gone.';
 COMMENT ON COLUMN ember_schema.finance_invoice.created_at IS 'When the invoice was put in.';
@@ -995,11 +973,6 @@ COMMENT ON COLUMN ember_schema.finance_document_mail.sent_to IS 'The e-mail addr
 COMMENT ON COLUMN ember_schema.finance_document_mail.sent_by IS 'References the member who sent it, NULL when unknown.';
 COMMENT ON COLUMN ember_schema.finance_document_mail.sent_at IS 'When it was handed to the station''s outgoing mail.';
 
-ALTER TABLE ember_schema.finance_dues_entry
-    ADD COLUMN document_id INTEGER UNIQUE REFERENCES ember_schema.finance_document (id) ON DELETE SET NULL;
-
-COMMENT ON COLUMN ember_schema.finance_dues_entry.document_id IS 'References the invoice issued for the dues, NULL while none was. Paying the dues in full settles that invoice.';
-
 ALTER TABLE ember_schema.checklist_column
     ADD COLUMN dues_plan_id INTEGER REFERENCES ember_schema.finance_dues_plan (id) ON DELETE SET NULL;
 
@@ -1024,15 +997,6 @@ CREATE INDEX idx_finance_dues_plan_fund ON ember_schema.finance_dues_plan (fund_
 
 COMMENT ON COLUMN ember_schema.finance_dues_plan.fund_id IS
     'References the fund of the account the dues are paid into, which their payments are booked on. NULL exactly for a plan collected on a partner''s account.';
-
-ALTER TABLE ember_schema.finance_invoice
-    ADD COLUMN fund_id INTEGER REFERENCES ember_schema.finance_fund (id) ON DELETE RESTRICT,
-    ADD CONSTRAINT finance_invoice_fund_of_account CHECK (account_id IS NULL OR fund_id IS NOT NULL);
-
-CREATE INDEX idx_finance_invoice_fund ON ember_schema.finance_invoice (fund_id) WHERE fund_id IS NOT NULL;
-
-COMMENT ON COLUMN ember_schema.finance_invoice.fund_id IS
-    'References the fund of its account the invoice belongs to, which its payment is booked on. NULL exactly for an invoice on no account yet; an invoice placed on an account without a fund named takes its first fund.';
 
 -- An account can be shared with a federated partner station, as viewer or manager, and the partner names which of its own people read or keep its books. A budget can be given to a partner station, whose people then own it. Every write a partner makes is recorded with the partner and the person.
 
@@ -1620,6 +1584,16 @@ COMMENT ON COLUMN ember_schema.finance_claim_reported_payment.remote_booking_id 
 COMMENT ON COLUMN ember_schema.finance_claim_reported_payment.amount_cents IS 'What was paid, in euro cents.';
 COMMENT ON COLUMN ember_schema.finance_claim_reported_payment.paid_on IS 'The day the money arrived, as booked at the partner station.';
 COMMENT ON COLUMN ember_schema.finance_claim_reported_payment.reported_at IS 'When the partner station reported it.';
+
+-- An invoice issued for dues bills the claim of the dues instead of owning one, so dues and their invoice share one amount and one state.
+ALTER TABLE ember_schema.finance_invoice
+    ADD COLUMN bills_claim_id INTEGER REFERENCES ember_schema.finance_claim (id) ON DELETE SET NULL;
+
+CREATE UNIQUE INDEX idx_finance_invoice_bills_claim
+    ON ember_schema.finance_invoice (bills_claim_id) WHERE bills_claim_id IS NOT NULL AND NOT cancelled;
+
+COMMENT ON COLUMN ember_schema.finance_invoice.bills_claim_id IS
+    'References the claim of the dues an issued invoice bills, NULL for an invoice owning its own claim. Of the invoices billing one claim at most one is not cancelled.';
 
 INSERT INTO ember_schema.station_permission (name)
 VALUES ('FINANCE_MANAGER'), ('FINANCE_REIMBURSE'), ('FINANCE_BUDGET_READ')

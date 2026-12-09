@@ -270,6 +270,7 @@ public class FinanceFundService {
                     throw FinanceRefusal.BOOKING_CONFIRMED_BY_RECEIPT.raise();
                 }
                 if (withinAccount(booking)) throw FinanceRefusal.FUND_MOVE_REFUSED.raise();
+                if (bookings.paysClaim(booking.id())) throw FinanceRefusal.BOOKING_PAYS_CLAIM.raise();
                 before.add(booking);
             }
             int count = funds.moveBookings(accountId, bookingIds, target.id());

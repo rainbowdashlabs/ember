@@ -249,11 +249,11 @@ class FinanceClaimServiceTest extends RepositoryTestBase {
         assertEquals(ClaimReleaseKind.WAIVED, waived.releaseKind());
         assertEquals("Ehrenmitglied", waived.releaseNote());
 
-        duesRepo.setUnregistered(entryOf(entries, senior).id(), true);
+        claims.release(actor(), claimOf(entries, senior), ClaimReleaseKind.UNREGISTERED, "");
         var unregistered = reread(claimOf(entries, senior));
         assertEquals(ClaimState.RELEASED, unregistered.state());
         assertEquals(ClaimReleaseKind.UNREGISTERED, unregistered.releaseKind());
-        duesRepo.setUnregistered(entryOf(entries, senior).id(), false);
+        claims.reopen(actor(), unregistered);
         assertEquals(ClaimState.OPEN, reread(unregistered).state());
     }
 
@@ -537,6 +537,33 @@ class FinanceClaimServiceTest extends RepositoryTestBase {
                 .map(row -> row.getInt("claims"))
                 .first()
                 .orElseThrow();
+    }
+
+    /**
+     * Only an open claim is let go and only a released one is owed again; the amount never goes below what was paid,
+     * and each change is recorded on the claim.
+     */
+    @Test
+    void releaseReopenAndAmountFollowTheirRules() {
+        var plan = plan("Beitrag Regeln", adult, youth);
+        var entries = dues.entries(session(keeper), plan);
+        var claim = claimOf(entries, adult);
+
+        assertRefused(FinanceRefusal.DUES_NOT_OPEN, () -> claims.reopen(actor(), claim));
+        claims.release(actor(), claim, ClaimReleaseKind.WAIVED, "Ehrenamt");
+        assertRefused(
+                FinanceRefusal.DUES_NOT_OPEN,
+                () -> claims.release(actor(), reread(claim), ClaimReleaseKind.WAIVED, ""));
+        claims.reopen(actor(), reread(claim));
+        assertState(claim, ClaimState.OPEN, 0);
+        assertEquals(1, changesOf(claim, ChangeAction.RELEASED).size());
+        assertEquals(1, changesOf(claim, ChangeAction.REOPENED).size());
+
+        claims.payOn(actor(), kept(), claim.id(), 2000L, DAY, null);
+        assertRefused(FinanceRefusal.DUES_BELOW_PAID, () -> claims.changeAmount(actor(), reread(claim), 1999L));
+        claims.changeAmount(actor(), reread(claim), 4000L);
+        assertEquals(4000L, reread(claim).amountCents());
+        assertEquals(1, changesOf(claim, ChangeAction.CHANGED).size());
     }
 
     private static void assertState(FinanceClaim claim, ClaimState state, long paidCents) {

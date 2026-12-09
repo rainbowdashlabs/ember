@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.ChangeEntry;
 import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.ClaimDirection;
+import dev.chojo.ember.feature.finance.entity.ClaimReleaseKind;
 import dev.chojo.ember.feature.finance.entity.ClaimState;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceClaim;
@@ -68,6 +69,16 @@ public class FinanceClaimService {
     }
 
     /**
+     * One claim.
+     *
+     * @param claimId the claim
+     * @return the claim
+     */
+    public FinanceClaim byId(int claimId) {
+        return claims.findById(claimId).orElseThrow(FinanceRefusal.INVOICE_NOT_HERE::raise);
+    }
+
+    /**
      * The claim a dues entry owns.
      *
      * @param entryId the entry
@@ -101,8 +112,13 @@ public class FinanceClaimService {
             bookings.lockAccount(accountId);
             claims.lock(claimId);
             var claim = claims.findById(claimId).orElseThrow(FinanceRefusal.DUES_ENTRY_NOT_HERE::raise);
-            if (!Objects.equals(claim.accountId(), accountId)) throw FinanceRefusal.DUES_ENTRY_NOT_HERE.raise();
-            if (claim.state() != ClaimState.OPEN) throw FinanceRefusal.DUES_NOT_OPEN.raise();
+            boolean invoice = claim.invoiceId() != null;
+            if (!Objects.equals(claim.accountId(), accountId)) {
+                throw (invoice ? FinanceRefusal.INVOICE_NOT_HERE : FinanceRefusal.DUES_ENTRY_NOT_HERE).raise();
+            }
+            if (claim.state() != ClaimState.OPEN) {
+                throw (invoice ? FinanceRefusal.INVOICE_NOT_PAYABLE : FinanceRefusal.DUES_NOT_OPEN).raise();
+            }
             long amount = amountCents == null ? claim.openCents() : amountCents;
             if (amount <= 0) throw FinanceRefusal.PAYMENT_AMOUNT_NOT_POSITIVE.raise();
             if (amount > claim.openCents()) throw FinanceRefusal.DUES_OVERPAID.raise();
@@ -117,7 +133,9 @@ public class FinanceClaimService {
                     memberId == null ? claim.partyName() : null,
                     text,
                     claim.fundId());
-            var booking = bookings.createForPlan(account, draft, actor);
+            var booking = claim.invoiceId() == null
+                    ? bookings.createForPlan(account, draft, actor)
+                    : bookings.createForInvoice(account, draft, actor);
             claims.addPayment(booking.id(), claim.id());
             changes.record(
                     actor,
@@ -155,6 +173,74 @@ public class FinanceClaimService {
                     actor, claimEntry(claim, ChangeAction.PAYMENT_UNDONE).fields(Map.of("bookingId", bookingId), null));
         });
         log.info("Undid payment {} of claim {}", bookingId, claim.id());
+    }
+
+    /**
+     * Lets an open claim go, whatever was paid on it so far; the money paid stays booked. An issued invoice that
+     * bills it is cancelled, so a claim owed again gets a new invoice rather than the cancelled one back.
+     *
+     * @param actor who lets it go
+     * @param claim the claim
+     * @param kind  why
+     * @param note  the reason shown, empty for none
+     */
+    public void release(ChangeActor actor, FinanceClaim claim, ClaimReleaseKind kind, String note) {
+        Transactions.run(() -> {
+            var current = locked(claim);
+            if (current.state() != ClaimState.OPEN) throw FinanceRefusal.DUES_NOT_OPEN.raise();
+            claims.release(current.id(), kind, note);
+            claims.cancelBilling(current.id());
+            changes.record(
+                    actor,
+                    claimEntry(current, ChangeAction.RELEASED)
+                            .fields(null, Map.of("kind", kind.name(), "reason", note)));
+        });
+        log.info("Let claim {} go as {}", claim.id(), kind);
+    }
+
+    /**
+     * Owes a claim that was let go again. An invoice cancelled when it was let go stays cancelled.
+     *
+     * @param actor who takes it back
+     * @param claim the claim
+     */
+    public void reopen(ChangeActor actor, FinanceClaim claim) {
+        Transactions.run(() -> {
+            var current = locked(claim);
+            if (current.state() != ClaimState.RELEASED) throw FinanceRefusal.DUES_NOT_OPEN.raise();
+            claims.release(current.id(), null, "");
+            changes.record(actor, claimEntry(current, ChangeAction.REOPENED));
+        });
+        log.info("Owe claim {} again", claim.id());
+    }
+
+    /**
+     * Sets what is owed on a claim: never below what was paid on it, and not while an issued invoice bills it.
+     *
+     * @param actor       who changes it
+     * @param claim       the claim
+     * @param amountCents what is owed in full
+     */
+    public void changeAmount(ChangeActor actor, FinanceClaim claim, long amountCents) {
+        Transactions.run(() -> {
+            var current = locked(claim);
+            if (Objects.equals(current.amountCents(), amountCents)) return;
+            if (claims.billed(current.id())) throw FinanceRefusal.DUES_INVOICE_EXISTS.raise();
+            if (amountCents < current.paidCents()) throw FinanceRefusal.DUES_BELOW_PAID.raise();
+            claims.setAmount(current.id(), amountCents);
+            changes.record(
+                    actor,
+                    claimEntry(current, ChangeAction.CHANGED)
+                            .fields(Map.of("amountCents", current.amountCents()), Map.of("amountCents", amountCents)));
+        });
+    }
+
+    /** Locks the claim's account and the claim, and reads it again. */
+    private FinanceClaim locked(FinanceClaim claim) {
+        Integer accountId = claim.accountId();
+        if (accountId != null) bookings.lockAccount(accountId);
+        claims.lock(claim.id());
+        return claims.findById(claim.id()).orElseThrow(FinanceRefusal.DUES_ENTRY_NOT_HERE::raise);
     }
 
     private LocalDate today(int stationId) {

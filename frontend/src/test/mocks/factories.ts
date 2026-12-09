@@ -307,7 +307,7 @@ export function createFinanceInvoice(overrides: Partial<FinanceInvoice> = {}): F
         id, stationId: 'test-station', documentId: id, direction: InvoiceDirection.INCOMING, status: InvoiceStatus.INBOX,
         accountId: null, fundId: null, categoryId: null, counterpartyId: null, memberId: null, counterpartyName: '', invoiceNumber: '',
         invoiceDate: null, dueDate: null, amountCents: null, vatRatePermille: null, vatCents: null, note: '', bookingId: null, paidOn: null, paidCopy: false,
-        createdBy: null, createdAt: '2026-06-01T10:00:00Z', updatedAt: '2026-06-01T10:00:00Z',
+        createdBy: null, createdAt: '2026-06-01T10:00:00Z', updatedAt: '2026-06-01T10:00:00Z', claimId: id, paidCents: 0, billsDues: false,
         ...overrides,
     }
 }
@@ -326,7 +326,7 @@ export function createInvoiceView(invoice: Partial<FinanceInvoice> = {}, overrid
     const created = createFinanceInvoice(invoice)
     return {
         invoice: created, title: `Rechnung ${created.id}`, fileName: `rechnung-${created.id}.pdf`, mimeType: 'application/pdf', sizeBytes: 20480,
-        bookingYear: null, bookingNumber: null, reading: null, ownReceipt: false, fileWithheld: false, ...overrides,
+        bookingYear: null, bookingNumber: null, reading: null, ownReceipt: false, fileWithheld: false, payments: [], ...overrides,
     }
 }
 
@@ -373,6 +373,6 @@ export function createFinanceReimbursement(overrides: Partial<FinanceReimburseme
         id, stationId: 'test-station', memberId: 7, memberName: 'Paul Becker', description: 'Getränke', amountCents: 5000,
         status: ReimbursementStatus.SUBMITTED, rejectReason: '', invoiceId: 100 + id, accountId: null, suggestedAccountId: null, categoryId: null,
         paidOn: null, bookingYear: null, bookingNumber: null, fileName: 'beleg.pdf', mimeType: 'application/pdf',
-        createdAt: '2026-06-01T10:00:00Z', updatedAt: '2026-06-01T10:00:00Z', ...overrides,
+        createdAt: '2026-06-01T10:00:00Z', updatedAt: '2026-06-01T10:00:00Z', paidCents: 0, ...overrides,
     }
 }

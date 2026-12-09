@@ -72,6 +72,7 @@ class ReimbursementClosingTest extends RepositoryTestBase {
                 "beleg.pdf",
                 "application/pdf",
                 Instant.EPOCH,
-                Instant.EPOCH);
+                Instant.EPOCH,
+                0L);
     }
 }

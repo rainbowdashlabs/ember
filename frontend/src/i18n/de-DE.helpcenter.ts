@@ -3087,21 +3087,24 @@ volumes:
             readOnlyText: 'Darfst du das Konto nur einsehen, siehst du die Angaben ohne Formular und ohne Knöpfe.',
             payTitle: 'Bezahlen',
             payText: 'Ist eine Rechnung offen und führst du die Bücher ihres Kontos, bezahlst du sie mit „Bezahlen“. '
-                + 'Wähle den Tag und prüfe den Verwendungszweck. Die Zahlung wird mit Kategorie und Zahlungspartner der '
-                + 'Rechnung auf dem Konto gebucht.',
+                + 'Wähle den Tag, prüfe den Betrag und den Verwendungszweck. Der Betrag ist mit dem offenen Rest '
+                + 'vorbelegt; ein kleinerer Betrag ist eine Teilzahlung. Die Zahlung wird mit Kategorie und '
+                + 'Zahlungspartner der Rechnung auf dem Konto gebucht. Bis der volle Betrag bezahlt ist, zeigt die Seite '
+                + 'das Gezahlte, den offenen Rest und jede Zahlung.',
             payCodeText: 'Ist die IBAN des Empfängers bekannt, aus dem Adressbuch oder aus der E-Rechnung, zeigt der '
                 + 'Dialog einen Zahlcode über den Betrag mit der Rechnungsnummer als Verwendungszweck. Deine Banking-App '
                 + 'füllt damit die Überweisung aus.',
             budgetText: 'Unter den Angaben steht, auf welches Budget die Zahlung zählt: das passende Budget für Konto, '
                 + 'Kategorie und Geschäftsjahr, wie es der Haushaltsplan rechnet. Siehst du dieses Budget nicht, steht '
                 + 'dort das nächste darüber, das du siehst. Passt keins, steht auch das dort.',
-            stampText: 'Ein PDF bekommt dabei einen Stempel mit Tag, Konto und Buchung. Die Seite zeigt dann die '
+            stampText: 'Ist die Rechnung ganz bezahlt, bekommt ein PDF einen Stempel mit Tag, Konto und allen Buchungen. Die Seite zeigt dann die '
                 + 'gestempelte Kopie, mit „Original zeigen“ siehst du die Datei, wie sie ankam. Auf dem Konto führt die '
                 + 'Buchung mit „Rechnung“ zurück zur Rechnung.',
-            undoText: 'Mit „Zahlung zurücknehmen“ wird die Buchung gelöscht und die Rechnung ist wieder offen. Vorher '
-                + 'erscheint eine Rückfrage. In einem abgeschlossenen Geschäftsjahr geht das nicht mehr.',
-            keepText: 'Eine bezahlte Rechnung gehört zu den Büchern. Sie lässt sich erst zehn Jahre nach dem Ende ihres '
-                + 'Geschäftsjahres löschen.',
+            undoText: 'Jede Zahlung lässt sich einzeln mit „Zahlung zurücknehmen“ zurücknehmen. Ihre Buchung wird '
+                + 'gelöscht, und war die Rechnung damit ganz bezahlt, ist sie wieder offen. Vorher erscheint eine '
+                + 'Rückfrage. In einem abgeschlossenen Geschäftsjahr geht das nicht mehr.',
+            keepText: 'Eine Rechnung mit einer Zahlung gehört zu den Büchern. Sie lässt sich erst zehn Jahre nach dem '
+                + 'Ende des Geschäftsjahres ihrer letzten Zahlung löschen. Die Buchungen bleiben dabei erhalten.',
             readingText: 'Wurde beim Eingang etwas aus der Datei gelesen, steht es oben im Kasten „Aus der E-Rechnung gelesen“ '
                 + 'oder „Aus dem Zahlungscode gelesen“. Hat jemand einen Wert seitdem geändert, steht „seitdem geändert“ '
                 + 'daneben. Der Kasten hilft beim Prüfen, die Angaben im Formular gelten.',

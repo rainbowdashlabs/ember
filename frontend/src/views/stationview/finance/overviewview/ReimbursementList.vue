@@ -9,7 +9,7 @@ import MutedText from '@/components/typography/MutedText.vue'
 import IconButton from '@/components/button/IconButton.vue'
 import ReimbursementStatusBadge from '@/components/finance/ReimbursementStatusBadge.vue'
 import {ReimbursementStatus, type FinanceReimbursement} from '@/api/generated/schema'
-import {formatCents} from '@/components/finance/money'
+import {amountWithOpenRest} from '@/components/finance/money'
 import {formatDate} from '@/util/format'
 
 /**
@@ -38,7 +38,7 @@ const {t} = useI18n()
           <ReimbursementStatusBadge :status="reimbursement.status"/>
         </div>
         <div class="flex items-center gap-1">
-          <span class="px-2 font-mono">{{ formatCents(reimbursement.amountCents) }}</span>
+          <span class="px-2 font-mono" :data-testid="`finance-reimbursement-sum-${reimbursement.id}`">{{ amountWithOpenRest(t, reimbursement.amountCents, reimbursement.status === ReimbursementStatus.APPROVED ? reimbursement.paidCents : 0) }}</span>
           <IconButton v-if="reimbursement.invoiceId !== null" :icon="['fas', 'paperclip']" :label="t('finance.reimbursements.showReceipt')"
                       :data-testid="`finance-reimbursement-receipt-${reimbursement.id}`" @click="emit('receipt', reimbursement)"/>
           <template v-if="reimbursement.status === ReimbursementStatus.SUBMITTED">

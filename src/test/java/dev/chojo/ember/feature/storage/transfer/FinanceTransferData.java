@@ -354,7 +354,10 @@ record FinanceTransferData(
                         "Dora Donor")
                 .orElseThrow();
         invoices.approve(invoice.id());
-        invoices.markPaid(invoices.findById(invoice.id()).orElseThrow(), paidOut.id(), DAY);
+        new FinanceClaimRepository()
+                .addPayment(
+                        paidOut.id(),
+                        invoices.findById(invoice.id()).orElseThrow().claimId());
         documents.storePaidCopy(invoiceDocument, paidCopy);
         invoices.markPaidCopy(invoice.id(), paidOut.id());
         new FinanceReimbursementRepository().create(stationId, memberId, invoice.id(), giro.id(), "Stiefel", 4590);
@@ -373,7 +376,7 @@ record FinanceTransferData(
                                 .findByDuesEntry(entry)
                                 .orElseThrow()
                                 .id());
-        dues.setAmount(entry, 6000, false);
+        dues.setMinimum(entry, 6000);
         dues.setRates(plan, List.of(FinanceDuesRate.group(group, GROUP_RATE)));
         var standing = new FinanceDuesFeeRepository();
         int standingFee = standing.create(
@@ -428,29 +431,30 @@ record FinanceTransferData(
         byte[] duesInvoiceFile = "%PDF-1.4 dues invoice\n%%EOF\n".getBytes(StandardCharsets.US_ASCII);
         Document duesInvoiceDocument = documents.storeInvoice(
                 stationId, DUES_INVOICE, "re.pdf", "application/pdf", duesInvoiceFile, Uploader.member(memberId));
-        var duesInvoice = invoices.create(
-                stationId, duesInvoiceDocument.id(), InvoiceDirection.OUTGOING, memberId, giro.id(), fees.id());
-        invoices.update(
-                        duesInvoice.id(),
-                        InvoiceStatus.INBOX,
-                        new InvoiceDraft(
-                                InvoiceDirection.OUTGOING,
-                                giro.id(),
-                                fees.id(),
-                                null,
-                                memberId,
-                                null,
-                                DUES_INVOICE,
-                                DAY,
-                                DAY,
-                                6000L,
-                                null,
-                                null,
-                                "Beitrag 2026"),
-                        "Dora Donor")
-                .orElseThrow();
-        invoices.approve(duesInvoice.id());
-        invoices.markPaid(invoices.findById(duesInvoice.id()).orElseThrow(), duesPayment.id(), DAY);
+        var duesInvoice = invoices.createBilling(
+                stationId,
+                duesInvoiceDocument.id(),
+                new FinanceClaimRepository()
+                        .findByDuesEntry(entry)
+                        .orElseThrow()
+                        .id(),
+                memberId);
+        invoices.describe(
+                duesInvoice.id(),
+                new InvoiceDraft(
+                        InvoiceDirection.OUTGOING,
+                        giro.id(),
+                        fees.id(),
+                        null,
+                        memberId,
+                        null,
+                        DUES_INVOICE,
+                        DAY,
+                        DAY,
+                        6000L,
+                        null,
+                        null,
+                        "Beitrag 2026"));
         int invoiceNumber = financeDocuments.nextNumber(holder.id(), FinanceDocumentKind.INVOICE, YEAR);
         int issuedInvoice = financeDocuments.create(new FinanceDocumentRepository.Issued(
                 stationId,
@@ -472,7 +476,6 @@ record FinanceTransferData(
                 template.id(),
                 memberId));
         financeDocuments.addPositions(issuedInvoice, List.of(DUES_POSITION));
-        dues.setDocument(entry, issuedInvoice);
 
         var fee = book(bookings, giro.id(), gear.id(), -790, null, null, FEE_PURPOSE);
         var statements = new FinanceStatementRepository();

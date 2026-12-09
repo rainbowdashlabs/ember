@@ -181,7 +181,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 categoryRepo,
                 stationRepo,
                 new FinanceReimbursementRepository(),
-                bus);
+                bus,
+                claimService(bookingService));
         var texts = mock(MailTemplateRenderer.class);
         when(texts.body(anyString(), anyString())).thenReturn("Rechnung");
         when(mail.canStationSend(anyInt())).thenReturn(true);
@@ -204,7 +205,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 memberDocumentRepo,
                 mail,
                 texts,
-                stationRepo);
+                stationRepo,
+                claimService(bookingService));
         documentGuards = new FinanceDocumentGuards(documents, new FinanceDocumentRepository(), stationMemberRepo);
         setup = new FinanceSetupService(
                 holders, accounts, bookings, restrictionService, mock(FinanceReceiptTemplates.class), financeChanges());
@@ -394,7 +396,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         assertNull(invoice.vatRatePermille());
         assertTrue(wiring.textOf(issued.documentId()).contains("135,45"));
 
-        var booking = payments.pay(session(keeper), invoiceView(issued.invoiceId()), ISSUED, null);
+        var booking = payments.pay(session(keeper), invoiceView(issued.invoiceId()), ISSUED, null, null);
         assertEquals(gross, booking.amountCents());
     }
 
@@ -494,7 +496,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 () -> documents.issueDuesInvoice(
                         session(keeper), entry, new FinanceDuesInvoiceIssue(ISSUED, null, null, null)));
         var view = invoiceView(issued.invoiceId());
-        assertRefused(FinanceRefusal.INVOICE_SETTLED_BY_DUES, () -> payments.pay(session(keeper), view, ISSUED, null));
+        assertRefused(
+                FinanceRefusal.INVOICE_SETTLED_BY_DUES, () -> payments.pay(session(keeper), view, ISSUED, null, null));
         var booking = duesService.pay(
                 session(keeper), duesGuards.requireEntry(session(keeper), entry.id()), ISSUED, null, null);
         assertEquals(
@@ -507,9 +510,12 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 invoiceRepo.findById(issued.invoiceId()).orElseThrow().status());
     }
 
-    /** An invoice for dues is settled when a hand-set amount brings the dues down to what was already paid. */
+    /**
+     * Invoiced dues keep their amount while the invoice stands, and paying them in full settles the invoice that bills
+     * them. Once the invoice is cancelled, the amount changes and a new invoice is issued for the same dues.
+     */
     @Test
-    void aDuesInvoiceIsSettledByAHandSetAmount() {
+    void invoicedDuesKeepTheirAmountUntilTheInvoiceIsCancelled() {
         var plan = duesService.create(
                 session(keeper),
                 giro.id(),
@@ -520,14 +526,61 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 session(keeper), entry, new FinanceDuesInvoiceIssue(ISSUED, null, null, null));
 
         duesService.pay(session(keeper), duesGuards.requireEntry(session(keeper), entry.id()), ISSUED, 2000L, null);
+        var partly = invoiceRepo.findById(issued.invoiceId()).orElseThrow();
+        assertEquals(InvoiceStatus.OPEN, partly.status());
+        assertEquals(2000L, partly.paidCents());
+        assertRefused(
+                FinanceRefusal.DUES_INVOICE_EXISTS,
+                () -> duesService.changeAmount(
+                        session(keeper), duesGuards.requireEntry(session(keeper), entry.id()), 3000L));
+
+        invoiceService.setCancelled(
+                financeActor(session(keeper)),
+                invoiceRepo.findView(partly.stationId(), partly.id()).orElseThrow(),
+                true);
+        duesService.changeAmount(session(keeper), duesGuards.requireEntry(session(keeper), entry.id()), 3000L);
+        var reissued = documents.issueDuesInvoice(
+                session(keeper),
+                duesGuards.requireEntry(session(keeper), entry.id()),
+                new FinanceDuesInvoiceIssue(ISSUED, null, null, null));
         assertEquals(
-                InvoiceStatus.OPEN,
+                InvoiceStatus.CANCELLED,
                 invoiceRepo.findById(issued.invoiceId()).orElseThrow().status());
 
-        duesService.changeAmount(session(keeper), duesGuards.requireEntry(session(keeper), entry.id()), 2000L);
+        duesService.pay(session(keeper), duesGuards.requireEntry(session(keeper), entry.id()), ISSUED, null, null);
         assertEquals(
                 InvoiceStatus.PAID,
+                invoiceRepo.findById(reissued.invoiceId()).orElseThrow().status());
+    }
+
+    /**
+     * Waiving invoiced dues cancels their invoice, and owing them again does not bring it back. Dues that were ever
+     * invoiced are not removed, since the invoice keeps its number.
+     */
+    @Test
+    void waivingInvoicedDuesCancelsTheInvoice() {
+        var plan = duesService.create(
+                session(keeper),
+                giro.id(),
+                new DuesPlanDraft(fees.id(), "Beitrag erlassen", 2028, 6000L, ISSUED, List.of()),
+                new RestrictionAudience(List.of(), List.of(), List.of(), List.of(donor.id()), RestrictionMode.AND));
+        var entry = duesService.entries(session(keeper), plan).getFirst();
+        var issued = documents.issueDuesInvoice(
+                session(keeper), entry, new FinanceDuesInvoiceIssue(ISSUED, null, null, null));
+
+        duesService.waive(session(keeper), duesGuards.requireEntry(session(keeper), entry.id()), "Ehrenamt");
+        assertEquals(
+                InvoiceStatus.CANCELLED,
                 invoiceRepo.findById(issued.invoiceId()).orElseThrow().status());
+        duesService.unwaive(session(keeper), duesGuards.requireEntry(session(keeper), entry.id()));
+        assertEquals(
+                InvoiceStatus.CANCELLED,
+                invoiceRepo.findById(issued.invoiceId()).orElseThrow().status());
+
+        assertRefused(
+                FinanceRefusal.DUES_INVOICE_EXISTS,
+                () -> duesService.removeEntry(session(keeper), duesGuards.requireEntry(session(keeper), entry.id())));
+        assertRefused(FinanceRefusal.DUES_INVOICE_EXISTS, () -> duesService.delete(session(keeper), plan));
     }
 
     /** Invoiced dues keep the amount of their invoice: the member no longer sets them, even where the plan allows. */
@@ -665,7 +718,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 session(keeper),
                 new FinanceInvoiceIssue(
                         account.id(), fees.id(), recipient(), charge(2000), "Saalmiete", ISSUED, null, null));
-        payments.pay(session(keeper), invoiceView(invoice.invoiceId()), ISSUED, null);
+        payments.pay(session(keeper), invoiceView(invoice.invoiceId()), ISSUED, null, null);
         String receiptFile = "Belege/"
                 + FinanceYearReportService.voucherName(
                         FinanceYearReportService.numberOf(gift.year(), gift.number()), receipt.fileName());

@@ -61,6 +61,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.zip.ZipInputStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -177,7 +178,8 @@ class FinanceYearServiceTest extends RepositoryTestBase {
                 categoryRepo,
                 stationRepo,
                 reimbursementRepo,
-                eventBus);
+                eventBus,
+                claimService(bookings));
         reimbursements = new FinanceReimbursementService(
                 reimbursementRepo,
                 invoiceRepo,
@@ -333,7 +335,8 @@ class FinanceYearServiceTest extends RepositoryTestBase {
 
     /**
      * The report is a PDF, marked as a draft until the year is closed; the archive holds it, the bookings as CSV
-     * and the file of every invoice a booking paid, named after that booking.
+     * and the file of every invoice a booking paid, once and named after its first booking, which every booking
+     * paying on it names.
      */
     @Test
     void theArchiveHoldsTheReportTheBookingsAndThePaidInvoices() throws IOException {
@@ -350,7 +353,15 @@ class FinanceYearServiceTest extends RepositoryTestBase {
         var checked = invoices.update(
                 financeActor(session(keeper)), upload, invoice(account.account().id(), LocalDate.of(lastYear, 5, 1)));
         var open = invoices.approve(financeActor(session(keeper)), checked);
-        var paid = payments.pay(session(keeper), open, LocalDate.of(lastYear, 5, 20), "Stiefel");
+        var paid = payments.pay(session(keeper), open, LocalDate.of(lastYear, 5, 20), 1_000L, "Stiefel");
+        payments.pay(
+                session(keeper),
+                new FinanceInvoiceRepository()
+                        .findView(session(keeper).stationId(), open.invoice().id())
+                        .orElseThrow(),
+                LocalDate.of(lastYear, 5, 21),
+                null,
+                "Stiefel Rest");
 
         var report = reports.report(session(viewer), readable(viewer, account.account()), lastYear, "Vera Prüferin");
         var archive = reports.archive(session(viewer), readable(viewer, account.account()), lastYear, "Vera Prüferin");
@@ -368,7 +379,12 @@ class FinanceYearServiceTest extends RepositoryTestBase {
                 .map(entry -> new String(entry.getValue(), StandardCharsets.UTF_8))
                 .findFirst()
                 .orElseThrow();
-        assertTrue(csv.contains(voucher));
+        assertEquals(2, csv.split(Pattern.quote(voucher), -1).length - 1);
+        assertEquals(
+                1,
+                entries.keySet().stream()
+                        .filter(name -> name.startsWith("Belege/"))
+                        .count());
         assertTrue(csv.contains("120,00"));
 
         years.close(session(keeper), account, lastYear, 53_100L);
@@ -426,7 +442,7 @@ class FinanceYearServiceTest extends RepositoryTestBase {
                 session(filer), TestUploads.of("Quittung.pdf", "application/pdf", PDF), "Getränke", 1_200, null);
         reimbursements.approve(session(keeper), filed, account.account().id(), gear.id(), 1_200);
         var approved = reimbursementGuards.requireReimbursement(session(keeper), filed.id());
-        var paid = reimbursements.pay(session(keeper), approved, LocalDate.of(lastYear, 6, 3), null);
+        var paid = reimbursements.pay(session(keeper), approved, LocalDate.of(lastYear, 6, 3), null, null);
         String number = FinanceYearReportService.numberOf(paid.year(), paid.number());
         String voucher = "Belege/" + FinanceYearReportService.voucherName(number, "Quittung.pdf");
 

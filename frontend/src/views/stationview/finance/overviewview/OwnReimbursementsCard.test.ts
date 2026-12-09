@@ -60,6 +60,17 @@ describe('the reimbursements of a member', () => {
         expect(wrapper.find('[data-testid="finance-reimbursement-receipt-2"]').exists()).toBe(false)
     })
 
+    it('shows the open rest of a reimbursement paid out in part', async () => {
+        api.listOwnReimbursements.mockResolvedValue([
+            createFinanceReimbursement({id: 4, status: ReimbursementStatus.APPROVED, amountCents: 5000, paidCents: 2000}),
+            createFinanceReimbursement({id: 5, status: ReimbursementStatus.APPROVED, amountCents: 5000}),
+        ])
+        const wrapper = await card()
+
+        expect(wrapper.get('[data-testid="finance-reimbursement-sum-4"]').text()).toContain('(offen 30,00')
+        expect(wrapper.get('[data-testid="finance-reimbursement-sum-5"]').text()).not.toContain('offen')
+    })
+
     it('files a reimbursement with its receipt, its amount in cents and the account suggested', async () => {
         api.listReadableAccounts.mockResolvedValue([{account: createFinanceAccount({id: 4, name: 'Kasse'}), access: AccountAccess.VIEWER, fundId: null}])
         const wrapper = await card()

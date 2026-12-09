@@ -213,14 +213,16 @@ describe('the invoice page', () => {
         expect(open.find('[data-testid="finance-invoice-pay"]').exists()).toBe(false)
         open.unmount()
 
-        const paid = await page(createInvoiceView({...parts, status: InvoiceStatus.PAID, paidOn: '2026-06-12', bookingId: 3}, {ownReceipt: true}),
-            AccountAccess.BOOKKEEPER)
-        expect(paid.find('[data-testid="finance-payment-undo"]').exists()).toBe(false)
+        const paidParts = {...parts, status: InvoiceStatus.PAID, paidCents: 4590, paidOn: '2026-06-12', bookingId: 3}
+        const payments = [{bookingId: 3, bookedOn: '2026-06-12', amountCents: 4590, year: 2026, number: 3}]
+        const paid = await page(createInvoiceView(paidParts, {ownReceipt: true, payments}), AccountAccess.BOOKKEEPER)
+        expect(paid.find('[data-testid="finance-invoice-payment-3"]').exists()).toBe(true)
+        expect(paid.find('[data-testid="finance-payment-undo-3"]').exists()).toBe(false)
         expect(paid.find('[data-testid="finance-invoice-own-receipt"]').exists()).toBe(true)
         paid.unmount()
 
-        const other = await page(createInvoiceView({...parts, status: InvoiceStatus.PAID, paidOn: '2026-06-12', bookingId: 3}), AccountAccess.BOOKKEEPER)
-        expect(other.find('[data-testid="finance-payment-undo"]').exists()).toBe(true)
+        const other = await page(createInvoiceView(paidParts, {payments}), AccountAccess.BOOKKEEPER)
+        expect(other.find('[data-testid="finance-payment-undo-3"]').exists()).toBe(true)
     })
 
     it('suggests the VAT from the gross amount and the rate, and saves what is typed over it', async () => {

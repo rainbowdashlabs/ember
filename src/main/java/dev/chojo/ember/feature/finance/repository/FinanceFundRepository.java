@@ -136,7 +136,7 @@ public class FinanceFundRepository {
                   AND NOT EXISTS(SELECT 1 FROM finance_budget x WHERE x.fund_id = f.id)
                   AND NOT EXISTS(SELECT 1 FROM finance_dues_plan p WHERE p.fund_id = f.id)
                   AND NOT EXISTS(SELECT 1 FROM finance_dues_fee d WHERE d.fund_id = f.id)
-                  AND NOT EXISTS(SELECT 1 FROM finance_invoice i WHERE i.fund_id = f.id);""").single(call().bind("id", id)).delete().changed();
+                  AND NOT EXISTS(SELECT 1 FROM finance_claim c WHERE c.fund_id = f.id);""").single(call().bind("id", id)).delete().changed();
     }
 
     /**

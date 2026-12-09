@@ -48,7 +48,8 @@ public class FinanceDocumentRepository {
             FROM
                 finance_document f
                 JOIN member_document d ON d.id = f.document_id
-                LEFT JOIN finance_invoice i ON i.id = f.invoice_id
+                LEFT JOIN """ + FinanceInvoiceSql.INVOICES + """
+                    i ON i.id = f.invoice_id
                 LEFT JOIN LATERAL (SELECT sent_to, sent_at
                                    FROM finance_document_mail
                                    WHERE document_id = f.id
@@ -221,7 +222,8 @@ public class FinanceDocumentRepository {
                                      WHERE b.station_id = :station_id
                                      UNION
                                      SELECT d.id, i.account_id
-                                     FROM finance_document d JOIN finance_invoice i ON i.id = d.invoice_id
+                                     FROM finance_document d JOIN """ + FinanceInvoiceSql.INVOICES + """
+                    i ON i.id = d.invoice_id
                                      WHERE d.station_id = :station_id
                                        AND i.account_id IS NOT NULL) concerned
                                GROUP BY concerned.document_id
@@ -283,7 +285,8 @@ public class FinanceDocumentRepository {
                 WHERE f.station_id = :station_id
                 UNION
                 SELECT f.id, i.account_id
-                FROM finance_document f JOIN finance_invoice i ON i.id = f.invoice_id
+                FROM finance_document f JOIN """ + FinanceInvoiceSql.INVOICES + """
+                    i ON i.id = f.invoice_id
                 WHERE f.station_id = :station_id
                   AND i.account_id IS NOT NULL;""")
                 .single(call().bind("station_id", stationId))
@@ -453,7 +456,8 @@ public class FinanceDocumentRepository {
      */
     public List<Integer> memberFiles(int memberId) {
         return query("""
-                SELECT document_id FROM finance_invoice WHERE member_id = :member_id
+                SELECT document_id FROM """ + FinanceInvoiceSql.INVOICES + """
+                    i WHERE member_id = :member_id
                 UNION
                 SELECT document_id FROM finance_document WHERE member_id = :member_id AND invoice_id IS NULL
                 ORDER BY document_id;""")
@@ -530,10 +534,11 @@ public class FinanceDocumentRepository {
                     JOIN (SELECT document_id, booking_id
                           FROM finance_document_booking
                           UNION ALL
-                          SELECT paid.id, paying.booking_id
+                          SELECT paid.id, cp.booking_id
                           FROM finance_document paid
                                JOIN finance_invoice paying ON paying.id = paid.invoice_id
-                          WHERE paying.booking_id IS NOT NULL) x ON x.document_id = issued.id
+                               JOIN finance_claim pc ON pc.invoice_id = paying.id OR pc.id = paying.bills_claim_id
+                               JOIN finance_claim_payment cp ON cp.claim_id = pc.id) x ON x.document_id = issued.id
                 WHERE issued.station_id = :station_id
                   AND x.booking_id = ANY(:booking_ids::INT[])
                 ORDER BY issued.issued_on, issued.id;""")

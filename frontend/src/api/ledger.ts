@@ -117,9 +117,9 @@ function invoiceCalls({ledger}: LedgerBases) {
         /** Pays an open invoice: books it on its account and keeps a stamped copy of a PDF. */
         payInvoice: async (invoiceId: number, request: InvoicePaymentRequest) =>
             (await client.post<FinanceBooking>(`${ledger}/invoices/${invoiceId}/payment`, request)).data,
-        /** Undoes the payment of an invoice: its booking and stamped copy go, and it is open again. */
-        undoInvoicePayment: async (invoiceId: number) => {
-            await client.delete(`${ledger}/invoices/${invoiceId}/payment`)
+        /** Undoes one payment of an invoice: its booking goes, and with it the stamped copy of an invoice paid in full. */
+        undoInvoicePayment: async (invoiceId: number, bookingId: number) => {
+            await client.delete(`${ledger}/invoices/${invoiceId}/payments/${bookingId}`)
         },
     }
 }

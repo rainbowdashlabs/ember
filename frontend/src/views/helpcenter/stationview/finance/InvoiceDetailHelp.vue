@@ -79,7 +79,7 @@ const accountName = SAMPLE_SETUPS[0]?.account.name ?? ''
       </div>
       <p>{{ t('helpCenter.financeInvoice.stampText') }}</p>
       <div v-if="paid" inert>
-        <PaidNote :invoice="paid.invoice" :account-name="accountName" :booking="paidBooking" undoable/>
+        <PaidNote :invoice="paid.invoice" :account-name="accountName" :booking="paidBooking"/>
       </div>
       <p>{{ t('helpCenter.financeInvoice.undoText') }}</p>
       <p>{{ t('helpCenter.financeInvoice.keepText') }}</p>

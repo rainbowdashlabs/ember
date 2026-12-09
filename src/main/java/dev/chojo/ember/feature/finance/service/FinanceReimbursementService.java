@@ -390,6 +390,7 @@ public class FinanceReimbursementService {
         if (status != ReimbursementStatus.SUBMITTED && status != ReimbursementStatus.APPROVED) {
             throw FinanceRefusal.REIMBURSEMENT_STATE_LOCKED.raise();
         }
+        if (reimbursement.paidCents() > 0) throw FinanceRefusal.CLAIM_HAS_PAYMENTS.raise();
         requireNotOwn(session, reimbursement);
         String text = Texts.strip(reason);
         if (text.isEmpty()) throw FinanceRefusal.REJECT_REASON_MISSING.raise();
@@ -428,19 +429,21 @@ public class FinanceReimbursementService {
      * @param session       the caller, who keeps the books of the receipt's account and is not its member
      * @param reimbursement the reimbursement, already checked by {@link FinanceReimbursementGuards}
      * @param paidOn        the day the money moved
+     * @param amountCents   what was paid, everything still owed when left out
      * @param purpose       what the statement shows, what the money was laid out for when left out
-     * @return the booking that paid it
+     * @return the booking that paid on it
      */
     public FinanceBooking pay(
             StationSession session,
             FinanceReimbursement reimbursement,
             @Nullable LocalDate paidOn,
+            @Nullable Long amountCents,
             @Nullable String purpose) {
         requireStatus(reimbursement, ReimbursementStatus.APPROVED);
         requireNotOwn(session, reimbursement);
         var view = receiptView(reimbursement);
         String text = purpose == null || purpose.isBlank() ? reimbursement.description() : purpose;
-        return payments.pay(session, view, paidOn, text);
+        return payments.pay(session, view, paidOn, amountCents, text);
     }
 
     /**
