@@ -153,4 +153,6 @@ export default {
     'X-135': 'Nur eine verwaltende Organisation kann die Föderationsgruppe betreiben, es wurde nichts geändert',
     'X-136': 'Die Föderationsgruppe wird gerade an eine andere Instanz übergeben und nimmt solange keine Änderungen an, es wurde nichts gespeichert',
     'X-137': 'Die andere Instanz kann die Föderationsgruppe nicht übernehmen, sie bleibt hier',
+    'X-140': 'Diese Föderationsgruppe ist hier nicht im Verzeichnis zu finden',
+    'X-141': 'Für diese Föderationsgruppe gibt es hier kein Logo',
 }

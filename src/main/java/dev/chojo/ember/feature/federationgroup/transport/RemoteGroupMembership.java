@@ -88,8 +88,27 @@ public class RemoteGroupMembership {
      * @return the request number when it asked, empty when it joined at once
      */
     public Optional<Integer> join(int stationId, GroupCodes.Parts code, String message) {
+        return join(stationId, remoteScheme + code.host(), code.groupUid(), code.token(), message);
+    }
+
+    /**
+     * Asks to join a group hosted elsewhere at the instance known by the given address, as discovery lists the
+     * group.
+     *
+     * @param stationId   the station
+     * @param hostBaseUrl where the instance hosting the group is reached
+     * @param groupUid    the group
+     * @param message     what it writes to the managers
+     * @return the request number, when the host answered with one
+     */
+    public Optional<Integer> join(int stationId, String hostBaseUrl, UUID groupUid, String message) {
+        return join(stationId, WebOrigins.stripTrailingSlash(hostBaseUrl), groupUid, null, message);
+    }
+
+    private Optional<Integer> join(
+            int stationId, String hostBaseUrl, UUID groupUid, @Nullable String token, String message) {
         service.requireMayJoinAnother(stationId);
-        return joinAt(stationId, remoteScheme + code.host(), code.groupUid(), code.token(), message, true);
+        return joinAt(stationId, hostBaseUrl, groupUid, token, message, true);
     }
 
     /**
@@ -104,8 +123,8 @@ public class RemoteGroupMembership {
             @Nullable String token,
             String message,
             boolean followMove) {
-        if (!urls.isAllowed(hostBaseUrl)) throw FederationRefusal.GROUP_HOST_UNREACHABLE.raise();
         Station station = requireStation(stationId);
+        if (!urls.isAllowed(hostBaseUrl)) throw FederationRefusal.GROUP_HOST_UNREACHABLE.raise();
         var membership = signatures.signMembership(stationId, station.uid(), groupUid);
         var payload = new JoinPayload(
                 seal.localBaseUrl(),

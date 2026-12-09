@@ -68,6 +68,7 @@ import dev.chojo.ember.feature.content.repository.ContentContainerRepository;
 import dev.chojo.ember.feature.content.service.CellDescriptions;
 import dev.chojo.ember.feature.content.service.ContentBlockService;
 import dev.chojo.ember.feature.discovery.repository.DiscoveryBlocklistRepository;
+import dev.chojo.ember.feature.discovery.repository.DiscoveryGroupCacheRepository;
 import dev.chojo.ember.feature.discovery.repository.DiscoveryPeerRepository;
 import dev.chojo.ember.feature.discovery.repository.DiscoveryPingRepository;
 import dev.chojo.ember.feature.discovery.repository.DiscoveryStationCacheRepository;
@@ -467,6 +468,7 @@ public abstract class RepositoryTestBase {
     protected static DiscoveryPeerRepository discoveryPeerRepo;
     protected static DiscoveryPingRepository discoveryPingRepo;
     protected static DiscoveryStationCacheRepository discoveryStationCacheRepo;
+    protected static DiscoveryGroupCacheRepository discoveryGroupCacheRepo;
     protected static DiscoveryBlocklistRepository discoveryBlocklistRepo;
     protected static StationTrafficRepository stationTrafficRepo;
     protected static PageHitRepository pageHitRepo;
@@ -864,6 +866,7 @@ public abstract class RepositoryTestBase {
         discoveryPeerRepo = new DiscoveryPeerRepository();
         discoveryPingRepo = new DiscoveryPingRepository();
         discoveryStationCacheRepo = new DiscoveryStationCacheRepository();
+        discoveryGroupCacheRepo = new DiscoveryGroupCacheRepository();
         discoveryBlocklistRepo = new DiscoveryBlocklistRepository();
         stationTrafficRepo = new StationTrafficRepository();
         pageHitRepo = new PageHitRepository();

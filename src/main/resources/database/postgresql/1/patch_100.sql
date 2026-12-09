@@ -229,3 +229,26 @@ COMMENT ON COLUMN ember_schema.federation_group_handover.roster_signature IS 'Th
 COMMENT ON COLUMN ember_schema.federation_group_handover.state_payload IS 'Everything the old host kept of the group, as it travels to the new host, while the handover waits for its answer. NULL once it is done.';
 COMMENT ON COLUMN ember_schema.federation_group_handover.pending IS 'TRUE while the new host has not confirmed the handover yet; the group takes no changes meanwhile.';
 COMMENT ON COLUMN ember_schema.federation_group_handover.handed_over_at IS 'When the group was handed over. After 90 days the record is removed.';
+CREATE TABLE IF NOT EXISTS ember_schema.discovery_group_cache
+(
+    instance_public_key TEXT        NOT NULL REFERENCES ember_schema.discovery_peer (public_key) ON DELETE CASCADE,
+    group_uid           TEXT        NOT NULL,
+    payload             JSONB       NOT NULL,
+    fetched_at          TIMESTAMPTZ NOT NULL,
+    logo_checked_at     TIMESTAMPTZ NULL,
+    logo_stored         BOOLEAN     NOT NULL DEFAULT FALSE,
+    logo_etag           TEXT        NULL,
+    logo_last_modified  TEXT        NULL,
+    PRIMARY KEY (instance_public_key, group_uid)
+);
+
+COMMENT ON TABLE ember_schema.discovery_group_cache IS
+    'The federation groups other instances publish in discovery, cached per instance and group, so the discovery page lists them without asking every instance.';
+COMMENT ON COLUMN ember_schema.discovery_group_cache.instance_public_key IS 'The discovery key of the instance hosting the group.';
+COMMENT ON COLUMN ember_schema.discovery_group_cache.group_uid IS 'The group, as the identifier the instance published it under.';
+COMMENT ON COLUMN ember_schema.discovery_group_cache.payload IS 'The group card as the instance publishes it in its discovery answer: name, description, logo address, member count, intended features, join policy and the name of the host station.';
+COMMENT ON COLUMN ember_schema.discovery_group_cache.fetched_at IS 'When the card was last fetched.';
+COMMENT ON COLUMN ember_schema.discovery_group_cache.logo_checked_at IS 'When this instance last asked the other instance for the group''s logo. NULL until it has asked once.';
+COMMENT ON COLUMN ember_schema.discovery_group_cache.logo_stored IS 'Whether this instance keeps a copy of the group''s logo, which the discovery page shows in place of the other instance''s own.';
+COMMENT ON COLUMN ember_schema.discovery_group_cache.logo_etag IS 'The entity tag the other instance sent with the logo copied here, asked back with so an unchanged logo is not sent again. NULL when none was sent.';
+COMMENT ON COLUMN ember_schema.discovery_group_cache.logo_last_modified IS 'The modification date the other instance sent with the logo copied here, as it was sent. NULL when none was sent.';

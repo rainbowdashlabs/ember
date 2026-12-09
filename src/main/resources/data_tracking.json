@@ -7391,6 +7391,90 @@
         "reason": "Instance configuration, not personal data"
       }
     },
+    "discovery_group_cache": {
+      "feature": "discovery",
+      "scope": "INSTANCE",
+      "tableHash": "sha256:a03d3f33d0e6aa815410de9cee742b9bbd4a9fb0a112af8bb93295dfb2a8a461",
+      "columns": [
+        {
+          "name": "instance_public_key",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The discovery key of the instance hosting the group."
+        },
+        {
+          "name": "group_uid",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The group, as the identifier the instance published it under."
+        },
+        {
+          "name": "payload",
+          "type": "jsonb",
+          "nullable": false,
+          "verified": true,
+          "description": "The group card as the instance publishes it in its discovery answer: name, description, logo address, member count, intended features, join policy and the name of the host station."
+        },
+        {
+          "name": "fetched_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the card was last fetched."
+        },
+        {
+          "name": "logo_checked_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "verified": true,
+          "description": "When this instance last asked the other instance for the group's logo. NULL until it has asked once."
+        },
+        {
+          "name": "logo_stored",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether this instance keeps a copy of the group's logo, which the discovery page shows in place of the other instance's own."
+        },
+        {
+          "name": "logo_etag",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The entity tag the other instance sent with the logo copied here, asked back with so an unchanged logo is not sent again. NULL when none was sent."
+        },
+        {
+          "name": "logo_last_modified",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The modification date the other instance sent with the logo copied here, as it was sent. NULL when none was sent."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "instance_public_key",
+          "refTable": "discovery_peer",
+          "refColumn": "public_key",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Cache of remote federation group metadata, not local station data"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Cache of publicly-exposed remote federation group cards, not personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Cache of publicly-exposed remote federation group cards, not personal data"
+      },
+      "description": "The federation groups other instances publish in discovery, cached per instance and group, so the discovery page lists them without asking every instance."
+    },
     "discovery_peer": {
       "feature": "discovery",
       "scope": "INSTANCE",

@@ -10,12 +10,14 @@ import de.chojo.sadu.queries.api.call.Call;
 import dev.chojo.ember.feature.federation.entity.CapabilityType;
 import dev.chojo.ember.feature.federationgroup.entity.FederationGroup;
 import dev.chojo.ember.feature.federationgroup.entity.GroupJoinPolicy;
+import dev.chojo.ember.feature.federationgroup.entity.ListedGroup;
 import dev.chojo.ember.feature.station.entity.DiscoveryVisibility;
 import dev.chojo.ember.util.sql.SqlSupport;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -201,6 +203,30 @@ public class FederationGroupRepository {
         return query("SELECT %s FROM federation_group WHERE host_remote_host IS NULL ORDER BY id;", COLUMNS)
                 .single()
                 .map(FederationGroup.map())
+                .all();
+    }
+
+    /**
+     * The groups this instance hosts that discovery lists under one of the given visibilities, with their host
+     * station and their member count, by name.
+     *
+     * @param visibilities the visibilities listed
+     * @return the listed groups
+     */
+    public List<ListedGroup> findHostedListed(Collection<DiscoveryVisibility> visibilities) {
+        return query("""
+                SELECT %s, s.id AS host_station_id, s.name AS host_station_name,
+                       (SELECT count(*) FROM federation_group_member m WHERE m.group_id = g.id) AS member_count
+                FROM federation_group g
+                JOIN station s ON s.uid = g.host_station_uid
+                WHERE g.host_remote_host IS NULL
+                  AND g.discovery_visibility = ANY(:visibilities)
+                ORDER BY lower(g.name), g.id;""", SqlSupport.alias("g", COLUMNS))
+                .single(call().bind(
+                                "visibilities",
+                                visibilities.stream().map(Enum::name).toList(),
+                                PostgreSqlTypes.TEXT))
+                .map(ListedGroup.map())
                 .all();
     }
 

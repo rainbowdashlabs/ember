@@ -221,6 +221,48 @@ class FederationGroupRepositoryTest extends RepositoryTestBase {
         repository.delete(first.id());
     }
 
+    @Test
+    void discoveryListsTheHostedGroupsOfTheVisibilitiesAskedForWithHostNameAndMemberCount() {
+        var open = repository.create(UUID.randomUUID(), hostHere(), visible("Offen", DiscoveryVisibility.PUBLIC));
+        var local = repository.create(UUID.randomUUID(), hostHere(), visible("Intern", DiscoveryVisibility.INSTANCE));
+        var hidden = repository.create(UUID.randomUUID(), hostHere(), visible("Still", DiscoveryVisibility.NONE));
+        var mirror = repository
+                .saveMirror(
+                        UUID.randomUUID(),
+                        new FederationGroupRepository.Host(UUID.randomUUID(), "https://host.example", "their-key"),
+                        visible("Fremd", DiscoveryVisibility.PUBLIC),
+                        null,
+                        1)
+                .orElseThrow();
+        memberships.saveMember(open.id(), member(host.uid()));
+        memberships.saveMember(open.id(), member(other.uid()));
+        var ours = Set.of(open.uid(), local.uid(), hidden.uid(), mirror.uid());
+
+        var publicOnly = repository.findHostedListed(Set.of(DiscoveryVisibility.PUBLIC)).stream()
+                .filter(listed -> ours.contains(listed.group().uid()))
+                .toList();
+        var onThisInstance =
+                repository.findHostedListed(Set.of(DiscoveryVisibility.INSTANCE, DiscoveryVisibility.PUBLIC)).stream()
+                        .filter(listed -> ours.contains(listed.group().uid()))
+                        .map(listed -> listed.group().uid())
+                        .toList();
+
+        assertEquals(1, publicOnly.size());
+        assertEquals(open.uid(), publicOnly.getFirst().group().uid());
+        assertEquals(2, publicOnly.getFirst().memberCount());
+        assertEquals(host.name(), publicOnly.getFirst().hostStationName());
+        assertEquals(host.id(), publicOnly.getFirst().hostStationId());
+        assertEquals(List.of(local.uid(), open.uid()), onThisInstance);
+        for (var group : List.of(open, local, hidden, mirror)) {
+            repository.delete(group.id());
+        }
+    }
+
+    private static FederationGroupRepository.Settings visible(String name, DiscoveryVisibility visibility) {
+        return new FederationGroupRepository.Settings(
+                name, "", GroupJoinPolicy.REQUEST, visibility, Set.of(CapabilityType.EVENT_SHARE));
+    }
+
     private static GroupMembershipRepository.NewMember member(UUID stationUid) {
         return new GroupMembershipRepository.NewMember(
                 stationUid, null, "Wache", "key", GroupRole.MEMBER, Instant.now(), "signature");

@@ -205,6 +205,18 @@ class RemoteGroupMembershipTest extends RepositoryTestBase {
     }
 
     @Test
+    void askingFromDiscoveryGoesToTheAddressTheInstanceIsKnownBy() {
+        when(client.call(anyString(), any())).thenReturn(new GroupAnswer(null, "{\"requestId\":9}"));
+
+        assertEquals(Optional.of(9), remote.join(here.id(), HOST_URL + "/", groupUid, "Hallo"));
+
+        var call = ArgumentCaptor.forClass(GroupCall.class);
+        verify(client).call(eq(HOST_URL), call.capture());
+        assertEquals(GroupAction.REQUEST, call.getValue().action());
+        assertEquals(HOST_URL, joins.findOpen(groupUid).getFirst().hostBaseUrl());
+    }
+
+    @Test
     void askingIsRecordedAndFollowedUpUntilTheStationIsIn() {
         when(client.call(anyString(), any())).thenReturn(new GroupAnswer(null, "{\"requestId\":7}"));
         assertEquals(Optional.of(7), remote.join(here.id(), new GroupCodes.Parts(groupUid, HOST, null), "Hallo"));

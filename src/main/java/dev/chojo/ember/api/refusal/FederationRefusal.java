@@ -566,7 +566,13 @@ public enum FederationRefusal implements Refusal {
 
     /** A handover the other instance cannot take: it answered without the route, or refused it outright. */
     GROUP_HANDOVER_NOT_TAKEN(
-            137, HttpStatus.BAD_GATEWAY, "The other instance cannot take the group over, so it stays here");
+            137, HttpStatus.BAD_GATEWAY, "The other instance cannot take the group over, so it stays here"),
+
+    /** A federation group asked to join from discovery that discovery here does not list. */
+    GROUP_NOT_IN_DISCOVERY(140, HttpStatus.NOT_FOUND, "That federation group is not listed in discovery here"),
+
+    /** The logo of a federation group that this instance keeps none of, or does not show. */
+    GROUP_LOGO_NOT_HERE(141, HttpStatus.NOT_FOUND, "This instance keeps no logo for that federation group");
 
     private static final Map<String, FederationRefusal> BY_CODE =
             Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(FederationRefusal::code, Function.identity()));

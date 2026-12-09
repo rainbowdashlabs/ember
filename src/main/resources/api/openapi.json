@@ -48250,6 +48250,57 @@
         }
       }
     },
+    "/api/v1/public/discovery/remote/{instance}/groups/{groupUid}/logo" : {
+      "get" : {
+        "summary" : "Get the copy of the logo of a federation group another instance hosts",
+        "tags" : [ "Discovery" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "image/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "instance",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "groupUid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/public/discovery/remote/{instance}/{stationUid}/logo" : {
       "get" : {
         "summary" : "Get the copy of the logo of a station of another instance",
@@ -48303,7 +48354,7 @@
     },
     "/api/v1/public/discovery/stations" : {
       "get" : {
-        "summary" : "List the station cards this instance publishes",
+        "summary" : "List the station and federation group cards this instance publishes",
         "tags" : [ "Discovery" ],
         "responses" : {
           "200" : {
@@ -48686,6 +48737,50 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/public/federation-groups/{groupUid}/logo" : {
+      "get" : {
+        "summary" : "Get the logo of a federation group this instance hosts, without signing in",
+        "tags" : [ "Federation" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "image/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "groupUid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
       }
     },
     "/api/v1/public/feed/{token}/events.ics" : {
@@ -70079,6 +70174,40 @@
         },
         "required" : [ "stationUid", "name", "description", "hasLogo", "logoUrl", "hasPublicWiki", "hasPublicCalendar", "hasPublicBlog", "waitingListOpen", "acceptsFederation", "alreadyFederated", "isOwnStation", "canRequest", "canInvite", "publicSlug", "publicPageUrl", "addressLine", "city", "country", "latitude", "longitude", "clusterUid", "clusterName", "instanceHost", "instanceUrl" ]
       },
+      "DiscoveryGroupCard" : {
+        "type" : "object",
+        "properties" : {
+          "groupUid" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "logoUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "memberCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "intendedCapabilities" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "joinPolicy" : {
+            "type" : "string"
+          },
+          "hostStationName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "groupUid", "name", "description", "logoUrl", "memberCount", "intendedCapabilities", "joinPolicy", "hostStationName" ]
+      },
       "DiscoveryIdentity" : {
         "type" : "object",
         "properties" : {
@@ -70259,9 +70388,15 @@
             "items" : {
               "$ref" : "#/components/schemas/DiscoveryStationCard"
             }
+          },
+          "groups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DiscoveryGroupCard"
+            }
           }
         },
-        "required" : [ "instance", "stations" ]
+        "required" : [ "instance", "stations", "groups" ]
       },
       "DiscoveryVisibility" : {
         "type" : "string",

@@ -60306,6 +60306,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/discovery/remote/{instance}/groups/{groupUid}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the copy of the logo of a federation group another instance hosts */
+        get: {
+            parameters: {
+                query?: {
+                    size?: number;
+                };
+                header?: never;
+                path: {
+                    groupUid: string;
+                    instance: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/*": string;
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/discovery/stations": {
         parameters: {
             query?: never;
@@ -60313,7 +60363,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the station cards this instance publishes */
+        /** List the station and federation group cards this instance publishes */
         get: {
             parameters: {
                 query?: never;
@@ -60517,6 +60567,55 @@ export interface paths {
                     };
                     content: {
                         "text/calendar": string;
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/federation-groups/{groupUid}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the logo of a federation group this instance hosts, without signing in */
+        get: {
+            parameters: {
+                query?: {
+                    size?: number;
+                };
+                header?: never;
+                path: {
+                    groupUid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/*": string;
                     };
                 };
                 /** @description Not Found */
@@ -80754,6 +80853,17 @@ export interface components {
             stationUid: string;
             waitingListOpen: boolean;
         };
+        DiscoveryGroupCard: {
+            description: string;
+            groupUid: string;
+            hostStationName: string;
+            intendedCapabilities: string[];
+            joinPolicy: string;
+            logoUrl: string | null;
+            /** Format: int32 */
+            memberCount: number;
+            name: string;
+        };
         DiscoveryIdentity: {
             baseUrl: string;
             instanceId: string;
@@ -80815,6 +80925,7 @@ export interface components {
             waitingListOpen: boolean;
         };
         DiscoveryStationsResponse: {
+            groups: components["schemas"]["DiscoveryGroupCard"][];
             instance: components["schemas"]["DiscoveryIdentity"];
             stations: components["schemas"]["DiscoveryStationCard"][];
         };
@@ -92984,6 +93095,7 @@ export type DiscoveredStationResponse = components['schemas']['DiscoveredStation
 export type DiscoverNowResponse = components['schemas']['DiscoverNowResponse'];
 export type DiscoveryCallbackMessage = components['schemas']['DiscoveryCallbackMessage'];
 export type DiscoveryEntry = components['schemas']['DiscoveryEntry'];
+export type DiscoveryGroupCard = components['schemas']['DiscoveryGroupCard'];
 export type DiscoveryIdentity = components['schemas']['DiscoveryIdentity'];
 export type DiscoveryInfoResponse = components['schemas']['DiscoveryInfoResponse'];
 export type DiscoveryPingMessage = components['schemas']['DiscoveryPingMessage'];
