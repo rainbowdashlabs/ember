@@ -6,7 +6,7 @@
 import {describe, expect, it} from 'vitest'
 import {DuesStatus} from '@/api/generated/schema'
 import {createFinanceDuesPlan} from '@/test/mocks/factories'
-import {duesLeft, duesMissing, duesOverdue, duesPlanChange, duesPlanDraft, duesPlanProblem, duesPlanRequest} from './dues'
+import {duesLeft, duesMissing, duesOverdue, duesPlanChange, duesPlanDraft, duesPlanProblem, duesPlanRequest, duesRateDraft} from './dues'
 
 /** Dues plans as the dialog edits them, and how far dues are paid. */
 describe('dues', () => {
@@ -18,14 +18,14 @@ describe('dues', () => {
         expect(duesPlanProblem(draft)).toBe('name')
     })
 
-    it('sends the amounts in cents with the rates and the payers', () => {
+    it('sends the amounts with the rates and the payers', () => {
         const draft = {
             ...duesPlanDraft(null, '2027-01-15'),
             name: ' Beitrag 2027 ',
             accountId: 3,
             categoryId: 8,
-            amount: '60',
-            rates: [{groupId: 4, tagId: null, amount: '24,50'}, {groupId: null, tagId: 7, amount: '12'}],
+            amountCents: 6000,
+            rates: [duesRateDraft(1, {groupId: 4, tagId: null, amountCents: 2450}), duesRateDraft(2, {groupId: null, tagId: 7, amountCents: 1200})],
         }
 
         expect(duesPlanProblem(draft)).toBeNull()
@@ -37,6 +37,7 @@ describe('dues', () => {
             rates: [{groupId: 4, tagId: null, amountCents: 2450}, {groupId: null, tagId: 7, amountCents: 1200}],
             payers: {memberIds: []},
         })
+        expect(duesPlanRequest(draft).rates).toEqual([{groupId: 4, tagId: null, amountCents: 2450}, {groupId: null, tagId: 7, amountCents: 1200}])
     })
 
     it('keeps whether members set their own dues, off for a new plan', () => {
@@ -54,7 +55,7 @@ describe('dues', () => {
     })
 
     it('holds back a rate without a group or tag', () => {
-        const draft = {...duesPlanDraft(null, '2027-01-15'), name: 'B', accountId: 3, categoryId: 8, amount: '60', rates: [{groupId: null, tagId: null, amount: '10'}]}
+        const draft = {...duesPlanDraft(null, '2027-01-15'), name: 'B', accountId: 3, categoryId: 8, amountCents: 6000, rates: [duesRateDraft(3, {amountCents: 1000})]}
 
         expect(duesPlanProblem(draft)).toBe('rate')
     })

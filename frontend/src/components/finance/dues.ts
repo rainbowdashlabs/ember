@@ -13,7 +13,6 @@ import {
 } from '@/api/generated/schema'
 import type {RestrictionSelection} from '@/api/types'
 import {emptyRestriction} from '@/components/input/restriction'
-import {centsAsInput, parseEuro} from './money'
 
 /** The order dues are filtered by: the open ones first. */
 export const DUES_STATUS_ORDER: readonly DuesStatus[] = [DuesStatus.OPEN, DuesStatus.PAID, DuesStatus.WAIVED]
@@ -34,11 +33,32 @@ export function duesKindOf(plan: {feeId: number | null, sourceEventId: number | 
     return 'COLLECTION'
 }
 
-/** A different amount for the members of a group or the carriers of a tag, as the dues dialogs edit it. */
+/** A different amount for the members of a group or the carriers of a tag, as the dues dialogs edit it; the amount is held in cents. */
 export interface DuesRateDraft {
+    /** Distinguishes the row from the others of its list while it is edited, so a removed row takes its field with it; never sent. */
+    key: number
     groupId: number | null
     tagId: number | null
-    amount: string
+    amountCents: number | null
+}
+
+/**
+ * One rate as the dues dialogs edit it: empty for a new row, or the values of a stored rate.
+ *
+ * @param key  what distinguishes the row from the other rows of its list
+ * @param rate the group, tag and amount it starts with
+ */
+export function duesRateDraft(key: number, rate: Partial<FinanceDuesRate> = {}): DuesRateDraft {
+    return {key, groupId: rate.groupId ?? null, tagId: rate.tagId ?? null, amountCents: rate.amountCents ?? null}
+}
+
+/**
+ * A new, empty rate for a list, keyed after every row it already holds.
+ *
+ * @param rates the rates of the list as edited
+ */
+export function newDuesRateDraft(rates: readonly DuesRateDraft[]): DuesRateDraft {
+    return duesRateDraft(Math.max(0, ...rates.map(rate => rate.key)) + 1)
 }
 
 /**
@@ -47,7 +67,7 @@ export interface DuesRateDraft {
  * @param rates the rates as the server sends them
  */
 export function duesRateDrafts(rates: readonly FinanceDuesRate[]): DuesRateDraft[] {
-    return rates.map(rate => ({groupId: rate.groupId, tagId: rate.tagId, amount: centsAsInput(rate.amountCents)}))
+    return rates.map((rate, index) => duesRateDraft(index + 1, rate))
 }
 
 /**
@@ -56,7 +76,7 @@ export function duesRateDrafts(rates: readonly FinanceDuesRate[]): DuesRateDraft
  * @param rates the rates as edited, each for one group or tag
  */
 export function duesRates(rates: readonly DuesRateDraft[]): FinanceDuesRate[] {
-    return rates.map(rate => ({groupId: rate.groupId, tagId: rate.tagId, amountCents: parseEuro(rate.amount) ?? 0}))
+    return rates.map(rate => ({groupId: rate.groupId, tagId: rate.tagId, amountCents: rate.amountCents ?? 0}))
 }
 
 /**
@@ -65,16 +85,16 @@ export function duesRates(rates: readonly DuesRateDraft[]): FinanceDuesRate[] {
  * @param rate the rate
  */
 export function duesRateIncomplete(rate: DuesRateDraft): boolean {
-    return (rate.groupId === null && rate.tagId === null) || !positive(rate.amount)
+    return (rate.groupId === null && rate.tagId === null) || !positive(rate.amountCents)
 }
 
-/** A dues plan as the plan dialog edits it; the amounts are typed in euros. */
+/** A dues plan as the plan dialog edits it; the amounts are held in cents. */
 export interface DuesPlanDraft {
     accountId: number | null
     categoryId: number | null
     name: string
     year: number
-    amount: string
+    amountCents: number | null
     dueOn: string
     rates: DuesRateDraft[]
     payers: RestrictionSelection
@@ -109,7 +129,7 @@ export function duesPlanDraft(plan: FinanceDuesPlan | null, today: string): Dues
             categoryId: plan.partnerAccountId !== null ? plan.partnerCategoryId : plan.categoryId,
             name: plan.name,
             year: plan.year,
-            amount: centsAsInput(plan.amountCents),
+            amountCents: plan.amountCents,
             dueOn: plan.dueOn,
             rates: duesRateDrafts(plan.rates),
             payers: emptyRestriction(),
@@ -124,7 +144,7 @@ export function duesPlanDraft(plan: FinanceDuesPlan | null, today: string): Dues
         categoryId: null,
         name: '',
         year,
-        amount: '',
+        amountCents: null,
         dueOn: `${year}-03-31`,
         rates: [],
         payers: emptyRestriction(),
@@ -143,7 +163,7 @@ export function duesPlanProblem(draft: DuesPlanDraft): DuesPlanProblem | null {
     if (draft.name.trim() === '') return 'name'
     if (draft.accountId === null && draft.partnerAccountId === null) return 'account'
     if (draft.categoryId === null) return 'category'
-    if (!positive(draft.amount)) return 'amount'
+    if (!positive(draft.amountCents)) return 'amount'
     if (draft.dueOn === '') return 'dueOn'
     if (draft.rates.some(duesRateIncomplete)) return 'rate'
     return null
@@ -159,11 +179,12 @@ export function duesPlanRequest(draft: DuesPlanDraft): FinanceDuesPlanRequest {
 }
 
 /**
- * Where a new plan's dues are paid, as the server takes it: an own account with its fund, or a partner's account.
+ * Where a new plan's or fee's dues are paid, as the server takes it: an own account with its fund, or a partner's
+ * account.
  *
- * @param draft the plan as edited
+ * @param draft the plan or fee as edited
  */
-export function duesTargetOf(draft: DuesPlanDraft): {accountId?: number; fundId: number | null; partnerAccountId: number | null} {
+export function duesTargetOf(draft: DuesTargetDraft): {accountId?: number; fundId: number | null; partnerAccountId: number | null} {
     if (draft.partnerAccountId !== null) return {fundId: null, partnerAccountId: draft.partnerAccountId}
     return {accountId: draft.accountId ?? undefined, fundId: draft.fundId, partnerAccountId: null}
 }
@@ -178,7 +199,7 @@ export function duesPlanChange(draft: DuesPlanDraft): FinanceDuesPlanChange {
         categoryId: draft.categoryId,
         name: draft.name.trim(),
         year: draft.year,
-        amountCents: parseEuro(draft.amount) ?? 0,
+        amountCents: draft.amountCents ?? 0,
         dueOn: draft.dueOn,
         rates: duesRates(draft.rates),
         membersRaise: draft.membersRaise,
@@ -215,7 +236,6 @@ export function duesOverdue(entry: Pick<FinanceDuesEntry, 'status' | 'dueOn'>, t
     return entry.status === DuesStatus.OPEN && entry.dueOn < today
 }
 
-function positive(amount: string): boolean {
-    const cents = parseEuro(amount)
+function positive(cents: number | null): boolean {
     return cents !== null && cents > 0
 }

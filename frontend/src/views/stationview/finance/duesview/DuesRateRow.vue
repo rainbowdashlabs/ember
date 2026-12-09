@@ -9,8 +9,8 @@ import {useI18n} from 'vue-i18n'
 import type {MemberGroup, UserTag} from '@/api/generated/schema'
 import IconButton from '@/components/button/IconButton.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
-import TextInput from '@/components/input/text/TextInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
+import MoneyInput from '@/components/finance/MoneyInput.vue'
 import type {DuesRateDraft} from '@/components/finance/dues'
 
 /**
@@ -56,8 +56,8 @@ const target = computed({
     </SelectInput>
     <MutedText size="sm">{{ t('finance.dues.paysInstead') }}</MutedText>
     <div class="flex items-center gap-1">
-      <TextInput :model-value="rate.amount" inputmode="decimal" autocomplete="off" class="w-24" :aria-label="t('finance.dues.paysInstead')"
-                 data-testid="finance-dues-rate-amount" @update:model-value="amount => rate = {...rate, amount: String(amount ?? '')}"/>
+      <MoneyInput :model-value="rate.amountCents" class="w-24" :aria-label="t('finance.dues.paysInstead')"
+                  data-testid="finance-dues-rate-amount" @update:model-value="amountCents => rate = {...rate, amountCents}"/>
       <MutedText size="sm">€</MutedText>
     </div>
     <IconButton :icon="['fas', 'trash']" :label="t('finance.dues.removeRate')" @click="emit('remove')"/>

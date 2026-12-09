@@ -12,7 +12,7 @@ import {
 } from '@/api/generated/schema'
 import type {RestrictionSelection} from '@/api/types'
 import {emptyRestriction, toRestriction} from '@/components/input/restriction'
-import {duesRateDrafts, duesRateIncomplete, duesRates, type DuesRateDraft} from './dues'
+import {duesRateDrafts, duesRateIncomplete, duesRates, duesTargetOf, type DuesRateDraft} from './dues'
 
 /** A standing fee as the fee dialog edits it; the amount is held in cents. */
 export interface DuesFeeDraft {
@@ -158,10 +158,7 @@ export function duesFeeChange(draft: DuesFeeDraft): FinanceDuesFeeChange {
  * @param draft the fee as edited, without a problem
  */
 export function duesFeeRequest(draft: DuesFeeDraft): FinanceDuesFeeRequest {
-    const target = draft.partnerAccountId !== null
-        ? {fundId: null, partnerAccountId: draft.partnerAccountId}
-        : {accountId: draft.accountId ?? undefined, fundId: draft.fundId, partnerAccountId: null}
-    return {...duesFeeChange(draft), ...target}
+    return {...duesFeeChange(draft), ...duesTargetOf(draft)}
 }
 
 /**

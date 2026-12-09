@@ -16,7 +16,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.security.SecureRandom;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -429,19 +428,7 @@ public class FinanceDuesRepository {
      * @param rates  the rates, one per group or tag
      */
     public void setRates(int planId, List<FinanceDuesRate> rates) {
-        query("DELETE FROM finance_dues_rate WHERE plan_id = :plan_id;")
-                .single(call().bind("plan_id", planId))
-                .delete();
-        for (var rate : rates) {
-            query("""
-                    INSERT INTO finance_dues_rate(plan_id, group_id, tag_id, amount_cents)
-                    VALUES (:plan_id, :group_id, :tag_id, :amount_cents);""")
-                    .single(call().bind("plan_id", planId)
-                            .bind("group_id", rate.groupId())
-                            .bind("tag_id", rate.tagId())
-                            .bind("amount_cents", rate.amountCents()))
-                    .insert();
-        }
+        DuesRates.PLAN.replace(planId, rates);
     }
 
     /**
@@ -1004,26 +991,8 @@ public class FinanceDuesRepository {
     }
 
     private List<FinanceDuesPlan> withRates(List<FinanceDuesPlan> plans) {
-        if (plans.isEmpty()) return plans;
-        var ids = plans.stream().map(FinanceDuesPlan::id).toList();
-        Map<Integer, List<FinanceDuesRate>> rates = new HashMap<>();
-        query("""
-                SELECT plan_id, group_id, tag_id, amount_cents
-                FROM finance_dues_rate
-                WHERE plan_id = ANY(:ids)
-                ORDER BY amount_cents, group_id, tag_id;""")
-                .single(call().bind("ids", ids, PostgreSqlTypes.INTEGER))
-                .map(row ->
-                        new RateRow(row.getInt("plan_id"), FinanceDuesRate.map().map(row)))
-                .all()
-                .forEach(row -> rates.computeIfAbsent(row.planId(), key -> new ArrayList<>())
-                        .add(row.rate()));
-        return plans.stream()
-                .map(plan -> plan.withRates(rates.getOrDefault(plan.id(), List.of())))
-                .toList();
+        return DuesRates.PLAN.attach(plans, FinanceDuesPlan::id, FinanceDuesPlan::withRates);
     }
-
-    private record RateRow(int planId, FinanceDuesRate rate) {}
 
     /**
      * The members whose dues under each of the plans are paid in full, as their status counts it: not waived, and

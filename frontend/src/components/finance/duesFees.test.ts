@@ -6,7 +6,8 @@
 /** @vitest-environment happy-dom */
 import {describe, expect, it} from 'vitest'
 import {createFinanceDuesFee} from '@/test/mocks/factories'
-import {currentPeriod, daysOf, defaultFirstYear, duesFeeChange, duesFeeDraft, duesFeeProblem} from './duesFees'
+import {duesRateDraft} from './dues'
+import {currentPeriod, daysOf, defaultFirstYear, duesFeeChange, duesFeeDraft, duesFeeProblem, duesFeeRequest} from './duesFees'
 
 /** A standing fee as its dialog edits it: the first year by the request date, dates every year has, the rates kept. */
 describe('duesFees', () => {
@@ -24,7 +25,7 @@ describe('duesFees', () => {
         expect(duesFeeProblem(draft)).toBeNull()
         expect(duesFeeProblem({...draft, dueMonth: 1, dueDay: 10})).toBe('dates')
         expect(duesFeeProblem({...draft, name: 'x'.repeat(96)})).toBe('name')
-        expect(duesFeeProblem({...draft, rates: [{groupId: null, tagId: null, amount: '10'}]})).toBe('rate')
+        expect(duesFeeProblem({...draft, rates: [duesRateDraft(1, {amountCents: 1000})]})).toBe('rate')
     })
 
     it('keeps the stored values through the dialog, and opens on the latest period', () => {
@@ -33,5 +34,14 @@ describe('duesFees', () => {
         expect(duesFeeChange(duesFeeDraft(fee))).toEqual(expect.objectContaining({rates: fee.rates, firstYear: 2026, amountCents: 6000}))
         expect(currentPeriod(fee)?.year).toBe(2026)
         expect(currentPeriod({periods: []})).toBeNull()
+    })
+
+    it('pays a new fee into an own account with its fund, or collects it on a partner\'s account without one', () => {
+        const draft = {...duesFeeDraft(null), name: 'Beitrag', accountId: 1, fundId: 4, categoryId: 1, amountCents: 6000}
+
+        expect(duesFeeRequest(draft)).toEqual(expect.objectContaining({accountId: 1, fundId: 4, partnerAccountId: null}))
+        const partner = duesFeeRequest({...draft, accountId: null, partnerAccountId: 9})
+        expect(partner).toEqual(expect.objectContaining({fundId: null, partnerAccountId: 9}))
+        expect(partner).not.toHaveProperty('accountId')
     })
 })

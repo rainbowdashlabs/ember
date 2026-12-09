@@ -5,7 +5,6 @@
  */
 package dev.chojo.ember.feature.finance.repository;
 
-import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
 import de.chojo.sadu.queries.api.call.Call;
 import dev.chojo.ember.feature.finance.entity.DuesJoinRule;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesFee;
@@ -14,10 +13,7 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
@@ -187,19 +183,7 @@ public class FinanceDuesFeeRepository {
      * @param rates the rates, one per group or tag
      */
     public void setRates(int feeId, List<FinanceDuesRate> rates) {
-        query("DELETE FROM finance_dues_fee_rate WHERE fee_id = :fee_id;")
-                .single(call().bind("fee_id", feeId))
-                .delete();
-        for (var rate : rates) {
-            query("""
-                    INSERT INTO finance_dues_fee_rate(fee_id, group_id, tag_id, amount_cents)
-                    VALUES (:fee_id, :group_id, :tag_id, :amount_cents);""")
-                    .single(call().bind("fee_id", feeId)
-                            .bind("group_id", rate.groupId())
-                            .bind("tag_id", rate.tagId())
-                            .bind("amount_cents", rate.amountCents()))
-                    .insert();
-        }
+        DuesRates.FEE.replace(feeId, rates);
     }
 
     /**
@@ -248,22 +232,7 @@ public class FinanceDuesFeeRepository {
     }
 
     private List<FinanceDuesFee> withRates(List<FinanceDuesFee> fees) {
-        if (fees.isEmpty()) return fees;
-        var ids = fees.stream().map(FinanceDuesFee::id).toList();
-        Map<Integer, List<FinanceDuesRate>> rates = new HashMap<>();
-        query("""
-                SELECT fee_id, group_id, tag_id, amount_cents
-                FROM finance_dues_fee_rate
-                WHERE fee_id = ANY(:ids)
-                ORDER BY amount_cents, group_id, tag_id;""")
-                .single(call().bind("ids", ids, PostgreSqlTypes.INTEGER))
-                .map(row ->
-                        Map.entry(row.getInt("fee_id"), FinanceDuesRate.map().map(row)))
-                .all()
-                .forEach(row -> rates.computeIfAbsent(row.getKey(), key -> new ArrayList<>())
-                        .add(row.getValue()));
-        return fees.stream()
-                .map(fee -> fee.with(rates.getOrDefault(fee.id(), List.of()), fee.payers(), fee.periods()))
-                .toList();
+        return DuesRates.FEE.attach(
+                fees, FinanceDuesFee::id, (fee, rates) -> fee.with(rates, fee.payers(), fee.periods()));
     }
 }

@@ -8,7 +8,7 @@ import {useI18n} from 'vue-i18n'
 import type {MemberGroup, UserTag} from '@/api/generated/schema'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
-import type {DuesRateDraft} from '@/components/finance/dues'
+import {newDuesRateDraft, type DuesRateDraft} from '@/components/finance/dues'
 import DuesRateRow from './DuesRateRow.vue'
 
 /**
@@ -27,9 +27,9 @@ const {t} = useI18n()
 <template>
   <LabelledField help-as-hint :label="t('finance.dues.rates')" :help="t('finance.dues.ratesHelp')" hint>
     <div class="space-y-2">
-      <DuesRateRow v-for="(rate, index) in rates" :key="index" :rate="rate" :groups="groups" :tags="tags" :data-testid="`finance-dues-rate-${index}`"
+      <DuesRateRow v-for="(rate, index) in rates" :key="rate.key" :rate="rate" :groups="groups" :tags="tags" :data-testid="`finance-dues-rate-${index}`"
                    @update:rate="changed => rates.splice(index, 1, changed)" @remove="rates.splice(index, 1)"/>
-      <SecondaryButton :icon="['fas', 'plus']" data-testid="finance-dues-rate-add" @click="rates.push({groupId: null, tagId: null, amount: ''})">
+      <SecondaryButton :icon="['fas', 'plus']" data-testid="finance-dues-rate-add" @click="rates.push(newDuesRateDraft(rates))">
         {{ t('finance.dues.addRate') }}
       </SecondaryButton>
     </div>

@@ -17,6 +17,7 @@ import RestrictionPicker from '@/components/input/RestrictionPicker.vue'
 import ToggleSetting from '@/components/input/toggle/ToggleSetting.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
+import MoneyInput from '@/components/finance/MoneyInput.vue'
 import type {AudienceChoices} from '@/components/finance/audienceChoices'
 import {duesKindOf, duesPlanChange, duesPlanDraft, duesPlanProblem, duesPlanRequest, duesTargetOf, type DuesPlanDraft} from '@/components/finance/dues'
 import {useDialogForm} from '@/composables/useDialogForm'
@@ -96,7 +97,7 @@ function reset() {
         <DateInput v-model="draft.dueOn" data-testid="finance-dues-plan-due"/>
       </LabelledField>
       <LabelledField help-as-hint :label="t('finance.dues.amount')" :help="t('finance.dues.amountHelp')">
-        <TextInput v-model="draft.amount" inputmode="decimal" autocomplete="off" data-testid="finance-dues-plan-amount"/>
+        <MoneyInput v-model="draft.amountCents" data-testid="finance-dues-plan-amount"/>
       </LabelledField>
     </div>
     <DuesRatesField v-model="draft.rates" :groups="choices.groups" :tags="choices.tags"/>
