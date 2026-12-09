@@ -60,6 +60,21 @@ public class GroupJoinRepository {
     }
 
     /**
+     * The open requests a station sent to groups hosted elsewhere.
+     *
+     * @param stationId the station
+     * @return its open requests, the newest first
+     */
+    public List<GroupJoin> findOfStation(int stationId) {
+        return query(
+                        "SELECT %s FROM federation_group_join WHERE station_id = :station_id ORDER BY created_at DESC, id;",
+                        COLUMNS)
+                .single(call().bind("station_id", stationId))
+                .map(GroupJoin.map())
+                .all();
+    }
+
+    /**
      * The open requests last asked about before the given moment, or never.
      *
      * @param checkedBefore the moment a request counts as due again

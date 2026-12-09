@@ -179,7 +179,7 @@ public class GroupCallDesk {
                 payload.publicKey(),
                 instanceKey,
                 payload.contract(),
-                payload.message() == null ? "" : payload.message().strip(),
+                payload.message() == null ? "" : FederationGroupService.settleMessage(payload.message()),
                 payload.membershipSignature());
         if (call.action() == GroupAction.JOIN) {
             String token = payload.token();

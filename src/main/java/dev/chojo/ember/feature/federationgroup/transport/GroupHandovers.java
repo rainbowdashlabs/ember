@@ -19,6 +19,8 @@ import dev.chojo.ember.feature.federationgroup.repository.GroupAdmissionReposito
 import dev.chojo.ember.feature.federationgroup.repository.GroupHandoverRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupMembershipRepository;
 import dev.chojo.ember.feature.federationgroup.service.FederationGroupService;
+import dev.chojo.ember.feature.federationgroup.service.GroupLogoService;
+import dev.chojo.ember.feature.federationgroup.service.GroupNotices;
 import dev.chojo.ember.feature.federationgroup.service.GroupPairing;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.repository.StationRepository;
@@ -85,6 +87,9 @@ public class GroupHandovers {
     private final StationRepository stations;
     private final StationSigner signer;
     private final FederationSigningService signing;
+    private final GroupNotices notices;
+    private final GroupActingStations acting;
+    private final GroupLogoService logos;
 
     @Inject
     public GroupHandovers(
@@ -101,7 +106,10 @@ public class GroupHandovers {
             GroupHostClient client,
             StationRepository stations,
             StationSigner signer,
-            FederationSigningService signing) {
+            FederationSigningService signing,
+            GroupNotices notices,
+            GroupActingStations acting,
+            GroupLogoService logos) {
         this.groups = groups;
         this.memberships = memberships;
         this.admissions = admissions;
@@ -116,6 +124,9 @@ public class GroupHandovers {
         this.stations = stations;
         this.signer = signer;
         this.signing = signing;
+        this.notices = notices;
+        this.acting = acting;
+        this.logos = logos;
     }
 
     /**
@@ -124,13 +135,17 @@ public class GroupHandovers {
      * <p>To a station of this instance the change is one step. To a station of another instance it is prepared
      * under the group's lock: the roster that names the new host is sealed at the next version, and the group
      * takes no changes until the new host confirms. Then the group is sent; a send without an answer is tried again
-     * on a later round, and a refusal releases the group again.
+     * on a later round, and a refusal releases the group again. A new host that cannot be reached now leaves the
+     * handover pending, which is no failure: it is sent again until it is answered.
+     *
+     * <p>The logo stays with the station that hosted the group; the new host sets its own.
      *
      * @param groupUid   the group
      * @param managerUid the manager station deciding
      * @param newHostUid the managing station that hosts the group from now on
+     * @return whether the new host took the group at once or the handover waits for it
      */
-    public void handOver(UUID groupUid, UUID managerUid, UUID newHostUid) {
+    public HandOver handOver(UUID groupUid, UUID managerUid, UUID newHostUid) {
         service.hostedMember(groupUid, managerUid)
                 .filter(GroupMember::manager)
                 .orElseThrow(FederationRefusal.GROUP_MANAGERS_ONLY::raise);
@@ -139,7 +154,7 @@ public class GroupHandovers {
         String newHostBaseUrl = next.remoteHost();
         if (newHostBaseUrl == null) {
             handOverHere(groupUid, managerUid, newHostUid);
-            return;
+            return HandOver.DONE;
         }
         Transactions.run(() -> {
             var group = groups.findByUid(groupUid)
@@ -162,7 +177,24 @@ public class GroupHandovers {
                     handover.signature(),
                     Json.MAPPER.writeValueAsString(stateOf(roster.group())));
         });
-        send(groupUid);
+        try {
+            acting.during(groupUid, managerUid, () -> {
+                send(groupUid);
+                return null;
+            });
+            return HandOver.DONE;
+        } catch (RefusalResponse refused) {
+            if (refused.refusal() == FederationRefusal.GROUP_HOST_UNREACHABLE) return HandOver.PENDING;
+            throw refused;
+        }
+    }
+
+    /** What came of handing a group over. */
+    public enum HandOver {
+        /** The new host took the group. */
+        DONE,
+        /** The new host did not answer yet; the handover is sent again until it does. */
+        PENDING
     }
 
     /**
@@ -283,6 +315,15 @@ public class GroupHandovers {
                         .map(RosterDocument.Member::baseUrl)
                         .filter(url -> !WebOrigins.sameOrigin(url, seal.localBaseUrl()))
                         .toList());
+        notices.hostChanged(
+                document.members().stream()
+                        .filter(member -> WebOrigins.sameOrigin(member.baseUrl(), seal.localBaseUrl()))
+                        .map(RosterDocument.Member::stationUid)
+                        .filter(uid -> !uid.equals(host.uid()))
+                        .toList(),
+                document.groupUid(),
+                document.name(),
+                host.name());
         return taken;
     }
 
@@ -373,6 +414,7 @@ public class GroupHandovers {
             return true;
         });
         if (!retired) return;
+        logos.discard(group);
         inbox.receive(handover);
         push.deliverSealed(
                 handover,
@@ -463,7 +505,7 @@ public class GroupHandovers {
                         .map(mark -> new RosterDocument.Exclusion(mark.stationUid(), mark.excludedStationUid()))
                         .toList(),
                 admissions.findAllRequests(group.id()).stream()
-                        .map(request -> withRemoteHost(request, addressOf(request.remoteHost(), here)))
+                        .map(request -> request.withRemoteHost(addressOf(request.remoteHost(), here)))
                         .toList(),
                 admissions.findAllInvites(group.id()),
                 memberships.findBans(group.id()));
@@ -479,28 +521,10 @@ public class GroupHandovers {
 
     private GroupJoinRequest localized(GroupJoinRequest request) {
         String host = request.remoteHost();
-        return withRemoteHost(request, host == null ? null : remoteHostOf(host));
+        return request.withRemoteHost(host == null ? null : remoteHostOf(host));
     }
 
     private @Nullable String remoteHostOf(String baseUrl) {
         return WebOrigins.sameOrigin(baseUrl, seal.localBaseUrl()) ? null : WebOrigins.stripTrailingSlash(baseUrl);
-    }
-
-    private static GroupJoinRequest withRemoteHost(GroupJoinRequest request, @Nullable String remoteHost) {
-        return new GroupJoinRequest(
-                request.id(),
-                request.groupId(),
-                request.stationUid(),
-                remoteHost,
-                request.stationName(),
-                request.stationPublicKey(),
-                request.remoteInstanceKey(),
-                request.contract(),
-                request.message(),
-                request.membershipSignature(),
-                request.status(),
-                request.answeredBy(),
-                request.createdAt(),
-                request.answeredAt());
     }
 }

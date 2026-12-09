@@ -88,6 +88,8 @@ class GroupPairingTest extends RepositoryTestBase {
                 GroupPairingFixture.over(stationRepo),
                 confirmer,
                 new GroupHandoverRepository(),
+                mock(GroupNotices.class),
+                mock(GroupLogoService.class),
                 new Api());
         federation = TestFederationServices.of(partners, stationRepo);
     }

@@ -23,6 +23,8 @@ import dev.chojo.ember.feature.federationgroup.repository.GroupJoinRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupMembershipRepository;
 import dev.chojo.ember.feature.federationgroup.service.FederationGroupService;
 import dev.chojo.ember.feature.federationgroup.service.GroupCodes;
+import dev.chojo.ember.feature.federationgroup.service.GroupLogoService;
+import dev.chojo.ember.feature.federationgroup.service.GroupNotices;
 import dev.chojo.ember.feature.federationgroup.service.GroupPairingFixture;
 import dev.chojo.ember.feature.federationgroup.service.Roster;
 import dev.chojo.ember.feature.station.entity.DiscoveryVisibility;
@@ -103,6 +105,8 @@ class GroupHandoversTest extends RepositoryTestBase {
                 pairing,
                 confirmer,
                 new GroupHandoverRepository(),
+                mock(GroupNotices.class),
+                mock(GroupLogoService.class),
                 api(baseUrl));
         var inbox = new GroupRosterInbox(
                 seal,
@@ -113,7 +117,9 @@ class GroupHandoversTest extends RepositoryTestBase {
                 confirmer,
                 signatures(),
                 stationRepo,
-                TestStationKeys.signer());
+                TestStationKeys.signer(),
+                mock(GroupNotices.class),
+                new GroupActingStations());
         var handovers = new GroupHandovers(
                 groups,
                 memberships,
@@ -128,7 +134,10 @@ class GroupHandoversTest extends RepositoryTestBase {
                 client,
                 stationRepo,
                 TestStationKeys.signer(),
-                SIGNING);
+                SIGNING,
+                mock(GroupNotices.class),
+                new GroupActingStations(),
+                mock(GroupLogoService.class));
         return new End(seal, service, handovers);
     }
 
@@ -237,8 +246,7 @@ class GroupHandoversTest extends RepositoryTestBase {
         long before = here.service().roster(group.uid()).group().rosterVersion();
         when(client.transfer(anyString(), any())).thenThrow(FederationRefusal.GROUP_HOST_UNREACHABLE.raise());
 
-        assertEquals(FederationRefusal.GROUP_HOST_UNREACHABLE, refusalOf(() -> here.handovers()
-                .handOver(group.uid(), founder.uid(), nextUid)));
+        assertEquals(GroupHandovers.HandOver.PENDING, here.handovers().handOver(group.uid(), founder.uid(), nextUid));
         assertTrue(groups.findByUid(group.uid()).orElseThrow().hostedHere());
         assertTrue(here.handovers().redirect(group.uid()).isEmpty());
         assertEquals(FederationRefusal.GROUP_HANDOVER_RUNNING, refusalOf(() -> here.service()
@@ -273,7 +281,7 @@ class GroupHandoversTest extends RepositoryTestBase {
                                 .id());
         here.service().setRole(group.uid(), founder.uid(), nextUid, GroupRole.MANAGER);
         when(client.transfer(anyString(), any())).thenThrow(FederationRefusal.GROUP_HOST_UNREACHABLE.raise());
-        refusalOf(() -> here.handovers().handOver(group.uid(), founder.uid(), nextUid));
+        assertEquals(GroupHandovers.HandOver.PENDING, here.handovers().handOver(group.uid(), founder.uid(), nextUid));
 
         here.handovers()
                 .resendPending(Instant.now().plus(GroupHandovers.UNANSWERED_FOR).minusSeconds(60));

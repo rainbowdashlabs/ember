@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.federationgroup.entity.GroupRole;
 import dev.chojo.ember.feature.federationgroup.repository.FederationGroupRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupJoinRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupMembershipRepository;
+import dev.chojo.ember.feature.federationgroup.service.GroupNotices;
 import dev.chojo.ember.feature.federationgroup.service.GroupPairingFixture;
 import dev.chojo.ember.feature.federationgroup.service.Roster;
 import dev.chojo.ember.feature.station.entity.DiscoveryVisibility;
@@ -69,7 +70,9 @@ class GroupRosterInboxTest extends RepositoryTestBase {
             mock(GroupPairConfirmer.class),
             signatures(),
             stationRepo,
-            TestStationKeys.signer());
+            TestStationKeys.signer(),
+            mock(GroupNotices.class),
+            new GroupActingStations());
 
     private Station host;
     private Station here;

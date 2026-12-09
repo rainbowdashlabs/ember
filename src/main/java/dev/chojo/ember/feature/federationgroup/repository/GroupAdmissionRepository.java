@@ -128,6 +128,22 @@ public class GroupAdmissionRepository {
     }
 
     /**
+     * The requests a station sent to groups this instance hosts that still wait for an answer.
+     *
+     * @param stationUid the station
+     * @return its pending requests, the newest first
+     */
+    public List<GroupJoinRequest> findPendingOfStation(UUID stationUid) {
+        return query("""
+                SELECT %s FROM federation_group_request
+                WHERE station_uid = :station_uid::UUID AND status = 'PENDING'
+                ORDER BY created_at DESC, id;""", REQUEST_COLUMNS)
+                .single(call().bind("station_uid", stationUid, UUID_STRING))
+                .map(GroupJoinRequest.map())
+                .all();
+    }
+
+    /**
      * The requests waiting for a group's managers, oldest first.
      *
      * @param groupId the group

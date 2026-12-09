@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.federationgroup.service;
 
+import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.feature.federationgroup.entity.FederationGroup;
 import dev.chojo.ember.feature.federationgroup.repository.FederationGroupRepository;
 import dev.chojo.ember.feature.media.entity.MediaContent;
@@ -17,6 +18,7 @@ import dev.chojo.ember.feature.storage.entity.StorageScope;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
+import java.io.IOException;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -35,6 +37,7 @@ import java.util.UUID;
 public class GroupLogoService {
     private static final String PATH = "/api/v1/public/federation-groups/%s/logo";
     private static final int DISPLAY_SIZE = 128;
+    private static final int MAX_LOGO_BYTES = 2 * 1024 * 1024;
     private static final ImageProfile PROFILE = ImageProfile.ICON_SET;
     private static final StorageCategory CATEGORY = StorageCategory.IMAGE_STATION_LOGO;
 
@@ -94,6 +97,51 @@ public class GroupLogoService {
     }
 
     /**
+     * Sets the logo of a group this instance hosts, kept with the logos of its host station.
+     *
+     * @param group the group, hosted here
+     * @param data  the uploaded picture
+     * @throws IOException when the picture cannot be encoded; nothing stored has changed
+     */
+    public void store(FederationGroup group, byte[] data) throws IOException {
+        var host = hostScope(group);
+        images.store(PROFILE, host, CATEGORY, storageKey(group.uid()), data, MAX_LOGO_BYTES);
+        groups.setLogo(group.id(), storageKey(group.uid()));
+    }
+
+    /**
+     * Removes the logo of a group this instance hosts.
+     *
+     * @param group the group, hosted here
+     */
+    public void remove(FederationGroup group) {
+        images.delete(hostScope(group), CATEGORY, storageKey(group.uid()));
+        groups.setLogo(group.id(), null);
+    }
+
+    private StorageScope.Station hostScope(FederationGroup group) {
+        if (!group.hostedHere()) throw FederationRefusal.GROUP_LOGO_ONLY_ON_HOST.raise();
+        return stations.findByUid(group.hostStationUid())
+                .map(host -> new StorageScope.Station(host.id(), host.uid()))
+                .orElseThrow(FederationRefusal.GROUP_NOT_HERE::raise);
+    }
+
+    /**
+     * Lets go of the logo of a group whose host station no longer hosts it here: the group ended, or another
+     * station hosts it now and sets its own logo. Removes the file kept with the station that hosted it and clears
+     * the group's logo key where its row is still there.
+     *
+     * @param asItWas the group as it was while the station hosted it
+     */
+    public void discard(FederationGroup asItWas) {
+        if (asItWas.logoKey() == null) return;
+        stations.findByUid(asItWas.hostStationUid())
+                .ifPresent(host -> images.delete(
+                        new StorageScope.Station(host.id(), host.uid()), CATEGORY, storageKey(asItWas.uid())));
+        groups.setLogo(asItWas.id(), null);
+    }
+
+    /**
      * The logo of a group this instance hosts and discovery lists.
      *
      * @param groupUid the group
@@ -102,15 +150,35 @@ public class GroupLogoService {
      */
     public Optional<MediaContent> read(UUID groupUid, int size) {
         return groups.findByUid(groupUid)
-                .filter(FederationGroup::hostedHere)
                 .filter(group -> group.discoveryVisibility() != DiscoveryVisibility.NONE)
-                .filter(group -> group.logoKey() != null)
-                .flatMap(group -> stations.findByUid(group.hostStationUid())
-                        .flatMap(host -> images.read(
-                                PROFILE,
-                                new StorageScope.Station(host.id(), host.uid()),
-                                CATEGORY,
-                                storageKey(group.uid()),
-                                size)));
+                .flatMap(group -> readHosted(group, size));
+    }
+
+    /**
+     * The logo of a group this instance hosts, whoever discovery shows it to, for its members.
+     *
+     * @param group the group
+     * @param size  the size asked for; {@code 0} for the full logo
+     * @return the logo, or empty where the group is not hosted here or has no logo
+     */
+    public Optional<MediaContent> readHosted(FederationGroup group, int size) {
+        if (!group.hostedHere() || group.logoKey() == null) return Optional.empty();
+        return stations.findByUid(group.hostStationUid())
+                .flatMap(host -> images.read(
+                        PROFILE,
+                        new StorageScope.Station(host.id(), host.uid()),
+                        CATEGORY,
+                        storageKey(group.uid()),
+                        size));
+    }
+
+    /**
+     * Where a member station's page finds the logo of a group this instance hosts.
+     *
+     * @param groupUid the group
+     * @return the path on this instance
+     */
+    public static String memberAddress(UUID groupUid) {
+        return "/api/v1/federation/groups/" + groupUid + "/logo?size=" + DISPLAY_SIZE;
     }
 }

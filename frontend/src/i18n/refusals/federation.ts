@@ -155,5 +155,11 @@ export default {
     'X-137': 'Die andere Instanz kann die Föderationsgruppe nicht übernehmen, sie bleibt hier',
     'X-140': 'Diese Föderationsgruppe ist hier nicht im Verzeichnis zu finden',
     'X-141': 'Für diese Föderationsgruppe gibt es hier kein Logo',
+    'X-142': 'Das ist kein Code einer Föderationsgruppe und keine Einladung, es wurde nichts gespeichert',
+    'X-143': 'Das Logo einer Föderationsgruppe legt die Organisation fest, die sie betreibt, es wurde nichts gespeichert',
+    'X-144': 'Wähle eine Organisation der Gruppe aus, es wurde nichts gespeichert',
+    'X-145': 'Gib an, wer beitreten darf, wer die Gruppe sieht und wofür sie gedacht ist, es wurde nichts gespeichert',
+    'X-146': 'Wähle die Rolle aus, es wurde nichts gespeichert',
+    'X-147': 'Eine Nachricht an die Föderationsgruppe darf höchstens 1000 Zeichen haben, es wurde nichts gesendet',
     'X-150': 'Geteilt werden kann nur mit Föderationsgruppen, in denen die Organisation Mitglied ist, es wurde nichts gespeichert',
 }

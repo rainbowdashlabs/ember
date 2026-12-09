@@ -82,6 +82,18 @@ class GroupAdmissionRepositoryTest extends RepositoryTestBase {
     }
 
     @Test
+    void aStationFindsItsRequestsThatStillWait() {
+        var station = UUID.randomUUID();
+        var waiting = request(station);
+        var other = request(UUID.randomUUID());
+
+        assertEquals(List.of(waiting), repository.findPendingOfStation(station));
+        repository.answer(waiting.id(), GroupRequestStatus.DECLINED, UUID.randomUUID());
+        assertTrue(repository.findPendingOfStation(station).isEmpty());
+        assertEquals(List.of(other), repository.findPendingOfStation(other.stationUid()));
+    }
+
+    @Test
     void aRequestIsAnsweredOnceAndStartsOverWhenSentAgain() {
         var station = UUID.randomUUID();
         var manager = UUID.randomUUID();

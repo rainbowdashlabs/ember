@@ -15,6 +15,8 @@ import dev.chojo.ember.feature.federationgroup.repository.GroupHandoverRepositor
 import dev.chojo.ember.feature.federationgroup.repository.GroupMembershipRepository;
 import dev.chojo.ember.feature.federationgroup.service.FederationGroupService;
 import dev.chojo.ember.feature.federationgroup.service.GroupCodes;
+import dev.chojo.ember.feature.federationgroup.service.GroupLogoService;
+import dev.chojo.ember.feature.federationgroup.service.GroupNotices;
 import dev.chojo.ember.feature.federationgroup.service.GroupPairingFixture;
 import dev.chojo.ember.feature.station.entity.DiscoveryVisibility;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -61,6 +63,8 @@ class GroupDepartureTest extends RepositoryTestBase {
                 GroupPairingFixture.over(stationRepo),
                 mock(GroupPairConfirmer.class),
                 new GroupHandoverRepository(),
+                mock(GroupNotices.class),
+                mock(GroupLogoService.class),
                 api(GroupTransportTestKit.HOST_URL));
         departure = new GroupDeparture(
                 groups, memberships, service, remote, stationRepo, GroupPairingFixture.over(stationRepo));

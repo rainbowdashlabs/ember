@@ -156,6 +156,23 @@ public class GroupDiscoveryService {
         return remote.join(stationId, published.instanceBaseUrl(), groupUid, message);
     }
 
+    /**
+     * Where this instance shows the logo of a group hosted elsewhere: the copy it keeps of the logo on the group's
+     * card, as the instance at the given address publishes it.
+     *
+     * @param groupUid    the group
+     * @param hostBaseUrl where the instance hosting it is reached
+     * @return the address of the copy, or empty where no card of that instance has a logo kept here
+     */
+    public Optional<String> logoOf(UUID groupUid, String hostBaseUrl) {
+        var self = identity.selfIdentity();
+        return cache.findPublishedElsewhere(self.publicKey(), self.baseUrl(), groupUid).stream()
+                .filter(published -> WebOrigins.sameOrigin(published.instanceBaseUrl(), hostBaseUrl))
+                .filter(PublishedRemoteGroup::logoStored)
+                .findFirst()
+                .map(published -> RemoteGroupLogoService.publicAddress(published.instancePublicKey(), groupUid));
+    }
+
     private int askHere(int stationId, FederationGroup group, String message) {
         if (group.discoveryVisibility() == DiscoveryVisibility.NONE) {
             throw FederationRefusal.GROUP_NOT_IN_DISCOVERY.raise();

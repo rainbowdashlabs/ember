@@ -75,6 +75,31 @@ public record GroupJoinRequest(
     }
 
     /**
+     * The same request with the asking station placed at another address, as an instance other than the one that
+     * recorded it sees the station.
+     *
+     * @param remoteHost where the asking station's instance is reached, or {@code null} for the instance reading it
+     * @return the request
+     */
+    public GroupJoinRequest withRemoteHost(@Nullable String remoteHost) {
+        return new GroupJoinRequest(
+                id,
+                groupId,
+                stationUid,
+                remoteHost,
+                stationName,
+                stationPublicKey,
+                remoteInstanceKey,
+                contract,
+                message,
+                membershipSignature,
+                status,
+                answeredBy,
+                createdAt,
+                answeredAt);
+    }
+
+    /**
      * Whether a decline of this request still keeps the same station from asking again.
      *
      * @param now the moment asked about

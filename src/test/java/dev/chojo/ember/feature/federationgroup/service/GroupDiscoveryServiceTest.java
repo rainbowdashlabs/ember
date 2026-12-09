@@ -103,6 +103,8 @@ class GroupDiscoveryServiceTest extends RepositoryTestBase {
                 GroupPairingFixture.over(stationRepo),
                 mock(GroupPairConfirmer.class),
                 new GroupHandoverRepository(),
+                mock(GroupNotices.class),
+                mock(GroupLogoService.class),
                 api);
         var backend = localStorage();
         images = new ImageVariants(new StorageService(new StorageBackendResolver(backend), backend));

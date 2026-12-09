@@ -10,10 +10,12 @@ import dev.chojo.ember.feature.federation.service.StationSigner;
 import dev.chojo.ember.feature.federationgroup.entity.FederationGroup;
 import dev.chojo.ember.feature.federationgroup.entity.GroupExclusion;
 import dev.chojo.ember.feature.federationgroup.entity.GroupJoin;
+import dev.chojo.ember.feature.federationgroup.entity.GroupMember;
 import dev.chojo.ember.feature.federationgroup.entity.GroupRole;
 import dev.chojo.ember.feature.federationgroup.repository.FederationGroupRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupJoinRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupMembershipRepository;
+import dev.chojo.ember.feature.federationgroup.service.GroupNotices;
 import dev.chojo.ember.feature.federationgroup.service.GroupPairing;
 import dev.chojo.ember.feature.federationgroup.service.GroupSignatures;
 import dev.chojo.ember.feature.station.repository.StationRepository;
@@ -27,8 +29,10 @@ import org.slf4j.LoggerFactory;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Takes the rosters of groups hosted elsewhere into this instance's copy.
@@ -61,6 +65,8 @@ public class GroupRosterInbox {
     private final GroupSignatures signatures;
     private final StationRepository stations;
     private final StationSigner signer;
+    private final GroupNotices notices;
+    private final GroupActingStations acting;
 
     @Inject
     public GroupRosterInbox(
@@ -72,7 +78,9 @@ public class GroupRosterInbox {
             GroupPairConfirmer confirmer,
             GroupSignatures signatures,
             StationRepository stations,
-            StationSigner signer) {
+            StationSigner signer,
+            GroupNotices notices,
+            GroupActingStations acting) {
         this.seal = seal;
         this.groups = groups;
         this.memberships = memberships;
@@ -82,6 +90,8 @@ public class GroupRosterInbox {
         this.signatures = signatures;
         this.stations = stations;
         this.signer = signer;
+        this.notices = notices;
+        this.acting = acting;
     }
 
     /** What taking a roster did to this instance's copy. */
@@ -97,12 +107,91 @@ public class GroupRosterInbox {
     }
 
     /**
-     * Takes a roster.
+     * Takes a roster. The stations here learn what it changed for them, except a station that is in the middle of
+     * its own call about the group (see {@link GroupActingStations}): one that leaves, joins by invite, manages or
+     * marks gets no word of its own doing, whether the call's answer or a push of the same change comes first.
+     *
+     * <p>A station here that drops out of the roster while the group goes on was removed, since leaving on its own
+     * always runs through such a call. The host also lets go of a station whose instance it did not hear from for a
+     * long time; that reads the same here and is noticed the same way.
      *
      * @param signed the roster as it arrived
      * @return what it did
      */
     public RosterIntake receive(SignedRoster signed) {
+        var document = seal.open(signed).orElseThrow(FederationRefusal.GROUP_ROSTER_NOT_GOOD::raise);
+        var before = groups.findByUid(document.groupUid())
+                .filter(group -> !group.hostedHere())
+                .map(group -> new Before(
+                        group,
+                        memberships.findMembers(group.id()).stream()
+                                .filter(GroupMember::local)
+                                .map(GroupMember::stationUid)
+                                .toList()));
+        var waiting = joins.findOpen(document.groupUid());
+        var intake = take(signed);
+        if (intake == RosterIntake.TAKEN || intake == RosterIntake.DROPPED) {
+            notice(document, before.orElse(null), waiting);
+        }
+        return intake;
+    }
+
+    private record Before(FederationGroup group, List<UUID> localMembers) {}
+
+    /**
+     * Lets the stations here learn what a taken roster changed for them: the group dissolved, a station
+     * removed, a request answered, another host.
+     */
+    private void notice(RosterDocument document, @Nullable Before before, List<GroupJoin> waiting) {
+        UUID groupUid = document.groupUid();
+        var now = localMembers(document).stream()
+                .map(RosterDocument.Member::stationUid)
+                .toList();
+        var formerly = before == null ? List.<UUID>of() : before.localMembers();
+        if (document.ended()) {
+            notices.dissolved(notActing(groupUid, formerly), document.name());
+            return;
+        }
+        notActing(groupUid, formerly).stream()
+                .filter(uid -> !now.contains(uid))
+                .forEach(uid -> notices.removed(uid, document.name()));
+        notActing(groupUid, admitted(document, waiting)).stream()
+                .filter(uid -> !formerly.contains(uid))
+                .forEach(uid -> notices.requestAnswered(uid, groupUid, document.name(), true));
+        if (before != null && !before.group().hostStationUid().equals(document.hostStationUid())) {
+            document.members().stream()
+                    .filter(member -> member.stationUid().equals(document.hostStationUid()))
+                    .findFirst()
+                    .ifPresent(host -> notices.hostChanged(
+                            notActing(groupUid, now), groupUid, document.name(), host.stationName()));
+        }
+    }
+
+    /**
+     * The stations here that waited for an answer to their request and that the roster lists as members who
+     * joined after asking. A station that only announced its move waited too, but joined long before.
+     */
+    private List<UUID> admitted(RosterDocument document, List<GroupJoin> waiting) {
+        List<UUID> admitted = new ArrayList<>();
+        for (var join : waiting) {
+            var station = stations.findById(join.stationId());
+            if (station.isEmpty()) continue;
+            document.members().stream()
+                    .filter(member -> member.stationUid().equals(station.get().uid()))
+                    .filter(member -> WebOrigins.sameOrigin(member.baseUrl(), seal.localBaseUrl()))
+                    .filter(member ->
+                            !member.joinedAt().isBefore(join.createdAt().minus(CLOCK_SKEW)))
+                    .findFirst()
+                    .ifPresent(member -> admitted.add(member.stationUid()));
+        }
+        return admitted;
+    }
+
+    private List<UUID> notActing(UUID groupUid, List<UUID> stations) {
+        return stations.stream().filter(uid -> !acting.acting(groupUid, uid)).toList();
+    }
+
+    private RosterIntake take(SignedRoster signed) {
         var document = seal.open(signed).orElseThrow(FederationRefusal.GROUP_ROSTER_NOT_GOOD::raise);
         if (WebOrigins.sameOrigin(document.hostBaseUrl(), seal.localBaseUrl())) return RosterIntake.HOSTED_HERE;
         var existing = groups.findByUid(document.groupUid());

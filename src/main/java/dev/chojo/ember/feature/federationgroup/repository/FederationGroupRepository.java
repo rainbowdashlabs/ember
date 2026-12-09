@@ -17,8 +17,11 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -382,6 +385,30 @@ public class FederationGroupRepository {
                 .single(call().bind("partner_id", partnerId))
                 .map(FederationGroup.map())
                 .all();
+    }
+
+    /**
+     * The groups that hold each of several pairs, by name.
+     *
+     * @param partnerIds the pairs
+     * @return the groups holding each pair; a pair no group holds is left out
+     */
+    public Map<Integer, List<FederationGroup>> findHolding(Collection<Integer> partnerIds) {
+        if (partnerIds.isEmpty()) return Map.of();
+        Map<Integer, List<FederationGroup>> holding = new HashMap<>();
+        var groups = FederationGroup.map();
+        query("""
+                SELECT pg.partner_id, %s
+                FROM federation_group g
+                JOIN federation_partner_group pg ON pg.group_id = g.id
+                WHERE pg.partner_id = ANY(:partner_ids)
+                ORDER BY lower(g.name), g.id;""", SqlSupport.alias("g", COLUMNS))
+                .single(call().bind("partner_ids", List.copyOf(partnerIds), PostgreSqlTypes.INTEGER))
+                .map(row -> Map.entry(row.getInt("partner_id"), groups.map(row)))
+                .all()
+                .forEach(held -> holding.computeIfAbsent(held.getKey(), key -> new ArrayList<>())
+                        .add(held.getValue()));
+        return holding;
     }
 
     /**

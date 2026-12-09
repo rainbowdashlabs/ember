@@ -75,6 +75,9 @@ public class FederationGroupService {
     /** The longest description a group may have. */
     public static final int MAX_DESCRIPTION_LENGTH = 2000;
 
+    /** The longest message a station asking to join may write to the managers. */
+    public static final int MAX_MESSAGE_LENGTH = 1000;
+
     private static final Logger log = LoggerFactory.getLogger(FederationGroupService.class);
 
     private final FederationGroupRepository groups;
@@ -87,6 +90,8 @@ public class FederationGroupService {
     private final GroupPairing pairing;
     private final GroupPairConfirmer confirmer;
     private final GroupHandoverRepository handovers;
+    private final GroupNotices notices;
+    private final GroupLogoService logos;
     private final String instanceHost;
 
     @Inject
@@ -101,6 +106,8 @@ public class FederationGroupService {
             GroupPairing pairing,
             GroupPairConfirmer confirmer,
             GroupHandoverRepository handovers,
+            GroupNotices notices,
+            GroupLogoService logos,
             Api api) {
         this.groups = groups;
         this.memberships = memberships;
@@ -112,6 +119,8 @@ public class FederationGroupService {
         this.pairing = pairing;
         this.confirmer = confirmer;
         this.handovers = handovers;
+        this.notices = notices;
+        this.logos = logos;
         this.instanceHost = WebOrigins.hostAndPort(api.baseUrl());
     }
 
@@ -192,6 +201,7 @@ public class FederationGroupService {
     public Applicant applicantHere(int stationId, UUID groupUid, String message) {
         Station station = requireStation(stationId);
         requireNoClusterHome(stationId);
+        String settled = settleMessage(message);
         var membership = signatures.signMembership(stationId, station.uid(), groupUid);
         return new Applicant(
                 station.uid(),
@@ -200,8 +210,21 @@ public class FederationGroupService {
                 membership.publicKey(),
                 null,
                 null,
-                message.strip(),
+                settled,
                 membership.signature());
+    }
+
+    /**
+     * A message to the managers as it is kept: without surrounding blanks, and refused when longer than
+     * {@link #MAX_MESSAGE_LENGTH}.
+     *
+     * @param message what the station wrote
+     * @return the message to keep
+     */
+    public static String settleMessage(String message) {
+        String settled = message.strip();
+        if (settled.length() > MAX_MESSAGE_LENGTH) throw FederationRefusal.GROUP_MESSAGE_TOO_LONG.raise();
+        return settled;
     }
 
     /**
@@ -246,14 +269,13 @@ public class FederationGroupService {
         }
         requireSigned(group, applicant);
         requireAdmissible(group, applicant);
-        admissions.findRequest(group.id(), applicant.stationUid()).ifPresent(earlier -> {
-            if (earlier.coolingDown(Instant.now())) throw FederationRefusal.GROUP_REQUEST_COOLING_DOWN.raise();
+        var earlier = admissions.findRequest(group.id(), applicant.stationUid());
+        earlier.ifPresent(found -> {
+            if (found.coolingDown(Instant.now())) throw FederationRefusal.GROUP_REQUEST_COOLING_DOWN.raise();
         });
-        if (admissions.countPending(group.id()) >= MAX_WAITING_REQUESTS
-                && admissions
-                        .findRequest(group.id(), applicant.stationUid())
-                        .filter(earlier -> earlier.status() == GroupRequestStatus.PENDING)
-                        .isEmpty()) {
+        boolean waitedAlready = earlier.filter(found -> found.status() == GroupRequestStatus.PENDING)
+                .isPresent();
+        if (admissions.countPending(group.id()) >= MAX_WAITING_REQUESTS && !waitedAlready) {
             throw FederationRefusal.GROUP_TOO_MANY_WAITING.raise();
         }
         var request = admissions.recordRequest(
@@ -268,6 +290,9 @@ public class FederationGroupService {
                         applicant.message(),
                         applicant.membershipSignature()));
         log.info("Station {} asked to join federation group {}", applicant.stationUid(), groupUid);
+        if (!waitedAlready) {
+            notices.requestReceived(group, memberships.findMembers(group.id()), applicant.stationName());
+        }
         return request;
     }
 
@@ -316,7 +341,12 @@ public class FederationGroupService {
             return pending;
         });
         log.info("Federation group {} let in station {}", groupUid, request.stationUid());
-        return roster(group);
+        var after = roster(group);
+        if (request.remoteHost() == null) {
+            notices.requestAnswered(
+                    request.stationUid(), group.uid(), after.group().name(), true);
+        }
+        return after;
     }
 
     /**
@@ -334,6 +364,9 @@ public class FederationGroupService {
             throw FederationRefusal.GROUP_REQUEST_NOT_HERE.raise();
         }
         log.info("Federation group {} declined station {}", groupUid, request.stationUid());
+        if (request.remoteHost() == null) {
+            notices.requestAnswered(request.stationUid(), group.uid(), group.name(), false);
+        }
     }
 
     /**
@@ -456,7 +489,7 @@ public class FederationGroupService {
     public Roster remove(UUID groupUid, UUID managerUid, UUID stationUid) {
         var group = requireHosted(groupUid);
         if (managerUid.equals(stationUid)) throw FederationRefusal.GROUP_REMOVES_ITSELF.raise();
-        change(group, () -> {
+        var removed = change(group, () -> {
             requireManager(group, managerUid);
             var member = requireMember(group, stationUid);
             if (member.stationUid().equals(group.hostStationUid())) {
@@ -466,10 +499,12 @@ public class FederationGroupService {
             memberships.removeExclusionsOf(group.id(), stationUid);
             memberships.ban(group.id(), stationUid, member.stationName(), managerUid);
             admissions.deletePendingRequest(group.id(), stationUid);
-            return null;
+            return member;
         });
         log.info("Station {} was removed from federation group {}", stationUid, groupUid);
-        return roster(group);
+        var after = roster(group);
+        if (removed.local()) notices.removed(stationUid, after.group().name());
+        return after;
     }
 
     /**
@@ -591,6 +626,9 @@ public class FederationGroupService {
             return endGroup(group);
         });
         log.info("Station {} dissolved federation group {}", managerUid, groupUid);
+        notices.dissolved(
+                localOthers(ended.last().members(), managerUid),
+                ended.last().group().name());
         return ended.last();
     }
 
@@ -617,6 +655,7 @@ public class FederationGroupService {
                 if (result instanceof Ended ended) {
                     push.publish(ended.last(), true, formerHosts, group.hostStationUid());
                     pairing.release(ended.heldPairs());
+                    logos.discard(group);
                 } else {
                     push.publish(roster(group), false, formerHosts, group.hostStationUid());
                     groups.findById(group.id()).ifPresent(now -> confirmer.confirmLater(pairing.apply(now)));
@@ -641,6 +680,15 @@ public class FederationGroupService {
      * @param heldPairs the pairs it held, which go unless something else holds them
      */
     private record Ended(Roster last, List<Integer> heldPairs) {}
+
+    /** The members that live on this instance, without the station that caused the change. */
+    private static List<UUID> localOthers(List<GroupMember> members, UUID actingUid) {
+        return members.stream()
+                .filter(GroupMember::local)
+                .map(GroupMember::stationUid)
+                .filter(uid -> !uid.equals(actingUid))
+                .toList();
+    }
 
     private static Roster withoutMembers(Roster last) {
         return new Roster(last.group(), List.of(), List.of());
@@ -670,7 +718,17 @@ public class FederationGroupService {
             return null;
         });
         log.info("Federation group {} is hosted by station {} now", groupUid, newHostUid);
-        return roster(group);
+        logos.discard(group);
+        var after = roster(group);
+        after.member(newHostUid)
+                .ifPresent(host -> notices.hostChanged(
+                        localOthers(after.members(), managerUid).stream()
+                                .filter(uid -> !uid.equals(newHostUid))
+                                .toList(),
+                        group.uid(),
+                        after.group().name(),
+                        host.stationName()));
+        return after;
     }
 
     /**

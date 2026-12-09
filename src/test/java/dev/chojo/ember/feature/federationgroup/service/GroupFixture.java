@@ -58,6 +58,8 @@ public final class GroupFixture {
                 GroupPairingFixture.over(stations),
                 mock(GroupPairConfirmer.class),
                 new GroupHandoverRepository(),
+                mock(GroupNotices.class),
+                mock(GroupLogoService.class),
                 new Api());
     }
 

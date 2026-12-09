@@ -23,6 +23,8 @@ import dev.chojo.ember.feature.federationgroup.repository.GroupJoinRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupMembershipRepository;
 import dev.chojo.ember.feature.federationgroup.service.FederationGroupService;
 import dev.chojo.ember.feature.federationgroup.service.GroupCodes;
+import dev.chojo.ember.feature.federationgroup.service.GroupLogoService;
+import dev.chojo.ember.feature.federationgroup.service.GroupNotices;
 import dev.chojo.ember.feature.federationgroup.service.GroupPairingFixture;
 import dev.chojo.ember.feature.federationgroup.service.Roster;
 import dev.chojo.ember.feature.station.entity.DiscoveryVisibility;
@@ -100,7 +102,9 @@ class RemoteGroupMembershipTest extends RepositoryTestBase {
                 mock(GroupPairConfirmer.class),
                 signatures(),
                 stationRepo,
-                TestStationKeys.signer());
+                TestStationKeys.signer(),
+                mock(GroupNotices.class),
+                new GroupActingStations());
         var service = new FederationGroupService(
                 groups,
                 memberships,
@@ -112,6 +116,8 @@ class RemoteGroupMembershipTest extends RepositoryTestBase {
                 GroupPairingFixture.over(stationRepo),
                 mock(GroupPairConfirmer.class),
                 new GroupHandoverRepository(),
+                mock(GroupNotices.class),
+                mock(GroupLogoService.class),
                 api(MEMBER_URL));
         remote = new RemoteGroupMembership(
                 client,
@@ -127,6 +133,8 @@ class RemoteGroupMembershipTest extends RepositoryTestBase {
                 stationRepo,
                 new RemoteUrlValidator(new Federation(), new Demo()),
                 memberSeal,
+                mock(GroupNotices.class),
+                new GroupActingStations(),
                 new Federation());
         host = stationRepo.create("Gastgeber " + UUID.randomUUID());
         here = stationRepo.create("Hier " + UUID.randomUUID());

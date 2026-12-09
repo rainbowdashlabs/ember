@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -56,6 +57,20 @@ class GroupJoinRepositoryTest extends RepositoryTestBase {
 
         repository.close(station.id(), group);
         assertTrue(repository.findOpen(group).isEmpty());
+    }
+
+    @Test
+    void aStationFindsItsOpenRequests() {
+        var first = repository.open(station.id(), UUID.randomUUID(), "https://one.example");
+        var second = repository.open(station.id(), UUID.randomUUID(), "https://two.example");
+
+        var open = repository.findOfStation(station.id());
+
+        assertEquals(2, open.size());
+        assertTrue(open.containsAll(List.of(first, second)));
+        repository.close(station.id(), first.groupUid());
+        assertEquals(List.of(second), repository.findOfStation(station.id()));
+        assertTrue(repository.findOfStation(-1).isEmpty());
     }
 
     @Test

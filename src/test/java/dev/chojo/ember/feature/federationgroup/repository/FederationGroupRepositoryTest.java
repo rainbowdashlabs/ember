@@ -222,6 +222,30 @@ class FederationGroupRepositoryTest extends RepositoryTestBase {
     }
 
     @Test
+    void theGroupsHoldingSeveralPairsAreFoundAtOnce() {
+        var first = repository.create(UUID.randomUUID(), hostHere(), visible("Alpha", DiscoveryVisibility.NONE));
+        var second = repository.create(UUID.randomUUID(), hostHere(), visible("beta", DiscoveryVisibility.NONE));
+        var pair = partners.createGroupPartner(host.id(), other.uid(), null, null, null, other.name())
+                .orElseThrow();
+        var unheld = partners.createGroupPartner(other.id(), host.uid(), null, null, null, host.name())
+                .orElseThrow();
+        repository.link(pair.id(), second.id());
+        repository.link(pair.id(), first.id());
+
+        var holding = repository.findHolding(List.of(pair.id(), unheld.id()));
+
+        assertEquals(
+                List.of(first.uid(), second.uid()),
+                holding.get(pair.id()).stream().map(group -> group.uid()).toList());
+        assertFalse(holding.containsKey(unheld.id()));
+        assertTrue(repository.findHolding(List.<Integer>of()).isEmpty());
+        partners.deletePartner(pair.id());
+        partners.deletePartner(unheld.id());
+        repository.delete(first.id());
+        repository.delete(second.id());
+    }
+
+    @Test
     void discoveryListsTheHostedGroupsOfTheVisibilitiesAskedForWithHostNameAndMemberCount() {
         var open = repository.create(UUID.randomUUID(), hostHere(), visible("Offen", DiscoveryVisibility.PUBLIC));
         var local = repository.create(UUID.randomUUID(), hostHere(), visible("Intern", DiscoveryVisibility.INSTANCE));

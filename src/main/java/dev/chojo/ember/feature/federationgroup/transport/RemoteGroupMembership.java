@@ -18,6 +18,7 @@ import dev.chojo.ember.feature.federationgroup.repository.GroupJoinRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupMembershipRepository;
 import dev.chojo.ember.feature.federationgroup.service.FederationGroupService;
 import dev.chojo.ember.feature.federationgroup.service.GroupCodes;
+import dev.chojo.ember.feature.federationgroup.service.GroupNotices;
 import dev.chojo.ember.feature.federationgroup.service.GroupSignatures;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.repository.StationRepository;
@@ -51,6 +52,8 @@ public class RemoteGroupMembership {
     private final StationRepository stations;
     private final RemoteUrlValidator urls;
     private final RosterSeal seal;
+    private final GroupNotices notices;
+    private final GroupActingStations acting;
     private final String remoteScheme;
 
     @Inject
@@ -65,6 +68,8 @@ public class RemoteGroupMembership {
             StationRepository stations,
             RemoteUrlValidator urls,
             RosterSeal seal,
+            GroupNotices notices,
+            GroupActingStations acting,
             Federation federation) {
         this.client = client;
         this.signer = signer;
@@ -76,6 +81,8 @@ public class RemoteGroupMembership {
         this.stations = stations;
         this.urls = urls;
         this.seal = seal;
+        this.notices = notices;
+        this.acting = acting;
         this.remoteScheme = federation.allowPrivateHosts() ? "http://" : "https://";
     }
 
@@ -108,7 +115,9 @@ public class RemoteGroupMembership {
     private Optional<Integer> join(
             int stationId, String hostBaseUrl, UUID groupUid, @Nullable String token, String message) {
         service.requireMayJoinAnother(stationId);
-        return joinAt(stationId, hostBaseUrl, groupUid, token, message, true);
+        var station = requireStation(stationId);
+        return acting.during(
+                groupUid, station.uid(), () -> joinAt(stationId, hostBaseUrl, groupUid, token, message, true));
     }
 
     /**
@@ -195,15 +204,17 @@ public class RemoteGroupMembership {
     public void announce(int stationId, UUID groupUid, String hostBaseUrl) {
         Station station = requireStation(stationId);
         joins.open(stationId, groupUid, hostBaseUrl);
-        var answer = client.call(
-                hostBaseUrl,
-                signer.sign(
-                        stationId,
-                        station.uid(),
-                        groupUid,
-                        GroupAction.ANNOUNCE,
-                        Json.MAPPER.writeValueAsString(new AnnouncePayload(seal.localBaseUrl()))));
-        take(answer);
+        acting.during(groupUid, station.uid(), () -> {
+            take(client.call(
+                    hostBaseUrl,
+                    signer.sign(
+                            stationId,
+                            station.uid(),
+                            groupUid,
+                            GroupAction.ANNOUNCE,
+                            Json.MAPPER.writeValueAsString(new AnnouncePayload(seal.localBaseUrl())))));
+            return null;
+        });
     }
 
     /**
@@ -213,13 +224,13 @@ public class RemoteGroupMembership {
      * @param group     this instance's copy of the group
      */
     public void leave(int stationId, FederationGroup group) {
-        take(call(stationId, group, GroupAction.LEAVE, ""));
+        own(stationId, group, GroupAction.LEAVE, "");
     }
 
     /**
      * Fetches the roster of a group hosted elsewhere, signed by one of this instance's member stations. A
-     * station the host no longer counts is taken out of the copy and the next one asks; the copy goes when none
-     * is left or the group is gone.
+     * station the host no longer counts is taken out of the copy, learns it was removed, and the next one asks;
+     * the copy goes when none is left or the group is gone.
      *
      * @param group this instance's copy of the group
      * @return what taking it did
@@ -247,6 +258,7 @@ public class RemoteGroupMembership {
                 if (refused.refusal() == FederationRefusal.GROUP_NOT_HERE) break;
                 if (refused.refusal() != FederationRefusal.GROUP_NOT_A_MEMBER) throw refused;
                 memberships.removeMember(group.id(), member.uid());
+                notices.removed(member.uid(), group.name());
             }
         }
         inbox.forget(group);
@@ -262,9 +274,8 @@ public class RemoteGroupMembership {
      * @return what the host answered besides the roster, as JSON, or {@code null}
      */
     public @Nullable String manage(int stationId, FederationGroup group, ManageCommand command) {
-        var answer = call(stationId, group, GroupAction.MANAGE, Json.MAPPER.writeValueAsString(command));
-        take(answer);
-        return answer.data();
+        return own(stationId, group, GroupAction.MANAGE, Json.MAPPER.writeValueAsString(command))
+                .data();
     }
 
     /**
@@ -276,11 +287,11 @@ public class RemoteGroupMembership {
      * @param notPaired whether the two are not to be paired
      */
     public void exclude(int stationId, FederationGroup group, UUID otherUid, boolean notPaired) {
-        take(call(
+        own(
                 stationId,
                 group,
                 GroupAction.EXCLUDE,
-                Json.MAPPER.writeValueAsString(new ExcludePayload(otherUid, notPaired))));
+                Json.MAPPER.writeValueAsString(new ExcludePayload(otherUid, notPaired)));
     }
 
     private GroupAnswer call(int stationId, FederationGroup group, GroupAction action, String payload) {
@@ -288,6 +299,19 @@ public class RemoteGroupMembership {
         if (host == null) throw new IllegalStateException("Group " + group.uid() + " is hosted here");
         Station station = requireStation(stationId);
         return client.call(host, signer.sign(stationId, station.uid(), group.uid(), action, payload));
+    }
+
+    /**
+     * Makes a station's own call about a group and takes the rosters the host answers with, while the station
+     * counts as acting, so it learns nothing of what it did itself.
+     */
+    private GroupAnswer own(int stationId, FederationGroup group, GroupAction action, String payload) {
+        UUID stationUid = requireStation(stationId).uid();
+        return acting.during(group.uid(), stationUid, () -> {
+            var answer = call(stationId, group, action, payload);
+            take(answer);
+            return answer;
+        });
     }
 
     private void take(GroupAnswer answer) {

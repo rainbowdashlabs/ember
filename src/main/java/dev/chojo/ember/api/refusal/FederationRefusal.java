@@ -574,6 +574,32 @@ public enum FederationRefusal implements Refusal {
     /** The logo of a federation group that this instance keeps none of, or does not show. */
     GROUP_LOGO_NOT_HERE(141, HttpStatus.NOT_FOUND, "This instance keeps no logo for that federation group"),
 
+    /** A code entered to join a federation group that is no group or invite code. */
+    GROUP_CODE_NOT_A_GROUP_CODE(
+            142, HttpStatus.BAD_REQUEST, "That is no federation group code or invite code, so nothing was saved"),
+
+    /** A logo set for a federation group hosted by another instance, which only its host keeps. */
+    GROUP_LOGO_ONLY_ON_HOST(
+            143,
+            HttpStatus.CONFLICT,
+            "The logo of a federation group is set at the station hosting it, so nothing was saved"),
+
+    /** A change to the members of a federation group that gives no member. */
+    GROUP_STATION_MISSING(144, HttpStatus.BAD_REQUEST, "Choose a station of the group, so nothing was saved"),
+
+    /** Settings of a federation group that leave out the join policy, the visibility or the features. */
+    GROUP_SETTINGS_INCOMPLETE(
+            145,
+            HttpStatus.BAD_REQUEST,
+            "Give who may join, who sees the group and what it is meant for, so nothing was saved"),
+
+    /** A role given to a member of a federation group without the role itself. */
+    GROUP_ROLE_MISSING(146, HttpStatus.BAD_REQUEST, "Choose the role, so nothing was saved"),
+
+    /** A message to the managers of a federation group longer than a message may be. */
+    GROUP_MESSAGE_TOO_LONG(
+            147, HttpStatus.BAD_REQUEST, "A message to the group may be at most 1000 characters, so nothing was sent"),
+
     /** Something shared with a federation group the sharing station is no member of. */
     SHARE_GROUP_NOT_JOINED(
             150,
