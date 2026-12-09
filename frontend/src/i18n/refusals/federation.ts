@@ -141,4 +141,11 @@ export default {
     'X-123': 'Diese Einladung gibt es in der Föderationsgruppe nicht',
     'X-124': 'Die Organisation, die die Föderationsgruppe betreibt, gibt diese Rolle zuerst an eine andere verwaltende Organisation ab, es wurde nichts gespeichert',
     'X-125': 'Die Föderationsgruppe hat schon so viele offene Einladungen, wie sie haben kann, zieh zuerst eine zurück, es wurde nichts gespeichert',
+    'X-126': 'Die Nachricht zur Föderationsgruppe kam unvollständig oder zu groß an',
+    'X-127': 'Die Nachricht zur Föderationsgruppe wurde zu früh oder zu spät signiert oder schon einmal empfangen',
+    'X-128': 'Die Signatur der Organisation unter der Nachricht zur Föderationsgruppe wurde nicht angenommen',
+    'X-129': 'Die anfragende Instanz ist hier aus dem Verzeichnis nicht bekannt oder gesperrt',
+    'X-130': 'Die Mitgliederliste der Föderationsgruppe wurde nicht angenommen',
+    'X-131': 'Die Instanz, die die Föderationsgruppe betreibt, hat nicht geantwortet, versuch es später noch einmal',
+    'X-132': 'Von dieser Instanz kamen zu viele Beitrittsanfragen',
 }

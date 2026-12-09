@@ -60538,6 +60538,140 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/federation-groups/call": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a signed call of a station about a federation group this instance hosts */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["GroupCall"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GroupAnswer"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/federation-groups/roster": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take the sealed roster of a federation group hosted by another instance */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SignedRoster"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RosterReceipt"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/feed/{token}/events.ics": {
         parameters: {
             query?: never;
@@ -81837,6 +81971,7 @@ export interface components {
             clusterHome: boolean;
             clusterManaged: boolean;
             createdAt: components["schemas"]["Instant"];
+            direct: boolean;
             federationContract: components["schemas"]["FederationContract"] | null;
             /** Format: int32 */
             id: number;
@@ -82685,6 +82820,25 @@ export interface components {
             /** Format: int32 */
             tagId?: number;
             userType?: components["schemas"]["StationUserType"];
+        };
+        /** @enum {string} */
+        GroupAction: "REQUEST" | "JOIN" | "LEAVE" | "PULL" | "MANAGE" | "EXCLUDE";
+        GroupAnswer: {
+            data: string | null;
+            roster: components["schemas"]["SignedRoster"] | null;
+        };
+        GroupCall: {
+            action?: components["schemas"]["GroupAction"];
+            /** Format: uuid */
+            groupUid?: string;
+            instanceKey?: string | null;
+            instanceSignature?: string | null;
+            issuedAt?: components["schemas"]["Instant"];
+            nonce?: string;
+            payload?: string;
+            stationSignature?: string;
+            /** Format: uuid */
+            stationUid?: string;
         };
         GroupConflict: {
             groups: string[];
@@ -88780,6 +88934,11 @@ export interface components {
             /** Format: int64 */
             totalBytes: number;
         };
+        /** @enum {string} */
+        RosterIntake: "TAKEN" | "UNCHANGED" | "DROPPED" | "HOSTED_HERE";
+        RosterReceipt: {
+            intake: components["schemas"]["RosterIntake"];
+        };
         RuleField: {
             fieldType: components["schemas"]["FieldType"];
             /** Format: int32 */
@@ -89935,6 +90094,10 @@ export interface components {
             signedAt: components["schemas"]["Instant"];
             signerName: string;
             userVerified: boolean | null;
+        };
+        SignedRoster: {
+            payload: string;
+            signature: string;
         };
         /** @enum {string} */
         SignerCapacity: "ACCOUNT_HOLDER" | "GUARDIAN" | "MEMBER_THROUGH_ACCOUNT" | "WITNESSED";
@@ -92882,6 +93045,9 @@ export type GradeProposal = components['schemas']['GradeProposal'];
 export type GradeRequest = components['schemas']['GradeRequest'];
 export type GradingScope = components['schemas']['GradingScope'];
 export type GrantRequest = components['schemas']['GrantRequest'];
+export type GroupAction = components['schemas']['GroupAction'];
+export type GroupAnswer = components['schemas']['GroupAnswer'];
+export type GroupCall = components['schemas']['GroupCall'];
 export type GroupConflict = components['schemas']['GroupConflict'];
 export type GroupDetail = components['schemas']['GroupDetail'];
 export type GroupEntry = components['schemas']['GroupEntry'];
@@ -93712,6 +93878,8 @@ export type RevocationReason = components['schemas']['RevocationReason'];
 export type RevocationStatus = components['schemas']['RevocationStatus'];
 export type RichMember = components['schemas']['RichMember'];
 export type RoomDetail = components['schemas']['RoomDetail'];
+export type RosterIntake = components['schemas']['RosterIntake'];
+export type RosterReceipt = components['schemas']['RosterReceipt'];
 export type RuleField = components['schemas']['RuleField'];
 export type RuleMember = components['schemas']['RuleMember'];
 export type RuleNeed = components['schemas']['RuleNeed'];
@@ -93873,6 +94041,7 @@ export type SignatureRole = components['schemas']['SignatureRole'];
 export type SignatureSettingsResponse = components['schemas']['SignatureSettingsResponse'];
 export type SignatureSummary = components['schemas']['SignatureSummary'];
 export type SignedActResponse = components['schemas']['SignedActResponse'];
+export type SignedRoster = components['schemas']['SignedRoster'];
 export type SignerCapacity = components['schemas']['SignerCapacity'];
 export type SignerEntryDraft = components['schemas']['SignerEntryDraft'];
 export type SignerRevocation = components['schemas']['SignerRevocation'];
@@ -94734,6 +94903,15 @@ export const GeocodingProvider = {
     PHOTON: "PHOTON",
 } as const;
 
+export const GroupAction = {
+    EXCLUDE: "EXCLUDE",
+    JOIN: "JOIN",
+    LEAVE: "LEAVE",
+    MANAGE: "MANAGE",
+    PULL: "PULL",
+    REQUEST: "REQUEST",
+} as const;
+
 export const GuardianCondition = {
     NO_SECOND_GUARDIAN: "NO_SECOND_GUARDIAN",
     SECOND_GUARDIAN: "SECOND_GUARDIAN",
@@ -95482,6 +95660,13 @@ export const RevocationStatus = {
     GOOD: "GOOD",
     REVOKED: "REVOKED",
     UNKNOWN: "UNKNOWN",
+} as const;
+
+export const RosterIntake = {
+    DROPPED: "DROPPED",
+    HOSTED_HERE: "HOSTED_HERE",
+    TAKEN: "TAKEN",
+    UNCHANGED: "UNCHANGED",
 } as const;
 
 export const RuleNeed = {

@@ -518,7 +518,32 @@ public enum FederationRefusal implements Refusal {
     GROUP_TOO_MANY_INVITES(
             125,
             HttpStatus.CONFLICT,
-            "The group has as many open invites as it may have, withdraw one first, so nothing was saved");
+            "The group has as many open invites as it may have, withdraw one first, so nothing was saved"),
+
+    /** A call about a federation group that arrived without a part, or with a part longer than allowed. */
+    GROUP_CALL_INCOMPLETE(126, HttpStatus.BAD_REQUEST, "The call about the group arrived incomplete or too large"),
+
+    /** A call about a federation group signed too long ago, or one seen before. */
+    GROUP_CALL_OUT_OF_TIME(
+            127, HttpStatus.BAD_REQUEST, "The call about the group was signed too long ago or seen before"),
+
+    /** A call about a federation group whose station signature does not fit the station's key. */
+    GROUP_CALL_SIGNATURE_NOT_GOOD(
+            128, HttpStatus.FORBIDDEN, "The station's signature over the call about the group was not accepted"),
+
+    /** A request to join from an instance this one does not know from discovery, or one it blocks. */
+    GROUP_INSTANCE_NOT_KNOWN(
+            129, HttpStatus.FORBIDDEN, "The instance asking is not known here from discovery or is blocked"),
+
+    /** A roster that cannot be read, is not signed by the group's host, or is not meant for this instance. */
+    GROUP_ROSTER_NOT_GOOD(130, HttpStatus.FORBIDDEN, "The roster of the group was not accepted"),
+
+    /** The instance hosting a federation group did not answer, or answered with something unreadable. */
+    GROUP_HOST_UNREACHABLE(
+            131, HttpStatus.BAD_GATEWAY, "The instance hosting the group did not answer, try again later"),
+
+    /** An instance sending more requests to join than this one takes. */
+    GROUP_CALLS_TOO_MANY(132, HttpStatus.TOO_MANY_REQUESTS, "Too many requests to join came from that instance");
 
     private static final Map<String, FederationRefusal> BY_CODE =
             Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(FederationRefusal::code, Function.identity()));

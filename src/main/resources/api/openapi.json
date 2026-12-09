@@ -48480,6 +48480,120 @@
         } ]
       }
     },
+    "/api/v1/public/federation-groups/call" : {
+      "post" : {
+        "summary" : "Take a signed call of a station about a federation group this instance hosts",
+        "tags" : [ "Federation" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GroupAnswer"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too Many Requests",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GroupCall"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/federation-groups/roster" : {
+      "post" : {
+        "summary" : "Take the sealed roster of a federation group hosted by another instance",
+        "tags" : [ "Federation" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RosterReceipt"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SignedRoster"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/public/feed/{token}/events.ics" : {
       "get" : {
         "summary" : "Get personal iCal event feed",
@@ -73920,11 +74034,14 @@
           "clusterHome" : {
             "type" : "boolean"
           },
+          "direct" : {
+            "type" : "boolean"
+          },
           "remote" : {
             "type" : "boolean"
           }
         },
-        "required" : [ "id", "stationId", "partnerStationId", "inviteCode", "publicKey", "partnerPublicKey", "status", "federationContract", "createdAt", "updatedAt", "remoteHost", "partnerStationName", "clusterManaged", "clusterHome", "remote" ]
+        "required" : [ "id", "stationId", "partnerStationId", "inviteCode", "publicKey", "partnerPublicKey", "status", "federationContract", "createdAt", "updatedAt", "remoteHost", "partnerStationName", "clusterManaged", "clusterHome", "direct", "remote" ]
       },
       "FederationRequestBody" : {
         "type" : "object",
@@ -76523,6 +76640,60 @@
           },
           "level" : {
             "$ref" : "#/components/schemas/KbAccessLevel"
+          }
+        }
+      },
+      "GroupAction" : {
+        "type" : "string",
+        "enum" : [ "REQUEST", "JOIN", "LEAVE", "PULL", "MANAGE", "EXCLUDE" ]
+      },
+      "GroupAnswer" : {
+        "type" : "object",
+        "properties" : {
+          "roster" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/SignedRoster"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "data" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "roster", "data" ]
+      },
+      "GroupCall" : {
+        "type" : "object",
+        "properties" : {
+          "groupUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stationUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "action" : {
+            "$ref" : "#/components/schemas/GroupAction"
+          },
+          "payload" : {
+            "type" : "string"
+          },
+          "issuedAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "nonce" : {
+            "type" : "string"
+          },
+          "instanceKey" : {
+            "type" : [ "string", "null" ]
+          },
+          "stationSignature" : {
+            "type" : "string"
+          },
+          "instanceSignature" : {
+            "type" : [ "string", "null" ]
           }
         }
       },
@@ -94274,6 +94445,19 @@
         },
         "required" : [ "kind", "freeBytes", "totalBytes" ]
       },
+      "RosterIntake" : {
+        "type" : "string",
+        "enum" : [ "TAKEN", "UNCHANGED", "DROPPED", "HOSTED_HERE" ]
+      },
+      "RosterReceipt" : {
+        "type" : "object",
+        "properties" : {
+          "intake" : {
+            "$ref" : "#/components/schemas/RosterIntake"
+          }
+        },
+        "required" : [ "intake" ]
+      },
       "RuleField" : {
         "type" : "object",
         "properties" : {
@@ -97730,6 +97914,18 @@
           }
         },
         "required" : [ "signerName", "accountHolderName", "capacity", "proof", "bound", "userVerified", "signedAt", "sealed" ]
+      },
+      "SignedRoster" : {
+        "type" : "object",
+        "properties" : {
+          "payload" : {
+            "type" : "string"
+          },
+          "signature" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "payload", "signature" ]
       },
       "SignerCapacity" : {
         "type" : "string",

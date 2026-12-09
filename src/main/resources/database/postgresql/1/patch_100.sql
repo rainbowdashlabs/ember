@@ -188,3 +188,23 @@ COMMENT ON TABLE ember_schema.federation_partner_group IS
     'The federation groups that hold a pair. A pair with at least one link here cannot be ended by its station; it goes when the last group lets go of it, unless the station made it itself or a cluster holds it.';
 COMMENT ON COLUMN ember_schema.federation_partner_group.partner_id IS 'The pair, as the local station''s row.';
 COMMENT ON COLUMN ember_schema.federation_partner_group.group_id IS 'A group that holds it.';
+
+CREATE TABLE IF NOT EXISTS ember_schema.federation_group_join
+(
+    id            SERIAL PRIMARY KEY,
+    station_id    INT         NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    group_uid     UUID        NOT NULL,
+    host_base_url TEXT        NOT NULL,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    checked_at    TIMESTAMPTZ NULL,
+    UNIQUE (station_id, group_uid)
+);
+
+COMMENT ON TABLE ember_schema.federation_group_join IS
+    'Requests to join a federation group hosted by another instance that a station here sent and that are not answered yet. The first roster of such a group is taken only while one is open, and only from the host it was sent to.';
+COMMENT ON COLUMN ember_schema.federation_group_join.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.federation_group_join.station_id IS 'The station here that asked to join.';
+COMMENT ON COLUMN ember_schema.federation_group_join.group_uid IS 'The group it asked to join.';
+COMMENT ON COLUMN ember_schema.federation_group_join.host_base_url IS 'Where the instance hosting the group is reached, as the group code named it.';
+COMMENT ON COLUMN ember_schema.federation_group_join.created_at IS 'When the station asked. A roster sealed before this is not taken for it.';
+COMMENT ON COLUMN ember_schema.federation_group_join.checked_at IS 'When this instance last asked the host whether the station got in. NULL before the first time.';

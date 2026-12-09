@@ -18,6 +18,7 @@ import dev.chojo.ember.feature.federationgroup.entity.GroupRole;
 import dev.chojo.ember.feature.federationgroup.repository.FederationGroupRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupAdmissionRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupMembershipRepository;
+import dev.chojo.ember.feature.federationgroup.transport.GroupRosterPush;
 import dev.chojo.ember.feature.station.entity.DiscoveryVisibility;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
@@ -29,6 +30,7 @@ import org.junit.jupiter.api.function.Executable;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
@@ -40,6 +42,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 /**
  * A federation group as its host runs it: who gets in by request or invite, who leaves or is removed and banned,
@@ -59,12 +67,14 @@ class FederationGroupServiceTest extends RepositoryTestBase {
     private static GroupMembershipRepository memberships;
     private static GroupAdmissionRepository admissions;
     private static FederationSigningService signing;
+    private static GroupRosterPush push;
 
     @BeforeAll
     static void setup() {
         memberships = new GroupMembershipRepository();
         admissions = new GroupAdmissionRepository();
         signing = new FederationSigningService();
+        push = mock(GroupRosterPush.class);
         service = new FederationGroupService(
                 new FederationGroupRepository(),
                 memberships,
@@ -72,6 +82,7 @@ class FederationGroupServiceTest extends RepositoryTestBase {
                 stationRepo,
                 clusterRepo,
                 new GroupSignatures(TestStationKeys.signer(), signing),
+                push,
                 new Api());
     }
 
@@ -265,6 +276,54 @@ class FederationGroupServiceTest extends RepositoryTestBase {
         refused(
                 FederationRefusal.GROUP_INVITE_NOT_VALID,
                 () -> service.joinByInvite(group.uid(), "made-up", remote(group.uid())));
+    }
+
+    @Test
+    void everyCommittedChangeIsHandedToTheInstancesBeforeAndAfter() {
+        var founder = station();
+        var group = service.create(founder.id(), SETTINGS).group();
+        var applicant = remote(group.uid());
+        clearInvocations(push);
+
+        var accepted = service.accept(
+                group.uid(),
+                founder.uid(),
+                service.request(group.uid(), applicant).id());
+        verify(push).publish(eq(accepted), eq(false), eq(List.of()));
+
+        var removed = service.remove(group.uid(), founder.uid(), applicant.stationUid());
+        verify(push).publish(eq(removed), eq(false), eq(List.of("https://far.example")));
+
+        clearInvocations(push);
+        refused(
+                FederationRefusal.GROUP_REMOVES_ITSELF,
+                () -> service.remove(group.uid(), founder.uid(), founder.uid()));
+        refused(
+                FederationRefusal.GROUP_NOT_A_MEMBER,
+                () -> service.remove(group.uid(), founder.uid(), applicant.stationUid()));
+        verify(push, never()).publish(any(), eq(false), any());
+
+        var last = service.dissolve(group.uid(), founder.uid());
+        verify(push).publish(eq(last), eq(true), eq(List.of()));
+    }
+
+    @Test
+    void membersOfAnInstanceUnheardOfForLongAreLetGo() {
+        var founder = station();
+        var group = service.create(founder.id(), SETTINGS).group();
+        var applicant = remote(group.uid());
+        service.accept(
+                group.uid(),
+                founder.uid(),
+                service.request(group.uid(), applicant).id());
+
+        assertEquals(0, service.dropUnseen(Instant.now().minus(Duration.ofDays(1))));
+        assertTrue(service.dropUnseen(Instant.now().plus(Duration.ofDays(1))) >= 1);
+
+        var roster = service.roster(group.uid());
+        assertTrue(roster.member(applicant.stationUid()).isEmpty());
+        assertTrue(roster.member(founder.uid()).isPresent(), "a station here is never unheard of");
+        assertTrue(service.bans(group.uid(), founder.uid()).isEmpty(), "let go, not removed");
     }
 
     @Test

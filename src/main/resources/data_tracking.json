@@ -15232,6 +15232,76 @@
       },
       "description": "Invite codes to a federation group this instance hosts. An invite carries the managers' consent, so the station holding it joins at once."
     },
+    "federation_group_join": {
+      "feature": "federation",
+      "scope": "STATION",
+      "tableHash": "sha256:c41788057843ada4827e2fb581b5c28e396fa52fcbcf15185d154fe6c949c619",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The station here that asked to join."
+        },
+        {
+          "name": "group_uid",
+          "type": "uuid",
+          "nullable": false,
+          "verified": true,
+          "description": "The group it asked to join."
+        },
+        {
+          "name": "host_base_url",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Where the instance hosting the group is reached, as the group code named it."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the station asked. A roster sealed before this is not taken for it."
+        },
+        {
+          "name": "checked_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "verified": true,
+          "description": "When this instance last asked the host whether the station got in. NULL before the first time."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "An open request to join is bound to the address it was sent from. A station that moves asks again."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "Requests to join a federation group hosted by another instance that a station here sent and that are not answered yet. The first roster of such a group is taken only while one is open, and only from the host it was sent to."
+    },
     "federation_group_member": {
       "feature": "federation",
       "scope": "INSTANCE",

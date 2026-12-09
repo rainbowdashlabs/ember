@@ -1,0 +1,124 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.federationgroup.transport;
+
+import dev.chojo.ember.api.refusal.FederationRefusal;
+import dev.chojo.ember.feature.federation.service.OutboundHttp;
+import dev.chojo.ember.feature.federation.service.OutboundHttp.JsonPost;
+import jakarta.inject.Inject;
+import jakarta.inject.Singleton;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.time.Duration;
+
+/**
+ * Carries the calls about federation groups between instances: a member's calls to the host, and the host's
+ * rosters to the member instances.
+ *
+ * <p>A refusal the other side names comes back as that refusal, so a station sees why the host turned it
+ * away. No answer, or one that cannot be read, is {@link FederationRefusal#GROUP_HOST_UNREACHABLE}.
+ */
+@Singleton
+public class GroupHostClient {
+    /** Where a station calls the instance hosting a group, below the API prefix. */
+    public static final String CALL = "/public/federation-groups/call";
+
+    /** Where a host hands a member instance a roster, below the API prefix. */
+    public static final String ROSTER = "/public/federation-groups/roster";
+
+    private static final Logger log = LoggerFactory.getLogger(GroupHostClient.class);
+    private static final Duration TIMEOUT = Duration.ofSeconds(10);
+
+    private final OutboundHttp outbound;
+    private final JsonMapper mapper = OutboundHttp.lenientMapper();
+
+    @Inject
+    public GroupHostClient(OutboundHttp outbound) {
+        this.outbound = outbound;
+    }
+
+    /**
+     * Sends a call to the instance hosting the group.
+     *
+     * @param hostBaseUrl where the host is reached
+     * @param call        the signed call
+     * @return what the host answered
+     */
+    public GroupAnswer call(String hostBaseUrl, GroupCall call) {
+        String url = OutboundHttp.join(hostBaseUrl, "/api/v1" + CALL);
+        return switch (outbound.postJson(url, mapper.writeValueAsString(call), TIMEOUT)) {
+            case JsonPost.Answered answered when answered.status() >= 200 && answered.status() < 300 -> read(answered);
+            case JsonPost.Answered answered -> throw refusalIn(answered);
+            case JsonPost.Failed failed -> {
+                log.warn(
+                        "A call about federation group {} did not reach {}: {}",
+                        call.groupUid(),
+                        url,
+                        failed.failure());
+                throw FederationRefusal.GROUP_HOST_UNREACHABLE.raise();
+            }
+        };
+    }
+
+    /** How handing over a roster ended. */
+    public enum Delivery {
+        /** The member instance took it. */
+        TAKEN,
+        /** The member instance refused it; handing it over again changes nothing. */
+        REFUSED,
+        /** No answer, or a failure on the other side that may pass. */
+        FAILED
+    }
+
+    /**
+     * Hands a member instance a roster.
+     *
+     * @param baseUrl where the member instance is reached
+     * @param roster  the sealed roster
+     * @return how it ended
+     */
+    public Delivery deliver(String baseUrl, SignedRoster roster) {
+        String url = OutboundHttp.join(baseUrl, "/api/v1" + ROSTER);
+        return switch (outbound.postJson(url, mapper.writeValueAsString(roster), TIMEOUT)) {
+            case JsonPost.Answered answered when answered.status() >= 200 && answered.status() < 300 -> Delivery.TAKEN;
+            case JsonPost.Answered answered
+            when answered.status() >= 500 -> {
+                log.warn("{} failed to take a roster: {}", url, answered.status());
+                yield Delivery.FAILED;
+            }
+            case JsonPost.Answered answered -> {
+                log.warn("{} refused a roster: {}", url, answered.status());
+                yield Delivery.REFUSED;
+            }
+            case JsonPost.Failed failed -> {
+                log.warn("A roster did not reach {}: {}", url, failed.failure());
+                yield Delivery.FAILED;
+            }
+        };
+    }
+
+    private GroupAnswer read(JsonPost.Answered answered) {
+        try {
+            return mapper.readValue(answered.body(), GroupAnswer.class);
+        } catch (RuntimeException e) {
+            log.warn("The answer of a federation group host could not be read");
+            throw FederationRefusal.GROUP_HOST_UNREACHABLE.raise();
+        }
+    }
+
+    private RuntimeException refusalIn(JsonPost.Answered answered) {
+        try {
+            String code = mapper.readTree(answered.body()).path("code").asString();
+            return FederationRefusal.byCode(code)
+                    .orElse(FederationRefusal.GROUP_HOST_UNREACHABLE)
+                    .raise();
+        } catch (RuntimeException notJson) {
+            return FederationRefusal.GROUP_HOST_UNREACHABLE.raise();
+        }
+    }
+}

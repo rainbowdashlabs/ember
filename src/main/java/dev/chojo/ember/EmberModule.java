@@ -203,7 +203,9 @@ import dev.chojo.ember.feature.federation.service.OutgoingPairRequestService;
 import dev.chojo.ember.feature.federation.transport.FederationServer;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
 import dev.chojo.ember.feature.federation.transport.RoutingFederationTransport;
+import dev.chojo.ember.feature.federationgroup.route.GroupTransportRoutes;
 import dev.chojo.ember.feature.federationgroup.service.GroupHousekeeping;
+import dev.chojo.ember.feature.federationgroup.transport.GroupSync;
 import dev.chojo.ember.feature.feed.render.FeedDetailsContributor;
 import dev.chojo.ember.feature.feed.route.FeedMetricsRoutes;
 import dev.chojo.ember.feature.feed.route.FeedTokenRoutes;
@@ -780,6 +782,7 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(FederationRoutes.class);
         routesBinder.addBinding().to(RemoteFederationRoutes.class);
         routesBinder.addBinding().to(PairRequestRoutes.class);
+        routesBinder.addBinding().to(GroupTransportRoutes.class);
         routesBinder.addBinding().to(LendingRoutes.class);
         routesBinder.addBinding().to(InventoryShareRoutes.class);
         routesBinder.addBinding().to(FederatedLendingRoutes.class);
@@ -1017,6 +1020,7 @@ public class EmberModule extends AbstractModule {
         taskSources.addBinding().to(QuizImportStaging.class);
         taskSources.addBinding().to(OutgoingPairRequestService.class);
         taskSources.addBinding().to(GroupHousekeeping.class);
+        taskSources.addBinding().to(GroupSync.class);
         taskSources.addBinding().to(StationTrafficRecorder.class);
         taskSources.addBinding().to(UsageSnapshotTask.class);
         taskSources.addBinding().to(ApiRequestLogger.class);

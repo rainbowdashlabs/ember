@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.federationgroup.service;
 
 import dev.chojo.ember.api.refusal.FederationRefusal;
+import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.feature.cluster.repository.ClusterRepository;
 import dev.chojo.ember.feature.federation.entity.FederationContract;
@@ -20,6 +21,7 @@ import dev.chojo.ember.feature.federationgroup.entity.GroupRole;
 import dev.chojo.ember.feature.federationgroup.repository.FederationGroupRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupAdmissionRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupMembershipRepository;
+import dev.chojo.ember.feature.federationgroup.transport.GroupRosterPush;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.util.RandomTokens;
@@ -34,6 +36,8 @@ import org.slf4j.LoggerFactory;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -77,6 +81,7 @@ public class FederationGroupService {
     private final StationRepository stations;
     private final ClusterRepository clusters;
     private final GroupSignatures signatures;
+    private final GroupRosterPush push;
     private final String instanceHost;
 
     @Inject
@@ -87,6 +92,7 @@ public class FederationGroupService {
             StationRepository stations,
             ClusterRepository clusters,
             GroupSignatures signatures,
+            GroupRosterPush push,
             Api api) {
         this.groups = groups;
         this.memberships = memberships;
@@ -94,6 +100,7 @@ public class FederationGroupService {
         this.stations = stations;
         this.clusters = clusters;
         this.signatures = signatures;
+        this.push = push;
         this.instanceHost = WebOrigins.hostAndPort(api.baseUrl());
     }
 
@@ -150,6 +157,17 @@ public class FederationGroupService {
         });
         log.info("Station {} created federation group {}", stationId, group.uid());
         return roster(group);
+    }
+
+    /**
+     * Refuses a station of this instance that may not join another group: the station a cluster keeps its own
+     * things on, or one that is in as many groups as a station may be, hosted here or elsewhere.
+     *
+     * @param stationId the station
+     */
+    public void requireMayJoinAnother(int stationId) {
+        requireNoClusterHome(stationId);
+        requireRoomForAnotherGroup(requireStation(stationId).uid());
     }
 
     /**
@@ -413,7 +431,7 @@ public class FederationGroupService {
             return null;
         });
         log.info("Station {} left federation group {}", stationUid, groupUid);
-        return last != null ? withoutMembers(last) : roster(group);
+        return last != null ? withoutMembers(last.last()) : roster(group);
     }
 
     /**
@@ -557,12 +575,12 @@ public class FederationGroupService {
      */
     public Roster dissolve(UUID groupUid, UUID managerUid) {
         var group = requireHosted(groupUid);
-        var last = change(group, () -> {
+        var ended = change(group, () -> {
             requireManager(group, managerUid);
             return endGroup(group);
         });
         log.info("Station {} dissolved federation group {}", managerUid, groupUid);
-        return last;
+        return ended.last();
     }
 
     /**
@@ -573,19 +591,86 @@ public class FederationGroupService {
     private <T> T change(FederationGroup group, Supplier<T> body) {
         return Transactions.call(() -> {
             if (groups.raiseVersion(group.id()).isEmpty()) throw FederationRefusal.GROUP_NOT_HERE.raise();
-            return body.get();
+            var formerHosts = memberships.findMembers(group.id()).stream()
+                    .map(GroupMember::remoteHost)
+                    .filter(Objects::nonNull)
+                    .toList();
+            T result = body.get();
+            Transactions.afterCommit(() -> {
+                if (result instanceof Ended ended) {
+                    push.publish(ended.last(), true, formerHosts);
+                } else {
+                    push.publish(roster(group), false, formerHosts);
+                }
+            });
+            return result;
         });
     }
 
     /** Reads the last roster under the lock and removes the group with everything it holds. */
-    private Roster endGroup(FederationGroup group) {
+    private Ended endGroup(FederationGroup group) {
         var last = roster(group);
         groups.delete(group.id());
-        return last;
+        return new Ended(last);
     }
+
+    /**
+     * A group that is gone, with the roster it last had.
+     *
+     * @param last the last roster, at the version that ended the group
+     */
+    private record Ended(Roster last) {}
 
     private static Roster withoutMembers(Roster last) {
         return new Roster(last.group(), List.of(), List.of());
+    }
+
+    /**
+     * A member of a group this instance hosts.
+     *
+     * @param groupUid   the group
+     * @param stationUid the station
+     * @return its membership, or empty when it is no member
+     * @throws RefusalResponse {@link FederationRefusal#GROUP_NOT_HERE} for a group not hosted here
+     */
+    public Optional<GroupMember> hostedMember(UUID groupUid, UUID stationUid) {
+        return memberships.findMember(requireHosted(groupUid).id(), stationUid);
+    }
+
+    /**
+     * Notes on the host that the members of one instance were just heard from.
+     *
+     * @param groupUid   the group
+     * @param remoteHost the instance, or {@code null} for this one
+     */
+    public void seen(UUID groupUid, @Nullable String remoteHost) {
+        memberships.markSeen(requireHosted(groupUid).id(), remoteHost);
+    }
+
+    /**
+     * Lets go of the members of the hosted groups whose instance was not heard from since the given moment, as
+     * if they had left. A station dropped this way may ask again.
+     *
+     * @param seenBefore the moment a member counts as gone
+     * @return how many members were let go
+     */
+    public int dropUnseen(Instant seenBefore) {
+        int dropped = 0;
+        for (var group : groups.findHostedHere()) {
+            for (var member : memberships.findUnseenSince(group.id(), seenBefore)) {
+                change(group, () -> {
+                    memberships.removeMember(group.id(), member.stationUid());
+                    memberships.removeExclusionsOf(group.id(), member.stationUid());
+                    return null;
+                });
+                dropped++;
+                log.info(
+                        "Let go of station {} in federation group {}, its instance was not heard from",
+                        member.stationUid(),
+                        group.uid());
+            }
+        }
+        return dropped;
     }
 
     private FederationGroup requireHosted(UUID groupUid) {
