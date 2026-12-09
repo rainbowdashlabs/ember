@@ -65,7 +65,11 @@ final class QuizQuestionText {
                 + (enumeration.orderedRequired()
                         ? " Antworten, in beliebiger Reihenfolge; Zusatzpunkte, wenn alle in dieser Reihenfolge stehen"
                         : " Antworten, in beliebiger Reihenfolge"));
-        lines.addAll(prefixed(enumeration.orderedRequired() ? "Zu nennen der Reihe nach: " : "Zu nennen: ", answers));
+        lines.addAll(prefixed(
+                enumeration.orderedRequired()
+                        ? "Richtige Antworten in ihrer Reihenfolge: "
+                        : "Richtige Antworten, nicht unbedingt alle: ",
+                answers));
         return lines;
     }
 
