@@ -372,7 +372,8 @@ public class FinanceDuesRoutes implements Routes {
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceDuesPayment[].class)))
     private void payments(Context ctx) {
-        ctx.json(dues.payments(guards.requireEntry(StationSession.from(ctx), pathInt(ctx, "id"))));
+        var session = StationSession.from(ctx);
+        ctx.json(dues.payments(session, guards.requireEntry(session, pathInt(ctx, "id"))));
     }
 
     @OpenApi(

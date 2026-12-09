@@ -363,7 +363,7 @@ export function createFinanceDuesEntry(overrides: Partial<FinanceDuesEntry> = {}
     return {
         id: nextId++, planId: 1, stationId: 'test-station', memberId: 7, memberName: 'Paul Becker', amountCents: 6000, minimumCents: 6000, reference: 'B7K3F9Q', paidCents: 0,
         status: DuesStatus.OPEN, waiveReason: '', unregistered: false, amountSet: false, planName: 'Beitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1, fundId: null, sourceEventId: null, sourceEventDate: null, documentId: null,
-        createdAt: '2026-01-15T10:00:00Z', updatedAt: '2026-01-15T10:00:00Z', partnerAccountId: null, leftOn: null, claimId: 1000, ...overrides,
+        createdAt: '2026-01-15T10:00:00Z', updatedAt: '2026-01-15T10:00:00Z', partnerAccountId: null, leftOn: null, claimId: 1000, actions: [], ...overrides,
     }
 }
 
@@ -375,6 +375,6 @@ export function createFinanceReimbursement(overrides: Partial<FinanceReimburseme
         status: ReimbursementStatus.SUBMITTED, rejectReason: '', invoiceId: 100 + id, accountId: null, fundId: null, assignedAt: null, categoryId: null,
         paidOn: null, bookingYear: null, bookingNumber: null, bookingReference: null, fileName: 'beleg.pdf', mimeType: 'application/pdf',
         createdAt: '2026-06-01T10:00:00Z', updatedAt: '2026-06-01T10:00:00Z', paidCents: 0, partnerAccountId: null, partnerId: null, remoteState: null, formerPartner: false, originPartnerId: null, originRef: null,
-        sorts: false, handles: false, ...overrides,
+        sorts: false, handles: false, actions: [], ...overrides,
     }
 }

@@ -11,12 +11,14 @@ import {
     ClaimDirection,
     ReceiptKind,
     DuesJoinRule,
+    DuesEntryAction,
     DuesStatus,
     FinanceDocumentKind,
     FinanceReceiptBlocker,
     InvoiceDirection,
     InvoiceStatus,
     ReadingSource,
+    ReimbursementAction,
     ReimbursementStatus,
     StatementAction,
     StatementOutcome,
@@ -339,13 +341,19 @@ export const SAMPLE_OVERVIEW: FinanceOverview = {
     ],
 }
 
+/** What a keeper of the books may do with a reimbursement of somebody else in each state, as the samples show it. */
+const SAMPLE_REIMBURSEMENT_ACTIONS: Partial<Record<ReimbursementStatus, ReimbursementAction[]>> = {
+    [ReimbursementStatus.ASSIGNED]: [ReimbursementAction.APPROVE, ReimbursementAction.RETURN, ReimbursementAction.REJECT],
+    [ReimbursementStatus.APPROVED]: [ReimbursementAction.PAY, ReimbursementAction.REJECT],
+}
+
 function reimbursement(id: number, status: ReimbursementStatus, description: string, amountCents: number, parts: Partial<FinanceReimbursement> = {}): FinanceReimbursement {
     return {
         id, stationId: STATION, memberId: 7, memberName: 'Paul Becker', description, amountCents, status, rejectReason: '',
         invoiceId: 10 + id, accountId: 2, fundId: 2, assignedAt: CREATED, categoryId: 3, paidOn: null, bookingYear: null, bookingNumber: null, bookingReference: null,
         fileName: 'beleg.jpg', mimeType: 'image/jpeg', createdAt: CREATED, updatedAt: CREATED,
         paidCents: status === ReimbursementStatus.PAID ? amountCents : 0, partnerAccountId: null, partnerId: null, remoteState: null, formerPartner: false, originPartnerId: null, originRef: null,
-        sorts: false, handles: true, ...parts,
+        sorts: false, handles: true, actions: SAMPLE_REIMBURSEMENT_ACTIONS[status] ?? [], ...parts,
     }
 }
 
@@ -396,10 +404,16 @@ export const SAMPLE_DUES_PERIOD: FinanceDuesPlan = {
 /** References as the dues of the samples carry them, each with a fitting check character. */
 const SAMPLE_REFERENCES = ['B7K3F9Q', 'B4MX2PH', 'B8HR5TY', 'B2WD6NH', 'B9QA3K5', 'B5TC7JV', 'B3NE8VM']
 
+/** What a keeper of the books may do with dues in each state, as the samples show it. */
+const SAMPLE_DUES_ACTIONS: Partial<Record<DuesStatus, DuesEntryAction[]>> = {
+    [DuesStatus.OPEN]: [DuesEntryAction.PAY, DuesEntryAction.ISSUE_INVOICE, DuesEntryAction.CHANGE_AMOUNT, DuesEntryAction.RELEASE],
+    [DuesStatus.WAIVED]: [DuesEntryAction.REOPEN],
+}
+
 function dues(id: number, memberName: string, status: DuesStatus, amountCents: number, paidCents: number, parts: Partial<FinanceDuesEntry> = {}): FinanceDuesEntry {
     return {
         id, planId: 1, stationId: STATION, memberId: id, memberName, amountCents, minimumCents: amountCents, reference: SAMPLE_REFERENCES[id % SAMPLE_REFERENCES.length] ?? 'B7K3F9Q', paidCents, status, waiveReason: '', unregistered: false, amountSet: false,
-        planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1, fundId: 1, sourceEventId: null, sourceEventDate: null, documentId: null, createdAt: CREATED, updatedAt: CREATED, partnerAccountId: null, leftOn: null, claimId: 100 + id, ...parts,
+        planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1, fundId: 1, sourceEventId: null, sourceEventDate: null, documentId: null, createdAt: CREATED, updatedAt: CREATED, partnerAccountId: null, leftOn: null, claimId: 100 + id, actions: SAMPLE_DUES_ACTIONS[status] ?? [], ...parts,
     }
 }
 

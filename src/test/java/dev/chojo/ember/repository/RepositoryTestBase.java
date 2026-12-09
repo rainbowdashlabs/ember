@@ -1724,6 +1724,12 @@ public abstract class RepositoryTestBase {
             FinanceDuesService dues,
             FinancePartnerClaimService partnerClaims) {
         return new FinanceClaimPayments(
-                new FinanceClaimRepository(), invoices, payments, new FinanceDuesRepository(), dues, partnerClaims);
+                new FinanceClaimRepository(),
+                invoices,
+                payments,
+                new FinanceDuesRepository(),
+                dues,
+                partnerClaims,
+                new FinanceBookingRepository());
     }
 }

@@ -779,6 +779,16 @@ public class FinanceBookingService {
     }
 
     /**
+     * The latest closed financial year of an account, in and before which no booking changes any more.
+     *
+     * @param accountId the account
+     * @return the year, empty while none is closed
+     */
+    public Optional<Integer> lastClosedYear(int accountId) {
+        return bookings.lastClosedYear(accountId);
+    }
+
+    /**
      * Refuses a day of an account whose financial year is closed.
      *
      * @param account the account

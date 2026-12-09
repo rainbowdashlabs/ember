@@ -68954,6 +68954,10 @@
           }
         }
       },
+      "ClaimAction" : {
+        "type" : "string",
+        "enum" : [ "PAY", "UNDO" ]
+      },
       "ClaimDirection" : {
         "type" : "string",
         "enum" : [ "RECEIVABLE", "PAYABLE" ]
@@ -68990,9 +68994,18 @@
           },
           "reference" : {
             "type" : "string"
+          },
+          "confirmed" : {
+            "type" : "boolean"
+          },
+          "actions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ClaimAction"
+            }
           }
         },
-        "required" : [ "bookingId", "bookedOn", "amountCents", "year", "number", "reference" ]
+        "required" : [ "bookingId", "bookedOn", "amountCents", "year", "number", "reference", "confirmed", "actions" ]
       },
       "ClaimPaymentRequest" : {
         "type" : "object",
@@ -69094,9 +69107,15 @@
             "items" : {
               "$ref" : "#/components/schemas/ClaimPaymentLine"
             }
+          },
+          "actions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ClaimAction"
+            }
           }
         },
-        "required" : [ "claimId", "kind", "invoiceId", "duesEntryId", "duesPlanId", "direction", "accountId", "fundId", "label", "partyName", "reference", "purpose", "amountCents", "paidCents", "dueOn", "state", "payments" ]
+        "required" : [ "claimId", "kind", "invoiceId", "duesEntryId", "duesPlanId", "direction", "accountId", "fundId", "label", "partyName", "reference", "purpose", "amountCents", "paidCents", "dueOn", "state", "payments", "actions" ]
       },
       "ClearedFormResponses" : {
         "type" : "object",
@@ -73548,6 +73567,10 @@
             "format" : "int32"
           }
         }
+      },
+      "DuesEntryAction" : {
+        "type" : "string",
+        "enum" : [ "PAY", "ISSUE_INVOICE", "CHANGE_AMOUNT", "RELEASE", "REOPEN", "REMOVE" ]
       },
       "DuesJoinRule" : {
         "type" : "string",
@@ -78297,9 +78320,15 @@
           "claimId" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "actions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DuesEntryAction"
+            }
           }
         },
-        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "minimumCents", "reference", "paidCents", "status", "waiveReason", "unregistered", "amountSet", "planName", "year", "dueOn", "accountId", "fundId", "sourceEventId", "sourceEventDate", "documentId", "createdAt", "updatedAt", "partnerAccountId", "leftOn", "claimId" ]
+        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "minimumCents", "reference", "paidCents", "status", "waiveReason", "unregistered", "amountSet", "planName", "year", "dueOn", "accountId", "fundId", "sourceEventId", "sourceEventDate", "documentId", "createdAt", "updatedAt", "partnerAccountId", "leftOn", "claimId", "actions" ]
       },
       "FinanceDuesFee" : {
         "type" : "object",
@@ -78585,9 +78614,18 @@
           },
           "reference" : {
             "type" : [ "string", "null" ]
+          },
+          "confirmed" : {
+            "type" : "boolean"
+          },
+          "actions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ClaimAction"
+            }
           }
         },
-        "required" : [ "bookingId", "entryId", "bookedOn", "amountCents", "year", "number", "reported", "reference" ]
+        "required" : [ "bookingId", "entryId", "bookedOn", "amountCents", "year", "number", "reported", "reference", "confirmed", "actions" ]
       },
       "FinanceDuesPaymentRequest" : {
         "type" : "object",
@@ -79824,9 +79862,15 @@
           },
           "handles" : {
             "type" : "boolean"
+          },
+          "actions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReimbursementAction"
+            }
           }
         },
-        "required" : [ "id", "stationId", "memberId", "memberName", "description", "amountCents", "status", "rejectReason", "invoiceId", "accountId", "fundId", "assignedAt", "categoryId", "paidOn", "bookingYear", "bookingNumber", "bookingReference", "fileName", "mimeType", "createdAt", "updatedAt", "paidCents", "partnerAccountId", "partnerId", "remoteState", "formerPartner", "originPartnerId", "originRef", "sorts", "handles" ]
+        "required" : [ "id", "stationId", "memberId", "memberName", "description", "amountCents", "status", "rejectReason", "invoiceId", "accountId", "fundId", "assignedAt", "categoryId", "paidOn", "bookingYear", "bookingNumber", "bookingReference", "fileName", "mimeType", "createdAt", "updatedAt", "paidCents", "partnerAccountId", "partnerId", "remoteState", "formerPartner", "originPartnerId", "originRef", "sorts", "handles", "actions" ]
       },
       "FinanceReimbursementApproval" : {
         "type" : "object",
@@ -79920,9 +79964,12 @@
           },
           "sortsInbox" : {
             "type" : "boolean"
+          },
+          "worksReimbursements" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "readsAccount", "readsStationAccount", "keepsBooks", "ownsBudget", "readsBudgetPlan", "keepsFundBooks", "sortsInbox" ]
+        "required" : [ "readsAccount", "readsStationAccount", "keepsBooks", "ownsBudget", "readsBudgetPlan", "keepsFundBooks", "sortsInbox", "worksReimbursements" ]
       },
       "FinanceSettingsRequest" : {
         "type" : "object",
@@ -97766,6 +97813,10 @@
           }
         },
         "required" : [ "registrationId", "eventId", "eventName", "eventDate", "memberId", "memberName" ]
+      },
+      "ReimbursementAction" : {
+        "type" : "string",
+        "enum" : [ "ASSIGN", "APPROVE", "REJECT", "RETURN", "PAY", "EDIT", "WITHDRAW" ]
       },
       "ReimbursementStatus" : {
         "type" : "string",

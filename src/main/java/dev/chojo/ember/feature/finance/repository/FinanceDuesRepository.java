@@ -862,15 +862,15 @@ public class FinanceDuesRepository {
     public List<FinanceDuesPayment> findPayments(int entryId) {
         return query("""
                 SELECT cp.booking_id, :entry_id AS entry_id, b.booked_on, b.amount_cents, b.year, b.number,
-                       FALSE AS reported, %2$s
+                       FALSE AS reported, %2$s, %3$s
                 FROM finance_claim_payment cp JOIN finance_booking b ON b.id = cp.booking_id
                 WHERE cp.claim_id = %1$s
                 UNION ALL
                 SELECT rp.remote_booking_id, :entry_id, rp.paid_on, rp.amount_cents,
-                       EXTRACT(YEAR FROM rp.paid_on)::INT, 0, TRUE, 1
+                       EXTRACT(YEAR FROM rp.paid_on)::INT, 0, TRUE, 1, FALSE
                 FROM finance_claim_reported_payment rp
                 WHERE rp.claim_id = %1$s
-                ORDER BY booked_on, booking_id;""".formatted(CLAIM_OF, FinanceBookingSql.startMonthOf("b")))
+                ORDER BY booked_on, booking_id;""".formatted(CLAIM_OF, FinanceBookingSql.startMonthOf("b"), FinanceBookingSql.confirmedOf("b")))
                 .single(call().bind("entry_id", entryId))
                 .map(FinanceDuesPayment.map())
                 .all();
@@ -936,6 +936,24 @@ public class FinanceDuesRepository {
         return exists(
                 "SELECT 1 FROM finance_invoice WHERE bills_claim_id = %s;".formatted(CLAIM_OF),
                 call().bind("entry_id", entryId));
+    }
+
+    /**
+     * The dues of a plan an invoice was ever issued for, cancelled or not, read for the whole plan at once.
+     *
+     * @param planId the plan
+     * @return the entries
+     */
+    public Set<Integer> invoicedEntries(int planId) {
+        return new HashSet<>(query("""
+                        SELECT e.id
+                        FROM finance_dues_entry e
+                             JOIN finance_claim c ON c.dues_entry_id = e.id
+                        WHERE e.plan_id = :plan_id
+                          AND EXISTS (SELECT 1 FROM finance_invoice i WHERE i.bills_claim_id = c.id);""")
+                .single(call().bind("plan_id", planId))
+                .map(row -> row.getInt("id"))
+                .all());
     }
 
     /**

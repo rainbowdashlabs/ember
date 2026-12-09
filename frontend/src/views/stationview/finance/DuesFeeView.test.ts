@@ -5,7 +5,7 @@
  */
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
-import {AccountAccess, DuesStatus, type ReadableAccount} from '@/api/generated/schema'
+import {DuesEntryAction, AccountAccess, DuesStatus, type ReadableAccount} from '@/api/generated/schema'
 import {createFinanceAccount, createFinanceDuesEntry, createFinanceDuesFee, createFinanceDuesPlan} from '@/test/mocks/factories'
 import {mountFinancePage} from '@/test/finance'
 import DuesFeeView from './DuesFeeView.vue'
@@ -49,8 +49,8 @@ beforeEach(() => {
     api.getDuesPlan.mockImplementation(async (id: number) => createFinanceDuesPlan({id, feeId: 3, year: id === 1 ? 2026 : 2025, overdueSentAt: id === 1 ? '2026-04-01T06:00:00Z' : null}))
     api.listDuesEntries.mockImplementation(async (planId: number) => planId === 1
         ? [
-            createFinanceDuesEntry({id: 21, planId: 1, memberName: 'Paul Becker', paidCents: 2000, leftOn: '2026-05-02'}),
-            createFinanceDuesEntry({id: 22, planId: 1, memberName: 'Jonas Klein'}),
+            createFinanceDuesEntry({id: 21, planId: 1, memberName: 'Paul Becker', paidCents: 2000, leftOn: '2026-05-02', actions: [DuesEntryAction.PAY, DuesEntryAction.ISSUE_INVOICE, DuesEntryAction.CHANGE_AMOUNT, DuesEntryAction.RELEASE]}),
+            createFinanceDuesEntry({id: 22, planId: 1, memberName: 'Jonas Klein', actions: [DuesEntryAction.PAY, DuesEntryAction.ISSUE_INVOICE, DuesEntryAction.CHANGE_AMOUNT, DuesEntryAction.RELEASE]}),
         ]
         : [createFinanceDuesEntry({id: 31, planId: 2, memberName: 'Anna Schmidt', status: DuesStatus.PAID, paidCents: 6000})])
 })

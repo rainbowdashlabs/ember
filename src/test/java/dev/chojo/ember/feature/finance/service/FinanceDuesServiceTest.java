@@ -25,6 +25,8 @@ import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.ClaimAction;
+import dev.chojo.ember.feature.finance.entity.DuesEntryAction;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
@@ -45,6 +47,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceYearRepository;
 import dev.chojo.ember.feature.members.entity.MemberGroup;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.entity.TagVisibility;
@@ -427,6 +430,57 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
         var reopened = dues.unwaive(session(keeper), entryOf(dues.entries(session(keeper), plan), adult));
         var booking = dues.pay(session(keeper), reopened, DUE, null, null);
         assertEquals(spare.id(), booking.categoryId());
+    }
+
+    /**
+     * Dues offer exactly what the service lets their reader do: open dues are paid, billed, changed, let go and,
+     * with nothing paid, removed by a keeper of the books; dues let go are owed again; a viewer is offered nothing.
+     * Each payment is taken back by a keeper while its year is open, and not once the year is closed.
+     */
+    @Test
+    void theActionsAreWhatTheServiceAllows() {
+        var plan = dues.create(
+                session(keeper),
+                account.id(),
+                new DuesPlanDraft(fees.id(), "Beitrag 2036", 2036, 6000L, DUE, List.of()),
+                payers(adult, payingReader));
+        var open = entryOf(dues.entries(session(keeper), plan), adult);
+        assertEquals(
+                List.of(
+                        DuesEntryAction.PAY,
+                        DuesEntryAction.ISSUE_INVOICE,
+                        DuesEntryAction.CHANGE_AMOUNT,
+                        DuesEntryAction.RELEASE,
+                        DuesEntryAction.REMOVE),
+                open.actions());
+        assertTrue(entryOf(dues.entries(session(reader), plan), payingReader)
+                .actions()
+                .isEmpty());
+
+        dues.waive(session(keeper), open, null);
+        assertEquals(
+                List.of(DuesEntryAction.REOPEN, DuesEntryAction.REMOVE),
+                entryOf(dues.entries(session(keeper), plan), adult).actions());
+
+        var paying = entryOf(dues.entries(session(keeper), plan), payingReader);
+        dues.pay(session(keeper), paying, DUE, 1000L, null);
+        var partlyPaid = entryOf(dues.entries(session(keeper), plan), payingReader);
+        assertFalse(partlyPaid.actions().contains(DuesEntryAction.REMOVE));
+        assertEquals(
+                List.of(ClaimAction.UNDO),
+                dues.payments(session(keeper), partlyPaid).getFirst().actions());
+        assertTrue(
+                dues.payments(session(reader), partlyPaid).getFirst().actions().isEmpty());
+        var years = new FinanceYearRepository();
+        assertTrue(years.close(account.id(), DUE.getYear(), null, 0));
+        try {
+            assertTrue(dues.payments(session(keeper), partlyPaid)
+                    .getFirst()
+                    .actions()
+                    .isEmpty());
+        } finally {
+            years.reopen(account.id(), DUE.getYear(), null, "Test");
+        }
     }
 
     /** A viewer changes nothing, not even their own dues; they still read them and their payment code. */

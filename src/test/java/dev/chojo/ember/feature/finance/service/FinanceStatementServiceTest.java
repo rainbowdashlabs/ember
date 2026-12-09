@@ -12,6 +12,7 @@ import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.documents.entity.Uploader;
 import dev.chojo.ember.feature.documents.service.DocumentIntake;
+import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
@@ -20,6 +21,7 @@ import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.ChangeAction;
 import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.ChangeSubject;
+import dev.chojo.ember.feature.finance.entity.ClaimAction;
 import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
@@ -108,6 +110,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
     private static final FinanceReimbursementRepository reimbursementRepo = new FinanceReimbursementRepository();
     private static final FinanceDuesRepository duesRepo = new FinanceDuesRepository();
     private static FinanceDuesService duesService;
+    private static FinanceClaimPayments openItems;
 
     private static Station station;
     private static Station otherStation;
@@ -150,7 +153,8 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 reimbursementRepo,
                 new ReimbursementHandlers(accounts, new FinanceFundRepository(), restrictionService),
                 new DomainEventBus(Set.of()),
-                financeChanges());
+                financeChanges(),
+                new FinanceBookingRepository());
         invoiceGuards = new FinanceInvoiceGuards(invoices, financeAccess());
         bookingService = new FinanceBookingService(
                 bookingRepo,
@@ -187,6 +191,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 new PaymentCodeService(),
                 new GuardianPolicy(stationMemberRepo),
                 new DomainEventBus(Set.of()));
+        openItems = claimPayments(invoices, payments, duesService, partnerClaims(bookingService));
         statements = new FinanceStatementService(
                 statementRepo,
                 bookingRepo,
@@ -195,7 +200,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 partnerClaims(bookingService),
                 financeChanges(),
                 new FinanceClaimRepository(),
-                claimPayments(invoices, payments, duesService, partnerClaims(bookingService)));
+                openItems);
         guards = new FinanceStatementGuards(statementRepo, access);
         setup = new FinanceSetupService(
                 new FinanceHolderRepository(),
@@ -1070,6 +1075,33 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 listed.statementAt());
     }
 
+    /**
+     * The open items of an account offer paying and taking a payment back to whoever keeps its books, and nothing to a
+     * reader of it.
+     */
+    @Test
+    void openItemsOfferWhatTheReaderMayDo() {
+        var account = newAccount("Giro open items");
+        var plan = duesService.create(
+                session(),
+                account.id(),
+                new DuesPlanDraft(dues.id(), "Beitrag offen", 2026, 3_000L, day(10, 31), List.of()),
+                only(viewer));
+        var entry = duesService.entries(session(), plan).getFirst();
+        var booking = duesService.pay(session(), entry, day(10, 1), 1_000L, null);
+
+        var kept =
+                openItems.openViews(financeActor(session()), readable(account)).getFirst();
+        assertEquals(List.of(ClaimAction.PAY), kept.actions());
+        assertEquals(booking.id(), kept.payments().getFirst().bookingId());
+        assertEquals(List.of(ClaimAction.UNDO), kept.payments().getFirst().actions());
+        var read = openItems
+                .openViews(financeActor(stationSession(viewer)), new ReadableAccount(account, AccountAccess.VIEWER))
+                .getFirst();
+        assertTrue(read.actions().isEmpty());
+        assertTrue(read.payments().getFirst().actions().isEmpty());
+    }
+
     /** Two equal payments of different people on one day stay apart when a later file overlaps the first. */
     @Test
     void equalPaymentsOfDifferentPeopleAreBothRead() {
@@ -1292,7 +1324,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
                 () -> statements.upload(
                         financeActor(viewerSession),
-                        new ReadableAccount(account, dev.chojo.ember.feature.finance.entity.AccountAccess.VIEWER),
+                        new ReadableAccount(account, AccountAccess.VIEWER),
                         FinanceStatementService.requestFile(TestUploads.of("a.csv", "text/csv", new byte[] {1})),
                         null,
                         MAPPING,
@@ -1300,7 +1332,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.STATEMENT_NOT_HERE,
                 () -> guards.requireStatement(viewerSession, view.statement().id()));
-        var asViewer = new ReadableAccount(account, dev.chojo.ember.feature.finance.entity.AccountAccess.VIEWER);
+        var asViewer = new ReadableAccount(account, AccountAccess.VIEWER);
         assertRefused(FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU, () -> statements.open(asViewer));
         assertRefused(FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU, () -> statements.done(asViewer, 10, 0));
         assertRefused(

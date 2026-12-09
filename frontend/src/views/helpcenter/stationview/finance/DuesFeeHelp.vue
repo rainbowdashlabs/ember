@@ -33,10 +33,6 @@ const table = useDataTable<FinanceDuesEntry>({
   columns: computed(() => duesEntryColumns(t, false)),
   rowKey: entry => entry.id,
 })
-
-function keepsBooks(): boolean {
-  return true
-}
 </script>
 
 <template>
@@ -52,7 +48,7 @@ function keepsBooks(): boolean {
     <HelpSection :title="t('helpCenter.financeDuesFee.periodTitle')">
       <p>{{ t('helpCenter.financeDuesFee.periodText') }}</p>
       <div inert>
-        <DuesEntryTable :table="table" :today="SAMPLE_TODAY" :books-of="keepsBooks" period :empty-message="t('finance.dues.entriesEmpty')"/>
+        <DuesEntryTable :table="table" :today="SAMPLE_TODAY" :empty-message="t('finance.dues.entriesEmpty')"/>
       </div>
       <p>{{ t('helpCenter.financeDuesFee.leftText') }}</p>
     </HelpSection>

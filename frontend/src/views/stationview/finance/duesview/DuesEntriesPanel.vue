@@ -39,8 +39,6 @@ const props = defineProps<{
   entries: FinanceDuesEntry[]
   /** Whether the reader keeps the books of the plan's target. */
   keepsBooks: boolean
-  /** Whether the reader keeps the books of a whole own account, who alone issues invoices from templates. */
-  keepsWholeOf: (accountId: number | null) => boolean
   today: string
   onChanged: () => Promise<void> | void
 }>()
@@ -56,10 +54,6 @@ const table = useDataTable<FinanceDuesEntry>({
   rowKey: entry => entry.id,
   sort: {key: 'member', direction: 'asc'},
 })
-
-function booksOf(): boolean {
-  return props.keepsBooks
-}
 
 const unwaiving = useAsyncAction(async (entry: FinanceDuesEntry) => {
   await unwaiveDues(entry.id)
@@ -102,14 +96,14 @@ const saveInvoice = useAsyncAction(async (entry: FinanceDuesEntry) => {
       <div class="flex justify-end">
         <TableColumnPicker :table="table"/>
       </div>
-      <DuesEntryTable :table="table" :today="today" :books-of="booksOf" :keeps-whole="keepsWholeOf" :period="period"
+      <DuesEntryTable :table="table" :today="today"
                       :empty-message="t('finance.dues.entriesEmpty')"
                       @pay="entry => openFor(entry, 'pay')" @payments="entry => openFor(entry, 'payments')"
                       @amount="entry => openFor(entry, 'amount')" @waive="entry => openFor(entry, 'waive')"
                       @unwaive="unwaiving.run" @remove="requestRemove" @invoice="askInvoice" @invoice-file="saveInvoice.run"/>
     </NeutralContainer>
     <PayDuesDialog v-model="payOpen" :entry="target" :today="today" :on-paid="onChanged"/>
-    <DuesPaymentsDialog v-model="paymentsOpen" :entry="target" :keeps-books="keepsBooks" :on-changed="onChanged"/>
+    <DuesPaymentsDialog v-model="paymentsOpen" :entry="target" :on-changed="onChanged"/>
     <DuesAmountDialog v-model="amountOpen" :entry="target" :on-changed="onChanged"/>
     <IssueDocumentDialog v-model="invoiceOpen" :kind="FinanceDocumentKind.INVOICE" :title="t('finance.dues.issueInvoice')"
                          :summary="invoiceSummary" :today="today" asks-due-date :issue="issueInvoice" :on-issued="onChanged"/>

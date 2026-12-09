@@ -34,6 +34,7 @@ import dev.chojo.ember.feature.finance.entity.HolderDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
+import dev.chojo.ember.feature.finance.entity.ReimbursementAction;
 import dev.chojo.ember.feature.finance.entity.ReimbursementOutcome;
 import dev.chojo.ember.feature.finance.entity.ReimbursementStatus;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
@@ -146,7 +147,8 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                 reimbursementRepo,
                 handlers,
                 eventBus,
-                financeChanges());
+                financeChanges(),
+                new FinanceBookingRepository());
         invoiceGuards = new FinanceInvoiceGuards(invoices, financeAccess());
         var bookingService = new FinanceBookingService(
                 bookings,
@@ -470,6 +472,44 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
     }
 
     /**
+     * Each reader is offered exactly what the service lets them do: a sorter assigns and rejects one waiting, a keeper
+     * of the fund approves, returns and rejects an assigned one and pays it once approved, a sorter handling an
+     * account they do not keep returns and rejects but never approves, and the member changes and withdraws their own.
+     */
+    @Test
+    void theActionsAreWhatTheServiceAllows() {
+        var waiting = file();
+        var onYouth = assigned(account.id(), youth.id());
+        var onLoose = assigned(loose.id(), null);
+
+        assertEquals(List.of(ReimbursementAction.ASSIGN, ReimbursementAction.REJECT), actionsOf(keeper, waiting));
+        assertEquals(List.of(ReimbursementAction.EDIT, ReimbursementAction.WITHDRAW), actionsOf(member, waiting));
+        assertEquals(
+                List.of(ReimbursementAction.APPROVE, ReimbursementAction.REJECT, ReimbursementAction.RETURN),
+                actionsOf(warden, onYouth));
+        assertEquals(
+                List.of(ReimbursementAction.ASSIGN, ReimbursementAction.REJECT, ReimbursementAction.RETURN),
+                actionsOf(keeper, onLoose));
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
+                () -> reimbursements.approve(session(keeper), onLoose, null, gear.id(), onLoose.amountCents()));
+
+        var approved = reimbursements.approve(session(warden), onYouth, null, gear.id(), onYouth.amountCents());
+        assertEquals(List.of(ReimbursementAction.REJECT, ReimbursementAction.PAY), approved.actions());
+        assertTrue(actionsOf(member, approved).isEmpty());
+
+        reimbursements.reject(session(keeper), waiting, "Kein Beleg");
+        reimbursements.reject(session(keeper), onLoose, "Falsches Konto");
+        reimbursements.reject(session(warden), approved, "Doppelt");
+    }
+
+    private static List<ReimbursementAction> actionsOf(StationMember reader, FinanceReimbursement reimbursement) {
+        return reimbursementGuards
+                .requireReimbursement(session(reader), reimbursement.id())
+                .actions();
+    }
+
+    /**
      * A sorter rejects a reimbursement still waiting to be sorted, a handler an assigned one; somebody who keeps only
      * another fund does neither.
      */
@@ -603,6 +643,7 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
         var partly = reimbursementGuards.requireReimbursement(session(member), filed.id());
         assertEquals(ReimbursementStatus.APPROVED, partly.status());
         assertEquals(1000L, partly.paidCents());
+        assertEquals(List.of(ReimbursementAction.PAY), actionsOf(keeper, partly));
         assertRefused(
                 FinanceRefusal.CLAIM_HAS_PAYMENTS, () -> reimbursements.reject(session(keeper), partly, "Doppelt"));
         assertRefused(
@@ -704,6 +745,7 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                 () -> reimbursements.approve(session(keeper), filed, null, old.id(), 4590));
         setup.setArchived(shared.id(), true, SYSTEM_ACTOR);
         try {
+            assertFalse(actionsOf(keeper, filed).contains(ReimbursementAction.APPROVE));
             assertRefused(
                     FinanceRefusal.ACCOUNT_ARCHIVED,
                     () -> reimbursements.approve(session(keeper), filed, null, gear.id(), 4590));

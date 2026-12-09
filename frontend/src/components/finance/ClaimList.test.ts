@@ -8,7 +8,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, mount} from '@vue/test-utils'
 import {createI18n} from 'vue-i18n'
 import deDE from '@/i18n/de-DE'
-import {ClaimDirection, ClaimKind, ClaimState, type ClaimView} from '@/api/generated/schema'
+import {ClaimAction, ClaimDirection, ClaimKind, ClaimState, type ClaimView} from '@/api/generated/schema'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import ClaimList from './ClaimList.vue'
 
@@ -27,12 +27,12 @@ function claim(claimId: number, kind: ClaimKind, parts: Partial<ClaimView> = {})
         claimId, kind, invoiceId: kind === ClaimKind.INVOICE ? 40 + claimId : null, duesEntryId: kind === ClaimKind.DUES ? 50 + claimId : null,
         duesPlanId: kind === ClaimKind.DUES ? 3 : null, direction: ClaimDirection.RECEIVABLE, accountId: 1, fundId: 1, label: 'Beitrag 2026',
         partyName: 'Paul Becker', reference: 'B7K3F9Q', purpose: 'B7K3F9Q Beitrag 2026 Paul Becker', amountCents: 6000, paidCents: 0,
-        dueOn: '2026-03-31', state: ClaimState.OPEN, payments: [], ...parts,
+        dueOn: '2026-03-31', state: ClaimState.OPEN, payments: [], actions: [ClaimAction.PAY], ...parts,
     }
 }
 
-function list(claims: ClaimView[], keepsBooks = true, onChanged = vi.fn()) {
-    return mount(ClaimList, {props: {claims, keepsBooks, today: '2026-06-15', onChanged}, global: {plugins: [i18n()], stubs}})
+function list(claims: ClaimView[], onChanged = vi.fn()) {
+    return mount(ClaimList, {props: {claims, today: '2026-06-15', onChanged}, global: {plugins: [i18n()], stubs}})
 }
 
 beforeEach(() => {
@@ -58,7 +58,7 @@ describe('the open items of an account', () => {
 
     it('pays an item through its claim, starting from the open rest and its purpose', async () => {
         const onChanged = vi.fn()
-        const wrapper = list([claim(1, ClaimKind.DUES, {paidCents: 2000})], true, onChanged)
+        const wrapper = list([claim(1, ClaimKind.DUES, {paidCents: 2000})], onChanged)
         await wrapper.get('[data-testid="finance-claim-pay-1"]').trigger('click')
         await flushPromises()
 
@@ -72,9 +72,9 @@ describe('the open items of an account', () => {
 
     it('takes one payment back from the payments beside the item, after a question', async () => {
         const onChanged = vi.fn()
-        const payments = [{bookingId: 31, bookedOn: '2026-04-02', amountCents: 2000, year: 2026, number: 6, reference: '2026-0006'}]
+        const payments = [{bookingId: 31, bookedOn: '2026-04-02', amountCents: 2000, year: 2026, number: 6, reference: '2026-0006', confirmed: false, actions: [ClaimAction.UNDO]}]
         const wrapper = mount(ClaimList, {
-            props: {claims: [claim(2, ClaimKind.INVOICE, {paidCents: 2000, payments})], keepsBooks: true, today: '2026-06-15', onChanged},
+            props: {claims: [claim(2, ClaimKind.INVOICE, {paidCents: 2000, payments})], today: '2026-06-15', onChanged},
             global: {plugins: [i18n()], stubs},
             attachTo: document.body,
         })
@@ -93,8 +93,8 @@ describe('the open items of an account', () => {
         wrapper.unmount()
     })
 
-    it('offers no paying to a reader who does not keep the books', async () => {
-        const wrapper = list([claim(1, ClaimKind.DUES)], false)
+    it('offers no paying where the server marks none', async () => {
+        const wrapper = list([claim(1, ClaimKind.DUES, {actions: []})])
         await flushPromises()
 
         expect(wrapper.find('[data-testid="finance-claim-pay-1"]').exists()).toBe(false)

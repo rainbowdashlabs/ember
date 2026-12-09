@@ -294,7 +294,7 @@ const table = useDataTable<BookingLine>({
         <YearClosePanel v-if="yearState && !fundOnly" :fund="funds.find(fund => fund.id === selectedFund) ?? null" :account-id="readable.account.id" :account-name="readable.account.name" :state="yearState"
                         :keeps-books="keepsWhole" :manages-finances="managesFinances && !shared" :on-changed="yearLoad.reload" :source="source"/>
         <AccountStatements v-if="keepsWhole" :account-id="readable.account.id" :source="source"/>
-        <OpenClaims :key="selectedFund ?? 'all'" :account-id="readable.account.id" :fund-id="selectedFund" :today="today" :keeps-books="keepsBooks"
+        <OpenClaims :key="selectedFund ?? 'all'" :account-id="readable.account.id" :fund-id="selectedFund" :today="today"
                     :on-changed="yearLoad.reload" :source="source"/>
         <AccountActivity v-if="!shared" :account-id="readable.account.id" :fund-id="selectedFund"/>
         <InvoiceUpload v-if="shared && keepsBooks" :source="source" :on-uploaded="openUploaded"/>

@@ -6,7 +6,7 @@
 import {mountFinancePage} from '@/test/finance'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
-import {AccountAccess, AccountKind, CategoryDirection, type AccountSummary} from '@/api/generated/schema'
+import {ClaimAction, AccountAccess, AccountKind, CategoryDirection, type AccountSummary} from '@/api/generated/schema'
 import {createBookingLine, createFinanceAccount, createFinanceCategory} from '@/test/mocks/factories'
 import {ledgerEndpoints} from '@/api/ledger'
 import AccountView from './AccountView.vue'
@@ -55,7 +55,7 @@ const ledger = vi.hoisted(() => ({
     claims: vi.fn(async () => [{
         claimId: 12, kind: 'DUES', invoiceId: null, duesEntryId: 12, duesPlanId: 4, direction: 'RECEIVABLE', accountId: 9, fundId: null,
         label: 'Beitrag', partyName: 'Paul Becker', reference: 'B7K3F9Q', purpose: 'B7K3F9Q Beitrag', amountCents: 6000, paidCents: 2000,
-        dueOn: null, state: 'OPEN', payments: [],
+        dueOn: null, state: 'OPEN', payments: [], actions: [ClaimAction.PAY],
     }]),
 }))
 

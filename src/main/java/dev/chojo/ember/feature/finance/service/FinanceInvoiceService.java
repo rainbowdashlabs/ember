@@ -31,6 +31,7 @@ import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.entity.ReimbursementReceipt;
+import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
@@ -95,6 +96,7 @@ public class FinanceInvoiceService {
     private final ReimbursementHandlers handlers;
     private final DomainEventBus eventBus;
     private final FinanceChangeLog changes;
+    private final FinanceBookingRepository bookings;
 
     @Inject
     public FinanceInvoiceService(
@@ -110,8 +112,10 @@ public class FinanceInvoiceService {
             FinanceReimbursementRepository reimbursements,
             ReimbursementHandlers handlers,
             DomainEventBus eventBus,
-            FinanceChangeLog changes) {
+            FinanceChangeLog changes,
+            FinanceBookingRepository bookings) {
         this.invoices = invoices;
+        this.bookings = bookings;
         this.categories = categories;
         this.access = access;
         this.payees = payees;
@@ -215,7 +219,31 @@ public class FinanceInvoiceService {
         return invoices.findView(actor.stationId(), invoiceId)
                 .filter(view -> reader.reads(view.invoice()))
                 .map(reader::marked)
-                .map(view -> view.withActions(actionsOf(reader, view.invoice())));
+                .map(view -> acted(reader, view));
+    }
+
+    /**
+     * An invoice with what a reader may do with it and with each of its payments: a payment is taken back by whoever
+     * may pay the invoice, while the year of its booking is not closed.
+     */
+    private InvoiceView acted(Reader reader, InvoiceView view) {
+        var actions = actionsOf(reader, view.invoice());
+        Integer accountId = view.invoice().accountId();
+        boolean undoes = accountId != null && paysOn(reader, view.invoice());
+        int lastClosed = undoes ? bookings.lastClosedYear(accountId).orElse(Integer.MIN_VALUE) : Integer.MIN_VALUE;
+        return view.withActions(actions)
+                .withPayments(view.payments().stream()
+                        .map(payment -> payment.undoable(undoes && payment.year() > lastClosed))
+                        .toList());
+    }
+
+    /** Whether the reader may pay on an invoice's account or fund: a keeper of its books, not for their own receipt. */
+    private static boolean paysOn(Reader reader, FinanceInvoice invoice) {
+        Integer accountId = invoice.accountId();
+        return accountId != null
+                && !reader.ownReceipt(invoice)
+                && !invoice.billsDues()
+                && reader.actor().mayKeep(accountId, invoice.fundId());
     }
 
     /**
@@ -443,7 +471,7 @@ public class FinanceInvoiceService {
                 .filter(view -> !reader.receipts().containsKey(view.invoice().id())
                         || (books && view.invoice().status() != InvoiceStatus.INBOX))
                 .map(view -> books || !reader.issued().contains(view.invoice().id()) ? view : view.withoutFile())
-                .map(view -> view.withActions(actionsOf(reader, view.invoice())))
+                .map(view -> acted(reader, view))
                 .orElseThrow(FinanceRefusal.INVOICE_NOT_HERE::raise);
     }
 
@@ -649,7 +677,7 @@ public class FinanceInvoiceService {
     private InvoiceView viewFor(FinanceActor actor, int invoiceId) {
         if (actor.partner()) {
             var view = requireView(actor.stationId(), invoiceId);
-            return view.withActions(actionsOf(readerOf(actor, invoiceId), view.invoice()));
+            return acted(readerOf(actor, invoiceId), view);
         }
         return findReadable(actor, invoiceId).orElseThrow(FinanceRefusal.INVOICE_NOT_HERE::raise);
     }

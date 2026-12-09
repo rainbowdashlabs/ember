@@ -88,6 +88,7 @@ class ReimbursementClosingTest extends RepositoryTestBase {
                 null,
                 null,
                 false,
-                false);
+                false,
+                List.of());
     }
 }

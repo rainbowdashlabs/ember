@@ -239,7 +239,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 reimbursementRepo,
                 handlers,
                 bus,
-                financeChanges());
+                financeChanges(),
+                new FinanceBookingRepository());
         var documents = new FinanceDocumentService(
                 new FinanceDocumentRepository(),
                 access,

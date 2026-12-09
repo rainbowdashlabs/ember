@@ -136,9 +136,11 @@ class FinanceRolesServiceTest extends RepositoryTestBase {
                 SYSTEM_ACTOR);
 
         assertEquals(
-                new FinanceRoles(true, true, false, false, true, false, false), roles.rolesOf(stationSession(viewer)));
+                new FinanceRoles(true, true, false, false, true, false, false, false),
+                roles.rolesOf(stationSession(viewer)));
         assertEquals(
-                new FinanceRoles(true, true, true, false, true, false, true), roles.rolesOf(stationSession(keeper)));
+                new FinanceRoles(true, true, true, false, true, false, true, true),
+                roles.rolesOf(stationSession(keeper)));
     }
 
     /** Owning a budget opens the plan without reading an account. */
@@ -152,7 +154,8 @@ class FinanceRolesServiceTest extends RepositoryTestBase {
                 new BudgetDraft(category.id(), null, null, null, 2026, 1000, 0, only(owner)));
 
         assertEquals(
-                new FinanceRoles(false, false, false, true, true, false, false), roles.rolesOf(stationSession(owner)));
+                new FinanceRoles(false, false, false, true, true, false, false, false),
+                roles.rolesOf(stationSession(owner)));
     }
 
     /**
@@ -175,7 +178,7 @@ class FinanceRolesServiceTest extends RepositoryTestBase {
             categories.saveSettings(station.id(), 1, BudgetVisibility.ACCOUNT_READERS);
         }
         assertEquals(
-                new FinanceRoles(false, false, false, false, true, false, true),
+                new FinanceRoles(false, false, false, false, true, false, true, true),
                 roles.rolesOf(
                         stationSession(member("roles-manager-only@test.com"), StationPermission.FINANCE_MANAGER)));
     }
@@ -193,21 +196,21 @@ class FinanceRolesServiceTest extends RepositoryTestBase {
         for (var access : List.of(AccountAccess.VIEWER, AccountAccess.BOOKKEEPER)) {
             when(PARTNERS.reached(any(), any()))
                     .thenReturn(List.of(new FinancePartnerService.Reached(partner, shared, access)));
-            assertEquals(new FinanceRoles(true, false, false, false, true, false, false), roles.rolesOf(keeper));
+            assertEquals(new FinanceRoles(true, false, false, false, true, false, false, false), roles.rolesOf(keeper));
         }
 
         when(PARTNERS.reached(any(), any())).thenReturn(List.of());
         when(PARTNERS.sharingPartners(anyInt())).thenReturn(List.of(partner));
         when(PARTNERS.ownedBudgets(any(), anyInt())).thenReturn(List.of(4));
-        assertEquals(new FinanceRoles(false, false, false, true, true, false, false), roles.rolesOf(keeper));
+        assertEquals(new FinanceRoles(false, false, false, true, true, false, false, false), roles.rolesOf(keeper));
     }
 
     private static FinanceRoles none() {
-        return new FinanceRoles(false, false, false, false, false, false, false);
+        return new FinanceRoles(false, false, false, false, false, false, false, false);
     }
 
     private static FinanceRoles planOnly() {
-        return new FinanceRoles(false, false, false, false, true, false, false);
+        return new FinanceRoles(false, false, false, false, true, false, false, false);
     }
 
     private static StationMember member(String email) {

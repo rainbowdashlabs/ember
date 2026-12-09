@@ -33,6 +33,7 @@ import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.entity.PartnerPayee;
 import dev.chojo.ember.feature.finance.entity.PartnerReimbursementTarget;
+import dev.chojo.ember.feature.finance.entity.ReimbursementAction;
 import dev.chojo.ember.feature.finance.entity.ReimbursementOutcome;
 import dev.chojo.ember.feature.finance.entity.ReimbursementStatus;
 import dev.chojo.ember.feature.finance.entity.ReimbursementStep;
@@ -56,6 +57,7 @@ import org.slf4j.LoggerFactory;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -156,7 +158,20 @@ public class FinanceReimbursementService {
      * @return the reimbursements, the newest first
      */
     public List<FinanceReimbursement> own(StationSession session) {
-        return reimbursements.findByMember(session.stationId(), session.member().id());
+        return reimbursements.findByMember(session.stationId(), session.member().id()).stream()
+                .map(reimbursement -> reimbursement.forReader(false, false, ownActions(reimbursement)))
+                .toList();
+    }
+
+    /** What a member may do with a reimbursement of their own: change or withdraw it while it is not approved. */
+    private static List<ReimbursementAction> ownActions(FinanceReimbursement reimbursement) {
+        if (!mayChangeOwn(reimbursement)) return List.of();
+        return List.of(ReimbursementAction.EDIT, ReimbursementAction.WITHDRAW);
+    }
+
+    /** Whether a reimbursement of one's own may still be changed or withdrawn, which {@link #update} requires. */
+    private static boolean mayChangeOwn(FinanceReimbursement reimbursement) {
+        return UNAPPROVED.contains(reimbursement.status()) && reimbursement.invoiceId() != null;
     }
 
     /**
@@ -514,9 +529,7 @@ public class FinanceReimbursementService {
         requireStatus(reimbursement, ReimbursementStatus.ASSIGNED);
         requireNotOwn(session, reimbursement);
         var reader = reader(session);
-        if (!reader.sorts(reimbursement) && !reader.handles(reimbursement)) {
-            throw FinanceRefusal.REIMBURSEMENT_NOT_HANDLED_BY_YOU.raise();
-        }
+        if (!reader.mayReturn(reimbursement)) throw FinanceRefusal.REIMBURSEMENT_NOT_HANDLED_BY_YOU.raise();
         var actor = ChangeActor.of(session);
         if (reimbursement.fromPartner()) {
             forwarded.giveBack(actor, reimbursement);
@@ -553,14 +566,12 @@ public class FinanceReimbursementService {
             long amountCents) {
         requireStatus(reimbursement, ReimbursementStatus.ASSIGNED);
         requireNotOwn(session, reimbursement);
-        Integer assignedAccount = reimbursement.accountId();
-        if (assignedAccount == null) throw FinanceRefusal.REIMBURSEMENT_STATE_LOCKED.raise();
-        int accountId = assignedAccount;
         var reader = reader(session);
-        if (!reader.handles(reimbursement)) throw FinanceRefusal.REIMBURSEMENT_NOT_HANDLED_BY_YOU.raise();
+        var refusal = reader.approvalRefusal(reimbursement);
+        if (refusal.isPresent()) throw refusal.get().raise();
+        int accountId = Objects.requireNonNull(reimbursement.accountId());
         int placed = access.fundOf(accountId, fundId != null ? fundId : reimbursement.fundId());
-        var account = reader.actor().requireKept(accountId, placed);
-        if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
+        reader.actor().requireKept(accountId, placed);
         int invoiceId = receiptIdOf(reimbursement);
         var category = categories
                 .findById(categoryId)
@@ -631,10 +642,11 @@ public class FinanceReimbursementService {
         if (text.isEmpty()) throw FinanceRefusal.REJECT_REASON_MISSING.raise();
         if (text.length() > REASON_LIMIT) throw FinanceRefusal.FINANCE_TEXT_TOO_LONG.raise();
         var reader = reader(session);
-        if (status == ReimbursementStatus.SUBMITTED) {
-            if (!reader.sorts(reimbursement)) throw FinanceRefusal.REIMBURSEMENT_NOT_SORTED_BY_YOU.raise();
-        } else if (!reader.handles(reimbursement)) {
-            throw FinanceRefusal.REIMBURSEMENT_NOT_HANDLED_BY_YOU.raise();
+        if (!reader.mayReject(reimbursement)) {
+            throw (status == ReimbursementStatus.SUBMITTED
+                            ? FinanceRefusal.REIMBURSEMENT_NOT_SORTED_BY_YOU
+                            : FinanceRefusal.REIMBURSEMENT_NOT_HANDLED_BY_YOU)
+                    .raise();
         }
         Transactions.run(() -> {
             closing.close(
@@ -846,7 +858,77 @@ public class FinanceReimbursementService {
         }
 
         FinanceReimbursement marked(FinanceReimbursement reimbursement) {
-            return reimbursement.forReader(sorts(reimbursement), handles(reimbursement));
+            return reimbursement.forReader(sorts(reimbursement), handles(reimbursement), actions(reimbursement));
+        }
+
+        /**
+         * What the reader may do with a reimbursement, each action allowed exactly where its request passes the
+         * checks of the service: assigning while they sort it, approving and paying on books they keep, taking an
+         * assigned one back, rejecting one not paid on, and changing or withdrawing one of their own. One a partner
+         * station forwarded here is never assigned again, only given back. One forwarded to a partner station has no
+         * account here, so it is neither approved nor paid here, and its status, derived from what the partner
+         * station reported, decides the rest.
+         */
+        List<ReimbursementAction> actions(FinanceReimbursement reimbursement) {
+            if (mine(reimbursement)) return ownActions(reimbursement);
+            var allowed = EnumSet.noneOf(ReimbursementAction.class);
+            if (sorts(reimbursement) && !reimbursement.fromPartner()) allowed.add(ReimbursementAction.ASSIGN);
+            if (mayReturn(reimbursement)) allowed.add(ReimbursementAction.RETURN);
+            if (mayApprove(reimbursement)) allowed.add(ReimbursementAction.APPROVE);
+            if (reimbursement.status() == ReimbursementStatus.APPROVED && keepsItsBooks(reimbursement)) {
+                allowed.add(ReimbursementAction.PAY);
+            }
+            if (mayReject(reimbursement)) allowed.add(ReimbursementAction.REJECT);
+            return List.copyOf(allowed);
+        }
+
+        /** Whether the reader takes an assigned reimbursement back to sorting, as one who sorts or handles it. */
+        boolean mayReturn(FinanceReimbursement reimbursement) {
+            return reimbursement.status() == ReimbursementStatus.ASSIGNED
+                    && (sorts(reimbursement) || handles(reimbursement));
+        }
+
+        /**
+         * Whether the reader turns a reimbursement down: one waiting to be sorted as somebody sorting it, an assigned
+         * or approved one as its handler, and only while nothing was paid on it.
+         */
+        boolean mayReject(FinanceReimbursement reimbursement) {
+            var status = reimbursement.status();
+            boolean theirs = status == ReimbursementStatus.SUBMITTED
+                    ? sorts(reimbursement)
+                    : handles(reimbursement)
+                            && (status == ReimbursementStatus.ASSIGNED || status == ReimbursementStatus.APPROVED);
+            return theirs && reimbursement.paidCents() == 0;
+        }
+
+        /** Whether the reader keeps the books of the account or fund a reimbursement is assigned to. */
+        private boolean keepsItsBooks(FinanceReimbursement reimbursement) {
+            Integer accountId = reimbursement.accountId();
+            return accountId != null && actor.mayKeep(accountId, reimbursement.fundId());
+        }
+
+        /** Whether the reader approves an assigned reimbursement onto the account it is assigned to. */
+        boolean mayApprove(FinanceReimbursement reimbursement) {
+            return approvalRefusal(reimbursement).isEmpty();
+        }
+
+        /**
+         * Why the reader may not approve a reimbursement: it is not assigned to an account, they do not handle it,
+         * they do not keep the books of its account or fund, or the account is archived.
+         *
+         * @param reimbursement the reimbursement
+         * @return the refusal, empty when they may approve it
+         */
+        Optional<FinanceRefusal> approvalRefusal(FinanceReimbursement reimbursement) {
+            Integer accountId = reimbursement.accountId();
+            if (reimbursement.status() != ReimbursementStatus.ASSIGNED || accountId == null) {
+                return Optional.of(FinanceRefusal.REIMBURSEMENT_STATE_LOCKED);
+            }
+            if (!handles(reimbursement)) return Optional.of(FinanceRefusal.REIMBURSEMENT_NOT_HANDLED_BY_YOU);
+            var account = actor.kept(accountId, reimbursement.fundId());
+            if (account.isEmpty()) return Optional.of(FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU);
+            if (account.get().archived()) return Optional.of(FinanceRefusal.ACCOUNT_ARCHIVED);
+            return Optional.empty();
         }
 
         private boolean sortsAnybodys(FinanceReimbursement reimbursement) {

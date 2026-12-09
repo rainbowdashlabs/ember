@@ -171,7 +171,8 @@ class FinanceYearServiceTest extends RepositoryTestBase {
                 reimbursementRepo,
                 handlers,
                 eventBus,
-                financeChanges());
+                financeChanges(),
+                new FinanceBookingRepository());
         payments = new FinanceInvoicePaymentService(
                 invoiceRepo,
                 bookings,

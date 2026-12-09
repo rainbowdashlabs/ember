@@ -56,7 +56,7 @@ const table = useDataTable<FinanceReimbursement>({
       <p>{{ t('helpCenter.financeReimbursements.payText') }}</p>
       <p>{{ t('helpCenter.financeReimbursements.rejectText') }}</p>
       <div inert>
-        <ReimbursementTable :table="table" test-id="help-finance-reimbursements" :empty-message="t('finance.reimbursements.empty')" :keeps="() => true"/>
+        <ReimbursementTable :table="table" test-id="help-finance-reimbursements" :empty-message="t('finance.reimbursements.empty')"/>
       </div>
     </HelpSection>
 

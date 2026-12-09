@@ -8,13 +8,14 @@ import {useI18n} from 'vue-i18n'
 import MutedText from '@/components/typography/MutedText.vue'
 import IconButton from '@/components/button/IconButton.vue'
 import ReimbursementStatusBadge from '@/components/finance/ReimbursementStatusBadge.vue'
-import {ReimbursementStatus, type FinanceReimbursement} from '@/api/generated/schema'
+import {ReimbursementAction, ReimbursementStatus, type FinanceReimbursement} from '@/api/generated/schema'
 import {amountWithOpenRest} from '@/components/finance/money'
 import {formatDate} from '@/util/format'
 
 /**
  * The reimbursements a member asked for, each with its amount, where it stands and when it was filed, the
- * reason of a rejected one, its receipt while kept, and changing or withdrawing while it is submitted.
+ * reason of a rejected one, its receipt while kept, and changing or withdrawing where the server marks it as the
+ * member's to do.
  */
 defineProps<{
   reimbursements: readonly FinanceReimbursement[]
@@ -30,10 +31,6 @@ const emit = defineEmits<{
 
 const {t} = useI18n()
 
-/** Whether the member still changes or withdraws it: until it is approved, assigned or not. */
-function changeable(reimbursement: FinanceReimbursement): boolean {
-  return reimbursement.status === ReimbursementStatus.SUBMITTED || reimbursement.status === ReimbursementStatus.ASSIGNED
-}
 </script>
 
 <template>
@@ -48,10 +45,10 @@ function changeable(reimbursement: FinanceReimbursement): boolean {
           <span class="px-2 font-mono" :data-testid="`finance-reimbursement-sum-${reimbursement.id}`">{{ amountWithOpenRest(t, reimbursement.amountCents, reimbursement.status === ReimbursementStatus.APPROVED ? reimbursement.paidCents : 0) }}</span>
           <IconButton v-if="reimbursement.invoiceId !== null" :icon="['fas', 'paperclip']" :label="t('finance.reimbursements.showReceipt')"
                       :data-testid="`finance-reimbursement-receipt-${reimbursement.id}`" @click="emit('receipt', reimbursement)"/>
-          <template v-if="changeable(reimbursement)">
-            <IconButton :icon="['fas', 'pen']" :label="t('common.edit')" :data-testid="`finance-reimbursement-edit-${reimbursement.id}`"
+          <template v-if="reimbursement.actions.length > 0">
+            <IconButton v-if="reimbursement.actions.includes(ReimbursementAction.EDIT)" :icon="['fas', 'pen']" :label="t('common.edit')" :data-testid="`finance-reimbursement-edit-${reimbursement.id}`"
                         @click="emit('edit', reimbursement)"/>
-            <IconButton :icon="['fas', 'rotate-left']" :label="t('finance.reimbursements.withdraw')"
+            <IconButton v-if="reimbursement.actions.includes(ReimbursementAction.WITHDRAW)" :icon="['fas', 'rotate-left']" :label="t('finance.reimbursements.withdraw')"
                         :data-testid="`finance-reimbursement-withdraw-${reimbursement.id}`" @click="emit('withdraw', reimbursement)"/>
           </template>
         </div>

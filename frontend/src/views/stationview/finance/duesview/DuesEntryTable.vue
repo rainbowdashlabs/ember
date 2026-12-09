@@ -14,14 +14,14 @@ import AppLink from '@/components/navigation/AppLink.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import DuesStatusBadge from '@/components/finance/DuesStatusBadge.vue'
 import DuesLeftBadge from './DuesLeftBadge.vue'
-import {DuesStatus, type FinanceDuesEntry} from '@/api/generated/schema'
+import {DuesEntryAction, type FinanceDuesEntry} from '@/api/generated/schema'
 import {duesOverdue} from '@/components/finance/dues'
 import type {DataTableApi} from '@/composables/useDataTable'
 
 /**
- * Dues as a table: under one plan, or the open dues of every plan with a link to each plan. Whoever keeps the
- * books books a payment on open dues, lets them go or takes that back, changes the amount of open dues and
- * removes dues nothing was paid on; the payments of each are listed for everybody who reads them. Open dues
+ * Dues as a table: under one plan, or the open dues of every plan with a link to each plan. A payment is booked on
+ * open dues, they are let go or owed again, their amount is changed and they are removed, each where the server marks
+ * the action as the reader's; the payments of each are listed for everybody who reads them. Open dues
  * can get an invoice, which is saved from the row once issued. A member who left the payers of a standing fee carries
  * a badge with the day and what is still open. Paying stays a button of its own; everything else a
  * row allows sits in its menu, the removal last.
@@ -29,14 +29,8 @@ import type {DataTableApi} from '@/composables/useDataTable'
 defineProps<{
   table: DataTableApi<FinanceDuesEntry>
   today: string
-  /** Whether the reader keeps the books of dues: of their account or fund, or of the partner's account they go to. */
-  booksOf: (entry: FinanceDuesEntry) => boolean
-  /** Whether the reader keeps the books of a whole own account, who alone issues invoices from templates. */
-  keepsWhole?: (accountId: number | null) => boolean
   /** Whether the plan is linked, for a list across plans. */
   linkPlans?: boolean
-  /** Whether the dues belong to a period of a standing fee, whose payers decide who owes, so none is removed by hand. */
-  period?: boolean
   emptyMessage: string
 }>()
 
@@ -77,9 +71,9 @@ const emitters: Record<DuesMenuAction, (row: FinanceDuesEntry) => void> = {
     </template>
     <template #actions="{row}">
       <div class="flex items-center gap-1">
-        <IconButton v-if="booksOf(row) && row.status === DuesStatus.OPEN" :icon="['fas', 'money-bill-wave']" :label="t('finance.dues.pay')"
+        <IconButton v-if="row.actions.includes(DuesEntryAction.PAY)" :icon="['fas', 'money-bill-wave']" :label="t('finance.dues.pay')"
                     :data-testid="`finance-dues-pay-${row.id}`" @click="emit('pay', row)"/>
-        <template v-for="(menu, index) in [duesMenu(row, booksOf(row), linkPlans, keepsWhole ? keepsWhole(row.accountId) : true, period)]" :key="index">
+        <template v-for="(menu, index) in [duesMenu(row, linkPlans)]" :key="index">
           <ActionsMenu v-if="menu.length > 0" :label="t('finance.dues.menu')" :test-id="`finance-dues-menu-${row.id}`">
             <DropdownMenuItem v-for="item in menu" :key="item.action" :icon="['fas', item.icon]" :destructive="item.action === 'remove'"
                               :data-testid="`finance-dues-${item.testId}-${row.id}`" @click="emitters[item.action](row)">

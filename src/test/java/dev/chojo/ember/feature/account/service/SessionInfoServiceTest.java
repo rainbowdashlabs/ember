@@ -110,7 +110,8 @@ class SessionInfoServiceTest {
         instanceSettings = mock(InstanceSettingsService.class);
         when(instanceSettings.messagesEnabled()).thenReturn(true);
         financeRoles = mock(FinanceRolesService.class);
-        when(financeRoles.rolesOf(any())).thenReturn(new FinanceRoles(true, true, false, false, true, false, false));
+        when(financeRoles.rolesOf(any()))
+                .thenReturn(new FinanceRoles(true, true, false, false, true, false, false, false));
         when(mailChainService.forInstance()).thenReturn(List.of());
         service = new SessionInfoService(
                 stationService,
@@ -202,7 +203,7 @@ class SessionInfoServiceTest {
         assertEquals("ocean", info.theme().userTheme());
         assertEquals("dark", info.theme().userDarkMode());
         assertEquals(ThemeFeel.CORNERS, info.theme().defaultFeel());
-        assertEquals(new FinanceRoles(true, true, false, false, true, false, false), info.finance());
+        assertEquals(new FinanceRoles(true, true, false, false, true, false, false, false), info.finance());
         verify(financeRoles)
                 .rolesOf(argThat(
                         asked -> asked.stationId() == 7 && asked.member().id() == 5));

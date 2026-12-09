@@ -34,11 +34,12 @@ public final class FinanceInvoiceSql {
                                          LIMIT 1) last ON TRUE)""".formatted(FinanceClaimRepository.PAID);
 
     /** The bookings that paid on a claim, the earliest first, with the claim as {@code :claim_id}. */
-    public static final String PAYMENT_LINES = """
-            SELECT b.id AS booking_id, b.booked_on, b.amount_cents, b.year, b.number, %s
+    public static final String PAYMENT_LINES =
+            """
+            SELECT b.id AS booking_id, b.booked_on, b.amount_cents, b.year, b.number, %s, %s
             FROM finance_claim_payment cp JOIN finance_booking b ON b.id = cp.booking_id
             WHERE cp.claim_id = :claim_id
-            ORDER BY b.booked_on, b.id;""".formatted(FinanceBookingSql.startMonthOf("b"));
+            ORDER BY b.booked_on, b.id;""".formatted(FinanceBookingSql.startMonthOf("b"), FinanceBookingSql.confirmedOf("b"));
 
     private FinanceInvoiceSql() {}
 }

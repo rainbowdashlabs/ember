@@ -94,8 +94,6 @@ const accountChoices = computed(() => {
 })
 const approvable = computed(() => draft.value !== null && readyForApproval(draft.value) && keepsBooksOf(draft.value.accountId, draft.value.fundId))
 const savable = computed(() => draft.value !== null && invoiceProblem(draft.value) === null)
-const keepsAccountBooks = computed(() => view.value?.invoice.accountId != null && !view.value.ownReceipt
-  && keepsBooksOf(view.value.invoice.accountId, view.value.invoice.fundId))
 const accountName = computed(() => accountNameIn(reach.value, view.value?.invoice.accountId) ?? '')
 const today = computed(() => stationToday(stationTimezone.value))
 /**
@@ -238,14 +236,14 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
                 {{ t('finance.invoices.incomplete') }}
               </Alert>
               <InvoicePayment v-if="view.invoice.paidCents > 0" :view="view" :account-name="accountName"
-                              :keeps-books="keepsAccountBooks && !view.invoice.billsDues" :on-undone="reloadInvoice" :source="source"/>
+                              :on-undone="reloadInvoice" :source="source"/>
             </template>
             <template v-else>
               <Alert v-if="view.ownReceipt" variant="info" data-testid="finance-invoice-own-receipt">
                 {{ t('finance.reimbursements.ownHandled') }}
               </Alert>
               <InvoicePayment v-if="view.invoice.paidCents > 0" :view="view" :account-name="accountName"
-                              :keeps-books="keepsAccountBooks && !view.invoice.billsDues" :on-undone="reloadInvoice" :source="source"/>
+                              :on-undone="reloadInvoice" :source="source"/>
               <InvoiceFacts :invoice="view.invoice" :categories="categories" :accounts="accounts" :funds="funds"/>
               <InvoiceBudgetLine v-if="source.partner === null" :account-id="view.invoice.accountId" :fund-id="view.invoice.fundId" :category-id="view.invoice.categoryId"
                                  :day="budgetDay" :start-month="startMonth"/>

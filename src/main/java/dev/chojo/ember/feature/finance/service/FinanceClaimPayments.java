@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.finance.service;
 
 import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.feature.finance.entity.ClaimAction;
 import dev.chojo.ember.feature.finance.entity.ClaimView;
 import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
@@ -14,6 +15,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
+import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import jakarta.inject.Inject;
@@ -43,6 +45,7 @@ public class FinanceClaimPayments {
     private final FinanceDuesRepository dues;
     private final FinanceDuesService duesService;
     private final FinancePartnerClaimService partnerClaims;
+    private final FinanceBookingRepository bookings;
 
     /**
      * Creates the service.
@@ -53,6 +56,7 @@ public class FinanceClaimPayments {
      * @param dues          the dues entries
      * @param duesService   the payments of dues
      * @param partnerClaims the payments of partner stations' copied dues
+     * @param bookings      the bookings, for the closed years whose payments stay
      */
     @Inject
     public FinanceClaimPayments(
@@ -61,8 +65,10 @@ public class FinanceClaimPayments {
             FinanceInvoicePaymentService payments,
             FinanceDuesRepository dues,
             FinanceDuesService duesService,
-            FinancePartnerClaimService partnerClaims) {
+            FinancePartnerClaimService partnerClaims,
+            FinanceBookingRepository bookings) {
         this.claims = claims;
+        this.bookings = bookings;
         this.invoices = invoices;
         this.payments = payments;
         this.dues = dues;
@@ -87,17 +93,31 @@ public class FinanceClaimPayments {
     }
 
     /**
-     * The open claims of an account the caller may pay, as the lists show them.
+     * The open claims of an account the caller may pay, as the lists show them, each with what the caller may do: pay
+     * on it, and take back each payment booked in a year that is not closed and not confirmed by a donation receipt,
+     * both for whoever keeps the books of the account or of the claim's fund. The closed years are read once for the
+     * list.
      *
      * @param actor   the caller
      * @param account the account as the caller reads it
-     * @return the claims with their payments
+     * @return the claims with their payments and actions
      */
     public List<ClaimView> openViews(FinanceActor actor, ReadableAccount account) {
         var open = openOn(actor, account);
         var payments = claims.paymentLines(open.stream().map(FinanceClaim::id).toList());
+        int accountId = account.account().id();
+        boolean booksWhole = account.access().books();
+        int lastClosed = bookings.lastClosedYear(accountId).orElse(Integer.MIN_VALUE);
         return open.stream()
-                .map(claim -> ClaimView.of(claim, payments.getOrDefault(claim.id(), List.of())))
+                .map(claim -> {
+                    boolean books = booksWhole || actor.mayKeep(accountId, claim.fundId());
+                    return ClaimView.of(
+                            claim,
+                            payments.getOrDefault(claim.id(), List.of()).stream()
+                                    .map(payment -> payment.undoable(books && payment.year() > lastClosed))
+                                    .toList(),
+                            books ? List.of(ClaimAction.PAY) : List.of());
+                })
                 .toList();
     }
 

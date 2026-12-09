@@ -6,7 +6,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
-import {AccountAccess, CategoryDirection, type ReadableAccount} from '@/api/generated/schema'
+import {DuesEntryAction, AccountAccess, CategoryDirection, type ReadableAccount} from '@/api/generated/schema'
 import {createFinanceAccount, createFinanceCategory, createFinanceDuesEntry, createFinanceDuesFee, createFinanceDuesPlan, createFinanceFund} from '@/test/mocks/factories'
 import DuesView from './DuesView.vue'
 
@@ -55,7 +55,7 @@ beforeEach(() => {
     api.listDuesPlans.mockResolvedValue([createFinanceDuesPlan({id: 5, name: 'Beitrag 2026'})])
     api.listDuesFees.mockResolvedValue([])
     api.listMissingDues.mockResolvedValue([
-        createFinanceDuesEntry({id: 11, planId: 5, accountId: 1, memberName: 'Paul Becker'}),
+        createFinanceDuesEntry({id: 11, planId: 5, accountId: 1, memberName: 'Paul Becker', actions: [DuesEntryAction.PAY, DuesEntryAction.ISSUE_INVOICE, DuesEntryAction.CHANGE_AMOUNT, DuesEntryAction.RELEASE]}),
         createFinanceDuesEntry({id: 12, planId: 6, accountId: 2, memberName: 'Anna Schmidt'}),
     ])
 })
@@ -69,6 +69,10 @@ describe('DuesView', () => {
     })
 
     it('lists the plans and the missing dues, and lets a viewer set up nothing and pay nothing', async () => {
+        api.listMissingDues.mockResolvedValue([
+            createFinanceDuesEntry({id: 11, planId: 5, accountId: 1, memberName: 'Paul Becker'}),
+            createFinanceDuesEntry({id: 12, planId: 6, accountId: 2, memberName: 'Anna Schmidt'}),
+        ])
         const wrapper = await page([{account: GIRO, access: AccountAccess.VIEWER, fundId: null}])
 
         expect(wrapper.get('[data-testid="finance-dues-plans"]').text()).toContain('Beitrag 2026')
@@ -129,7 +133,7 @@ describe('DuesView', () => {
     })
 
     it('keeps paying a button of its own and puts what else a row allows in its menu', async () => {
-        api.listMissingDues.mockResolvedValue([createFinanceDuesEntry({id: 11, planId: 5, accountId: 1, memberName: 'Paul Becker', paidCents: 2000})])
+        api.listMissingDues.mockResolvedValue([createFinanceDuesEntry({id: 11, planId: 5, accountId: 1, memberName: 'Paul Becker', paidCents: 2000, actions: [DuesEntryAction.PAY, DuesEntryAction.ISSUE_INVOICE, DuesEntryAction.CHANGE_AMOUNT, DuesEntryAction.RELEASE]})])
         const wrapper = await page([{account: GIRO, access: AccountAccess.BOOKKEEPER, fundId: null}])
 
         expect(wrapper.find('[data-testid="finance-dues-pay-11"]').exists()).toBe(true)

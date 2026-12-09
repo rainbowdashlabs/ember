@@ -36,5 +36,16 @@ public final class FinanceBookingSql {
                  WHERE dc.id = %s)""".formatted(claimId);
     }
 
+    /**
+     * The column {@code confirmed}: whether a donation receipt confirms the booking of a row, which then stays.
+     *
+     * @param alias the alias of the booking table
+     * @return the column expression
+     */
+    public static String confirmedOf(String alias) {
+        return "EXISTS (SELECT 1 FROM finance_document_booking fdb WHERE fdb.booking_id = %s.id) AS confirmed"
+                .formatted(alias);
+    }
+
     private FinanceBookingSql() {}
 }

@@ -13,10 +13,7 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import TableColumnPicker from '@/components/table/TableColumnPicker.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import {
-  AccountAccess,
   ReimbursementStatus,
-  StationModule,
-  StationPermission,
   type FinanceCategory,
   type FinanceReimbursement,
   type ReadableAccount,
@@ -24,11 +21,10 @@ import {
   type ReimbursementTargets,
 } from '@/api/generated/schema'
 import {listCategories, listMyFunds, listReadableAccounts, listReimbursements, listReimbursementTargets, returnReimbursement} from '@/api/finance'
-import {accountNameIn, booksOn, type FinanceReachView} from '@/components/finance/reach'
+import {accountNameIn, type FinanceReachView} from '@/components/finance/reach'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useDataTable} from '@/composables/useDataTable'
-import {usePermissions} from '@/composables/usePermissions'
 import {useSession} from '@/composables/useSession'
 import {stationToday} from '@/util/format'
 import {reimbursementColumns} from './reimbursementsview/reimbursementColumns'
@@ -49,7 +45,6 @@ import ReimbursementTable from './reimbursementsview/ReimbursementTable.vue'
 const {t} = useI18n()
 const {stationTimezone, sessionInfo} = useSession()
 const ownMemberId = computed(() => sessionInfo.value?.member?.id ?? null)
-const {hasPermission, isModuleEnabled} = usePermissions()
 const today = computed(() => stationToday(stationTimezone.value))
 const reimbursements = ref<FinanceReimbursement[]>([])
 const accounts = ref<ReadableAccount[]>([])
@@ -64,10 +59,7 @@ const payOpen = ref(false)
 const rejectOpen = ref(false)
 
 const reach = computed<FinanceReachView>(() => ({accounts: accounts.value, funds: myFunds.value}))
-const keepsBooks = computed(() => accounts.value.some(readable => booksOn(reach.value, readable.account.id, null))
-  || myFunds.value.some(entry => booksOn(reach.value, entry.account.id, entry.fund.id)))
-const works = computed(() => keepsBooks.value
-  || (isModuleEnabled(StationModule.FINANCE) && hasPermission(StationPermission.FINANCE_MANAGER)))
+const works = computed(() => sessionInfo.value?.finance?.worksReimbursements === true)
 
 const {loading, failure, reload} = useAsyncLoader(async () => {
   const [loaded, readable, loadedFunds, loadedCategories] = await Promise.all([
@@ -77,8 +69,7 @@ const {loading, failure, reload} = useAsyncLoader(async () => {
   accounts.value = readable
   myFunds.value = loadedFunds
   categories.value = loadedCategories
-  const sorts = loaded.some(entry => entry.sorts) || hasPermission(StationPermission.FINANCE_MANAGER)
-    || readable.some(entry => entry.access === AccountAccess.BOOKKEEPER)
+  const sorts = sessionInfo.value?.finance?.sortsInbox === true
   targets.value = sorts ? await listReimbursementTargets().catch(() => NO_TARGETS) : NO_TARGETS
 })
 
@@ -108,10 +99,6 @@ function partnerPlace(reimbursement: FinanceReimbursement): string {
   return known
     ? t('finance.reimbursements.partnerAccount', {account: known.accountName, partner: known.partnerName})
     : t('finance.reimbursements.atPartner')
-}
-
-function keeps(reimbursement: FinanceReimbursement): boolean {
-  return reimbursement.accountId !== null && booksOn(reach.value, reimbursement.accountId, reimbursement.fundId)
 }
 
 function open(reimbursement: FinanceReimbursement, dialog: 'assign' | 'approve' | 'pay' | 'reject') {
@@ -156,7 +143,7 @@ const handleTable = useDataTable<FinanceReimbursement>({
             <TableColumnPicker :table="sortTable"/>
           </div>
           <ReimbursementTable :table="sortTable" test-id="finance-reimbursements-sort" :empty-message="t('finance.reimbursements.empty')"
-                              :own-member-id="ownMemberId" :keeps="keeps" @assign="entry => open(entry, 'assign')"
+                              :own-member-id="ownMemberId" @assign="entry => open(entry, 'assign')"
                               @reject="entry => open(entry, 'reject')" @return="returning.run"/>
         </section>
         <section class="space-y-2" data-testid="finance-reimbursements-to-handle">
@@ -165,7 +152,7 @@ const handleTable = useDataTable<FinanceReimbursement>({
             <TableColumnPicker :table="handleTable"/>
           </div>
           <ReimbursementTable :table="handleTable" test-id="finance-reimbursements" :empty-message="t('finance.reimbursements.empty')"
-                              :own-member-id="ownMemberId" :keeps="keeps" @assign="entry => open(entry, 'assign')"
+                              :own-member-id="ownMemberId" @assign="entry => open(entry, 'assign')"
                               @approve="entry => open(entry, 'approve')" @pay="entry => open(entry, 'pay')"
                               @reject="entry => open(entry, 'reject')" @return="returning.run"/>
         </section>

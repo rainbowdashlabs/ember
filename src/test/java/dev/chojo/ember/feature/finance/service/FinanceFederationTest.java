@@ -37,7 +37,9 @@ import dev.chojo.ember.feature.finance.entity.ChangeAction;
 import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.ChangeActorKind;
 import dev.chojo.ember.feature.finance.entity.ChangeSubject;
+import dev.chojo.ember.feature.finance.entity.ClaimAction;
 import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
+import dev.chojo.ember.feature.finance.entity.DuesEntryAction;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
@@ -206,7 +208,8 @@ class FinanceFederationTest extends RepositoryTestBase {
                 reimbursements,
                 new ReimbursementHandlers(accounts, new FinanceFundRepository(), restrictionService),
                 eventBus,
-                financeChanges());
+                financeChanges(),
+                new FinanceBookingRepository());
         payments = new FinanceInvoicePaymentService(
                 invoiceRepo,
                 bookingService,
@@ -1104,9 +1107,11 @@ class FinanceFederationTest extends RepositoryTestBase {
                 .duesEntries(session, stationUid, uid, plans.getFirst().id())
                 .getFirst();
         assertEquals(2_400, entry.amountCents());
+        assertEquals(List.of(DuesEntryAction.PAY), entry.actions());
         var booking = forwarded.payDues(session, stationUid, uid, entry.id(), DAY, 1_000L, null);
-        assertEquals(
-                1, forwarded.duesPayments(session, stationUid, uid, entry.id()).size());
+        var paid = forwarded.duesPayments(session, stationUid, uid, entry.id());
+        assertEquals(1, paid.size());
+        assertEquals(List.of(ClaimAction.UNDO), paid.getFirst().actions());
         assertRefused(
                 FinanceRefusal.DUES_OVERPAID,
                 () -> forwarded.payDues(session, stationUid, uid, entry.id(), DAY, 5_000L, null));

@@ -28,7 +28,7 @@ import type {
 } from '@/api/generated/schema'
 import {deleteDuesPlan, getDuesPlan, listCategories, listDuesEntries} from '@/api/finance'
 import {listGroups} from '@/api/memberGroups'
-import {bookableAccounts, booksOn, booksTarget, type FinanceReachView, loadReach, targetNameIn} from '@/components/finance/reach'
+import {bookableAccounts, booksTarget, type FinanceReachView, loadReach, targetNameIn} from '@/components/finance/reach'
 import {localFinanceSource} from '@/components/finance/financeSource'
 import {listChoosableTags} from '@/api/userTags'
 import {listCompletions} from '@/api/stationMembers'
@@ -84,10 +84,6 @@ const accountName = computed(() => {
   const namesFund = fund !== undefined && (funds.value.length > 1 || !fundsOfWhole.value)
   return namesFund ? fundLabel(name, fund.name) : name
 })
-
-function keepsWholeOf(accountId: number | null): boolean {
-  return accountId !== null && booksOn({accounts: accounts.value, funds: []}, accountId, null)
-}
 
 async function reloadPlan() {
   const [loadedPlan, loadedEntries] = await Promise.all([getDuesPlan(planId.value), listDuesEntries(planId.value)])
@@ -157,7 +153,7 @@ const {show: deleteOpen, requestDelete, confirm: confirmDelete, failure: deleteF
           {{ t('finance.dues.fee.editPeriod') }}
         </SecondaryButton>
         <FailureAlert :failure="deleteFailure"/>
-        <DuesEntriesPanel :plan="plan" :entries="entries" :keeps-books="keepsBooks" :keeps-whole-of="keepsWholeOf"
+        <DuesEntriesPanel :plan="plan" :entries="entries" :keeps-books="keepsBooks"
                           :today="today" :on-changed="reloadPlan"/>
       </div>
     </AsyncSection>

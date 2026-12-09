@@ -10,6 +10,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Objects;
 
 import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIMESTAMP;
@@ -51,6 +52,8 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  *                      false for one of their own and where it is read without such a reader
  * @param handles       whether the reader handles it on its account or fund: approves, pays, rejects or returns it;
  *                      false for one of their own and where it is read without such a reader
+ * @param actions       what the reader may do with it now; only the lists and the single read for a caller fill it,
+ *                      the records the service acts on leave it empty
  */
 public record FinanceReimbursement(
         int id,
@@ -82,7 +85,8 @@ public record FinanceReimbursement(
         @Nullable Integer originPartnerId,
         @Nullable Integer originRef,
         boolean sorts,
-        boolean handles) {
+        boolean handles,
+        List<ReimbursementAction> actions) {
 
     /**
      * Whether it is assigned to an account and fund.
@@ -116,9 +120,10 @@ public record FinanceReimbursement(
      *
      * @param sorts   whether the reader sorts it
      * @param handles whether the reader handles it
+     * @param actions what the reader may do with it now
      * @return the reimbursement
      */
-    public FinanceReimbursement forReader(boolean sorts, boolean handles) {
+    public FinanceReimbursement forReader(boolean sorts, boolean handles, List<ReimbursementAction> actions) {
         return new FinanceReimbursement(
                 id,
                 stationId,
@@ -149,7 +154,8 @@ public record FinanceReimbursement(
                 originPartnerId,
                 originRef,
                 sorts,
-                handles);
+                handles,
+                List.copyOf(actions));
     }
 
     /**
@@ -199,7 +205,8 @@ public record FinanceReimbursement(
                     row.getObject("origin_partner_id", Integer.class),
                     row.getObject("origin_ref", Integer.class),
                     false,
-                    false);
+                    false,
+                    List.of());
         };
     }
 }

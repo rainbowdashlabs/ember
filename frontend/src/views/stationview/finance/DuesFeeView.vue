@@ -40,7 +40,7 @@ import {listChoosableTags} from '@/api/userTags'
 import {listCompletions} from '@/api/stationMembers'
 import type {AudienceChoices} from '@/components/finance/audienceChoices'
 import {currentPeriod} from '@/components/finance/duesFees'
-import {bookableAccounts, booksOn, booksTarget, loadReach, targetNameIn, type FinanceReachView} from '@/components/finance/reach'
+import {bookableAccounts, booksTarget, loadReach, targetNameIn, type FinanceReachView} from '@/components/finance/reach'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
@@ -83,10 +83,6 @@ const managesFinances = computed(() => isModuleEnabled(StationModule.FINANCE) &&
 const reach = computed<FinanceReachView>(() => ({accounts: accounts.value, funds: myFunds.value, partners: partners.value, managesFinances: managesFinances.value}))
 const keepsBooks = computed(() => fee.value !== null && booksTarget(reach.value, fee.value))
 const targetName = computed(() => (fee.value ? targetNameIn(reach.value, fee.value) : undefined) ?? t('finance.dues.targetGone'))
-
-function keepsWholeOf(accountId: number | null): boolean {
-  return accountId !== null && booksOn({accounts: accounts.value, funds: []}, accountId, null)
-}
 
 async function loadPeriod(planId: number | null) {
   if (planId === null) {
@@ -166,7 +162,7 @@ const {show: deleteOpen, requestDelete, confirm: confirmDelete, failure: deleteF
               {{ t('finance.dues.fee.editPeriod') }}
             </SecondaryButton>
           </div>
-          <DuesEntriesPanel v-if="period" :plan="period" :entries="entries" :keeps-books="keepsBooks" :keeps-whole-of="keepsWholeOf"
+          <DuesEntriesPanel v-if="period" :plan="period" :entries="entries" :keeps-books="keepsBooks"
                             :today="today" :on-changed="reloadFee"/>
         </template>
       </div>

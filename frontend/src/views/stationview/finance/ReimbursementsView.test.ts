@@ -7,7 +7,7 @@ import {mountFinancePage} from '@/test/finance'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {computed} from 'vue'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
-import {AccountAccess, CategoryDirection, ReimbursementStatus, type FinanceFund, type MemberBankDetails, type ReadableAccount, type ReadableFund, type ReimbursementTargets} from '@/api/generated/schema'
+import {AccountAccess, CategoryDirection, ReimbursementAction, ReimbursementStatus, type FinanceFund, type FinanceReimbursement, type MemberBankDetails, type ReadableAccount, type ReadableFund, type ReimbursementTargets} from '@/api/generated/schema'
 import {createFinanceAccount, createFinanceCategory, createFinanceFund, createFinanceReimbursement} from '@/test/mocks/factories'
 import ReimbursementsView from './ReimbursementsView.vue'
 
@@ -31,8 +31,10 @@ const api = vi.hoisted(() => ({
 }))
 
 vi.mock('@/api/finance', () => api)
+const roles = vi.hoisted(() => ({sortsInbox: false, worksReimbursements: false}))
+
 vi.mock('@/composables/useSession', () => ({
-    useSession: () => ({sessionInfo: computed(() => ({member: {id: 9}})), stationTimezone: computed(() => null)}),
+    useSession: () => ({sessionInfo: computed(() => ({member: {id: 9}, finance: {...roles}})), stationTimezone: computed(() => null)}),
 }))
 
 const KASSE = createFinanceAccount({id: 2, name: 'Kasse'})
@@ -55,9 +57,36 @@ afterEach(() => {
     view = null
 })
 
+/**
+ * What the server marks as the reader's to do with a reimbursement, as it decides it: assigning and taking back what
+ * they sort or handle, approving and paying on books they keep, rejecting, and changing or withdrawing their own.
+ */
+function marked(reimbursement: FinanceReimbursement, keeps: boolean): FinanceReimbursement {
+    const actions: ReimbursementAction[] = []
+    if (reimbursement.memberId === 9) {
+        if (reimbursement.status === ReimbursementStatus.SUBMITTED) actions.push(ReimbursementAction.EDIT, ReimbursementAction.WITHDRAW)
+        return {...reimbursement, actions}
+    }
+    if (reimbursement.sorts) actions.push(ReimbursementAction.ASSIGN)
+    const assigned = reimbursement.status === ReimbursementStatus.ASSIGNED
+    if (assigned && (reimbursement.sorts || reimbursement.handles)) actions.push(ReimbursementAction.RETURN)
+    if (assigned && reimbursement.handles && keeps) actions.push(ReimbursementAction.APPROVE)
+    if (reimbursement.status === ReimbursementStatus.APPROVED && keeps) actions.push(ReimbursementAction.PAY)
+    const rejectable = reimbursement.status === ReimbursementStatus.SUBMITTED ? reimbursement.sorts : reimbursement.handles
+    if (rejectable) actions.push(ReimbursementAction.REJECT)
+    return {...reimbursement, actions}
+}
+
 async function page(accounts: ReadableAccount[], funds: ReadableFund[] = []): Promise<VueWrapper> {
+    const keepsKasse = accounts.some(entry => entry.account.id === KASSE.id && entry.access === AccountAccess.BOOKKEEPER)
+        || funds.some(entry => entry.account.id === KASSE.id && entry.access === AccountAccess.BOOKKEEPER)
+    roles.sortsInbox = accounts.some(entry => entry.access === AccountAccess.BOOKKEEPER)
+    roles.worksReimbursements = roles.sortsInbox || funds.some(entry => entry.access === AccountAccess.BOOKKEEPER)
+    const listed = await api.listReimbursements() as FinanceReimbursement[]
+    api.listReimbursements.mockResolvedValue(listed.map(entry => marked(entry, keepsKasse)))
     api.listReadableAccounts.mockResolvedValue(accounts)
     api.listMyFunds.mockResolvedValue(funds)
+    vi.mocked(api.listReimbursements).mockClear()
     view = await mountFinancePage(ReimbursementsView)
     return view
 }

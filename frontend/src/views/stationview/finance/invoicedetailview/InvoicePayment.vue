@@ -10,7 +10,7 @@ import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import IconButton from '@/components/button/IconButton.vue'
-import {InvoiceStatus, type ClaimPaymentLine, type InvoiceView} from '@/api/generated/schema'
+import {ClaimAction, InvoiceStatus, type ClaimPaymentLine, type InvoiceView} from '@/api/generated/schema'
 import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
 import {formatCents} from '@/components/finance/money'
 import {useConfirmAction} from '@/composables/useConfirmAction'
@@ -20,15 +20,13 @@ import PaidNote from './PaidNote.vue'
 /**
  * What was paid on an invoice. A paid invoice shows the day, the account it was booked on and its last booking, as on
  * the stamp of the copy; a partly paid one shows what was paid and what is still open. Below, every booking that paid
- * on it is listed with its day, amount and number. Whoever keeps the account's books takes a single payment back
- * after a question, which removes its booking, and with it the stamped copy of an invoice paid in full; a closed
- * year refuses it, and the refusal shows here.
+ * on it is listed with its day, amount and number. A single payment the server marks as the reader's to take back
+ * goes after a question, which removes its booking, and with it the stamped copy of an invoice paid in full; a
+ * refusal shows here.
  */
 const props = withDefaults(defineProps<{
   view: InvoiceView
   accountName: string
-  /** Whether the reader keeps the books of the invoice's account. */
-  keepsBooks: boolean
   onUndone: () => Promise<void> | void
   /** Where the finances come from, the station's own where left out. */
   source?: FinanceSource
@@ -56,7 +54,7 @@ const {show: undoOpen, request: requestUndo, confirm: confirmUndo, failure} = us
         <span>{{ formatDate(payment.bookedOn) }} · {{ t('finance.payment.bookingNumber', {number: payment.reference}) }}</span>
         <span class="flex items-center gap-1">
           <span class="font-mono">{{ formatCents(payment.amountCents) }}</span>
-          <IconButton v-if="keepsBooks" :icon="['fas', 'rotate-left']" :label="t('finance.payment.undo')"
+          <IconButton v-if="payment.actions.includes(ClaimAction.UNDO)" :icon="['fas', 'rotate-left']" :label="t('finance.payment.undo')"
                       :data-testid="`finance-payment-undo-${payment.bookingId}`" @click="requestUndo(payment)"/>
         </span>
       </li>

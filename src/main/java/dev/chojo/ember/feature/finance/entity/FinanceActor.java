@@ -157,7 +157,7 @@ public record FinanceActor(
      * @return the account
      */
     public FinanceAccount requireKept(int accountId, @Nullable Integer fundId) {
-        var kept = keptAccount(accountId, fundId);
+        var kept = kept(accountId, fundId);
         if (kept.isPresent()) return kept.get();
         if (account(accountId).isEmpty()
                 && funds.stream().noneMatch(each -> each.account().id() == accountId)) {
@@ -174,7 +174,27 @@ public record FinanceActor(
      * @return true where {@link #requireKept(int, Integer)} passes
      */
     public boolean mayKeep(int accountId, @Nullable Integer fundId) {
-        return keptAccount(accountId, fundId).isPresent();
+        return kept(accountId, fundId).isPresent();
+    }
+
+    /**
+     * The account they keep the books of as a whole, or of the fund named of it.
+     *
+     * @param accountId the account
+     * @param fundId    the fund a record of the account belongs to, or null
+     * @return the account, empty where {@link #requireKept(int, Integer)} refuses
+     */
+    public Optional<FinanceAccount> kept(int accountId, @Nullable Integer fundId) {
+        var whole = account(accountId);
+        if (whole.isPresent() && whole.get().access().books())
+            return Optional.of(whole.get().account());
+        return funds.stream()
+                .filter(each -> each.account().id() == accountId)
+                .filter(each -> fundId != null
+                        && each.fund().id() == fundId
+                        && each.access().books())
+                .findFirst()
+                .map(ReadableFund::account);
     }
 
     /**
@@ -186,19 +206,6 @@ public record FinanceActor(
     public boolean keepsAnyBooks() {
         return accounts.stream().anyMatch(each -> each.access().books())
                 || funds.stream().anyMatch(each -> each.access().books());
-    }
-
-    private Optional<FinanceAccount> keptAccount(int accountId, @Nullable Integer fundId) {
-        var whole = account(accountId);
-        if (whole.isPresent() && whole.get().access().books())
-            return Optional.of(whole.get().account());
-        return funds.stream()
-                .filter(each -> each.account().id() == accountId)
-                .filter(each -> fundId != null
-                        && each.fund().id() == fundId
-                        && each.access().books())
-                .findFirst()
-                .map(ReadableFund::account);
     }
 
     /**

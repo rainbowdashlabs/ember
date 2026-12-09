@@ -30,7 +30,8 @@ import java.util.List;
  * @param paidCents   what was paid on it
  * @param dueOn       the day it is due, or null
  * @param state       where it stands
- * @param payments    the bookings that paid on it, the earliest first
+ * @param payments    the bookings that paid on it, the earliest first, each with what the reader may do with it
+ * @param actions     what the reader may do with the claim itself; only the list of open claims fills it
  */
 public record ClaimView(
         int claimId,
@@ -49,16 +50,18 @@ public record ClaimView(
         long paidCents,
         @Nullable LocalDate dueOn,
         ClaimState state,
-        List<ClaimPaymentLine> payments) {
+        List<ClaimPaymentLine> payments,
+        List<ClaimAction> actions) {
 
     /**
      * The claim as the lists show it.
      *
      * @param claim    the claim
-     * @param payments the bookings that paid on it
+     * @param payments the bookings that paid on it, each with what the reader may do with it
+     * @param actions  what the reader may do with the claim
      * @return the view
      */
-    public static ClaimView of(FinanceClaim claim, List<ClaimPaymentLine> payments) {
+    public static ClaimView of(FinanceClaim claim, List<ClaimPaymentLine> payments, List<ClaimAction> actions) {
         ClaimKind kind = claim.invoiceId() != null
                 ? ClaimKind.INVOICE
                 : claim.duesEntryId() != null ? ClaimKind.DUES : ClaimKind.PARTNER;
@@ -79,6 +82,7 @@ public record ClaimView(
                 claim.paidCents(),
                 claim.dueOn(),
                 claim.state(),
-                List.copyOf(payments));
+                List.copyOf(payments),
+                List.copyOf(actions));
     }
 }

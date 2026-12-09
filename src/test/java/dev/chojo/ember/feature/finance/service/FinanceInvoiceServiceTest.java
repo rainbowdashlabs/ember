@@ -24,6 +24,7 @@ import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.ChangeAction;
 import dev.chojo.ember.feature.finance.entity.ChangeSubject;
+import dev.chojo.ember.feature.finance.entity.ClaimAction;
 import dev.chojo.ember.feature.finance.entity.ClaimPaymentLine;
 import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
@@ -145,7 +146,8 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 new DomainEventBus(Set.of(
                         new ProcurementInvoiceApprovedHandler(invoiceRepo, PRICES),
                         new ProcurementInvoiceAmountChangedHandler(invoiceRepo, PRICES))),
-                financeChanges());
+                financeChanges(),
+                new FinanceBookingRepository());
         invoiceGuards = new FinanceInvoiceGuards(invoices, financeAccess());
         procurementInvoices = new ProcurementInvoiceService(
                 procurementRepo, invoices, PRICES, new ModuleAvailability(stationRepo, clusterRepo));
@@ -1021,7 +1023,8 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
 
     /**
      * An invoice is paid in parts: each payment books what was given, the invoice stays open with its open rest until
-     * the last one, and undoing one payment opens a paid invoice again while the other payment stays.
+     * the last one, each payment is offered to be taken back to the keeper of the books, and undoing one payment opens a
+     * paid invoice again while the other payment stays.
      */
     @Test
     void anInvoiceIsPaidInParts() {
@@ -1046,6 +1049,13 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         assertEquals(
                 List.of(first.id(), second.id()),
                 paid.payments().stream().map(ClaimPaymentLine::bookingId).toList());
+        assertTrue(
+                paid.payments().stream().allMatch(payment -> payment.actions().equals(List.of(ClaimAction.UNDO))));
+        assertTrue(invoiceGuards
+                .requireInvoice(stationSession(viewer), open.invoice().id())
+                .payments()
+                .stream()
+                .allMatch(payment -> payment.actions().isEmpty()));
 
         payments.undo(keeperSession, paid, first.id());
         var reopened =

@@ -679,12 +679,12 @@ public class FinanceFederationServer implements FederationServer {
         var shared = requireShared(partner, params, true);
         var plan = dues.planOn(shared.account(), params.integer("planId"));
         if (!inFund(shared, plan.fundId())) throw FinanceRefusal.DUES_PLAN_NOT_HERE.raise();
-        return dues.entriesOf(plan);
+        return dues.entriesKept(plan);
     }
 
     List<FinanceDuesPayment> duesPayments(ServingPartner partner, PathParams params) {
         var shared = requireShared(partner, params, true);
-        return dues.payments(duesEntryOf(shared, params));
+        return dues.paymentsKept(duesEntryOf(shared, params));
     }
 
     private FinanceDuesEntry duesEntryOf(SharedAccount shared, PathParams params) {

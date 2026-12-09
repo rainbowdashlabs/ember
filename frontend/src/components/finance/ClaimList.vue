@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import {ref} from 'vue'
 import {useI18n} from 'vue-i18n'
-import {ChangeSubject, ClaimDirection, type ClaimPaymentLine, type ClaimView} from '@/api/generated/schema'
+import {ChangeSubject, ClaimAction, ClaimDirection, type ClaimPaymentLine, type ClaimView} from '@/api/generated/schema'
 import IconButton from '@/components/button/IconButton.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
@@ -25,14 +25,12 @@ import {formatDate} from '@/util/format'
  * Open items of one account in one list, whoever owns them: invoices, dues and the dues a partner station collects
  * on the account. Each row shows what kind it is, who owes or is owed, what it is for, the amount and what is still
  * open, the due date, and a mark while paid in part. Its payments open beside it, each with its day, booking and
- * amount; whoever keeps the books pays the item from the row, in part or in full, and takes a single payment back
- * after a question. Paying and taking back go through the item's owner, so dues and invoices do what they do on
+ * amount; the item is paid from the row, in part or in full, and a single payment taken back after a question, each
+ * where the server marks it as the reader's to do. Paying and taking back go through the item's owner, so dues and invoices do what they do on
  * their own pages. On the station's own books each item shows its history.
  */
 const props = withDefaults(defineProps<{
   claims: readonly ClaimView[]
-  /** Whether the reader keeps the books of the account, which pays and takes back here. */
-  keepsBooks: boolean
   /** The station's day, which payments are booked on unless another is chosen. */
   today: string
   onChanged: () => Promise<void> | void
@@ -96,14 +94,14 @@ const {show: undoOpen, request: requestUndo, confirm: confirmUndo, failure} = us
                 <span>{{ formatDate(payment.bookedOn) }} · {{ t('finance.payment.bookingNumber', {number: payment.reference}) }}</span>
                 <span class="flex items-center gap-1">
                   <span class="font-mono">{{ formatCents(payment.amountCents) }}</span>
-                  <IconButton v-if="keepsBooks" :icon="['fas', 'rotate-left']" :label="t('finance.payment.undo')"
+                  <IconButton v-if="payment.actions.includes(ClaimAction.UNDO)" :icon="['fas', 'rotate-left']" :label="t('finance.payment.undo')"
                               :data-testid="`finance-claim-undo-${payment.bookingId}`" @click="requestUndo({claim, payment})"/>
                 </span>
               </li>
             </ul>
           </Popover>
           <ChangeHistory v-if="source.partner === null" :subject="ChangeSubject.CLAIM" :subject-id="claim.claimId"/>
-          <IconButton v-if="keepsBooks" :icon="['fas', 'money-bill-wave']" :label="t('finance.payment.pay')"
+          <IconButton v-if="claim.actions.includes(ClaimAction.PAY)" :icon="['fas', 'money-bill-wave']" :label="t('finance.payment.pay')"
                       :data-testid="`finance-claim-pay-${claim.claimId}`" @click="pay(claim)"/>
         </div>
       </li>

@@ -19,6 +19,7 @@ import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.ChangeEntry;
 import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.ClaimReleaseKind;
+import dev.chojo.ember.feature.finance.entity.DuesEntryAction;
 import dev.chojo.ember.feature.finance.entity.DuesKind;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
@@ -66,6 +67,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -679,7 +681,40 @@ public class FinanceDuesService {
      * @return the entries, by the members' names
      */
     public List<FinanceDuesEntry> entries(StationSession session, FinanceDuesPlan plan) {
-        return forReader(session, dues.findEntries(plan.id()));
+        var reach = reachOf(session);
+        boolean period = plan.feeId() != null;
+        var invoiced = dues.invoicedEntries(plan.id());
+        return forReader(session, reach, dues.findEntries(plan.id())).stream()
+                .map(entry -> entry.withActions(
+                        actionsOf(reach.books(entry), entry, period || invoiced.contains(entry.id()))))
+                .toList();
+    }
+
+    /**
+     * What a reader may do with dues, each action allowed exactly where its request passes the checks of this
+     * service: paying, changing and letting open dues go, owing dues let go again, an invoice for open dues not billed
+     * yet on an own account, and removing dues nothing was paid or billed on outside a standing fee's period, all for
+     * whoever keeps their books.
+     *
+     * @param books  whether the reader keeps the books of the dues
+     * @param entry  the dues
+     * @param stays  whether they stay whatever was paid: they belong to a period of a standing fee, whose payers decide
+     *               who owes, or an invoice was ever issued for them
+     * @return the actions
+     */
+    static List<DuesEntryAction> actionsOf(boolean books, FinanceDuesEntry entry, boolean stays) {
+        if (!books) return List.of();
+        var allowed = EnumSet.noneOf(DuesEntryAction.class);
+        boolean open = entry.status() == DuesStatus.OPEN;
+        if (open) {
+            allowed.add(DuesEntryAction.PAY);
+            allowed.add(DuesEntryAction.RELEASE);
+            if (entry.documentId() == null) allowed.add(DuesEntryAction.CHANGE_AMOUNT);
+            if (entry.documentId() == null && entry.accountId() != null) allowed.add(DuesEntryAction.ISSUE_INVOICE);
+        }
+        if (entry.status() == DuesStatus.WAIVED) allowed.add(DuesEntryAction.REOPEN);
+        if (!stays && entry.paidCents() == 0 && entry.documentId() == null) allowed.add(DuesEntryAction.REMOVE);
+        return List.copyOf(allowed);
     }
 
     /**
@@ -716,6 +751,21 @@ public class FinanceDuesService {
     }
 
     /**
+     * The entries of a plan paid into an account, for the people of a partner station keeping its books, each with
+     * what they may do from there: pay open dues, which they do through the dues' claim. The rest of the dues stays
+     * with the station that owns them.
+     *
+     * @param plan the plan
+     * @return the entries, by the members' names
+     */
+    public List<FinanceDuesEntry> entriesKept(FinanceDuesPlan plan) {
+        return dues.findEntries(plan.id()).stream()
+                .map(entry ->
+                        entry.withActions(entry.status() == DuesStatus.OPEN ? List.of(DuesEntryAction.PAY) : List.of()))
+                .toList();
+    }
+
+    /**
      * One entry of a plan paid into an account.
      *
      * @param account the account
@@ -729,7 +779,8 @@ public class FinanceDuesService {
     }
 
     /**
-     * The open dues of every plan the caller reads: who has not paid in full yet.
+     * The open dues of every plan the caller reads: who has not paid in full yet, each with what the caller may do.
+     * Across plans removing is never offered, since whether a standing fee decides who pays is a matter of each plan.
      *
      * @param session the caller
      * @return the open entries, the latest year first
@@ -737,14 +788,17 @@ public class FinanceDuesService {
     public List<FinanceDuesEntry> missing(StationSession session) {
         var reach = reachOf(session);
         return forReader(
-                session,
-                reach,
-                dues.findOpenOn(
-                        session.stationId(),
-                        reach.own().accountIds(),
-                        reach.own().fundIds(),
-                        reach.partner().keySet(),
-                        reach.manager()));
+                        session,
+                        reach,
+                        dues.findOpenOn(
+                                session.stationId(),
+                                reach.own().accountIds(),
+                                reach.own().fundIds(),
+                                reach.partner().keySet(),
+                                reach.manager()))
+                .stream()
+                .map(entry -> entry.withActions(actionsOf(reach.books(entry), entry, true)))
+                .toList();
     }
 
     /**
@@ -961,6 +1015,44 @@ public class FinanceDuesService {
      */
     public List<FinanceDuesPayment> payments(FinanceDuesEntry entry) {
         return dues.findPayments(entry.id());
+    }
+
+    /**
+     * The bookings that paid a member's dues, each with whether the caller may take it back: a keeper of the dues'
+     * books, for a booking in a year that is not closed and that no donation receipt confirms.
+     *
+     * @param session the caller
+     * @param entry   the entry, already checked by {@link FinanceDuesGuards}
+     * @return the payments, the earliest first
+     */
+    public List<FinanceDuesPayment> payments(StationSession session, FinanceDuesEntry entry) {
+        return undoable(entry, reachOf(session).books(entry));
+    }
+
+    /**
+     * The bookings that paid a member's dues, each with whether those keeping the books of the dues' account may take
+     * it back, as a partner station keeping them does.
+     *
+     * @param entry the entry, of a plan on an account the caller keeps the books of
+     * @return the payments, the earliest first
+     */
+    public List<FinanceDuesPayment> paymentsKept(FinanceDuesEntry entry) {
+        return undoable(entry, true);
+    }
+
+    /**
+     * The payments of dues, each taken back where the reader keeps the books, the booking's year is open and no
+     * donation receipt confirms it. Dues on a partner's account have no account at this station, so they ignore that
+     * account's year lock.
+     */
+    private List<FinanceDuesPayment> undoable(FinanceDuesEntry entry, boolean books) {
+        Integer accountId = entry.accountId();
+        int lastClosed = books && accountId != null
+                ? bookings.lastClosedYear(accountId).orElse(Integer.MIN_VALUE)
+                : Integer.MIN_VALUE;
+        return dues.findPayments(entry.id()).stream()
+                .map(payment -> payment.undoable(books && (accountId == null || payment.year() > lastClosed)))
+                .toList();
     }
 
     /**

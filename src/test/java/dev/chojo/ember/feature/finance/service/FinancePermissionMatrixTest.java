@@ -204,7 +204,8 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 reimbursementRepo,
                 handlers,
                 eventBus,
-                financeChanges());
+                financeChanges(),
+                new FinanceBookingRepository());
         payments = new FinanceInvoicePaymentService(
                 invoiceRepo,
                 bookingService,

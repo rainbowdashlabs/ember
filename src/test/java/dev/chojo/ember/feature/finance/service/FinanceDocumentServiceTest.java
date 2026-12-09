@@ -18,6 +18,7 @@ import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.ChangeAction;
 import dev.chojo.ember.feature.finance.entity.ChangeSubject;
+import dev.chojo.ember.feature.finance.entity.DuesEntryAction;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
 import dev.chojo.ember.feature.finance.entity.ExemptionKind;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
@@ -239,7 +240,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 reimbursementRepo,
                 new ReimbursementHandlers(accounts, new FinanceFundRepository(), restrictionService),
                 bus,
-                financeChanges());
+                financeChanges(),
+                new FinanceBookingRepository());
         statements = new FinanceStatementService(
                 statementRepo,
                 bookings,
@@ -524,6 +526,37 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         assertEquals(
                 InvoiceStatus.OPEN,
                 invoiceRepo.findById(issued.invoiceId()).orElseThrow().status());
+    }
+
+    /**
+     * Billed dues offer neither a new amount, a second invoice nor removal; once the invoice is cancelled they take a
+     * new amount and invoice again, but stay, since an invoice was issued for them.
+     */
+    @Test
+    void billedDuesOfferWhatTheirInvoiceAllows() {
+        var plan = duesService.create(
+                session(keeper),
+                giro.id(),
+                new DuesPlanDraft(fees.id(), "Beitrag 2028", 2028, 6000L, ISSUED, List.of()),
+                new RestrictionAudience(List.of(), List.of(), List.of(), List.of(donor.id()), RestrictionMode.AND));
+        var entry = duesService.entries(session(keeper), plan).getFirst();
+        var issued = documents.issueDuesInvoice(
+                session(keeper), entry, new FinanceDuesInvoiceIssue(ISSUED, null, null, null));
+
+        assertEquals(
+                List.of(DuesEntryAction.PAY, DuesEntryAction.RELEASE),
+                duesService.entries(session(keeper), plan).getFirst().actions());
+
+        invoiceService.setCancelled(financeActor(session(keeper)), invoiceView(issued.invoiceId()), true);
+        var onceBilled = duesService.entries(session(keeper), plan).getFirst();
+        assertEquals(
+                List.of(
+                        DuesEntryAction.PAY,
+                        DuesEntryAction.ISSUE_INVOICE,
+                        DuesEntryAction.CHANGE_AMOUNT,
+                        DuesEntryAction.RELEASE),
+                onceBilled.actions());
+        assertRefused(FinanceRefusal.DUES_INVOICE_EXISTS, () -> duesService.removeEntry(session(keeper), onceBilled));
     }
 
     /**
@@ -942,11 +975,11 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 FinanceRefusal.BOOKING_CONFIRMED_BY_RECEIPT,
                 () -> duesService.undoPayment(
                         session(keeper), duesGuards.requireEntry(session(keeper), entry.id()), paid.id()));
-        assertEquals(
-                1,
-                duesService
-                        .payments(duesGuards.requireEntry(session(keeper), entry.id()))
-                        .size());
+        var confirmed = duesService
+                .payments(session(keeper), duesGuards.requireEntry(session(keeper), entry.id()))
+                .getFirst();
+        assertTrue(confirmed.confirmed());
+        assertTrue(confirmed.actions().isEmpty());
     }
 
     /** An issued invoice keeps its number and file: it is neither changed nor removed, only cancelled for good. */

@@ -445,6 +445,19 @@ public class FinanceBookingRepository {
     }
 
     /**
+     * The latest closed financial year of an account, before and in which no booking changes any more.
+     *
+     * @param accountId the account
+     * @return the year, empty while none is closed
+     */
+    public Optional<Integer> lastClosedYear(int accountId) {
+        return query("SELECT max(year) AS year FROM finance_closed_year WHERE account_id = :account_id;")
+                .single(call().bind("account_id", accountId))
+                .map(row -> row.getObject("year", Integer.class))
+                .first();
+    }
+
+    /**
      * Whether any financial year of an account is closed.
      *
      * @param accountId the account

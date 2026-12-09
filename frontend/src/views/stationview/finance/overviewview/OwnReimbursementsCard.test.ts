@@ -10,7 +10,7 @@ import {createI18n} from 'vue-i18n'
 import deDE from '@/i18n/de-DE'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import FileUploadField from '@/components/input/FileUploadField.vue'
-import {ReimbursementStatus, StationPermission, type FinanceReimbursement} from '@/api/generated/schema'
+import {ReimbursementAction, ReimbursementStatus, StationPermission, type FinanceReimbursement} from '@/api/generated/schema'
 import {createFinanceReimbursement} from '@/test/mocks/factories'
 import OwnReimbursementsCard from './OwnReimbursementsCard.vue'
 
@@ -46,8 +46,8 @@ beforeEach(() => {
 describe('the reimbursements of a member', () => {
     it('shows where each stands, the reason of a rejected one, one kept by a former partner, and changes only until approved', async () => {
         api.listOwnReimbursements.mockResolvedValue([
-            createFinanceReimbursement({id: 1}),
-            createFinanceReimbursement({id: 6, status: ReimbursementStatus.ASSIGNED, accountId: 2, fundId: 3}),
+            createFinanceReimbursement({id: 1, actions: [ReimbursementAction.EDIT, ReimbursementAction.WITHDRAW]}),
+            createFinanceReimbursement({id: 6, status: ReimbursementStatus.ASSIGNED, accountId: 2, fundId: 3, actions: [ReimbursementAction.EDIT, ReimbursementAction.WITHDRAW]}),
             createFinanceReimbursement({id: 7, status: ReimbursementStatus.APPROVED, accountId: 2, fundId: 3}),
             createFinanceReimbursement({id: 8, status: ReimbursementStatus.APPROVED, remoteState: ReimbursementStatus.APPROVED, formerPartner: true}),
             createFinanceReimbursement({id: 2, status: ReimbursementStatus.REJECTED, rejectReason: 'Doppelt', invoiceId: null}),
@@ -97,7 +97,7 @@ describe('the reimbursements of a member', () => {
     })
 
     it('withdraws a submitted reimbursement only after asking', async () => {
-        api.listOwnReimbursements.mockResolvedValue([createFinanceReimbursement({id: 1})])
+        api.listOwnReimbursements.mockResolvedValue([createFinanceReimbursement({id: 1, actions: [ReimbursementAction.EDIT, ReimbursementAction.WITHDRAW]})])
         const wrapper = await card()
         await wrapper.get('[data-testid="finance-reimbursement-withdraw-1"]').trigger('click')
 
@@ -111,7 +111,7 @@ describe('the reimbursements of a member', () => {
 
     it('keeps the filed reimbursements of a member who may no longer file one, without the button', async () => {
         held.permissions = []
-        api.listOwnReimbursements.mockResolvedValue([createFinanceReimbursement({id: 4, status: ReimbursementStatus.SUBMITTED})])
+        api.listOwnReimbursements.mockResolvedValue([createFinanceReimbursement({id: 4, status: ReimbursementStatus.SUBMITTED, actions: [ReimbursementAction.EDIT, ReimbursementAction.WITHDRAW]})])
 
         const wrapper = await card()
 

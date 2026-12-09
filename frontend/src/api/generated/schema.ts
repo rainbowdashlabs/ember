@@ -82259,17 +82259,21 @@ export interface components {
             stepIndex?: number | null;
         };
         /** @enum {string} */
+        ClaimAction: "PAY" | "UNDO";
+        /** @enum {string} */
         ClaimDirection: "RECEIVABLE" | "PAYABLE";
         /** @enum {string} */
         ClaimKind: "INVOICE" | "DUES" | "PARTNER";
         /** @enum {string} */
         ClaimOrigin: "OWN_NEED" | "LOAN" | "BLOCK" | "BLOCK_COUNT";
         ClaimPaymentLine: {
+            actions: components["schemas"]["ClaimAction"][];
             /** Format: int64 */
             amountCents: number;
             bookedOn: components["schemas"]["LocalDate"];
             /** Format: int32 */
             bookingId: number;
+            confirmed: boolean;
             /** Format: int32 */
             number: number;
             reference: string;
@@ -82291,6 +82295,7 @@ export interface components {
         ClaimView: {
             /** Format: int32 */
             accountId: number | null;
+            actions: components["schemas"]["ClaimAction"][];
             /** Format: int64 */
             amountCents: number;
             /** Format: int32 */
@@ -83820,6 +83825,8 @@ export interface components {
             /** Format: int32 */
             templateId?: number | null;
         };
+        /** @enum {string} */
+        DuesEntryAction: "PAY" | "ISSUE_INVOICE" | "CHANGE_AMOUNT" | "RELEASE" | "REOPEN" | "REMOVE";
         /** @enum {string} */
         DuesJoinRule: "DUE_DATE_CUTS_OFF" | "JOINING_YEAR";
         /** @enum {string} */
@@ -85441,6 +85448,7 @@ export interface components {
         FinanceDuesEntry: {
             /** Format: int32 */
             accountId: number | null;
+            actions: components["schemas"]["DuesEntryAction"][];
             /** Format: int64 */
             amountCents: number;
             amountSet: boolean;
@@ -85573,11 +85581,13 @@ export interface components {
             issuedOn?: components["schemas"]["LocalDate"] | null;
         };
         FinanceDuesPayment: {
+            actions: components["schemas"]["ClaimAction"][];
             /** Format: int64 */
             amountCents: number;
             bookedOn: components["schemas"]["LocalDate"];
             /** Format: int32 */
             bookingId: number;
+            confirmed: boolean;
             /** Format: int32 */
             entryId: number;
             /** Format: int32 */
@@ -86000,6 +86010,7 @@ export interface components {
         FinanceReimbursement: {
             /** Format: int32 */
             accountId: number | null;
+            actions: components["schemas"]["ReimbursementAction"][];
             /** Format: int64 */
             amountCents: number;
             assignedAt: components["schemas"]["Instant"] | null;
@@ -86082,6 +86093,7 @@ export interface components {
             readsBudgetPlan: boolean;
             readsStationAccount: boolean;
             sortsInbox: boolean;
+            worksReimbursements: boolean;
         };
         FinanceSettingsRequest: {
             addressFieldIds?: number[] | null;
@@ -92238,6 +92250,8 @@ export interface components {
             registrationId: number;
         };
         /** @enum {string} */
+        ReimbursementAction: "ASSIGN" | "APPROVE" | "REJECT" | "RETURN" | "PAY" | "EDIT" | "WITHDRAW";
+        /** @enum {string} */
         ReimbursementStatus: "SUBMITTED" | "ASSIGNED" | "APPROVED" | "PAID" | "REJECTED" | "WITHDRAWN";
         ReimbursementTarget: {
             /** Format: int32 */
@@ -96501,6 +96515,7 @@ export type ChoiceAnswer = components['schemas']['ChoiceAnswer'];
 export type ChoiceOption = components['schemas']['ChoiceOption'];
 export type ChoiceOptionView = components['schemas']['ChoiceOptionView'];
 export type ChosenLanding = components['schemas']['ChosenLanding'];
+export type ClaimAction = components['schemas']['ClaimAction'];
 export type ClaimDirection = components['schemas']['ClaimDirection'];
 export type ClaimKind = components['schemas']['ClaimKind'];
 export type ClaimOrigin = components['schemas']['ClaimOrigin'];
@@ -96723,6 +96738,7 @@ export type DocumentTemplateResponse = components['schemas']['DocumentTemplateRe
 export type DocumentTemplateSummary = components['schemas']['DocumentTemplateSummary'];
 export type DocumentTimestampCheck = components['schemas']['DocumentTimestampCheck'];
 export type DraftPreviewRequest = components['schemas']['DraftPreviewRequest'];
+export type DuesEntryAction = components['schemas']['DuesEntryAction'];
 export type DuesJoinRule = components['schemas']['DuesJoinRule'];
 export type DuesStatus = components['schemas']['DuesStatus'];
 export type EditMessageRequest = components['schemas']['EditMessageRequest'];
@@ -97809,6 +97825,7 @@ export type RegistrationStatus = components['schemas']['RegistrationStatus'];
 export type RegistrationTableRequest = components['schemas']['RegistrationTableRequest'];
 export type RegistrationTemplateField = components['schemas']['RegistrationTemplateField'];
 export type RegistrationUpdateItem = components['schemas']['RegistrationUpdateItem'];
+export type ReimbursementAction = components['schemas']['ReimbursementAction'];
 export type ReimbursementStatus = components['schemas']['ReimbursementStatus'];
 export type ReimbursementTarget = components['schemas']['ReimbursementTarget'];
 export type ReimbursementTargets = components['schemas']['ReimbursementTargets'];
@@ -98636,6 +98653,11 @@ export const CheckResult = {
     NOT_IN_POSSESSION: "NOT_IN_POSSESSION",
 } as const;
 
+export const ClaimAction = {
+    PAY: "PAY",
+    UNDO: "UNDO",
+} as const;
+
 export const ClaimDirection = {
     PAYABLE: "PAYABLE",
     RECEIVABLE: "RECEIVABLE",
@@ -98791,6 +98813,15 @@ export const DocumentLanguage = {
 export const DocumentTemplateKind = {
     LETTER: "LETTER",
     PDF: "PDF",
+} as const;
+
+export const DuesEntryAction = {
+    CHANGE_AMOUNT: "CHANGE_AMOUNT",
+    ISSUE_INVOICE: "ISSUE_INVOICE",
+    PAY: "PAY",
+    RELEASE: "RELEASE",
+    REMOVE: "REMOVE",
+    REOPEN: "REOPEN",
 } as const;
 
 export const DuesJoinRule = {
@@ -99763,6 +99794,16 @@ export const RegistrationStatus = {
     PENDING: "PENDING",
     QUEUED: "QUEUED",
     WITHDRAWN: "WITHDRAWN",
+} as const;
+
+export const ReimbursementAction = {
+    APPROVE: "APPROVE",
+    ASSIGN: "ASSIGN",
+    EDIT: "EDIT",
+    PAY: "PAY",
+    REJECT: "REJECT",
+    RETURN: "RETURN",
+    WITHDRAW: "WITHDRAW",
 } as const;
 
 export const ReimbursementStatus = {

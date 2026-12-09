@@ -65,6 +65,7 @@ public class FinanceRolesService {
                 || session.hasPermission(StationPermission.FINANCE_MANAGER)
                 || (session.hasPermission(StationPermission.FINANCE_BUDGET_READ)
                         && categories.settings(stationId).budgetVisibility().openToMembers());
+        boolean sortsInbox = FinanceAccessService.sortsInbox(session, readable);
         return new FinanceRoles(
                 readsAccount,
                 readsStationAccount,
@@ -72,6 +73,7 @@ public class FinanceRolesService {
                 ownsBudget,
                 readsBudgetPlan,
                 keepsFundBooks,
-                FinanceAccessService.sortsInbox(session, readable));
+                sortsInbox,
+                sortsInbox || keepsBooks || keepsFundBooks);
     }
 }

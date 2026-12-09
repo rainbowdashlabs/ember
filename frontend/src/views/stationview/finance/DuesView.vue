@@ -22,7 +22,7 @@ import {listGroups} from '@/api/memberGroups'
 import {listChoosableTags} from '@/api/userTags'
 import {listCompletions} from '@/api/stationMembers'
 import type {AudienceChoices} from '@/components/finance/audienceChoices'
-import {bookableAccounts, bookablePartners, booksTarget, loadReach, targetNameIn, type FinanceReachView} from '@/components/finance/reach'
+import {bookableAccounts, bookablePartners, loadReach, targetNameIn, type FinanceReachView} from '@/components/finance/reach'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useDataTable} from '@/composables/useDataTable'
 import {useSession} from '@/composables/useSession'
@@ -66,9 +66,6 @@ const managesFinances = computed(() => isModuleEnabled(StationModule.FINANCE) &&
 const reach = computed<FinanceReachView>(() => ({accounts: accounts.value, funds: myFunds.value, partners: partners.value, managesFinances: managesFinances.value}))
 const bookkeeping = computed(() => bookableAccounts(reach.value))
 const bookablePartnerAccounts = computed(() => bookablePartners(reach.value))
-function keepsBooksOf(entry: FinanceDuesEntry): boolean {
-  return booksTarget(reach.value, entry)
-}
 
 const {loading, failure, reload} = useAsyncLoader(async () => {
   const [loadedReach, loadedPlans, loadedFees, loadedMissing] = await Promise.all([
@@ -170,7 +167,7 @@ async function feeCreated(fee: FinanceDuesFee) {
         </NeutralContainer>
         <NeutralContainer class="space-y-3">
           <SubHeader>{{ t('finance.dues.missingTitle') }}</SubHeader>
-          <DuesEntryTable :table="missingTable" :today="today" :books-of="keepsBooksOf" link-plans :empty-message="t('finance.dues.missingEmpty')"
+          <DuesEntryTable :table="missingTable" :today="today" link-plans :empty-message="t('finance.dues.missingEmpty')"
                           @pay="entry => openFor(entry, 'pay')" @payments="entry => openFor(entry, 'payments')"/>
         </NeutralContainer>
       </div>
@@ -180,7 +177,7 @@ async function feeCreated(fee: FinanceDuesFee) {
     <DuesPlanDialog v-model="planOpen" :plan="null" :accounts="bookkeeping" :partners="bookablePartnerAccounts" :categories="categories" :choices="choices"
                     :today="today" :on-saved="created"/>
     <PayDuesDialog v-model="payOpen" :entry="target" :today="today" :on-paid="reload"/>
-    <DuesPaymentsDialog v-model="paymentsOpen" :entry="target" :keeps-books="target !== null && keepsBooksOf(target)"
+    <DuesPaymentsDialog v-model="paymentsOpen" :entry="target"
                         :on-changed="reload"/>
   </ViewContent>
 </template>

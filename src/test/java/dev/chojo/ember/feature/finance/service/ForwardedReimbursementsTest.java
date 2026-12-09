@@ -39,6 +39,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceReimbursement;
 import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
+import dev.chojo.ember.feature.finance.entity.ReimbursementAction;
 import dev.chojo.ember.feature.finance.entity.ReimbursementStatus;
 import dev.chojo.ember.feature.finance.entity.ReimbursementStep;
 import dev.chojo.ember.feature.finance.handler.ForwardedReceiptPaidHandler;
@@ -185,7 +186,8 @@ class ForwardedReimbursementsTest extends RepositoryTestBase {
                 reimbursementRepo,
                 handlers,
                 eventBus,
-                financeChanges());
+                financeChanges(),
+                new FinanceBookingRepository());
         payments = new FinanceInvoicePaymentService(
                 invoiceRepo,
                 bookingService,
@@ -591,6 +593,12 @@ class ForwardedReimbursementsTest extends RepositoryTestBase {
         var former = origin(approved);
         assertEquals(ReimbursementStatus.APPROVED, former.status());
         assertTrue(former.formerPartner());
+        assertTrue(guards.requireReimbursement(stationSession(filer), former.id())
+                .actions()
+                .isEmpty());
+        assertEquals(
+                List.of(ReimbursementAction.ASSIGN, ReimbursementAction.REJECT),
+                guards.requireReimbursement(sorterSession(), open.id()).actions());
         assertEquals(ReimbursementStatus.WITHDRAWN, copyAgain(openCopy).status());
         assertTrue(reimbursementRepo.payeeIbanOf(openCopy.id()).isEmpty());
         assertEquals(ReimbursementStatus.APPROVED, copyAgain(approvedCopy).status());
@@ -648,6 +656,41 @@ class ForwardedReimbursementsTest extends RepositoryTestBase {
                 found -> assertTrue(reimbursementRepo.payeeIbanOf(found.id()).isEmpty()));
         assertTrue(reimbursementRepo.pendingReports().stream().noneMatch(report -> report.ref() == filed.id()));
         assertEquals(ReimbursementStatus.SUBMITTED, origin(filed).status());
+    }
+
+    /**
+     * Each side is offered what it may do with a forwarded reimbursement: the origin sorts it again or takes it back but
+     * neither approves nor pays it, its member changes it while it is open; the partner handles it and gives it back
+     * but never sorts it. Once the partner approved it, the origin is offered nothing and its sorter no longer reads it.
+     */
+    @Test
+    void eachSideIsOfferedWhatItMayDo() {
+        var filed = forward(file("Gurt"));
+        var copy = copyOf(filed);
+
+        assertEquals(
+                List.of(ReimbursementAction.ASSIGN, ReimbursementAction.RETURN), actionsOf(sorterSession(), filed));
+        assertEquals(
+                List.of(ReimbursementAction.EDIT, ReimbursementAction.WITHDRAW),
+                actionsOf(stationSession(filer), filed));
+        assertRefused(
+                FinanceRefusal.REIMBURSEMENT_NOT_HANDLED_BY_YOU,
+                () -> reimbursements.reject(sorterSession(), origin(filed), "Nein"));
+        assertEquals(
+                List.of(ReimbursementAction.APPROVE, ReimbursementAction.REJECT, ReimbursementAction.RETURN),
+                actionsOf(stationSession(treasurer), copy));
+
+        var approved = reimbursements.approve(stationSession(treasurer), copy, null, gear.id(), 1_500);
+        assertEquals(
+                List.of(ReimbursementAction.REJECT, ReimbursementAction.PAY),
+                actionsOf(stationSession(treasurer), approved));
+        assertRefused(FinanceRefusal.REIMBURSEMENT_NOT_HERE, () -> actionsOf(sorterSession(), filed));
+        assertTrue(actionsOf(stationSession(filer), filed).isEmpty());
+        reimbursements.reject(stationSession(treasurer), approved, "Aufgeräumt");
+    }
+
+    private static List<ReimbursementAction> actionsOf(StationSession session, FinanceReimbursement reimbursement) {
+        return guards.requireReimbursement(session, reimbursement.id()).actions();
     }
 
     /** A partner's bookkeeper sorting there does not move a reimbursement another station forwarded. */

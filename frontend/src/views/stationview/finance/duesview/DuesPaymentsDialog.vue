@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import {ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
-import type {FinanceDuesEntry, FinanceDuesPayment} from '@/api/generated/schema'
+import {ClaimAction, type FinanceDuesEntry, type FinanceDuesPayment} from '@/api/generated/schema'
 import {ownLedger} from '@/api/ledger'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import IconButton from '@/components/button/IconButton.vue'
@@ -23,14 +23,13 @@ import {formatDate} from '@/util/format'
 
 /**
  * The bookings that paid one member's dues, each with its day, amount and booking number; a payment the partner
- * station collecting the dues booked is shown as booked there. Whoever keeps the
- * books takes a payment back here, which removes its booking.
+ * station collecting the dues booked is shown as booked there. A payment the server marks as the reader's to take
+ * back goes here, which removes its booking.
  */
 const open = defineModel<boolean>({required: true})
 
 const props = defineProps<{
   entry: FinanceDuesEntry | null
-  keepsBooks: boolean
   onChanged: () => Promise<void> | void
 }>()
 
@@ -68,7 +67,7 @@ watch(open, isOpen => {
             <span v-else>{{ formatDate(payment.bookedOn) }} · {{ t('finance.dues.booking', {number: payment.reference}) }}</span>
             <span class="flex items-center gap-1">
               <span class="font-mono">{{ formatCents(payment.amountCents) }}</span>
-              <IconButton v-if="keepsBooks" :icon="['fas', 'rotate-left']" :label="t('finance.dues.undoPayment')"
+              <IconButton v-if="payment.actions.includes(ClaimAction.UNDO)" :icon="['fas', 'rotate-left']" :label="t('finance.dues.undoPayment')"
                           :data-testid="`finance-dues-payment-undo-${payment.bookingId}`" @click="requestUndo(payment)"/>
             </span>
           </li>

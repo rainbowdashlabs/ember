@@ -10,6 +10,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 
 import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIMESTAMP;
 
@@ -41,6 +42,8 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param leftOn       the day the member left the payers of the standing fee whose period this is, or null while
  *                     they belong to them
  * @param claimId      the claim holding what is owed and paid, which payments by claim address
+ * @param actions      what the reader may do with the dues; only the lists of a plan's dues fill it, every other read
+ *                     leaves it empty
  */
 public record FinanceDuesEntry(
         int id,
@@ -68,7 +71,8 @@ public record FinanceDuesEntry(
         Instant updatedAt,
         @Nullable Integer partnerAccountId,
         @Nullable LocalDate leftOn,
-        int claimId) {
+        int claimId,
+        List<DuesEntryAction> actions) {
 
     /** Reads an entry row joined with its plan and the sum of its payments. */
     public static RowMapping<FinanceDuesEntry> map() {
@@ -101,7 +105,8 @@ public record FinanceDuesEntry(
                     row.get("updated_at", INSTANT_TIMESTAMP),
                     row.getObject("partner_account_id", Integer.class),
                     row.getObject("left_on", LocalDate.class),
-                    row.getInt("claim_id"));
+                    row.getInt("claim_id"),
+                    List.of());
         };
     }
 
@@ -111,6 +116,20 @@ public record FinanceDuesEntry(
      * @return a copy with an empty reason
      */
     public FinanceDuesEntry withoutWaiveReason() {
+        return copy("", actions);
+    }
+
+    /**
+     * The entry with what its reader may do with it.
+     *
+     * @param allowed the actions
+     * @return a copy carrying them
+     */
+    public FinanceDuesEntry withActions(List<DuesEntryAction> allowed) {
+        return copy(waiveReason, List.copyOf(allowed));
+    }
+
+    private FinanceDuesEntry copy(String reason, List<DuesEntryAction> allowed) {
         return new FinanceDuesEntry(
                 id,
                 planId,
@@ -122,7 +141,7 @@ public record FinanceDuesEntry(
                 reference,
                 paidCents,
                 status,
-                "",
+                reason,
                 unregistered,
                 amountSet,
                 planName,
@@ -137,7 +156,8 @@ public record FinanceDuesEntry(
                 updatedAt,
                 partnerAccountId,
                 leftOn,
-                claimId);
+                claimId,
+                allowed);
     }
 
     /**

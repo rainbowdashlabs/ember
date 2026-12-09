@@ -6,7 +6,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
-import {AccountAccess, CategoryDirection, InvoiceAction, InvoiceStatus, InvoiceDirection, ReadingSource, type Counterparty, type FinanceInvoicePosition, type InvoiceView, type ReadableAccount} from '@/api/generated/schema'
+import {ClaimAction, AccountAccess, CategoryDirection, InvoiceAction, InvoiceStatus, InvoiceDirection, ReadingSource, type Counterparty, type FinanceInvoicePosition, type InvoiceView, type ReadableAccount} from '@/api/generated/schema'
 import {createCounterparty, createFinanceAccount, createFinanceCategory, createInvoiceView, createFinanceFund} from '@/test/mocks/factories'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import InvoiceDetailView from './InvoiceDetailView.vue'
@@ -227,14 +227,15 @@ describe('the invoice page', () => {
         open.unmount()
 
         const paidParts = {...parts, status: InvoiceStatus.PAID, paidCents: 4590, paidOn: '2026-06-12', bookingId: 3}
-        const payments = [{bookingId: 3, bookedOn: '2026-06-12', amountCents: 4590, year: 2026, number: 3, reference: '2026-0003'}]
+        const payments = [{bookingId: 3, bookedOn: '2026-06-12', amountCents: 4590, year: 2026, number: 3, reference: '2026-0003', confirmed: false, actions: [] as ClaimAction[]}]
         const paid = await page(createInvoiceView(paidParts, {ownReceipt: true, payments}), AccountAccess.BOOKKEEPER)
         expect(paid.find('[data-testid="finance-invoice-payment-3"]').exists()).toBe(true)
         expect(paid.find('[data-testid="finance-payment-undo-3"]').exists()).toBe(false)
         expect(paid.find('[data-testid="finance-invoice-own-receipt"]').exists()).toBe(true)
         paid.unmount()
 
-        const other = await page(createInvoiceView(paidParts, {payments}), AccountAccess.BOOKKEEPER)
+        const undoable = payments.map(paid => ({...paid, actions: [ClaimAction.UNDO]}))
+        const other = await page(createInvoiceView(paidParts, {payments: undoable}), AccountAccess.BOOKKEEPER)
         expect(other.find('[data-testid="finance-payment-undo-3"]').exists()).toBe(true)
     })
 

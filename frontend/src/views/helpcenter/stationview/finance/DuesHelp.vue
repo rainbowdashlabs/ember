@@ -50,10 +50,6 @@ const missingTable = useDataTable<FinanceDuesEntry>({
   columns: computed(() => duesEntryColumns(t, true)),
   rowKey: entry => entry.id,
 })
-
-function keepsBooks(): boolean {
-  return true
-}
 </script>
 
 <template>
@@ -90,7 +86,7 @@ function keepsBooks(): boolean {
     <HelpSection :title="t('helpCenter.financeDues.missingTitle')">
       <p>{{ t('helpCenter.financeDues.missingText') }}</p>
       <div inert>
-        <DuesEntryTable :table="missingTable" :today="SAMPLE_TODAY" :books-of="keepsBooks" link-plans :empty-message="t('finance.dues.missingEmpty')"/>
+        <DuesEntryTable :table="missingTable" :today="SAMPLE_TODAY" link-plans :empty-message="t('finance.dues.missingEmpty')"/>
       </div>
     </HelpSection>
 

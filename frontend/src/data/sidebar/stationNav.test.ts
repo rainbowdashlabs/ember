@@ -10,7 +10,7 @@ import {STATION_NAV, type StationNavContext} from '@/data/sidebar/stationNav'
 import type {NavNode} from '@/data/sidebar/navTypes'
 import {navPages, resolveNav} from '@/util/navTree'
 
-const NO_FINANCE_ROLES: FinanceRoles = {readsAccount: false, readsStationAccount: false, keepsBooks: false, ownsBudget: false, readsBudgetPlan: false, keepsFundBooks: false, sortsInbox: false}
+const NO_FINANCE_ROLES: FinanceRoles = {readsAccount: false, readsStationAccount: false, keepsBooks: false, ownsBudget: false, readsBudgetPlan: false, keepsFundBooks: false, sortsInbox: false, worksReimbursements: false}
 
 /**
  * The station sidebar for one reader: what they may reach is there, and nothing else.
@@ -104,21 +104,21 @@ describe('STATION_NAV', () => {
         })
 
         it('leads whoever keeps the books of an account of the station everywhere but the setup', () => {
-            expect(financePages([], {readsAccount: true, readsStationAccount: true, keepsBooks: true, readsBudgetPlan: true, sortsInbox: true})).toEqual([
+            expect(financePages([], {readsAccount: true, readsStationAccount: true, keepsBooks: true, readsBudgetPlan: true, sortsInbox: true, worksReimbursements: true})).toEqual([
                 '/station/finance', '/station/finance/budgets', '/station/finance/accounts', '/station/finance/invoices', '/station/finance/reimbursements',
                 '/station/finance/dues', '/station/finance/documents', '/station/finance/address-book',
             ])
         })
 
         it('leads whoever keeps the books of one fund only to its invoices, reimbursements and dues, not the pages of whole accounts', () => {
-            expect(financePages([], {readsAccount: true, readsStationAccount: true, keepsFundBooks: true, readsBudgetPlan: true})).toEqual([
+            expect(financePages([], {readsAccount: true, readsStationAccount: true, keepsFundBooks: true, readsBudgetPlan: true, worksReimbursements: true})).toEqual([
                 '/station/finance', '/station/finance/budgets', '/station/finance/accounts', '/station/finance/invoices', '/station/finance/reimbursements',
                 '/station/finance/dues',
             ])
         })
 
         it('leads whoever sets up the finances to the plan, the accounts, the inbox, the reimbursements to sort and the setup', () => {
-            expect(financePages([StationPermission.FINANCE_MANAGER], {readsBudgetPlan: true, sortsInbox: true})).toEqual([
+            expect(financePages([StationPermission.FINANCE_MANAGER], {readsBudgetPlan: true, sortsInbox: true, worksReimbursements: true})).toEqual([
                 '/station/finance', '/station/finance/budgets', '/station/finance/accounts', '/station/finance/invoices', '/station/finance/reimbursements',
                 '/station/finance/setup',
             ])
