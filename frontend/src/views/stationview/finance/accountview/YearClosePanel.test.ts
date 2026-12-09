@@ -14,7 +14,10 @@ import CloseYearDialog from './CloseYearDialog.vue'
 const api = vi.hoisted(() => ({
     closeYear: vi.fn(),
     reopenYear: vi.fn(),
+    getHolderReport: vi.fn(async () => new Blob(['%PDF'])),
 }))
+
+vi.mock('@/util/saveBlob', () => ({saveBlob: vi.fn(async () => undefined)}))
 
 vi.mock('@/api/finance', () => api)
 
@@ -25,7 +28,7 @@ const READY: FinanceYearState = {
 
 function panel(state: FinanceYearState, keepsBooks: boolean, managesFinances = false, onChanged = vi.fn()) {
     return mountSuspended(YearClosePanel, {
-        props: {accountId: 3, accountName: 'Kasse', state, keepsBooks, managesFinances, onChanged},
+        props: {accountId: 3, accountName: 'Kasse', state, year: state.year, keepsBooks, managesFinances, onChanged},
     })
 }
 
@@ -44,6 +47,34 @@ describe('YearClosePanel', () => {
         expect(reader.find('[data-testid="finance-year-close-open"]').exists()).toBe(false)
         expect(reader.find('[data-testid="finance-year-report"]').exists()).toBe(true)
         expect(reader.find('[data-testid="finance-year-archive"]').exists()).toBe(true)
+    })
+
+    it('offers a reader of one fund only the reports, without the account\'s year', async () => {
+        const view = await mountSuspended(YearClosePanel, {
+            props: {accountId: 3, accountName: 'Kasse', state: null, year: 2025, keepsBooks: false, managesFinances: true, onChanged: vi.fn()},
+        })
+
+        expect(view.text()).toContain('Jahresbericht 2025')
+        expect(view.find('[data-testid="finance-year-report"]').exists()).toBe(true)
+        expect(view.find('[data-testid="finance-year-archive"]').exists()).toBe(true)
+        expect(view.find('[data-testid="finance-year-closed"]').exists()).toBe(false)
+        expect(view.find('[data-testid="finance-year-ready"]').exists()).toBe(false)
+        expect(view.find('[data-testid="finance-year-reopen-open"]').exists()).toBe(false)
+    })
+
+    it('offers the holder\'s report where the reader reads all it holds', async () => {
+        const without = await panel(READY, false)
+        expect(without.find('[data-testid="finance-year-holder-report"]').exists()).toBe(false)
+
+        const view = await mountSuspended(YearClosePanel, {
+            props: {accountId: 3, accountName: 'Kasse', state: READY, year: 2025, keepsBooks: false, managesFinances: false, onChanged: vi.fn(),
+                holder: {id: 7, name: 'Förderverein'}},
+        })
+        await view.get('[data-testid="finance-year-holder-report"]').trigger('click')
+        await flushPromises()
+
+        expect(view.get('[data-testid="finance-year-holder-report"]').text()).toContain('Förderverein')
+        expect(api.getHolderReport).toHaveBeenCalledWith(7, 2025)
     })
 
     it('shows what keeps a year open, and keeps the close from being started', async () => {

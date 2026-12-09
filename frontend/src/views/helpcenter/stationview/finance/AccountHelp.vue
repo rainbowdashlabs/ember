@@ -87,9 +87,11 @@ const table = useDataTable<BookingLine>({
       <p>{{ t('helpCenter.financeAccount.yearCloseChecksText') }}</p>
       <div v-if="readable" inert>
         <YearClosePanel :account-id="readable.account.id" :account-name="readable.account.name" :state="SAMPLE_YEAR_STATE"
-                        keeps-books :manages-finances="false" :on-changed="() => undefined"/>
+                        :year="SAMPLE_YEAR_STATE.year" keeps-books :manages-finances="false" :on-changed="() => undefined"/>
       </div>
       <p>{{ t('helpCenter.financeAccount.yearReportText') }}</p>
+      <p>{{ t('helpCenter.financeAccount.fundReportText') }}</p>
+      <p>{{ t('helpCenter.financeAccount.holderReportText') }}</p>
       <p>{{ t('helpCenter.financeAccount.reopenText') }}</p>
     </HelpSection>
 

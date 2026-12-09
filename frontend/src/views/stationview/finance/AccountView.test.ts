@@ -130,7 +130,7 @@ describe('an account with two funds', () => {
         expect(view.find('[data-testid="finance-opening-open"]').exists()).toBe(false)
     })
 
-    it('shows whoever keeps one fund only that fund, without statements, the start of the books or the year close', async () => {
+    it('shows whoever keeps one fund only that fund and its reports, without statements, the start of the books or the year close', async () => {
         route.query = {fund: '32'}
         api.listFunds.mockRejectedValue(new Error('not the whole account'))
         api.listMyFunds.mockResolvedValue([{account: ACCOUNT, fund: YOUTH, access: AccountAccess.BOOKKEEPER}])
@@ -145,6 +145,18 @@ describe('an account with two funds', () => {
         expect(wrapper.find('[data-testid="finance-opening-open"]').exists()).toBe(false)
         expect(wrapper.find('[data-testid="finance-transfer-create"]').exists()).toBe(false)
         expect(wrapper.find('[data-testid="finance-account-funds"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-year-close-open"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-year-report"]').exists()).toBe(true)
+    })
+
+    it('offers the year report of the holder of the fund shown, where the reader reads all it holds', async () => {
+        route.query = {fund: '32'}
+        api.listFunds.mockRejectedValue(new Error('not the whole account'))
+        api.listMyFunds.mockResolvedValue([{account: ACCOUNT, fund: YOUTH, access: AccountAccess.BOOKKEEPER}])
+        api.listReportableHolders.mockResolvedValue([{id: YOUTH.holderId, name: 'Jugendverein'}])
+        const wrapper = await page(AccountAccess.VIEWER)
+
+        expect(wrapper.get('[data-testid="finance-year-holder-report"]').text()).toContain('Jugendverein')
     })
 
     it('shows a fund keeper that a booking comes from a statement, without the link they could not follow', async () => {

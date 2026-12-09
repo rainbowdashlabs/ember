@@ -63,6 +63,7 @@ const table = useDataTable<AccountSetup>({
 
     <HelpSection :title="t('helpCenter.financeSetup.holdersTitle')">
       <p>{{ t('helpCenter.financeSetup.holdersText') }}</p>
+      <p>{{ t('helpCenter.financeSetup.holderReportText') }}</p>
       <p>{{ t('helpCenter.financeSetup.taxText') }}</p>
       <p>{{ t('helpCenter.financeSetup.exemptionKindText') }}</p>
       <p>{{ t('helpCenter.financeSetup.exemptionText') }}</p>

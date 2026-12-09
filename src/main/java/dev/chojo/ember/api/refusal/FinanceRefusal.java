@@ -820,7 +820,13 @@ public enum FinanceRefusal implements Refusal {
             "This reimbursement is handled by the people who keep the books of its account or fund"),
 
     /** Mailing an issued invoice that was cancelled, which is no longer owed. */
-    INVOICE_CANCELLED_NOT_SENT(300, HttpStatus.CONFLICT, "A cancelled invoice is not mailed any more");
+    INVOICE_CANCELLED_NOT_SENT(300, HttpStatus.CONFLICT, "A cancelled invoice is not mailed any more"),
+
+    /** The year report of a holder asked for by somebody who does not read every account and fund it holds. */
+    HOLDER_REPORT_NOT_YOURS(
+            301,
+            HttpStatus.FORBIDDEN,
+            "The year report of a holder is drawn for whoever reads every account and fund it holds");
 
     private final Definition definition;
 

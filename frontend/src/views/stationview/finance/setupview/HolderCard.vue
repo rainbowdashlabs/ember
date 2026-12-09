@@ -14,6 +14,8 @@ import InfoBadge from '@/components/badge/InfoBadge.vue'
 import BaseBadge from '@/components/badge/BaseBadge.vue'
 import IconButton from '@/components/button/IconButton.vue'
 import DeleteButton from '@/components/button/DeleteButton.vue'
+import ActionsMenu from '@/components/button/ActionsMenu.vue'
+import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
 import {ChangeSubject, type FinanceHolder} from '@/api/generated/schema'
 import ChangeHistory from '@/components/finance/ChangeHistory.vue'
 import {exemptionAge} from './holderDraft'
@@ -22,7 +24,8 @@ import {exemptionAge} from './holderDraft'
  * One holder as its setup lists it: name, address and tax number, how many accounts belong to it, and
  * whether its details are enough for donation receipts. A notice in the last half year of its years shows a warning
  * badge, one past them an error badge, since it carries no receipts any more: five years, three for a finding under
- * § 60a AO, counted to the station's today. A holder liable to VAT carries a badge for it.
+ * § 60a AO, counted to the station's today. A holder liable to VAT carries a badge for it. Where the reader reads
+ * everything the holder holds, its year reports of the given years are offered.
  */
 const props = defineProps<{
   holder: FinanceHolder
@@ -30,11 +33,14 @@ const props = defineProps<{
   accounts: number
   /** Today at the station as an ISO date, which the age of the notice is judged on. */
   today: string
+  /** The financial years whose report the reader may draw, none where they do not read everything the holder holds. */
+  reportYears?: readonly number[]
 }>()
 
 const emit = defineEmits<{
   edit: []
   remove: []
+  report: [year: number]
 }>()
 
 const {t} = useI18n()
@@ -60,6 +66,13 @@ const age = computed(() => exemptionAge(props.holder.exemptionNoticeDate, props.
       <MutedText tag="p" size="sm">{{ t('finance.setup.holders.accountCount', {count: accounts}) }}</MutedText>
     </div>
     <div class="flex shrink-0 items-center gap-1">
+      <ActionsMenu v-if="reportYears && reportYears.length > 0" :icon="['fas', 'file-lines']" :label="t('finance.yearClose.holderReports')"
+                   :test-id="`finance-holder-reports-${holder.id}`">
+        <DropdownMenuItem v-for="year in reportYears" :key="year" :icon="['fas', 'file-pdf']" :data-testid="`finance-holder-report-${holder.id}-${year}`"
+                          @click="emit('report', year)">
+          {{ t('finance.yearClose.holderReportYear', {year}) }}
+        </DropdownMenuItem>
+      </ActionsMenu>
       <ChangeHistory :subject="ChangeSubject.HOLDER" :subject-id="holder.id"/>
       <IconButton :icon="['fas', 'pen']" :label="t('common.edit')" :data-testid="`finance-holder-edit-${holder.id}`" @click="emit('edit')"/>
       <DeleteButton :label="t('common.delete')" :data-testid="`finance-holder-remove-${holder.id}`" @click="emit('remove')"/>

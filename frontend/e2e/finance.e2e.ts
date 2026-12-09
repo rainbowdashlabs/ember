@@ -109,6 +109,24 @@ async function getJson<T>(page: Page, path: string): Promise<T> {
     return await response.json() as T
 }
 
+/** An amount in cents as it is typed into a money field, such as 1234,56. */
+function centsAsInput(cents: number): string {
+    const sign = cents < 0 ? '-' : ''
+    const whole = Math.abs(cents)
+    return `${sign}${Math.floor(whole / 100)},${String(whole % 100).padStart(2, '0')}`
+}
+
+/** Clicks a download button and reads the file it saves: its first four bytes and its name. */
+async function downloadOf(page: Page, testId: string): Promise<{head: string; name: string}> {
+    const download = page.waitForEvent('download')
+    await page.getByTestId(testId).click()
+    const file = await download
+    const stream = must(await file.createReadStream(), 'the downloaded file')
+    const chunks: Buffer[] = []
+    for await (const chunk of stream) chunks.push(chunk as Buffer)
+    return {head: Buffer.concat(chunks).subarray(0, 4).toString('latin1'), name: file.suggestedFilename()}
+}
+
 /** The giro account the reader of the page keeps or reads. */
 async function giroOf(page: Page): Promise<number> {
     const readable = await getJson<ReadableAccount[]>(page, '/finance/accounts')
@@ -425,35 +443,58 @@ test.describe('Finance', () => {
     })
 
     /**
-     * The cash auditor reads the giro account and books nothing on it, gets none of the members' receipts, and
-     * downloads the year report as a PDF.
+     * Last year of the giro account is opened again by whoever sets up the finances and closed by the
+     * treasurer with the counted balance. The cash auditor reads the account, books nothing on it and gets none of
+     * the members' receipts, then downloads the account's year report and the year report of its holder, which covers
+     * the giro account and the cash box the auditor both reads.
      */
-    test('the cash auditor reads the account and takes the year report', async ({browser, request}) => {
-        const {treasurer, auditor} = await treasury(request, 0)
+    test('the treasurer closes last year and the cash auditor takes the account and holder reports', async ({browser, request}) => {
+        const {treasurer, auditor, manager} = await treasury(request, 0)
         const keeper = await pageOf(browser, request, treasurer)
+        const giro = await giroOf(keeper)
+        const lastYear = Number(stationDay().slice(0, 4)) - 1
         const receipts = (await getJson<Reimbursement[]>(keeper, '/finance/reimbursements'))
             .map(entry => entry.invoiceId)
             .filter((id): id is number => id !== null)
-        await keeper.context().close()
         expect(receipts.length).toBeGreaterThan(0)
 
+        const before = await getJson<{closed: boolean}>(keeper, `/finance/accounts/${giro}/years/${lastYear}`)
+        if (before.closed) {
+            const admin = await pageOf(browser, request, manager)
+            const reopened = await admin.request.post(`/api/v1/finance/accounts/${giro}/years/${lastYear}/reopen`, {
+                headers: await apiHeaders(admin),
+                data: {reason: unique('Beleg nachgereicht')},
+            })
+            expect(reopened.ok(), `reopening answered ${reopened.status()}: ${await reopened.text()}`).toBe(true)
+            await admin.context().close()
+        }
+
+        const state = await getJson<{closingCents: number}>(keeper, `/finance/accounts/${giro}/years/${lastYear}`)
+        await keeper.goto(`/station/finance/accounts/${giro}?year=${lastYear}`)
+        await expect(keeper.getByTestId('finance-year-ready')).toBeVisible()
+        await keeper.getByTestId('finance-year-close-open').click()
+        await keeper.getByTestId('finance-year-counted').fill(centsAsInput(state.closingCents))
+        await keeper.getByTestId('finance-year-close-submit').click()
+        await expect(keeper.getByTestId('finance-year-closed')).toBeVisible()
+        await keeper.context().close()
+
         const page = await pageOf(browser, request, auditor)
-        const giro = await giroOf(page)
-        await page.goto(`/station/finance/accounts/${giro}`)
+        await page.goto(`/station/finance/accounts/${giro}?year=${lastYear}`)
         await expect(page.getByTestId('finance-summary-closing')).toBeVisible()
+        await expect(page.getByTestId('finance-year-closed')).toBeVisible()
         await expect(page.getByTestId('finance-booking-create')).toHaveCount(0)
 
         const read = (await getJson<InvoiceView[]>(page, '/finance/invoices')).map(view => view.invoice.id)
         for (const receipt of receipts) expect(read).not.toContain(receipt)
 
-        const download = page.waitForEvent('download')
-        await page.getByTestId('finance-year-report').click()
-        const report = await download
-        const stream = must(await report.createReadStream(), 'the downloaded report')
-        const chunks: Buffer[] = []
-        for await (const chunk of stream) chunks.push(chunk as Buffer)
-        expect(Buffer.concat(chunks).subarray(0, 4).toString('latin1')).toBe('%PDF')
-        expect(report.suggestedFilename()).toContain(stationDay().slice(0, 4))
+        const report = await downloadOf(page, 'finance-year-report')
+        expect(report.head).toBe('%PDF')
+        expect(report.name).toContain(String(lastYear))
+
+        const holderReport = await downloadOf(page, 'finance-year-holder-report')
+        expect(holderReport.head).toBe('%PDF')
+        expect(holderReport.name).toContain('Förderverein')
+        expect(holderReport.name).toContain(String(lastYear))
         await page.context().close()
     })
 

@@ -6,7 +6,7 @@
 import {vi} from 'vitest'
 import {flushPromises, type ComponentMountingOptions, type VueWrapper} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
-import {BudgetVisibility, type FinanceCategory, type FinanceSettingsResponse, type ReadableAccount, type ReadableFund} from '@/api/generated/schema'
+import {BudgetVisibility, type FinanceCategory, type FinanceSettingsResponse, type ReadableAccount, type ReadableFund, type ReportableHolder} from '@/api/generated/schema'
 import type {Component} from 'vue'
 
 /** The finance settings a page reads when a test names none: a year starting in April 2026. */
@@ -36,6 +36,7 @@ export function financeApiMock<T extends object>(calls: T = {} as T) {
         listMyFunds: vi.fn(async (): Promise<ReadableFund[]> => []),
         listCategories: vi.fn(async (): Promise<FinanceCategory[]> => []),
         getFinanceSettings: vi.fn(async (): Promise<FinanceSettingsResponse> => ({...FINANCE_SETTINGS})),
+        listReportableHolders: vi.fn(async (): Promise<ReportableHolder[]> => []),
         ...calls,
     }
 }

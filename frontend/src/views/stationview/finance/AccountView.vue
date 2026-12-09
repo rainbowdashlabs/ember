@@ -32,8 +32,9 @@ import {
     type MemberCompletion,
     type ReadableAccount,
     type ReadableFund,
+    type ReportableHolder,
 } from '@/api/generated/schema'
-import {issueDonationReceipt, listMyFunds, listReadableAccounts} from '@/api/finance'
+import {issueDonationReceipt, listMyFunds, listReadableAccounts, listReportableHolders} from '@/api/finance'
 import TabBar from '@/components/navigation/TabBar.vue'
 import {localFinanceSource, partnerFinanceSource} from '@/components/finance/financeSource'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
@@ -133,6 +134,14 @@ function yearOfRoute(): number | null {
 const summary = ref<AccountSummary | null>(null)
 const bookings = ref<BookingLine[]>([])
 const yearState = ref<FinanceYearState | null>(null)
+const reportableHolders = ref<ReportableHolder[]>([])
+/** The holder of the account or of the fund shown, where the reader may draw its year report. */
+const shownHolder = computed(() => {
+  const holderId = funds.value.find(fund => fund.id === selectedFund.value)?.holderId ?? readable.value?.account.holderId
+  return reportableHolders.value.find(holder => holder.id === holderId) ?? null
+})
+/** Whether the year panel shows: with the account's year, or for a reader of one fund here with its reports alone. */
+const showsYear = computed(() => yearState.value !== null || (fundOnly.value && source.value.partner === null))
 const {hasPermission, isModuleEnabled} = usePermissions()
 const managesFinances = computed(() => isModuleEnabled(StationModule.FINANCE) && hasPermission(StationPermission.FINANCE_MANAGER))
 
@@ -150,10 +159,12 @@ const {loading, failure} = useAsyncLoader(async () => {
     from.account(routeAccountId.value, routeFundId.value), from.yearStartMonth(), from.categories(),
   ])
   readable.value = account
-  const [wholeFunds, mine] = await Promise.all([
+  const [wholeFunds, mine, holders] = await Promise.all([
     from.funds(routeAccountId.value).then(list => ({list, whole: true}), () => ({list: [] as FinanceFund[], whole: false})),
     from.partner ? Promise.resolve([]) : listMyFunds().catch(() => []),
+    from.partner ? Promise.resolve([]) : listReportableHolders().catch(() => []),
   ])
+  reportableHolders.value = holders
   myFunds.value = mine.filter(entry => entry.account.id === routeAccountId.value)
   keptElsewhere.value = mine.filter(entry => entry.account.id !== routeAccountId.value
       && entry.access === AccountAccess.BOOKKEEPER && !entry.fund.archived)
@@ -291,8 +302,8 @@ const table = useDataTable<BookingLine>({
         <FailureAlert :failure="yearLoad.failure.value ?? removeFailure"/>
         <Alert v-if="shared" variant="info" data-testid="finance-account-shared-hint">{{ t('finance.federation.sharedHint') }}</Alert>
         <SummaryCards :summary="summary"/>
-        <YearClosePanel v-if="yearState && !fundOnly" :fund="funds.find(fund => fund.id === selectedFund) ?? null" :account-id="readable.account.id" :account-name="readable.account.name" :state="yearState"
-                        :keeps-books="keepsWhole" :manages-finances="managesFinances && !shared" :on-changed="yearLoad.reload" :source="source"/>
+        <YearClosePanel v-if="showsYear && summary" :fund="funds.find(fund => fund.id === selectedFund) ?? null" :account-id="readable.account.id" :account-name="readable.account.name"
+                        :state="yearState" :year="summary.year" :holder="shownHolder" :keeps-books="keepsWhole" :manages-finances="managesFinances && !shared" :on-changed="yearLoad.reload" :source="source"/>
         <AccountStatements v-if="keepsWhole" :account-id="readable.account.id" :source="source"/>
         <OpenClaims :key="selectedFund ?? 'all'" :account-id="readable.account.id" :fund-id="selectedFund" :today="today"
                     :on-changed="yearLoad.reload" :source="source"/>

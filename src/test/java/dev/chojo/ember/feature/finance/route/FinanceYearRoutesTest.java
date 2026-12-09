@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceClosedYear;
 import dev.chojo.ember.feature.finance.entity.FinanceYearState;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.service.FinanceBookingGuards;
+import dev.chojo.ember.feature.finance.service.FinanceHolderReportService;
 import dev.chojo.ember.feature.finance.service.FinanceYearReportService;
 import dev.chojo.ember.feature.finance.service.FinanceYearService;
 import dev.chojo.ember.util.ExportedDocument;
@@ -50,7 +51,9 @@ class FinanceYearRoutesTest {
     private final FinanceYearService years = mock(FinanceYearService.class);
     private final FinanceYearReportService reports = mock(FinanceYearReportService.class);
     private final FinanceBookingGuards guards = mock(FinanceBookingGuards.class);
-    private final RouteHarness harness = RouteHarness.serving(new FinanceYearRoutes(years, reports, guards));
+    private final FinanceHolderReportService holderReports = mock(FinanceHolderReportService.class);
+    private final RouteHarness harness =
+            RouteHarness.serving(new FinanceYearRoutes(years, reports, guards, holderReports));
 
     /** Closing hands the counted balance on and answers the year as it stands now. */
     @Test
@@ -144,6 +147,23 @@ class FinanceYearRoutesTest {
         assertTrue(String.valueOf(report.headers().get("Content-Type")).contains("application/pdf"));
         assertTrue(String.valueOf(report.headers().get("Content-Disposition")).contains("Jahresbericht_2025.pdf"));
         assertTrue(String.valueOf(archive.headers().get("Content-Type")).contains("application/zip"));
+    }
+
+    /** A holder's report is a PDF download of the holder and year of the path, and the readable holders are listed. */
+    @Test
+    void theHolderReportIsADownload() {
+        when(holderReports.report(any(), eq(4), eq(2025), anyString()))
+                .thenReturn(new ExportedDocument(new byte[] {'%', 'P', 'D', 'F'}, "Verein_Jahresbericht_2025.pdf"));
+        when(holderReports.reportable(any()))
+                .thenReturn(List.of(new FinanceHolderReportService.ReportableHolder(4, "Verein")));
+        var session = harness.as(TestSessions.member(STATION));
+
+        var report = harness.request(client -> client.get(PREFIX + "/finance/holders/4/year/2025/report", session));
+        var holders = json(harness.request(client -> client.get(PREFIX + "/finance/holder-reports", session)));
+
+        assertTrue(String.valueOf(report.headers().get("Content-Type")).contains("application/pdf"));
+        assertTrue(String.valueOf(report.headers().get("Content-Disposition")).contains("Jahresbericht_2025.pdf"));
+        assertEquals(4, holders.get(0).get("id").asInt());
     }
 
     private static FinanceYearState state() {

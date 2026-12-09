@@ -2730,6 +2730,8 @@ volumes:
             holdersTitle: 'Kontoinhaber',
             holdersText: 'Lege zuerst die Kontoinhaber an, zum Beispiel den Förderverein und die Jugendfeuerwehr. '
                 + 'Klicke dazu im Reiter Kontoinhaber auf „Kontoinhaber anlegen“. Nur der Name muss ausgefüllt sein.',
+            holderReportText: 'Siehst du alle Konten und Töpfe eines Kontoinhabers ein, bietet seine Karte seinen '
+                + 'Jahresbericht für das laufende und das letzte Geschäftsjahr an.',
             taxText: 'Die steuerlichen Angaben brauchst du erst für Spendenquittungen und Rechnungen. Ist das '
                 + 'Datum des Bescheids eingetragen, trägt der Kontoinhaber ein grünes Abzeichen.',
             vatText: 'Unter „Umsatzsteuer“ wählst du, ob der Kontoinhaber umsatzsteuerpflichtig ist. Neu angelegt ist '
@@ -3007,6 +3009,12 @@ volumes:
                 + 'sie die Anschrift des Empfängers enthalten; ihre Nummern stehen für alle in der CSV. Im Bericht ist ein Beleg '
                 + 'nur dort vermerkt, wo er im ZIP liegt. Solange das Jahr offen ist, ist der Bericht als Entwurf '
                 + 'gekennzeichnet.',
+            fundReportText: 'Wer nur einen Topf des Kontos einsieht, lädt Bericht und Prüfungsunterlagen dieses Topfs. '
+                + 'Den Abschluss des Jahres sieht er nicht, denn der gilt für das ganze Konto.',
+            holderReportText: 'Siehst du alle Konten und Töpfe eines Kontoinhabers ein, lädst du daneben seinen '
+                + 'Jahresbericht: je ein Abschnitt für seine Konten mit den Töpfen, die ihm gehören, und für jeden seiner '
+                + 'Töpfe auf dem Konto eines anderen Inhabers, dazu seine Summen und die nachträglichen Änderungen. Ein '
+                + 'Abschnitt, dessen Konto das Jahr noch nicht abgeschlossen hat, ist als vorläufig markiert.',
             reopenText: 'Wer die Finanzen einrichtet, kann ein abgeschlossenes Jahr wieder öffnen, immer nur das letzte '
                 + 'abgeschlossene. Dafür braucht es einen Grund; er bleibt mit Datum und Namen beim Jahr stehen. Die '
                 + 'abgeschlossenen Jahre eines Kontos stehen dafür auch in der Einrichtung des Kontos, mit Datum und Namen, '

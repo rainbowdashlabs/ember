@@ -39305,6 +39305,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/holder-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The holders whose year report the caller may draw, as they read every account and fund it holds */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReportableHolder"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/holders": {
         parameters: {
             query?: never;
@@ -39422,6 +39458,45 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/holders/{id}/year/{year}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The year report of a holder over every account and fund it holds, as a PDF */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    year: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -92603,6 +92678,11 @@ export interface components {
             removedByStation: boolean;
             text: string;
         };
+        ReportableHolder: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+        };
         ReportData: {
             filterLabel: string;
             members: components["schemas"]["MemberSummary"][];
@@ -97946,6 +98026,7 @@ export type ReplaceFormShareLinkRequest = components['schemas']['ReplaceFormShar
 export type ReplacePageShareLinkRequest = components['schemas']['ReplacePageShareLinkRequest'];
 export type ReplaceQuestionRequest = components['schemas']['ReplaceQuestionRequest'];
 export type ReplyPreviewResponse = components['schemas']['ReplyPreviewResponse'];
+export type ReportableHolder = components['schemas']['ReportableHolder'];
 export type ReportData = components['schemas']['ReportData'];
 export type ReportedMessageResponse = components['schemas']['ReportedMessageResponse'];
 export type ReportMessageRequest = components['schemas']['ReportMessageRequest'];

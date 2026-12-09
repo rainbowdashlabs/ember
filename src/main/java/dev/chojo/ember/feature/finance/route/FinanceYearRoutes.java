@@ -12,6 +12,7 @@ import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.FinanceClosedYear;
 import dev.chojo.ember.feature.finance.entity.FinanceYearState;
 import dev.chojo.ember.feature.finance.service.FinanceBookingGuards;
+import dev.chojo.ember.feature.finance.service.FinanceHolderReportService;
 import dev.chojo.ember.feature.finance.service.FinanceYearReportService;
 import dev.chojo.ember.feature.finance.service.FinanceYearService;
 import dev.chojo.ember.feature.members.entity.NameParts;
@@ -35,10 +36,12 @@ import static dev.chojo.ember.api.RouteSupport.queryInt;
 
 /**
  * The financial years of an account: where a year stands with its close, closing it, reopening it, and the year
- * report for the cash auditors as a PDF and as a ZIP with everything behind it.
+ * report for the cash auditors as a PDF and as a ZIP with everything behind it; and the year report of a holder over
+ * every account and fund it holds.
  *
  * <p>Reading a year and its report needs reading the account; closing needs keeping its books, which the
- * service decides. Listing the closed years and reopening one need the right to set up the finances and answer
+ * service decides. A holder's report needs reading every account and fund it holds, which the service decides as
+ * well. Listing the closed years and reopening one need the right to set up the finances and answer
  * nothing of the account's money.
  */
 @Singleton
@@ -48,12 +51,18 @@ public class FinanceYearRoutes implements Routes {
     private final FinanceYearService years;
     private final FinanceYearReportService reports;
     private final FinanceBookingGuards guards;
+    private final FinanceHolderReportService holderReports;
 
     @Inject
-    public FinanceYearRoutes(FinanceYearService years, FinanceYearReportService reports, FinanceBookingGuards guards) {
+    public FinanceYearRoutes(
+            FinanceYearService years,
+            FinanceYearReportService reports,
+            FinanceBookingGuards guards,
+            FinanceHolderReportService holderReports) {
         this.years = years;
         this.reports = reports;
         this.guards = guards;
+        this.holderReports = holderReports;
     }
 
     @Override
@@ -69,6 +78,16 @@ public class FinanceYearRoutes implements Routes {
                 prefix + YEAR_PATH + "/reopen", this::reopen, StationPermission.FINANCE_MANAGER, StationModule.FINANCE);
         routes.get(prefix + YEAR_PATH + "/report", this::report, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(prefix + YEAR_PATH + "/archive", this::archive, StationPermission.LOGIN, StationModule.FINANCE);
+        routes.get(
+                prefix + "/finance/holder-reports",
+                this::reportableHolders,
+                StationPermission.LOGIN,
+                StationModule.FINANCE);
+        routes.get(
+                prefix + "/finance/holders/{id}/year/{year}/report",
+                this::holderReport,
+                StationPermission.LOGIN,
+                StationModule.FINANCE);
     }
 
     @OpenApi(
@@ -169,6 +188,37 @@ public class FinanceYearRoutes implements Routes {
         var session = StationSession.from(ctx);
         var account = guards.requireAccount(session, pathInt(ctx, "id"), fundOf(ctx));
         send(ctx, "application/zip", reports.archive(session, account, pathInt(ctx, "year"), nameOf(session)));
+    }
+
+    @OpenApi(
+            path = "/api/v1/finance/holder-reports",
+            methods = HttpMethod.GET,
+            summary = "The holders whose year report the caller may draw, as they read every account and fund it holds",
+            tags = {"Finance"},
+            responses =
+                    @OpenApiResponse(
+                            status = "200",
+                            content = @OpenApiContent(from = FinanceHolderReportService.ReportableHolder[].class)))
+    private void reportableHolders(Context ctx) {
+        ctx.json(holderReports.reportable(StationSession.from(ctx)));
+    }
+
+    @OpenApi(
+            path = "/api/v1/finance/holders/{id}/year/{year}/report",
+            methods = HttpMethod.GET,
+            summary = "The year report of a holder over every account and fund it holds, as a PDF",
+            tags = {"Finance"},
+            pathParams = {
+                @OpenApiParam(name = "id", type = Integer.class, required = true),
+                @OpenApiParam(name = "year", type = Integer.class, required = true)
+            },
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(type = "application/pdf")))
+    private void holderReport(Context ctx) {
+        var session = StationSession.from(ctx);
+        send(
+                ctx,
+                "application/pdf",
+                holderReports.report(session, pathInt(ctx, "id"), pathInt(ctx, "year"), nameOf(session)));
     }
 
     private static @Nullable Integer fundOf(Context ctx) {

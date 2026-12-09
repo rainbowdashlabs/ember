@@ -13,6 +13,8 @@ import SetupView from './SetupView.vue'
 import HolderPanel from './setupview/HolderPanel.vue'
 
 const api = vi.hoisted(() => ({
+    getFinanceSettings: vi.fn(async () => ({currentYear: 2026})),
+    listReportableHolders: vi.fn(async () => []),
     listHolders: vi.fn(async (): Promise<FinanceHolder[]> => []),
     listAccountSetups: vi.fn(async (): Promise<AccountSetup[]> => []),
     listCategories: vi.fn(async () => []),

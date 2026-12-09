@@ -9,6 +9,7 @@ import {createCrudResource, queryParams} from './crud'
 import {uploadFile} from './upload'
 import type {
     FinanceClosedYear,
+    ReportableHolder,
     AccountRequest,
     AccountSetup,
     BudgetDraft,
@@ -191,6 +192,23 @@ export interface PaymentCodeQuery {
 export async function getPaymentCode(path: string, query: PaymentCodeQuery): Promise<Blob> {
     const params = queryParams({amountCents: query.amountCents, text: query.text || null})
     const res = await withReadableRefusal(client.get<Blob>(path, {params, responseType: 'blob'}))
+    return res.data
+}
+
+/** The holders whose year report the reader may draw, as they read every account and fund the holder holds. */
+export async function listReportableHolders(): Promise<ReportableHolder[]> {
+    const res = await client.get<ReportableHolder[]>('/finance/holder-reports')
+    return res.data
+}
+
+/**
+ * The year report of a holder over every account and fund it holds, as a PDF.
+ *
+ * @param holderId the holder
+ * @param year     the financial year
+ */
+export async function getHolderReport(holderId: number, year: number): Promise<Blob> {
+    const res = await withReadableRefusal(client.get<Blob>(`/finance/holders/${holderId}/year/${year}/report`, {responseType: 'blob'}))
     return res.data
 }
 

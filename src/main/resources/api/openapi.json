@@ -32430,6 +32430,27 @@
         }
       }
     },
+    "/api/v1/finance/holder-reports" : {
+      "get" : {
+        "summary" : "The holders whose year report the caller may draw, as they read every account and fund it holds",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReportableHolder"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/finance/holders" : {
       "post" : {
         "summary" : "Add a holder",
@@ -32521,6 +32542,41 @@
         },
         "parameters" : [ {
           "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/holders/{id}/year/{year}/report" : {
+      "get" : {
+        "summary" : "The year report of a holder over every account and fund it holds, as a PDF",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "year",
           "in" : "path",
           "required" : true,
           "schema" : {
@@ -98888,6 +98944,19 @@
             "type" : [ "string", "null" ]
           }
         }
+      },
+      "ReportableHolder" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ]
       },
       "ReportedMessageResponse" : {
         "type" : "object",

@@ -3741,6 +3741,7 @@ export default {
         },
         yearClose: {
             title: 'Jahresabschluss {year}',
+            reportTitle: 'Jahresbericht {year}',
             closedOn: 'Abgeschlossen am {when} von {who}',
             countedWas: 'gezählter Stand {amount}',
             unknown: 'unbekannt',
@@ -3763,6 +3764,9 @@ export default {
             report: 'Jahresbericht (PDF)',
             archive: 'Prüfungsunterlagen (ZIP)',
             fileWord: 'Jahresbericht',
+            holderReport: 'Jahresbericht von {name}',
+            holderReportYear: 'Jahresbericht {year}',
+            holderReports: 'Jahresberichte des Kontoinhabers',
             history: 'Wieder geöffnet',
             reopened: '{when} von {who}: {reason}',
         },

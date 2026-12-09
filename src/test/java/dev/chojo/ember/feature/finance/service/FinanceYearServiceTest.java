@@ -50,6 +50,7 @@ import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
+import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.repository.RepositoryTestBase;
@@ -697,6 +698,163 @@ class FinanceYearServiceTest extends RepositoryTestBase {
         assertFalse(audited.contains("Sparbuch Geheim"), audited);
         assertTrue(audited.contains("Umbuchung"), audited);
         assertTrue(kept.contains("Sparbuch Geheim"), kept);
+    }
+
+    /**
+     * A holder's year report covers its own accounts and its funds on accounts of other holders. It is drawn for
+     * whoever reads every one of them, as a whole account or as the fund, and refused to whoever misses one.
+     */
+    @Test
+    void aHoldersReportIsForWhoeverReadsEverySection() {
+        var holderReports = holderReports();
+        var association = setup.createHolder(
+                station.id(),
+                new HolderDraft("Förderverein Bericht", null, null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
+        var own = setup.createAccount(
+                        station.id(),
+                        new AccountDraft(association.id(), "Förderkonto", AccountKind.CASH, null, null, null, false),
+                        only(keeper),
+                        new RestrictionAudience(
+                                List.of(), List.of(), List.of(), List.of(viewer.id(), filer.id()), RestrictionMode.OR),
+                        SYSTEM_ACTOR)
+                .account();
+        var hosted = opened("Girokonto Gastgeber", lastYear, 0);
+        var guestFund =
+                new FinanceFundRepository().create(hosted.account().id(), association.id(), "Förderverein Topf", 0);
+        bookings.create(session(keeper), readable(keeper, own), booking(lastYear, 3, 4_000, dues));
+
+        var report = holderReports.report(session(viewer), association.id(), lastYear, "Vera Prüferin");
+        assertTrue(new String(report.bytes(), 0, 5, StandardCharsets.US_ASCII).startsWith("%PDF"));
+        assertTrue(report.filename().contains("Jahresbericht"), report.filename());
+        assertTrue(
+                holderReports.reportable(session(viewer)).stream().anyMatch(found -> found.id() == association.id()));
+
+        assertRefused(
+                FinanceRefusal.HOLDER_REPORT_NOT_YOURS,
+                () -> holderReports.report(session(filer), association.id(), lastYear, "Finn Feuer"));
+        assertTrue(
+                holderReports.reportable(session(filer)).stream().noneMatch(found -> found.id() == association.id()));
+
+        restrictionService.setAudience(RestrictionType.FINANCE_FUND_VIEWERS, guestFund.id(), only(filer));
+        assertTrue(holderReports.reportable(session(filer)).stream().anyMatch(found -> found.id() == association.id()));
+        assertTrue(new String(
+                        holderReports
+                                .report(session(filer), association.id(), lastYear, "Finn Feuer")
+                                .bytes(),
+                        0,
+                        5,
+                        StandardCharsets.US_ASCII)
+                .startsWith("%PDF"));
+        assertRefused(
+                FinanceRefusal.HOLDER_NOT_HERE,
+                () -> holderReports.report(session(viewer), Integer.MAX_VALUE, lastYear, "Vera Prüferin"));
+    }
+
+    /**
+     * A holder's report shows its own accounts with only its funds on them and its fund on another holder's account,
+     * each as a section. A transfer between two of its sections nets to nothing in its sums, a section whose account
+     * did not close the year is provisional, and late changes stay with their section. An archived account that held
+     * and moved nothing and an account whose books start after the year are left out.
+     */
+    @Test
+    void aHoldersReportShowsItsSectionsAndSums() {
+        var holderReports = holderReports();
+        var association = setup.createHolder(
+                station.id(),
+                new HolderDraft("Förderverein Inhalt", null, null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
+        var other = setup.createHolder(
+                station.id(),
+                new HolderDraft("Anderer Verein", null, null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
+        var giro = openedFor(association, "Förderkonto", lastYear, 10_000);
+        new FinanceFundRepository().create(giro.account().id(), other.id(), "Fremder Topf", 0);
+        var cash = openedFor(association, "Förderkasse", lastYear, 5_000);
+        var host = opened("Gastgeberkonto", lastYear, 0);
+        new FinanceFundRepository().create(host.account().id(), association.id(), "Förderverein Topf", 0);
+        var archived = setup.createAccount(
+                        station.id(),
+                        new AccountDraft(association.id(), "Altkonto", AccountKind.CASH, null, null, null, false),
+                        only(keeper),
+                        only(viewer),
+                        SYSTEM_ACTOR)
+                .account();
+        accounts.setArchived(archived.id(), true);
+        openedFor(association, "Neukonto", lastYear + 1, 1_000);
+
+        var changed = bookings.create(session(keeper), giro, booking(lastYear, 3, 2_500, dues));
+        bookings.update(
+                session(keeper),
+                changed,
+                new BookingDraft(changed.bookedOn(), 2_600, dues.id(), null, null, null, "Beitrag später berichtigt"));
+        bookings.transfer(
+                session(keeper),
+                new TransferDraft(giro.account().id(), cash.account().id(), LocalDate.of(lastYear, 5, 2), 1_000, null));
+        years.close(
+                session(keeper),
+                readable(keeper, cash.account()),
+                lastYear,
+                bookings.summary(readable(keeper, cash.account()), lastYear).closingCents());
+
+        var content = holderReports.contentOf(station.id(), association.id(), lastYear);
+
+        assertEquals(
+                List.of("Förderkasse", "Förderkonto", "Gastgeberkonto · Förderverein Topf"),
+                content.sections().stream()
+                        .map(FinanceHolderReportService.SectionContent::title)
+                        .toList());
+        var giroSection = content.sections().get(1);
+        assertFalse(giroSection.funds().contains("Fremder Topf"), giroSection.funds());
+        assertEquals(new FinanceHolderReportService.Sums(10_000, 2_600, 0, -1_000, 11_600), giroSection.sums());
+        assertEquals(1_000, content.sections().getFirst().sums().transfers());
+        assertEquals(0, content.totals().transfers());
+        assertEquals(15_000, content.totals().opening());
+        assertEquals(17_600, content.totals().closing());
+        assertTrue(content.sections().getFirst().closed());
+        assertFalse(giroSection.closed());
+        assertTrue(content.provisional());
+        assertEquals(1, giroSection.late().size());
+        assertTrue(content.sections().getFirst().late().isEmpty());
+
+        stationRepo.updateLocale(station.id(), "en-GB");
+        try {
+            var english = holderReports.report(session(viewer), association.id(), lastYear, "Vera Prüferin");
+            assertTrue(new String(english.bytes(), 0, 5, StandardCharsets.US_ASCII).startsWith("%PDF"));
+            assertTrue(english.filename().contains("Year"), english.filename());
+        } finally {
+            stationRepo.updateLocale(station.id(), "de-DE");
+        }
+    }
+
+    private static FinanceHolderReportService holderReports() {
+        return new FinanceHolderReportService(
+                bookings,
+                new FinanceYearRepository(),
+                new FinanceAccessService(
+                        accounts, new FinanceFundRepository(), restrictionService, new FinanceBudgetRepository()),
+                bookingRepo,
+                categoryRepo,
+                new FinanceHolderRepository(),
+                accounts,
+                new FinanceFundRepository(),
+                new FinanceChangeRepository(),
+                stationRepo,
+                newStationLogoService(),
+                new Api());
+    }
+
+    private static ReadableAccount openedFor(FinanceHolder owner, String name, int fromYear, long cents) {
+        var account = setup.createAccount(
+                        station.id(),
+                        new AccountDraft(owner.id(), name, AccountKind.CASH, null, null, null, false),
+                        only(keeper),
+                        only(viewer),
+                        SYSTEM_ACTOR)
+                .account();
+        var readable = readable(keeper, account);
+        bookings.setOpening(readable, LocalDate.of(fromYear, 1, 1), cents, SYSTEM_ACTOR);
+        return readable;
     }
 
     private static String csvOf(Map<String, byte[]> entries) {

@@ -223,4 +223,5 @@ export default {
     'FI-280': 'Erstattungen ordnen die Personen zu, die die Finanzen einrichten oder die Bücher eines Kontos führen',
     'FI-281': 'Diese Erstattung bearbeiten die Personen, die die Bücher ihres Kontos oder Topfs führen',
     'FI-300': 'Eine stornierte Rechnung wird nicht mehr versendet.',
+    'FI-301': 'Den Jahresbericht eines Kontoinhabers erhält, wer alle seine Konten und Töpfe einsieht.',
 }

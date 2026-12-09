@@ -338,22 +338,59 @@ public class FinanceYearReportService {
     }
 
     private byte[] pdfOf(Content content, Set<Integer> withVoucher, String generatedBy) {
-        var logo = logos.original(content.station().id()).orElse(null);
+        return render(
+                logos,
+                content.station(),
+                dataOf(content, withVoucher, generatedBy),
+                "finance-year-report.typ",
+                "finance account " + content.readable().account().id());
+    }
+
+    /**
+     * Renders a report of a station's finances from its template in the station's language, with the station's logo.
+     *
+     * @param logos    where the station's logo is kept
+     * @param station  the station
+     * @param data     what the template reads
+     * @param template the template's file name within the language
+     * @param subject  what the report is of, for the log
+     * @return the PDF
+     */
+    static byte[] render(
+            StationLogoService logos, Station station, Map<String, Object> data, String template, String subject) {
+        var logo = logos.original(station.id()).orElse(null);
         try {
             return TypstCompiler.compileTemplate(
-                    dataOf(content, withVoucher, generatedBy),
-                    StationFormat.languageOf(content.station()) + "/finance-year-report.typ",
+                    data,
+                    StationFormat.languageOf(station) + "/" + template,
                     logo == null ? null : new TypstCompiler.StationLogo(logo.data(), logo.contentType()));
         } catch (IOException e) {
-            log.error(
-                    "Could not render the year report of finance account {}",
-                    content.readable().account().id(),
-                    e);
+            log.error("Could not render the year report of {}", subject, e);
             throw FinanceRefusal.YEAR_REPORT_NOT_MADE.raise();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw FinanceRefusal.YEAR_REPORT_INTERRUPTED.raise();
         }
+    }
+
+    /**
+     * What the head and foot of every report of a station show: the station, who it is made out by and when, and the
+     * address of the instance where the station shows it.
+     *
+     * @param station     the station
+     * @param generatedBy the name the report is made out by
+     * @param baseUrl     the address of the instance
+     * @return the values, to which a report adds its own
+     */
+    static Map<String, Object> frameOf(Station station, String generatedBy, String baseUrl) {
+        var data = new LinkedHashMap<String, Object>();
+        data.put("stationName", station.name());
+        data.put("generatedBy", generatedBy);
+        data.put("generatedAt", MOMENT.format(Instant.now().atZone(StationFormat.timezoneOf(station))));
+        data.put("baseUrl", baseUrl);
+        data.put("showInstanceUrl", StationFormat.showsInstanceUrl(station));
+        data.put("hasLogo", false);
+        return data;
     }
 
     private Map<String, Object> dataOf(Content content, Set<Integer> withVoucher, String generatedBy) {
@@ -363,13 +400,7 @@ public class FinanceYearReportService {
         var state = content.state();
         var money = moneyOf(station);
         ZoneId zone = StationFormat.timezoneOf(station);
-        var data = new LinkedHashMap<String, Object>();
-        data.put("stationName", station.name());
-        data.put("generatedBy", generatedBy);
-        data.put("generatedAt", MOMENT.format(Instant.now().atZone(zone)));
-        data.put("baseUrl", api.baseUrl());
-        data.put("showInstanceUrl", StationFormat.showsInstanceUrl(station));
-        data.put("hasLogo", false);
+        var data = frameOf(station, generatedBy, api.baseUrl());
         String fundName = content.fundName();
         data.put("accountName", fundName == null ? account.name() : FinanceFund.labelOn(account.name(), fundName));
         var holder = content.holder();
@@ -477,18 +508,30 @@ public class FinanceYearReportService {
     private static List<Map<String, Object>> changeRows(Content content, NumberFormat money, ZoneId zone) {
         boolean english = content.english();
         var rows = new ArrayList<Map<String, Object>>();
-        for (var late : content.late()) {
-            var change = late.change();
-            var row = new LinkedHashMap<String, Object>();
-            row.put("number", bookingNumberOf(change));
-            row.put("day", DAY.format(late.bookedOn()));
-            row.put("action", actionOf(change, english));
-            row.put("when", MOMENT.format(change.happenedAt().atZone(zone)));
-            row.put("by", byOf(change, english));
-            row.put("what", whatOf(change, money, english));
-            rows.add(row);
-        }
+        for (var late : content.late()) rows.add(changeRow(late, money, zone, english));
         return rows;
+    }
+
+    /**
+     * One booking removed or changed after its day as a report lists it: the number, the day, what was done, when and
+     * by whom, and the removed booking or the fields changed.
+     *
+     * @param late    the change
+     * @param money   how amounts are written
+     * @param zone    the station's time zone
+     * @param english whether the report is in English
+     * @return the row
+     */
+    static Map<String, Object> changeRow(LateChange late, NumberFormat money, ZoneId zone, boolean english) {
+        var change = late.change();
+        var row = new LinkedHashMap<String, Object>();
+        row.put("number", bookingNumberOf(change));
+        row.put("day", DAY.format(late.bookedOn()));
+        row.put("action", actionOf(change, english));
+        row.put("when", MOMENT.format(change.happenedAt().atZone(zone)));
+        row.put("by", byOf(change, english));
+        row.put("what", whatOf(change, money, english));
+        return row;
     }
 
     /** The changes of the PDF's section as CSV, for the archive. */
@@ -732,7 +775,14 @@ public class FinanceYearReportService {
         return other == null ? "Umbuchung" : "Umbuchung · " + other;
     }
 
-    private static String nameOf(Map<Integer, FinanceCategory> categories, int categoryId) {
+    /**
+     * A category as a report names it, with the category it sits below.
+     *
+     * @param categories the station's categories by id
+     * @param categoryId the category
+     * @return its name
+     */
+    static String nameOf(Map<Integer, FinanceCategory> categories, int categoryId) {
         var category = categories.get(categoryId);
         if (category == null) return "";
         Integer parentId = category.parentId();
@@ -757,7 +807,13 @@ public class FinanceYearReportService {
         return english ? text : text.replace('.', ',');
     }
 
-    private static NumberFormat moneyOf(Station station) {
+    /**
+     * How a report of a station writes amounts: in euros, in the station's format.
+     *
+     * @param station the station
+     * @return the format
+     */
+    static NumberFormat moneyOf(Station station) {
         var format = NumberFormat.getCurrencyInstance(StationFormat.localeOf(station));
         format.setCurrency(EURO);
         return format;
