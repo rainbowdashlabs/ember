@@ -22,6 +22,8 @@ import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.ChangeAction;
+import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.ClaimPaymentLine;
 import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
@@ -37,6 +39,8 @@ import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
@@ -450,6 +454,55 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         assertFalse(ids(stationSession(member)).contains(onAccount.invoice().id()));
     }
 
+    /**
+     * The history of an invoice holds its own entries and those of its claim, for the readers of its account; the
+     * history of the claim holds the claim's. A member who does not reach the invoice reads none of it.
+     */
+    @Test
+    void anInvoicesHistoryHoldsItsClaim() {
+        var keeperSession = stationSession(keeper);
+        var open = invoices.approve(
+                financeActor(keeperSession),
+                invoices.update(
+                        financeActor(keeperSession), upload(keeperSession), draft(account.id(), gear.id(), 900L)));
+        payments.pay(keeperSession, open, LocalDate.of(2026, 4, 2), 300L, "Anzahlung");
+        var changes = new FinanceChangeService(
+                new FinanceChangeRepository(),
+                new FinanceAccessService(
+                        new FinanceAccountRepository(),
+                        new FinanceFundRepository(),
+                        restrictionService,
+                        new FinanceBudgetRepository()),
+                invoices,
+                invoiceRepo,
+                new FinanceClaimRepository(),
+                new FinanceReimbursementRepository(),
+                mock(FinanceReimbursementService.class),
+                memberNameResolver);
+        int invoiceId = open.invoice().id();
+        int claimId = open.invoice().claimId();
+
+        var ofInvoice = changes.historyOf(stationSession(viewer), ChangeSubject.INVOICE, invoiceId);
+        var ofClaim = changes.historyOf(stationSession(viewer), ChangeSubject.CLAIM, claimId);
+
+        assertTrue(
+                ofInvoice.stream()
+                        .anyMatch(change ->
+                                change.subject() == ChangeSubject.INVOICE && change.action() == ChangeAction.APPROVED),
+                ofInvoice::toString);
+        assertTrue(
+                ofInvoice.stream()
+                        .anyMatch(change ->
+                                change.subject() == ChangeSubject.CLAIM && change.action() == ChangeAction.PAID),
+                ofInvoice::toString);
+        assertTrue(ofClaim.stream().allMatch(change -> change.subject() == ChangeSubject.CLAIM), ofClaim::toString);
+        assertTrue(ofClaim.stream().anyMatch(change -> change.action() == ChangeAction.PAID), ofClaim::toString);
+        assertTrue(changes.historyOf(stationSession(member), ChangeSubject.INVOICE, invoiceId)
+                .isEmpty());
+        assertTrue(changes.historyOf(stationSession(member), ChangeSubject.CLAIM, claimId)
+                .isEmpty());
+    }
+
     /** Amount, VAT, category direction and dates are checked. */
     @Test
     void anInvoiceIsChecked() {
@@ -709,7 +762,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         assertFalse(reopened.invoice().paidCopy());
         assertTrue(bookingRepo.findById(booking.id()).isEmpty());
         assertRefused(FinanceRefusal.INVOICE_NOT_PAYABLE, () -> payments.undo(keeperSession, reopened, booking.id()));
-        ChangeLogAssertions.assertDeletedCopy(booking, keeperSession.member().displayName());
+        ChangeLogAssertions.assertDeletedCopy(booking, ChangeLogAssertions.actorName(keeperSession));
     }
 
     /**

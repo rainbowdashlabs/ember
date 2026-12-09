@@ -5,12 +5,14 @@
  */
 package dev.chojo.ember.feature.finance.service;
 
+import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.feature.finance.entity.ChangeAction;
 import dev.chojo.ember.feature.finance.entity.ChangeActorKind;
 import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceChange;
 import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
+import dev.chojo.ember.feature.members.entity.NameParts;
 
 import java.util.Map;
 import java.util.Objects;
@@ -53,6 +55,17 @@ final class ChangeLogAssertions {
         assertNotNull(before.get("category"));
         assertNotNull(before.get("fund"));
         return entry;
+    }
+
+    /**
+     * The name the change log records for whoever acts in a session: the account they signed in with, in the form that
+     * shows who somebody is.
+     *
+     * @param session the session
+     * @return the name
+     */
+    static String actorName(StationSession session) {
+        return NameParts.of(session.user().account()).identified();
     }
 
     /**

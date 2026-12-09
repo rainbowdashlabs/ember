@@ -117,3 +117,25 @@
   #v(0.2em)
   #text(size: 8pt, fill: luma(100))[\* A paid invoice belongs to this booking; its file is in the ZIP under the booking number.]
 ]
+
+#if data.changes.len() > 0 [
+  #v(0.6em)
+  #text(size: 11pt, weight: "bold")[Changes]
+  #v(0.2em)
+  #text(size: 8pt, fill: luma(100))[Bookings of this year deleted or changed after the day they were booked on.]
+  #v(0.2em)
+  #table(
+    columns: (auto, auto, auto, auto, 1fr),
+    stroke: 0.5pt + luma(180),
+    inset: 4pt,
+    align: left + horizon,
+    ..("Number", "Booked on", "Change", "When and by whom", "What").map(cell => table.cell(fill: luma(230))[*#cell*]),
+    ..data.changes.map(row => (
+      [#row.number],
+      [#row.day],
+      [#row.action],
+      [#row.when \ #row.by],
+      [#row.what],
+    )).flatten(),
+  )
+]

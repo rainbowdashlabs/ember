@@ -34,6 +34,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
@@ -211,7 +212,8 @@ class FinanceYearServiceTest extends RepositoryTestBase {
                 mock(FinanceDocumentService.class),
                 stationRepo,
                 newStationLogoService(),
-                new Api());
+                new Api(),
+                new FinanceChangeRepository());
         var categories = new FinanceCategoryService(
                 categoryRepo,
                 new FinanceBudgetRepository(),
@@ -390,6 +392,39 @@ class FinanceYearServiceTest extends RepositoryTestBase {
         years.close(session(keeper), account, lastYear, 53_100L);
         var closed = reports.report(session(viewer), readable(viewer, account.account()), lastYear, "Vera Prüferin");
         assertTrue(new String(closed.bytes(), 0, 5, StandardCharsets.US_ASCII).startsWith("%PDF"));
+    }
+
+    /**
+     * Bookings of the year changed or removed after their day show in the report's section of changes, and the
+     * archive carries them as a CSV of their own with who changed what.
+     */
+    @Test
+    void theReportListsBookingsChangedAfterTheirDay() throws IOException {
+        var account = opened("Girokonto Änderungen", lastYear, 10_000);
+        var changed = bookings.create(session(keeper), account, booking(lastYear, 3, 2_500, dues));
+        var removed = bookings.create(session(keeper), account, booking(lastYear, 4, 700, dues));
+        bookings.update(
+                session(keeper),
+                changed,
+                new BookingDraft(changed.bookedOn(), 2_500, dues.id(), null, null, null, "Beitrag Familie Weber"));
+        bookings.delete(session(keeper), removed);
+
+        var report = reports.report(session(viewer), readable(viewer, account.account()), lastYear, "Vera Prüferin");
+        var archive = entriesOf(
+                reports.archive(session(viewer), readable(viewer, account.account()), lastYear, "Vera Prüferin")
+                        .bytes());
+
+        assertTrue(new String(report.bytes(), 0, 5, StandardCharsets.US_ASCII).startsWith("%PDF"));
+        String changes = archive.entrySet().stream()
+                .filter(entry ->
+                        entry.getKey().contains("Änderungen") && entry.getKey().endsWith(".csv"))
+                .map(entry -> new String(entry.getValue(), StandardCharsets.UTF_8))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("archive holds " + archive.keySet()));
+        assertTrue(changes.contains(FinanceYearReportService.numberOf(changed.year(), changed.number())), changes);
+        assertTrue(changes.contains(FinanceYearReportService.numberOf(removed.year(), removed.number())), changes);
+        assertTrue(changes.contains("Beitrag Familie Weber"), changes);
+        assertTrue(changes.contains("Gelöscht"), changes);
     }
 
     /**

@@ -59,6 +59,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
@@ -94,6 +95,7 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -288,7 +290,8 @@ class FinanceFederationTest extends RepositoryTestBase {
                 documentService,
                 stationRepo,
                 newStationLogoService(),
-                new Api());
+                new Api(),
+                new FinanceChangeRepository());
         server = new FinanceFederationServer(
                 shareRepo,
                 federationService,
@@ -651,13 +654,28 @@ class FinanceFederationTest extends RepositoryTestBase {
                 .toList();
         assertTrue(seenBudgets.contains(campBudget.id()), seenBudgets::toString);
         assertFalse(seenBudgets.contains(otherBudget.id()), seenBudgets::toString);
+        var tent = bookingService.create(
+                stationSession(treasurer),
+                new ReadableAccount(youthAccount, AccountAccess.BOOKKEEPER),
+                new BookingDraft(DAY, -500, gear.id(), null, null, null, "Zelt", camp.id()));
+        bookingService.update(
+                stationSession(treasurer),
+                tent,
+                new BookingDraft(DAY, -500, gear.id(), null, null, null, "Zelt für das Lager", camp.id()));
+        assertFalse(new FinanceChangeRepository()
+                .lateBookingChanges(youthAccount.id(), null, tent.year(), ZoneId.of("Europe/Berlin"))
+                .isEmpty());
         var archive = server.yearFile(
                 asking,
                 new PathParams(
                         Map.of("accountUid", uid.toString(), "year", String.valueOf(DAY.getYear())),
                         Map.of("books", "true")),
                 true);
-        assertFalse(entriesOf(Base64.getDecoder().decode(archive.data())).isEmpty());
+        var archived = entriesOf(Base64.getDecoder().decode(archive.data()));
+        assertFalse(archived.isEmpty());
+        assertTrue(
+                archived.stream().noneMatch(name -> name.contains("Änderungen") || name.contains("Changes")),
+                archived::toString);
         budgets.delete(financeActor(manager), campBudget);
         budgets.delete(financeActor(manager), otherBudget);
 
@@ -1449,9 +1467,10 @@ class FinanceFederationTest extends RepositoryTestBase {
     }
 
     private static List<FinanceChange> partnerChangesOnYouthAccount() {
-        return shares.activityOf(new ReadableAccount(youthAccount, AccountAccess.BOOKKEEPER)).stream()
-                .filter(change -> change.actorKind() == ChangeActorKind.PARTNER)
-                .toList();
+        return new FinanceChangeRepository()
+                .ofAccount(youthAccount.id(), List.of(), 200).stream()
+                        .filter(change -> change.actorKind() == ChangeActorKind.PARTNER)
+                        .toList();
     }
 
     private static FederationPartner associationSide() {

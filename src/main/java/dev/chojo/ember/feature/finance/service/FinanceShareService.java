@@ -18,11 +18,9 @@ import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceAccountShare;
 import dev.chojo.ember.feature.finance.entity.FinanceBudget;
-import dev.chojo.ember.feature.finance.entity.FinanceChange;
 import dev.chojo.ember.feature.finance.entity.FinanceFund;
 import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
 import dev.chojo.ember.feature.finance.entity.FinanceSharePartner;
-import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.repository.FinanceShareRepository;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.util.sql.Transactions;
@@ -47,7 +45,6 @@ import java.util.Map;
 @Singleton
 public class FinanceShareService {
     private static final Logger log = LoggerFactory.getLogger(FinanceShareService.class);
-    private static final int ACTIVITY_LIMIT = 200;
 
     private final FinanceShareRepository shares;
     private final FinanceChangeLog changes;
@@ -224,21 +221,6 @@ public class FinanceShareService {
         });
         log.info("Gave finance budget {} to {} partner station(s)", budget.id(), distinct.size());
         return shares.givenTo(budget.id());
-    }
-
-    /**
-     * What was changed on an account, by members of the station and by the people of partner stations, the latest
-     * first. A reader of one fund sees what was changed on that fund only.
-     *
-     * @param readable the account as the caller reads it
-     * @return the changes
-     */
-    public List<FinanceChange> activityOf(ReadableAccount readable) {
-        Integer fundId = readable.fundId();
-        int accountId = readable.account().id();
-        return fundId == null
-                ? changes.ofAccount(accountId, ACTIVITY_LIMIT)
-                : changes.ofFund(accountId, fundId, ACTIVITY_LIMIT);
     }
 
     private ChangeEntry shareEntry(

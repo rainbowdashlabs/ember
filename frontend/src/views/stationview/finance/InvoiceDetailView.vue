@@ -13,9 +13,11 @@ import Alert from '@/components/feedback/Alert.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
+import ChangeHistory from '@/components/finance/ChangeHistory.vue'
 import InvoiceStatusBadge from '@/components/finance/InvoiceStatusBadge.vue'
 import {
   AccountAccess,
+  ChangeSubject,
   InvoiceDirection,
   InvoiceStatus,
   StationModule,
@@ -220,7 +222,10 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
     <AsyncSection :loading="loading" :failure="failure">
       <div v-if="view && draft" class="space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <InvoiceStatusBadge :status="view.invoice.status"/>
+          <div class="flex items-center gap-1">
+            <InvoiceStatusBadge :status="view.invoice.status"/>
+            <ChangeHistory v-if="source.partner === null" :subject="ChangeSubject.INVOICE" :subject-id="view.invoice.id"/>
+          </div>
           <SecondaryButton :icon="['fas', 'chevron-left']" :to="source.invoicesHref">{{ t('finance.invoices.back') }}</SecondaryButton>
         </div>
         <div class="grid gap-4 lg:grid-cols-2">

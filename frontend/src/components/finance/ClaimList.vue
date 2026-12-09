@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import {ref} from 'vue'
 import {useI18n} from 'vue-i18n'
-import {ClaimDirection, type ClaimPaymentLine, type ClaimView} from '@/api/generated/schema'
+import {ChangeSubject, ClaimDirection, type ClaimPaymentLine, type ClaimView} from '@/api/generated/schema'
 import IconButton from '@/components/button/IconButton.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
@@ -18,6 +18,7 @@ import {bookingReference} from '@/components/finance/financialYear'
 import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
 import {formatCents} from '@/components/finance/money'
 import PayClaimDialog from '@/components/finance/PayClaimDialog.vue'
+import ChangeHistory from '@/components/finance/ChangeHistory.vue'
 import {useConfirmAction} from '@/composables/useConfirmAction'
 import {formatDate} from '@/util/format'
 
@@ -27,7 +28,7 @@ import {formatDate} from '@/util/format'
  * open, the due date, and a mark while paid in part. Its payments open beside it, each with its day, booking and
  * amount; whoever keeps the books pays the item from the row, in part or in full, and takes a single payment back
  * after a question. Paying and taking back go through the item's owner, so dues and invoices do what they do on
- * their own pages.
+ * their own pages. On the station's own books each item shows its history.
  */
 const props = withDefaults(defineProps<{
   claims: readonly ClaimView[]
@@ -104,6 +105,7 @@ const {show: undoOpen, request: requestUndo, confirm: confirmUndo, failure} = us
               </li>
             </ul>
           </Popover>
+          <ChangeHistory v-if="source.partner === null" :subject="ChangeSubject.CLAIM" :subject-id="claim.claimId"/>
           <IconButton v-if="keepsBooks" :icon="['fas', 'money-bill-wave']" :label="t('finance.payment.pay')"
                       :data-testid="`finance-claim-pay-${claim.claimId}`" @click="pay(claim)"/>
         </div>

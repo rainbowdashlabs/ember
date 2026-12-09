@@ -33,10 +33,12 @@ import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceShareRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
@@ -49,6 +51,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -81,6 +84,7 @@ class FinanceChangeLogTest extends RepositoryTestBase {
     private static FinanceFundService funds;
     private static FinanceAddressBookService addressBook;
     private static FinanceShareService shares;
+    private static FinanceChangeService changes;
 
     private static Station station;
     private static Station otherStation;
@@ -126,6 +130,15 @@ class FinanceChangeLogTest extends RepositoryTestBase {
                 fundRepo, financeAccounts, holders, bookingRepo, access, restrictionService, financeChanges());
         addressBook = new FinanceAddressBookService(
                 new FinanceAddressBookRepository(), access, new PaymentCodeService(), financeChanges());
+        changes = new FinanceChangeService(
+                changeRepo,
+                access,
+                mock(FinanceInvoiceService.class),
+                new FinanceInvoiceRepository(),
+                new FinanceClaimRepository(),
+                new FinanceReimbursementRepository(),
+                mock(FinanceReimbursementService.class),
+                memberNameResolver);
         shares = new FinanceShareService(
                 new FinanceShareRepository(), mock(FederationService.class), stationRepo, financeChanges());
         var categories = new FinanceCategoryService(
@@ -329,8 +342,9 @@ class FinanceChangeLogTest extends RepositoryTestBase {
                 whole,
                 new BookingDraft(DAY, 200, donations.id(), null, null, null, "Jugend", youth.id()));
 
-        var all = shares.activityOf(guards.requireAccount(session(viewer), giro.id(), null));
-        var ofFund = shares.activityOf(guards.requireAccount(session(fundReader), giro.id(), youth.id()));
+        var all = changes.activityOf(session(viewer), guards.requireAccount(session(viewer), giro.id(), null));
+        var ofFund = changes.activityOf(
+                session(fundReader), guards.requireAccount(session(fundReader), giro.id(), youth.id()));
 
         assertTrue(bookingIds(all).containsAll(List.of(onFirst.id(), onYouth.id())), all::toString);
         assertEquals(List.of(onYouth.id()), bookingIds(ofFund));
@@ -341,6 +355,88 @@ class FinanceChangeLogTest extends RepositoryTestBase {
         assertRefused(FinanceRefusal.ACCOUNT_NOT_HERE, () -> guards.requireAccount(session(outsider), giro.id(), null));
         assertRefused(
                 FinanceRefusal.ACCOUNT_NOT_HERE, () -> guards.requireAccount(session(outsider), giro.id(), youth.id()));
+    }
+
+    /**
+     * The history of a booking and the gap it leaves go to the readers of its account: a viewer of the whole account
+     * sees both, a reader of another fund and a member without a role see neither. Setup entries of the account and of
+     * its holder go to whoever keeps its books, not to its viewers.
+     */
+    @Test
+    void historyGapsAndSetupFollowTheReaders() {
+        var giro = createAccount("Giro Gaps", null, only(keeper), only(viewer));
+        var youth = funds.create(
+                        giro, new FundDraft("Jugend Gaps", holder.id(), null), nobody(), only(fundReader), SYSTEM_ACTOR)
+                .fund();
+        setup.updateHolder(
+                holder.id(),
+                new HolderDraft("Förderverein", "Wachstraße 9", null, null, null, null, null, null, null, null, null),
+                ChangeActor.of(session(keeper)));
+        var whole = guards.requireAccount(session(keeper), giro.id());
+        var removed = bookings.create(session(keeper), whole, draft(990, "Doppelt gebucht"));
+        bookings.delete(session(keeper), removed);
+
+        var viewerHistory = changes.historyOf(session(viewer), ChangeSubject.BOOKING, removed.id());
+        var readerHistory = changes.historyOf(session(fundReader), ChangeSubject.BOOKING, removed.id());
+        var memberHistory = changes.historyOf(session(member), ChangeSubject.BOOKING, removed.id());
+        var gaps = changes.deletedBookings(
+                session(viewer), guards.requireAccount(session(viewer), giro.id(), null), removed.year());
+        var youthGaps = changes.deletedBookings(
+                session(fundReader), guards.requireAccount(session(fundReader), giro.id(), youth.id()), removed.year());
+
+        assertEquals(
+                List.of(ChangeAction.DELETED, ChangeAction.CREATED),
+                viewerHistory.stream().map(FinanceChange::action).toList());
+        assertTrue(readerHistory.isEmpty(), readerHistory::toString);
+        assertTrue(memberHistory.isEmpty(), memberHistory::toString);
+        assertEquals(
+                List.of(removed.number()),
+                gaps.stream().map(FinanceChange::bookingNumber).toList());
+        assertTrue(youthGaps.isEmpty(), youthGaps::toString);
+        var keeperActivity = changes.activityOf(session(keeper), whole);
+        var viewerActivity =
+                changes.activityOf(session(viewer), guards.requireAccount(session(viewer), giro.id(), null));
+        assertTrue(keeperActivity.stream().anyMatch(change -> change.subject() == ChangeSubject.FUND));
+        assertTrue(keeperActivity.stream().anyMatch(change -> change.subject() == ChangeSubject.HOLDER));
+        assertTrue(viewerActivity.stream().noneMatch(change -> change.subject() == ChangeSubject.HOLDER));
+        assertTrue(viewerActivity.stream().noneMatch(change -> change.subject() == ChangeSubject.FUND));
+        assertTrue(viewerActivity.stream().anyMatch(change -> change.subject() == ChangeSubject.BOOKING));
+    }
+
+    /**
+     * A booking changed or removed after its day is listed for the year report with the day it was booked on, also a
+     * change to a booking removed afterwards, and a year closed on the account shows in its activity with the member
+     * who closed it.
+     */
+    @Test
+    void lateChangesAndClosedYearsAreFound() {
+        var giro = newAccount("Giro Late", null);
+        var whole = guards.requireAccount(session(keeper), giro.id());
+        var changed = bookings.create(session(keeper), whole, draft(400, "Kuchen"));
+        var removed = bookings.create(session(keeper), whole, draft(500, "Kerzen"));
+        var thenRemoved = bookings.create(session(keeper), whole, draft(600, "Spende"));
+        bookings.update(session(keeper), changed, draft(400, "Kuchenverkauf Sommerfest"));
+        bookings.delete(session(keeper), removed);
+        bookings.delete(
+                session(keeper), bookings.update(session(keeper), thenRemoved, draft(650, "Spende Sommerfest")));
+        bookingRepo.close(giro.id(), changed.year() - 1, keeper.id());
+
+        var late = changeRepo.lateBookingChanges(giro.id(), null, changed.year(), ZoneId.of("Europe/Berlin"));
+        var activity = changes.activityOf(session(keeper), whole);
+
+        assertEquals(
+                List.of(changed.number(), removed.number(), thenRemoved.number(), thenRemoved.number()),
+                late.stream().map(each -> each.change().bookingNumber()).toList());
+        assertTrue(late.stream().allMatch(each -> each.bookedOn().equals(DAY)));
+        assertEquals(
+                List.of(ChangeAction.CHANGED, ChangeAction.DELETED, ChangeAction.CHANGED, ChangeAction.DELETED),
+                late.stream().map(each -> each.change().action()).toList());
+        var closed = activity.stream()
+                .filter(change -> change.subject() == ChangeSubject.YEAR)
+                .toList();
+        assertEquals(1, closed.size(), activity::toString);
+        assertEquals(ChangeAction.CLOSED, closed.getFirst().action());
+        assertFalse(closed.getFirst().actorName().isBlank());
     }
 
     private static List<FinanceChange> ofBooking(FinanceBooking booking, ChangeAction action) {
@@ -383,7 +479,7 @@ class FinanceChangeLogTest extends RepositoryTestBase {
     }
 
     private static String nameOf(StationMember who) {
-        return session(who).member().displayName();
+        return ChangeLogAssertions.actorName(session(who));
     }
 
     private static StationSession session(StationMember who) {

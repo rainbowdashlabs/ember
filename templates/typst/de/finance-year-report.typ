@@ -117,3 +117,25 @@
   #v(0.2em)
   #text(size: 8pt, fill: luma(100))[\* Zu dieser Buchung gehört eine bezahlte Rechnung; ihre Datei liegt im ZIP unter der Buchungsnummer.]
 ]
+
+#if data.changes.len() > 0 [
+  #v(0.6em)
+  #text(size: 11pt, weight: "bold")[Änderungen]
+  #v(0.2em)
+  #text(size: 8pt, fill: luma(100))[Buchungen dieses Jahres, die nach ihrem Buchungstag gelöscht oder geändert wurden.]
+  #v(0.2em)
+  #table(
+    columns: (auto, auto, auto, auto, 1fr),
+    stroke: 0.5pt + luma(180),
+    inset: 4pt,
+    align: left + horizon,
+    ..("Nummer", "Buchungstag", "Änderung", "Wann und von wem", "Was").map(cell => table.cell(fill: luma(230))[*#cell*]),
+    ..data.changes.map(row => (
+      [#row.number],
+      [#row.day],
+      [#row.action],
+      [#row.when \ #row.by],
+      [#row.what],
+    )).flatten(),
+  )
+]

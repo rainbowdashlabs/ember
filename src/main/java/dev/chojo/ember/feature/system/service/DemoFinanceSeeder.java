@@ -517,8 +517,30 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
             }
             book(giro, on(1, 6), 25000, donations, carDealer, null, "Spende Ausbildung");
             book(giro, on(1, 3), 3000, donations, null, donor, "Spende Jugendfeuerwehr");
-            book(giro, on(1, 4), -18990, gear, outfitter, null, "Handschuhe und Helmlampen");
+            var gloves = book(giro, on(1, 4), -18990, gear, outfitter, null, "Handschuhe und Helmlampen");
             bookings.transfer(keeper, new TransferDraft(giro.id(), cash.id(), on(1, 3), 15000, "Wechselgeld"));
+            corrections(gloves);
+        }
+
+        /**
+         * Corrections the change log keeps: the purpose of a booking made clearer after its day, and a booking made
+         * twice by mistake and removed again, which leaves a gap in the numbering.
+         */
+        private void corrections(FinanceBooking gloves) {
+            bookings.update(
+                    keeper,
+                    gloves,
+                    new BookingDraft(
+                            gloves.bookedOn(),
+                            gloves.amountCents(),
+                            gloves.categoryId(),
+                            gloves.counterpartyId(),
+                            gloves.memberId(),
+                            null,
+                            "Handschuhe und Helmlampen für die Atemschutzgeräteträger",
+                            gloves.fundId()));
+            var twice = book(giro, on(1, 4), -18990, gear, outfitter, null, "Handschuhe und Helmlampen");
+            bookings.delete(keeper, twice);
         }
 
         /**

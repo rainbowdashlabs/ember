@@ -29650,7 +29650,7 @@
     },
     "/api/v1/finance/accounts/{id}/activity" : {
       "get" : {
-        "summary" : "What was changed on an account, by members and by partner stations, the latest first",
+        "summary" : "What was changed on an account, by members, partner stations and the system, the latest first",
         "tags" : [ "Finance" ],
         "responses" : {
           "200" : {
@@ -29903,6 +29903,51 @@
           "name" : "id",
           "in" : "path",
           "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/accounts/{id}/deleted-bookings" : {
+      "get" : {
+        "summary" : "The bookings of an account removed in a financial year, by number, each with its last content",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceChange"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "year",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "fundId",
+          "in" : "query",
           "schema" : {
             "type" : "integer",
             "format" : "int32"
@@ -30936,6 +30981,43 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/finance/changes" : {
+      "get" : {
+        "summary" : "What was changed on one thing, the latest first, as far as the caller reads it",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceChange"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "subject",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/ChangeSubject"
+          }
+        }, {
+          "name" : "id",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
       }
     },
     "/api/v1/finance/counterparties" : {
@@ -68281,7 +68363,7 @@
       },
       "ChangeAction" : {
         "type" : "string",
-        "enum" : [ "CREATED", "CHANGED", "DELETED", "PAID", "PAYMENT_UNDONE", "RELEASED", "REOPENED", "APPROVED", "REJECTED", "WITHDRAWN", "CANCELLED", "CONFIRMED", "VIEWED", "ASSIGNED", "FORWARDED", "RETURNED", "RECALLED", "UNMATCHED" ]
+        "enum" : [ "CREATED", "CHANGED", "DELETED", "PAID", "PAYMENT_UNDONE", "RELEASED", "REOPENED", "APPROVED", "REJECTED", "WITHDRAWN", "CANCELLED", "CONFIRMED", "VIEWED", "ASSIGNED", "FORWARDED", "RETURNED", "RECALLED", "UNMATCHED", "CLOSED", "ISSUED", "MAILED" ]
       },
       "ChangeActorKind" : {
         "type" : "string",
@@ -68341,7 +68423,7 @@
       },
       "ChangeSubject" : {
         "type" : "string",
-        "enum" : [ "STATEMENT", "STATEMENT_LINE", "BOOKING", "CLAIM", "INVOICE", "REIMBURSEMENT", "COUNTERPARTY", "MEMBER_BANK", "BUDGET", "FUND", "ACCOUNT", "HOLDER", "SHARE", "CATEGORY" ]
+        "enum" : [ "STATEMENT", "STATEMENT_LINE", "BOOKING", "CLAIM", "INVOICE", "REIMBURSEMENT", "COUNTERPARTY", "MEMBER_BANK", "BUDGET", "FUND", "ACCOUNT", "HOLDER", "SHARE", "CATEGORY", "YEAR", "DOCUMENT" ]
       },
       "ChangedCountResponse" : {
         "type" : "object",
@@ -77468,6 +77550,10 @@
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
+          "subjectMemberId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
           "bookingYear" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
@@ -77503,7 +77589,7 @@
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "accountId", "fundId", "budgetId", "subject", "subjectId", "bookingYear", "bookingNumber", "action", "actorKind", "actorName", "partnerName", "label", "before", "after", "happenedAt" ]
+        "required" : [ "id", "accountId", "fundId", "budgetId", "subject", "subjectId", "subjectMemberId", "bookingYear", "bookingNumber", "action", "actorKind", "actorName", "partnerName", "label", "before", "after", "happenedAt" ]
       },
       "FinanceClosedYear" : {
         "type" : "object",

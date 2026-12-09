@@ -705,8 +705,8 @@ public class FinanceFederationServer implements FederationServer {
                 ? Set.of(shared.account().id())
                 : Set.<Integer>of();
         var document = archive
-                ? reports.archiveFor(sharedIds(partner), bookkept, reader, year, by)
-                : reports.reportFor(sharedIds(partner), bookkept, reader, year, by);
+                ? reports.archiveFor(sharedIds(partner), bookkept, reader, year, by, false)
+                : reports.reportFor(sharedIds(partner), bookkept, reader, year, by, false);
         if (document.bytes().length > MAX_FILE_BYTES) throw FinanceRefusal.PARTNER_FILE_TOO_LARGE.raise();
         return new RemoteFinanceFile(
                 document.filename(),

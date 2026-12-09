@@ -7,10 +7,11 @@
 import {useI18n} from 'vue-i18n'
 import RecordTable from '@/components/table/RecordTable.vue'
 import IconButton from '@/components/button/IconButton.vue'
+import ChangeHistory from '@/components/finance/ChangeHistory.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import ReimbursementStatusBadge from '@/components/finance/ReimbursementStatusBadge.vue'
-import {ReimbursementStatus, type FinanceReimbursement} from '@/api/generated/schema'
+import {ChangeSubject, ReimbursementStatus, type FinanceReimbursement} from '@/api/generated/schema'
 import type {DataTableApi} from '@/composables/useDataTable'
 import ActionsMenu from '@/components/button/ActionsMenu.vue'
 import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
@@ -51,6 +52,7 @@ function isRunning(row: FinanceReimbursement): boolean {
     </template>
     <template #actions="{row}">
       <div class="flex items-center gap-1">
+        <ChangeHistory :subject="ChangeSubject.REIMBURSEMENT" :subject-id="row.id"/>
         <MutedText v-if="isOwn(row) && isRunning(row)" size="sm" :data-testid="`finance-reimbursement-own-${row.id}`">
           {{ t('finance.reimbursements.ownHandled') }}
         </MutedText>

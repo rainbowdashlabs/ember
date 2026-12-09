@@ -34,5 +34,9 @@ public enum ChangeSubject {
     /** A share of an account, a fund or a budget with a partner station. */
     SHARE,
     /** A category. */
-    CATEGORY
+    CATEGORY,
+    /** A financial year of an account, closed or reopened; shown from the year's own records, never stored. */
+    YEAR,
+    /** A document the station issued; shown from the document's own records, never stored. */
+    DOCUMENT
 }

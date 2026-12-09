@@ -18,6 +18,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
@@ -320,7 +321,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 documents,
                 stationRepo,
                 newStationLogoService(),
-                new Api());
+                new Api(),
+                new FinanceChangeRepository());
         transport.serve(new FinanceFederationServer(
                 shareRepo,
                 federation,

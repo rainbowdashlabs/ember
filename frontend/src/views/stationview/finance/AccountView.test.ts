@@ -47,6 +47,11 @@ const ledger = vi.hoisted(() => ({
 
 vi.mock('@/api/ledger', async original => ({...await original<typeof import('@/api/ledger')>(), ledgerEndpoints: vi.fn(() => ledger), ownLedger: ledger}))
 vi.mock('@/api/finance', () => api)
+vi.mock('@/api/financeChanges', () => ({
+    listAccountActivity: vi.fn(async () => []),
+    listDeletedBookings: vi.fn(async () => []),
+    listChangeHistory: vi.fn(async () => []),
+}))
 vi.mock('@/api/stationMembers', () => ({
     listCompletions: vi.fn(async () => [{id: 7, name: 'Paul Becker', memberUid: 'u7', stationUid: 's', stationName: null, nameColor: null, displayTag: null}]),
 }))
@@ -366,13 +371,14 @@ describe('the account page', () => {
         expect(expired.find('[data-testid="finance-booking-receipt-14"]').exists()).toBe(false)
     })
 
-    it('leaves a reader without an actions column while no booking paid an invoice', async () => {
+    it('gives a reader the history of each booking, in the same actions column a bookkeeper has', async () => {
         const reader = await page(AccountAccess.VIEWER)
         const readerColumns = reader.findAll('th').length
+        expect(reader.find('[data-testid^="finance-history-BOOKING-"]').exists()).toBe(true)
         reader.unmount()
         view = null
         const bookkeeper = await page(AccountAccess.BOOKKEEPER)
 
-        expect(bookkeeper.findAll('th').length).toBe(readerColumns + 1)
+        expect(bookkeeper.findAll('th').length).toBe(readerColumns)
     })
 })

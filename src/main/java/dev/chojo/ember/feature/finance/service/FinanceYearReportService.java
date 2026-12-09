@@ -11,8 +11,10 @@ import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.feature.finance.entity.AccountSummary;
 import dev.chojo.ember.feature.finance.entity.BookingLine;
 import dev.chojo.ember.feature.finance.entity.BudgetSide;
+import dev.chojo.ember.feature.finance.entity.ChangeAction;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
+import dev.chojo.ember.feature.finance.entity.FinanceChange;
 import dev.chojo.ember.feature.finance.entity.FinanceFund;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.FinanceYearState;
@@ -23,6 +25,8 @@ import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository.LateChange;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
@@ -51,6 +55,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Currency;
 import java.util.HashMap;
@@ -100,6 +105,7 @@ public class FinanceYearReportService {
     private final StationRepository stations;
     private final StationLogoService logos;
     private final Api api;
+    private final FinanceChangeRepository changes;
 
     @Inject
     public FinanceYearReportService(
@@ -116,7 +122,8 @@ public class FinanceYearReportService {
             FinanceDocumentService documentService,
             StationRepository stations,
             StationLogoService logos,
-            Api api) {
+            Api api,
+            FinanceChangeRepository changes) {
         this.bookingService = bookingService;
         this.yearService = yearService;
         this.bookings = bookings;
@@ -131,6 +138,7 @@ public class FinanceYearReportService {
         this.stations = stations;
         this.logos = logos;
         this.api = api;
+        this.changes = changes;
     }
 
     /**
@@ -143,7 +151,7 @@ public class FinanceYearReportService {
      * @return the PDF
      */
     public ExportedDocument report(StationSession session, ReadableAccount readable, int year, String generatedBy) {
-        return reportFor(readableIds(session), documentService.bookkeptBy(session), readable, year, generatedBy);
+        return reportFor(readableIds(session), documentService.bookkeptBy(session), readable, year, generatedBy, true);
     }
 
     /**
@@ -155,6 +163,8 @@ public class FinanceYearReportService {
      * @param readable    the account, read by the reader
      * @param year        the financial year
      * @param generatedBy the name the report is made out by
+     * @param withChanges whether the report lists the bookings changed after their day with who changed them, which
+     *                    names the station's own people and so is left out for a partner station
      * @return the PDF
      */
     public ExportedDocument reportFor(
@@ -162,8 +172,9 @@ public class FinanceYearReportService {
             Set<Integer> bookkeptIds,
             ReadableAccount readable,
             int year,
-            String generatedBy) {
-        var content = contentOf(readableIds, readable, year);
+            String generatedBy,
+            boolean withChanges) {
+        var content = contentOf(readableIds, readable, year, withChanges);
         var withVoucher = new HashSet<Integer>();
         candidatesOf(content)
                 .forEach(candidate -> withVoucher.add(candidate.booking().id()));
@@ -183,7 +194,7 @@ public class FinanceYearReportService {
      * @return the ZIP
      */
     public ExportedDocument archive(StationSession session, ReadableAccount readable, int year, String generatedBy) {
-        return archiveFor(readableIds(session), documentService.bookkeptBy(session), readable, year, generatedBy);
+        return archiveFor(readableIds(session), documentService.bookkeptBy(session), readable, year, generatedBy, true);
     }
 
     /**
@@ -195,6 +206,8 @@ public class FinanceYearReportService {
      * @param readable    the account, read by the reader
      * @param year        the financial year
      * @param generatedBy the name the report is made out by
+     * @param withChanges whether the archive lists the bookings changed after their day with who changed them, which
+     *                    names the station's own people and so is left out for a partner station
      * @return the ZIP
      */
     public ExportedDocument archiveFor(
@@ -202,8 +215,9 @@ public class FinanceYearReportService {
             Set<Integer> bookkeptIds,
             ReadableAccount readable,
             int year,
-            String generatedBy) {
-        var content = contentOf(readableIds, readable, year);
+            String generatedBy,
+            boolean withChanges) {
+        var content = contentOf(readableIds, readable, year, withChanges);
         var out = new ByteArrayOutputStream();
         try (var zip = new ZipOutputStream(out, StandardCharsets.UTF_8)) {
             var vouchers = vouchersOf(candidatesOf(content), content);
@@ -215,6 +229,12 @@ public class FinanceYearReportService {
                     zip,
                     content.fileName("csv"),
                     ExportedDocument.ofText(csvOf(content, vouchers), "").bytes());
+            if (!content.late().isEmpty()) {
+                put(
+                        zip,
+                        content.changesFileName(),
+                        ExportedDocument.ofText(changesCsvOf(content), "").bytes());
+            }
             var written = new HashSet<String>();
             for (var voucher : vouchers) {
                 if (written.add(voucher.name())) put(zip, voucher.name(), voucher.data());
@@ -241,7 +261,8 @@ public class FinanceYearReportService {
             List<FinanceDocumentRepository.IssuedFor> issued,
             Map<Integer, FinanceCategory> categories,
             List<YearBudgets.Line> budgets,
-            Map<Integer, long[]> byCategory) {
+            Map<Integer, long[]> byCategory,
+            List<LateChange> late) {
 
         boolean english() {
             return "en".equals(StationFormat.languageOf(station));
@@ -257,13 +278,24 @@ public class FinanceYearReportService {
                     english() ? "Year report" : "Jahresbericht",
                     yearLabel(summary));
         }
+
+        String changesFileName() {
+            return DocumentName.of(
+                    "csv",
+                    DocumentName.part(
+                            fundName == null
+                                    ? readable.account().name()
+                                    : readable.account().name() + " " + fundName),
+                    english() ? "Changes" : "Änderungen",
+                    yearLabel(summary));
+        }
     }
 
     private Set<Integer> readableIds(StationSession session) {
         return bookingService.readableIds(session);
     }
 
-    private Content contentOf(Set<Integer> readableIds, ReadableAccount readable, int year) {
+    private Content contentOf(Set<Integer> readableIds, ReadableAccount readable, int year, boolean withChanges) {
         var account = readable.account();
         var station = stations.findById(account.stationId()).orElseThrow(FinanceRefusal.ACCOUNT_NOT_HERE::raise);
         var summary = bookingService.summary(readable, year);
@@ -299,7 +331,10 @@ public class FinanceYearReportService {
                         lines.stream().map(line -> line.booking().id()).toList()),
                 categoryById,
                 budgetLines,
-                byCategory);
+                byCategory,
+                withChanges
+                        ? changes.lateBookingChanges(account.id(), fundId, year, StationFormat.timezoneOf(station))
+                        : List.of());
     }
 
     private byte[] pdfOf(Content content, Set<Integer> withVoucher, String generatedBy) {
@@ -358,6 +393,7 @@ public class FinanceYearReportService {
         data.put("categories", categoryRows(content, money));
         data.put("budgets", budgetRows(content, money));
         data.put("bookings", bookingRows(content, withVoucher, money));
+        data.put("changes", changeRows(content, money, zone));
         return data;
     }
 
@@ -413,6 +449,121 @@ public class FinanceYearReportService {
             rows.add(row);
         }
         return rows;
+    }
+
+    private static final Map<String, String> FIELDS_DE = Map.of(
+            "year", "Jahr",
+            "number", "Nummer",
+            "bookedOn", "Datum",
+            "amountCents", "Betrag",
+            "category", "Kategorie",
+            "fund", "Topf",
+            "party", "Von oder an",
+            "purpose", "Zweck");
+    private static final Map<String, String> FIELDS_EN = Map.of(
+            "year", "Year",
+            "number", "Number",
+            "bookedOn", "Date",
+            "amountCents", "Amount",
+            "category", "Category",
+            "fund", "Fund",
+            "party", "From or to",
+            "purpose", "Purpose");
+
+    /**
+     * The bookings of the year removed or changed after their day, one row each: the number, the day, what was done,
+     * when and by whom, and the removed booking or the fields changed.
+     */
+    private static List<Map<String, Object>> changeRows(Content content, NumberFormat money, ZoneId zone) {
+        boolean english = content.english();
+        var rows = new ArrayList<Map<String, Object>>();
+        for (var late : content.late()) {
+            var change = late.change();
+            var row = new LinkedHashMap<String, Object>();
+            row.put("number", bookingNumberOf(change));
+            row.put("day", DAY.format(late.bookedOn()));
+            row.put("action", actionOf(change, english));
+            row.put("when", MOMENT.format(change.happenedAt().atZone(zone)));
+            row.put("by", byOf(change, english));
+            row.put("what", whatOf(change, money, english));
+            rows.add(row);
+        }
+        return rows;
+    }
+
+    /** The changes of the PDF's section as CSV, for the archive. */
+    private static String changesCsvOf(Content content) {
+        boolean english = content.english();
+        var money = moneyOf(content.station());
+        var headers = english
+                ? List.of("Number", "Booked on", "Change", "When", "By", "What")
+                : List.of("Nummer", "Buchungstag", "Änderung", "Wann", "Von", "Was");
+        ZoneId zone = StationFormat.timezoneOf(content.station());
+        var rows = new ArrayList<List<String>>();
+        for (var late : content.late()) {
+            var change = late.change();
+            rows.add(List.of(
+                    bookingNumberOf(change),
+                    late.bookedOn().toString(),
+                    actionOf(change, english),
+                    MOMENT.format(change.happenedAt().atZone(zone)),
+                    byOf(change, english),
+                    whatOf(change, money, english)));
+        }
+        return CsvWriter.write(headers, rows, CsvWriter.Separator.SEMICOLON);
+    }
+
+    private static String bookingNumberOf(FinanceChange change) {
+        Integer year = change.bookingYear();
+        Integer number = change.bookingNumber();
+        return year == null || number == null ? "" : numberOf(year, number);
+    }
+
+    private static String actionOf(FinanceChange change, boolean english) {
+        if (change.action() == ChangeAction.DELETED) return english ? "Deleted" : "Gelöscht";
+        return english ? "Changed" : "Geändert";
+    }
+
+    private static String byOf(FinanceChange change, boolean english) {
+        return switch (change.actorKind()) {
+            case MEMBER -> change.actorName();
+            case PARTNER ->
+                english
+                        ? "%s (reported by %s)".formatted(change.actorName(), change.partnerName())
+                        : "%s (gemeldet von %s)".formatted(change.actorName(), change.partnerName());
+            case SYSTEM -> english ? "automatically" : "automatisch";
+        };
+    }
+
+    private static String whatOf(FinanceChange change, NumberFormat money, boolean english) {
+        var before = change.before();
+        var after = change.after();
+        if (change.action() == ChangeAction.DELETED || before == null || after == null) return change.label();
+        var names = english ? FIELDS_EN : FIELDS_DE;
+        var parts = new ArrayList<String>();
+        for (var field : after.keySet()) {
+            parts.add("%s: %s → %s"
+                    .formatted(
+                            names.getOrDefault(field, field),
+                            fieldValue(field, before.get(field), money, english),
+                            fieldValue(field, after.get(field), money, english)));
+        }
+        return String.join("; ", parts);
+    }
+
+    private static String fieldValue(String field, @Nullable Object value, NumberFormat money, boolean english) {
+        if (value == null || value.toString().isBlank()) return english ? "(empty)" : "(leer)";
+        if ("amountCents".equals(field) && value instanceof Number cents) {
+            return money.format(BigDecimal.valueOf(cents.longValue(), 2));
+        }
+        if ("bookedOn".equals(field)) {
+            try {
+                return DAY.format(LocalDate.parse(value.toString()));
+            } catch (DateTimeParseException unreadable) {
+                return value.toString();
+            }
+        }
+        return value.toString();
     }
 
     /**

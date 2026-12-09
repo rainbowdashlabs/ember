@@ -2938,7 +2938,11 @@ volumes:
                 + 'Buchung erscheint dann auf beiden Konten. Führst du auf einem anderen Konto nur die Bücher eines Topfs, '
                 + 'nimmt die Umbuchung diesen Topf als Ziel.',
             editText: 'Mit dem Stift änderst du eine Buchung, mit dem Papierkorb löschst du sie. Löschst du eine '
-                + 'Umbuchung, verschwindet sie auf beiden Konten. Vorher erscheint eine Rückfrage.',
+                + 'Umbuchung, verschwindet sie auf beiden Konten. Vorher erscheint eine Rückfrage. Eine gelöschte '
+                + 'Buchung bleibt als Lücke unter der Tabelle stehen: mit ihrer Nummer, wann und von wem sie gelöscht '
+                + 'wurde, und hinter dem Auge mit ihrem alten Inhalt. Das Uhr-Symbol an jeder Buchung zeigt ihren '
+                + 'Verlauf, also wer sie wann angelegt und was geändert hat. Offene Posten, Rechnungen und Erstattungen '
+                + 'haben dasselbe Symbol.',
             receiptText: 'Bei einer Spende stellst du mit dem Beleg-Symbol eine Zuwendungsbestätigung aus. Danach bleibt '
                 + 'die Buchung, wie sie ist.',
             openingText: 'Gab es das Konto schon vor Ember, trägst du unter „Kontostand zu Beginn“ ein, ab welchem Tag '
@@ -2974,6 +2978,8 @@ volumes:
                 + 'worden und bleiben als Beiträge offen. Was noch fehlt, steht im Kasten.',
             yearReportText: 'Jeder, der das Konto einsehen darf, lädt den Jahresbericht als PDF: Stand zu Beginn und am '
                 + 'Ende, Einnahmen und Ausgaben nach Kategorie, die Budgets des Kontos gegen das Ist und alle Buchungen. '
+                + 'Wurden Buchungen nach ihrem Buchungstag geändert oder gelöscht, führt der Bericht sie unter '
+                + '„Änderungen“ auf, mit Person und Zeitpunkt. '
                 + 'Die Prüfungsunterlagen als ZIP enthalten dazu die Buchungen als CSV und die Dateien der bezahlten '
                 + 'Rechnungen, benannt nach der Buchungsnummer. So brauchen die Kassenprüfer nur Lesezugriff. Die Belege '
                 + 'ausgezahlter Erstattungen sind Unterlagen der Mitglieder und liegen nur im ZIP derer, die die Bücher des '

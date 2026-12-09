@@ -500,6 +500,43 @@ test.describe('Finance', () => {
         await partnerPage.context().close()
     })
 
+    /**
+     * A booking corrected and then removed by mistake: its history shows who changed its purpose, and once removed it
+     * leaves a gap in the numbering that shows its number, who removed it and its old content.
+     */
+    test('a removed booking leaves a gap and the history shows who changed what', async ({browser, request}) => {
+        const {treasurer} = await treasury(request, 0)
+        const page = await pageOf(browser, request, treasurer)
+        const giro = await giroOf(page)
+        const categories = await getJson<{id: number; direction: string}[]>(page, '/finance/categories')
+        const expense = must(categories.find(category => category.direction === 'EXPENSE'), 'a category of expenses')
+        const draft = (purpose: string) => ({bookedOn: stationDay(), amountCents: -990, categoryId: expense.id, counterpartyId: null,
+            memberId: null, counterpartyName: null, purpose, fundId: null})
+        const first = unique('Gebucht')
+        const corrected = unique('Doppelt gebucht')
+        const created = await page.request.post(`/api/v1/finance/accounts/${giro}/bookings`, {headers: await apiHeaders(page), data: draft(first)})
+        expect(created.ok(), `the booking answered ${created.status()}`).toBe(true)
+        const booking = await created.json() as {id: number; number: number}
+        const changed = await page.request.put(`/api/v1/finance/bookings/${booking.id}`, {headers: await apiHeaders(page), data: draft(corrected)})
+        expect(changed.ok(), `the change answered ${changed.status()}`).toBe(true)
+
+        await page.goto(`/station/finance/accounts/${giro}`)
+        await page.getByTestId(`finance-history-BOOKING-${booking.id}-trigger`).click()
+        const history = page.getByTestId(`finance-history-BOOKING-${booking.id}`)
+        await expect(history).toContainText(corrected)
+        await expect(history).toContainText(treasurer.firstName)
+        await page.keyboard.press('Escape')
+        await page.getByTestId(`finance-booking-remove-${booking.id}`).click()
+        await page.getByTestId('finance-booking-remove-confirm').click()
+
+        const gap = page.getByTestId(`finance-booking-gap-${booking.number}`)
+        await expect(gap).toBeVisible()
+        await expect(gap).toContainText(treasurer.firstName)
+        await page.getByTestId(`finance-booking-gap-content-${booking.number}-trigger`).click()
+        await expect(page.getByTestId(`finance-booking-gap-content-${booking.number}`)).toContainText(corrected)
+        await page.context().close()
+    })
+
     /** The partner station's bookkeeper opens the shared giro account at their own station and sees its bookings. */
     test('a partner bookkeeper keeps the books of the shared account', async ({browser, request}) => {
         const {person, account} = await partnerBookkeeper(request)

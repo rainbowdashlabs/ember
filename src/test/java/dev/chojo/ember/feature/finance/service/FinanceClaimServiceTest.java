@@ -755,7 +755,7 @@ class FinanceClaimServiceTest extends RepositoryTestBase {
     }
 
     private static String nameOf(StationMember who) {
-        return session(who).member().displayName();
+        return ChangeLogAssertions.actorName(session(who));
     }
 
     private static StationSession session(StationMember who) {

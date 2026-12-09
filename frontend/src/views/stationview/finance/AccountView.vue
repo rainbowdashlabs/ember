@@ -52,6 +52,7 @@ import OpenClaims from './accountview/OpenClaims.vue'
 import OpenStatements from './accountview/OpenStatements.vue'
 import StatementUploadDialog from './accountview/StatementUploadDialog.vue'
 import AccountActivity from './accountview/AccountActivity.vue'
+import DeletedBookings from './accountview/DeletedBookings.vue'
 import PartnerPayees from './accountview/PartnerPayees.vue'
 import PartnerDocuments from './accountview/PartnerDocuments.vue'
 import InvoiceUpload from './invoicesview/InvoiceUpload.vue'
@@ -282,9 +283,11 @@ const table = useDataTable<BookingLine>({
         <InvoiceUpload v-if="shared && keepsBooks" :source="source" :on-uploaded="openUploaded"/>
         <PartnerDocuments v-if="source.partner && keepsBooks && !fundOnly" :partner="source.partner"/>
         <PartnerPayees v-if="shared && keepsBooks" :source="source" :counterparties="counterparties" :members="members"/>
-        <BookingTable :table="table" :invoice-href="source.invoiceHref" :links-dues="source.partner === null" :transfers="source.transfers && keepsWhole" :can-edit="canBook" :can-remove="canRemove"
+        <BookingTable :table="table" :history="!shared" :invoice-href="source.invoiceHref" :links-dues="source.partner === null" :transfers="source.transfers && keepsWhole" :can-edit="canBook" :can-remove="canRemove"
                       :donation-categories="keepsWhole && receiptsAllowed ? donationCategories : []" :movable="keepsWhole && severalFunds"
                       @edit="edit" @remove="requestDelete" @receipt="askReceipt" @move="askMove"/>
+        <DeletedBookings v-if="!shared && year !== null" :account-id="readable.account.id" :fund-id="selectedFund" :year="year" :start-month="startMonth"
+                         :version="bookings"/>
       </div>
     </AsyncSection>
     <template v-if="readable && keepsBooks">

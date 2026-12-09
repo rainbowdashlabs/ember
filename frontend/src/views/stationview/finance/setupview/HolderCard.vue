@@ -14,7 +14,8 @@ import InfoBadge from '@/components/badge/InfoBadge.vue'
 import BaseBadge from '@/components/badge/BaseBadge.vue'
 import IconButton from '@/components/button/IconButton.vue'
 import DeleteButton from '@/components/button/DeleteButton.vue'
-import type {FinanceHolder} from '@/api/generated/schema'
+import {ChangeSubject, type FinanceHolder} from '@/api/generated/schema'
+import ChangeHistory from '@/components/finance/ChangeHistory.vue'
 import {exemptionAge} from './holderDraft'
 
 /**
@@ -59,6 +60,7 @@ const age = computed(() => exemptionAge(props.holder.exemptionNoticeDate, props.
       <MutedText tag="p" size="sm">{{ t('finance.setup.holders.accountCount', {count: accounts}) }}</MutedText>
     </div>
     <div class="flex shrink-0 items-center gap-1">
+      <ChangeHistory :subject="ChangeSubject.HOLDER" :subject-id="holder.id"/>
       <IconButton :icon="['fas', 'pen']" :label="t('common.edit')" :data-testid="`finance-holder-edit-${holder.id}`" @click="emit('edit')"/>
       <DeleteButton :label="t('common.delete')" :data-testid="`finance-holder-remove-${holder.id}`" @click="emit('remove')"/>
     </div>

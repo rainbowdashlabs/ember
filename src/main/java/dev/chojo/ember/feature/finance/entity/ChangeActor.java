@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.finance.entity;
 
 import dev.chojo.ember.api.StationSession;
+import dev.chojo.ember.feature.members.entity.NameParts;
 import org.jspecify.annotations.Nullable;
 
 import java.util.UUID;
@@ -33,14 +34,16 @@ public sealed interface ChangeActor {
     ChangeActorKind kind();
 
     /**
-     * The member a session belongs to.
+     * The member a session belongs to, named by the account they signed in with in the form that shows who somebody
+     * is. The member's cached display name is kept for former members only and is empty for everybody else.
      *
      * @param session the session
      * @return the member as actor
      */
     static ChangeActor of(StationSession session) {
         var member = session.member();
-        return new Member(member.id(), member.displayName());
+        String name = NameParts.of(session.user().account()).identified();
+        return new Member(member.id(), name.isBlank() ? member.displayName() : name);
     }
 
     /**

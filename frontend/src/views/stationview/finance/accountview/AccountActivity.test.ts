@@ -13,11 +13,11 @@ const api = vi.hoisted(() => ({
     listAccountActivity: vi.fn(),
 }))
 
-vi.mock('@/api/financeFederation', () => api)
+vi.mock('@/api/financeChanges', () => api)
 
 function change(overrides: Partial<FinanceChange> = {}): FinanceChange {
     return {
-        id: 1, accountId: 4, fundId: null, budgetId: null, subject: 'BOOKING', subjectId: 31, bookingYear: 2026,
+        id: 1, accountId: 4, fundId: null, budgetId: null, subject: 'BOOKING', subjectId: 31, subjectMemberId: null, bookingYear: 2026,
         bookingNumber: 45, action: 'CREATED', actorKind: 'MEMBER', actorName: 'Kurt Keeper', partnerName: '',
         label: '2026-0045, 120,00 €, Zeltlager', before: null, after: null, happenedAt: '2026-03-10T09:30:00Z',
         ...overrides,
@@ -47,9 +47,9 @@ describe('AccountActivity', () => {
         await flushPromises()
 
         expect(api.listAccountActivity).toHaveBeenCalledWith(4, null)
-        const member = view.get('[data-testid="finance-account-activity-1"]').text()
-        const partner = view.get('[data-testid="finance-account-activity-2"]').text()
-        const system = view.get('[data-testid="finance-account-activity-3"]').text()
+        const member = view.get('[data-testid="finance-account-activity-BOOKING-CREATED-1"]').text()
+        const partner = view.get('[data-testid="finance-account-activity-BOOKING-CREATED-2"]').text()
+        const system = view.get('[data-testid="finance-account-activity-ACCOUNT-CREATED-3"]').text()
         expect(member).toContain('2026-0045, 120,00 €, Zeltlager')
         expect(member).toContain('Kurt Keeper')
         expect(partner).toContain('Paula Partner')
@@ -67,6 +67,25 @@ describe('AccountActivity', () => {
         await flushPromises()
 
         expect(api.listAccountActivity).toHaveBeenLastCalledWith(4, 7)
+    })
+
+    it('narrows the list to what partner stations did and shows the changed fields of an entry', async () => {
+        api.listAccountActivity.mockResolvedValue([
+            change({before: {purpose: 'Zeltlager'}, after: {purpose: 'Zeltlager Sommer'}, action: 'CHANGED'}),
+            change({id: 2, actorKind: 'PARTNER', actorName: 'Paula Partner', partnerName: 'Jugendfeuerwehr'}),
+            change({id: 3, subject: 'YEAR', subjectId: 2025, action: 'CLOSED', actorName: '', label: '2025', bookingYear: null, bookingNumber: null}),
+        ])
+        view = await mountSuspended(AccountActivity, {props: {accountId: 4}})
+        await flushPromises()
+
+        expect(view.get('[data-testid="finance-account-activity-YEAR-CLOSED-3"]').text()).toContain('2025')
+        await view.get('[data-testid="finance-account-activity-details-BOOKING-1-trigger"]').trigger('click')
+        await flushPromises()
+        expect(document.querySelector('[data-testid="finance-change-fields-BOOKING-CHANGED-1"]')?.textContent).toContain('Zeltlager Sommer')
+        await view.get('[data-testid="finance-account-activity-filter"]').setValue('PARTNERS')
+
+        expect(view.find('[data-testid="finance-account-activity-BOOKING-CHANGED-1"]').exists()).toBe(false)
+        expect(view.find('[data-testid="finance-account-activity-BOOKING-CREATED-2"]').exists()).toBe(true)
     })
 
     it('shows nothing while there is no change', async () => {

@@ -17,6 +17,11 @@ const SUMMARY: AccountSummary = {
 }
 
 const local = vi.hoisted(() => ({listReadableAccounts: vi.fn(async () => [])}))
+const changeLog = vi.hoisted(() => ({
+    listAccountActivity: vi.fn(async () => []),
+    listDeletedBookings: vi.fn(async () => []),
+    listChangeHistory: vi.fn(async () => []),
+}))
 const partner = vi.hoisted(() => ({
     getFederatedAccount: vi.fn(),
     getFederatedSettings: vi.fn(),
@@ -25,7 +30,6 @@ const partner = vi.hoisted(() => ({
     listFederatedMemberBanks: vi.fn(async () => []),
     federatedAccountPath: (station: string, account: string) => `/federated/finance/${station}/accounts/${account}`,
     federatedPaymentCodePath: () => '/federated/code',
-    listAccountActivity: vi.fn(async () => []),
     listFederatedDuesPlans: vi.fn(async () => [{id: 4}]),
     listFederatedDuesEntries: vi.fn(async () => [{
         id: 12, planId: 4, stationId: 's', claimId: 1000, memberId: 7, memberName: 'Paul Becker', amountCents: 6000, paidCents: 2000, status: 'OPEN',
@@ -58,6 +62,7 @@ const ledger = vi.hoisted(() => ({
 vi.mock('@/api/ledger', async original => ({...await original<typeof import('@/api/ledger')>(), ledgerEndpoints: vi.fn(() => ledger), ownLedger: ledger}))
 vi.mock('@/api/finance', () => local)
 vi.mock('@/api/financeFederation', () => partner)
+vi.mock('@/api/financeChanges', () => changeLog)
 vi.mock('vue-router', async original => ({
     ...await original<typeof import('vue-router')>(),
     useRoute: () => ({params: {stationUid: 'st-2', accountUid: 'acc-9'}}),
@@ -97,7 +102,8 @@ describe('the page of a shared account', () => {
         expect(wrapper.find('[data-testid="finance-account-shared-hint"]').exists()).toBe(true)
         expect(wrapper.findAll('[data-testid="finance-booking-row"]')).toHaveLength(1)
         expect(wrapper.find('[data-testid="finance-partner-payees"]').exists()).toBe(false)
-        expect(partner.listAccountActivity).not.toHaveBeenCalled()
+        expect(changeLog.listAccountActivity).not.toHaveBeenCalled()
+        expect(changeLog.listDeletedBookings).not.toHaveBeenCalled()
     })
 
     it('lets a bookkeeper book but not transfer, and offers the partner\'s payees with a payment code', async () => {

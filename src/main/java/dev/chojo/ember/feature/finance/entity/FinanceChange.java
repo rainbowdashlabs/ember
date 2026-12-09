@@ -19,6 +19,7 @@ import java.util.Map;
  * @param budgetId      the budget it happened on, or null
  * @param subject       the kind of thing changed
  * @param subjectId     the thing changed, or null
+ * @param subjectMemberId the member the entry is about, or null
  * @param bookingYear   the financial year of the booking concerned, or null
  * @param bookingNumber the number of that booking, or null
  * @param action        what was done
@@ -37,6 +38,7 @@ public record FinanceChange(
         @Nullable Integer budgetId,
         ChangeSubject subject,
         @Nullable Integer subjectId,
+        @Nullable Integer subjectMemberId,
         @Nullable Integer bookingYear,
         @Nullable Integer bookingNumber,
         ChangeAction action,

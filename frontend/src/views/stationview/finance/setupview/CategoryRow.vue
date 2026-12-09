@@ -11,6 +11,8 @@ import IconButton from '@/components/button/IconButton.vue'
 import DeleteButton from '@/components/button/DeleteButton.vue'
 import CategoryDirectionBadge from '@/components/finance/CategoryDirectionBadge.vue'
 import type {CategoryNode} from '@/components/finance/categories'
+import {ChangeSubject} from '@/api/generated/schema'
+import ChangeHistory from '@/components/finance/ChangeHistory.vue'
 
 /**
  * One category in the tree, indented when it sits below another, with its direction and buttons to
@@ -40,6 +42,7 @@ const {t} = useI18n()
       <SecondaryBadge v-if="node.category.archived">{{ t('finance.account.archived') }}</SecondaryBadge>
     </div>
     <div class="flex shrink-0 items-center gap-1">
+      <ChangeHistory :subject="ChangeSubject.CATEGORY" :subject-id="node.category.id"/>
       <IconButton :icon="['fas', 'pen']" :label="t('common.edit')" :data-testid="`finance-category-edit-${node.category.id}`" @click="emit('edit')"/>
       <IconButton :icon="node.category.archived ? ['fas', 'box-open'] : ['fas', 'box-archive']"
                   :label="node.category.archived ? t('finance.setup.accounts.unarchive') : t('finance.setup.accounts.archive')"

@@ -144,7 +144,7 @@ public class FinanceChangeLog {
      * @return the entries
      */
     public List<FinanceChange> ofAccount(int accountId, int limit) {
-        return changes.ofAccount(accountId, limit);
+        return changes.ofAccount(accountId, List.of(), limit);
     }
 
     /**

@@ -36159,7 +36159,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What was changed on an account, by members and by partner stations, the latest first */
+        /** What was changed on an account, by members, partner stations and the system, the latest first */
         get: {
             parameters: {
                 query?: {
@@ -36406,6 +36406,47 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["FinanceClosedYear"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/accounts/{id}/deleted-bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The bookings of an account removed in a financial year, by number, each with its last content */
+        get: {
+            parameters: {
+                query: {
+                    fundId?: number;
+                    year: number;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceChange"][];
                     };
                 };
             };
@@ -37517,6 +37558,45 @@ export interface paths {
                 };
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What was changed on one thing, the latest first, as far as the caller reads it */
+        get: {
+            parameters: {
+                query: {
+                    id: number;
+                    subject: components["schemas"]["ChangeSubject"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceChange"][];
+                    };
+                };
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -81791,7 +81871,7 @@ export interface components {
             subject: string;
         };
         /** @enum {string} */
-        ChangeAction: "CREATED" | "CHANGED" | "DELETED" | "PAID" | "PAYMENT_UNDONE" | "RELEASED" | "REOPENED" | "APPROVED" | "REJECTED" | "WITHDRAWN" | "CANCELLED" | "CONFIRMED" | "VIEWED" | "ASSIGNED" | "FORWARDED" | "RETURNED" | "RECALLED" | "UNMATCHED";
+        ChangeAction: "CREATED" | "CHANGED" | "DELETED" | "PAID" | "PAYMENT_UNDONE" | "RELEASED" | "REOPENED" | "APPROVED" | "REJECTED" | "WITHDRAWN" | "CANCELLED" | "CONFIRMED" | "VIEWED" | "ASSIGNED" | "FORWARDED" | "RETURNED" | "RECALLED" | "UNMATCHED" | "CLOSED" | "ISSUED" | "MAILED";
         /** @enum {string} */
         ChangeActorKind: "MEMBER" | "PARTNER" | "SYSTEM";
         ChangedCountResponse: {
@@ -81827,7 +81907,7 @@ export interface components {
             startMoves: boolean;
         };
         /** @enum {string} */
-        ChangeSubject: "STATEMENT" | "STATEMENT_LINE" | "BOOKING" | "CLAIM" | "INVOICE" | "REIMBURSEMENT" | "COUNTERPARTY" | "MEMBER_BANK" | "BUDGET" | "FUND" | "ACCOUNT" | "HOLDER" | "SHARE" | "CATEGORY";
+        ChangeSubject: "STATEMENT" | "STATEMENT_LINE" | "BOOKING" | "CLAIM" | "INVOICE" | "REIMBURSEMENT" | "COUNTERPARTY" | "MEMBER_BANK" | "BUDGET" | "FUND" | "ACCOUNT" | "HOLDER" | "SHARE" | "CATEGORY" | "YEAR" | "DOCUMENT";
         CheckItemResult: {
             /** Format: int32 */
             inventoryId?: number | null;
@@ -84957,6 +85037,8 @@ export interface components {
             subject: components["schemas"]["ChangeSubject"];
             /** Format: int32 */
             subjectId: number | null;
+            /** Format: int32 */
+            subjectMemberId: number | null;
         };
         FinanceClosedYear: {
             closedAt: components["schemas"]["Instant"];
@@ -98151,10 +98233,13 @@ export const ChangeAction = {
     ASSIGNED: "ASSIGNED",
     CANCELLED: "CANCELLED",
     CHANGED: "CHANGED",
+    CLOSED: "CLOSED",
     CONFIRMED: "CONFIRMED",
     CREATED: "CREATED",
     DELETED: "DELETED",
     FORWARDED: "FORWARDED",
+    ISSUED: "ISSUED",
+    MAILED: "MAILED",
     PAID: "PAID",
     PAYMENT_UNDONE: "PAYMENT_UNDONE",
     RECALLED: "RECALLED",
@@ -98180,6 +98265,7 @@ export const ChangeSubject = {
     CATEGORY: "CATEGORY",
     CLAIM: "CLAIM",
     COUNTERPARTY: "COUNTERPARTY",
+    DOCUMENT: "DOCUMENT",
     FUND: "FUND",
     HOLDER: "HOLDER",
     INVOICE: "INVOICE",
@@ -98188,6 +98274,7 @@ export const ChangeSubject = {
     SHARE: "SHARE",
     STATEMENT: "STATEMENT",
     STATEMENT_LINE: "STATEMENT_LINE",
+    YEAR: "YEAR",
 } as const;
 
 export const CheckResult = {

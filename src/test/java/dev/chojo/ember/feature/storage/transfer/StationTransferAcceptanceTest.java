@@ -1176,7 +1176,8 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
                 restrictionService
                         .audienceOf(RestrictionType.FINANCE_PARTNER_BUDGET_OWNERS, givenToUs.id())
                         .memberIds());
-        var activity = new FinanceChangeRepository().ofAccount(giroId, 10).getFirst();
+        var activity =
+                new FinanceChangeRepository().ofAccount(giroId, List.of(), 10).getFirst();
         assertEquals(ChangeActorKind.PARTNER, activity.actorKind());
         assertEquals("Partnerwache", activity.partnerName());
         assertEquals(FinanceTransferData.PARTNER_ACTOR, activity.actorName());

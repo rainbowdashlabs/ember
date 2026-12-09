@@ -15,6 +15,8 @@ import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.ChangeAction;
+import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
 import dev.chojo.ember.feature.finance.entity.ExemptionKind;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
@@ -38,6 +40,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
@@ -259,7 +262,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 documents,
                 stationRepo,
                 newStationLogoService(),
-                new Api());
+                new Api(),
+                new FinanceChangeRepository());
         categoryService = new FinanceCategoryService(
                 categoryRepo,
                 new FinanceBudgetRepository(),
@@ -808,8 +812,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
 
     /**
      * A collective receipt over two accounts is read, issued and put into the year archive only by whoever keeps
-     * the books of both. Anybody else gets the same refusal as when there is nothing to confirm, and the archive of
-     * the account they keep lists only the receipt's number.
+     * the books of both. Anybody else gets the same refusal as when there is nothing to confirm, the archive of the
+     * account they keep lists only the receipt's number, and the account's activity leaves the receipt out.
      */
     @Test
     void aReceiptOverTwoAccountsNeedsBothBooks() throws IOException {
@@ -888,6 +892,21 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         "Karla Keeper")
                 .bytes());
         assertEquals(1, vouchersIn(kept), () -> "archive holds " + kept.keySet());
+        var changes = new FinanceChangeService(
+                new FinanceChangeRepository(),
+                access,
+                mock(FinanceInvoiceService.class),
+                new FinanceInvoiceRepository(),
+                new FinanceClaimRepository(),
+                new FinanceReimbursementRepository(),
+                mock(FinanceReimbursementService.class),
+                memberNameResolver);
+        assertTrue(changes.activityOf(session(half), access.requireReadable(session(half), second.id())).stream()
+                .noneMatch(change -> change.subject() == ChangeSubject.DOCUMENT));
+        assertTrue(changes.activityOf(session(keeper), access.requireReadable(session(keeper), second.id())).stream()
+                .anyMatch(change -> change.subject() == ChangeSubject.DOCUMENT
+                        && change.subjectId() == collective.id()
+                        && change.action() == ChangeAction.ISSUED));
     }
 
     /**

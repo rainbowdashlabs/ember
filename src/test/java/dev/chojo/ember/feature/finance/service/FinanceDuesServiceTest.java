@@ -269,7 +269,7 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
         assertEquals(DuesStatus.OPEN, reopened.status());
         assertEquals(4000L, reopened.paidCents());
         assertEquals(1, dues.payments(reopened).size());
-        ChangeLogAssertions.assertDeletedCopy(first, session(keeper).member().displayName());
+        ChangeLogAssertions.assertDeletedCopy(first, ChangeLogAssertions.actorName(session(keeper)));
     }
 
     /** Open dues are let go and owed again; only the account's readers and the member see them. */
