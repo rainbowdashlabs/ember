@@ -68,6 +68,16 @@ class QuizCatalogServiceTest extends RepositoryTestBase {
     }
 
     @Test
+    @Order(4)
+    void opensAndClosesTheCatalogToThePublicWebsite() {
+        service.setPublicRender(catalogId, true);
+        assertTrue(service.findCatalog(catalogId).orElseThrow().publicRender());
+        service.setPublicRender(catalogId, false);
+        assertFalse(service.findCatalog(catalogId).orElseThrow().publicRender());
+        assertDoesNotThrow(() -> service.setPublicRender(99999, true));
+    }
+
+    @Test
     @Order(5)
     void keepsTheDifficultyRangeAndRefusesOneOffTheScaleOrReversed() {
         var none = CatalogMetadata.none();
