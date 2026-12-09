@@ -20083,6 +20083,97 @@
         }
       }
     },
+    "/api/v1/events/groups/{eventGroupId}/budget" : {
+      "get" : {
+        "summary" : "The budget an event group spends, as far as the caller sees it",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EventBudget"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "eventGroupId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      },
+      "put" : {
+        "summary" : "Choose the budget an event group spends, or remove it",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EventBudget"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "eventGroupId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EventBudgetRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/groups/{eventGroupId}/budget/choices" : {
+      "get" : {
+        "summary" : "The budgets of an event group's financial year the caller may choose for it",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/EventBudgetChoice"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "eventGroupId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/events/groups/{eventGroupId}/cancel" : {
       "post" : {
         "summary" : "Call an event group off with every part still to come",
@@ -23708,6 +23799,97 @@
         }, {
           "name" : "w",
           "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/events/{id}/budget" : {
+      "get" : {
+        "summary" : "The budget an appointment spends, as far as the caller sees it",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EventBudget"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      },
+      "put" : {
+        "summary" : "Choose the budget an appointment spends, or remove it",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EventBudget"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EventBudgetRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{id}/budget/choices" : {
+      "get" : {
+        "summary" : "The budgets of an appointment's financial year the caller may choose for it",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/EventBudgetChoice"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
           "schema" : {
             "type" : "integer",
             "format" : "int32"
@@ -33335,6 +33517,34 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/finance/reimbursements/events" : {
+      "get" : {
+        "summary" : "Find the appointments the caller sees, to name one on a reimbursement",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReimbursementEvent"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "q",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
       }
     },
     "/api/v1/finance/reimbursements/mine" : {
@@ -74899,6 +75109,65 @@
         },
         "required" : [ "id", "stationId", "name", "startDate", "endDate" ]
       },
+      "EventBudget" : {
+        "type" : "object",
+        "properties" : {
+          "budget" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/BudgetView"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "categoryName" : {
+            "type" : [ "string", "null" ]
+          },
+          "linked" : {
+            "type" : "boolean"
+          },
+          "fromGroup" : {
+            "type" : "boolean"
+          },
+          "sharesCategory" : {
+            "type" : "boolean"
+          },
+          "mayChoose" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "budget", "categoryName", "linked", "fromGroup", "sharesCategory", "mayChoose" ]
+      },
+      "EventBudgetChoice" : {
+        "type" : "object",
+        "properties" : {
+          "budgetId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "categoryName" : {
+            "type" : "string"
+          },
+          "accountName" : {
+            "type" : [ "string", "null" ]
+          },
+          "sharesCategory" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "budgetId", "name", "categoryName", "accountName", "sharesCategory" ]
+      },
+      "EventBudgetRequest" : {
+        "type" : "object",
+        "properties" : {
+          "budgetId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }
+      },
       "EventCategory" : {
         "type" : "object",
         "properties" : {
@@ -80353,6 +80622,20 @@
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
+          "eventId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "eventName" : {
+            "type" : [ "string", "null" ]
+          },
+          "budgetHint" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ReimbursementBudgetHint"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "sorts" : {
             "type" : "boolean"
           },
@@ -80366,7 +80649,7 @@
             }
           }
         },
-        "required" : [ "id", "stationId", "memberId", "memberName", "description", "amountCents", "status", "rejectReason", "invoiceId", "accountId", "fundId", "assignedAt", "categoryId", "paidOn", "bookingId", "bookingYear", "bookingNumber", "bookingReference", "fileName", "mimeType", "createdAt", "updatedAt", "paidCents", "partnerAccountId", "partnerId", "remoteState", "formerPartner", "originPartnerId", "originRef", "sorts", "handles", "actions" ]
+        "required" : [ "id", "stationId", "memberId", "memberName", "description", "amountCents", "status", "rejectReason", "invoiceId", "accountId", "fundId", "assignedAt", "categoryId", "paidOn", "bookingId", "bookingYear", "bookingNumber", "bookingReference", "fileName", "mimeType", "createdAt", "updatedAt", "paidCents", "partnerAccountId", "partnerId", "remoteState", "formerPartner", "originPartnerId", "originRef", "eventId", "eventName", "budgetHint", "sorts", "handles", "actions" ]
       },
       "FinanceReimbursementApproval" : {
         "type" : "object",
@@ -80434,6 +80717,10 @@
           "amountCents" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "eventId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -98513,6 +98800,47 @@
       "ReimbursementAction" : {
         "type" : "string",
         "enum" : [ "ASSIGN", "APPROVE", "REJECT", "RETURN", "PAY", "EDIT", "WITHDRAW" ]
+      },
+      "ReimbursementBudgetHint" : {
+        "type" : "object",
+        "properties" : {
+          "budgetId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "accountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "categoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "budgetId", "name", "accountId", "fundId", "categoryId" ]
+      },
+      "ReimbursementEvent" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "startTime" : {
+            "$ref" : "#/components/schemas/Instant"
+          }
+        },
+        "required" : [ "id", "name", "startTime" ]
       },
       "ReimbursementStatus" : {
         "type" : "string",

@@ -19,14 +19,18 @@ import dev.chojo.ember.event.events.ReimbursementAssigned;
 import dev.chojo.ember.event.events.ReimbursementRejected;
 import dev.chojo.ember.event.events.ReimbursementSubmitted;
 import dev.chojo.ember.feature.account.entity.Account;
+import dev.chojo.ember.feature.events.entity.RegistrationDeadline;
+import dev.chojo.ember.feature.events.entity.StationEvent;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
+import dev.chojo.ember.feature.finance.entity.BudgetDraft;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.ChangeAction;
 import dev.chojo.ember.feature.finance.entity.ChangeActorKind;
 import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceChange;
 import dev.chojo.ember.feature.finance.entity.FinanceFund;
@@ -38,6 +42,7 @@ import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.ReimbursementAction;
+import dev.chojo.ember.feature.finance.entity.ReimbursementBudgetHint;
 import dev.chojo.ember.feature.finance.entity.ReimbursementOutcome;
 import dev.chojo.ember.feature.finance.entity.ReimbursementStatus;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
@@ -48,6 +53,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceEventBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
@@ -71,6 +77,7 @@ import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import dev.chojo.ember.feature.station.service.ModuleAvailability;
 import dev.chojo.ember.repository.RepositoryTestBase;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -78,9 +85,11 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -91,6 +100,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -106,6 +116,7 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
     private static final List<DomainEvent> published = new ArrayList<>();
     private static final FinanceInvoiceRepository invoiceRepo = new FinanceInvoiceRepository();
     private static ReimbursementClosing closing;
+    private static final FinanceEventBudgetService eventBudgets = mock(FinanceEventBudgetService.class);
     private static FinanceReimbursementService reimbursements;
     private static FinanceReimbursementGuards reimbursementGuards;
     private static FinanceInvoiceService invoices;
@@ -213,7 +224,8 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                 financeChanges(),
                 mock(ForwardedReimbursements.class),
                 mock(FinancePartnerService.class),
-                financeBankReads());
+                financeBankReads(),
+                eventBudgets);
         reimbursementGuards = new FinanceReimbursementGuards(reimbursements, new FinanceReimbursementRepository());
         setup = new FinanceSetupService(
                 new FinanceHolderRepository(),
@@ -597,15 +609,15 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
         var filed = file();
         assertRefused(
                 FinanceRefusal.REIMBURSEMENT_NOT_YOURS,
-                () -> reimbursements.update(session(keeper), filed, "Andere", 100));
+                () -> reimbursements.update(session(keeper), filed, "Andere", 100, null));
 
-        var changed = reimbursements.update(session(member), filed, "Handschuhe", 1250);
+        var changed = reimbursements.update(session(member), filed, "Handschuhe", 1250, null);
         assertEquals("Handschuhe", changed.description());
         assertEquals(1250, changed.amountCents());
         assertEquals(1250L, receipt(filed).amountCents());
 
         var assigned = reimbursements.assign(session(keeper), changed, account.id(), null, null);
-        var changedAgain = reimbursements.update(session(member), assigned, "Handschuhe", 1300);
+        var changedAgain = reimbursements.update(session(member), assigned, "Handschuhe", 1300, null);
         assertEquals(ReimbursementStatus.ASSIGNED, changedAgain.status());
         assertEquals(account.id(), changedAgain.accountId());
 
@@ -644,7 +656,7 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
         assertEquals(firstFundOf(account), receipt(filed).fundId());
         assertRefused(
                 FinanceRefusal.REIMBURSEMENT_STATE_LOCKED,
-                () -> reimbursements.update(session(member), approved, "Mehr", 9999));
+                () -> reimbursements.update(session(member), approved, "Mehr", 9999, null));
         assertRefused(
                 FinanceRefusal.REIMBURSEMENT_STATE_LOCKED,
                 () -> reimbursements.assign(session(keeper), approved, shared.id(), null, null));
@@ -787,7 +799,7 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
     @Test
     void approvingRefusesAnAmountThatChanged() {
         var filed = assigned(account.id(), null);
-        reimbursements.update(session(member), filed, "Stiefel", 5000);
+        reimbursements.update(session(member), filed, "Stiefel", 5000, null);
 
         assertRefused(
                 FinanceRefusal.REIMBURSEMENT_STATE_LOCKED,
@@ -1237,18 +1249,99 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                 notifier);
     }
 
+    /**
+     * A reimbursement names the appointment the money was laid out for. Its member reads the appointment's name;
+     * whoever sorts it also reads the budget the appointment spends, as a hint where to assign it and which category
+     * its money counts on. The member may take the appointment off again.
+     */
+    @Test
+    void aReimbursementNamesItsAppointment() {
+        var camp = eventRepo.create(
+                station.id(),
+                "Zeltlager",
+                "",
+                StationEvent.EventType.ONE_TIME,
+                null,
+                Instant.parse("2026-06-01T08:00:00Z"),
+                Instant.parse("2026-06-07T08:00:00Z"),
+                null,
+                false,
+                RegistrationDeadline.none(),
+                false,
+                null,
+                null,
+                null,
+                null);
+        var budget = new FinanceBudgetRepository()
+                .create(
+                        station.id(),
+                        new BudgetDraft(gear.id(), account.id(), null, "Lager", 2026, 10_000, 0, null, youth.id()));
+        new FinanceEventBudgetRepository().setForEvent(camp.id(), budget.id());
+
+        var filed = reimbursements.submit(
+                session(member), TestUploads.of("beleg.pdf", "application/pdf", PDF), "Zelt", 1000, camp.id());
+
+        assertEquals(camp.id(), filed.eventId());
+        assertEquals("Zeltlager", filed.eventName());
+        assertNull(filed.budgetHint(), "the member is not shown the budget");
+        when(eventBudgets.readableBudgetIds(any()))
+                .thenAnswer(
+                        call -> Objects.equals(call.<FinanceActor>getArgument(0).memberId(), keeper.id())
+                                ? Set.of(budget.id())
+                                : Set.of());
+        var hint = Objects.requireNonNull(hintOf(keeper, filed));
+        assertEquals(budget.id(), hint.budgetId());
+        assertEquals("Lager", hint.name());
+        assertEquals(gear.id(), hint.categoryId());
+        var forSorter = Objects.requireNonNull(hintOf(second, filed), "a sorter not reading the budget sees its place");
+        assertNull(forSorter.budgetId());
+        assertNull(forSorter.name());
+        assertNull(forSorter.categoryId());
+        assertEquals(account.id(), forSorter.accountId());
+        assertEquals(youth.id(), forSorter.fundId());
+        assertTrue(hint.counts(account.id(), youth.id()));
+        assertFalse(hint.counts(account.id(), firstFundOf(account)));
+        assertFalse(hint.counts(shared.id(), null));
+        assertTrue(new ReimbursementBudgetHint(1, "Ganz", null, null, gear.id()).counts(shared.id(), null));
+
+        var onYouth = reimbursements.assign(session(keeper), filed, account.id(), youth.id(), null);
+        var forWarden =
+                Objects.requireNonNull(hintOf(warden, onYouth), "the fund's handler sees the budget's category");
+        assertNull(forWarden.budgetId());
+        assertNull(forWarden.accountId(), "a handler who does not sort is not shown where the budget is kept");
+        assertEquals(gear.id(), forWarden.categoryId(), "the budget counts the warden's fund");
+        var onAccount = reimbursements.assign(session(keeper), onYouth, account.id(), firstFundOf(account), null);
+        var forSecond = Objects.requireNonNull(hintOf(second, onAccount));
+        assertNull(forSecond.categoryId(), "the budget does not count the account's first fund");
+        assertNull(hintOf(viewer, onAccount), "a reader who neither sorts nor handles sees no budget");
+        doReturn(Set.of()).when(eventBudgets).readableBudgetIds(any());
+
+        var changed = reimbursements.update(session(member), onAccount, "Zelt", 1000, null);
+        assertNull(changed.eventId());
+        assertNull(changed.eventName());
+        reimbursements.withdraw(session(member), changed);
+    }
+
+    private static @Nullable ReimbursementBudgetHint hintOf(StationMember reader, FinanceReimbursement reimbursement) {
+        return reimbursements.handled(session(reader)).stream()
+                .filter(found -> found.id() == reimbursement.id())
+                .findFirst()
+                .map(FinanceReimbursement::budgetHint)
+                .orElse(null);
+    }
+
     private static FinanceReimbursement file() {
         return fileAs(member);
     }
 
     private static FinanceReimbursement fileAs(StationMember who) {
         return reimbursements.submit(
-                session(who), TestUploads.of("beleg.pdf", "application/pdf", PDF), "Stiefel", 4590);
+                session(who), TestUploads.of("beleg.pdf", "application/pdf", PDF), "Stiefel", 4590, null);
     }
 
     private static FinanceReimbursement file(String description, long amountCents) {
         return reimbursements.submit(
-                session(member), TestUploads.of("beleg.pdf", "application/pdf", PDF), description, amountCents);
+                session(member), TestUploads.of("beleg.pdf", "application/pdf", PDF), description, amountCents, null);
     }
 
     /** A reimbursement of the member, assigned by a sorter. */

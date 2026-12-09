@@ -1431,7 +1431,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                         null));
         int id = invoices.approve(financeActor(session()), filled).invoice().id();
         reimbursementRepo.assign(
-                reimbursementRepo.create(station.id(), member.id(), id, "Auslage", amount),
+                reimbursementRepo.create(station.id(), member.id(), id, "Auslage", amount, null),
                 account.id(),
                 new FinanceFundRepository()
                         .findByAccount(account.id())

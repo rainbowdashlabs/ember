@@ -39,12 +39,25 @@ public class FinanceReimbursementRepository {
                 i.paid_on, i.counterparty_name, i.paid_cents,
                 d.file_name, d.mime_type,
                 b.id AS booking_id, b.year AS booking_year, b.number AS booking_number,
+                r.event_id, ev.name AS event_name, ev.start_time AS event_start, rs.timezone AS station_timezone,
+                ob.id AS ob_id, COALESCE(NULLIF(ob.name, ''), obc.name) AS ob_name, ob.account_id AS ob_account_id,
+                ob.fund_id AS ob_fund_id, ob.category_id AS ob_category_id,
+                gb.id AS gb_id, COALESCE(NULLIF(gb.name, ''), gbc.name) AS gb_name, gb.account_id AS gb_account_id,
+                gb.fund_id AS gb_fund_id, gb.category_id AS gb_category_id, gb.year AS gb_year,
                 %s
             FROM
                 finance_reimbursement r
                 LEFT JOIN %s i ON i.id = r.invoice_id
                 LEFT JOIN member_document d ON d.id = i.document_id
-                LEFT JOIN finance_booking b ON b.id = i.booking_id""".formatted(FinanceBookingSql.startMonthOf("r"), FinanceInvoiceSql.INVOICES);
+                LEFT JOIN finance_booking b ON b.id = i.booking_id
+                LEFT JOIN station_event ev ON ev.id = r.event_id
+                LEFT JOIN event_group_set evs ON evs.id = ev.event_group_set_id
+                LEFT JOIN event_group evg ON evg.id = evs.event_group_id
+                LEFT JOIN station rs ON rs.id = r.station_id
+                LEFT JOIN finance_budget ob ON ob.id = ev.finance_budget_id
+                LEFT JOIN finance_category obc ON obc.id = ob.category_id
+                LEFT JOIN finance_budget gb ON gb.id = evg.finance_budget_id
+                LEFT JOIN finance_category gbc ON gbc.id = gb.category_id""".formatted(FinanceBookingSql.startMonthOf("r"), FinanceInvoiceSql.INVOICES);
 
     /**
      * Every reimbursement of a station, the newest first.
@@ -204,21 +217,29 @@ public class FinanceReimbursementRepository {
      * @param invoiceId   the receipt invoice
      * @param description what the money was laid out for
      * @param amountCents the amount asked back
+     * @param eventId     the appointment the money was laid out for, or null
      * @return the new reimbursement's id
      */
-    public int create(int stationId, int memberId, int invoiceId, String description, long amountCents) {
+    public int create(
+            int stationId,
+            int memberId,
+            int invoiceId,
+            String description,
+            long amountCents,
+            @Nullable Integer eventId) {
         return query("""
                 INSERT
                 INTO
-                    finance_reimbursement(station_id, member_id, invoice_id, description, amount_cents)
+                    finance_reimbursement(station_id, member_id, invoice_id, description, amount_cents, event_id)
                 VALUES
-                    (:station_id, :member_id, :invoice_id, :description, :amount_cents)
+                    (:station_id, :member_id, :invoice_id, :description, :amount_cents, :event_id)
                 RETURNING id;""")
                 .single(call().bind("station_id", stationId)
                         .bind("member_id", memberId)
                         .bind("invoice_id", invoiceId)
                         .bind("description", description)
-                        .bind("amount_cents", amountCents))
+                        .bind("amount_cents", amountCents)
+                        .bind("event_id", eventId))
                 .map(row -> row.getInt("id"))
                 .first()
                 .orElseThrow();
@@ -230,14 +251,18 @@ public class FinanceReimbursementRepository {
      * @param id          the reimbursement
      * @param description what the money was laid out for
      * @param amountCents the amount asked back
+     * @param eventId     the appointment the money was laid out for, or null
      * @return whether a reimbursement was changed; false once it ended
      */
-    public boolean update(int id, String description, long amountCents) {
+    public boolean update(int id, String description, long amountCents, @Nullable Integer eventId) {
         return query("""
                 UPDATE finance_reimbursement
-                SET description = :description, amount_cents = :amount_cents, updated_at = now()
+                SET description = :description, amount_cents = :amount_cents, event_id = :event_id, updated_at = now()
                 WHERE id = :id AND outcome IS NULL;""")
-                .single(call().bind("id", id).bind("description", description).bind("amount_cents", amountCents))
+                .single(call().bind("id", id)
+                        .bind("description", description)
+                        .bind("amount_cents", amountCents)
+                        .bind("event_id", eventId))
                 .update()
                 .changed();
     }

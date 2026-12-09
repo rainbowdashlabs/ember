@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed, ref} from 'vue'
+import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRouter} from 'vue-router'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
@@ -13,9 +13,10 @@ import MutedText from '@/components/typography/MutedText.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import ProgressBar from '@/components/feedback/ProgressBar.vue'
-import type {FinanceCategory, FinanceDuesPlan} from '@/api/generated/schema'
-import {listCategories, listEventFees} from '@/api/finance'
-import {bookableAccounts, bookablePartners, loadReach, NO_REACH, type FinanceReachView} from '@/components/finance/reach'
+import type {EventBudget, FinanceCategory, FinanceDuesPlan, FinanceFund} from '@/api/generated/schema'
+import {getEventBudget, listCategories, listEventFees, listFunds} from '@/api/finance'
+import {feeDefaultsOf} from '@/components/finance/eventBudgets'
+import {bookableAccounts, bookablePartners, booksOn, loadReach, NO_REACH, type FinanceReachView} from '@/components/finance/reach'
 import {listGroups} from '@/api/memberGroups'
 import type {AudienceChoices} from '@/components/finance/audienceChoices'
 import {formatCents} from '@/components/finance/money'
@@ -30,7 +31,8 @@ import PartnerBillingsPanel from './partnerbilling/PartnerBillingsPanel.vue'
  * The fee of one appointment date: what the reader and those they look after owe for it, with the payment code,
  * and for readers of the account it is paid into, each payment request with how many paid. Whoever edits the
  * appointment and keeps the books of an account asks a fee here; everyone signed up for the date then owes it.
- * Partner stations' members signed up are billed to their station with collective invoices below.
+ * Partner stations' members signed up are billed to their station with collective invoices below. A fee asked on an
+ * appointment that spends a budget starts on the budget's account, fund and category.
  */
 const props = defineProps<{
   eventId: number
@@ -39,6 +41,11 @@ const props = defineProps<{
   canEditEvent: boolean
   /** The heading of the panel, the fee's own where left out, such as the part of an event group it belongs to. */
   heading?: string
+  /**
+   * The budget the appointment spends as the page already loaded it, null while it loads or where there is none; left
+   * out, the panel loads it itself.
+   */
+  budget?: EventBudget | null
 }>()
 
 const {t} = useI18n()
@@ -50,20 +57,35 @@ const reach = ref<FinanceReachView>(NO_REACH)
 const categories = ref<FinanceCategory[]>([])
 const choices = ref<AudienceChoices>({groups: [], tags: [], members: []})
 const asking = ref(false)
+const loadedBudget = ref<EventBudget | null>(null)
+const budget = computed(() => props.budget === undefined ? loadedBudget.value : props.budget)
+const keptFunds = ref<FinanceFund[]>([])
 
 const bookkeeping = computed(() => bookableAccounts(reach.value))
 const partners = computed(() => bookablePartners(reach.value))
 const mayAsk = computed(() => props.canEditEvent && (bookkeeping.value.length > 0 || partners.value.length > 0))
 const event = computed(() => ({eventId: props.eventId, date: props.date, name: props.eventName}))
+const defaults = computed(() => feeDefaultsOf(budget.value, bookkeeping.value, keptFunds.value, categories.value))
+
+watch([() => budget.value?.budget?.budget.accountId ?? null, reach], async ([accountId]) => {
+  keptFunds.value = accountId === null
+    ? []
+    : (await listFunds(accountId).catch(() => [])).filter(fund => booksOn(reach.value, accountId, fund.id))
+}, {immediate: true})
 
 const {failure, reload} = useAsyncLoader(async () => {
   const [loadedPlans, loadedReach] = await Promise.all([listEventFees(props.eventId, props.date), loadReach()])
   plans.value = loadedPlans
   reach.value = loadedReach
   if (mayAsk.value && categories.value.length === 0) {
-    const [loadedCategories, groups] = await Promise.all([listCategories().catch(() => []), listGroups().catch(() => [])])
+    const [loadedCategories, groups, ownBudget] = await Promise.all([
+      listCategories().catch(() => []),
+      listGroups().catch(() => []),
+      props.budget === undefined ? getEventBudget({kind: 'event', id: props.eventId}).catch(() => null) : Promise.resolve(null),
+    ])
     categories.value = loadedCategories
     choices.value = {groups, tags: [], members: []}
+    loadedBudget.value = ownBudget
   }
 })
 
@@ -99,6 +121,6 @@ async function asked(plan: FinanceDuesPlan) {
     </NeutralContainer>
     <PartnerBillingsPanel :event-id="eventId" :date="date" :plans="plans"/>
     <DuesPlanDialog v-if="mayAsk" v-model="asking" :plan="null" :accounts="bookkeeping" :partners="partners" :categories="categories" :choices="choices"
-                    :today="today" :event="event" :on-saved="asked"/>
+                    :today="today" :event="event" :defaults="defaults" :on-saved="asked"/>
   </div>
 </template>

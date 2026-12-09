@@ -202,7 +202,8 @@ class FinanceYearServiceTest extends RepositoryTestBase {
                 financeChanges(),
                 mock(ForwardedReimbursements.class),
                 mock(FinancePartnerService.class),
-                financeBankReads());
+                financeBankReads(),
+                mock(FinanceEventBudgetService.class));
         reimbursementGuards = new FinanceReimbursementGuards(reimbursements, new FinanceReimbursementRepository());
         var yearRepo = new FinanceYearRepository();
         years = new FinanceYearService(
@@ -518,7 +519,7 @@ class FinanceYearServiceTest extends RepositoryTestBase {
         var filed = reimbursements.assign(
                 session(keeper),
                 reimbursements.submit(
-                        session(filer), TestUploads.of("beleg.pdf", "application/pdf", PDF), "Getränke", 1_200),
+                        session(filer), TestUploads.of("beleg.pdf", "application/pdf", PDF), "Getränke", 1_200, null),
                 account.account().id(),
                 null,
                 null);
@@ -562,7 +563,11 @@ class FinanceYearServiceTest extends RepositoryTestBase {
         var filed = reimbursements.assign(
                 session(keeper),
                 reimbursements.submit(
-                        session(filer), TestUploads.of("Quittung.pdf", "application/pdf", PDF), "Getränke", 1_200),
+                        session(filer),
+                        TestUploads.of("Quittung.pdf", "application/pdf", PDF),
+                        "Getränke",
+                        1_200,
+                        null),
                 account.account().id(),
                 null,
                 null);

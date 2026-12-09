@@ -6,8 +6,8 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
-import {AccountAccess, type FinanceOwnDues} from '@/api/generated/schema'
-import {createFinanceAccount, createFinanceDuesEntry, createFinanceDuesPlan} from '@/test/mocks/factories'
+import {AccountAccess, CategoryDirection, type EventBudget, type FinanceOwnDues} from '@/api/generated/schema'
+import {createBudgetView, createFinanceAccount, createFinanceCategory, createFinanceDuesEntry, createFinanceDuesPlan} from '@/test/mocks/factories'
 import EventFeePanel from './EventFeePanel.vue'
 
 const api = await vi.hoisted(async () => (await import('@/test/finance')).financeApiMock({
@@ -21,6 +21,7 @@ const api = await vi.hoisted(async () => (await import('@/test/finance')).financ
     changeDuesAmount: vi.fn(),
     ownDuesPaymentCodePath: (id: number) => `/finance/dues/entries/${id}/payment-code`,
     getPaymentCode: vi.fn(),
+    getEventBudget: vi.fn(async (): Promise<EventBudget | null> => null),
 }))
 
 vi.mock('@/api/finance', () => api)
@@ -54,6 +55,7 @@ beforeEach(() => {
     api.listEventFees.mockResolvedValue([])
     api.listOwnDues.mockResolvedValue([])
     api.listReadableAccounts.mockResolvedValue([])
+    api.getEventBudget.mockResolvedValue(null)
 })
 
 /** The fee of an appointment date: the reader's own fee, the requests with how many paid, and asking a fee. */
@@ -87,5 +89,25 @@ describe('EventFeePanel', () => {
         expect(wrapper.find('[data-testid="finance-dues-plan-event-payers"]').exists()).toBe(true)
         expect(wrapper.find('[data-testid="finance-dues-plan-payers"]').exists()).toBe(false)
         expect((wrapper.get('[data-testid="finance-dues-plan-name"]').element as HTMLInputElement).value).toBe('Zeltlager')
+    })
+
+    it('starts a fee on the account and category of the budget the appointment spends', async () => {
+        api.listReadableAccounts.mockResolvedValue([
+            {account: createFinanceAccount({id: 3, name: 'Kasse'}), access: AccountAccess.BOOKKEEPER, fundId: null},
+            {account: createFinanceAccount({id: 4, name: 'Giro'}), access: AccountAccess.BOOKKEEPER, fundId: null},
+        ])
+        api.listCategories.mockResolvedValue([createFinanceCategory({id: 5, name: 'Zeltlager', direction: CategoryDirection.BOTH})])
+        api.getEventBudget.mockResolvedValue({
+            budget: createBudgetView({accountId: 4, fundId: 9, categoryId: 5}), categoryName: 'Zeltlager', linked: true, fromGroup: false,
+            sharesCategory: false, mayChoose: true,
+        })
+        const wrapper = await panel(true)
+
+        await wrapper.get('[data-testid="event-fee-ask"]').trigger('click')
+        await flushPromises()
+
+        expect((wrapper.get('[data-testid="finance-dues-plan-account"]').element as HTMLSelectElement).value).toBe('4')
+        expect((wrapper.get('[data-testid="finance-dues-plan-category"]').element as HTMLSelectElement).value).toBe('5')
+        expect(api.getEventBudget).toHaveBeenCalledWith({kind: 'event', id: 17})
     })
 })

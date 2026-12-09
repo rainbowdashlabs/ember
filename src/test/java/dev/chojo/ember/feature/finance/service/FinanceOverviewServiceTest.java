@@ -712,7 +712,7 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
                     keeperHere,
                     due(InvoiceDirection.INCOMING, cash.id(), spending.id(), null, today.plusDays(1), null));
             new FinanceReimbursementRepository()
-                    .create(here.id(), debtor.id(), receipt.invoice().id(), "Stiefel", 2_500L);
+                    .create(here.id(), debtor.id(), receipt.invoice().id(), "Stiefel", 2_500L, null);
             var draftForDebtor = invoices.update(
                     financeActor(keeperHere),
                     upload(keeperHere),

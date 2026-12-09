@@ -20,6 +20,7 @@ const api = vi.hoisted(() => ({
     updateReimbursement: vi.fn(async () => ({})),
     withdrawReimbursement: vi.fn(async () => {}),
     getReimbursementReceipt: vi.fn(),
+    searchReimbursementEvents: vi.fn(async () => []),
 }))
 
 vi.mock('@/api/finance', () => api)
@@ -27,7 +28,7 @@ vi.mock('@/api/finance', () => api)
 const held = vi.hoisted(() => ({permissions: [] as string[]}))
 
 vi.mock('@/composables/usePermissions', () => ({
-    usePermissions: () => ({hasPermission: (permission: string) => held.permissions.includes(permission)}),
+    usePermissions: () => ({hasPermission: (permission: string) => held.permissions.includes(permission), isModuleEnabled: () => true}),
 }))
 
 const i18n = () => createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': deDE, en: {}}})
@@ -92,7 +93,7 @@ describe('the reimbursements of a member', () => {
         await wrapper.get('[data-testid="finance-reimbursement-submit"]').trigger('click')
         await flushPromises()
 
-        expect(api.submitReimbursement).toHaveBeenCalledWith({file, description: 'Getränke', amountCents: 4590})
+        expect(api.submitReimbursement).toHaveBeenCalledWith({file, description: 'Getränke', amountCents: 4590, eventId: null})
         expect(api.listOwnReimbursements).toHaveBeenCalledTimes(2)
     })
 

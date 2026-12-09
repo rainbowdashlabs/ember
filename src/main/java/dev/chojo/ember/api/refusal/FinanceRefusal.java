@@ -832,7 +832,15 @@ public enum FinanceRefusal implements Refusal {
     COLLECTIVE_SIGNUP_NOT_OPEN(
             302,
             HttpStatus.CONFLICT,
-            "A collective invoice bills accepted sign-ups of the partner station that no invoice bills yet");
+            "A collective invoice bills accepted sign-ups of the partner station that no invoice bills yet"),
+
+    /** Choosing the budget of an appointment or event group without editing appointments. */
+    EVENT_BUDGET_NOT_YOURS(
+            380, HttpStatus.FORBIDDEN, "The budget of an appointment is chosen by whoever edits appointments"),
+
+    /** A budget chosen for an appointment or event group that belongs to another financial year. */
+    BUDGET_NOT_OF_EVENT_YEAR(
+            381, HttpStatus.CONFLICT, "An appointment spends a budget of the financial year it takes place in");
 
     private final Definition definition;
 

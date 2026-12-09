@@ -9,13 +9,16 @@ import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.TestUploads;
 import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.api.refusal.EventRefusal;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.FinanceReimbursement;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.entity.PartnerReimbursementTarget;
+import dev.chojo.ember.feature.finance.entity.ReimbursementEvent;
 import dev.chojo.ember.feature.finance.entity.ReimbursementStatus;
 import dev.chojo.ember.feature.finance.entity.ReimbursementTarget;
 import dev.chojo.ember.feature.finance.entity.ReimbursementTargets;
+import dev.chojo.ember.feature.finance.service.FinanceEventBudgetService;
 import dev.chojo.ember.feature.finance.service.FinanceReimbursementGuards;
 import dev.chojo.ember.feature.finance.service.FinanceReimbursementService;
 import org.junit.jupiter.api.Test;
@@ -46,12 +49,46 @@ class FinanceReimbursementRoutesTest {
 
     private final FinanceReimbursementService reimbursements = mock(FinanceReimbursementService.class);
     private final FinanceReimbursementGuards guards = mock(FinanceReimbursementGuards.class);
-    private final RouteHarness harness = RouteHarness.serving(new FinanceReimbursementRoutes(reimbursements, guards));
+    private final FinanceEventBudgetService eventBudgets = mock(FinanceEventBudgetService.class);
+    private final RouteHarness harness =
+            RouteHarness.serving(new FinanceReimbursementRoutes(reimbursements, guards, eventBudgets));
+
+    /**
+     * A reimbursement names its appointment by id, found among the appointments the member sees; an id that is no
+     * number is refused before anything is filed.
+     */
+    @Test
+    void aReimbursementNamesItsAppointment() {
+        when(eventBudgets.eventsForReimbursement(any(), eq("lager")))
+                .thenReturn(List.of(new ReimbursementEvent(8, "Zeltlager", Instant.EPOCH)));
+        when(reimbursements.submit(any(), any(), eq("Zelt"), eq(1000L), eq(8))).thenReturn(reimbursement());
+        var session = harness.as(TestSessions.member(STATION, StationPermission.FINANCE_REIMBURSE));
+
+        var found = harness.request(client -> client.get(PREFIX + "/finance/reimbursements/events?q=lager", session));
+        var filed = harness.request(client -> client.request(
+                PREFIX + "/finance/reimbursements",
+                session.andThen(TestUploads.multipart(
+                        "beleg.pdf",
+                        new byte[] {1},
+                        Map.of("description", "Zelt", "amountCents", "1000", "eventId", "8")))));
+        var garbled = harness.request(client -> client.request(
+                PREFIX + "/finance/reimbursements",
+                session.andThen(TestUploads.multipart(
+                        "beleg.pdf",
+                        new byte[] {1},
+                        Map.of("description", "Zelt", "amountCents", "1000", "eventId", "acht")))));
+
+        assertEquals(200, found.code());
+        assertEquals(8, RouteHarness.json(found).get(0).get("id").asInt());
+        assertEquals(201, filed.code());
+        assertEquals(EventRefusal.EVENT_NOT_HERE, refusalOf(garbled));
+    }
 
     /** A reimbursement is filed with its receipt and its amount in cents. */
     @Test
     void aReimbursementIsFiledWithItsReceipt() {
-        when(reimbursements.submit(any(), any(), eq("Stiefel"), eq(4590L))).thenReturn(reimbursement());
+        when(reimbursements.submit(any(), any(), eq("Stiefel"), eq(4590L), any()))
+                .thenReturn(reimbursement());
         var session = harness.as(TestSessions.member(STATION, StationPermission.FINANCE_REIMBURSE));
 
         var created = harness.request(client -> client.request(
@@ -80,7 +117,7 @@ class FinanceReimbursementRoutesTest {
         var own = harness.request(client -> client.get(PREFIX + "/finance/reimbursements/mine", session));
 
         assertEquals(403, filed.code());
-        verify(reimbursements, never()).submit(any(), any(), any(), any(Long.class));
+        verify(reimbursements, never()).submit(any(), any(), any(), any(Long.class), any());
         assertEquals(200, own.code());
     }
 
@@ -209,6 +246,9 @@ class FinanceReimbursementRoutesTest {
                 null,
                 null,
                 false,
+                null,
+                null,
+                null,
                 null,
                 null,
                 false,

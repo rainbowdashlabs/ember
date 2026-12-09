@@ -8,6 +8,9 @@ import client from './client'
 import {createCrudResource, queryParams} from './crud'
 import {uploadFile} from './upload'
 import type {
+    EventBudget,
+    EventBudgetChoice,
+    ReimbursementEvent,
     FinanceChecklist,
     FinanceClosedYear,
     ReportableHolder,
@@ -405,11 +408,13 @@ export async function getReimbursementPayee(id: number): Promise<PartnerPayee> {
     return res.data
 }
 
-/** What a member files: what the money was laid out for, the amount and the receipt. */
+/** What a member files: what the money was laid out for, the amount, the receipt and the appointment it was for. */
 export interface ReimbursementUpload {
     file: File
     description: string
     amountCents: number
+    /** The appointment the money was laid out for, or null for none. */
+    eventId: number | null
 }
 
 /** Asks the station for money laid out back, with the receipt. */
@@ -418,7 +423,14 @@ export async function submitReimbursement(upload: ReimbursementUpload): Promise<
         file: upload.file,
         description: upload.description,
         amountCents: String(upload.amountCents),
+        eventId: upload.eventId === null ? null : String(upload.eventId),
     })
+}
+
+/** The appointments the reader sees whose name holds a text, to name one on a reimbursement, the latest first. */
+export async function searchReimbursementEvents(text: string): Promise<ReimbursementEvent[]> {
+    const res = await client.get<ReimbursementEvent[]>('/finance/reimbursements/events', {params: {q: text}})
+    return res.data
 }
 
 /** Assigns a reimbursement not approved yet to an account and one of its funds, or forwards it to a partner's account. */
@@ -475,6 +487,31 @@ export async function listDuesPlans(): Promise<FinanceDuesPlan[]> {
 /** The payment requests of one date of an appointment, paid into accounts the reader reads. */
 export async function listEventFees(eventId: number, date: string): Promise<FinanceDuesPlan[]> {
     const res = await client.get<FinanceDuesPlan[]>('/finance/dues/plans/event', {params: {eventId, date}})
+    return res.data
+}
+
+/** Where the budget of an appointment or of an event group is read and chosen. */
+export type EventBudgetOwner = {kind: 'event' | 'group'; id: number}
+
+function eventBudgetPath(owner: EventBudgetOwner): string {
+    return owner.kind === 'event' ? `/events/${owner.id}/budget` : `/events/groups/${owner.id}/budget`
+}
+
+/** The budget an appointment or event group spends, as far as the reader sees it. */
+export async function getEventBudget(owner: EventBudgetOwner): Promise<EventBudget> {
+    const res = await client.get<EventBudget>(eventBudgetPath(owner))
+    return res.data
+}
+
+/** The budgets of the financial year of an appointment or event group the reader may choose for it. */
+export async function listEventBudgetChoices(owner: EventBudgetOwner): Promise<EventBudgetChoice[]> {
+    const res = await client.get<EventBudgetChoice[]>(`${eventBudgetPath(owner)}/choices`)
+    return res.data
+}
+
+/** Chooses the budget an appointment or event group spends, or removes it with null. */
+export async function chooseEventBudget(owner: EventBudgetOwner, budgetId: number | null): Promise<EventBudget> {
+    const res = await client.put<EventBudget>(eventBudgetPath(owner), {budgetId})
     return res.data
 }
 

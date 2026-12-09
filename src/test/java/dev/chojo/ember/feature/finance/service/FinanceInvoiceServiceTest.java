@@ -1462,7 +1462,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         var reimbursementRepo = new FinanceReimbursementRepository();
         reimbursementRepo.assign(
                 reimbursementRepo.create(
-                        station.id(), member.id(), receipt.invoice().id(), "Auslage", 4_000L),
+                        station.id(), member.id(), receipt.invoice().id(), "Auslage", 4_000L, null),
                 account.id(),
                 new FinanceFundRepository()
                         .findByAccount(account.id())
@@ -1570,14 +1570,14 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         var inbox = invoices.update(
                 financeActor(keeperSession), upload(keeperSession), draft(account.id(), gear.id(), 1_200L));
         int inboxReimbursement = reimbursementRepo.create(
-                station.id(), member.id(), inbox.invoice().id(), "Ausgelegt", 1_200L);
+                station.id(), member.id(), inbox.invoice().id(), "Ausgelegt", 1_200L, null);
         reimbursementRepo.assign(
                 inboxReimbursement, account.id(), inbox.invoice().fundId());
         assertEquals(List.of(), actionsOf(keeperSession, inbox));
 
         var open = openInvoice(1_300L);
         int openReimbursement = reimbursementRepo.create(
-                station.id(), member.id(), open.invoice().id(), "Ausgelegt", 1_300L);
+                station.id(), member.id(), open.invoice().id(), "Ausgelegt", 1_300L, null);
         reimbursementRepo.assign(openReimbursement, account.id(), open.invoice().fundId());
         assertEquals(List.of(InvoiceAction.PAY), actionsOf(keeperSession, open));
         assertEquals(

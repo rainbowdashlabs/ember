@@ -1044,7 +1044,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                         null));
         int receipt = invoices.approve(financeActor(keeper), filled).invoice().id();
         reimbursementRepo.assign(
-                reimbursementRepo.create(association.id(), treasurer.id(), receipt, "Handschuhe", 2_380),
+                reimbursementRepo.create(association.id(), treasurer.id(), receipt, "Handschuhe", 2_380, null),
                 youthAccount.id(),
                 new FinanceFundRepository()
                         .findByAccount(youthAccount.id())
@@ -1312,7 +1312,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                 .invoice()
                 .id();
         reimbursementRepo.assign(
-                reimbursementRepo.create(association.id(), treasurer.id(), receipt, "Seile", 1_500),
+                reimbursementRepo.create(association.id(), treasurer.id(), receipt, "Seile", 1_500, null),
                 youthAccount.id(),
                 fund);
         var asking = new ServingPartner(associationSide(), youth.uid());
@@ -1341,7 +1341,7 @@ class FinanceFederationTest extends RepositoryTestBase {
         shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER, SYSTEM_ACTOR);
         var receipt = openInvoice(2_000);
         reimbursementRepo.assign(
-                reimbursementRepo.create(association.id(), treasurer.id(), receipt, "Zelt", 2_000),
+                reimbursementRepo.create(association.id(), treasurer.id(), receipt, "Zelt", 2_000, null),
                 youthAccount.id(),
                 new FinanceFundRepository()
                         .findByAccount(youthAccount.id())

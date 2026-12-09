@@ -364,7 +364,8 @@ class ForwardedReimbursementsTest extends RepositoryTestBase {
                 financeChanges(),
                 other,
                 partnerService,
-                financeBankReads());
+                financeBankReads(),
+                mock(FinanceEventBudgetService.class));
         serviceOver = repository -> new FinanceReimbursementService(
                 repository,
                 invoiceRepo,
@@ -382,7 +383,8 @@ class ForwardedReimbursementsTest extends RepositoryTestBase {
                 financeChanges(),
                 forwarded,
                 partnerService,
-                financeBankReads());
+                financeBankReads(),
+                mock(FinanceEventBudgetService.class));
         reimbursements = new FinanceReimbursementService(
                 reimbursementRepo,
                 invoiceRepo,
@@ -400,7 +402,8 @@ class ForwardedReimbursementsTest extends RepositoryTestBase {
                 financeChanges(),
                 forwarded,
                 partnerService,
-                financeBankReads());
+                financeBankReads(),
+                mock(FinanceEventBudgetService.class));
         guards = new FinanceReimbursementGuards(reimbursements, reimbursementRepo);
         setup = new FinanceSetupService(
                 new FinanceHolderRepository(),
@@ -516,7 +519,7 @@ class ForwardedReimbursementsTest extends RepositoryTestBase {
         var filed = forward(file("Karabiner"));
         var copy = copyOf(filed);
 
-        var changed = reimbursements.update(stationSession(filer), filed, "Karabiner", 1_600);
+        var changed = reimbursements.update(stationSession(filer), filed, "Karabiner", 1_600, null);
 
         assertEquals(ReimbursementStatus.SUBMITTED, changed.status());
         assertFalse(changed.forwarded());
@@ -905,7 +908,7 @@ class ForwardedReimbursementsTest extends RepositoryTestBase {
 
     private FinanceReimbursement file(String description) {
         return reimbursements.submit(
-                stationSession(filer), TestUploads.of("beleg.pdf", "application/pdf", PDF), description, 1_500);
+                stationSession(filer), TestUploads.of("beleg.pdf", "application/pdf", PDF), description, 1_500, null);
     }
 
     private FinanceReimbursement forward(FinanceReimbursement filed) {

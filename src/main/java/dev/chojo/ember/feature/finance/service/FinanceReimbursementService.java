@@ -34,6 +34,7 @@ import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.entity.PartnerPayee;
 import dev.chojo.ember.feature.finance.entity.PartnerReimbursementTarget;
 import dev.chojo.ember.feature.finance.entity.ReimbursementAction;
+import dev.chojo.ember.feature.finance.entity.ReimbursementBudgetHint;
 import dev.chojo.ember.feature.finance.entity.ReimbursementOutcome;
 import dev.chojo.ember.feature.finance.entity.ReimbursementStatus;
 import dev.chojo.ember.feature.finance.entity.ReimbursementStep;
@@ -115,6 +116,7 @@ public class FinanceReimbursementService {
     private final ForwardedReimbursements forwarded;
     private final FinancePartnerService partners;
     private final FinanceBankReads bankReads;
+    private final FinanceEventBudgetService eventBudgets;
 
     @Inject
     public FinanceReimbursementService(
@@ -134,7 +136,8 @@ public class FinanceReimbursementService {
             FinanceChangeLog changes,
             ForwardedReimbursements forwarded,
             FinancePartnerService partners,
-            FinanceBankReads bankReads) {
+            FinanceBankReads bankReads,
+            FinanceEventBudgetService eventBudgets) {
         this.reimbursements = reimbursements;
         this.invoices = invoices;
         this.payments = payments;
@@ -152,6 +155,7 @@ public class FinanceReimbursementService {
         this.forwarded = forwarded;
         this.partners = partners;
         this.bankReads = bankReads;
+        this.eventBudgets = eventBudgets;
     }
 
     /**
@@ -162,7 +166,7 @@ public class FinanceReimbursementService {
      */
     public List<FinanceReimbursement> own(StationSession session) {
         return reimbursements.findByMember(session.stationId(), session.member().id()).stream()
-                .map(reimbursement -> reimbursement.forReader(false, false, ownActions(reimbursement)))
+                .map(reimbursement -> reimbursement.forReader(false, false, ownActions(reimbursement), null))
                 .toList();
     }
 
@@ -348,14 +352,20 @@ public class FinanceReimbursementService {
      * @param file        the receipt, or null where the request carried none
      * @param description what the money was laid out for
      * @param amountCents the amount asked back
-     * @return the reimbursement
+     * @param eventId     the appointment the money was laid out for, one the caller sees; null for none
+     * @return the reimbursement, as its member reads it
      */
     public FinanceReimbursement submit(
-            StationSession session, @Nullable UploadedFile file, @Nullable String description, long amountCents) {
+            StationSession session,
+            @Nullable UploadedFile file,
+            @Nullable String description,
+            long amountCents,
+            @Nullable Integer eventId) {
         int stationId = session.stationId();
         int memberId = session.member().id();
         String text = checkedDescription(description);
         requireAmount(amountCents);
+        eventBudgets.requireNameable(session, eventId);
         var upload = intake.admit(stationId, StorageCategory.MEMBER_DOCUMENTS, file, DocumentDoor.STATION.intake());
         String memberName = payees.nameOf(stationId, null, memberId, null);
         int id = Transactions.call(() -> {
@@ -378,12 +388,15 @@ public class FinanceReimbursementService {
                             receiptDraft(invoice, amountCents, text, memberId),
                             memberName)
                     .orElseThrow(FinanceRefusal.REIMBURSEMENT_STATE_LOCKED::raise);
-            return reimbursements.create(stationId, memberId, invoice.id(), text, amountCents);
+            return reimbursements.create(stationId, memberId, invoice.id(), text, amountCents, eventId);
         });
         Transactions.afterCommit(() ->
                 eventBus.publish(new ReimbursementSubmitted(stationId, id, memberId, memberName, text, amountCents)));
         log.info("Member {} filed reimbursement {} at station {}", memberId, id, stationId);
-        return reimbursements.findById(stationId, id).orElseThrow(FinanceRefusal.REIMBURSEMENT_NOT_HERE::raise);
+        return reimbursements
+                .findById(stationId, id)
+                .map(filed -> filed.forReader(false, false, ownActions(filed), null))
+                .orElseThrow(FinanceRefusal.REIMBURSEMENT_NOT_HERE::raise);
     }
 
     /**
@@ -395,21 +408,24 @@ public class FinanceReimbursementService {
      * @param reimbursement the reimbursement, already checked by {@link FinanceReimbursementGuards}
      * @param description   what the money was laid out for
      * @param amountCents   the amount asked back
+     * @param eventId       the appointment the money was laid out for, one the caller sees; null for none
      * @return the reimbursement
      */
     public FinanceReimbursement update(
             StationSession session,
             FinanceReimbursement reimbursement,
             @Nullable String description,
-            long amountCents) {
+            long amountCents,
+            @Nullable Integer eventId) {
         requireOwn(session, reimbursement);
         requireUnapproved(reimbursement);
         String text = checkedDescription(description);
         requireAmount(amountCents);
+        if (!Objects.equals(eventId, reimbursement.eventId())) eventBudgets.requireNameable(session, eventId);
         int invoiceId = receiptIdOf(reimbursement);
         afterRecall(ChangeActor.of(session), reimbursement, current -> {
             var invoice = lockedDraft(invoiceId);
-            if (!reimbursements.update(reimbursement.id(), text, amountCents)) {
+            if (!reimbursements.update(reimbursement.id(), text, amountCents, eventId)) {
                 throw FinanceRefusal.REIMBURSEMENT_STATE_LOCKED.raise();
             }
             invoices.update(
@@ -841,7 +857,8 @@ public class FinanceReimbursementService {
     }
 
     private Reader reader(StationSession session) {
-        return new Reader(access.actorOf(session), handlers.keepers(session.stationId()));
+        var actor = access.actorOf(session);
+        return new Reader(actor, handlers.keepers(session.stationId()), eventBudgets.readableBudgetIds(actor));
     }
 
     /** A reimbursement the caller just acted on, as they read it now. */
@@ -889,7 +906,7 @@ public class FinanceReimbursementService {
      * sort reimbursements at all, and handle the assigned ones on the accounts and funds whose books they keep, or
      * that nobody but their member keeps the books of. Only reimbursements whose receipt is still there are worked on.
      */
-    private record Reader(FinanceActor actor, ReimbursementHandlers.Keepers keepers) {
+    private record Reader(FinanceActor actor, ReimbursementHandlers.Keepers keepers, Set<Integer> readableBudgets) {
         boolean mine(FinanceReimbursement reimbursement) {
             Integer memberId = actor.memberId();
             return memberId != null && memberId.equals(reimbursement.memberId());
@@ -908,7 +925,26 @@ public class FinanceReimbursementService {
         }
 
         FinanceReimbursement marked(FinanceReimbursement reimbursement) {
-            return reimbursement.forReader(sorts(reimbursement), handles(reimbursement), actions(reimbursement));
+            boolean sorts = sorts(reimbursement);
+            boolean handles = handles(reimbursement);
+            return reimbursement.forReader(
+                    sorts, handles, actions(reimbursement), hintFor(reimbursement, sorts, handles));
+        }
+
+        /**
+         * The budget of a reimbursement's appointment as the reader sees it: in full where they read the budget,
+         * otherwise where it is kept for a sorter, and its category for a handler only where the budget counts the
+         * account and fund the reimbursement is assigned to; nothing for anybody else.
+         */
+        private @Nullable ReimbursementBudgetHint hintFor(
+                FinanceReimbursement reimbursement, boolean sorts, boolean handles) {
+            var hint = reimbursement.budgetHint();
+            if (hint == null || !(sorts || handles)) return null;
+            Integer budgetId = hint.budgetId();
+            if (budgetId != null && readableBudgets.contains(budgetId)) return hint;
+            Integer accountId = reimbursement.accountId();
+            boolean counts = handles && accountId != null && hint.counts(accountId, reimbursement.fundId());
+            return hint.narrowed(sorts, counts);
         }
 
         /**

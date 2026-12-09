@@ -56,6 +56,9 @@ const {t} = useI18n()
       <MutedText tag="p" size="sm">
         {{ reimbursement.paidOn ? t('finance.reimbursements.paidOn', {date: formatDate(reimbursement.paidOn)}) : t('finance.reimbursements.filedOn', {date: formatDate(reimbursement.createdAt, timezone)}) }}
       </MutedText>
+      <MutedText v-if="reimbursement.eventName" tag="p" size="sm" :data-testid="`finance-reimbursement-event-${reimbursement.id}`">
+        {{ t('finance.reimbursements.eventLine', {event: reimbursement.eventName}) }}
+      </MutedText>
       <MutedText v-if="reimbursement.formerPartner" tag="p" size="sm" :data-testid="`finance-reimbursement-former-partner-${reimbursement.id}`">
         {{ t('finance.reimbursements.atFormerPartnerHint') }}
       </MutedText>

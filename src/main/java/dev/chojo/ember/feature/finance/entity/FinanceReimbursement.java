@@ -49,6 +49,10 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param originPartnerId this station's partner row of the station that forwarded it here, null for one filed here or
  *                      once the partnership ended
  * @param originRef     the reimbursement at the station that forwarded it here, null for one filed here
+ * @param eventId       the appointment the money was laid out for, named by the member, null for none
+ * @param eventName     that appointment's name, null for none
+ * @param budgetHint    the budget that appointment spends, in full for a reader who reads it, else narrowed to what
+ *                      sorting or approving needs; null for everybody else, and where the appointment spends none
  * @param sorts         whether the reader sorts it: assigns it to an account and fund or takes it back to sorting;
  *                      false for one of their own and where it is read without such a reader
  * @param handles       whether the reader handles it on its account or fund: approves, pays, rejects or returns it;
@@ -86,6 +90,9 @@ public record FinanceReimbursement(
         boolean formerPartner,
         @Nullable Integer originPartnerId,
         @Nullable Integer originRef,
+        @Nullable Integer eventId,
+        @Nullable String eventName,
+        @Nullable ReimbursementBudgetHint budgetHint,
         boolean sorts,
         boolean handles,
         List<ReimbursementAction> actions) {
@@ -129,14 +136,17 @@ public record FinanceReimbursement(
     }
 
     /**
-     * The same reimbursement with what its reader may do with it.
+     * The same reimbursement with what its reader may do with it and as much of its appointment's budget as they may
+     * see.
      *
      * @param sorts   whether the reader sorts it
      * @param handles whether the reader handles it
      * @param actions what the reader may do with it now
+     * @param hint    the budget of its appointment as the reader sees it, null for none
      * @return the reimbursement
      */
-    public FinanceReimbursement forReader(boolean sorts, boolean handles, List<ReimbursementAction> actions) {
+    public FinanceReimbursement forReader(
+            boolean sorts, boolean handles, List<ReimbursementAction> actions, @Nullable ReimbursementBudgetHint hint) {
         return new FinanceReimbursement(
                 id,
                 stationId,
@@ -167,14 +177,17 @@ public record FinanceReimbursement(
                 formerPartner,
                 originPartnerId,
                 originRef,
+                eventId,
+                eventName,
+                hint,
                 sorts,
                 handles,
                 List.copyOf(actions));
     }
 
     /**
-     * Reads a reimbursement row joined with its receipt invoice, its file and the booking that paid it, with the
-     * station's {@code year_start_month}.
+     * Reads a reimbursement row joined with its receipt invoice, its file, the booking that paid it, and the appointment
+     * it names with the budget that appointment spends, with the station's {@code year_start_month}.
      */
     public static RowMapping<FinanceReimbursement> map() {
         return row -> {
@@ -219,6 +232,9 @@ public record FinanceReimbursement(
                     remoteState != null && partnerId == null,
                     row.getObject("origin_partner_id", Integer.class),
                     row.getObject("origin_ref", Integer.class),
+                    row.getObject("event_id", Integer.class),
+                    row.getString("event_name"),
+                    ReimbursementBudgetHint.of(row),
                     false,
                     false,
                     List.of());

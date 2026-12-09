@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:13b9f62f1ea149167052e7408ab3709f0adfd2d7bf7c451898b551012dede38f",
-  "generatedAt": "2026-12-09T21:52:49Z",
+  "schemaHash": "sha256:c07ac81c61588864be60f32d56b8920b36e46d75ade4ae63aea4becd6ae958c9",
+  "generatedAt": "2026-12-09T23:23:58Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -11393,7 +11393,7 @@
     "event_group": {
       "feature": "events",
       "scope": "STATION",
-      "tableHash": "sha256:a1b87487b974ead9798698806fa02f8ee1a305cb5bb8cb57496af35f7f1664c8",
+      "tableHash": "sha256:8f3043ca188b811c0d88c06d907d6c0c89b8c886303b88bd213d4781853d56e7",
       "columns": [
         {
           "name": "id",
@@ -11562,12 +11562,25 @@
           "nullable": true,
           "verified": true,
           "description": "The deadline instant whose passing the managers were told about; NULL while not told. The notice counts only while the event group still closes at this instant."
+        },
+        {
+          "name": "finance_budget_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the budget of the financial year of the group's first part that the event group spends, chosen by whoever edits appointments; NULL for none, and once the budget is removed."
         }
       ],
       "foreignKeys": [
         {
           "column": "category_id",
           "refTable": "event_category",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "finance_budget_id",
+          "refTable": "finance_budget",
           "refColumn": "id",
           "onDelete": "SET NULL"
         },
@@ -21203,7 +21216,7 @@
     "finance_reimbursement": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:466a6a0a4ed687d7ca79b46b0f1cac8a81ec5f589163879b77209e2623078ae5",
+      "tableHash": "sha256:0f4a5bdca86c8c2618e86a1da4f50d67813637b7274b4608935102dbb5d00684",
       "columns": [
         {
           "name": "id",
@@ -21351,12 +21364,25 @@
           "nullable": true,
           "verified": true,
           "description": "The mail address of the member's account, copied when the member was marked former while the reimbursement still ran, so its approval, payout or rejection reaches them as a plain mail without signing in; NULL otherwise, and removed once the reimbursement is done."
+        },
+        {
+          "name": "event_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the appointment the money was laid out for, named by the member who filed it; NULL for none, and once the appointment is removed. Its budget is shown to whoever sorts the reimbursement."
         }
       ],
       "foreignKeys": [
         {
           "column": "account_id",
           "refTable": "finance_account",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "event_id",
+          "refTable": "station_event",
           "refColumn": "id",
           "onDelete": "SET NULL"
         },
@@ -37620,7 +37646,7 @@
     "station_event": {
       "feature": "events",
       "scope": "STATION",
-      "tableHash": "sha256:1478737cdc05dc7d275cf18ddfd19b00f604f2c232d0e76b9318439cd7c5c521",
+      "tableHash": "sha256:ce25ca734f794ead558d7fe8a2a434ff833856193422768c6f46280e6e2419ea",
       "columns": [
         {
           "name": "id",
@@ -37866,6 +37892,13 @@
           "nullable": true,
           "verified": true,
           "description": "For a RELATIVE deadline, EXACT closes at start minus the offset, MIDNIGHT at the midnight that begins that day on the station's clock; NULL for any other kind."
+        },
+        {
+          "name": "finance_budget_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the budget of the appointment's financial year it spends, chosen by whoever edits appointments; NULL for none, and once the budget is removed. A part of an event group without one of its own spends the group's."
         }
       ],
       "foreignKeys": [
@@ -37886,6 +37919,12 @@
           "refTable": "event_group_set",
           "refColumn": "id",
           "onDelete": "NO ACTION"
+        },
+        {
+          "column": "finance_budget_id",
+          "refTable": "finance_budget",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
         },
         {
           "column": "station_id",

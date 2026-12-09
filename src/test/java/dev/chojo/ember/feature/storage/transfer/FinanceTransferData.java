@@ -8,6 +8,11 @@ package dev.chojo.ember.feature.storage.transfer;
 import dev.chojo.ember.feature.documents.entity.Document;
 import dev.chojo.ember.feature.documents.entity.Uploader;
 import dev.chojo.ember.feature.documents.service.DocumentService;
+import dev.chojo.ember.feature.events.entity.EventGroupDetails;
+import dev.chojo.ember.feature.events.entity.RegistrationDeadline;
+import dev.chojo.ember.feature.events.entity.StationEvent;
+import dev.chojo.ember.feature.events.repository.EventGroupRepository;
+import dev.chojo.ember.feature.events.repository.EventRepository;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
@@ -47,6 +52,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceEventBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
@@ -107,7 +113,8 @@ import java.util.UUID;
  * it, an account and a budget that partner shares with the station have the member and the group named for them, and a
  * change the partner's people made is recorded on the bank account. The member's boots were ordered as a procurement
  * that names the paid invoice and carries its price. The cash box has two funds: the first it started with takes the
- * transfer, the youth fund has a share of the opening balance, a viewer named by tag and a booking of its own.
+ * transfer, the youth fund has a share of the opening balance, a viewer named by tag and a booking of its own. A summer
+ * camp spends the gear budget, an event group spends its part, and the reimbursement names the camp.
  *
  * @param invoiceFile     the bytes of the paid invoice's file
  * @param paidCopy        the bytes of its stamped copy
@@ -131,6 +138,8 @@ record FinanceTransferData(
     static final LocalDate DAY = LocalDate.of(YEAR, 5, 4);
     static final int CLOSED_YEAR = YEAR - 1;
     static final String YOUTH_FUND = "Jugendkasse";
+    static final String CAMP_EVENT = "Sommerlager";
+    static final String COURSE_GROUP = "Grundlehrgang";
     static final long YOUTH_SHARE = 2500;
     static final long COUNTED = 81240;
     static final String REOPEN_REASON = "Beleg nachgetragen";
@@ -270,7 +279,8 @@ record FinanceTransferData(
         var budgets = new FinanceBudgetRepository();
         var frame =
                 budgets.create(stationId, new BudgetDraft(gear.id(), giro.id(), null, FRAME, YEAR, 100_000, 0, null));
-        budgets.create(stationId, new BudgetDraft(gear.id(), giro.id(), frame.id(), PART, YEAR, 20_000, 0, null));
+        var part = budgets.create(
+                stationId, new BudgetDraft(gear.id(), giro.id(), frame.id(), PART, YEAR, 20_000, 0, null));
         budgets.create(
                 stationId, new BudgetDraft(gear.id(), giro.id(), null, BIG_BUDGET, YEAR, BIG_BUDGET_CENTS, 0, null));
         restrictions.setAudience(
@@ -358,8 +368,30 @@ record FinanceTransferData(
                         invoices.findById(invoice.id()).orElseThrow().claimId());
         documents.storePaidCopy(invoiceDocument, paidCopy);
         invoices.markPaidCopy(invoice.id(), paidOut.id());
-        var reimbursementId =
-                new FinanceReimbursementRepository().create(stationId, memberId, invoice.id(), "Stiefel", 4590);
+        var camp = new EventRepository()
+                .create(
+                        stationId,
+                        CAMP_EVENT,
+                        "",
+                        StationEvent.EventType.ONE_TIME,
+                        null,
+                        Instant.parse("2026-08-01T08:00:00Z"),
+                        Instant.parse("2026-08-07T16:00:00Z"),
+                        null,
+                        false,
+                        RegistrationDeadline.none(),
+                        false,
+                        null,
+                        null,
+                        null,
+                        null);
+        var course = new EventGroupRepository()
+                .create(stationId, new EventGroupDetails(COURSE_GROUP, null, null, null, false, null));
+        var eventBudgets = new FinanceEventBudgetRepository();
+        eventBudgets.setForEvent(camp.id(), frame.id());
+        eventBudgets.setForGroup(course.id(), part.id());
+        var reimbursementId = new FinanceReimbursementRepository()
+                .create(stationId, memberId, invoice.id(), "Stiefel", 4590, camp.id());
         new FinanceReimbursementRepository()
                 .assign(
                         reimbursementId,

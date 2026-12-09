@@ -131,7 +131,7 @@ class FinanceSearchServiceTest extends RepositoryTestBase {
         issued(station, elsewhere, InvoiceDirection.OUTGOING, "RE-4712", null);
         receiptInvoice = issued(station, kept, InvoiceDirection.INCOMING, "BELEG-5", null);
         var reimbursements = new FinanceReimbursementRepository();
-        int reimbursement = reimbursements.create(station.id(), outsider.id(), receiptInvoice, "Stiefel", 1200);
+        int reimbursement = reimbursements.create(station.id(), outsider.id(), receiptInvoice, "Stiefel", 1200, null);
         reimbursements.assign(reimbursement, kept.id(), firstFundOf(kept));
 
         var dues = new FinanceDuesRepository();

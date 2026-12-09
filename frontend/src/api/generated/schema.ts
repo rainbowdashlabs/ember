@@ -25476,6 +25476,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events/{id}/budget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The budget an appointment spends, as far as the caller sees it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EventBudget"];
+                    };
+                };
+            };
+        };
+        /** Choose the budget an appointment spends, or remove it */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["EventBudgetRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EventBudget"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{id}/budget/choices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The budgets of an appointment's financial year the caller may choose for it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EventBudgetChoice"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/events/{id}/cancel": {
         parameters: {
             query?: never;
@@ -28940,6 +29042,108 @@ export interface paths {
                 };
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/groups/{eventGroupId}/budget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The budget an event group spends, as far as the caller sees it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    eventGroupId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EventBudget"];
+                    };
+                };
+            };
+        };
+        /** Choose the budget an event group spends, or remove it */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    eventGroupId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["EventBudgetRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EventBudget"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/groups/{eventGroupId}/budget/choices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The budgets of an event group's financial year the caller may choose for it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    eventGroupId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EventBudgetChoice"][];
+                    };
+                };
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -40809,6 +41013,44 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/reimbursements/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find the appointments the caller sees, to name one on a reimbursement */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReimbursementEvent"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -84585,6 +84827,26 @@ export interface components {
             /** Format: uuid */
             stationId: string;
         };
+        EventBudget: {
+            budget: components["schemas"]["BudgetView"] | null;
+            categoryName: string | null;
+            fromGroup: boolean;
+            linked: boolean;
+            mayChoose: boolean;
+            sharesCategory: boolean;
+        };
+        EventBudgetChoice: {
+            accountName: string | null;
+            /** Format: int32 */
+            budgetId: number;
+            categoryName: string;
+            name: string;
+            sharesCategory: boolean;
+        };
+        EventBudgetRequest: {
+            /** Format: int32 */
+            budgetId?: number | null;
+        };
         EventCategory: {
             color: string | null;
             /** Format: int32 */
@@ -86475,10 +86737,14 @@ export interface components {
             bookingReference: string | null;
             /** Format: int32 */
             bookingYear: number | null;
+            budgetHint: components["schemas"]["ReimbursementBudgetHint"] | null;
             /** Format: int32 */
             categoryId: number | null;
             createdAt: components["schemas"]["Instant"];
             description: string;
+            /** Format: int32 */
+            eventId: number | null;
+            eventName: string | null;
             fileName: string | null;
             formerPartner: boolean;
             /** Format: int32 */
@@ -86540,6 +86806,8 @@ export interface components {
             /** Format: int64 */
             amountCents?: number;
             description?: string | null;
+            /** Format: int32 */
+            eventId?: number | null;
         };
         FinanceRoles: {
             keepsBooks: boolean;
@@ -92780,6 +93048,23 @@ export interface components {
         };
         /** @enum {string} */
         ReimbursementAction: "ASSIGN" | "APPROVE" | "REJECT" | "RETURN" | "PAY" | "EDIT" | "WITHDRAW";
+        ReimbursementBudgetHint: {
+            /** Format: int32 */
+            accountId: number | null;
+            /** Format: int32 */
+            budgetId: number | null;
+            /** Format: int32 */
+            categoryId: number | null;
+            /** Format: int32 */
+            fundId: number | null;
+            name: string | null;
+        };
+        ReimbursementEvent: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            startTime: components["schemas"]["Instant"];
+        };
         /** @enum {string} */
         ReimbursementStatus: "SUBMITTED" | "ASSIGNED" | "APPROVED" | "PAID" | "REJECTED" | "WITHDRAWN";
         ReimbursementTarget: {
@@ -97335,6 +97620,9 @@ export type EvalMemberData = components['schemas']['EvalMemberData'];
 export type EvaluationResponse = components['schemas']['EvaluationResponse'];
 export type EventAttachment = components['schemas']['EventAttachment'];
 export type EventBreak = components['schemas']['EventBreak'];
+export type EventBudget = components['schemas']['EventBudget'];
+export type EventBudgetChoice = components['schemas']['EventBudgetChoice'];
+export type EventBudgetRequest = components['schemas']['EventBudgetRequest'];
 export type EventCategory = components['schemas']['EventCategory'];
 export type EventChangePart = components['schemas']['EventChangePart'];
 export type EventExportRequest = components['schemas']['EventExportRequest'];
@@ -98390,6 +98678,8 @@ export type RegistrationTableRequest = components['schemas']['RegistrationTableR
 export type RegistrationTemplateField = components['schemas']['RegistrationTemplateField'];
 export type RegistrationUpdateItem = components['schemas']['RegistrationUpdateItem'];
 export type ReimbursementAction = components['schemas']['ReimbursementAction'];
+export type ReimbursementBudgetHint = components['schemas']['ReimbursementBudgetHint'];
+export type ReimbursementEvent = components['schemas']['ReimbursementEvent'];
 export type ReimbursementStatus = components['schemas']['ReimbursementStatus'];
 export type ReimbursementTarget = components['schemas']['ReimbursementTarget'];
 export type ReimbursementTargets = components['schemas']['ReimbursementTargets'];

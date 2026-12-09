@@ -376,6 +376,6 @@ export function createFinanceReimbursement(overrides: Partial<FinanceReimburseme
         status: ReimbursementStatus.SUBMITTED, rejectReason: '', invoiceId: 100 + id, accountId: null, fundId: null, assignedAt: null, categoryId: null,
         paidOn: null, bookingId: null, bookingYear: null, bookingNumber: null, bookingReference: null, fileName: 'beleg.pdf', mimeType: 'application/pdf',
         createdAt: '2026-06-01T10:00:00Z', updatedAt: '2026-06-01T10:00:00Z', paidCents: 0, partnerAccountId: null, partnerId: null, remoteState: null, formerPartner: false, originPartnerId: null, originRef: null,
-        sorts: false, handles: false, actions: [], ...overrides,
+        eventId: null, eventName: null, budgetHint: null, sorts: false, handles: false, actions: [], ...overrides,
     }
 }

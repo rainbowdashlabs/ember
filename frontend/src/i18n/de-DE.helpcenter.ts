@@ -3446,6 +3446,9 @@ volumes:
             assignText: 'Mit dem Pfeil ordnest du eine beantragte Erstattung zu. Wähle das Konto und, wenn es mehrere '
                 + 'hat, den Topf. Solange sie nicht freigegeben ist, ordnest du sie im Menü mit den drei Punkten neu zu '
                 + 'oder schickst sie mit „Zurück zum Sortieren“ zurück.',
+            eventText: 'Nennt eine Erstattung den Termin, für den das Geld ausgegeben wurde, und nutzt der Termin ein Budget, '
+                + 'steht beim Zuordnen, auf welchem Konto und Topf das Budget liegt, und die Erstattung beginnt dort. Wird '
+                + 'sie auf diesem Konto und Topf freigegeben, ist die Kategorie des Budgets vorgewählt.',
             forwardText: 'Führst du die Bücher eines Kontos einer Partnerorganisation, weil es deiner Organisation geteilt wird, '
                 + 'steht es ebenfalls zur Wahl. Die Erstattung geht dann mit Beleg, Name und Bankverbindung des Mitglieds dorthin, '
                 + 'und die Kassenwarte dort geben sie frei und zahlen sie aus. Hier steht, wie weit sie ist. Ändert das '
@@ -3529,6 +3532,13 @@ volumes:
                 + 'verantwortlich ist.',
             ownersLimitText: 'Das Budget selbst änderst du nicht. Deine Teile dürfen zusammen nie mehr Ausgaben oder '
                 + 'Einnahmen planen als das Budget.',
+            eventTitle: 'Budgets von Terminen',
+            eventText: 'Wer Termine bearbeitet, wählt auf der Seite eines Termins oder einer Terminreihe unter „Budget“ ein Budget '
+                + 'aus dem Geschäftsjahr, in dem der Termin stattfindet. Zur Wahl stehen die Budgets, die er einsieht oder '
+                + 'verantwortet. Die Seite zeigt dann Plan und Stand, soweit der Haushaltsplan sie dem Leser zeigt.',
+            eventCategoryText: 'Damit der Stand nur den Termin zeigt, bekommt sein Budget am besten eine eigene Unterkategorie. '
+                + 'Teilt ein Budget seine Kategorie mit einem anderen des Jahres, weist die Auswahl darauf hin. '
+                + 'Teilnahmebeiträge des Termins beginnen auf Konto, Topf und Kategorie des Budgets.',
             managersTitle: 'Für die Finanzverwaltung',
             managersText: 'Mit „Budget anlegen“ planst du ein Budget für das gezeigte Jahr: die Kategorie, das Konto oder die '
                 + 'ganze Organisation, die Ausgaben und die Einnahmen, die sie gegenfinanzieren. Welche Seite du ausfüllen kannst, '
@@ -4654,6 +4664,8 @@ volumes:
                 + 'Wer die Anmeldungen bearbeitet, sieht bei jeder Zusage ein Zeichen: bezahlt, teilweise bezahlt, offen oder '
                 + 'erlassen, ohne Beträge. In der Tabellenansicht steht es in der Spalte „Beitrag“. Gehört der Termin zu einer '
                 + 'Terminreihe, steht der Beitrag jedes Termins auch auf der Seite der Terminreihe.',
+            feeBudgetText: 'Unter „Budget“ steht das Budget, das der Termin nutzt, mit Plan und Stand, soweit du das Budget '
+                + 'einsiehst. Wer Termine bearbeitet, wählt es dort. Termine einer Terminreihe ohne eigenes Budget nutzen das der Reihe.',
             feePartnersText: 'Mitglieder von Partnerorganisationen zahlen nicht selbst: Ihre Organisation erhält über ihre '
                 + 'angenommenen Anmeldungen eine Sammelrechnung und rechnet mit ihren Familien selbst ab. Unter '
                 + '„Anmeldungen von Partnerorganisationen“ steht jede Anmeldung je Beitrag und Partnerorganisation, '

@@ -1659,3 +1659,25 @@ INSERT INTO ember_schema.station_disabled_module (station_id, module)
 SELECT id, 'FINANCE'
 FROM ember_schema.station
 ON CONFLICT DO NOTHING;
+
+-- An appointment and an event group can name the budget they spend, and a reimbursement the appointment its money was laid out for.
+
+ALTER TABLE ember_schema.station_event
+    ADD COLUMN finance_budget_id INTEGER REFERENCES ember_schema.finance_budget (id) ON DELETE SET NULL;
+
+ALTER TABLE ember_schema.event_group
+    ADD COLUMN finance_budget_id INTEGER REFERENCES ember_schema.finance_budget (id) ON DELETE SET NULL;
+
+ALTER TABLE ember_schema.finance_reimbursement
+    ADD COLUMN event_id INTEGER REFERENCES ember_schema.station_event (id) ON DELETE SET NULL;
+
+CREATE INDEX idx_station_event_finance_budget ON ember_schema.station_event (finance_budget_id) WHERE finance_budget_id IS NOT NULL;
+CREATE INDEX idx_event_group_finance_budget ON ember_schema.event_group (finance_budget_id) WHERE finance_budget_id IS NOT NULL;
+CREATE INDEX idx_finance_reimbursement_event ON ember_schema.finance_reimbursement (event_id) WHERE event_id IS NOT NULL;
+
+COMMENT ON COLUMN ember_schema.station_event.finance_budget_id IS
+    'References the budget of the appointment''s financial year it spends, chosen by whoever edits appointments; NULL for none, and once the budget is removed. A part of an event group without one of its own spends the group''s.';
+COMMENT ON COLUMN ember_schema.event_group.finance_budget_id IS
+    'References the budget of the financial year of the group''s first part that the event group spends, chosen by whoever edits appointments; NULL for none, and once the budget is removed.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.event_id IS
+    'References the appointment the money was laid out for, named by the member who filed it; NULL for none, and once the appointment is removed. Its budget is shown to whoever sorts the reimbursement.';

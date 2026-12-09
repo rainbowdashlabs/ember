@@ -13,8 +13,8 @@ import {stationDayOf} from '@/util/format'
 const HANDLED_STATUSES = [ReimbursementStatus.SUBMITTED, ReimbursementStatus.ASSIGNED, ReimbursementStatus.APPROVED, ReimbursementStatus.PAID]
 
 /**
- * The columns of the reimbursements to sort and to pay out: when filed, by whom, what for, how much, where it is
- * assigned, and where it stands.
+ * The columns of the reimbursements to sort and to pay out: when filed, by whom, what for, the appointment it was
+ * spent for, how much, where it is assigned, and where it stands.
  *
  * The day of filing is the day at the station, so the column shows and filters the same day the station had.
  *
@@ -27,6 +27,7 @@ export function reimbursementColumns(t: Translate, placeName: (entry: FinanceRei
         {key: 'createdAt', label: t('finance.reimbursements.filed'), type: ColumnTypes.DATE, value: entry => stationDayOf(new Date(entry.createdAt), timezone)},
         {key: 'member', label: t('finance.reimbursements.member'), type: ColumnTypes.TEXT, value: entry => entry.memberName, pinned: true},
         {key: 'description', label: t('finance.reimbursements.description'), type: ColumnTypes.TEXT, value: entry => entry.description},
+        {key: 'event', label: t('finance.reimbursements.event'), type: ColumnTypes.TEXT, value: entry => entry.eventName ?? ''},
         {
             key: 'amount',
             label: t('finance.bookings.amount'),

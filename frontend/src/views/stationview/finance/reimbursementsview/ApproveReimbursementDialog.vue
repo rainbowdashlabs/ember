@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed, ref} from 'vue'
+import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {InvoiceDirection, type FinanceCategory, type FinanceReimbursement} from '@/api/generated/schema'
 import {approveReimbursement} from '@/api/finance'
@@ -14,6 +14,7 @@ import LabelledField from '@/components/input/LabelledField.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import {invoiceCategories} from '@/components/finance/invoices'
+import {approvalCategoryOf} from '@/components/finance/reimbursementBudget'
 import {formatCents} from '@/components/finance/money'
 import {useDialogForm} from '@/composables/useDialogForm'
 import MemberPayout from './MemberPayout.vue'
@@ -22,6 +23,8 @@ import MemberPayout from './MemberPayout.vue'
  * Approves an assigned reimbursement on the account it is assigned to: the fund it is paid from, its own or another
  * fund of the account the reader keeps the books of, and what the money was for, a category of spending or of both
  * directions. Moving it to another account is left to whoever sorts reimbursements. Where it is paid to shows below.
+ * Where the appointment it was spent for has a budget counting the assigned account and fund, its category comes
+ * preset, and it goes again once another fund is chosen that the budget does not count.
  * The amount shown goes along, so an approval is refused when the member changed it meanwhile.
  */
 const open = defineModel<boolean>({required: true})
@@ -45,11 +48,26 @@ function idOf(value: string | number | null | undefined): number | null {
 }
 
 const categoryValue = computed({get: () => categoryId.value, set: value => { categoryId.value = idOf(value) }})
+/** The category preset from the budget of the reimbursement's appointment, null where none was preset. */
+const preset = ref<number | null>(null)
+
+watch(fundId, chosen => {
+  const reimbursement = props.reimbursement
+  if (!reimbursement || preset.value === null || categoryId.value !== preset.value) return
+  const offered = categoryChoices.value.map(choice => choice.id)
+  if (approvalCategoryOf(reimbursement, chosen ?? reimbursement.fundId, offered) === null) {
+    categoryId.value = null
+    preset.value = null
+  }
+})
 
 const {running, failure, run: approve} = useDialogForm(open, () => {
-  fundId.value = props.reimbursement?.fundId ?? null
-  categoryId.value = null
+  const reimbursement = props.reimbursement
   fundId.value = null
+  categoryId.value = reimbursement
+    ? approvalCategoryOf(reimbursement, reimbursement.fundId, categoryChoices.value.map(choice => choice.id))
+    : null
+  preset.value = categoryId.value
 }, async () => {
   if (!props.reimbursement || categoryId.value === null) return false
   await approveReimbursement(props.reimbursement.id, {

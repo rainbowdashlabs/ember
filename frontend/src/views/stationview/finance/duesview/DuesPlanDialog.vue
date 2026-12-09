@@ -19,7 +19,7 @@ import TextInput from '@/components/input/text/TextInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import MoneyInput from '@/components/finance/MoneyInput.vue'
 import type {AudienceChoices} from '@/components/finance/audienceChoices'
-import {duesKindOf, duesPlanChange, duesPlanDraft, duesPlanProblem, duesPlanRequest, duesTargetOf, type DuesPlanDraft} from '@/components/finance/dues'
+import {duesKindOf, duesPlanChange, duesPlanDraft, duesPlanProblem, duesPlanRequest, duesTargetOf, type DuesPlanDraft, type DuesTargetDraft} from '@/components/finance/dues'
 import {useDialogForm} from '@/composables/useDialogForm'
 import {formatDate} from '@/util/format'
 import DuesRatesField from './DuesRatesField.vue'
@@ -33,7 +33,7 @@ import DuesTargetFields from './DuesTargetFields.vue'
  * Instead of an own account, the dues may be collected on an account a partner station shares to keep its books: the
  * category is then the partner's, and the partner books what comes in. A period of a standing fee is corrected here
  * too, by its amount, due date, rates and whether members may pay more; its name, account and year stay as the fee set
- * them.
+ * them. A fee asked on an appointment that spends a budget starts on the budget's account, fund and category.
  */
 const open = defineModel<boolean>({required: true})
 
@@ -48,6 +48,8 @@ const props = defineProps<{
   today: string
   /** The appointment date a new plan asks a fee for, whose sign-ups pay it. */
   event?: {eventId: number; date: string; name: string}
+  /** Where a new plan starts, such as the account, fund and category of the budget its appointment spends. */
+  defaults?: Partial<DuesTargetDraft>
   onSaved: (plan: FinanceDuesPlan) => Promise<void> | void
 }>()
 
@@ -78,6 +80,7 @@ function reset() {
   const choosable = props.accounts.filter(account => !account.archived)
   const [only] = choosable
   if (!props.plan && only && choosable.length === 1 && partnerChoices.value.length === 0) draft.value.accountId = only.id
+  if (!props.plan && props.defaults) Object.assign(draft.value, props.defaults)
 }
 </script>
 

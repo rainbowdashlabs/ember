@@ -9,11 +9,14 @@ import dev.chojo.ember.api.FileResponse;
 import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.api.refusal.EventRefusal;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceReimbursement;
 import dev.chojo.ember.feature.finance.entity.PartnerPayee;
+import dev.chojo.ember.feature.finance.entity.ReimbursementEvent;
 import dev.chojo.ember.feature.finance.entity.ReimbursementTargets;
+import dev.chojo.ember.feature.finance.service.FinanceEventBudgetService;
 import dev.chojo.ember.feature.finance.service.FinanceReimbursementGuards;
 import dev.chojo.ember.feature.finance.service.FinanceReimbursementService;
 import dev.chojo.ember.feature.station.entity.StationModule;
@@ -45,11 +48,16 @@ import static dev.chojo.ember.api.RouteSupport.pathInt;
 public class FinanceReimbursementRoutes implements Routes {
     private final FinanceReimbursementService reimbursements;
     private final FinanceReimbursementGuards guards;
+    private final FinanceEventBudgetService eventBudgets;
 
     @Inject
-    public FinanceReimbursementRoutes(FinanceReimbursementService reimbursements, FinanceReimbursementGuards guards) {
+    public FinanceReimbursementRoutes(
+            FinanceReimbursementService reimbursements,
+            FinanceReimbursementGuards guards,
+            FinanceEventBudgetService eventBudgets) {
         this.reimbursements = reimbursements;
         this.guards = guards;
+        this.eventBudgets = eventBudgets;
     }
 
     @Override
@@ -59,6 +67,8 @@ public class FinanceReimbursementRoutes implements Routes {
         routes.post(base, this::submit, StationPermission.FINANCE_REIMBURSE, StationModule.FINANCE);
         routes.get(base + "/mine", this::own, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(base + "/targets", this::targets, StationPermission.LOGIN, StationModule.FINANCE);
+        routes.get(
+                base + "/events", this::events, StationPermission.LOGIN, StationModule.FINANCE, StationModule.EVENTS);
         routes.get(base + "/{id}", this::get, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(base + "/{id}/file", this::file, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(base + "/{id}/payee", this::payee, StationPermission.LOGIN, StationModule.FINANCE);
@@ -104,10 +114,23 @@ public class FinanceReimbursementRoutes implements Routes {
     }
 
     @OpenApi(
+            path = "/api/v1/finance/reimbursements/events",
+            methods = HttpMethod.GET,
+            summary = "Find the appointments the caller sees, to name one on a reimbursement",
+            tags = {"Finance"},
+            queryParams =
+                    @OpenApiParam(name = "q", type = String.class, description = "Part of the appointment's name"),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = ReimbursementEvent[].class)))
+    private void events(Context ctx) {
+        ctx.json(eventBudgets.eventsForReimbursement(StationSession.from(ctx), ctx.queryParam("q")));
+    }
+
+    @OpenApi(
             path = "/api/v1/finance/reimbursements",
             methods = HttpMethod.POST,
             summary = "Ask the station for money laid out back, with the receipt",
-            description = "Multipart: file, description, amountCents.",
+            description =
+                    "Multipart: file, description, amountCents, and eventId for the appointment it was spent for.",
             tags = {"Finance"},
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(type = "multipart/form-data")),
             responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = FinanceReimbursement.class)))
@@ -116,7 +139,8 @@ public class FinanceReimbursementRoutes implements Routes {
                 StationSession.from(ctx),
                 ctx.uploadedFile("file"),
                 ctx.formParam("description"),
-                amountOf(ctx.formParam("amountCents")));
+                amountOf(ctx.formParam("amountCents")),
+                eventOf(ctx.formParam("eventId")));
         ctx.status(HttpStatus.CREATED).json(created);
     }
 
@@ -168,7 +192,8 @@ public class FinanceReimbursementRoutes implements Routes {
         var session = StationSession.from(ctx);
         var reimbursement = guards.requireReimbursement(session, pathInt(ctx, "id"));
         var request = ctx.bodyAsClass(FinanceReimbursementRequest.class);
-        ctx.json(reimbursements.update(session, reimbursement, request.description(), request.amountCents()));
+        ctx.json(reimbursements.update(
+                session, reimbursement, request.description(), request.amountCents(), request.eventId()));
     }
 
     @OpenApi(
@@ -265,6 +290,15 @@ public class FinanceReimbursementRoutes implements Routes {
                         session, reimbursement, request.paidOn(), request.amountCents(), request.purpose()));
     }
 
+    private static @Nullable Integer eventOf(@Nullable String value) {
+        if (value == null || value.isBlank()) return null;
+        try {
+            return Integer.valueOf(value.strip());
+        } catch (NumberFormatException e) {
+            throw EventRefusal.EVENT_NOT_HERE.raise();
+        }
+    }
+
     private static long amountOf(@Nullable String value) {
         try {
             return value == null ? 0 : Long.parseLong(value.strip());
@@ -278,8 +312,12 @@ public class FinanceReimbursementRoutes implements Routes {
      *
      * @param description what the money was laid out for
      * @param amountCents the amount asked back, in euro cents
+     * @param eventId     the appointment the money was laid out for, null for none
      */
-    public record FinanceReimbursementRequest(@Nullable String description, long amountCents) {}
+    public record FinanceReimbursementRequest(
+            @Nullable String description,
+            long amountCents,
+            @Nullable Integer eventId) {}
 
     /**
      * Where a reimbursement is assigned to: an account of the station, or an account a partner station shares.

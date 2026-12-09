@@ -31,6 +31,7 @@ import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.equipment.repository.EquipmentAvailabilityRepository;
 import dev.chojo.ember.feature.equipment.repository.EquipmentNeedRepository;
 import dev.chojo.ember.feature.equipment.service.EquipmentAvailabilityService;
+import dev.chojo.ember.feature.events.repository.EventGroupRepository;
 import dev.chojo.ember.feature.federation.contract.FederationContractVersions;
 import dev.chojo.ember.feature.federation.entity.LendingMessage;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
@@ -64,6 +65,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceEventBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
@@ -966,6 +968,7 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
         assertEquals(member, reimbursement.memberId());
         assertEquals(giro.id(), reimbursement.accountId());
         assertNotNull(reimbursement.fundId(), "the fund it is assigned to comes along");
+        assertEquals(FinanceTransferData.CAMP_EVENT, reimbursement.eventName(), "the appointment it names comes along");
 
         var dues = new FinanceDuesRepository();
         var plan = dues.findPlans(destination, List.of(giro.id())).stream()
@@ -1096,6 +1099,25 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
                 .findFirst()
                 .orElseThrow();
         assertEquals(frame.id(), part.parentId());
+        var eventBudgets = new FinanceEventBudgetRepository();
+        var camp =
+                new FinanceReimbursementRepository().findByStation(destination).getFirst();
+        assertEquals(
+                frame.id(),
+                eventBudgets
+                        .ofEvent(Objects.requireNonNull(camp.eventId()))
+                        .orElseThrow()
+                        .budgetId(),
+                "the appointment spends the arrived budget");
+        var course = new EventGroupRepository()
+                .findByStation(destination).stream()
+                        .filter(eventGroup -> eventGroup.details().name().equals(FinanceTransferData.COURSE_GROUP))
+                        .findFirst()
+                        .orElseThrow();
+        assertEquals(
+                part.id(),
+                eventBudgets.ofGroup(course.id()).orElseThrow().budgetId(),
+                "the event group spends the arrived part");
         assertEquals(giroId, part.accountId());
         assertEquals(giroId, frame.accountId());
         assertEquals(

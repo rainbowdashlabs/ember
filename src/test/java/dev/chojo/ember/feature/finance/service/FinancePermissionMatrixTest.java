@@ -234,7 +234,8 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 financeChanges(),
                 mock(ForwardedReimbursements.class),
                 mock(FinancePartnerService.class),
-                financeBankReads());
+                financeBankReads(),
+                mock(FinanceEventBudgetService.class));
         var categories = new FinanceCategoryService(
                 categoryRepo,
                 new FinanceBudgetRepository(),
@@ -1139,7 +1140,7 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
 
     private static FinanceReimbursement filed() {
         return reimbursements.submit(
-                stationSession(filer), TestUploads.of("beleg.pdf", "application/pdf", PDF), "Stiefel", 4_590);
+                stationSession(filer), TestUploads.of("beleg.pdf", "application/pdf", PDF), "Stiefel", 4_590, null);
     }
 
     /** A reimbursement assigned to the account's second fund, which a fund keeper keeps on their own. */

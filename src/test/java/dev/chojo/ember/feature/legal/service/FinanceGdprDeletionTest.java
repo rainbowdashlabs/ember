@@ -120,7 +120,7 @@ class FinanceGdprDeletionTest extends RepositoryTestBase {
         new FinanceClaimRepository()
                 .addPayment(
                         paidOut.id(), invoices.findById(paid.id()).orElseThrow().claimId());
-        paidReimbursement = reimbursements.create(stationId, memberId, paid.id(), "Getränke", 1200);
+        paidReimbursement = reimbursements.create(stationId, memberId, paid.id(), "Getränke", 1200, null);
 
         var openDocument = documents.storeInvoice(
                 stationId, "Beleg offen", "offen.pdf", "application/pdf", OPEN_RECEIPT, Uploader.member(memberId));
@@ -129,7 +129,7 @@ class FinanceGdprDeletionTest extends RepositoryTestBase {
         invoices.update(open.id(), InvoiceStatus.INBOX, receipt(null, null, 800), NAME)
                 .orElseThrow();
         runningInvoice = open.id();
-        runningReimbursement = reimbursements.create(stationId, memberId, open.id(), "Kuchen", 800);
+        runningReimbursement = reimbursements.create(stationId, memberId, open.id(), "Kuchen", 800, null);
 
         var dues = new FinanceDuesRepository();
         int plan = dues.createPlan(stationId, giro.id(), fees.id(), "Beitrag 2026", 2026, 6000, DAY, memberId);

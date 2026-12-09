@@ -164,7 +164,7 @@ class FinanceGdprExportTest extends RepositoryTestBase {
                                 null,
                                 "Getränke"),
                         "Erna Export");
-        new FinanceReimbursementRepository().create(stationId, member.id(), invoice.id(), "Getränke", 1200);
+        new FinanceReimbursementRepository().create(stationId, member.id(), invoice.id(), "Getränke", 1200, null);
 
         var dues = new FinanceDuesRepository();
         int plan = dues.createPlan(stationId, giro.id(), fees.id(), "Beitrag 2026", 2026, 6000, DAY, member.id());
@@ -256,7 +256,7 @@ class FinanceGdprExportTest extends RepositoryTestBase {
                 stationId, "Beleg Otto", "otto.pdf", "application/pdf", OTHER_RECEIPT, Uploader.member(other.id()));
         var otherInvoice =
                 invoices.create(stationId, otherReceipt.id(), InvoiceDirection.INCOMING, other.id(), null, null);
-        new FinanceReimbursementRepository().create(stationId, other.id(), otherInvoice.id(), "Kuchen", 800);
+        new FinanceReimbursementRepository().create(stationId, other.id(), otherInvoice.id(), "Kuchen", 800, null);
         var otherDonation = documents.storeInvoice(
                 stationId, "SP-2026-0002", "sp2.pdf", "application/pdf", OTHER_DONATION, Uploader.member(other.id()));
         int otherNumber = financeDocuments.nextNumber(holder.id(), FinanceDocumentKind.DONATION_RECEIPT, 2026);

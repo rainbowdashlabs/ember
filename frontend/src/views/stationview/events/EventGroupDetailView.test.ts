@@ -23,6 +23,7 @@ vi.mock('@/composables/useSession', () => ({
     loaded: ref(true),
     hasPermission: (permission: string) => permissions.granted.includes(permission),
     sessionInfo: ref(null),
+    isModuleEnabled: () => false,
   }),
 }))
 
