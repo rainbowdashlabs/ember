@@ -6,11 +6,11 @@
 package dev.chojo.ember.feature.finance.repository;
 
 import de.chojo.sadu.mapper.wrapper.Row;
+import dev.chojo.ember.feature.finance.entity.ClaimPaymentLine;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoicePosition;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
-import dev.chojo.ember.feature.finance.entity.InvoicePaymentLine;
 import dev.chojo.ember.feature.finance.entity.InvoiceReading;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
@@ -182,14 +182,10 @@ public class FinanceInvoiceRepository {
      * @param claimId the claim an invoice owns or bills
      * @return the payments
      */
-    public List<InvoicePaymentLine> paymentsOf(int claimId) {
-        return query("""
-                        SELECT b.id AS booking_id, b.booked_on, b.amount_cents, b.year, b.number
-                        FROM finance_claim_payment cp JOIN finance_booking b ON b.id = cp.booking_id
-                        WHERE cp.claim_id = :claim_id
-                        ORDER BY b.booked_on, b.id;""")
+    public List<ClaimPaymentLine> paymentsOf(int claimId) {
+        return query(FinanceInvoiceSql.PAYMENT_LINES)
                 .single(call().bind("claim_id", claimId))
-                .map(InvoicePaymentLine.map())
+                .map(ClaimPaymentLine.map())
                 .all();
     }
 
@@ -505,17 +501,6 @@ public class FinanceInvoiceRepository {
     }
 
     /**
-     * Whether an invoice was issued for dues, which paying the dues settles.
-     *
-     * @param id the invoice
-     * @return true when dues carry it
-     */
-    public boolean settledByDues(int id) {
-        return exists("""
-                SELECT 1 FROM finance_invoice WHERE id = :id AND bills_claim_id IS NOT NULL;""", call().bind("id", id));
-    }
-
-    /**
      * Whether an invoice is one the station issued, drawn from a template and numbered.
      *
      * @param id the invoice
@@ -537,23 +522,6 @@ public class FinanceInvoiceRepository {
                 FROM finance_document
                 WHERE station_id = :station_id
                   AND invoice_id IS NOT NULL;""")
-                .single(call().bind("station_id", stationId))
-                .map(row -> row.getInt("invoice_id"))
-                .all());
-    }
-
-    /**
-     * The invoices of a station issued for dues, which paying the dues settles.
-     *
-     * @param stationId the station
-     * @return their ids
-     */
-    public Set<Integer> settledByDuesAt(int stationId) {
-        return Set.copyOf(query("""
-                SELECT id AS invoice_id
-                FROM finance_invoice
-                WHERE station_id = :station_id
-                  AND bills_claim_id IS NOT NULL;""")
                 .single(call().bind("station_id", stationId))
                 .map(row -> row.getInt("invoice_id"))
                 .all());

@@ -150,7 +150,11 @@ import dev.chojo.ember.feature.finance.service.FinanceAccessService;
 import dev.chojo.ember.feature.finance.service.FinanceBookingService;
 import dev.chojo.ember.feature.finance.service.FinanceCategoryService;
 import dev.chojo.ember.feature.finance.service.FinanceChangeLog;
+import dev.chojo.ember.feature.finance.service.FinanceClaimPayments;
 import dev.chojo.ember.feature.finance.service.FinanceClaimService;
+import dev.chojo.ember.feature.finance.service.FinanceDuesService;
+import dev.chojo.ember.feature.finance.service.FinanceInvoicePaymentService;
+import dev.chojo.ember.feature.finance.service.FinanceInvoiceService;
 import dev.chojo.ember.feature.finance.service.FinancePartnerClaimService;
 import dev.chojo.ember.feature.finance.service.ReimbursementClosing;
 import dev.chojo.ember.feature.form.repository.FormRepository;
@@ -1664,5 +1668,23 @@ public abstract class RepositoryTestBase {
      */
     protected static FinancePartnerClaimService partnerClaims(FinanceBookingService bookings) {
         return partnerClaims(bookings, mock(FederationTransport.class));
+    }
+
+    /**
+     * The claims of accounts paid through their owners, over the given owner services.
+     *
+     * @param invoices      the invoices
+     * @param payments      the payments of invoices
+     * @param dues          the dues
+     * @param partnerClaims the partner stations' copied dues
+     * @return the service
+     */
+    protected static FinanceClaimPayments claimPayments(
+            FinanceInvoiceService invoices,
+            FinanceInvoicePaymentService payments,
+            FinanceDuesService dues,
+            FinancePartnerClaimService partnerClaims) {
+        return new FinanceClaimPayments(
+                new FinanceClaimRepository(), invoices, payments, new FinanceDuesRepository(), dues, partnerClaims);
     }
 }

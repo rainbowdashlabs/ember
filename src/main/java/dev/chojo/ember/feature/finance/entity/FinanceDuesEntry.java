@@ -40,6 +40,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  *                         or null
  * @param leftOn       the day the member left the payers of the standing fee whose period this is, or null while
  *                     they belong to them
+ * @param claimId      the claim holding what is owed and paid, which payments by claim address
  */
 public record FinanceDuesEntry(
         int id,
@@ -66,7 +67,8 @@ public record FinanceDuesEntry(
         Instant createdAt,
         Instant updatedAt,
         @Nullable Integer partnerAccountId,
-        @Nullable LocalDate leftOn) {
+        @Nullable LocalDate leftOn,
+        int claimId) {
 
     /** Reads an entry row joined with its plan and the sum of its payments. */
     public static RowMapping<FinanceDuesEntry> map() {
@@ -98,7 +100,8 @@ public record FinanceDuesEntry(
                     row.get("created_at", INSTANT_TIMESTAMP),
                     row.get("updated_at", INSTANT_TIMESTAMP),
                     row.getObject("partner_account_id", Integer.class),
-                    row.getObject("left_on", LocalDate.class));
+                    row.getObject("left_on", LocalDate.class),
+                    row.getInt("claim_id"));
         };
     }
 
@@ -133,7 +136,8 @@ public record FinanceDuesEntry(
                 createdAt,
                 updatedAt,
                 partnerAccountId,
-                leftOn);
+                leftOn,
+                claimId);
     }
 
     /**

@@ -63,14 +63,12 @@ describe('the finance sources', () => {
         expect(client.get).not.toHaveBeenCalledWith(expect.stringMatching(/^\/finance\//), expect.anything())
     })
 
-    it('keeps the statements and dues of a shared account at the partner station, and its years closed there', async () => {
+    it('keeps the statements of a shared account at the partner station, and its years closed there', async () => {
         const source = partnerFinanceSource('st-2', 'acc-9')
         await source.confirmStatement(4, [])
-        const open = await source.openDues(9)
 
         expect(source.statementHref(4)).toBe('/station/finance/partners/st-2/accounts/acc-9/statements/4')
         expect(source.closeYear).toBeUndefined()
         expect(client.post).toHaveBeenCalledWith('/federated/finance/st-2/accounts/acc-9/statements/4/confirm', {decisions: []})
-        expect(open.map(entry => entry.id)).toEqual([10, 20])
     })
 })

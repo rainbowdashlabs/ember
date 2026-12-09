@@ -301,14 +301,11 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 statementRepo,
                 bookings,
                 bookingService,
-                invoices,
-                payments,
                 new StatementSuggestions(statementRepo, addressBook, payees),
-                duesRepo,
-                duesService,
                 expected,
                 financeChanges(),
-                new FinanceClaimRepository());
+                new FinanceClaimRepository(),
+                claimPayments(invoices, payments, duesService, expected));
         var reports = new FinanceYearReportService(
                 bookingService,
                 years,
@@ -344,6 +341,7 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 reports,
                 documents,
                 expected,
+                claimPayments(invoices, payments, duesService, expected),
                 collected,
                 holders));
         var shares = new FinanceShareService(shareRepo, federation, stationRepo, financeChanges());

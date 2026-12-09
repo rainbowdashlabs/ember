@@ -13,6 +13,8 @@ import type {
     AccountSummary,
     BookingDraft,
     BookingLine,
+    ClaimPaymentRequest,
+    ClaimView,
     FinanceBooking,
     FinanceCsvFormat,
     FinanceCsvMapping,
@@ -25,7 +27,6 @@ import type {
     FinanceYearState,
     InvoiceDirection,
     InvoiceDraft,
-    InvoicePaymentRequest,
     InvoiceView,
     OpeningRequest,
 } from './generated/schema'
@@ -114,13 +115,6 @@ function invoiceCalls({ledger}: LedgerBases) {
         removeInvoice: async (invoiceId: number) => {
             await client.delete(`${ledger}/invoices/${invoiceId}`)
         },
-        /** Pays an open invoice: books it on its account and keeps a stamped copy of a PDF. */
-        payInvoice: async (invoiceId: number, request: InvoicePaymentRequest) =>
-            (await client.post<FinanceBooking>(`${ledger}/invoices/${invoiceId}/payment`, request)).data,
-        /** Undoes one payment of an invoice: its booking goes, and with it the stamped copy of an invoice paid in full. */
-        undoInvoicePayment: async (invoiceId: number, bookingId: number) => {
-            await client.delete(`${ledger}/invoices/${invoiceId}/payments/${bookingId}`)
-        },
     }
 }
 
@@ -135,6 +129,15 @@ function duesYearAndStatementCalls({ledger, account}: LedgerBases) {
         /** Takes a payment of dues back, which opens the statement line that paid them again. */
         undoDuesPayment: async (entryId: number, bookingId: number) => {
             await client.delete(`${ledger}/dues/entries/${entryId}/payments/${bookingId}`)
+        },
+        /** The open items of an account the reader may pay, invoices, dues and partner stations' dues, with their payments. */
+        claims: (accountId: number, fundId?: number | null) => read<ClaimView[]>(`${account(accountId)}/claims`, {fundId}),
+        /** Pays on an open item through its owner, in part or what is still owed. */
+        payClaim: async (accountId: number, claimId: number, request: ClaimPaymentRequest) =>
+            (await client.post<FinanceBooking>(`${account(accountId)}/claims/${claimId}/payments`, request)).data,
+        /** Takes one payment of an item back through its owner. */
+        undoClaimPayment: async (accountId: number, claimId: number, bookingId: number) => {
+            await client.delete(`${account(accountId)}/claims/${claimId}/payments/${bookingId}`)
         },
         /** Where a financial year of an account stands with its close. */
         yearState: (accountId: number, year: number) => read<FinanceYearState>(`${account(accountId)}/years/${year}`),

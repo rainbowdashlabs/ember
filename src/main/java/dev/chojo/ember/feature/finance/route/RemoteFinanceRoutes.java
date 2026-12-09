@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.BookingLine;
 import dev.chojo.ember.feature.finance.entity.BudgetDraft;
 import dev.chojo.ember.feature.finance.entity.BudgetView;
+import dev.chojo.ember.feature.finance.entity.ClaimView;
 import dev.chojo.ember.feature.finance.entity.Counterparty;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceBudget;
@@ -64,7 +65,8 @@ public class RemoteFinanceRoutes implements Routes {
     private static final String DUES_ENTRY = ACCOUNT + "/dues/entries/{entryId}";
     private static final String STATEMENT = ACCOUNT + "/statements/{statementId}";
     private static final String YEAR = ACCOUNT + "/years/{year}";
-    private static final String PARTNER_CLAIM = ACCOUNT + "/claims/partner/{entryId}";
+    private static final String PARTNER_COPY = ACCOUNT + "/partner-copies/{entryId}";
+    private static final String CLAIM = ACCOUNT + "/claims/{claimId}";
 
     public static final FederationEndpoint LIST_ACCOUNTS = FederationEndpoint.getList(
             FederationSurface.FINANCE_SHARE, "/remote/finance/accounts", RemoteFinanceAccount.class);
@@ -124,15 +126,6 @@ public class RemoteFinanceRoutes implements Routes {
     public static final FederationEndpoint DELETE_INVOICE = FederationEndpoint.delete(
                     FederationSurface.FINANCE_SHARE, INVOICE, Void.class, Void.class)
             .withActor();
-    public static final FederationEndpoint PAY_INVOICE = FederationEndpoint.post(
-                    FederationSurface.FINANCE_SHARE,
-                    INVOICE + "/payment",
-                    FinanceInvoiceRoutes.InvoicePaymentRequest.class,
-                    FinanceBooking.class)
-            .withActor();
-    public static final FederationEndpoint UNDO_PAYMENT = FederationEndpoint.delete(
-                    FederationSurface.FINANCE_SHARE, INVOICE + "/payments/{bookingId}", Void.class, Void.class)
-            .withActor();
     public static final FederationEndpoint GET_COUNTERPARTIES = FederationEndpoint.getList(
             FederationSurface.FINANCE_SHARE, ACCOUNT + "/counterparties", Counterparty.class);
     public static final FederationEndpoint GET_MEMBERS =
@@ -160,14 +153,16 @@ public class RemoteFinanceRoutes implements Routes {
             FederationSurface.FINANCE_SHARE, ACCOUNT + "/dues/plans/{planId}/entries", FinanceDuesEntry.class);
     public static final FederationEndpoint GET_DUES_PAYMENTS = FederationEndpoint.getList(
             FederationSurface.FINANCE_SHARE, DUES_ENTRY + "/payments", FinanceDuesPayment.class);
-    public static final FederationEndpoint PAY_DUES = FederationEndpoint.post(
+    public static final FederationEndpoint LIST_CLAIMS =
+            FederationEndpoint.getList(FederationSurface.FINANCE_SHARE, ACCOUNT + "/claims", ClaimView.class);
+    public static final FederationEndpoint PAY_CLAIM = FederationEndpoint.post(
                     FederationSurface.FINANCE_SHARE,
-                    DUES_ENTRY + "/payments",
-                    FinanceDuesRoutes.FinanceDuesPaymentRequest.class,
+                    CLAIM + "/payments",
+                    FinanceClaimRoutes.ClaimPaymentRequest.class,
                     FinanceBooking.class)
             .withActor();
-    public static final FederationEndpoint UNDO_DUES_PAYMENT = FederationEndpoint.delete(
-                    FederationSurface.FINANCE_SHARE, DUES_ENTRY + "/payments/{bookingId}", Void.class, Void.class)
+    public static final FederationEndpoint UNDO_CLAIM_PAYMENT = FederationEndpoint.delete(
+                    FederationSurface.FINANCE_SHARE, CLAIM + "/payments/{bookingId}", Void.class, Void.class)
             .withActor();
     public static final FederationEndpoint LIST_STATEMENTS = FederationEndpoint.getList(
             FederationSurface.FINANCE_SHARE, ACCOUNT + "/statements", FinanceStatement.class);
@@ -209,14 +204,14 @@ public class RemoteFinanceRoutes implements Routes {
             ACCOUNT + "/claims/plans/{planId}",
             RemoteClaimSync.class,
             RemoteClaimSyncResult.class);
-    public static final FederationEndpoint PAY_CLAIM = FederationEndpoint.post(
+    public static final FederationEndpoint PAY_PARTNER_COPY = FederationEndpoint.post(
                     FederationSurface.FINANCE_SHARE,
-                    PARTNER_CLAIM + "/payments",
+                    PARTNER_COPY + "/payments",
                     FinanceDuesRoutes.FinanceDuesPaymentRequest.class,
                     FinanceBooking.class)
             .withActor();
-    public static final FederationEndpoint UNDO_CLAIM_PAYMENT = FederationEndpoint.delete(
-                    FederationSurface.FINANCE_SHARE, PARTNER_CLAIM + "/payments/{bookingId}", Void.class, Void.class)
+    public static final FederationEndpoint UNDO_PARTNER_COPY_PAYMENT = FederationEndpoint.delete(
+                    FederationSurface.FINANCE_SHARE, PARTNER_COPY + "/payments/{bookingId}", Void.class, Void.class)
             .withActor();
     public static final FederationEndpoint REPORT_COLLECTED = FederationEndpoint.post(
             FederationSurface.FINANCE_SHARE, "/remote/finance/collected", RemoteCollectedPayment.class, Void.class);
@@ -240,8 +235,6 @@ public class RemoteFinanceRoutes implements Routes {
             APPROVE_INVOICE,
             CANCEL_INVOICE,
             DELETE_INVOICE,
-            PAY_INVOICE,
-            UNDO_PAYMENT,
             GET_COUNTERPARTIES,
             GET_MEMBERS,
             GET_MEMBER_BANKS,
@@ -252,8 +245,9 @@ public class RemoteFinanceRoutes implements Routes {
             GET_DUES_PLANS,
             GET_DUES_ENTRIES,
             GET_DUES_PAYMENTS,
-            PAY_DUES,
-            UNDO_DUES_PAYMENT,
+            LIST_CLAIMS,
+            PAY_CLAIM,
+            UNDO_CLAIM_PAYMENT,
             LIST_STATEMENTS,
             GET_STATEMENT_FORMAT,
             UPLOAD_STATEMENT,
@@ -266,8 +260,8 @@ public class RemoteFinanceRoutes implements Routes {
             LIST_DOCUMENTS,
             GET_DOCUMENT_FILE,
             SYNC_CLAIMS,
-            PAY_CLAIM,
-            UNDO_CLAIM_PAYMENT,
+            PAY_PARTNER_COPY,
+            UNDO_PARTNER_COPY_PAYMENT,
             REPORT_COLLECTED);
 
     private final FederationEndpoints endpoints;

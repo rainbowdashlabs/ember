@@ -2955,6 +2955,11 @@ volumes:
             fundsMoveText: 'Wer die Bücher des ganzen Kontos führt, verschiebt eine Buchung mit „In Topf verschieben“ in '
                 + 'einen anderen Topf, solange ihr Jahr offen ist. Wer nur einen Topf führt, bucht nur dort und sieht keine '
                 + 'Kontoauszüge, keinen Jahresabschluss und nicht den Beginn der Bücher.',
+            openItemsText: 'Unter „Offene Posten“ steht, was auf diesem Konto noch zu zahlen oder zu bekommen ist: offene '
+                + 'Rechnungen, Beiträge und die Beiträge, die eine Partnerwache hier kassiert. Jede Zeile zeigt Betrag, offenen '
+                + 'Rest und Fälligkeit. Wer die Bücher führt, bucht dort eine Zahlung, auch in Teilen, und nimmt unter '
+                + '„Zahlungen“ eine einzelne Zahlung zurück. Eine Buchung, die einen offenen Posten bezahlt, nimmt man dort '
+                + 'zurück, nicht in der Buchungsliste.',
             expectedText: 'Kassiert eine Partnerwache Beiträge auf diesem Konto, werden Zeilen mit ihrem Kürzel beim Einlesen '
                 + 'erkannt, gebucht und an die Partnerwache gemeldet. In der Durchsicht '
                 + 'des Kontoauszugs nimmt zurück, wer die Bücher führt; auch das erfährt die Partnerwache.',

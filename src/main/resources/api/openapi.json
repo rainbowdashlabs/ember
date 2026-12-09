@@ -29763,9 +29763,90 @@
         } ]
       }
     },
+    "/api/v1/finance/accounts/{id}/claims" : {
+      "get" : {
+        "summary" : "The open items of an account the caller may pay, with their payments, the one due first first",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ClaimView"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "fundId",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/accounts/{id}/claims/{claimId}/payments" : {
+      "post" : {
+        "summary" : "Pay on an open item of an account, in part or what is still owed, through its owner",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceBooking"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "claimId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ClaimPaymentRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/finance/accounts/{id}/claims/{claimId}/payments/{bookingId}" : {
       "delete" : {
-        "summary" : "Take back a booking that paid a partner station's dues copied here, and tell the partner",
+        "summary" : "Take back one payment of an item of an account through its owner",
         "tags" : [ "Finance" ],
         "responses" : {
           "204" : {
@@ -32506,42 +32587,6 @@
         } ]
       }
     },
-    "/api/v1/finance/invoices/{id}/payment" : {
-      "post" : {
-        "summary" : "Pay on an open invoice, in part or what is still owed, by a booking on its account",
-        "tags" : [ "Finance" ],
-        "responses" : {
-          "201" : {
-            "description" : "Created",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/FinanceBooking"
-                }
-              }
-            }
-          }
-        },
-        "parameters" : [ {
-          "name" : "id",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/InvoicePaymentRequest"
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/finance/invoices/{id}/payment-code" : {
       "get" : {
         "summary" : "A payment code a banking app scans to pay an open incoming invoice",
@@ -32578,34 +32623,6 @@
           "in" : "query",
           "schema" : {
             "type" : "string"
-          }
-        } ]
-      }
-    },
-    "/api/v1/finance/invoices/{id}/payments/{bookingId}" : {
-      "delete" : {
-        "summary" : "Undo one payment of an invoice: remove its booking, and open the invoice again where it was paid",
-        "tags" : [ "Finance" ],
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
-          }
-        },
-        "parameters" : [ {
-          "name" : "id",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        }, {
-          "name" : "bookingId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int32"
           }
         } ]
       }
@@ -66785,9 +66802,17 @@
           },
           "confirmedBy" : {
             "type" : [ "string", "null" ]
+          },
+          "claimId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "duesPlanId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "booking", "otherAccountId", "otherAccountName", "otherFundId", "invoiceId", "confirmedBy" ]
+        "required" : [ "booking", "otherAccountId", "otherAccountName", "otherFundId", "invoiceId", "confirmedBy", "claimId", "duesPlanId" ]
       },
       "BooleanConfig" : {
         "type" : "object",
@@ -68601,9 +68626,57 @@
         "type" : "string",
         "enum" : [ "RECEIVABLE", "PAYABLE" ]
       },
+      "ClaimKind" : {
+        "type" : "string",
+        "enum" : [ "INVOICE", "DUES", "PARTNER" ]
+      },
       "ClaimOrigin" : {
         "type" : "string",
         "enum" : [ "OWN_NEED", "LOAN", "BLOCK", "BLOCK_COUNT" ]
+      },
+      "ClaimPaymentLine" : {
+        "type" : "object",
+        "properties" : {
+          "bookingId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "bookedOn" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "bookingId", "bookedOn", "amountCents", "year", "number" ]
+      },
+      "ClaimPaymentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "paidOn" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "amountCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "purpose" : {
+            "type" : [ "string", "null" ]
+          }
+        }
       },
       "ClaimRequest" : {
         "type" : "object",
@@ -68613,6 +68686,82 @@
             "format" : "int32"
           }
         }
+      },
+      "ClaimState" : {
+        "type" : "string",
+        "enum" : [ "DRAFT", "OPEN", "SETTLED", "RELEASED" ]
+      },
+      "ClaimView" : {
+        "type" : "object",
+        "properties" : {
+          "claimId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/ClaimKind"
+          },
+          "invoiceId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "duesEntryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "duesPlanId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "direction" : {
+            "$ref" : "#/components/schemas/ClaimDirection"
+          },
+          "accountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "partyName" : {
+            "type" : "string"
+          },
+          "reference" : {
+            "type" : [ "string", "null" ]
+          },
+          "purpose" : {
+            "type" : "string"
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "paidCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "dueOn" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "state" : {
+            "$ref" : "#/components/schemas/ClaimState"
+          },
+          "payments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ClaimPaymentLine"
+            }
+          }
+        },
+        "required" : [ "claimId", "kind", "invoiceId", "duesEntryId", "duesPlanId", "direction", "accountId", "fundId", "label", "partyName", "reference", "purpose", "amountCents", "paidCents", "dueOn", "state", "payments" ]
       },
       "ClearedFormResponses" : {
         "type" : "object",
@@ -77806,9 +77955,13 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "claimId" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "minimumCents", "reference", "paidCents", "status", "waiveReason", "unregistered", "amountSet", "planName", "year", "dueOn", "accountId", "fundId", "sourceEventId", "sourceEventDate", "documentId", "createdAt", "updatedAt", "partnerAccountId", "leftOn" ]
+        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "minimumCents", "reference", "paidCents", "status", "waiveReason", "unregistered", "amountSet", "planName", "year", "dueOn", "accountId", "fundId", "sourceEventId", "sourceEventDate", "documentId", "createdAt", "updatedAt", "partnerAccountId", "leftOn", "claimId" ]
       },
       "FinanceDuesFee" : {
         "type" : "object",
@@ -83785,46 +83938,6 @@
         },
         "required" : [ "name", "quantity", "unit", "unitPriceCents", "netCents", "vatRatePermille" ]
       },
-      "InvoicePaymentLine" : {
-        "type" : "object",
-        "properties" : {
-          "bookingId" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "bookedOn" : {
-            "$ref" : "#/components/schemas/LocalDate"
-          },
-          "amountCents" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "year" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "number" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        },
-        "required" : [ "bookingId", "bookedOn", "amountCents", "year", "number" ]
-      },
-      "InvoicePaymentRequest" : {
-        "type" : "object",
-        "properties" : {
-          "paidOn" : {
-            "$ref" : "#/components/schemas/LocalDate"
-          },
-          "amountCents" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int64"
-          },
-          "purpose" : {
-            "type" : [ "string", "null" ]
-          }
-        }
-      },
       "InvoicePositionDraft" : {
         "type" : "object",
         "properties" : {
@@ -83973,7 +84086,7 @@
           "payments" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/InvoicePaymentLine"
+              "$ref" : "#/components/schemas/ClaimPaymentLine"
             }
           }
         },

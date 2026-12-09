@@ -501,11 +501,6 @@ export async function addDuesMembers(planId: number, audience: RestrictionAudien
     return res.data
 }
 
-/** Takes back a booking that paid a partner station's dues copied to an account here; the partner is told. */
-export async function undoPartnerClaimPayment(accountId: number, claimId: number, bookingId: number): Promise<void> {
-    await client.delete(`/finance/accounts/${accountId}/claims/${claimId}/payments/${bookingId}`)
-}
-
 /** The open dues of every plan the reader reads. */
 export async function listMissingDues(): Promise<FinanceDuesEntry[]> {
     const res = await client.get<FinanceDuesEntry[]>('/finance/dues/missing')

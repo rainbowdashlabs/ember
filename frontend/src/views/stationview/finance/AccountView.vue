@@ -48,12 +48,11 @@ import AccountHeader from './accountview/AccountHeader.vue'
 import BookingDialog from './accountview/BookingDialog.vue'
 import BookingTable from './accountview/BookingTable.vue'
 import OpeningDialog from './accountview/OpeningDialog.vue'
-import OpenInvoices from './accountview/OpenInvoices.vue'
+import OpenClaims from './accountview/OpenClaims.vue'
 import OpenStatements from './accountview/OpenStatements.vue'
 import StatementUploadDialog from './accountview/StatementUploadDialog.vue'
 import AccountActivity from './accountview/AccountActivity.vue'
 import PartnerPayees from './accountview/PartnerPayees.vue'
-import PartnerDues from './accountview/PartnerDues.vue'
 import PartnerDocuments from './accountview/PartnerDocuments.vue'
 import InvoiceUpload from './invoicesview/InvoiceUpload.vue'
 import SummaryCards from './accountview/SummaryCards.vue'
@@ -277,13 +276,13 @@ const table = useDataTable<BookingLine>({
         <YearClosePanel v-if="yearState && !fundOnly" :fund="funds.find(fund => fund.id === selectedFund) ?? null" :account-id="readable.account.id" :account-name="readable.account.name" :state="yearState"
                         :keeps-books="keepsWhole" :manages-finances="managesFinances && !shared" :on-changed="yearLoad.reload" :source="source"/>
         <OpenStatements v-if="keepsWhole" :account-id="readable.account.id" :source="source"/>
-        <OpenInvoices v-if="!fundOnly" :account-id="readable.account.id" :today="today" :source="source"/>
+        <OpenClaims :key="selectedFund ?? 'all'" :account-id="readable.account.id" :fund-id="selectedFund" :today="today" :start-month="startMonth" :keeps-books="keepsBooks"
+                    :on-changed="yearLoad.reload" :source="source"/>
         <AccountActivity v-if="!shared" :account-id="readable.account.id" :fund-id="selectedFund"/>
         <InvoiceUpload v-if="shared && keepsBooks" :source="source" :on-uploaded="openUploaded"/>
-        <PartnerDues v-if="source.partner && keepsBooks" :source="source" :account-id="readable.account.id" :today="today" :on-changed="yearLoad.reload"/>
         <PartnerDocuments v-if="source.partner && keepsBooks && !fundOnly" :partner="source.partner"/>
         <PartnerPayees v-if="shared && keepsBooks" :source="source" :counterparties="counterparties" :members="members"/>
-        <BookingTable :table="table" :invoice-href="source.invoiceHref" :transfers="source.transfers && keepsWhole" :can-edit="canBook" :can-remove="canRemove"
+        <BookingTable :table="table" :invoice-href="source.invoiceHref" :links-dues="source.partner === null" :transfers="source.transfers && keepsWhole" :can-edit="canBook" :can-remove="canRemove"
                       :donation-categories="keepsWhole && receiptsAllowed ? donationCategories : []" :movable="keepsWhole && severalFunds"
                       @edit="edit" @remove="requestDelete" @receipt="askReceipt" @move="askMove"/>
       </div>

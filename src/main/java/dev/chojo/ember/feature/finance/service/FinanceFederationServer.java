@@ -27,6 +27,7 @@ import dev.chojo.ember.feature.finance.entity.BookingLine;
 import dev.chojo.ember.feature.finance.entity.BudgetDraft;
 import dev.chojo.ember.feature.finance.entity.BudgetView;
 import dev.chojo.ember.feature.finance.entity.ChangeActor;
+import dev.chojo.ember.feature.finance.entity.ClaimView;
 import dev.chojo.ember.feature.finance.entity.Counterparty;
 import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
@@ -52,9 +53,9 @@ import dev.chojo.ember.feature.finance.repository.FinanceShareRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceShareRepository.SharedAccount;
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
 import dev.chojo.ember.feature.finance.route.FinanceBookingRoutes.OpeningRequest;
+import dev.chojo.ember.feature.finance.route.FinanceClaimRoutes.ClaimPaymentRequest;
 import dev.chojo.ember.feature.finance.route.FinanceDuesRoutes.FinanceDuesPaymentRequest;
 import dev.chojo.ember.feature.finance.route.FinanceInvoiceRoutes.InvoiceCancelRequest;
-import dev.chojo.ember.feature.finance.route.FinanceInvoiceRoutes.InvoicePaymentRequest;
 import dev.chojo.ember.feature.finance.route.FinanceStatementRoutes.FinanceStatementConfirmRequest;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteClaimSync;
@@ -123,6 +124,7 @@ public class FinanceFederationServer implements FederationServer {
     private final FinanceYearReportService reports;
     private final FinanceDocumentService documentService;
     private final FinancePartnerClaimService partnerClaims;
+    private final FinanceClaimPayments claimPayments;
     private final FinanceCollectedService collected;
     private final FinanceHolderRepository holders;
 
@@ -147,6 +149,7 @@ public class FinanceFederationServer implements FederationServer {
             FinanceYearReportService reports,
             FinanceDocumentService documentService,
             FinancePartnerClaimService partnerClaims,
+            FinanceClaimPayments claimPayments,
             FinanceCollectedService collected,
             FinanceHolderRepository holders) {
         this.shares = shares;
@@ -168,6 +171,7 @@ public class FinanceFederationServer implements FederationServer {
         this.reports = reports;
         this.documentService = documentService;
         this.partnerClaims = partnerClaims;
+        this.claimPayments = claimPayments;
         this.collected = collected;
         this.holders = holders;
     }
@@ -182,8 +186,8 @@ public class FinanceFederationServer implements FederationServer {
     private void serveCollecting(FederationEndpoints endpoints) {
         endpoints.<RemoteClaimSync, RemoteClaimSyncResult>serve(
                 RemoteFinanceRoutes.SYNC_CLAIMS, (partner, params, body) -> syncClaims(partner, params, body));
-        endpoints.serve(RemoteFinanceRoutes.PAY_CLAIM, this::payClaim);
-        endpoints.serve(RemoteFinanceRoutes.UNDO_CLAIM_PAYMENT, this::undoClaimPayment);
+        endpoints.serve(RemoteFinanceRoutes.PAY_PARTNER_COPY, this::payPartnerCopy);
+        endpoints.serve(RemoteFinanceRoutes.UNDO_PARTNER_COPY_PAYMENT, this::undoPartnerCopyPayment);
         endpoints.<RemoteCollectedPayment, Void>serve(RemoteFinanceRoutes.REPORT_COLLECTED, (partner, params, body) -> {
             collected.report(partner, body);
             return null;
@@ -198,7 +202,8 @@ public class FinanceFederationServer implements FederationServer {
         });
     }
 
-    FinanceBooking payClaim(ServingPartner partner, PathParams params, Acting<FinanceDuesPaymentRequest> request) {
+    FinanceBooking payPartnerCopy(
+            ServingPartner partner, PathParams params, Acting<FinanceDuesPaymentRequest> request) {
         return write(partner, params, request, false, (shared, body, changedBy) -> {
             var asked = required(body);
             var copy = partnerClaims.requireCopy(readable(shared), partner.partnerId(), params.integer("entryId"));
@@ -208,7 +213,7 @@ public class FinanceFederationServer implements FederationServer {
     }
 
     @Nullable
-    Void undoClaimPayment(ServingPartner partner, PathParams params, Acting<Void> request) {
+    Void undoPartnerCopyPayment(ServingPartner partner, PathParams params, Acting<Void> request) {
         write(partner, params, request, false, (shared, none, changedBy) -> {
             var copy = partnerClaims.requireCopy(readable(shared), partner.partnerId(), params.integer("entryId"));
             partnerClaims.undoCopy(changedBy, readable(shared), copy, params.integer("bookingId"));
@@ -228,8 +233,6 @@ public class FinanceFederationServer implements FederationServer {
         endpoints.serve(RemoteFinanceRoutes.GET_DUES_ENTRIES, (partner, params, body) -> duesEntries(partner, params));
         endpoints.serve(
                 RemoteFinanceRoutes.GET_DUES_PAYMENTS, (partner, params, body) -> duesPayments(partner, params));
-        endpoints.serve(RemoteFinanceRoutes.PAY_DUES, this::payDues);
-        endpoints.serve(RemoteFinanceRoutes.UNDO_DUES_PAYMENT, this::undoDues);
         endpoints.serve(
                 RemoteFinanceRoutes.LIST_STATEMENTS, (partner, params, body) -> openStatements(partner, params));
         endpoints.serve(
@@ -266,8 +269,9 @@ public class FinanceFederationServer implements FederationServer {
         endpoints.serve(RemoteFinanceRoutes.APPROVE_INVOICE, this::approve);
         endpoints.serve(RemoteFinanceRoutes.CANCEL_INVOICE, this::cancel);
         endpoints.serve(RemoteFinanceRoutes.DELETE_INVOICE, this::removeInvoice);
-        endpoints.serve(RemoteFinanceRoutes.PAY_INVOICE, this::pay);
-        endpoints.serve(RemoteFinanceRoutes.UNDO_PAYMENT, this::undoPayment);
+        endpoints.serve(RemoteFinanceRoutes.LIST_CLAIMS, (partner, params, body) -> listClaims(partner, params));
+        endpoints.serve(RemoteFinanceRoutes.PAY_CLAIM, this::payClaim);
+        endpoints.serve(RemoteFinanceRoutes.UNDO_CLAIM_PAYMENT, this::undoClaimPayment);
         endpoints.serve(
                 RemoteFinanceRoutes.GET_COUNTERPARTIES, (partner, params, body) -> counterparties(partner, params));
         endpoints.serve(RemoteFinanceRoutes.GET_MEMBERS, (partner, params, body) -> memberNames(partner, params));
@@ -473,23 +477,28 @@ public class FinanceFederationServer implements FederationServer {
         });
     }
 
-    FinanceBooking pay(ServingPartner partner, PathParams params, Acting<InvoicePaymentRequest> request) {
+    List<ClaimView> listClaims(ServingPartner partner, PathParams params) {
+        var shared = requireShared(partner, params, false);
+        return claimPayments.openViews(actorOn(partner, shared), readable(shared));
+    }
+
+    FinanceBooking payClaim(ServingPartner partner, PathParams params, Acting<ClaimPaymentRequest> request) {
         return write(partner, params, request, false, (shared, body, changedBy) -> {
             var asked = required(body);
-            var view = invoiceOf(
-                    partner, shared, params.integer("invoiceId"), shared.level().books());
-            var booking = payments.payOn(
-                    readable(shared), view, asked.paidOn(), asked.amountCents(), asked.purpose(), changedBy);
-            return booking;
+            var actor = actorOn(partner, shared).by(changedBy);
+            var account = readable(shared);
+            var claim = claimPayments.require(actor, account, params.integer("claimId"));
+            return claimPayments.pay(actor, account, claim, asked.amountCents(), asked.paidOn(), asked.purpose());
         });
     }
 
     @Nullable
-    Void undoPayment(ServingPartner partner, PathParams params, Acting<Void> request) {
+    Void undoClaimPayment(ServingPartner partner, PathParams params, Acting<Void> request) {
         return write(partner, params, request, false, (shared, none, changedBy) -> {
-            var view = invoiceOf(
-                    partner, shared, params.integer("invoiceId"), shared.level().books());
-            payments.undoOn(shared.account(), view, params.integer("bookingId"), changedBy);
+            var actor = actorOn(partner, shared).by(changedBy);
+            var account = readable(shared);
+            var claim = claimPayments.require(actor, account, params.integer("claimId"));
+            claimPayments.undo(actor, account, claim, params.integer("bookingId"));
             return null;
         });
     }
@@ -602,25 +611,6 @@ public class FinanceFederationServer implements FederationServer {
         var entry = dues.entryOn(shared.account(), params.integer("entryId"));
         if (!inFund(shared, entry.fundId())) throw FinanceRefusal.DUES_ENTRY_NOT_HERE.raise();
         return entry;
-    }
-
-    FinanceBooking payDues(ServingPartner partner, PathParams params, Acting<FinanceDuesPaymentRequest> request) {
-        return write(partner, params, request, false, (shared, body, changedBy) -> {
-            var asked = required(body);
-            var entry = duesEntryOf(shared, params);
-            var booking = dues.payOn(
-                    readable(shared), entry, asked.paidOn(), asked.amountCents(), asked.purpose(), changedBy);
-            return booking;
-        });
-    }
-
-    @Nullable
-    Void undoDues(ServingPartner partner, PathParams params, Acting<Void> request) {
-        return write(partner, params, request, false, (shared, none, changedBy) -> {
-            var entry = duesEntryOf(shared, params);
-            dues.undoOn(shared.account(), entry, params.integer("bookingId"), changedBy);
-            return null;
-        });
     }
 
     List<FinanceStatement> openStatements(ServingPartner partner, PathParams params) {

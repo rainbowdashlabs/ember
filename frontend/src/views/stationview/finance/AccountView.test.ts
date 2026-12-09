@@ -314,6 +314,24 @@ describe('the account page', () => {
         expect(wrapper.find('[data-testid="finance-booking-edit-10"]').exists()).toBe(true)
     })
 
+    it('links a booking that paid dues to their plan and marks one paying a partner\'s dues, keeping the donation receipt', async () => {
+        const GIFTS = createFinanceCategory({id: 5, name: 'Spenden', direction: CategoryDirection.INCOME, donation: true})
+        api.listCategories.mockResolvedValue([DUES, GEAR, GIFTS])
+        api.listReceiptHolders.mockResolvedValue([{id: ACCOUNT.holderId, name: 'Förderverein', expired: false}])
+        ledger.bookings.mockResolvedValue([
+            ...LINES,
+            createBookingLine({id: 15, number: 3, amountCents: 3000, categoryId: 5}, {claimId: 70, duesPlanId: 4}),
+            createBookingLine({id: 16, number: 4, amountCents: 3000, categoryId: 2}, {claimId: 71}),
+        ])
+        const wrapper = await page(AccountAccess.BOOKKEEPER)
+
+        expect(wrapper.get('[data-testid="finance-booking-dues-15"]').html()).toContain('/station/finance/dues/4')
+        expect(wrapper.find('[data-testid="finance-booking-receipt-15"]').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="finance-booking-edit-15"]').exists()).toBe(false)
+        expect(wrapper.get('[data-testid="finance-booking-claim-16"]').text()).toBe('Bezahlt einen offenen Posten')
+        expect(wrapper.find('[data-testid="finance-booking-remove-16"]').exists()).toBe(false)
+    })
+
     it('shows the receipt number of a confirmed donation in place of changing, deleting or confirming it again', async () => {
         const GIFTS = createFinanceCategory({id: 5, name: 'Spenden', direction: CategoryDirection.INCOME, donation: true})
         api.listCategories.mockResolvedValue([DUES, GEAR, GIFTS])

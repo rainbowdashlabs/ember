@@ -13,7 +13,6 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.FinanceActor;
-import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoicePosition;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
@@ -28,7 +27,6 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -161,48 +159,18 @@ class FinanceInvoiceRoutesTest {
         assertTrue(header(response, "Content-Type").startsWith("application/pdf"));
     }
 
-    /** Paying takes the day and purpose from the body; undoing answers no content; the original is served on request. */
+    /** The original of an invoice is served on request. */
     @Test
-    void paymentsGoToTheService() {
+    void theOriginalIsServedOnRequest() {
         var view = view();
-        when(guards.requireInvoice(any(StationSession.class), eq(4))).thenReturn(view);
-        when(guards.requireInvoice(nullable(FinanceActor.class), eq(4))).thenReturn(view);
         when(guards.requireInvoiceFile(any(), eq(4))).thenReturn(view);
         when(payments.file(view, true)).thenReturn(Optional.of(new byte[] {3}));
-        when(payments.pay(any(), eq(view), eq(LocalDate.of(2026, 3, 1)), isNull(), eq("R-1")))
-                .thenReturn(new FinanceBooking(
-                        1,
-                        STATION,
-                        2,
-                        null,
-                        2026,
-                        1,
-                        LocalDate.of(2026, 3, 1),
-                        -100,
-                        3,
-                        null,
-                        null,
-                        "",
-                        "R-1",
-                        null,
-                        null,
-                        Instant.EPOCH,
-                        Instant.EPOCH));
         var session = harness.as(TestSessions.member(STATION));
 
-        var paid = harness.request(client -> client.post(
-                PREFIX + "/finance/invoices/4/payment",
-                RouteHarness.body("{\"paidOn\":\"2026-03-01\",\"purpose\":\"R-1\"}"),
-                session));
-        var undone = harness.request(client -> client.delete(PREFIX + "/finance/invoices/4/payments/9", null, session));
         var original =
                 harness.request(client -> client.get(PREFIX + "/finance/invoices/4/file?original=true", session));
 
-        assertEquals(201, paid.code());
-        assertEquals(204, undone.code());
         assertEquals(200, original.code());
-        verify(payments).pay(any(), eq(view), eq(LocalDate.of(2026, 3, 1)), isNull(), eq("R-1"));
-        verify(payments).undo(any(), eq(view), eq(9));
         verify(payments).file(view, true);
     }
 

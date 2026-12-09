@@ -23,9 +23,10 @@ import dev.chojo.ember.feature.finance.entity.FinanceYearState;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.entity.MemberBankDetails;
+import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.route.FinanceBookingRoutes.OpeningRequest;
-import dev.chojo.ember.feature.finance.route.FinanceDuesRoutes.FinanceDuesPaymentRequest;
-import dev.chojo.ember.feature.finance.route.FinanceInvoiceRoutes.InvoicePaymentRequest;
+import dev.chojo.ember.feature.finance.route.FinanceClaimRoutes.ClaimPaymentRequest;
 import dev.chojo.ember.feature.finance.route.FinanceStatementRoutes.FinanceStatementConfirmRequest;
 import dev.chojo.ember.feature.finance.service.FederatedFinanceService.Forwarding;
 import dev.chojo.ember.feature.finance.service.FederatedFinanceService.PartnerFile;
@@ -116,8 +117,12 @@ final class ForwardedFinanceCalls {
                 stationUid,
                 accountUid,
                 HandlerType.POST,
-                "invoices/" + invoiceId + "/payment",
-                new InvoicePaymentRequest(paidOn, null, purpose));
+                "claims/"
+                        + new FinanceInvoiceRepository()
+                                .findById(invoiceId)
+                                .orElseThrow()
+                                .claimId() + "/payments",
+                new ClaimPaymentRequest(paidOn, null, purpose));
     }
 
     @SuppressWarnings("unchecked")
@@ -194,8 +199,8 @@ final class ForwardedFinanceCalls {
                 stationUid,
                 accountUid,
                 HandlerType.POST,
-                "dues/entries/" + entryId + "/payments",
-                new FinanceDuesPaymentRequest(paidOn, amountCents, purpose));
+                "claims/" + claimOfEntry(entryId) + "/payments",
+                new ClaimPaymentRequest(paidOn, amountCents, purpose));
     }
 
     void undoDues(StationSession session, UUID stationUid, UUID accountUid, int entryId, int bookingId) {
@@ -204,8 +209,15 @@ final class ForwardedFinanceCalls {
                 stationUid,
                 accountUid,
                 HandlerType.DELETE,
-                "dues/entries/" + entryId + "/payments/" + bookingId,
+                "claims/" + claimOfEntry(entryId) + "/payments/" + bookingId,
                 null);
+    }
+
+    private static int claimOfEntry(int entryId) {
+        return new FinanceClaimRepository()
+                .findByDuesEntry(entryId)
+                .orElseThrow()
+                .id();
     }
 
     private static Map<String, List<String>> yearQuery(@Nullable Integer year) {

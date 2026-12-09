@@ -36259,6 +36259,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/accounts/{id}/claims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The open items of an account the caller may pay, with their payments, the one due first first */
+        get: {
+            parameters: {
+                query?: {
+                    fundId?: number;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClaimView"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/accounts/{id}/claims/{claimId}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pay on an open item of an account, in part or what is still owed, through its owner */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    claimId: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ClaimPaymentRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceBooking"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/accounts/{id}/claims/{claimId}/payments/{bookingId}": {
         parameters: {
             query?: never;
@@ -36269,7 +36352,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Take back a booking that paid a partner station's dues copied here, and tell the partner */
+        /** Take back one payment of an item of an account through its owner */
         delete: {
             parameters: {
                 query?: never;
@@ -39463,48 +39546,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/finance/invoices/{id}/payment": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Pay on an open invoice, in part or what is still owed, by a booking on its account */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["InvoicePaymentRequest"];
-                };
-            };
-            responses: {
-                /** @description Created */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FinanceBooking"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/finance/invoices/{id}/payment-code": {
         parameters: {
             query?: never;
@@ -39541,43 +39582,6 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/finance/invoices/{id}/payments/{bookingId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Undo one payment of an invoice: remove its booking, and open the invoice again where it was paid */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    bookingId: number;
-                    id: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
         options?: never;
         head?: never;
         patch?: never;
@@ -81301,7 +81305,11 @@ export interface components {
         };
         BookingLine: {
             booking: components["schemas"]["FinanceBooking"];
+            /** Format: int32 */
+            claimId: number | null;
             confirmedBy: string | null;
+            /** Format: int32 */
+            duesPlanId: number | null;
             /** Format: int32 */
             invoiceId: number | null;
             /** Format: int32 */
@@ -81906,10 +81914,58 @@ export interface components {
         /** @enum {string} */
         ClaimDirection: "RECEIVABLE" | "PAYABLE";
         /** @enum {string} */
+        ClaimKind: "INVOICE" | "DUES" | "PARTNER";
+        /** @enum {string} */
         ClaimOrigin: "OWN_NEED" | "LOAN" | "BLOCK" | "BLOCK_COUNT";
+        ClaimPaymentLine: {
+            /** Format: int64 */
+            amountCents: number;
+            bookedOn: components["schemas"]["LocalDate"];
+            /** Format: int32 */
+            bookingId: number;
+            /** Format: int32 */
+            number: number;
+            /** Format: int32 */
+            year: number;
+        };
+        ClaimPaymentRequest: {
+            /** Format: int64 */
+            amountCents?: number | null;
+            paidOn?: components["schemas"]["LocalDate"] | null;
+            purpose?: string | null;
+        };
         ClaimRequest: {
             /** Format: int32 */
             memberId?: number | null;
+        };
+        /** @enum {string} */
+        ClaimState: "DRAFT" | "OPEN" | "SETTLED" | "RELEASED";
+        ClaimView: {
+            /** Format: int32 */
+            accountId: number | null;
+            /** Format: int64 */
+            amountCents: number;
+            /** Format: int32 */
+            claimId: number;
+            direction: components["schemas"]["ClaimDirection"];
+            dueOn: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            duesEntryId: number | null;
+            /** Format: int32 */
+            duesPlanId: number | null;
+            /** Format: int32 */
+            fundId: number | null;
+            /** Format: int32 */
+            invoiceId: number | null;
+            kind: components["schemas"]["ClaimKind"];
+            label: string;
+            /** Format: int64 */
+            paidCents: number;
+            partyName: string;
+            payments: components["schemas"]["ClaimPaymentLine"][];
+            purpose: string;
+            reference: string | null;
+            state: components["schemas"]["ClaimState"];
         };
         ClearedFormResponses: {
             /** Format: int32 */
@@ -85037,6 +85093,8 @@ export interface components {
             /** Format: int64 */
             amountCents: number;
             amountSet: boolean;
+            /** Format: int32 */
+            claimId: number;
             createdAt: components["schemas"]["Instant"];
             /** Format: int32 */
             documentId: number | null;
@@ -87183,23 +87241,6 @@ export interface components {
             /** Format: int32 */
             vatRatePermille: number | null;
         };
-        InvoicePaymentLine: {
-            /** Format: int64 */
-            amountCents: number;
-            bookedOn: components["schemas"]["LocalDate"];
-            /** Format: int32 */
-            bookingId: number;
-            /** Format: int32 */
-            number: number;
-            /** Format: int32 */
-            year: number;
-        };
-        InvoicePaymentRequest: {
-            /** Format: int64 */
-            amountCents?: number | null;
-            paidOn?: components["schemas"]["LocalDate"];
-            purpose?: string | null;
-        };
         InvoicePositionDraft: {
             quantity?: number | null;
             text?: string | null;
@@ -87247,7 +87288,7 @@ export interface components {
             invoice: components["schemas"]["FinanceInvoice"];
             mimeType: string;
             ownReceipt: boolean;
-            payments: components["schemas"]["InvoicePaymentLine"][];
+            payments: components["schemas"]["ClaimPaymentLine"][];
             reading: components["schemas"]["InvoiceReading"] | null;
             /** Format: int64 */
             sizeBytes: number;
@@ -96044,8 +96085,13 @@ export type ChoiceOption = components['schemas']['ChoiceOption'];
 export type ChoiceOptionView = components['schemas']['ChoiceOptionView'];
 export type ChosenLanding = components['schemas']['ChosenLanding'];
 export type ClaimDirection = components['schemas']['ClaimDirection'];
+export type ClaimKind = components['schemas']['ClaimKind'];
 export type ClaimOrigin = components['schemas']['ClaimOrigin'];
+export type ClaimPaymentLine = components['schemas']['ClaimPaymentLine'];
+export type ClaimPaymentRequest = components['schemas']['ClaimPaymentRequest'];
 export type ClaimRequest = components['schemas']['ClaimRequest'];
+export type ClaimState = components['schemas']['ClaimState'];
+export type ClaimView = components['schemas']['ClaimView'];
 export type ClearedFormResponses = components['schemas']['ClearedFormResponses'];
 export type CloseMovementRequest = components['schemas']['CloseMovementRequest'];
 export type CloseYearRequest = components['schemas']['CloseYearRequest'];
@@ -96706,8 +96752,6 @@ export type InvoiceCancelRequest = components['schemas']['InvoiceCancelRequest']
 export type InvoiceDirection = components['schemas']['InvoiceDirection'];
 export type InvoiceDraft = components['schemas']['InvoiceDraft'];
 export type InvoiceLine = components['schemas']['InvoiceLine'];
-export type InvoicePaymentLine = components['schemas']['InvoicePaymentLine'];
-export type InvoicePaymentRequest = components['schemas']['InvoicePaymentRequest'];
 export type InvoicePositionDraft = components['schemas']['InvoicePositionDraft'];
 export type InvoiceProcurement = components['schemas']['InvoiceProcurement'];
 export type InvoiceReading = components['schemas']['InvoiceReading'];
@@ -98159,11 +98203,24 @@ export const ClaimDirection = {
     RECEIVABLE: "RECEIVABLE",
 } as const;
 
+export const ClaimKind = {
+    DUES: "DUES",
+    INVOICE: "INVOICE",
+    PARTNER: "PARTNER",
+} as const;
+
 export const ClaimOrigin = {
     BLOCK: "BLOCK",
     BLOCK_COUNT: "BLOCK_COUNT",
     LOAN: "LOAN",
     OWN_NEED: "OWN_NEED",
+} as const;
+
+export const ClaimState = {
+    DRAFT: "DRAFT",
+    OPEN: "OPEN",
+    RELEASED: "RELEASED",
+    SETTLED: "SETTLED",
 } as const;
 
 export const ClusterApplicationStatus = {

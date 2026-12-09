@@ -1,0 +1,84 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.finance.entity;
+
+import org.jspecify.annotations.Nullable;
+
+import java.time.LocalDate;
+import java.util.List;
+
+/**
+ * A claim as the lists of open items show it: who owns it, what it is for, what is owed and paid, and every booking
+ * that paid on it.
+ *
+ * @param claimId     the claim
+ * @param kind        who owns it
+ * @param invoiceId   the invoice owning it, or null
+ * @param duesEntryId the dues entry owning it, or null
+ * @param duesPlanId  the plan of that dues entry, or null
+ * @param direction   whether money comes in or goes out
+ * @param accountId   the account it is paid on
+ * @param fundId      the fund of that account its payments go to
+ * @param label       what it is for: the invoice number or the plan's name
+ * @param partyName   who owes or is owed
+ * @param reference   its payment reference, or null
+ * @param purpose     the purpose a payment carries by default
+ * @param amountCents what is owed in full
+ * @param paidCents   what was paid on it
+ * @param dueOn       the day it is due, or null
+ * @param state       where it stands
+ * @param payments    the bookings that paid on it, the earliest first
+ */
+public record ClaimView(
+        int claimId,
+        ClaimKind kind,
+        @Nullable Integer invoiceId,
+        @Nullable Integer duesEntryId,
+        @Nullable Integer duesPlanId,
+        ClaimDirection direction,
+        @Nullable Integer accountId,
+        @Nullable Integer fundId,
+        String label,
+        String partyName,
+        @Nullable String reference,
+        String purpose,
+        long amountCents,
+        long paidCents,
+        @Nullable LocalDate dueOn,
+        ClaimState state,
+        List<ClaimPaymentLine> payments) {
+
+    /**
+     * The claim as the lists show it.
+     *
+     * @param claim    the claim
+     * @param payments the bookings that paid on it
+     * @return the view
+     */
+    public static ClaimView of(FinanceClaim claim, List<ClaimPaymentLine> payments) {
+        ClaimKind kind = claim.invoiceId() != null
+                ? ClaimKind.INVOICE
+                : claim.duesEntryId() != null ? ClaimKind.DUES : ClaimKind.PARTNER;
+        return new ClaimView(
+                claim.id(),
+                kind,
+                claim.invoiceId(),
+                claim.duesEntryId(),
+                claim.duesPlanId(),
+                claim.direction(),
+                claim.accountId(),
+                claim.fundId(),
+                claim.label(),
+                claim.partyName(),
+                claim.reference(),
+                claim.purpose(),
+                claim.amountCents() == null ? 0 : claim.amountCents(),
+                claim.paidCents(),
+                claim.dueOn(),
+                claim.state(),
+                List.copyOf(payments));
+    }
+}

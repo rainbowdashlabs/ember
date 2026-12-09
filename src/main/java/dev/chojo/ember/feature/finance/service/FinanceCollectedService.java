@@ -249,7 +249,7 @@ public class FinanceCollectedService implements TaskSource {
         var target = reach(entry);
         var booking = FederatedFinanceService.call(() -> transport.send(
                 target.partner(),
-                RemoteFinanceRoutes.PAY_CLAIM.at(target.mirror().remoteUid(), entry.id()),
+                RemoteFinanceRoutes.PAY_PARTNER_COPY.at(target.mirror().remoteUid(), entry.id()),
                 FederatedFinanceService.acting(session, new FinanceDuesPaymentRequest(paidOn, amountCents, purpose)),
                 FinanceBooking.class));
         boolean paidBefore = dues.findEntry(entry.stationId(), entry.id())
@@ -277,7 +277,8 @@ public class FinanceCollectedService implements TaskSource {
         FederatedFinanceService.call(() -> {
             transport.deliver(
                     target.partner(),
-                    RemoteFinanceRoutes.UNDO_CLAIM_PAYMENT.at(target.mirror().remoteUid(), entry.id(), bookingId),
+                    RemoteFinanceRoutes.UNDO_PARTNER_COPY_PAYMENT.at(
+                            target.mirror().remoteUid(), entry.id(), bookingId),
                     FederatedFinanceService.acting(session, null));
             return true;
         });

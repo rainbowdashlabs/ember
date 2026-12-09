@@ -163,12 +163,11 @@ public class FinanceInvoiceService {
      */
     public List<FinanceInvoice> payable(FinanceActor actor) {
         var reader = reader(actor);
-        var ofDues = invoices.settledByDuesAt(actor.stationId());
         return invoices.findWaiting(actor.stationId()).stream()
                 .filter(invoice -> invoice.status() == InvoiceStatus.OPEN)
                 .filter(reader::reads)
                 .filter(invoice -> !reader.ownReceipt(invoice))
-                .filter(invoice -> !ofDues.contains(invoice.id()))
+                .filter(invoice -> !invoice.billsDues())
                 .toList();
     }
 
@@ -182,9 +181,8 @@ public class FinanceInvoiceService {
      * @return the invoices, the one due first first and those without a due date last
      */
     public List<FinanceInvoice> openOn(int stationId, int accountId) {
-        var ofDues = invoices.settledByDuesAt(stationId);
         return invoices.findOpenOn(stationId, accountId).stream()
-                .filter(invoice -> !ofDues.contains(invoice.id()))
+                .filter(invoice -> !invoice.billsDues())
                 .toList();
     }
 

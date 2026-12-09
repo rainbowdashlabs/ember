@@ -62,8 +62,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository
 import dev.chojo.ember.feature.finance.repository.FinanceShareRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceYearRepository;
-import dev.chojo.ember.feature.finance.route.FinanceDuesRoutes.FinanceDuesPaymentRequest;
-import dev.chojo.ember.feature.finance.route.FinanceInvoiceRoutes.InvoicePaymentRequest;
+import dev.chojo.ember.feature.finance.route.FinanceClaimRoutes.ClaimPaymentRequest;
 import dev.chojo.ember.feature.finance.route.FinanceStatementRoutes.FinanceStatementConfirmRequest;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteInvoiceUpload;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteStatementUpload;
@@ -282,14 +281,11 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 statementRepo,
                 bookingRepo,
                 bookingService,
-                invoices,
-                payments,
                 new StatementSuggestions(statementRepo, addressBook, payees),
-                duesRepo,
-                dues,
                 expected,
                 financeChanges(),
-                new FinanceClaimRepository());
+                new FinanceClaimRepository(),
+                claimPayments(invoices, payments, dues, expected));
         var years = new FinanceYearService(
                 new FinanceYearRepository(),
                 bookingRepo,
@@ -335,6 +331,7 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 reports,
                 documentService,
                 expected,
+                claimPayments(invoices, payments, dues, expected),
                 collected,
                 new FinanceHolderRepository());
         transport.serve(server);
@@ -494,10 +491,12 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 FinanceRefusal.INVOICE_NOT_HERE,
                 FinanceRefusal.INVOICE_NOT_HERE);
         assertPartners(
-                partner -> server.pay(
+                partner -> server.payClaim(
                         partner,
-                        invoiceParams(partner, openInvoice()),
-                        new Acting<>(actor(), new InvoicePaymentRequest(DAY, null, null))),
+                        accountParams(
+                                partner,
+                                Map.of("claimId", openInvoice().invoice().claimId())),
+                        new Acting<>(actor(), new ClaimPaymentRequest(DAY, null, null))),
                 ALLOWED,
                 FinanceRefusal.SHARED_ACCOUNT_READ_ONLY,
                 ALLOWED);
@@ -899,10 +898,10 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
         assertPartners(
                 partner -> {
                     var entry = entry();
-                    return server.payDues(
+                    return server.payClaim(
                             partner,
-                            accountParams(partner, Map.of("entryId", entry.id())),
-                            new Acting<>(actor(), new FinanceDuesPaymentRequest(DAY, null, null)));
+                            accountParams(partner, Map.of("claimId", duesClaim(entry.id()))),
+                            new Acting<>(actor(), new ClaimPaymentRequest(DAY, null, null)));
                 },
                 ALLOWED,
                 FinanceRefusal.SHARED_ACCOUNT_READ_ONLY,

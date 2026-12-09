@@ -37,7 +37,7 @@ public record InvoiceView(
         @Nullable InvoiceReading reading,
         boolean ownReceipt,
         boolean fileWithheld,
-        List<InvoicePaymentLine> payments) {
+        List<ClaimPaymentLine> payments) {
 
     /**
      * The same invoice, marked as the reader's own receipt or not.
@@ -86,7 +86,7 @@ public record InvoiceView(
      * @param paid the payments, the earliest first
      * @return the invoice with its payments
      */
-    public InvoiceView withPayments(List<InvoicePaymentLine> paid) {
+    public InvoiceView withPayments(List<ClaimPaymentLine> paid) {
         return new InvoiceView(
                 invoice,
                 title,

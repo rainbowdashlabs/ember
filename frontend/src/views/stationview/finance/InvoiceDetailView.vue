@@ -41,7 +41,7 @@ import InvoiceFacts from './invoicedetailview/InvoiceFacts.vue'
 import InvoiceForm from './invoicedetailview/InvoiceForm.vue'
 import InvoicePreview from './invoicedetailview/InvoicePreview.vue'
 import InvoicePayment from './invoicedetailview/InvoicePayment.vue'
-import PayInvoiceDialog from './invoicedetailview/PayInvoiceDialog.vue'
+import PayClaimDialog from '@/components/finance/PayClaimDialog.vue'
 import InvoiceBudgetLine from './invoicedetailview/InvoiceBudgetLine.vue'
 import {invoicePaymentCodePath, listMyFunds} from '@/api/finance'
 import {accountNameIn, bookableAccounts, booksOn, wholeBookkeeping, type FinanceReachView} from '@/components/finance/reach'
@@ -259,8 +259,9 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
         </div>
       </div>
     </AsyncSection>
-    <PayInvoiceDialog v-if="view" v-model="payOpen" :invoice="view.invoice" :today="today" :on-paid="reloadInvoice" :source="source"
-                      :code-path="codePath"/>
+    <PayClaimDialog v-if="view && view.invoice.accountId !== null" v-model="payOpen" :account-id="view.invoice.accountId" :claim-id="view.invoice.claimId"
+                    :open-cents="Math.max(0, (view.invoice.amountCents ?? 0) - view.invoice.paidCents)" :partly-paid="view.invoice.paidCents > 0" :purpose="view.invoice.invoiceNumber" :hint="t('finance.payment.hint')" :today="today"
+                    :on-paid="reloadInvoice" :source="source" :code-path="codePath"/>
     <CounterpartyDialog v-if="view?.reading && offersEntry" v-model="addingEntry" :entry="null" :prefill="readingEntry(view.reading)" :on-saved="entryAdded"/>
     <ConfirmDeleteModal v-model="removeOpen" :message="t('finance.invoices.removeConfirm')" confirm-test-id="finance-invoice-remove-confirm"
                         @confirm="confirmRemove"/>

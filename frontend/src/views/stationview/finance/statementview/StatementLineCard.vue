@@ -37,8 +37,6 @@ const props = defineProps<{
   funds?: readonly FinanceFund[]
   /** Whether a payment is being taken back, which disables the button. */
   undoing?: boolean
-  /** Whether a line that paid a partner station's copied dues can be taken back here, which only the keeping station does. */
-  undoesPartnerClaims?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -66,7 +64,7 @@ const editable = computed({
     <div v-if="line.outcome" class="flex flex-wrap items-center gap-2">
       <SuccessBadge :data-testid="`finance-statement-outcome-${line.id}`">{{ t(`finance.statements.outcome.${line.outcome}`) }}</SuccessBadge>
       <InfoBadge v-if="line.byReference" :data-testid="`finance-statement-by-reference-${line.id}`">{{ t('finance.statements.byReference') }}</InfoBadge>
-      <SecondaryButton v-if="line.bookingId !== null && ((line.byReference && view.duesEntryId !== null) || (undoesPartnerClaims && view.claimId !== null && view.invoiceId === null && view.duesEntryId === null))" :icon="['fas', 'rotate-left']"
+      <SecondaryButton v-if="line.bookingId !== null && ((line.byReference && view.duesEntryId !== null) || (view.claimId !== null && view.invoiceId === null && view.duesEntryId === null))" :icon="['fas', 'rotate-left']"
                        :disabled="undoing" :data-testid="`finance-statement-undo-${line.id}`" @click="emit('undo', view)">
         {{ t('finance.statements.undo') }}
       </SecondaryButton>

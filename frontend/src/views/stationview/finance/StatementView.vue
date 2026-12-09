@@ -27,7 +27,6 @@ import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
 import StatementActions from './statementview/StatementActions.vue'
 import StatementLineCard from './statementview/StatementLineCard.vue'
-import {undoPartnerClaimPayment} from '@/api/finance'
 
 /**
  * The review of a bank statement for the bookkeepers of its account. Every open line starts with what the
@@ -80,11 +79,8 @@ const {running, failure: confirmFailure, run: confirm} = useAsyncAction(async ()
 const {running: undoing, failure: undoFailure, run: undo} = useAsyncAction(async (line: FinanceStatementLineView) => {
   const bookingId = line.line.bookingId
   if (bookingId === null) return
-  if (line.duesEntryId !== null) await source.value.undoDuesPayment(line.duesEntryId, bookingId)
-  else if (line.claimId !== null && line.invoiceId === null && source.value.partner === null) {
-    await undoPartnerClaimPayment(line.line.accountId, line.claimId, bookingId)
-  }
-  else return
+  if (line.claimId === null) return
+  await source.value.undoClaimPayment(line.line.accountId, line.claimId, bookingId)
   take(await source.value.statement(statementId.value))
 })
 
@@ -120,7 +116,7 @@ function setChoice(lineId: number, next: StatementChoice | undefined) {
                           :discardable="!anyConfirmed" @confirm="confirm" @discard="requestDelete(view.statement.id)"/>
         <FailureAlert :failure="confirmFailure ?? undoFailure ?? discardFailure"/>
         <StatementLineCard v-for="line in view.lines" :key="line.line.id" :model-value="choices.get(line.line.id)" :view="line"
-                           :categories="categories" :claims="view.openClaims" :taken-claims="takenBesides(line.line.id)" :funds="funds" :undoing="undoing" :undoes-partner-claims="source.partner === null"
+                           :categories="categories" :claims="view.openClaims" :taken-claims="takenBesides(line.line.id)" :funds="funds" :undoing="undoing"
                            @update:model-value="next => setChoice(line.line.id, next)" @undo="undo"/>
       </div>
     </AsyncSection>

@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.finance.repository;
 
 import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
+import dev.chojo.ember.feature.finance.entity.ClaimPaymentLine;
 import dev.chojo.ember.feature.finance.entity.ClaimReleaseKind;
 import dev.chojo.ember.feature.finance.entity.FinanceClaim;
 import dev.chojo.ember.util.sql.SqlSupport;
@@ -13,6 +14,7 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -47,7 +49,7 @@ public class FinanceClaimRepository {
             SELECT c.id, c.station_id, c.dues_entry_id, c.invoice_id, c.direction, c.account_id, c.fund_id,
                    c.category_id, c.partner_account_id, c.amount_cents, c.member_id, c.counterparty_id, c.party_name,
                    c.label, c.reference, c.purpose, c.due_on, c.release_kind, c.release_note, c.origin_partner_id,
-                   c.origin_ref,
+                   c.origin_ref, (SELECT e.plan_id FROM finance_dues_entry e WHERE e.id = c.dues_entry_id) AS dues_plan_id,
                    abs(paid.cents) AS paid_cents,
                    CASE WHEN c.draft THEN 'DRAFT'
                         WHEN c.release_kind IS NOT NULL THEN 'RELEASED'
@@ -95,6 +97,29 @@ public class FinanceClaimRepository {
                 .single(call().bind("account_id", accountId))
                 .map(FinanceClaim.map())
                 .all();
+    }
+
+    /**
+     * The bookings that paid on some claims, each claim's earliest first.
+     *
+     * @param claimIds the claims
+     * @return the payments per claim; a claim without payments is missing
+     */
+    public Map<Integer, List<ClaimPaymentLine>> paymentLines(Collection<Integer> claimIds) {
+        if (claimIds.isEmpty()) return Map.of();
+        var lines = new HashMap<Integer, List<ClaimPaymentLine>>();
+        query("""
+                        SELECT cp.claim_id, b.id AS booking_id, b.booked_on, b.amount_cents, b.year, b.number
+                        FROM finance_claim_payment cp JOIN finance_booking b ON b.id = cp.booking_id
+                        WHERE cp.claim_id = ANY(:claim_ids::INT[])
+                        ORDER BY b.booked_on, b.id;""")
+                .single(call().bind("claim_ids", List.copyOf(claimIds), PostgreSqlTypes.INTEGER))
+                .map(row ->
+                        Map.entry(row.getInt("claim_id"), ClaimPaymentLine.map().map(row)))
+                .all()
+                .forEach(entry -> lines.computeIfAbsent(entry.getKey(), id -> new ArrayList<>())
+                        .add(entry.getValue()));
+        return lines;
     }
 
     /**

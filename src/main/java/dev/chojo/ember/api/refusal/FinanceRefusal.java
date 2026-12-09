@@ -474,9 +474,6 @@ public enum FinanceRefusal implements Refusal {
     /** An invoice issued for dues that already have one. */
     DUES_INVOICE_EXISTS(153, HttpStatus.CONFLICT, "An invoice was already issued for these dues"),
 
-    /** An invoice for dues paid, or its payment taken back, on the invoice; that happens at the dues. */
-    INVOICE_SETTLED_BY_DUES(154, HttpStatus.CONFLICT, "This invoice is settled by paying its dues"),
-
     /** A finance document mailed without an address. */
     FINANCE_MAIL_ADDRESS_MISSING(155, HttpStatus.BAD_REQUEST, "There is no e-mail address to send to"),
 
@@ -783,7 +780,10 @@ public enum FinanceRefusal implements Refusal {
             "This line does not fit that claim: it is on another account, no longer open, goes the other way or is more than is left"),
 
     /** Two lines of one confirmation paying the same claim, which a review settles one line at a time. */
-    STATEMENT_CLAIM_TWICE(245, HttpStatus.CONFLICT, "Two lines pay the same claim; confirm one of them first");
+    STATEMENT_CLAIM_TWICE(245, HttpStatus.CONFLICT, "Two lines pay the same claim; confirm one of them first"),
+
+    /** A claim that is not on the account, out of the caller's reach, or not there at all. */
+    CLAIM_NOT_HERE(246, HttpStatus.NOT_FOUND, "There is no such open item on this account");
 
     private final Definition definition;
 

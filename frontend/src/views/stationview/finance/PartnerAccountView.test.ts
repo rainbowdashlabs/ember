@@ -28,7 +28,7 @@ const partner = vi.hoisted(() => ({
     listAccountActivity: vi.fn(async () => []),
     listFederatedDuesPlans: vi.fn(async () => [{id: 4}]),
     listFederatedDuesEntries: vi.fn(async () => [{
-        id: 12, planId: 4, stationId: 's', memberId: 7, memberName: 'Paul Becker', amountCents: 6000, paidCents: 2000, status: 'OPEN',
+        id: 12, planId: 4, stationId: 's', claimId: 1000, memberId: 7, memberName: 'Paul Becker', amountCents: 6000, paidCents: 2000, status: 'OPEN',
         waiveReason: '', amountSet: false, planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 9,
         createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
     }]),
@@ -47,7 +47,12 @@ const ledger = vi.hoisted(() => ({
         countedCents: null, closingCents: 5000, inboxInvoices: 0, earlierOpenYear: null, laterClosed: false, reopenings: [],
     })),
     openStatements: vi.fn(async () => []),
-    payDues: vi.fn(async () => ({})),
+    payClaim: vi.fn(async () => ({})),
+    claims: vi.fn(async () => [{
+        claimId: 12, kind: 'DUES', invoiceId: null, duesEntryId: 12, duesPlanId: 4, direction: 'RECEIVABLE', accountId: 9, fundId: null,
+        label: 'Beitrag', partyName: 'Paul Becker', reference: 'B7K3F9Q', purpose: 'B7K3F9Q Beitrag', amountCents: 6000, paidCents: 2000,
+        dueOn: null, state: 'OPEN', payments: [],
+    }]),
 }))
 
 vi.mock('@/api/ledger', async original => ({...await original<typeof import('@/api/ledger')>(), ledgerEndpoints: vi.fn(() => ledger), ownLedger: ledger}))
@@ -103,16 +108,15 @@ describe('the page of a shared account', () => {
         expect(local.listReadableAccounts).not.toHaveBeenCalled()
         expect(wrapper.get('[data-testid="finance-partner-payees"]').text()).toContain('Gemeinde Musterstadt')
         expect(partner.listFederatedMemberBanks).toHaveBeenCalledWith('st-2', 'acc-9')
-        expect(wrapper.get('[data-testid="finance-partner-dues-12"]').text()).toContain('Paul Becker')
+        expect(wrapper.get('[data-testid="finance-claim-12"]').text()).toContain('Paul Becker')
         expect(wrapper.find('[data-testid="finance-statement-open"]').exists()).toBe(true)
         expect(wrapper.get('[data-testid="finance-partner-document-31"]').text()).toContain('RE-2026-0004')
 
-        await wrapper.get('[data-testid="finance-partner-dues-amount-12"]').setValue('zwanzig')
-        expect(wrapper.get('[data-testid="finance-partner-dues-pay-12"]').attributes('disabled')).toBeDefined()
-        await wrapper.get('[data-testid="finance-partner-dues-amount-12"]').setValue('20,00')
-        await wrapper.get('[data-testid="finance-partner-dues-pay-12"]').trigger('click')
+        await wrapper.get('[data-testid="finance-claim-pay-12"]').trigger('click')
         await flushPromises()
-        expect(ledger.payDues).toHaveBeenCalledWith(12, expect.objectContaining({amountCents: 2000}))
+        await wrapper.get('[data-testid="finance-payment-submit"]').trigger('click')
+        await flushPromises()
+        expect(ledger.payClaim).toHaveBeenCalledWith(9, 12, expect.objectContaining({amountCents: 4000}))
     })
 
     it('shows the year of a shared account from the partner station', async () => {

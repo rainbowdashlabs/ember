@@ -9,10 +9,7 @@ import {useI18n} from 'vue-i18n'
 import type {FinanceReimbursement} from '@/api/generated/schema'
 import {payReimbursement} from '@/api/finance'
 import FormDialog from '@/components/feedback/FormDialog.vue'
-import DateInput from '@/components/input/datetime/DateInput.vue'
-import LabelledField from '@/components/input/LabelledField.vue'
-import MoneyInput from '@/components/finance/MoneyInput.vue'
-import TextInput from '@/components/input/text/TextInput.vue'
+import PaymentFields from '@/components/finance/PaymentFields.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import {formatCents} from '@/components/finance/money'
 import {useDialogForm} from '@/composables/useDialogForm'
@@ -64,16 +61,7 @@ const {running, failure, run: pay} = useDialogForm(open, () => {
       </MutedText>
       <MemberPayout :reimbursement="reimbursement"/>
     </template>
-    <div class="grid gap-4 sm:grid-cols-2">
-      <LabelledField :label="t('finance.payment.paidOn')">
-        <DateInput v-model="paidOn" data-testid="finance-reimbursement-paid-on"/>
-      </LabelledField>
-      <LabelledField help-as-hint :label="t('finance.payment.amount')" :help="t('finance.payment.amountHint')">
-        <MoneyInput v-model="amountCents" v-model:invalid="amountInvalid" data-testid="finance-reimbursement-amount"/>
-      </LabelledField>
-      <LabelledField :label="t('finance.bookings.purpose')" hint>
-        <TextInput v-model="purpose" maxlength="140" data-testid="finance-reimbursement-purpose"/>
-      </LabelledField>
-    </div>
+    <PaymentFields v-model:paid-on="paidOn" v-model:amount-cents="amountCents" v-model:amount-invalid="amountInvalid" v-model:purpose="purpose"
+                   :test-ids="{day: 'finance-reimbursement-paid-on', amount: 'finance-reimbursement-amount', purpose: 'finance-reimbursement-purpose'}"/>
   </FormDialog>
 </template>

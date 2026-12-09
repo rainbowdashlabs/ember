@@ -705,12 +705,6 @@ class FinanceClaimServiceTest extends RepositoryTestBase {
         assertEquals(70, undone.entryId());
         assertTrue(undone.undone());
         assertTrue(repo.pendingReports().stream().noneMatch(r -> r.partnerId() == partner.id()));
-        assertRefused(
-                FinanceRefusal.EXPECTED_PAYMENT_NOT_HERE,
-                () -> copies.requireCopy(
-                        kept(),
-                        claimOf(dues.entries(session(keeper), plan("Beitrag Kopie", adult)), adult)
-                                .id()));
     }
 
     private static void assertState(FinanceClaim claim, ClaimState state, long paidCents) {

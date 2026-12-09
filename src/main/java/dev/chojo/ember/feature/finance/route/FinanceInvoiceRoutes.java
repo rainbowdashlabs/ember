@@ -10,7 +10,6 @@ import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
-import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoicePosition;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
@@ -32,9 +31,6 @@ import io.javalin.openapi.OpenApiResponse;
 import io.javalin.router.JavalinDefaultRoutingApi;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
-import org.jspecify.annotations.Nullable;
-
-import java.time.LocalDate;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
 import static dev.chojo.ember.feature.finance.route.PaymentCodeQuery.amountOf;
@@ -94,13 +90,6 @@ public class FinanceInvoiceRoutes implements Routes {
                 StationPermission.LOGIN,
                 StationModule.FINANCE);
         routes.delete(prefix + "/finance/invoices/{id}", this::delete, StationPermission.LOGIN, StationModule.FINANCE);
-        routes.post(
-                prefix + "/finance/invoices/{id}/payment", this::pay, StationPermission.LOGIN, StationModule.FINANCE);
-        routes.delete(
-                prefix + "/finance/invoices/{id}/payments/{bookingId}",
-                this::undoPayment,
-                StationPermission.LOGIN,
-                StationModule.FINANCE);
     }
 
     @OpenApi(
@@ -257,51 +246,6 @@ public class FinanceInvoiceRoutes implements Routes {
         invoices.delete(actor, view);
         ctx.status(HttpStatus.NO_CONTENT);
     }
-
-    @OpenApi(
-            path = "/api/v1/finance/invoices/{id}/payment",
-            methods = HttpMethod.POST,
-            summary = "Pay on an open invoice, in part or what is still owed, by a booking on its account",
-            tags = {"Finance"},
-            pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
-            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = InvoicePaymentRequest.class)),
-            responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = FinanceBooking.class)))
-    private void pay(Context ctx) {
-        var session = StationSession.from(ctx);
-        var view = guards.requireInvoice(session, pathInt(ctx, "id"));
-        var request = ctx.bodyAsClass(InvoicePaymentRequest.class);
-        ctx.status(HttpStatus.CREATED)
-                .json(payments.pay(session, view, request.paidOn(), request.amountCents(), request.purpose()));
-    }
-
-    @OpenApi(
-            path = "/api/v1/finance/invoices/{id}/payments/{bookingId}",
-            methods = HttpMethod.DELETE,
-            summary =
-                    "Undo one payment of an invoice: remove its booking, and open the invoice again where it was paid",
-            tags = {"Finance"},
-            pathParams = {
-                @OpenApiParam(name = "id", type = Integer.class, required = true),
-                @OpenApiParam(name = "bookingId", type = Integer.class, required = true)
-            },
-            responses = @OpenApiResponse(status = "204"))
-    private void undoPayment(Context ctx) {
-        var session = StationSession.from(ctx);
-        payments.undo(session, guards.requireInvoice(session, pathInt(ctx, "id")), pathInt(ctx, "bookingId"));
-        ctx.status(HttpStatus.NO_CONTENT);
-    }
-
-    /**
-     * How an invoice is paid.
-     *
-     * @param paidOn      the day the money moved
-     * @param amountCents what was paid, everything still owed when left out
-     * @param purpose     what the statement shows, the invoice's purpose when left out
-     */
-    public record InvoicePaymentRequest(
-            LocalDate paidOn,
-            @Nullable Long amountCents,
-            @Nullable String purpose) {}
 
     /** Whether an invoice is cancelled from now on. */
     public record InvoiceCancelRequest(boolean cancelled) {}

@@ -8,10 +8,8 @@ import * as partner from '@/api/financeFederation'
 import {ledgerEndpoints, OWN_LEDGER, partnerLedger, type LedgerEndpoints} from '@/api/ledger'
 import {listCompletions} from '@/api/stationMembers'
 import {INVOICE_MAX_BYTES, PARTNER_INVOICE_MAX_BYTES} from './uploads'
-import {DuesStatus} from '@/api/generated/schema'
 import type {
     Counterparty,
-    FinanceDuesEntry,
     FinanceYearState,
     FinanceCategory,
     FinanceFund,
@@ -57,8 +55,6 @@ export interface FinanceSource extends LedgerEndpoints {
     statementHref(statementId: number): string
     /** Closes a year; missing for an account a partner station shares, whose years that station closes. */
     closeYear?: (accountId: number, year: number, countedCents: number) => Promise<FinanceYearState>
-    /** The open dues paid into an account, which statement lines can pay. */
-    openDues(accountId: number): Promise<FinanceDuesEntry[]>
 }
 
 
@@ -97,7 +93,6 @@ export function localFinanceSource(): FinanceSource {
             : local.memberPaymentCodePath(payee.memberId ?? 0),
         statementHref: statementId => `/station/finance/statements/${statementId}`,
         closeYear: (accountId, year, countedCents) => local.closeYear(accountId, year, countedCents),
-        openDues: async accountId => (await local.listMissingDues()).filter(entry => entry.accountId === accountId),
     }
 }
 
@@ -129,13 +124,5 @@ export function partnerFinanceSource(stationUid: string, accountUid: string): Fi
         memberBanks: () => partner.listFederatedMemberBanks(stationUid, accountUid),
         paymentCodePath: payee => partner.federatedPaymentCodePath(stationUid, accountUid, payee),
         statementHref: statementId => `${base}/statements/${statementId}`,
-        openDues: () => openPartnerDues(stationUid, accountUid),
     }
-}
-
-/** The open dues of every plan paid into a shared account, asked plan by plan. */
-async function openPartnerDues(stationUid: string, accountUid: string): Promise<FinanceDuesEntry[]> {
-    const plans = await partner.listFederatedDuesPlans(stationUid, accountUid)
-    const entries = await Promise.all(plans.map(plan => partner.listFederatedDuesEntries(stationUid, accountUid, plan.id)))
-    return entries.flat().filter(entry => entry.status === DuesStatus.OPEN)
 }

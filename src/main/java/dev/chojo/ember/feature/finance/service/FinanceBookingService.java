@@ -183,7 +183,15 @@ public class FinanceBookingService {
                     Integer other = line.otherAccountId();
                     return other == null || readable.contains(other)
                             ? line
-                            : new BookingLine(line.booking(), null, null, null, line.invoiceId(), line.confirmedBy());
+                            : new BookingLine(
+                                    line.booking(),
+                                    null,
+                                    null,
+                                    null,
+                                    line.invoiceId(),
+                                    line.confirmedBy(),
+                                    line.claimId(),
+                                    line.duesPlanId());
                 })
                 .toList();
     }

@@ -9,13 +9,10 @@ import {useI18n} from 'vue-i18n'
 import type {FinanceDuesEntry} from '@/api/generated/schema'
 import {ownLedger} from '@/api/ledger'
 import FormDialog from '@/components/feedback/FormDialog.vue'
-import DateInput from '@/components/input/datetime/DateInput.vue'
-import LabelledField from '@/components/input/LabelledField.vue'
-import TextInput from '@/components/input/text/TextInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import {duesLeft} from '@/components/finance/dues'
 import {formatCents} from '@/components/finance/money'
-import MoneyInput from '@/components/finance/MoneyInput.vue'
+import PaymentFields from '@/components/finance/PaymentFields.vue'
 import {useDialogForm} from '@/composables/useDialogForm'
 
 /**
@@ -56,16 +53,8 @@ const {running, failure, run: pay} = useDialogForm(open, () => {
               :submit-label="t('finance.dues.pay')" :failure="failure" :running="running" :disabled="paidOn === '' || amountError !== ''"
               submit-testid="finance-dues-pay-submit" @submit="pay">
     <MutedText v-if="entry" tag="p">{{ t('finance.dues.summary', {member: entry.memberName, plan: entry.planName, amount: formatCents(duesLeft(entry))}) }}</MutedText>
-    <div class="grid gap-4 sm:grid-cols-2">
-      <LabelledField :label="t('finance.payment.paidOn')">
-        <DateInput v-model="paidOn" data-testid="finance-dues-paid-on"/>
-      </LabelledField>
-      <LabelledField help-as-hint :label="t('finance.dues.amount')" :help="t('finance.dues.payAmountHelp')" :error="amountError" hint>
-        <MoneyInput v-model="cents" v-model:invalid="amountInvalid" data-testid="finance-dues-pay-amount"/>
-      </LabelledField>
-      <LabelledField :label="t('finance.bookings.purpose')" hint class="sm:col-span-2">
-        <TextInput v-model="purpose" maxlength="140" data-testid="finance-dues-pay-purpose"/>
-      </LabelledField>
-    </div>
+    <PaymentFields v-model:paid-on="paidOn" v-model:amount-cents="cents" v-model:amount-invalid="amountInvalid" v-model:purpose="purpose"
+                   :amount-help="t('finance.dues.payAmountHelp')" :amount-error="amountError"
+                   :test-ids="{day: 'finance-dues-paid-on', amount: 'finance-dues-pay-amount', purpose: 'finance-dues-pay-purpose'}"/>
   </FormDialog>
 </template>

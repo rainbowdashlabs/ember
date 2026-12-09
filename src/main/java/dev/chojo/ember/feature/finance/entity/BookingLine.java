@@ -16,6 +16,9 @@ import org.jspecify.annotations.Nullable;
  * @param invoiceId        the invoice the booking paid, or null
  * @param confirmedBy      the number of the donation receipt that confirms the booking, or null; a confirmed
  *                         booking stays as it is
+ * @param claimId          the claim the booking paid, an invoice, dues or a partner station's dues copied here, or null;
+ *                         such a booking is changed and taken back through its claim only
+ * @param duesPlanId       the dues plan whose claim the booking paid, or null
  */
 public record BookingLine(
         FinanceBooking booking,
@@ -23,4 +26,6 @@ public record BookingLine(
         @Nullable String otherAccountName,
         @Nullable Integer otherFundId,
         @Nullable Integer invoiceId,
-        @Nullable String confirmedBy) {}
+        @Nullable String confirmedBy,
+        @Nullable Integer claimId,
+        @Nullable Integer duesPlanId) {}

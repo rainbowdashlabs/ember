@@ -10,7 +10,7 @@ import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import IconButton from '@/components/button/IconButton.vue'
-import {InvoiceStatus, type InvoicePaymentLine, type InvoiceView} from '@/api/generated/schema'
+import {InvoiceStatus, type ClaimPaymentLine, type InvoiceView} from '@/api/generated/schema'
 import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
 import {formatCents} from '@/components/finance/money'
 import {useConfirmAction} from '@/composables/useConfirmAction'
@@ -44,8 +44,8 @@ const bookingLabel = computed(() => props.view.bookingNumber === null || props.v
   : bookingReference(props.view.bookingYear, props.view.bookingNumber, props.startMonth))
 const openCents = computed(() => Math.max(0, (props.view.invoice.amountCents ?? 0) - props.view.invoice.paidCents))
 
-const {show: undoOpen, request: requestUndo, confirm: confirmUndo, failure} = useConfirmAction<InvoicePaymentLine>({
-  onConfirm: payment => props.source.undoInvoicePayment(props.view.invoice.id, payment.bookingId),
+const {show: undoOpen, request: requestUndo, confirm: confirmUndo, failure} = useConfirmAction<ClaimPaymentLine>({
+  onConfirm: payment => props.source.undoClaimPayment(props.view.invoice.accountId ?? 0, props.view.invoice.claimId, payment.bookingId),
   onSuccess: () => props.onUndone(),
 })
 </script>

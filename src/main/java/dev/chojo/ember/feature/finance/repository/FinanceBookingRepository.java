@@ -49,7 +49,10 @@ public class FinanceBookingRepository {
                     oa.name AS other_account_name,
                     o.fund_id AS other_fund_id,
                     fi.id AS invoice_id,
-                    fd.reference AS confirmed_by
+                    fd.reference AS confirmed_by,
+                    pc.claim_id,
+                    (SELECT e.plan_id FROM finance_claim c JOIN finance_dues_entry e ON e.id = c.dues_entry_id
+                     WHERE c.id = pc.claim_id) AS dues_plan_id
                 FROM
                     finance_booking b
                     LEFT JOIN finance_booking o
@@ -63,6 +66,7 @@ public class FinanceBookingRepository {
                                        WHERE cp.booking_id = b.id
                                        ORDER BY i.cancelled, i.id DESC
                                        LIMIT 1) fi ON TRUE
+                    LEFT JOIN finance_claim_payment pc ON pc.booking_id = b.id
                     LEFT JOIN finance_document_booking fdb ON fdb.booking_id = b.id
                     LEFT JOIN finance_document fd ON fd.id = fdb.document_id
                 WHERE b.account_id = :account_id
@@ -76,7 +80,9 @@ public class FinanceBookingRepository {
                         row.getString("other_account_name"),
                         row.getObject("other_fund_id", Integer.class),
                         row.getObject("invoice_id", Integer.class),
-                        row.getString("confirmed_by")))
+                        row.getString("confirmed_by"),
+                        row.getObject("claim_id", Integer.class),
+                        row.getObject("dues_plan_id", Integer.class)))
                 .all();
     }
 

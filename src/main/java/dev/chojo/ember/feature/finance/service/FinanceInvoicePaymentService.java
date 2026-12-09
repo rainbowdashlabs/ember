@@ -13,11 +13,11 @@ import dev.chojo.ember.feature.documents.entity.Document;
 import dev.chojo.ember.feature.documents.repository.DocumentRepository;
 import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.finance.entity.ChangeActor;
+import dev.chojo.ember.feature.finance.entity.ClaimPaymentLine;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.FinancialYear;
-import dev.chojo.ember.feature.finance.entity.InvoicePaymentLine;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
@@ -150,7 +150,7 @@ public class FinanceInvoicePaymentService {
         if (!Integer.valueOf(account.account().id()).equals(invoice.accountId())) {
             throw FinanceRefusal.INVOICE_NOT_HERE.raise();
         }
-        if (invoices.settledByDues(invoice.id())) throw FinanceRefusal.INVOICE_SETTLED_BY_DUES.raise();
+        if (invoice.billsDues()) throw FinanceRefusal.INVOICE_NOT_PAYABLE.raise();
         requireNotOwnReceipt(invoice, actor.memberId());
         boolean changed = invoices.findById(invoice.id())
                 .filter(current -> Objects.equals(current.amountCents(), invoice.amountCents()))
@@ -200,7 +200,7 @@ public class FinanceInvoicePaymentService {
     public void undoOn(FinanceAccount account, InvoiceView view, int bookingId, ChangeActor actor) {
         var invoice = view.invoice();
         if (!Integer.valueOf(account.id()).equals(invoice.accountId())) throw FinanceRefusal.INVOICE_NOT_HERE.raise();
-        if (invoices.settledByDues(invoice.id())) throw FinanceRefusal.INVOICE_SETTLED_BY_DUES.raise();
+        if (invoice.billsDues()) throw FinanceRefusal.INVOICE_NOT_PAYABLE.raise();
         if (invoice.paidCents() == 0) throw FinanceRefusal.INVOICE_NOT_PAYABLE.raise();
         requireNotOwnReceipt(invoice, actor.memberId());
         claims.undoOn(actor, claims.byId(invoice.claimId()), bookingId);
@@ -254,7 +254,7 @@ public class FinanceInvoicePaymentService {
     }
 
     /** The stamp of an invoice paid in full: the day of its last payment, its account and every booking that paid it. */
-    private List<String> stampLines(int stationId, String accountName, List<InvoicePaymentLine> paying) {
+    private List<String> stampLines(int stationId, String accountName, List<ClaimPaymentLine> paying) {
         var booking = paying.getLast();
         var station = stations.findById(stationId).orElse(null);
         String language = StationFormat.languageOf(station);

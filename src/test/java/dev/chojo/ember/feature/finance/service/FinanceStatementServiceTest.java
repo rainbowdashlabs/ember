@@ -186,14 +186,11 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 statementRepo,
                 bookingRepo,
                 bookingService,
-                invoices,
-                payments,
                 new StatementSuggestions(statementRepo, addressBook, payees),
-                duesRepo,
-                duesService,
                 partnerClaims(bookingService),
                 financeChanges(),
-                new FinanceClaimRepository());
+                new FinanceClaimRepository(),
+                claimPayments(invoices, payments, duesService, partnerClaims(bookingService)));
         guards = new FinanceStatementGuards(statementRepo, access);
         setup = new FinanceSetupService(
                 new FinanceHolderRepository(),

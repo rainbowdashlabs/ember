@@ -138,7 +138,6 @@ export default {
     'FI-151': 'Für dieses Jahr gibt es keine Spende, der noch eine Bestätigung fehlt',
     'FI-152': 'Eine Zuwendungsbestätigung bestätigt diese Buchung, deshalb bleibt sie, wie sie ist',
     'FI-153': 'Für diesen Beitrag gibt es schon eine Rechnung',
-    'FI-154': 'Diese Rechnung ist bezahlt, sobald ihr Beitrag bezahlt ist. Buche die Zahlung am Beitrag',
     'FI-155': 'Es gibt keine E-Mail-Adresse, an die das Dokument gehen kann',
     'FI-156': 'Die Wache verschickt keine E-Mails',
     'FI-157': 'Dieser Kontoinhaber hat Dokumente ausgestellt, deshalb wurde er nicht entfernt',
@@ -217,4 +216,5 @@ export default {
     'FI-243': 'Diese Buchung bezahlt eine Rechnung oder einen Beitrag und bleibt deshalb in ihrem Topf',
     'FI-244': 'Die Zeile passt nicht zu dieser Forderung: anderes Konto, nicht mehr offen, falsche Richtung oder mehr als offen ist',
     'FI-245': 'Zwei Zeilen bezahlen dieselbe Forderung. Bestätige zuerst eine davon',
+    'FI-246': 'Diesen offenen Posten gibt es auf diesem Konto nicht',
 }

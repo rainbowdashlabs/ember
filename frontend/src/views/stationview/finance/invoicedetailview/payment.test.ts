@@ -14,7 +14,7 @@ import {InvoiceStatus} from '@/api/generated/schema'
 import {createFinanceInvoice, createInvoiceView} from '@/test/mocks/factories'
 import InvoicePayment from './InvoicePayment.vue'
 import InvoicePreview from './InvoicePreview.vue'
-import PayInvoiceDialog from './PayInvoiceDialog.vue'
+import PayClaimDialog from '@/components/finance/PayClaimDialog.vue'
 
 const api = vi.hoisted(() => ({
     getPaymentCode: vi.fn(async (): Promise<Blob> => new Blob(['png'])),
@@ -22,8 +22,8 @@ const api = vi.hoisted(() => ({
 const shown = vi.hoisted(() => ({paths: [] as (string | null | undefined)[]}))
 
 const ledger = vi.hoisted(() => ({
-    payInvoice: vi.fn(async () => ({})),
-    undoInvoicePayment: vi.fn(async () => {}),
+    payClaim: vi.fn(async () => ({})),
+    undoClaimPayment: vi.fn(async () => {}),
     invoiceFile: vi.fn(),
     invoiceFilePath: (id: number, original = false) => original ? `/finance/invoices/${id}/file?original=true` : `/finance/invoices/${id}/file`,
 }))
@@ -56,27 +56,31 @@ beforeEach(() => {
 describe('paying an invoice', () => {
     it('pays on the day, the amount and with the purpose given, starting from today, the open rest and the invoice number', async () => {
         const onPaid = vi.fn()
-        const invoice = createFinanceInvoice({id: 7, status: InvoiceStatus.OPEN, invoiceNumber: 'R-17', amountCents: 5000, paidCents: 2000})
-        const wrapper = mount(PayInvoiceDialog, {props: {modelValue: true, invoice, today: '2026-06-15', onPaid}, global: {plugins: [i18n()], stubs}})
+        const wrapper = mount(PayClaimDialog, {
+            props: {modelValue: true, accountId: 5, claimId: 70, openCents: 3000, partlyPaid: true, purpose: 'R-17', today: '2026-06-15', onPaid},
+            global: {plugins: [i18n()], stubs},
+        })
 
         expect((wrapper.get('[data-testid="finance-payment-purpose"]').element as HTMLInputElement).value).toBe('R-17')
         await wrapper.get('[data-testid="finance-payment-day"]').setValue('2026-06-12')
         await wrapper.get('[data-testid="finance-payment-submit"]').trigger('click')
         await flushPromises()
 
-        expect(ledger.payInvoice).toHaveBeenCalledWith(7, {paidOn: '2026-06-12', amountCents: 3000, purpose: 'R-17'})
+        expect(ledger.payClaim).toHaveBeenCalledWith(5, 70, {paidOn: '2026-06-12', amountCents: 3000, purpose: 'R-17'})
         expect(onPaid).toHaveBeenCalled()
     })
 
     it('takes a part payment below the open rest', async () => {
-        const invoice = createFinanceInvoice({id: 7, status: InvoiceStatus.OPEN, invoiceNumber: 'R-17', amountCents: 5000})
-        const wrapper = mount(PayInvoiceDialog, {props: {modelValue: true, invoice, today: '2026-06-15', onPaid: vi.fn()}, global: {plugins: [i18n()], stubs}})
+        const wrapper = mount(PayClaimDialog, {
+            props: {modelValue: true, accountId: 5, claimId: 70, openCents: 5000, purpose: 'R-17', today: '2026-06-15', onPaid: vi.fn()},
+            global: {plugins: [i18n()], stubs},
+        })
 
         await wrapper.get('[data-testid="finance-payment-amount"]').setValue('12,50')
         await wrapper.get('[data-testid="finance-payment-submit"]').trigger('click')
         await flushPromises()
 
-        expect(ledger.payInvoice).toHaveBeenCalledWith(7, {paidOn: '2026-06-15', amountCents: 1250, purpose: 'R-17'})
+        expect(ledger.payClaim).toHaveBeenCalledWith(5, 70, {paidOn: '2026-06-15', amountCents: 1250, purpose: 'R-17'})
     })
 })
 
@@ -84,9 +88,10 @@ describe('the payment code of an invoice', () => {
     it('shows the code over the invoice number where a path is given, and none without', async () => {
         URL.createObjectURL = vi.fn(() => 'blob:code')
         URL.revokeObjectURL = vi.fn()
-        const invoice = createFinanceInvoice({id: 7, status: InvoiceStatus.OPEN, invoiceNumber: 'R-17'})
-        const withCode = mount(PayInvoiceDialog, {
-            props: {modelValue: true, invoice, today: '2026-06-15', onPaid: vi.fn(), codePath: '/finance/invoices/7/payment-code'},
+        const props = {modelValue: true, accountId: 5, claimId: 70, openCents: 5000, purpose: 'R-17', today: '2026-06-15', onPaid: vi.fn(),
+            codePath: '/finance/invoices/7/payment-code'}
+        const withCode = mount(PayClaimDialog, {
+            props,
             global: {plugins: [i18n()], stubs},
         })
         await flushPromises()
@@ -95,8 +100,8 @@ describe('the payment code of an invoice', () => {
         expect(withCode.find('[data-testid="finance-payment-code"]').exists()).toBe(true)
 
         api.getPaymentCode.mockRejectedValueOnce(new Error('no IBAN'))
-        const unknown = mount(PayInvoiceDialog, {
-            props: {modelValue: true, invoice, today: '2026-06-15', onPaid: vi.fn(), codePath: '/finance/invoices/7/payment-code'},
+        const unknown = mount(PayClaimDialog, {
+            props,
             global: {plugins: [i18n()], stubs},
         })
         await flushPromises()
@@ -143,17 +148,17 @@ describe('a paid invoice', () => {
         await flushPromises()
         await wrapper.get('[data-testid="finance-payment-undo-31"]').trigger('click')
 
-        expect(ledger.undoInvoicePayment).not.toHaveBeenCalled()
+        expect(ledger.undoClaimPayment).not.toHaveBeenCalled()
         expect(wrapper.findComponent(ConfirmDeleteModal).props('message')).toContain('Die Buchung wird gelöscht')
         await wrapper.findComponent(ConfirmDeleteModal).vm.$emit('confirm')
         await flushPromises()
 
-        expect(ledger.undoInvoicePayment).toHaveBeenCalledWith(7, 31)
+        expect(ledger.undoClaimPayment).toHaveBeenCalledWith(5, PAID.claimId, 31)
         expect(onUndone).toHaveBeenCalled()
     })
 
     it('shows why a payment in a closed year stays', async () => {
-        ledger.undoInvoicePayment.mockRejectedValueOnce({response: {status: 409, data: {code: 'FI-049'}}})
+        ledger.undoClaimPayment.mockRejectedValueOnce({response: {status: 409, data: {code: 'FI-049'}}})
         const wrapper = payment()
         await flushPromises()
         await wrapper.get('[data-testid="finance-payment-undo-31"]').trigger('click')

@@ -91,7 +91,7 @@ public class FinanceDuesRepository {
                 e.amount_set, e.left_on,
                 e.document_id, e.created_at, e.updated_at,
                 p.station_id, p.name AS plan_name, p.year, p.due_on, e.account_id, e.fund_id, p.source_event_id, p.source_event_date,
-                e.partner_account_id,
+                e.partner_account_id, e.claim_id,
                 %s AS paid_cents
             FROM
                 %s e

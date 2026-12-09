@@ -20,8 +20,9 @@ import type {DataTableApi} from '@/composables/useDataTable'
  * The bookings of an account in a year: money coming in in green with a plus, going out in red with a
  * minus. Where the reader keeps the books and the year is open, each booking offers to change it and
  * to delete it; a transfer is changed as a whole. On an archived account a booking can still be
- * deleted, but no longer changed. A booking that paid an invoice is changed only through the invoice,
- * so it links there instead, for every reader. A donation offers a donation receipt to whoever keeps the books,
+ * deleted, but no longer changed. A booking that paid an open item is changed only through the item: one that paid
+ * an invoice links to the invoice, one that paid dues to their plan, and one that paid a partner station's dues is
+ * marked as paying an open item, for every reader. A donation offers a donation receipt to whoever keeps the books,
  * where its holder may issue receipts. A donation a receipt confirms shows the receipt's number instead of any action,
  * since it stays as it is.
  */
@@ -37,6 +38,8 @@ const props = defineProps<{
   donationCategories?: readonly number[]
   /** Where an invoice a booking paid is, the station's own invoice page where left out. */
   invoiceHref?: (invoiceId: number) => string
+  /** Whether a booking that paid dues links to their plan, which only the station's own books do. */
+  linksDues?: boolean
   /** Whether transfers are changed here; an account a partner station shares leaves them to that station. */
   transfers?: boolean
   /** Whether bookings can be moved to another fund of the account, for whoever keeps the books of all of it. */
@@ -52,9 +55,12 @@ const emit = defineEmits<{
 
 const {t} = useI18n()
 
-/** Whether the table has an actions column at all: something to change, or a booking that links to its invoice. */
+/**
+ * Whether the table has an actions column at all: something to change, or a booking that pays an item, which links
+ * to its invoice or dues instead of being changed here.
+ */
 const hasActions = computed(() => props.canEdit || props.canRemove
-  || props.table.rows.some(row => row.invoiceId !== null || row.confirmedBy !== null))
+  || props.table.rows.some(row => row.invoiceId !== null || row.claimId !== null || row.confirmedBy !== null))
 
 /** Whether a booking is a donation a receipt can confirm: income in a category of donations. */
 function donation(row: BookingLine): boolean {
@@ -85,6 +91,17 @@ function reachable(row: BookingLine): boolean {
                :data-testid="`finance-booking-invoice-${row.booking.id}`">
         {{ t('finance.bookings.invoice') }}
       </AppLink>
+      <div v-else-if="row.claimId !== null" class="flex items-center gap-1">
+        <AppLink v-if="row.duesPlanId !== null && linksDues" :href="`/station/finance/dues/${row.duesPlanId}`" :icon="['fas', 'users']"
+                 :data-testid="`finance-booking-dues-${row.booking.id}`">
+          {{ t('finance.claims.toDues') }}
+        </AppLink>
+        <MutedText v-else tag="span" size="sm" :data-testid="`finance-booking-claim-${row.booking.id}`">
+          {{ t('finance.claims.paysClaim') }}
+        </MutedText>
+        <IconButton v-if="donation(row)" :icon="['fas', 'receipt']" :label="t('finance.documents.issueReceipt')"
+                    :data-testid="`finance-booking-receipt-${row.booking.id}`" @click="emit('receipt', row)"/>
+      </div>
       <MutedText v-else-if="row.confirmedBy !== null" tag="span" size="sm" :title="t('finance.bookings.confirmedHint')"
                  :data-testid="`finance-booking-confirmed-${row.booking.id}`">
         {{ t('finance.documents.confirmedBy', {reference: row.confirmedBy}) }}

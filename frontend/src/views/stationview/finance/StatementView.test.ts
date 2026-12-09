@@ -22,7 +22,6 @@ import {createFinanceCategory, createFinanceFund} from '@/test/mocks/factories'
 import StatementView from './StatementView.vue'
 
 const api = vi.hoisted(() => ({
-    undoPartnerClaimPayment: vi.fn(async () => {}),
     listFunds: vi.fn(async (): Promise<FinanceFund[]> => []),
     listCategories: vi.fn(),
 }))
@@ -31,7 +30,7 @@ const ledger = vi.hoisted(() => ({
     statement: vi.fn(),
     confirmStatement: vi.fn(),
     removeStatement: vi.fn(async () => {}),
-    undoDuesPayment: vi.fn(async () => {}),
+    undoClaimPayment: vi.fn(async () => {}),
 }))
 
 vi.mock('@/api/ledger', async original => ({...await original<typeof import('@/api/ledger')>(), ledgerEndpoints: vi.fn(() => ledger), ownLedger: ledger}))
@@ -203,13 +202,12 @@ describe('StatementView', () => {
         await wrapper.get('[data-testid="finance-statement-undo-5"]').trigger('click')
         await flushPromises()
 
-        expect(api.undoPartnerClaimPayment).toHaveBeenCalledWith(1, 33, 52)
-        expect(ledger.undoDuesPayment).not.toHaveBeenCalled()
+        expect(ledger.undoClaimPayment).toHaveBeenCalledWith(1, 33, 52)
     })
 
     it('marks a line booked by reference and takes its payment back, reading the statement again', async () => {
         const booked = line(4, 3000, StatementAction.SETTLE, {}, StatementOutcome.SETTLED)
-        const byReference = {...booked, line: {...booked.line, bookingId: 41, byReference: true}, duesEntryId: 9}
+        const byReference = {...booked, line: {...booked.line, bookingId: 41, byReference: true}, duesEntryId: 9, claimId: 19}
         const wrapper = await page(statement([byReference], StatementStatus.DONE, 0))
         ledger.statement.mockResolvedValue(statement([line(4, 3000, StatementAction.SETTLE, {claimId: 9, byReference: true})], StatementStatus.OPEN, 0))
 
@@ -217,7 +215,7 @@ describe('StatementView', () => {
         await wrapper.get('[data-testid="finance-statement-undo-4"]').trigger('click')
         await flushPromises()
 
-        expect(ledger.undoDuesPayment).toHaveBeenCalledWith(9, 41)
+        expect(ledger.undoClaimPayment).toHaveBeenCalledWith(1, 19, 41)
         expect(wrapper.find('[data-testid="finance-statement-undo-4"]').exists()).toBe(false)
     })
 })

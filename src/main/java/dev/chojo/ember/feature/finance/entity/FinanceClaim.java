@@ -37,6 +37,7 @@ import java.time.LocalDate;
  * @param state            where it stands
  * @param originPartnerId  the partner station whose dues the claim copies, or null
  * @param originRef        the dues entry at that partner station the copy stands for, or null
+ * @param duesPlanId       the plan of the dues entry owning the claim, or null
  */
 public record FinanceClaim(
         int id,
@@ -61,7 +62,8 @@ public record FinanceClaim(
         long paidCents,
         ClaimState state,
         @Nullable Integer originPartnerId,
-        @Nullable Integer originRef) {
+        @Nullable Integer originRef,
+        @Nullable Integer duesPlanId) {
 
     /**
      * What is still owed, never below zero.
@@ -102,6 +104,7 @@ public record FinanceClaim(
                 row.getLong("paid_cents"),
                 row.getEnum("state", ClaimState.class),
                 row.getObject("origin_partner_id", Integer.class),
-                row.getObject("origin_ref", Integer.class));
+                row.getObject("origin_ref", Integer.class),
+                row.getObject("dues_plan_id", Integer.class));
     }
 }

@@ -21,13 +21,11 @@ import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceClaim;
 import dev.chojo.ember.feature.finance.entity.FinanceCsvMapping;
 import dev.chojo.ember.feature.finance.entity.FinanceCsvPreset;
-import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.FinanceStatement;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementLine;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementSuggestion;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementView;
-import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.entity.StatementAction;
 import dev.chojo.ember.feature.finance.entity.StatementClaim;
@@ -37,7 +35,6 @@ import dev.chojo.ember.feature.finance.entity.StatementOutcome;
 import dev.chojo.ember.feature.finance.entity.StatementStatus;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
-import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository.FingerprintedEntry;
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository.SavedFormat;
@@ -63,7 +60,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 
 /**
  * Bank statements read from files a bookkeeper downloaded from the bank: a CAMT.053 statement or a CSV table,
@@ -93,39 +89,30 @@ public class FinanceStatementService {
     private final FinanceStatementRepository statements;
     private final FinanceBookingRepository bookings;
     private final FinanceBookingService bookingService;
-    private final FinanceInvoiceService invoiceService;
-    private final FinanceInvoicePaymentService payments;
     private final StatementSuggestions suggestions;
-    private final FinanceDuesRepository dues;
-    private final FinanceDuesService duesService;
     private final FinancePartnerClaimService partnerClaims;
     private final FinanceChangeLog changes;
     private final FinanceClaimRepository claims;
+    private final FinanceClaimPayments claimPayments;
 
     @Inject
     public FinanceStatementService(
             FinanceStatementRepository statements,
             FinanceBookingRepository bookings,
             FinanceBookingService bookingService,
-            FinanceInvoiceService invoiceService,
-            FinanceInvoicePaymentService payments,
             StatementSuggestions suggestions,
-            FinanceDuesRepository dues,
-            FinanceDuesService duesService,
             FinancePartnerClaimService partnerClaims,
             FinanceChangeLog changes,
-            FinanceClaimRepository claims) {
+            FinanceClaimRepository claims,
+            FinanceClaimPayments claimPayments) {
         this.statements = statements;
         this.bookings = bookings;
         this.bookingService = bookingService;
-        this.invoiceService = invoiceService;
-        this.payments = payments;
         this.suggestions = suggestions;
-        this.dues = dues;
-        this.duesService = duesService;
         this.partnerClaims = partnerClaims;
         this.changes = changes;
         this.claims = claims;
+        this.claimPayments = claimPayments;
     }
 
     /**
@@ -289,16 +276,8 @@ public class FinanceStatementService {
         return suggestions.suggest(account.account().stationId(), statement.accountId(), lines, open, inParts);
     }
 
-    /**
-     * The open claims of the statement's account the actor may pay with a line: every dues claim, since the actor
-     * keeps the whole account's books, and the claims of the invoices the actor may pay, which leaves out the
-     * receipt of the actor's own reimbursement.
-     */
     private List<FinanceClaim> payableClaims(FinanceActor actor, ReadableAccount account) {
-        var invoices = payable(actor, account).stream().map(FinanceInvoice::id).collect(Collectors.toSet());
-        return claims.openOn(account.account().id()).stream()
-                .filter(claim -> claim.invoiceId() == null || invoices.contains(claim.invoiceId()))
-                .toList();
+        return claimPayments.openOn(actor, account);
     }
 
     /**
@@ -481,32 +460,7 @@ public class FinanceStatementService {
                 .orElseThrow(FinanceRefusal.STATEMENT_CLAIM_MISMATCH::raise);
         long signed = claim.direction() == ClaimDirection.PAYABLE ? -line.amountCents() : line.amountCents();
         if (signed <= 0 || signed > claim.openCents()) throw FinanceRefusal.STATEMENT_CLAIM_MISMATCH.raise();
-        if (claim.originPartnerId() != null) {
-            return partnerClaims.payCopy(changedBy, account, claim, signed, line.bookedOn(), purpose);
-        }
-        Integer entryId = claim.duesEntryId();
-        if (entryId != null) {
-            var entry = dues.findEntry(account.account().stationId(), entryId)
-                    .orElseThrow(FinanceRefusal.STATEMENT_CLAIM_MISMATCH::raise);
-            return duesService.payOn(account, entry, line.bookedOn(), signed, purpose, changedBy);
-        }
-        int invoiceId = Objects.requireNonNull(claim.invoiceId(), "an open claim on an account has an owner");
-        var view = invoiceOf(actor, account, invoiceId);
-        return payments.payOn(account, view, line.bookedOn(), signed, purpose, changedBy);
-    }
-
-    private List<FinanceInvoice> payable(FinanceActor actor, ReadableAccount account) {
-        if (!actor.partner()) return invoiceService.payable(actor);
-        return invoiceService.openOn(
-                account.account().stationId(), account.account().id());
-    }
-
-    private InvoiceView invoiceOf(FinanceActor actor, ReadableAccount account, int invoiceId) {
-        if (!actor.partner()) {
-            return invoiceService.findReadable(actor, invoiceId).orElseThrow(FinanceRefusal.INVOICE_NOT_HERE::raise);
-        }
-        return invoiceService.requireOn(
-                account.account().stationId(), account.account().id(), invoiceId, true);
+        return claimPayments.pay(actor, account, claim, signed, line.bookedOn(), purpose);
     }
 
     /** The account of a statement as the actor reaches it whole, which statements are kept for. */

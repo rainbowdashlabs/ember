@@ -232,14 +232,11 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 statementRepo,
                 bookings,
                 bookingService,
-                invoiceService,
-                payments,
                 new StatementSuggestions(statementRepo, addressBook, payees),
-                duesRepo,
-                duesService,
                 partnerClaims(bookingService),
                 financeChanges(),
-                new FinanceClaimRepository());
+                new FinanceClaimRepository(),
+                claimPayments(invoiceService, payments, duesService, partnerClaims(bookingService)));
         reports = new FinanceYearReportService(
                 bookingService,
                 new FinanceYearService(
@@ -499,7 +496,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         session(keeper), entry, new FinanceDuesInvoiceIssue(ISSUED, null, null, null)));
         var view = invoiceView(issued.invoiceId());
         assertRefused(
-                FinanceRefusal.INVOICE_SETTLED_BY_DUES, () -> payments.pay(session(keeper), view, ISSUED, null, null));
+                FinanceRefusal.INVOICE_NOT_PAYABLE, () -> payments.pay(session(keeper), view, ISSUED, null, null));
         var booking = duesService.pay(
                 session(keeper), duesGuards.requireEntry(session(keeper), entry.id()), ISSUED, null, null);
         assertEquals(

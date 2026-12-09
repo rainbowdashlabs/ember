@@ -268,22 +268,6 @@ public class FinancePartnerClaimService implements TaskSource {
         Transactions.afterCommit(this::reportSoon);
     }
 
-    /**
-     * A partner station's copy on an account, as the bookkeepers here address it.
-     *
-     * @param account the account
-     * @param claimId the copy
-     * @return the copy
-     */
-    public FinanceClaim requireCopy(ReadableAccount account, int claimId) {
-        return claims.findById(claimId)
-                .filter(copy -> copy.originPartnerId() != null)
-                .filter(copy ->
-                        Objects.equals(copy.accountId(), account.account().id()))
-                .filter(copy -> inReach(account, copy))
-                .orElseThrow(FinanceRefusal.EXPECTED_PAYMENT_NOT_HERE::raise);
-    }
-
     /** Sends the queued reports soon, as after a payment, rather than waiting for the sweep. */
     public void reportSoon() {
         soon.accept(this::report);

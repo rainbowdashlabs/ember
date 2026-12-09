@@ -22,13 +22,13 @@ import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.ClaimPaymentLine;
 import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
-import dev.chojo.ember.feature.finance.entity.InvoicePaymentLine;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.entity.ReadingSource;
@@ -951,7 +951,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         assertEquals(LocalDate.of(2026, 3, 2), paid.invoice().paidOn());
         assertEquals(
                 List.of(first.id(), second.id()),
-                paid.payments().stream().map(InvoicePaymentLine::bookingId).toList());
+                paid.payments().stream().map(ClaimPaymentLine::bookingId).toList());
 
         payments.undo(keeperSession, paid, first.id());
         var reopened =
