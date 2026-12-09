@@ -138,7 +138,8 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 new ReimbursementHandlers(accounts, restrictionService),
                 new DomainEventBus(Set.of(
                         new ProcurementInvoiceApprovedHandler(invoiceRepo, PRICES),
-                        new ProcurementInvoiceAmountChangedHandler(invoiceRepo, PRICES))));
+                        new ProcurementInvoiceAmountChangedHandler(invoiceRepo, PRICES))),
+                financeChanges());
         invoiceGuards = new FinanceInvoiceGuards(invoices, financeAccess());
         procurementInvoices = new ProcurementInvoiceService(
                 procurementRepo, invoices, PRICES, new ModuleAvailability(stationRepo, clusterRepo));
@@ -172,7 +173,8 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 accounts,
                 bookings,
                 restrictionService,
-                mock(FinanceReceiptTemplates.class));
+                mock(FinanceReceiptTemplates.class),
+                financeChanges());
         categories = new FinanceCategoryService(
                 categoryRepo,
                 new FinanceBudgetRepository(),
@@ -180,7 +182,8 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 invoiceRepo,
                 new FinanceDuesRepository(),
                 stationRepo,
-                new ProfileFieldRepository());
+                new ProfileFieldRepository(),
+                financeChanges());
         station = stationRepo.create("Finance Invoice Station");
         keeperAccount = accountRepo.create("invoice-keeper@test.com", "Ines", "Keeper");
         viewerAccount = accountRepo.create("invoice-viewer@test.com", "Ivo", "Viewer");
@@ -191,12 +194,15 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         manager = stationMemberRepo.create(station.id(), managerAccount.id());
         member = stationMemberRepo.create(station.id(), memberAccount.id());
         var holder = setup.createHolder(
-                station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
+                station.id(),
+                new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
         account = setup.createAccount(
                         station.id(),
                         new AccountDraft(holder.id(), "Giro", AccountKind.CASH, null, null, null, false),
                         only(keeper),
-                        only(viewer))
+                        only(viewer),
+                        SYSTEM_ACTOR)
                 .account();
         gear = categories.create(station.id(), new CategoryDraft(null, "Ausrüstung", CategoryDirection.EXPENSE));
         dues = categories.create(station.id(), new CategoryDraft(null, "Beiträge", CategoryDirection.INCOME));
@@ -393,7 +399,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 upload(stationSession(keeper)),
                 draft(account.id(), spare.id(), 1L));
         assertRefused(FinanceRefusal.CATEGORY_USED_BY_INVOICES, () -> categories.delete(spare));
-        assertRefused(FinanceRefusal.ACCOUNT_HAS_RECORDS, () -> setup.deleteAccount(account.id()));
+        assertRefused(FinanceRefusal.ACCOUNT_HAS_RECORDS, () -> setup.deleteAccount(account.id(), SYSTEM_ACTOR));
         invoices.delete(financeActor(stationSession(keeper)), open);
         assertTrue(memberDocumentRepo.findById(open.invoice().documentId()).isEmpty());
     }
@@ -612,19 +618,23 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     void wrongPlacesAreRefused() {
         var keeperSession = stationSession(keeper);
         var holder = setup.createHolder(
-                station.id(), new HolderDraft("Alt", null, null, null, null, null, null, null, null, null, null));
+                station.id(),
+                new HolderDraft("Alt", null, null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
         var archived = setup.createAccount(
                         station.id(),
                         new AccountDraft(holder.id(), "Alt", AccountKind.CASH, null, null, null, false),
                         only(keeper),
-                        RestrictionAudience.empty())
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
                 .account();
-        setup.setArchived(archived.id(), true);
+        setup.setArchived(archived.id(), true, SYSTEM_ACTOR);
         var elsewhere = setup.createAccount(
                         station.id(),
                         new AccountDraft(holder.id(), "Fremd", AccountKind.CASH, null, null, null, false),
                         only(manager),
-                        only(keeper))
+                        only(keeper),
+                        SYSTEM_ACTOR)
                 .account();
         var oldCategory =
                 categories.create(station.id(), new CategoryDraft(null, "Alte Kategorie", CategoryDirection.EXPENSE));
@@ -697,6 +707,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         assertFalse(reopened.invoice().paidCopy());
         assertTrue(bookingRepo.findById(booking.id()).isEmpty());
         assertRefused(FinanceRefusal.INVOICE_NOT_PAYABLE, () -> payments.undo(keeperSession, reopened));
+        ChangeLogAssertions.assertDeletedCopy(booking, keeperSession.member().displayName());
     }
 
     /**
@@ -710,7 +721,8 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                         station.id(),
                         new AccountDraft(account.holderId(), "Geteilt", AccountKind.CASH, null, null, null, false),
                         only(keeper),
-                        only(viewer))
+                        only(viewer),
+                        SYSTEM_ACTOR)
                 .account();
         var funds = new FinanceFundRepository();
         var first = funds.findByAccount(split.id()).getFirst();
@@ -749,7 +761,8 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                         new AccountDraft(
                                 account.holderId(), "Geteilt Leute", AccountKind.CASH, null, null, null, false),
                         only(keeper),
-                        RestrictionAudience.empty())
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
                 .account();
         var funds = new FinanceFundRepository();
         var first = funds.findByAccount(split.id()).getFirst();
@@ -802,7 +815,8 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                         new AccountDraft(
                                 account.holderId(), "Später geteilt", AccountKind.CASH, null, null, null, false),
                         only(keeper),
-                        RestrictionAudience.empty())
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
                 .account();
         var before =
                 invoices.update(financeActor(keeperSession), upload(keeperSession), draft(later.id(), gear.id(), 300L));

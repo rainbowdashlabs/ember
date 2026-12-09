@@ -89,7 +89,7 @@ class FinanceAddressBookRoutesTest {
         var response = harness.request(client -> client.delete(PREFIX + "/finance/counterparties/5", null, session));
 
         assertEquals(204, response.code());
-        verify(book).delete(counterparty(5));
+        verify(book).delete(eq(counterparty(5)), any());
     }
 
     /** An entry of another station answers as not being there and nothing is drawn. */

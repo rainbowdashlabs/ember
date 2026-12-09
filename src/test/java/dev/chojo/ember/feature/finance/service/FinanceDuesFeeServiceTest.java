@@ -120,7 +120,7 @@ class FinanceDuesFeeServiceTest extends RepositoryTestBase {
         fees = new FinanceDuesFeeService(feeRepo, duesRepo, dues, restrictionService, stationRepo);
         guards = new FinanceDuesFeeGuards(fees, feeRepo);
         setup = new FinanceSetupService(
-                holders, accounts, bookings, restrictionService, mock(FinanceReceiptTemplates.class));
+                holders, accounts, bookings, restrictionService, mock(FinanceReceiptTemplates.class), financeChanges());
         var categories = new FinanceCategoryService(
                 categoryRepo,
                 new FinanceBudgetRepository(),
@@ -128,7 +128,8 @@ class FinanceDuesFeeServiceTest extends RepositoryTestBase {
                 new FinanceInvoiceRepository(),
                 duesRepo,
                 stationRepo,
-                new ProfileFieldRepository());
+                new ProfileFieldRepository(),
+                financeChanges());
 
         station = stationRepo.create("Finance Fee Station");
         elsewhere = stationRepo.create("Finance Fee Elsewhere");
@@ -145,13 +146,15 @@ class FinanceDuesFeeServiceTest extends RepositoryTestBase {
         userTagRepo.addMember(helpers.id(), youth.id());
         var holder = setup.createHolder(
                 station.id(),
-                new HolderDraft("Förderverein", null, null, null, null, null, null, null, null, null, null));
+                new HolderDraft("Förderverein", null, null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
         holderId = holder.id();
         account = setup.createAccount(
                         station.id(),
                         new AccountDraft(holder.id(), "Girokonto", AccountKind.BANK, null, null, null, false),
                         only(keeper),
-                        only(reader))
+                        only(reader),
+                        SYSTEM_ACTOR)
                 .account();
         income = categories.create(station.id(), new CategoryDraft(null, "Beiträge", CategoryDirection.INCOME));
         gear = categories.create(station.id(), new CategoryDraft(null, "Ausrüstung", CategoryDirection.EXPENSE));
@@ -291,7 +294,8 @@ class FinanceDuesFeeServiceTest extends RepositoryTestBase {
                         station.id(),
                         new AccountDraft(holderId, "Sparbuch", AccountKind.BANK, null, null, null, false),
                         only(keeper),
-                        RestrictionAudience.empty())
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
                 .account();
         var onSpare = fees.create(
                 session(keeper),
@@ -299,7 +303,7 @@ class FinanceDuesFeeServiceTest extends RepositoryTestBase {
                 null,
                 draft("Spar", 7000L, income.id(), 1, 1, 1, 31, List.of()));
         var archivedFee = fees.archive(session(keeper), onSpare);
-        setup.setArchived(spare.id(), true);
+        setup.setArchived(spare.id(), true, SYSTEM_ACTOR);
         var plain = draft("Fern", 7000L, income.id(), 1, 1, 1, 31, List.of());
 
         assertRefused(

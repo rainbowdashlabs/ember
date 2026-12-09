@@ -208,7 +208,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 bus,
                 new FinancePartnerRepository(),
                 new FinanceDuesFeeRepository(),
-                collected);
+                collected,
+                financeChanges());
         var payments = new FinanceInvoicePaymentService(
                 invoiceRepo,
                 bookingService,
@@ -235,7 +236,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 inbox,
                 reimbursementRepo,
                 handlers,
-                bus);
+                bus,
+                financeChanges());
         var documents = new FinanceDocumentService(
                 new FinanceDocumentRepository(),
                 access,
@@ -257,7 +259,12 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 mock(MailTemplateRenderer.class),
                 stationRepo);
         var setup = new FinanceSetupService(
-                holders, accounts, bookings, restrictionService, new FinanceReceiptTemplates(wiring.templates()));
+                holders,
+                accounts,
+                bookings,
+                restrictionService,
+                new FinanceReceiptTemplates(wiring.templates()),
+                financeChanges());
         var categories = new FinanceCategoryService(
                 categoryRepo,
                 new FinanceBudgetRepository(),
@@ -265,7 +272,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 invoiceRepo,
                 duesRepo,
                 stationRepo,
-                new ProfileFieldRepository());
+                new ProfileFieldRepository(),
+                financeChanges());
         var budgets = new FinanceBudgetService(
                 new FinanceBudgetRepository(),
                 categoryRepo,
@@ -273,8 +281,10 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 bookings,
                 access,
                 restrictionService,
-                stationRepo);
-        var addressBookService = new FinanceAddressBookService(addressBook, access, new PaymentCodeService());
+                stationRepo,
+                financeChanges());
+        var addressBookService =
+                new FinanceAddressBookService(addressBook, access, new PaymentCodeService(), financeChanges());
         var years = new FinanceYearService(
                 new FinanceYearRepository(),
                 bookings,
@@ -301,7 +311,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 new StatementSuggestions(statementRepo, addressBook, payees),
                 duesRepo,
                 duesService,
-                expected);
+                expected,
+                financeChanges());
         var reports = new FinanceYearReportService(
                 bookingService,
                 years,
@@ -339,7 +350,7 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 expected,
                 collected,
                 holders));
-        var shares = new FinanceShareService(shareRepo, federation, stationRepo);
+        var shares = new FinanceShareService(shareRepo, federation, stationRepo, financeChanges());
         var partners = new FinancePartnerService(
                 new FinancePartnerRepository(),
                 federation,
@@ -371,7 +382,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
                         newDocumentIntake(),
                         inbox,
                         handlers,
-                        bus),
+                        bus,
+                        financeChanges()),
                 duesService,
                 new FinanceDuesFeeService(
                         new FinanceDuesFeeRepository(), duesRepo, duesService, restrictionService, stationRepo),
@@ -396,7 +408,13 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 accountRepo,
                 stationMemberRepo,
                 new FinanceFundService(
-                        new FinanceFundRepository(), accounts, holders, bookings, access, restrictionService),
+                        new FinanceFundRepository(),
+                        accounts,
+                        holders,
+                        bookings,
+                        access,
+                        restrictionService,
+                        financeChanges()),
                 categories,
                 duesService,
                 collected,

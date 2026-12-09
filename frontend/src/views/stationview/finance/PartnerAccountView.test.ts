@@ -25,7 +25,7 @@ const partner = vi.hoisted(() => ({
     listFederatedMemberBanks: vi.fn(async () => []),
     federatedAccountPath: (station: string, account: string) => `/federated/finance/${station}/accounts/${account}`,
     federatedPaymentCodePath: () => '/federated/code',
-    listPartnerActivity: vi.fn(async () => []),
+    listAccountActivity: vi.fn(async () => []),
     listFederatedDuesPlans: vi.fn(async () => [{id: 4}]),
     listFederatedDuesEntries: vi.fn(async () => [{
         id: 12, planId: 4, stationId: 's', memberId: 7, memberName: 'Paul Becker', amountCents: 6000, paidCents: 2000, status: 'OPEN',
@@ -92,7 +92,7 @@ describe('the page of a shared account', () => {
         expect(wrapper.find('[data-testid="finance-account-shared-hint"]').exists()).toBe(true)
         expect(wrapper.findAll('[data-testid="finance-booking-row"]')).toHaveLength(1)
         expect(wrapper.find('[data-testid="finance-partner-payees"]').exists()).toBe(false)
-        expect(partner.listPartnerActivity).not.toHaveBeenCalled()
+        expect(partner.listAccountActivity).not.toHaveBeenCalled()
     })
 
     it('lets a bookkeeper book but not transfer, and offers the partner\'s payees with a payment code', async () => {

@@ -7,10 +7,15 @@ package dev.chojo.ember.feature.finance.service;
 
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.feature.finance.entity.ChangeAction;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
+import dev.chojo.ember.feature.finance.entity.ChangeEntry;
+import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceFund;
+import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.FundDraft;
 import dev.chojo.ember.feature.finance.entity.FundSetup;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
@@ -28,7 +33,9 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -54,6 +61,7 @@ public class FinanceFundService {
     private final FinanceBookingRepository bookings;
     private final FinanceAccessService access;
     private final RestrictionService restrictions;
+    private final FinanceChangeLog changes;
 
     @Inject
     public FinanceFundService(
@@ -62,13 +70,15 @@ public class FinanceFundService {
             FinanceHolderRepository holders,
             FinanceBookingRepository bookings,
             FinanceAccessService access,
-            RestrictionService restrictions) {
+            RestrictionService restrictions,
+            FinanceChangeLog changes) {
         this.funds = funds;
         this.accounts = accounts;
         this.holders = holders;
         this.bookings = bookings;
         this.access = access;
         this.restrictions = restrictions;
+        this.changes = changes;
     }
 
     /**
@@ -98,10 +108,15 @@ public class FinanceFundService {
      * @param draft       the fund entered
      * @param bookkeepers who keeps the books of the fund only
      * @param viewers     who reads the fund only
+     * @param actor       who adds it
      * @return the fund with its people
      */
     public FundSetup create(
-            FinanceAccount account, FundDraft draft, RestrictionAudience bookkeepers, RestrictionAudience viewers) {
+            FinanceAccount account,
+            FundDraft draft,
+            RestrictionAudience bookkeepers,
+            RestrictionAudience viewers,
+            ChangeActor actor) {
         requireOfStation(account.stationId(), bookkeepers);
         requireOfStation(account.stationId(), viewers);
         requireHolder(account.stationId(), draft.holderId());
@@ -116,6 +131,9 @@ public class FinanceFundService {
             var fund = funds.create(account.id(), draft.holderId(), name, share);
             setAudiences(fund.id(), bookkeepers, viewers);
             syncOpening(account.id());
+            changes.record(
+                    actor,
+                    fundEntry(account.stationId(), fund, ChangeAction.CREATED).fields(null, fundFields(fund)));
             return fund;
         });
         log.info("Added fund {} to finance account {}", created.id(), account.id());
@@ -129,10 +147,15 @@ public class FinanceFundService {
      * @param draft       the fund entered; an opening share left out stays
      * @param bookkeepers who keeps the books of the fund only
      * @param viewers     who reads the fund only
+     * @param actor       who changes it
      * @return the fund with its people
      */
     public FundSetup update(
-            FinanceFund fund, FundDraft draft, RestrictionAudience bookkeepers, RestrictionAudience viewers) {
+            FinanceFund fund,
+            FundDraft draft,
+            RestrictionAudience bookkeepers,
+            RestrictionAudience viewers,
+            ChangeActor actor) {
         var account = accounts.findById(fund.accountId()).orElseThrow(FinanceRefusal.ACCOUNT_NOT_HERE::raise);
         requireOfStation(account.stationId(), bookkeepers);
         requireOfStation(account.stationId(), viewers);
@@ -151,6 +174,12 @@ public class FinanceFundService {
             funds.update(fund.id(), draft.holderId(), name, share);
             setAudiences(fund.id(), bookkeepers, viewers);
             syncOpening(account.id());
+            var changed = funds.findById(fund.id()).orElseThrow(FinanceRefusal.FUND_NOT_HERE::raise);
+            changes.change(
+                    actor,
+                    fundEntry(account.stationId(), changed, ChangeAction.CHANGED),
+                    fundFields(current),
+                    fundFields(changed));
         });
         log.info("Changed fund {}", fund.id());
         return setupOf(funds.findById(fund.id()).orElseThrow(FinanceRefusal.FUND_NOT_HERE::raise));
@@ -161,11 +190,19 @@ public class FinanceFundService {
      *
      * @param fund     the fund, already known to be at the caller's station
      * @param archived whether it takes no new bookings from now on
+     * @param actor    who archives it
      * @return the fund with its people
      */
-    public FundSetup setArchived(FinanceFund fund, boolean archived) {
+    public FundSetup setArchived(FinanceFund fund, boolean archived, ChangeActor actor) {
         if (archived && isFirst(fund)) throw FinanceRefusal.FUND_IN_USE.raise();
-        funds.setArchived(fund.id(), archived);
+        Transactions.run(() -> {
+            funds.setArchived(fund.id(), archived);
+            changes.change(
+                    actor,
+                    fundEntry(stationOf(fund), fund, ChangeAction.CHANGED),
+                    Map.of("archived", fund.archived()),
+                    Map.of("archived", archived));
+        });
         log.info("Set fund {} archived: {}", fund.id(), archived);
         return setupOf(funds.findById(fund.id()).orElseThrow(FinanceRefusal.FUND_NOT_HERE::raise));
     }
@@ -173,9 +210,10 @@ public class FinanceFundService {
     /**
      * Removes a fund no booking belongs to. The first fund of an account stays.
      *
-     * @param fund the fund, already known to be at the caller's station
+     * @param fund  the fund, already known to be at the caller's station
+     * @param actor who removes it
      */
-    public void delete(FinanceFund fund) {
+    public void delete(FinanceFund fund, ChangeActor actor) {
         if (isFirst(fund)) throw FinanceRefusal.FUND_IN_USE.raise();
         Transactions.run(() -> {
             bookings.lockAccount(fund.accountId());
@@ -187,6 +225,11 @@ public class FinanceFundService {
             if (!funds.delete(fund.id())) throw FinanceRefusal.FUND_IN_USE.raise();
             giveBackToFirst(parts, current.openingBalanceCents());
             syncOpening(fund.accountId());
+            changes.record(
+                    actor,
+                    fundEntry(stationOf(fund), current, ChangeAction.DELETED)
+                            .on(fund.accountId(), null)
+                            .fields(fundFields(current), null));
         });
         log.info("Removed fund {}", fund.id());
     }
@@ -217,6 +260,7 @@ public class FinanceFundService {
         if (target.archived()) throw FinanceRefusal.FUND_ARCHIVED.raise();
         int moved = Transactions.call(() -> {
             bookings.lockAccount(accountId);
+            var before = new ArrayList<FinanceBooking>();
             for (int bookingId : bookingIds) {
                 var booking = bookings.findById(bookingId)
                         .filter(found -> found.accountId() == accountId)
@@ -226,11 +270,35 @@ public class FinanceFundService {
                     throw FinanceRefusal.BOOKING_CONFIRMED_BY_RECEIPT.raise();
                 }
                 if (withinAccount(booking)) throw FinanceRefusal.FUND_MOVE_REFUSED.raise();
+                before.add(booking);
             }
-            return funds.moveBookings(accountId, bookingIds, target.id());
+            int count = funds.moveBookings(accountId, bookingIds, target.id());
+            var actor = ChangeActor.of(session);
+            for (var booking : before) {
+                bookings.findById(booking.id())
+                        .ifPresent(after -> changes.booking(actor, ChangeAction.CHANGED, booking, after));
+            }
+            return count;
         });
         log.info("Moved {} bookings of finance account {} to fund {}", moved, accountId, target.id());
         return moved;
+    }
+
+    private int stationOf(FinanceFund fund) {
+        return accounts.findById(fund.accountId())
+                .orElseThrow(FinanceRefusal.ACCOUNT_NOT_HERE::raise)
+                .stationId();
+    }
+
+    private static ChangeEntry fundEntry(int stationId, FinanceFund fund, ChangeAction action) {
+        return ChangeEntry.of(stationId, ChangeSubject.FUND, fund.id(), action, fund.name())
+                .on(fund.accountId(), action == ChangeAction.DELETED ? null : fund.id());
+    }
+
+    private Map<String, Object> fundFields(FinanceFund fund) {
+        String holder =
+                holders.findById(fund.holderId()).map(FinanceHolder::name).orElse("");
+        return Map.of("name", fund.name(), "holder", holder, "openingCents", fund.openingBalanceCents());
     }
 
     /**

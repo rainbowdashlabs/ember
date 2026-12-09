@@ -11,6 +11,7 @@ import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
@@ -257,7 +258,7 @@ public class FinanceExpectedService implements TaskSource {
      * @param paidOn      the day the money came in, today where left out
      * @param amountCents what came in, everything still missing where left out
      * @param purpose     what the statement shows, the reference and plan where left out
-     * @param createdBy   the member who books, or null for a partner station's person
+     * @param actor       who books
      * @return the booking
      */
     public FinanceBooking payOn(
@@ -266,7 +267,7 @@ public class FinanceExpectedService implements TaskSource {
             @Nullable LocalDate paidOn,
             @Nullable Long amountCents,
             @Nullable String purpose,
-            @Nullable Integer createdBy) {
+            ChangeActor actor) {
         if (!account.access().books()) throw FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU.raise();
         requireOn(account, payment.id());
         var booking = Transactions.call(() -> {
@@ -287,7 +288,7 @@ public class FinanceExpectedService implements TaskSource {
                     Objects.requireNonNullElse(current.partnerName(), current.planName()),
                     text,
                     current.fundId());
-            var created = bookings.createForPlan(account, draft, createdBy);
+            var created = bookings.createForPlan(account, draft, actor);
             expected.addBooking(created.id(), current.id());
             return created;
         });
@@ -302,8 +303,9 @@ public class FinanceExpectedService implements TaskSource {
      * @param account   the account, whose books the caller keeps
      * @param payment   the expected payment, on that account
      * @param bookingId the booking that paid it
+     * @param actor     who takes it back
      */
-    public void undoOn(ReadableAccount account, FinanceExpectedPayment payment, int bookingId) {
+    public void undoOn(ReadableAccount account, FinanceExpectedPayment payment, int bookingId, ChangeActor actor) {
         if (!account.access().books()) throw FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU.raise();
         requireOn(account, payment.id());
         boolean paysIt = expected.expectedPaidBy(bookingId)
@@ -313,7 +315,7 @@ public class FinanceExpectedService implements TaskSource {
         Transactions.run(() -> {
             bookings.lockAccount(payment.accountId());
             expected.recordUndo(payment.partnerId(), payment.remoteEntryId(), bookingId);
-            bookings.removePayment(bookingId);
+            bookings.removePayment(bookingId, actor);
         });
         log.info("Took back payment {} partner {} expected ({})", bookingId, payment.partnerId(), payment.id());
     }

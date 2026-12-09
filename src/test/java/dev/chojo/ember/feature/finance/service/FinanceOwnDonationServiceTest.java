@@ -145,7 +145,12 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                 mock(MailTemplateRenderer.class),
                 stationRepo);
         setup = new FinanceSetupService(
-                holders, accounts, bookingRepo, restrictionService, new FinanceReceiptTemplates(wiring.templates()));
+                holders,
+                accounts,
+                bookingRepo,
+                restrictionService,
+                new FinanceReceiptTemplates(wiring.templates()),
+                financeChanges());
         categories = new FinanceCategoryService(
                 categoryRepo,
                 new FinanceBudgetRepository(),
@@ -153,7 +158,8 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                 invoiceRepo,
                 duesRepo,
                 stationRepo,
-                new ProfileFieldRepository());
+                new ProfileFieldRepository(),
+                financeChanges());
         var guardianPolicy = new GuardianPolicy(stationMemberRepo);
         own = new FinanceOwnDonationService(
                 new FinanceDocumentRepository(),
@@ -173,7 +179,7 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
         stationMemberRepo.addManager(parent.id(), child.id());
         stationMemberRepo.addManager(stranger.id(), strangersChild.id());
 
-        association = setup.createHolder(stationId, exempt("Förderverein"));
+        association = setup.createHolder(stationId, exempt("Förderverein"), SYSTEM_ACTOR);
         giro = setup.createAccount(
                         stationId,
                         new AccountDraft(
@@ -185,7 +191,8 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                                 null,
                                 false),
                         only(keeper),
-                        RestrictionAudience.empty())
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
                 .account();
         donations = categories.create(stationId, new CategoryDraft(null, "Spenden", CategoryDirection.INCOME, true));
         camp = categories.create(stationId, new CategoryDraft(null, "Zeltlager", CategoryDirection.INCOME));
@@ -217,10 +224,12 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
         var starter = collective(wiring, stationId).orElseThrow();
         assertEquals(FinanceReceiptTemplates.STARTER_NAME, starter.name());
 
-        setup.createHolder(stationId, exempt("Jugendfeuerwehr"));
+        setup.createHolder(stationId, exempt("Jugendfeuerwehr"), SYSTEM_ACTOR);
         var plain = setup.createHolder(
-                stationId, new HolderDraft("Kasse", null, null, null, null, null, null, null, null, null, null));
-        setup.updateHolder(plain.id(), exempt("Kasse"));
+                stationId,
+                new HolderDraft("Kasse", null, null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
+        setup.updateHolder(plain.id(), exempt("Kasse"), SYSTEM_ACTOR);
 
         var collective = wiring.templates().inUse(wiring.owner()).stream()
                 .filter(found -> found.financeKind() == TemplateFinanceKind.COLLECTIVE_RECEIPT)
@@ -232,7 +241,7 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
         var elsewhere = wire(stationRepo.create("Own Donation Own Template"));
         try {
             int ownTemplate = template(elsewhere, "Eigene Sammelbestätigung", TemplateFinanceKind.COLLECTIVE_RECEIPT);
-            setup.createHolder(elsewhere.station().id(), exempt("Förderverein anderswo"));
+            setup.createHolder(elsewhere.station().id(), exempt("Förderverein anderswo"), SYSTEM_ACTOR);
 
             assertEquals(
                     ownTemplate,
@@ -574,7 +583,8 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                         complete.exemptionPeriodTo(),
                         complete.exemptPurposes(),
                         null,
-                        null));
+                        null),
+                SYSTEM_ACTOR);
         var account = accountOf(holder, "Kasse ohne Unterschrift");
         var donor = member(stationId, "own-incomplete@test.com", "Ina", "Incomplete");
         answer(donor, street, "Lückenweg 1");
@@ -595,7 +605,7 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
     @Test
     void receiptsOfAHolderThatStoppedStayListed() {
         int stationId = wiring.station().id();
-        var holder = setup.createHolder(stationId, exempt("Ehemals befreit"));
+        var holder = setup.createHolder(stationId, exempt("Ehemals befreit"), SYSTEM_ACTOR);
         var account = accountOf(holder, "Kasse ehemals befreit");
         var donor = member(stationId, "own-former@test.com", "Fritz", "Former");
         answer(donor, street, "Altweg 2");
@@ -653,7 +663,7 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
         var today = StationFormat.today(wiring.station());
         var expired = exempt("Abgelaufen");
         var holder = setup.createHolder(
-                stationId, withNotice(expired, today.minusYears(5).minusDays(1)));
+                stationId, withNotice(expired, today.minusYears(5).minusDays(1)), SYSTEM_ACTOR);
         var account = accountOf(holder, "Kasse abgelaufen");
         var donor = member(stationId, "own-expired@test.com", "Elke", "Expired");
         answer(donor, street, "Altweg 9");
@@ -664,7 +674,7 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                 yearOf(own.donations(session(donor))).blocker());
         assertRefused(FinanceRefusal.EXEMPTION_NOTICE_EXPIRED, () -> own.issue(session(donor), holder.id(), YEAR));
 
-        setup.updateHolder(holder.id(), withNotice(expired, today.minusYears(5)));
+        setup.updateHolder(holder.id(), withNotice(expired, today.minusYears(5)), SYSTEM_ACTOR);
 
         assertTrue(yearOf(own.donations(session(donor))).canIssue());
         assertEquals(1600, own.issue(session(donor), holder.id(), YEAR).amountCents());
@@ -691,7 +701,8 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                         null,
                         full.exemptPurposes(),
                         full.signatory(),
-                        null));
+                        null),
+                SYSTEM_ACTOR);
         var account = accountOf(holder, "Kasse ohne Zeitraum");
         var donor = member(stationId, "own-no-period@test.com", "Pia", "Period");
         answer(donor, street, "Zeitweg 3");
@@ -712,8 +723,10 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
     @Test
     void eachKindOfNoticePrintsItsSentence() {
         int stationId = wiring.station().id();
-        var annex = setup.createHolder(stationId, withKind(exempt("Mit Anlage"), ExemptionKind.TAX_ASSESSMENT_ANNEX));
-        var finding = setup.createHolder(stationId, finding("Mit Feststellung", LocalDate.of(2025, 5, 1)));
+        var annex = setup.createHolder(
+                stationId, withKind(exempt("Mit Anlage"), ExemptionKind.TAX_ASSESSMENT_ANNEX), SYSTEM_ACTOR);
+        var finding =
+                setup.createHolder(stationId, finding("Mit Feststellung", LocalDate.of(2025, 5, 1)), SYSTEM_ACTOR);
         var donor = member(stationId, "own-kinds@test.com", "Kai", "Kinds");
         answer(donor, street, "Artweg 5");
         bookOn(accountOf(annex, "Kasse Anlage"), donor, 1800, donations);
@@ -743,7 +756,7 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
         int stationId = wiring.station().id();
         var today = StationFormat.today(wiring.station());
         var holder = setup.createHolder(
-                stationId, finding("Feststellung alt", today.minusYears(3).minusDays(1)));
+                stationId, finding("Feststellung alt", today.minusYears(3).minusDays(1)), SYSTEM_ACTOR);
         var donor = member(stationId, "own-finding@test.com", "Fiona", "Finding");
         answer(donor, street, "Gründungsweg 1");
         bookOn(accountOf(holder, "Kasse Feststellung alt"), donor, 2100, donations);
@@ -753,7 +766,7 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                 yearOf(own.donations(session(donor))).blocker());
         assertRefused(FinanceRefusal.EXEMPTION_NOTICE_EXPIRED, () -> own.issue(session(donor), holder.id(), YEAR));
 
-        setup.updateHolder(holder.id(), finding("Feststellung alt", today.minusYears(3)));
+        setup.updateHolder(holder.id(), finding("Feststellung alt", today.minusYears(3)), SYSTEM_ACTOR);
 
         assertTrue(yearOf(own.donations(session(donor))).canIssue());
         assertEquals(2100, own.issue(session(donor), holder.id(), YEAR).amountCents());
@@ -819,7 +832,8 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                         wiring.station().id(),
                         new AccountDraft(holder.id(), name, AccountKind.CASH, null, null, null, false),
                         only(keeper),
-                        RestrictionAudience.empty())
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
                 .account();
     }
 

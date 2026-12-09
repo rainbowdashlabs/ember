@@ -207,7 +207,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 stationRepo);
         documentGuards = new FinanceDocumentGuards(documents, new FinanceDocumentRepository(), stationMemberRepo);
         setup = new FinanceSetupService(
-                holders, accounts, bookings, restrictionService, mock(FinanceReceiptTemplates.class));
+                holders, accounts, bookings, restrictionService, mock(FinanceReceiptTemplates.class), financeChanges());
         var statementRepo = new FinanceStatementRepository();
         var reimbursementRepo = new FinanceReimbursementRepository();
         invoiceService = new FinanceInvoiceService(
@@ -223,7 +223,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         invoiceRepo, accounts, categoryRepo, wiring.documents(), new InvoiceFileReader(), addressBook),
                 reimbursementRepo,
                 new ReimbursementHandlers(accounts, restrictionService),
-                bus);
+                bus,
+                financeChanges());
         statements = new FinanceStatementService(
                 statementRepo,
                 bookings,
@@ -233,7 +234,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 new StatementSuggestions(statementRepo, addressBook, payees),
                 duesRepo,
                 duesService,
-                FinanceExpectedServices.withoutPartners(bookingService));
+                FinanceExpectedServices.withoutPartners(bookingService),
+                financeChanges());
         reports = new FinanceYearReportService(
                 bookingService,
                 new FinanceYearService(
@@ -264,7 +266,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 invoiceRepo,
                 duesRepo,
                 stationRepo,
-                new ProfileFieldRepository());
+                new ProfileFieldRepository(),
+                financeChanges());
         var categories = categoryService;
         keeper = stationMemberRepo.create(
                 stationId,
@@ -289,11 +292,13 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         "Förderung des Feuerschutzes",
                         "Karla Keeper",
                         null,
-                        true));
+                        true),
+                SYSTEM_ACTOR);
         var youth = setup.createHolder(
                 stationId,
                 new HolderDraft(
-                        "Jugend", "Wachstraße 1", null, null, null, null, null, null, null, null, YOUTH_VAT_NOTE));
+                        "Jugend", "Wachstraße 1", null, null, null, null, null, null, null, null, YOUTH_VAT_NOTE),
+                SYSTEM_ACTOR);
         giro = setup.createAccount(
                         stationId,
                         new AccountDraft(
@@ -305,13 +310,15 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                                 null,
                                 false),
                         only(keeper),
-                        RestrictionAudience.empty())
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
                 .account();
         plain = setup.createAccount(
                         stationId,
                         new AccountDraft(youth.id(), "Jugendkasse", AccountKind.CASH, null, null, null, false),
                         only(keeper),
-                        RestrictionAudience.empty())
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
                 .account();
         fees = categories.create(stationId, new CategoryDraft(null, "Beiträge", CategoryDirection.INCOME));
         donations = categories.create(stationId, new CategoryDraft(null, "Spenden", CategoryDirection.INCOME, true));
@@ -643,12 +650,14 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         null,
                         "Förderung des Feuerschutzes",
                         "Karla Keeper",
-                        YOUTH_VAT_NOTE));
+                        YOUTH_VAT_NOTE),
+                SYSTEM_ACTOR);
         var account = setup.createAccount(
                         stationId,
                         new AccountDraft(holder.id(), "Spendenkonto", AccountKind.CASH, null, null, null, false),
                         only(keeper),
-                        only(other))
+                        only(other),
+                        SYSTEM_ACTOR)
                 .account();
         var gift = book(account, 5000, donations);
         var receipt = documents.issueDonationReceipt(session(keeper), gift, receipt());
@@ -699,12 +708,14 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         null,
                         null,
                         null,
-                        YOUTH_VAT_NOTE));
+                        YOUTH_VAT_NOTE),
+                SYSTEM_ACTOR);
         var open = setup.createAccount(
                         stationId,
                         new AccountDraft(holder.id(), "Offene Kasse", AccountKind.CASH, null, null, null, true),
                         only(keeper),
-                        only(other))
+                        only(other),
+                        SYSTEM_ACTOR)
                 .account();
         var issued = documents.issueInvoice(
                 session(keeper),
@@ -758,19 +769,22 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         null,
                         "Förderung des Feuerschutzes",
                         "Karla Keeper",
-                        YOUTH_VAT_NOTE));
+                        YOUTH_VAT_NOTE),
+                SYSTEM_ACTOR);
         var first = setup.createAccount(
                         stationId,
                         new AccountDraft(holder.id(), "Erste Kasse", AccountKind.CASH, null, null, null, false),
                         only(keeper),
-                        RestrictionAudience.empty())
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
                 .account();
         var second = setup.createAccount(
                         stationId,
                         new AccountDraft(holder.id(), "Zweite Kasse", AccountKind.CASH, null, null, null, false),
                         new RestrictionAudience(
                                 List.of(), List.of(), List.of(), List.of(keeper.id(), half.id()), RestrictionMode.OR),
-                        RestrictionAudience.empty())
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
                 .account();
         book(first, 1000, donations);
         var onSecond = book(second, 2000, donations);
@@ -976,12 +990,14 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         var moving = setup.createHolder(
                 stationId,
                 new HolderDraft(
-                        "Umzug", "Wachstraße 1", null, null, null, null, null, null, null, null, YOUTH_VAT_NOTE));
+                        "Umzug", "Wachstraße 1", null, null, null, null, null, null, null, null, YOUTH_VAT_NOTE),
+                SYSTEM_ACTOR);
         var movingAccount = setup.createAccount(
                         stationId,
                         new AccountDraft(moving.id(), "Umzugskasse", AccountKind.CASH, null, null, null, false),
                         only(keeper),
-                        RestrictionAudience.empty())
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
                 .account();
         documents.issueInvoice(
                 session(keeper),
@@ -992,8 +1008,9 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 movingAccount.id(),
                 new AccountDraft(plain.holderId(), "Umzugskasse", AccountKind.CASH, null, null, null, false),
                 only(keeper),
-                RestrictionAudience.empty());
-        assertRefused(FinanceRefusal.HOLDER_HAS_DOCUMENTS, () -> setup.deleteHolder(moving.id()));
+                RestrictionAudience.empty(),
+                SYSTEM_ACTOR);
+        assertRefused(FinanceRefusal.HOLDER_HAS_DOCUMENTS, () -> setup.deleteHolder(moving.id(), SYSTEM_ACTOR));
         assertRefused(
                 FinanceRefusal.CATEGORY_DONATION_EXPENSE,
                 () -> categoryService.create(
@@ -1111,7 +1128,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         var plain = categoryService.update(
                 fees,
                 new CategoryDraft(
-                        null, "Beiträge Wechsel", CategoryDirection.INCOME, false, ReceiptKind.MEMBERSHIP_FEE));
+                        null, "Beiträge Wechsel", CategoryDirection.INCOME, false, ReceiptKind.MEMBERSHIP_FEE),
+                SYSTEM_ACTOR);
 
         assertEquals(ReceiptKind.MEMBERSHIP_FEE, fees.receiptKind());
         assertEquals(ReceiptKind.DONATION, plain.receiptKind());
@@ -1244,13 +1262,15 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
 
         var noteless = setup.createHolder(
                 wiring.station().id(),
-                new HolderDraft("Ohne Hinweis", "", null, null, null, null, null, null, null, null, null));
+                new HolderDraft("Ohne Hinweis", "", null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
         var account = setup.createAccount(
                         wiring.station().id(),
                         new AccountDraft(
                                 noteless.id(), "Kasse ohne Hinweis", AccountKind.CASH, null, null, null, false),
                         only(keeper),
-                        RestrictionAudience.empty())
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
                 .account();
         assertRefused(
                 FinanceRefusal.INVOICE_VAT_NOTE_MISSING,
@@ -1363,7 +1383,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         wiring.station().id(),
                         new AccountDraft(plain.holderId(), "Gemeinsam", AccountKind.CASH, null, null, null, false),
                         only(keeper),
-                        RestrictionAudience.empty())
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
                 .account();
         var funds = new FinanceFundRepository();
         var youthFund = funds.create(shared.id(), plain.holderId(), "Jugend", 0);
@@ -1412,12 +1433,14 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         2020,
                         "Förderung des Feuerschutzes",
                         "Karla Keeper",
-                        null));
+                        null),
+                SYSTEM_ACTOR);
         var account = setup.createAccount(
                         wiring.station().id(),
                         new AccountDraft(aged.id(), "Kasse alter Bescheid", AccountKind.CASH, null, null, null, false),
                         only(keeper),
-                        RestrictionAudience.empty())
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
                 .account();
         var first = book(account, 1000, donations);
         var second = book(account, 2000, donations);
@@ -1463,12 +1486,14 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         null,
                         "Förderung des Feuerschutzes",
                         "Karla Keeper",
-                        null));
+                        null),
+                SYSTEM_ACTOR);
         var account = setup.createAccount(
                         wiring.station().id(),
                         new AccountDraft(finding.id(), "Kasse Feststellung", AccountKind.CASH, null, null, null, false),
                         only(keeper),
-                        RestrictionAudience.empty())
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
                 .account();
         var first = book(account, 1100, donations);
         book(account, 2200, donations);

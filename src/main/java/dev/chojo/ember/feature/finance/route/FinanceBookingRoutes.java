@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.finance.entity.AccountOpening;
 import dev.chojo.ember.feature.finance.entity.AccountSummary;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.BookingLine;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.TransferDraft;
 import dev.chojo.ember.feature.finance.service.FinanceBookingGuards;
@@ -145,7 +146,8 @@ public class FinanceBookingRoutes implements Routes {
         var session = StationSession.from(ctx);
         var account = guards.requireAccount(session, pathInt(ctx, "id"));
         var request = ctx.bodyAsClass(OpeningRequest.class);
-        ctx.json(bookings.setOpening(account, request.openingOn(), request.openingBalanceCents()));
+        ctx.json(bookings.setOpening(
+                account, request.openingOn(), request.openingBalanceCents(), ChangeActor.of(session)));
     }
 
     @OpenApi(

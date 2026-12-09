@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.finance.route;
 import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.FinanceStatement;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementView;
@@ -173,7 +174,7 @@ public class FinanceStatementRoutes implements Routes {
             responses = @OpenApiResponse(status = "204"))
     private void discard(Context ctx) {
         var session = StationSession.from(ctx);
-        statements.discard(guards.requireStatement(session, pathInt(ctx, "id")));
+        statements.discard(guards.requireStatement(session, pathInt(ctx, "id")), ChangeActor.of(session));
         ctx.status(HttpStatus.NO_CONTENT);
     }
 

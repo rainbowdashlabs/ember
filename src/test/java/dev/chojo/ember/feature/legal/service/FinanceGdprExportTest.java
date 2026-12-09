@@ -13,10 +13,13 @@ import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.ChangeAction;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
+import dev.chojo.ember.feature.finance.entity.ChangeEntry;
+import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.ExemptionKind;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
-import dev.chojo.ember.feature.finance.entity.FinancePartnerAction;
 import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
@@ -28,13 +31,13 @@ import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinancePartnerRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
-import dev.chojo.ember.feature.finance.repository.FinanceShareRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceYearRepository;
 import dev.chojo.ember.feature.finance.service.FinanceMemberFiles;
@@ -291,15 +294,11 @@ class FinanceGdprExportTest extends RepositoryTestBase {
                 RestrictionType.FINANCE_PARTNER_ACCOUNT_BOOKKEEPERS,
                 mirror.id(),
                 new RestrictionAudience(List.of(), List.of(), List.of(), List.of(member.id()), RestrictionMode.OR));
-        new FinanceShareRepository()
+        new FinanceChangeRepository()
                 .record(
-                        stationId,
-                        giro.id(),
-                        partner.partnerStationId(),
-                        "Partnerwache",
-                        "Paula Partner",
-                        FinancePartnerAction.BOOKING_CREATED,
-                        "2026-1");
+                        new ChangeActor.Partner(partner.partnerStationId(), "Partnerwache", "Paula Partner"),
+                        ChangeEntry.of(stationId, ChangeSubject.BOOKING, null, ChangeAction.CREATED, "2026-1")
+                                .on(giro.id(), null));
     }
 
     @AfterAll
@@ -330,12 +329,9 @@ class FinanceGdprExportTest extends RepositoryTestBase {
                 1, tables.get("finance_partner_account_bookkeeper_restriction").size());
         var ignored = ignoredFinanceTables();
         assertTrue(ignored.containsAll(List.of(
-                "finance_statement",
-                "finance_statement_line",
-                "finance_year_reopening",
-                "finance_document_booking",
-                "finance_partner_activity")));
+                "finance_statement", "finance_statement_line", "finance_year_reopening", "finance_document_booking")));
         for (var table : ignored) assertFalse(tables.containsKey(table), table);
+        assertTrue(tables.getOrDefault("finance_change", List.of()).isEmpty());
         for (var table : List.of("finance_invoice", "finance_reimbursement", "finance_document")) {
             assertTrue(
                     tables.get(table).stream()

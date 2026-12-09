@@ -11,6 +11,7 @@ import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.TestUploads;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
@@ -208,7 +209,8 @@ class FinanceInvoiceRoutesTest {
     /** One actor is built for a write and reaches both the guard and the service. */
     @Test
     void oneActorReachesTheGuardAndTheService() {
-        var actor = new FinanceActor(STATION, 1, false, List.of(), List.of(), Set.of(), false, false);
+        var actor = new FinanceActor(
+                STATION, 1, false, List.of(), List.of(), Set.of(), false, false, new ChangeActor.Member(1, "Member"));
         var view = view();
         when(access.actorOf(any())).thenReturn(actor);
         when(guards.requireInvoice(same(actor), eq(4))).thenReturn(view);

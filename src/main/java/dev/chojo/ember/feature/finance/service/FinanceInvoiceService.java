@@ -16,6 +16,9 @@ import dev.chojo.ember.feature.documents.repository.DocumentRepository;
 import dev.chojo.ember.feature.documents.service.DocumentDoor;
 import dev.chojo.ember.feature.documents.service.DocumentIntake;
 import dev.chojo.ember.feature.documents.service.DocumentService;
+import dev.chojo.ember.feature.finance.entity.ChangeAction;
+import dev.chojo.ember.feature.finance.entity.ChangeEntry;
+import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
@@ -32,6 +35,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.feature.storage.entity.StorageCategory;
+import dev.chojo.ember.util.sql.Transactions;
 import io.javalin.http.UploadedFile;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -41,6 +45,7 @@ import org.slf4j.LoggerFactory;
 
 import java.time.LocalDate;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -86,6 +91,7 @@ public class FinanceInvoiceService {
     private final FinanceReimbursementRepository reimbursements;
     private final ReimbursementHandlers handlers;
     private final DomainEventBus eventBus;
+    private final FinanceChangeLog changes;
 
     @Inject
     public FinanceInvoiceService(
@@ -100,7 +106,8 @@ public class FinanceInvoiceService {
             InvoiceInbox inbox,
             FinanceReimbursementRepository reimbursements,
             ReimbursementHandlers handlers,
-            DomainEventBus eventBus) {
+            DomainEventBus eventBus,
+            FinanceChangeLog changes) {
         this.invoices = invoices;
         this.categories = categories;
         this.access = access;
@@ -113,6 +120,7 @@ public class FinanceInvoiceService {
         this.reimbursements = reimbursements;
         this.handlers = handlers;
         this.eventBus = eventBus;
+        this.changes = changes;
     }
 
     /**
@@ -233,18 +241,25 @@ public class FinanceInvoiceService {
         var upload = file.get();
         String type = intake.take(stationId, StorageCategory.MEMBER_DOCUMENTS, upload, DocumentDoor.STATION.intake());
         Integer memberId = actor.memberId();
-        var invoice = inbox.receive(
-                stationId,
-                new InvoiceArrival(
-                        DocumentIntake.titleOf(title, upload),
-                        upload.fileName(),
-                        type,
-                        upload.data(),
-                        memberId == null ? Uploader.nobody() : Uploader.member(memberId),
-                        direction,
-                        accountId,
-                        null));
-        if (fundId != null) invoices.setFund(invoice.id(), fundId);
+        var invoice = Transactions.call(() -> {
+            var received = inbox.receive(
+                    stationId,
+                    new InvoiceArrival(
+                            DocumentIntake.titleOf(title, upload),
+                            upload.fileName(),
+                            type,
+                            upload.data(),
+                            memberId == null ? Uploader.nobody() : Uploader.member(memberId),
+                            direction,
+                            accountId,
+                            null));
+            if (fundId != null) invoices.setFund(received.id(), fundId);
+            var stored = invoices.findById(received.id()).orElse(received);
+            changes.record(
+                    actor.changedBy(),
+                    invoiceEntry(stored, ChangeAction.CREATED).fields(null, invoiceFields(stored)));
+            return stored;
+        });
         return viewFor(actor, invoice.id());
     }
 
@@ -403,8 +418,15 @@ public class FinanceInvoiceService {
         if (invoice.status() != InvoiceStatus.INBOX && !complete(placed)) {
             throw FinanceRefusal.INVOICE_INCOMPLETE.raise();
         }
-        invoices.update(invoice.id(), invoice.status(), placed, name)
-                .orElseThrow(FinanceRefusal.INVOICE_STATE_LOCKED::raise);
+        Transactions.run(() -> {
+            var changed = invoices.update(invoice.id(), invoice.status(), placed, name)
+                    .orElseThrow(FinanceRefusal.INVOICE_STATE_LOCKED::raise);
+            changes.change(
+                    actor.changedBy(),
+                    invoiceEntry(changed, ChangeAction.CHANGED),
+                    invoiceFields(invoice),
+                    invoiceFields(changed));
+        });
         if (invoice.status() != InvoiceStatus.INBOX && !Objects.equals(invoice.amountCents(), draft.amountCents())) {
             eventBus.publish(new FinanceInvoiceAmountChanged(actor.stationId(), invoice.id()));
         }
@@ -427,9 +449,12 @@ public class FinanceInvoiceService {
         }
         actor.requireKept(accountId, invoice.fundId());
         requireNotOwnReceipt(actor, invoice);
-        if (!invoices.approve(invoice.id())) {
-            throw FinanceRefusal.INVOICE_STATE_LOCKED.raise();
-        }
+        Transactions.run(() -> {
+            if (!invoices.approve(invoice.id())) {
+                throw FinanceRefusal.INVOICE_STATE_LOCKED.raise();
+            }
+            changes.record(actor.changedBy(), invoiceEntry(invoice, ChangeAction.APPROVED));
+        });
         eventBus.publish(new FinanceInvoiceApproved(actor.stationId(), invoice.id()));
         return viewFor(actor, invoice.id());
     }
@@ -450,9 +475,14 @@ public class FinanceInvoiceService {
         actor.requireHandles(invoice);
         requireNoReceipt(invoice);
         if (!cancelled) requireNotIssued(invoice);
-        if (!invoices.setStatus(invoice.id(), from, cancelled ? InvoiceStatus.CANCELLED : InvoiceStatus.OPEN)) {
-            throw FinanceRefusal.INVOICE_STATE_LOCKED.raise();
-        }
+        Transactions.run(() -> {
+            if (!invoices.setStatus(invoice.id(), from, cancelled ? InvoiceStatus.CANCELLED : InvoiceStatus.OPEN)) {
+                throw FinanceRefusal.INVOICE_STATE_LOCKED.raise();
+            }
+            changes.record(
+                    actor.changedBy(),
+                    invoiceEntry(invoice, cancelled ? ChangeAction.CANCELLED : ChangeAction.REOPENED));
+        });
         return viewFor(actor, invoice.id());
     }
 
@@ -472,8 +502,39 @@ public class FinanceInvoiceService {
         if (invoice.status() == InvoiceStatus.PAID && retainedOn(invoice, today(invoice.stationId()))) {
             throw FinanceRefusal.INVOICE_RETAINED.raise();
         }
-        documentService.delete(document(invoice));
+        Transactions.run(() -> {
+            documentService.delete(document(invoice));
+            changes.record(
+                    actor.changedBy(),
+                    invoiceEntry(invoice, ChangeAction.DELETED).fields(invoiceFields(invoice), null));
+        });
         log.info("Removed invoice {} of station {}", invoice.id(), invoice.stationId());
+    }
+
+    private static ChangeEntry invoiceEntry(FinanceInvoice invoice, ChangeAction action) {
+        String label = !invoice.invoiceNumber().isBlank() || invoice.memberId() != null
+                ? invoice.invoiceNumber()
+                : invoice.counterpartyName();
+        return ChangeEntry.of(invoice.stationId(), ChangeSubject.INVOICE, invoice.id(), action, label)
+                .on(invoice.accountId(), invoice.fundId())
+                .about(invoice.memberId());
+    }
+
+    private static Map<String, Object> invoiceFields(FinanceInvoice invoice) {
+        var fields = new LinkedHashMap<String, Object>();
+        fields.put("direction", invoice.direction().name());
+        if (invoice.memberId() == null) fields.put("party", invoice.counterpartyName());
+        fields.put("invoiceNumber", invoice.invoiceNumber());
+        fields.put(
+                "invoiceDate",
+                invoice.invoiceDate() == null ? null : invoice.invoiceDate().toString());
+        fields.put(
+                "dueDate", invoice.dueDate() == null ? null : invoice.dueDate().toString());
+        fields.put("amountCents", invoice.amountCents());
+        fields.put("accountId", invoice.accountId());
+        fields.put("fundId", invoice.fundId());
+        fields.put("categoryId", invoice.categoryId());
+        return fields;
     }
 
     /**

@@ -92,8 +92,14 @@ class FinanceFundServiceTest extends RepositoryTestBase {
                 access, new FinanceBookingRepository(), new FinanceAccountRepository(), new FinanceFundRepository());
         var holders = new FinanceHolderRepository();
         setup = new FinanceSetupService(
-                holders, financeAccounts, bookingRepo, restrictionService, mock(FinanceReceiptTemplates.class));
-        funds = new FinanceFundService(fundRepo, financeAccounts, holders, bookingRepo, access, restrictionService);
+                holders,
+                financeAccounts,
+                bookingRepo,
+                restrictionService,
+                mock(FinanceReceiptTemplates.class),
+                financeChanges());
+        funds = new FinanceFundService(
+                fundRepo, financeAccounts, holders, bookingRepo, access, restrictionService, financeChanges());
         var categories = new FinanceCategoryService(
                 categoryRepo,
                 new FinanceBudgetRepository(),
@@ -101,7 +107,8 @@ class FinanceFundServiceTest extends RepositoryTestBase {
                 new FinanceInvoiceRepository(),
                 new FinanceDuesRepository(),
                 stationRepo,
-                new ProfileFieldRepository());
+                new ProfileFieldRepository(),
+                financeChanges());
         station = stationRepo.create("Finance Fund Station");
         keeperAccount = accountRepo.create("fund-keeper@test.com", "Kurt", "Keeper");
         youthAccount = accountRepo.create("fund-youth@test.com", "Jana", "Youth");
@@ -111,10 +118,12 @@ class FinanceFundServiceTest extends RepositoryTestBase {
         youthReader = stationMemberRepo.create(station.id(), readerAccount.id());
         association = setup.createHolder(
                 station.id(),
-                new HolderDraft("Förderverein", null, null, null, null, null, null, null, null, null, null));
+                new HolderDraft("Förderverein", null, null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
         youth = setup.createHolder(
                 station.id(),
-                new HolderDraft("Jugendfeuerwehr", null, null, null, null, null, null, null, null, null, null));
+                new HolderDraft("Jugendfeuerwehr", null, null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
         donations = categories.create(station.id(), new CategoryDraft(null, "Spenden", CategoryDirection.INCOME));
     }
 
@@ -135,13 +144,14 @@ class FinanceFundServiceTest extends RepositoryTestBase {
     void anAccountStartsWithOneFundHoldingItsBookings() {
         var giro = newAccount("Giro Start");
         var whole = guards.requireAccount(session(keeper), giro.id());
-        bookings.setOpening(whole, LocalDate.of(2026, 1, 1), 50_000);
+        bookings.setOpening(whole, LocalDate.of(2026, 1, 1), 50_000, SYSTEM_ACTOR);
         var before = bookings.create(session(keeper), whole, income(DAY, 1_000, null));
 
         var started = fundRepo.findByAccount(giro.id());
         assertEquals(1, started.size());
         var first = started.getFirst();
-        var second = funds.create(giro, new FundDraft("Jugendfeuerwehr", youth.id(), 20_000L), nobody(), nobody())
+        var second = funds.create(
+                        giro, new FundDraft("Jugendfeuerwehr", youth.id(), 20_000L), nobody(), nobody(), SYSTEM_ACTOR)
                 .fund();
         var after = bookings.create(session(keeper), whole, income(DAY, 300, null));
 
@@ -157,12 +167,13 @@ class FinanceFundServiceTest extends RepositoryTestBase {
                 20_000,
                 bookings.summary(guards.requireAccount(session(keeper), giro.id(), second.id()), 2026)
                         .closingCents());
-        assertRefused(FinanceRefusal.HOLDER_STILL_HOLDS_ACCOUNTS, () -> setup.deleteHolder(youth.id()));
+        assertRefused(FinanceRefusal.HOLDER_STILL_HOLDS_ACCOUNTS, () -> setup.deleteHolder(youth.id(), SYSTEM_ACTOR));
         assertRefused(
                 FinanceRefusal.FUND_NAME_INVALID,
-                () -> funds.create(giro, new FundDraft("jugendfeuerwehr", youth.id(), null), nobody(), nobody()));
-        assertRefused(FinanceRefusal.FUND_IN_USE, () -> funds.setArchived(first, true));
-        assertRefused(FinanceRefusal.FUND_IN_USE, () -> funds.delete(first));
+                () -> funds.create(
+                        giro, new FundDraft("jugendfeuerwehr", youth.id(), null), nobody(), nobody(), SYSTEM_ACTOR));
+        assertRefused(FinanceRefusal.FUND_IN_USE, () -> funds.setArchived(first, true, SYSTEM_ACTOR));
+        assertRefused(FinanceRefusal.FUND_IN_USE, () -> funds.delete(first, SYSTEM_ACTOR));
     }
 
     /**
@@ -175,7 +186,11 @@ class FinanceFundServiceTest extends RepositoryTestBase {
         var other = newAccount("Giro Other");
         var first = fundRepo.findByAccount(giro.id()).getFirst();
         var youthFund = funds.create(
-                        giro, new FundDraft("Jugend", youth.id(), null), only(youthKeeper), only(youthReader))
+                        giro,
+                        new FundDraft("Jugend", youth.id(), null),
+                        only(youthKeeper),
+                        only(youthReader),
+                        SYSTEM_ACTOR)
                 .fund();
         var whole = guards.requireAccount(session(keeper), giro.id());
         bookings.create(session(keeper), whole, income(DAY, 500, first.id()));
@@ -209,7 +224,7 @@ class FinanceFundServiceTest extends RepositoryTestBase {
                         session(keeper),
                         guards.requireAccount(session(keeper), other.id()),
                         income(DAY, 1, youthFund.id())));
-        funds.setArchived(youthFund, true);
+        funds.setArchived(youthFund, true, SYSTEM_ACTOR);
         assertRefused(
                 FinanceRefusal.FUND_ARCHIVED,
                 () -> bookings.create(session(keeper), whole, income(DAY, 1, youthFund.id())));
@@ -220,7 +235,7 @@ class FinanceFundServiceTest extends RepositoryTestBase {
     void aTransferMovesMoneyBetweenFunds() {
         var giro = newAccount("Giro Transfer");
         var first = fundRepo.findByAccount(giro.id()).getFirst();
-        var youthFund = funds.create(giro, new FundDraft("Jugend", youth.id(), null), nobody(), nobody())
+        var youthFund = funds.create(giro, new FundDraft("Jugend", youth.id(), null), nobody(), nobody(), SYSTEM_ACTOR)
                 .fund();
         var whole = guards.requireAccount(session(keeper), giro.id());
         bookings.create(session(keeper), whole, income(DAY, 1_000, null));
@@ -250,7 +265,8 @@ class FinanceFundServiceTest extends RepositoryTestBase {
     @Test
     void bookingsMoveBetweenFundsOfAnOpenYear() {
         var giro = newAccount("Giro Move");
-        var youthFund = funds.create(giro, new FundDraft("Jugend", youth.id(), null), only(youthKeeper), nobody())
+        var youthFund = funds.create(
+                        giro, new FundDraft("Jugend", youth.id(), null), only(youthKeeper), nobody(), SYSTEM_ACTOR)
                 .fund();
         var whole = guards.requireAccount(session(keeper), giro.id());
         var booking = bookings.create(session(keeper), whole, income(DAY, 700, null));
@@ -280,7 +296,7 @@ class FinanceFundServiceTest extends RepositoryTestBase {
         assertEquals(
                 only.id(),
                 bookings.create(session(keeper), whole, income(DAY, 10, null)).fundId());
-        var added = funds.create(cash, new FundDraft("Jugend", youth.id(), null), nobody(), nobody())
+        var added = funds.create(cash, new FundDraft("Jugend", youth.id(), null), nobody(), nobody(), SYSTEM_ACTOR)
                 .fund();
         assertEquals(
                 List.of(only.id(), added.id()),
@@ -298,10 +314,11 @@ class FinanceFundServiceTest extends RepositoryTestBase {
         var giro = newAccount("Giro Checked");
         var other = newAccount("Giro Elsewhere");
         var first = fundRepo.findByAccount(giro.id()).getFirst();
-        bookings.setOpening(guards.requireAccount(session(keeper), giro.id()), null, 5_000);
-        var youthFund = funds.create(giro, new FundDraft("Jugend", youth.id(), null), nobody(), nobody())
+        bookings.setOpening(guards.requireAccount(session(keeper), giro.id()), null, 5_000, SYSTEM_ACTOR);
+        var youthFund = funds.create(giro, new FundDraft("Jugend", youth.id(), null), nobody(), nobody(), SYSTEM_ACTOR)
                 .fund();
-        var spare = funds.create(giro, new FundDraft("Rücklage", association.id(), 3_000L), nobody(), nobody())
+        var spare = funds.create(
+                        giro, new FundDraft("Rücklage", association.id(), 3_000L), nobody(), nobody(), SYSTEM_ACTOR)
                 .fund();
         var whole = guards.requireAccount(session(keeper), giro.id());
         var booked = bookings.create(session(keeper), whole, income(DAY, 100, youthFund.id()));
@@ -311,12 +328,14 @@ class FinanceFundServiceTest extends RepositoryTestBase {
                 session(keeper), new TransferDraft(giro.id(), giro.id(), DAY, 50, null, first.id(), youthFund.id()));
         var elsewhere = stationRepo.create("Finance Fund Elsewhere");
         var strange = setup.createHolder(
-                elsewhere.id(), new HolderDraft("Fremd", null, null, null, null, null, null, null, null, null, null));
+                elsewhere.id(),
+                new HolderDraft("Fremd", null, null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
 
-        assertRefused(FinanceRefusal.FUND_IN_USE, () -> funds.delete(youthFund));
+        assertRefused(FinanceRefusal.FUND_IN_USE, () -> funds.delete(youthFund, SYSTEM_ACTOR));
         assertRefused(
                 FinanceRefusal.HOLDER_NOT_HERE,
-                () -> funds.create(giro, new FundDraft("Fremd", strange.id(), null), nobody(), nobody()));
+                () -> funds.create(giro, new FundDraft("Fremd", strange.id(), null), nobody(), nobody(), SYSTEM_ACTOR));
         assertRefused(
                 FinanceRefusal.BOOKING_NOT_HERE,
                 () -> funds.moveBookings(session(keeper), giro.id(), first.id(), List.of(foreign.id())));
@@ -327,12 +346,12 @@ class FinanceFundServiceTest extends RepositoryTestBase {
                         giro.id(),
                         first.id(),
                         List.of(pair.getLast().id())));
-        funds.setArchived(spare, true);
+        funds.setArchived(spare, true, SYSTEM_ACTOR);
         assertRefused(
                 FinanceRefusal.FUND_ARCHIVED,
                 () -> funds.moveBookings(session(keeper), giro.id(), spare.id(), List.of(booked.id())));
         bookingRepo.close(giro.id(), 2025, null);
-        assertRefused(FinanceRefusal.OPENING_AFTER_BOOKINGS, () -> funds.delete(spare));
+        assertRefused(FinanceRefusal.OPENING_AFTER_BOOKINGS, () -> funds.delete(spare, SYSTEM_ACTOR));
         stationRepo.delete(elsewhere.id());
     }
 
@@ -345,7 +364,11 @@ class FinanceFundServiceTest extends RepositoryTestBase {
         var giro = newAccount("Giro Reach");
         var first = fundRepo.findByAccount(giro.id()).getFirst();
         var youthFund = funds.create(
-                        giro, new FundDraft("Jugend", youth.id(), null), only(youthKeeper), only(youthReader))
+                        giro,
+                        new FundDraft("Jugend", youth.id(), null),
+                        only(youthKeeper),
+                        only(youthReader),
+                        SYSTEM_ACTOR)
                 .fund();
         var whole = guards.requireAccount(session(keeper), giro.id());
         var theirs = bookings.create(session(keeper), whole, income(DAY, 100, youthFund.id()));
@@ -379,46 +402,56 @@ class FinanceFundServiceTest extends RepositoryTestBase {
     void changingAShareMovesTheDifferenceToTheFirstFund() {
         var giro = newAccount("Giro Shares");
         var whole = guards.requireAccount(session(keeper), giro.id());
-        bookings.setOpening(whole, null, 10_000);
+        bookings.setOpening(whole, null, 10_000, SYSTEM_ACTOR);
         var first = fundRepo.findByAccount(giro.id()).getFirst();
-        var youthFund = funds.create(giro, new FundDraft("Jugend", youth.id(), 1_000L), nobody(), nobody())
+        var youthFund = funds.create(
+                        giro, new FundDraft("Jugend", youth.id(), 1_000L), nobody(), nobody(), SYSTEM_ACTOR)
                 .fund();
 
-        funds.update(youthFund, new FundDraft("Jugend", youth.id(), 4_000L), nobody(), nobody());
+        funds.update(youthFund, new FundDraft("Jugend", youth.id(), 4_000L), nobody(), nobody(), SYSTEM_ACTOR);
         assertEquals(6_000, fundRepo.findById(first.id()).orElseThrow().openingBalanceCents());
         assertEquals(10_000, financeAccounts.openingOf(giro.id()).balanceCents());
-        funds.update(youthFund, new FundDraft("Jugend", youth.id(), 2_500L), nobody(), nobody());
+        funds.update(youthFund, new FundDraft("Jugend", youth.id(), 2_500L), nobody(), nobody(), SYSTEM_ACTOR);
         assertEquals(7_500, fundRepo.findById(first.id()).orElseThrow().openingBalanceCents());
         assertRefused(
                 FinanceRefusal.FUND_SHARE_BEYOND_FIRST,
-                () -> funds.update(youthFund, new FundDraft("Jugend", youth.id(), 10_001L), nobody(), nobody()));
+                () -> funds.update(
+                        youthFund, new FundDraft("Jugend", youth.id(), 10_001L), nobody(), nobody(), SYSTEM_ACTOR));
         assertRefused(
                 FinanceRefusal.PAYMENT_AMOUNT_TOO_HIGH,
-                () -> funds.update(youthFund, new FundDraft("Jugend", youth.id(), Long.MIN_VALUE), nobody(), nobody()));
+                () -> funds.update(
+                        youthFund,
+                        new FundDraft("Jugend", youth.id(), Long.MIN_VALUE),
+                        nobody(),
+                        nobody(),
+                        SYSTEM_ACTOR));
 
         funds.update(
                 fundRepo.findById(first.id()).orElseThrow(),
                 new FundDraft(first.name(), association.id(), 8_000L),
                 nobody(),
-                nobody());
+                nobody(),
+                SYSTEM_ACTOR);
         assertEquals(2_500, fundRepo.findById(youthFund.id()).orElseThrow().openingBalanceCents());
         assertEquals(10_500, financeAccounts.openingOf(giro.id()).balanceCents());
 
-        var minus = funds.create(giro, new FundDraft("Minus", youth.id(), -500L), nobody(), nobody())
+        var minus = funds.create(giro, new FundDraft("Minus", youth.id(), -500L), nobody(), nobody(), SYSTEM_ACTOR)
                 .fund();
         assertEquals(8_500, fundRepo.findById(first.id()).orElseThrow().openingBalanceCents());
         funds.update(
                 fundRepo.findById(first.id()).orElseThrow(),
                 new FundDraft(first.name(), association.id(), 0L),
                 nobody(),
-                nobody());
-        funds.delete(minus);
+                nobody(),
+                SYSTEM_ACTOR);
+        funds.delete(minus, SYSTEM_ACTOR);
         assertEquals(-500, fundRepo.findById(first.id()).orElseThrow().openingBalanceCents());
 
         bookingRepo.close(giro.id(), 2025, null);
         assertRefused(
                 FinanceRefusal.OPENING_AFTER_BOOKINGS,
-                () -> funds.update(youthFund, new FundDraft("Jugend", youth.id(), 100L), nobody(), nobody()));
+                () -> funds.update(
+                        youthFund, new FundDraft("Jugend", youth.id(), 100L), nobody(), nobody(), SYSTEM_ACTOR));
         assertEquals(-500, fundRepo.findById(first.id()).orElseThrow().openingBalanceCents());
     }
 
@@ -433,12 +466,14 @@ class FinanceFundServiceTest extends RepositoryTestBase {
                         station.id(),
                         new AccountDraft(association.id(), "Giro Opening", AccountKind.BANK, null, null, null, false),
                         only(keeper),
-                        only(youthKeeper))
+                        only(youthKeeper),
+                        SYSTEM_ACTOR)
                 .account();
         var whole = guards.requireAccount(session(keeper), giro.id());
-        bookings.setOpening(whole, LocalDate.of(2026, 1, 1), 99_999);
+        bookings.setOpening(whole, LocalDate.of(2026, 1, 1), 99_999, SYSTEM_ACTOR);
         var first = fundRepo.findByAccount(giro.id()).getFirst();
-        var youthFund = funds.create(giro, new FundDraft("Jugend", youth.id(), 1_500L), only(youthKeeper), nobody())
+        var youthFund = funds.create(
+                        giro, new FundDraft("Jugend", youth.id(), 1_500L), only(youthKeeper), nobody(), SYSTEM_ACTOR)
                 .fund();
 
         var opening = financeAccounts.openingOf(giro.id());
@@ -447,7 +482,8 @@ class FinanceFundServiceTest extends RepositoryTestBase {
         assertEquals(98_499, fundRepo.findById(first.id()).orElseThrow().openingBalanceCents());
         assertRefused(
                 FinanceRefusal.FUND_SHARE_BEYOND_FIRST,
-                () -> funds.create(giro, new FundDraft("Zu viel", youth.id(), 98_500L), nobody(), nobody()));
+                () -> funds.create(
+                        giro, new FundDraft("Zu viel", youth.id(), 98_500L), nobody(), nobody(), SYSTEM_ACTOR));
         assertEquals(
                 List.of(youthFund.id()),
                 access.readableFunds(session(youthKeeper)).stream()
@@ -455,7 +491,7 @@ class FinanceFundServiceTest extends RepositoryTestBase {
                         .map(fund -> fund.fund().id())
                         .toList());
 
-        funds.delete(youthFund);
+        funds.delete(youthFund, SYSTEM_ACTOR);
         assertEquals(99_999, fundRepo.findById(first.id()).orElseThrow().openingBalanceCents());
         assertEquals(99_999, financeAccounts.openingOf(giro.id()).balanceCents());
     }
@@ -469,7 +505,8 @@ class FinanceFundServiceTest extends RepositoryTestBase {
                         station.id(),
                         new AccountDraft(association.id(), name, AccountKind.BANK, null, null, null, false),
                         only(keeper),
-                        nobody())
+                        nobody(),
+                        SYSTEM_ACTOR)
                 .account();
     }
 

@@ -32,6 +32,7 @@ import static dev.chojo.ember.api.RouteHarness.json;
 import static dev.chojo.ember.api.RouteHarness.refusalOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -57,7 +58,7 @@ class FinanceFundRoutesTest {
         var own = account(4, STATION);
         when(setup.findAccount(4)).thenReturn(Optional.of(own));
         when(setup.findAccount(5)).thenReturn(Optional.of(account(5, STATION + 1)));
-        when(funds.create(eq(own), any(), any(), any())).thenReturn(setupOf(fund(9, 4)));
+        when(funds.create(eq(own), any(), any(), any(), any())).thenReturn(setupOf(fund(9, 4)));
         var member = harness.as(TestSessions.member(STATION));
         var manager = harness.as(TestSessions.member(STATION, StationPermission.FINANCE_MANAGER));
         var request = "{\"name\": \"Jugend\", \"holderId\": 1}";
@@ -72,7 +73,7 @@ class FinanceFundRoutesTest {
         assertEquals(403, plain.code());
         assertEquals(201, added.code());
         assertEquals(404, foreign.code());
-        verify(funds).create(eq(own), eq(new FundDraft("Jugend", 1, null)), any(), any());
+        verify(funds).create(eq(own), eq(new FundDraft("Jugend", 1, null)), any(), any(), any());
     }
 
     /** A fund of another station is refused before anything changes. */
@@ -87,8 +88,8 @@ class FinanceFundRoutesTest {
 
         assertEquals(FinanceRefusal.FUND_NOT_HERE, refusalOf(removed));
         assertEquals(FinanceRefusal.FUND_NOT_HERE, refusalOf(archived));
-        verify(funds, never()).delete(any());
-        verify(funds, never()).setArchived(any(), eq(true));
+        verify(funds, never()).delete(any(), any());
+        verify(funds, never()).setArchived(any(), eq(true), any());
     }
 
     /** Moving bookings hands the account, the fund and the bookings to the service, which decides who may. */
@@ -131,8 +132,8 @@ class FinanceFundRoutesTest {
         assertEquals(FinanceRefusal.FUND_NOT_HERE, refusalOf(listed));
         assertEquals(FinanceRefusal.FUND_NOT_HERE, refusalOf(removed));
         assertEquals(200, shared.code());
-        verify(shares).shareFund(STATION, own, 3, FinanceShareLevel.MANAGER);
-        verify(shares, never()).unshareFund(any(), eq(3));
+        verify(shares).shareFund(eq(STATION), eq(own), eq(3), eq(FinanceShareLevel.MANAGER), any());
+        verify(shares, never()).unshareFund(anyInt(), any(), eq(3), any());
     }
 
     private static FinanceAccount account(int id, int stationId) {

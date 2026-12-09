@@ -1243,33 +1243,68 @@ COMMENT ON COLUMN ember_schema.finance_partner_budget_owner_restriction.tag_id I
 COMMENT ON COLUMN ember_schema.finance_partner_budget_owner_restriction.member_id IS
     'Specific member (always OR-connected, bypasses AND/OR mode).';
 
-CREATE TABLE ember_schema.finance_partner_activity
+CREATE TABLE ember_schema.finance_change
 (
     id                  SERIAL PRIMARY KEY,
     station_id          INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
     account_id          INTEGER REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
-    partner_station_uid UUID        NOT NULL,
-    partner_name        TEXT        NOT NULL DEFAULT '',
+    fund_id             INTEGER REFERENCES ember_schema.finance_fund (id) ON DELETE SET NULL,
+    budget_id           INTEGER REFERENCES ember_schema.finance_budget (id) ON DELETE SET NULL,
+    subject             TEXT        NOT NULL CHECK (subject IN ('STATEMENT', 'STATEMENT_LINE', 'BOOKING', 'CLAIM',
+                                                               'INVOICE', 'REIMBURSEMENT', 'COUNTERPARTY',
+                                                               'MEMBER_BANK', 'BUDGET', 'FUND', 'ACCOUNT', 'HOLDER',
+                                                               'SHARE', 'CATEGORY', 'DUES_ENTRY')),
+    subject_id          INTEGER,
+    subject_member_id   INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    booking_year        INTEGER,
+    booking_number      INTEGER,
+    action              TEXT        NOT NULL CHECK (action IN ('CREATED', 'CHANGED', 'DELETED', 'PAID',
+                                                              'PAYMENT_UNDONE', 'RELEASED', 'REOPENED', 'APPROVED',
+                                                              'REJECTED', 'WITHDRAWN', 'CANCELLED', 'CONFIRMED',
+                                                              'VIEWED', 'ASSIGNED', 'FORWARDED', 'RETURNED',
+                                                              'RECALLED', 'UNMATCHED')),
+    actor_kind          TEXT        NOT NULL CHECK (actor_kind IN ('MEMBER', 'PARTNER', 'SYSTEM')),
+    actor_member_id     INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
     actor_name          TEXT        NOT NULL DEFAULT '',
-    action              TEXT        NOT NULL,
-    subject             TEXT        NOT NULL DEFAULT '',
-    happened_at         TIMESTAMPTZ NOT NULL DEFAULT now()
+    partner_station_uid UUID,
+    partner_name        TEXT        NOT NULL DEFAULT '',
+    label               TEXT        NOT NULL DEFAULT '',
+    before              JSONB,
+    after               JSONB,
+    happened_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK ((actor_kind = 'PARTNER') = (partner_station_uid IS NOT NULL)),
+    CHECK ((booking_year IS NULL) = (booking_number IS NULL))
 );
 
-CREATE INDEX idx_finance_partner_activity_station ON ember_schema.finance_partner_activity (station_id, happened_at);
-CREATE INDEX idx_finance_partner_activity_account ON ember_schema.finance_partner_activity (account_id) WHERE account_id IS NOT NULL;
+CREATE INDEX idx_finance_change_station ON ember_schema.finance_change (station_id, happened_at);
+CREATE INDEX idx_finance_change_account ON ember_schema.finance_change (account_id, happened_at) WHERE account_id IS NOT NULL;
+CREATE INDEX idx_finance_change_subject ON ember_schema.finance_change (subject, subject_id);
+CREATE INDEX idx_finance_change_booking ON ember_schema.finance_change (account_id, booking_year, booking_number) WHERE booking_year IS NOT NULL;
+CREATE INDEX idx_finance_change_member ON ember_schema.finance_change (subject_member_id) WHERE subject_member_id IS NOT NULL;
+CREATE INDEX idx_finance_change_actor ON ember_schema.finance_change (actor_member_id) WHERE actor_member_id IS NOT NULL;
 
-COMMENT ON TABLE ember_schema.finance_partner_activity IS
-    'What the people of a partner station changed on a shared account or a budget given to their station, recorded with the partner and the person as the partner reported them.';
-COMMENT ON COLUMN ember_schema.finance_partner_activity.station_id IS 'References the station whose finances were changed.';
-COMMENT ON COLUMN ember_schema.finance_partner_activity.id IS 'Auto-generated primary key.';
-COMMENT ON COLUMN ember_schema.finance_partner_activity.account_id IS 'References the shared account the change was made on, NULL for a change to a budget.';
-COMMENT ON COLUMN ember_schema.finance_partner_activity.partner_station_uid IS 'The public identity of the partner station that made the change.';
-COMMENT ON COLUMN ember_schema.finance_partner_activity.partner_name IS 'The name of the partner station when the change was made.';
-COMMENT ON COLUMN ember_schema.finance_partner_activity.actor_name IS 'The name of the person who made the change, as the partner reported it.';
-COMMENT ON COLUMN ember_schema.finance_partner_activity.action IS 'What was done, such as BOOKING_CREATED or INVOICE_PAID.';
-COMMENT ON COLUMN ember_schema.finance_partner_activity.subject IS 'What it was done to, such as the booking number or the invoice, as it read then.';
-COMMENT ON COLUMN ember_schema.finance_partner_activity.happened_at IS 'When the change was made.';
+COMMENT ON TABLE ember_schema.finance_change IS
+    'What was changed on a station''s finances, by whom and when: a member of the station, a person of a partner station as the partner reported them, or the system. Kept like the bookings it describes, so the books stay traceable; a deleted booking lives on here as a full copy. Reads of bank details by bookkeepers of a single fund are recorded as VIEWED and kept for two years only.';
+COMMENT ON COLUMN ember_schema.finance_change.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_change.station_id IS 'References the station whose finances were changed.';
+COMMENT ON COLUMN ember_schema.finance_change.account_id IS 'References the account the change was made on, NULL for one that concerns no account such as the address book; decides who reads the entry.';
+COMMENT ON COLUMN ember_schema.finance_change.fund_id IS 'References the fund the change was made on, or NULL; decides who reads the entry together with the account.';
+COMMENT ON COLUMN ember_schema.finance_change.budget_id IS 'References the budget the change was made on, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_change.subject IS 'What kind of thing was changed, such as BOOKING, INVOICE or MEMBER_BANK.';
+COMMENT ON COLUMN ember_schema.finance_change.subject_id IS 'The id of the thing changed, kept after the thing is gone; NULL where it has none.';
+COMMENT ON COLUMN ember_schema.finance_change.subject_member_id IS 'References the member the entry is about, such as the member whose bank details changed, for the personal data export; NULL once the member is gone.';
+COMMENT ON COLUMN ember_schema.finance_change.booking_year IS 'The financial year of the booking an entry on a booking concerns, so a deleted booking can be found by its number; NULL for other entries.';
+COMMENT ON COLUMN ember_schema.finance_change.booking_number IS 'The number of that booking within its account and year; NULL for other entries.';
+COMMENT ON COLUMN ember_schema.finance_change.action IS 'What was done, such as CREATED, CHANGED, DELETED, PAID or VIEWED.';
+COMMENT ON COLUMN ember_schema.finance_change.actor_kind IS 'Who acted: MEMBER for a member of this station, PARTNER for a person of a partner station, SYSTEM for work done on its own.';
+COMMENT ON COLUMN ember_schema.finance_change.actor_member_id IS 'References the member who acted, NULL for a partner, the system or once the member is gone.';
+COMMENT ON COLUMN ember_schema.finance_change.actor_name IS 'The name of whoever acted as it was then, as the partner reported it for a partner; the reason for work the system does. Kept under the bookkeeping duty.';
+COMMENT ON COLUMN ember_schema.finance_change.partner_station_uid IS 'The public identity of the partner station whose person acted, set exactly for a partner.';
+COMMENT ON COLUMN ember_schema.finance_change.partner_name IS 'The name of that partner station as it was then, empty for a member or the system.';
+COMMENT ON COLUMN ember_schema.finance_change.label IS 'The thing changed as it read then, such as a booking''s number, amount and category, for the history list.';
+COMMENT ON COLUMN ember_schema.finance_change.before IS 'The changed fields before the change as readable values with names, never member ids; a full copy for a deletion, NULL for a creation. IBANs are masked to their last four digits.';
+COMMENT ON COLUMN ember_schema.finance_change.after IS 'The changed fields after the change as readable values with names, never member ids; NULL for a deletion. IBANs are masked to their last four digits.';
+COMMENT ON COLUMN ember_schema.finance_change.happened_at IS 'When the change was made.';
 
 -- A procurement keeps its own price and can name the incoming invoice it was bought on. One invoice may cover several procurements, which then share its amount.
 

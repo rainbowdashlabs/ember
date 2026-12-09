@@ -44,6 +44,7 @@ import dev.chojo.ember.feature.federation.service.LendingUidClashes;
 import dev.chojo.ember.feature.federation.service.MovedStationSwitchover;
 import dev.chojo.ember.feature.federation.service.PartnersLeftBehind;
 import dev.chojo.ember.feature.federation.transport.ServingPartner;
+import dev.chojo.ember.feature.finance.entity.ChangeActorKind;
 import dev.chojo.ember.feature.finance.entity.DuesJoinRule;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.ExemptionKind;
@@ -59,6 +60,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
@@ -1174,8 +1176,9 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
                 restrictionService
                         .audienceOf(RestrictionType.FINANCE_PARTNER_BUDGET_OWNERS, givenToUs.id())
                         .memberIds());
-        var activity = shares.activityOf(giroId, 10).getFirst();
-        assertEquals(partnerUid, activity.partnerStationUid());
+        var activity = new FinanceChangeRepository().ofAccount(giroId, 10).getFirst();
+        assertEquals(ChangeActorKind.PARTNER, activity.actorKind());
+        assertEquals("Partnerwache", activity.partnerName());
         assertEquals(FinanceTransferData.PARTNER_ACTOR, activity.actorName());
     }
 

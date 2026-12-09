@@ -206,7 +206,7 @@ class FinancePlanningRoutesTest {
         assertEquals(GeneralRefusal.NOT_HERE_OR_NOT_YOURS, refusalOf(changed));
         assertEquals(GeneralRefusal.NOT_HERE_OR_NOT_YOURS, refusalOf(archived));
         assertEquals(GeneralRefusal.NOT_HERE_OR_NOT_YOURS, refusalOf(removed));
-        verify(categories, never()).update(any(), any());
+        verify(categories, never()).update(any(), any(), any());
         verify(categories, never()).setArchived(anyInt(), anyBoolean());
         verify(categories, never()).delete(any());
     }

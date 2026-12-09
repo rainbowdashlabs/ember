@@ -59,7 +59,8 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
                 financeAccounts,
                 new FinanceBookingRepository(),
                 restrictionService,
-                mock(FinanceReceiptTemplates.class));
+                mock(FinanceReceiptTemplates.class),
+                financeChanges());
         access = new FinanceAccessService(
                 financeAccounts, new FinanceFundRepository(), restrictionService, new FinanceBudgetRepository());
         station = stationRepo.create("Finance Setup Station");
@@ -72,7 +73,8 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
         stranger = stationMemberRepo.create(otherStation.id(), strangerAccount.id());
         holder = setup.createHolder(
                 station.id(),
-                new HolderDraft("  Förderverein  ", " ", null, null, null, null, null, null, null, null, null));
+                new HolderDraft("  Förderverein  ", " ", null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
     }
 
     @AfterAll
@@ -102,24 +104,28 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
     void aChangeLeavingOutTheVatLiabilityKeepsIt() {
         var created = setup.createHolder(
                 station.id(),
-                new HolderDraft("Kegelkasse", null, null, null, null, null, null, null, null, null, null));
+                new HolderDraft("Kegelkasse", null, null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
         try {
             assertFalse(created.vatLiable());
             var liable = setup.updateHolder(
                     created.id(),
-                    new HolderDraft("Kegelkasse", null, null, null, null, null, null, null, null, null, null, true));
+                    new HolderDraft("Kegelkasse", null, null, null, null, null, null, null, null, null, null, true),
+                    SYSTEM_ACTOR);
             assertTrue(liable.vatLiable());
             var kept = setup.updateHolder(
                     created.id(),
-                    new HolderDraft("Kegelkasse", null, null, null, null, null, null, null, null, null, null));
+                    new HolderDraft("Kegelkasse", null, null, null, null, null, null, null, null, null, null),
+                    SYSTEM_ACTOR);
             assertTrue(kept.vatLiable());
             assertFalse(setup.updateHolder(
                             created.id(),
                             new HolderDraft(
-                                    "Kegelkasse", null, null, null, null, null, null, null, null, null, null, false))
+                                    "Kegelkasse", null, null, null, null, null, null, null, null, null, null, false),
+                            SYSTEM_ACTOR)
                     .vatLiable());
         } finally {
-            setup.deleteHolder(created.id());
+            setup.deleteHolder(created.id(), SYSTEM_ACTOR);
         }
     }
 
@@ -130,7 +136,8 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
                 FinanceRefusal.HOLDER_NAME_MISSING,
                 () -> setup.createHolder(
                         station.id(),
-                        new HolderDraft(" ", null, null, null, null, null, null, null, null, null, null)));
+                        new HolderDraft(" ", null, null, null, null, null, null, null, null, null, null),
+                        SYSTEM_ACTOR));
     }
 
     /**
@@ -143,23 +150,28 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
                 FinanceRefusal.EXEMPTION_PERIOD_INVALID,
                 () -> setup.createHolder(
                         station.id(),
-                        new HolderDraft("Nur von", null, null, null, null, null, 2022, null, null, null, null)));
+                        new HolderDraft("Nur von", null, null, null, null, null, 2022, null, null, null, null),
+                        SYSTEM_ACTOR));
         assertRefused(
                 FinanceRefusal.EXEMPTION_PERIOD_INVALID,
                 () -> setup.createHolder(
                         station.id(),
-                        new HolderDraft("Nur bis", null, null, null, null, null, null, 2024, null, null, null)));
+                        new HolderDraft("Nur bis", null, null, null, null, null, null, 2024, null, null, null),
+                        SYSTEM_ACTOR));
         assertRefused(
                 FinanceRefusal.EXEMPTION_PERIOD_INVALID,
                 () -> setup.updateHolder(
                         holder.id(),
-                        new HolderDraft("Förderverein", null, null, null, null, null, 2024, 2022, null, null, null)));
+                        new HolderDraft("Förderverein", null, null, null, null, null, 2024, 2022, null, null, null),
+                        SYSTEM_ACTOR));
 
         var period = setup.createHolder(
-                station.id(), new HolderDraft("Zeitraum", null, null, null, null, null, 2022, 2024, null, null, null));
+                station.id(),
+                new HolderDraft("Zeitraum", null, null, null, null, null, 2022, 2024, null, null, null),
+                SYSTEM_ACTOR);
         assertEquals(2022, period.exemptionPeriodFrom());
         assertEquals(2024, period.exemptionPeriodTo());
-        setup.deleteHolder(period.id());
+        setup.deleteHolder(period.id(), SYSTEM_ACTOR);
     }
 
     /**
@@ -173,7 +185,8 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
                 FinanceRefusal.EXEMPTION_KIND_MISSING,
                 () -> setup.createHolder(
                         station.id(),
-                        new HolderDraft("Ohne Art", null, null, null, null, day, null, null, null, null, null)));
+                        new HolderDraft("Ohne Art", null, null, null, null, day, null, null, null, null, null),
+                        SYSTEM_ACTOR));
         assertRefused(
                 FinanceRefusal.EXEMPTION_PERIOD_NOT_FOR_FINDING,
                 () -> setup.createHolder(
@@ -189,7 +202,8 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
                                 2024,
                                 null,
                                 null,
-                                null)));
+                                null),
+                        SYSTEM_ACTOR));
 
         var withoutDate = setup.createHolder(
                 station.id(),
@@ -204,31 +218,38 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
                         null,
                         null,
                         null,
-                        null));
+                        null),
+                SYSTEM_ACTOR);
         assertNull(withoutDate.exemptionKind());
-        setup.deleteHolder(withoutDate.id());
+        setup.deleteHolder(withoutDate.id(), SYSTEM_ACTOR);
     }
 
     /** A holder is changed, and one with accounts is not removed. */
     @Test
     void aHolderWithAccountsStays() {
         var other = setup.createHolder(
-                station.id(), new HolderDraft("Jugend", null, null, null, null, null, null, null, null, null, null));
+                station.id(),
+                new HolderDraft("Jugend", null, null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
         var renamed = setup.updateHolder(
                 other.id(),
-                new HolderDraft("Jugendfeuerwehr", null, null, null, null, null, null, null, null, null, null));
+                new HolderDraft("Jugendfeuerwehr", null, null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
         assertEquals("Jugendfeuerwehr", renamed.name());
-        var account = setup.createAccount(station.id(), cash(other.id(), "Jugendkasse"), nobody(), nobody());
+        var account =
+                setup.createAccount(station.id(), cash(other.id(), "Jugendkasse"), nobody(), nobody(), SYSTEM_ACTOR);
 
-        assertRefused(FinanceRefusal.HOLDER_STILL_HOLDS_ACCOUNTS, () -> setup.deleteHolder(other.id()));
+        assertRefused(FinanceRefusal.HOLDER_STILL_HOLDS_ACCOUNTS, () -> setup.deleteHolder(other.id(), SYSTEM_ACTOR));
 
-        setup.deleteAccount(account.account().id());
-        setup.deleteHolder(other.id());
+        setup.deleteAccount(account.account().id(), SYSTEM_ACTOR);
+        setup.deleteHolder(other.id(), SYSTEM_ACTOR);
         assertTrue(setup.findHolder(other.id()).isEmpty());
         assertRefused(
                 FinanceRefusal.HOLDER_NOT_HERE,
                 () -> setup.updateHolder(
-                        other.id(), new HolderDraft("x", null, null, null, null, null, null, null, null, null, null)));
+                        other.id(),
+                        new HolderDraft("x", null, null, null, null, null, null, null, null, null, null),
+                        SYSTEM_ACTOR));
     }
 
     /** A bank account keeps its IBAN compact; a cash box drops the bank values it was sent. */
@@ -245,7 +266,8 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
                         " ",
                         false),
                 nobody(),
-                nobody());
+                nobody(),
+                SYSTEM_ACTOR);
         assertEquals("DE89370400440532013000", bank.account().iban());
         assertEquals("COBADEFFXXX", bank.account().bic());
         assertNull(bank.account().bankName());
@@ -255,10 +277,11 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
                 bank.account().id(),
                 new AccountDraft(holder.id(), "Kasse", AccountKind.CASH, "DE89370400440532013000", "X", "Y", false),
                 nobody(),
-                nobody());
+                nobody(),
+                SYSTEM_ACTOR);
         assertNull(cash.account().iban());
         assertNull(cash.account().bic());
-        setup.deleteAccount(bank.account().id());
+        setup.deleteAccount(bank.account().id(), SYSTEM_ACTOR);
     }
 
     /** A mistyped IBAN, a blank name and a holder of another station are refused. */
@@ -266,7 +289,8 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
     void wrongAccountValuesAreRefused() {
         var foreign = setup.createHolder(
                 otherStation.id(),
-                new HolderDraft("Fremd", null, null, null, null, null, null, null, null, null, null));
+                new HolderDraft("Fremd", null, null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
 
         assertRefused(
                 FinanceRefusal.IBAN_NOT_VALID,
@@ -275,20 +299,22 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
                         new AccountDraft(
                                 holder.id(), "Giro", AccountKind.BANK, "DE89370400440532013001", null, null, false),
                         nobody(),
-                        nobody()));
+                        nobody(),
+                        SYSTEM_ACTOR));
         assertRefused(
                 FinanceRefusal.ACCOUNT_NAME_MISSING,
-                () -> setup.createAccount(station.id(), cash(holder.id(), " "), nobody(), nobody()));
+                () -> setup.createAccount(station.id(), cash(holder.id(), " "), nobody(), nobody(), SYSTEM_ACTOR));
         assertRefused(
                 FinanceRefusal.ACCOUNT_HOLDER_NOT_HERE,
-                () -> setup.createAccount(station.id(), cash(foreign.id(), "Kasse"), nobody(), nobody()));
+                () -> setup.createAccount(station.id(), cash(foreign.id(), "Kasse"), nobody(), nobody(), SYSTEM_ACTOR));
         assertRefused(
                 FinanceRefusal.ACCOUNT_AUDIENCE_ELSEWHERE,
-                () -> setup.createAccount(station.id(), cash(holder.id(), "Kasse"), only(stranger), nobody()));
+                () -> setup.createAccount(
+                        station.id(), cash(holder.id(), "Kasse"), only(stranger), nobody(), SYSTEM_ACTOR));
         assertRefused(
                 FinanceRefusal.ACCOUNT_NOT_HERE,
                 () -> setup.updateAccount(
-                        station.id(), Integer.MAX_VALUE, cash(holder.id(), "Kasse"), nobody(), nobody()));
+                        station.id(), Integer.MAX_VALUE, cash(holder.id(), "Kasse"), nobody(), nobody(), SYSTEM_ACTOR));
     }
 
     /**
@@ -297,8 +323,9 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
      */
     @Test
     void accessFollowsTheAccountsAudiences() {
-        var shared = setup.createAccount(station.id(), cash(holder.id(), "Shared"), only(keeper), only(viewer));
-        var closed = setup.createAccount(station.id(), cash(holder.id(), "Closed"), nobody(), nobody());
+        var shared = setup.createAccount(
+                station.id(), cash(holder.id(), "Shared"), only(keeper), only(viewer), SYSTEM_ACTOR);
+        var closed = setup.createAccount(station.id(), cash(holder.id(), "Closed"), nobody(), nobody(), SYSTEM_ACTOR);
         int sharedId = shared.account().id();
 
         assertEquals(List.of(keeper.id()), shared.bookkeepers().memberIds());
@@ -325,8 +352,8 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.ACCOUNT_NOT_HERE, () -> access.requireReadable(stationSession(stranger), sharedId));
 
-        setup.deleteAccount(sharedId);
-        setup.deleteAccount(closed.account().id());
+        setup.deleteAccount(sharedId, SYSTEM_ACTOR);
+        setup.deleteAccount(closed.account().id(), SYSTEM_ACTOR);
     }
 
     /**
@@ -344,8 +371,10 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
                 new RestrictionAudience(List.of(), List.of(group.id()), List.of(), List.of(), RestrictionMode.AND);
         var groupAndTag = new RestrictionAudience(
                 List.of(), List.of(group.id()), List.of(tag.id()), List.of(), RestrictionMode.AND);
-        var groupBooks = setup.createAccount(station.id(), cash(holder.id(), "Group books"), byGroup, nobody());
-        var bothBooks = setup.createAccount(station.id(), cash(holder.id(), "Both books"), groupAndTag, nobody());
+        var groupBooks =
+                setup.createAccount(station.id(), cash(holder.id(), "Group books"), byGroup, nobody(), SYSTEM_ACTOR);
+        var bothBooks =
+                setup.createAccount(station.id(), cash(holder.id(), "Both books"), groupAndTag, nobody(), SYSTEM_ACTOR);
 
         var keeperReads = access.readable(stationSession(keeper)).stream()
                 .map(r -> r.account().id())
@@ -374,8 +403,8 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
         assertTrue(access.readable(stationSession(viewer)).stream()
                 .noneMatch(r -> r.account().id() == bothBooks.account().id()));
 
-        setup.deleteAccount(groupBooks.account().id());
-        setup.deleteAccount(bothBooks.account().id());
+        setup.deleteAccount(groupBooks.account().id(), SYSTEM_ACTOR);
+        setup.deleteAccount(bothBooks.account().id(), SYSTEM_ACTOR);
     }
 
     /** An account open to every member is read by every member of its station as a viewer, and by nobody elsewhere. */
@@ -385,7 +414,8 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
                 station.id(),
                 new AccountDraft(holder.id(), "Open", AccountKind.CASH, null, null, null, true),
                 only(keeper),
-                nobody());
+                nobody(),
+                SYSTEM_ACTOR);
         int id = open.account().id();
 
         assertTrue(open.account().openToMembers());
@@ -398,7 +428,7 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
         assertTrue(access.readable(stationSession(viewer)).stream()
                 .anyMatch(r -> r.account().id() == id));
         assertRefused(FinanceRefusal.ACCOUNT_NOT_HERE, () -> access.requireReadable(stationSession(stranger), id));
-        setup.deleteAccount(id);
+        setup.deleteAccount(id, SYSTEM_ACTOR);
     }
 
     /** A body that names no account kind or no name is refused rather than failing. */
@@ -410,28 +440,31 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
                         station.id(),
                         new AccountDraft(holder.id(), "Kasse", null, null, null, null, false),
                         nobody(),
-                        nobody()));
+                        nobody(),
+                        SYSTEM_ACTOR));
         assertRefused(
                 FinanceRefusal.ACCOUNT_NAME_MISSING,
                 () -> setup.createAccount(
                         station.id(),
                         new AccountDraft(holder.id(), null, AccountKind.CASH, null, null, null, false),
                         nobody(),
-                        nobody()));
+                        nobody(),
+                        SYSTEM_ACTOR));
         assertRefused(
                 FinanceRefusal.HOLDER_NAME_MISSING,
                 () -> setup.createHolder(
                         station.id(),
-                        new HolderDraft(null, null, null, null, null, null, null, null, null, null, null)));
+                        new HolderDraft(null, null, null, null, null, null, null, null, null, null, null),
+                        SYSTEM_ACTOR));
     }
 
     /** An archived account keeps its audiences and can be taken back into use. */
     @Test
     void anAccountIsArchivedAndRestored() {
-        var account = setup.createAccount(station.id(), cash(holder.id(), "Alt"), only(keeper), nobody());
+        var account = setup.createAccount(station.id(), cash(holder.id(), "Alt"), only(keeper), nobody(), SYSTEM_ACTOR);
         int id = account.account().id();
 
-        assertTrue(setup.setArchived(id, true).account().archived());
+        assertTrue(setup.setArchived(id, true, SYSTEM_ACTOR).account().archived());
         assertEquals(
                 List.of(keeper.id()),
                 setup.accounts(station.id()).stream()
@@ -440,10 +473,10 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
                         .orElseThrow()
                         .bookkeepers()
                         .memberIds());
-        assertFalse(setup.setArchived(id, false).account().archived());
+        assertFalse(setup.setArchived(id, false, SYSTEM_ACTOR).account().archived());
         assertEquals(id, setup.findAccount(id).orElseThrow().id());
-        setup.deleteAccount(id);
-        assertRefused(FinanceRefusal.ACCOUNT_NOT_HERE, () -> setup.setArchived(id, true));
+        setup.deleteAccount(id, SYSTEM_ACTOR);
+        assertRefused(FinanceRefusal.ACCOUNT_NOT_HERE, () -> setup.setArchived(id, true, SYSTEM_ACTOR));
     }
 
     private static AccountDraft cash(int holderId, String name) {

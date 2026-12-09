@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.finance.route;
 import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.FinanceExpectedPayment;
 import dev.chojo.ember.feature.finance.service.FinanceAccessService;
 import dev.chojo.ember.feature.finance.service.FinanceExpectedService;
@@ -77,9 +78,10 @@ public class FinanceExpectedRoutes implements Routes {
             },
             responses = @OpenApiResponse(status = "204"))
     private void undo(Context ctx) {
-        var account = access.requireReadable(StationSession.from(ctx), pathInt(ctx, "id"));
+        var session = StationSession.from(ctx);
+        var account = access.requireReadable(session, pathInt(ctx, "id"));
         var payment = expected.requireOn(account, pathInt(ctx, "expectedId"));
-        expected.undoOn(account, payment, pathInt(ctx, "bookingId"));
+        expected.undoOn(account, payment, pathInt(ctx, "bookingId"), ChangeActor.of(session));
         expected.reportSoon();
         ctx.status(HttpStatus.NO_CONTENT);
     }

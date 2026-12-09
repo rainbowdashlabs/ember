@@ -203,7 +203,8 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 inbox,
                 reimbursementRepo,
                 handlers,
-                eventBus);
+                eventBus,
+                financeChanges());
         payments = new FinanceInvoicePaymentService(
                 invoiceRepo,
                 bookingService,
@@ -226,7 +227,8 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 intake,
                 inbox,
                 handlers,
-                eventBus);
+                eventBus,
+                financeChanges());
         var categories = new FinanceCategoryService(
                 categoryRepo,
                 new FinanceBudgetRepository(),
@@ -234,7 +236,8 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 invoiceRepo,
                 new FinanceDuesRepository(),
                 stationRepo,
-                new ProfileFieldRepository());
+                new ProfileFieldRepository(),
+                financeChanges());
         budgets = new FinanceBudgetService(
                 new FinanceBudgetRepository(),
                 categoryRepo,
@@ -242,7 +245,8 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 bookingRepo,
                 access,
                 restrictionService,
-                stationRepo);
+                stationRepo,
+                financeChanges());
         var duesRepo = new FinanceDuesRepository();
         var collected = new FinanceCollectedService(
                 duesRepo,
@@ -268,7 +272,8 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 eventBus,
                 new FinancePartnerRepository(),
                 new FinanceDuesFeeRepository(),
-                collected);
+                collected,
+                financeChanges());
         var statementRepo = new FinanceStatementRepository();
         var expected = new FinanceExpectedService(
                 new FinanceExpectedRepository(),
@@ -287,7 +292,8 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 new StatementSuggestions(statementRepo, addressBook, payees),
                 duesRepo,
                 dues,
-                expected);
+                expected,
+                financeChanges());
         var years = new FinanceYearService(
                 new FinanceYearRepository(),
                 bookingRepo,
@@ -324,7 +330,7 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 payments,
                 budgets,
                 addressBook,
-                new FinanceAddressBookService(addressBook, access, new PaymentCodeService()),
+                new FinanceAddressBookService(addressBook, access, new PaymentCodeService(), financeChanges()),
                 newStationMemberService(null, null),
                 dues,
                 statements,
@@ -336,7 +342,7 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 collected,
                 new FinanceHolderRepository());
         transport.serve(server);
-        shares = new FinanceShareService(shareRepo, federationService, stationRepo);
+        shares = new FinanceShareService(shareRepo, federationService, stationRepo, financeChanges());
         invoiceGuards = new FinanceInvoiceGuards(invoices, access);
         accountGuards = new FinanceBookingGuards(
                 access, new FinanceBookingRepository(), new FinanceAccountRepository(), new FinanceFundRepository());
@@ -348,7 +354,8 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 accounts,
                 bookingRepo,
                 restrictionService,
-                mock(FinanceReceiptTemplates.class));
+                mock(FinanceReceiptTemplates.class),
+                financeChanges());
 
         home = stationRepo.create("Wache Rechte");
         managingPartner = stationRepo.create("Partner verwaltet");
@@ -368,7 +375,9 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
         payer = memberOf("beitrag");
 
         holder = setup.createHolder(
-                home.id(), new HolderDraft("Förderverein", null, null, null, null, null, null, null, null, null, null));
+                home.id(),
+                new HolderDraft("Förderverein", null, null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
         gear = categories.create(home.id(), new CategoryDraft(null, "Ausrüstung", CategoryDirection.EXPENSE));
         income = categories.create(home.id(), new CategoryDraft(null, "Beiträge", CategoryDirection.INCOME));
         account = setup.createAccount(
@@ -380,7 +389,8 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                                 List.of(),
                                 List.of(),
                                 List.of(wholeViewer.id(), filer.id()),
-                                RestrictionMode.OR))
+                                RestrictionMode.OR),
+                        SYSTEM_ACTOR)
                 .account();
         second = new FinanceFundRepository().create(account.id(), holder.id(), "Jugend", 0);
         restrictionService.setAudience(RestrictionType.FINANCE_FUND_BOOKKEEPERS, second.id(), only(fundKeeper));
@@ -393,9 +403,9 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
             federationRepo.upsertCapability(
                     partnerRow(partner).id(), CapabilityType.FINANCE_SHARE, Direction.EXPORT, true);
         }
-        shares.share(account, partnerRow(managingPartner).id(), FinanceShareLevel.MANAGER);
-        shares.share(account, partnerRow(viewingPartner).id(), FinanceShareLevel.VIEWER);
-        shares.shareFund(home.id(), second, partnerRow(fundPartner).id(), FinanceShareLevel.MANAGER);
+        shares.share(account, partnerRow(managingPartner).id(), FinanceShareLevel.MANAGER, SYSTEM_ACTOR);
+        shares.share(account, partnerRow(viewingPartner).id(), FinanceShareLevel.VIEWER, SYSTEM_ACTOR);
+        shares.shareFund(home.id(), second, partnerRow(fundPartner).id(), FinanceShareLevel.MANAGER, SYSTEM_ACTOR);
     }
 
     @AfterAll
@@ -1000,7 +1010,7 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
 
     private static FinanceBudget givenFrame(ServingPartner partner) {
         var frame = frame();
-        shares.give(frame, List.of(partner.row().id()));
+        shares.give(frame, List.of(partner.row().id()), SYSTEM_ACTOR);
         return frame;
     }
 

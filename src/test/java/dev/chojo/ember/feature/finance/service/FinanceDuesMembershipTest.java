@@ -126,7 +126,7 @@ class FinanceDuesMembershipTest extends RepositoryTestBase {
         fees = new FinanceDuesFeeService(new FinanceDuesFeeRepository(), plans, dues, restrictionService, stationRepo);
         periods = periodsOn("2050-01-01");
         setup = new FinanceSetupService(
-                holders, accounts, bookings, restrictionService, mock(FinanceReceiptTemplates.class));
+                holders, accounts, bookings, restrictionService, mock(FinanceReceiptTemplates.class), financeChanges());
         var categories = new FinanceCategoryService(
                 categoryRepo,
                 new FinanceBudgetRepository(),
@@ -134,14 +134,16 @@ class FinanceDuesMembershipTest extends RepositoryTestBase {
                 new FinanceInvoiceRepository(),
                 plans,
                 stationRepo,
-                new ProfileFieldRepository());
+                new ProfileFieldRepository(),
+                financeChanges());
 
         station = stationRepo.create("Finance Membership Station");
         keeperAccount = accountRepo.create("membership-keeper@test.com", "Marta", "Keeper");
         keeper = stationMemberRepo.create(station.id(), keeperAccount.id());
         var holder = setup.createHolder(
                 station.id(),
-                new HolderDraft("Förderverein", null, null, null, null, null, null, null, null, null, null));
+                new HolderDraft("Förderverein", null, null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
         account = setup.createAccount(
                         station.id(),
                         new AccountDraft(
@@ -154,7 +156,8 @@ class FinanceDuesMembershipTest extends RepositoryTestBase {
                                 false),
                         new RestrictionAudience(
                                 List.of(), List.of(), List.of(), List.of(keeper.id()), RestrictionMode.AND),
-                        RestrictionAudience.empty())
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
                 .account();
         income = categories.create(station.id(), new CategoryDraft(null, "Beiträge", CategoryDirection.INCOME));
     }

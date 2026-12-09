@@ -31,16 +31,19 @@ import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.BudgetDraft;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.ChangeAction;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
+import dev.chojo.ember.feature.finance.entity.ChangeActorKind;
+import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
+import dev.chojo.ember.feature.finance.entity.FinanceChange;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.FinanceExpectedPayment;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
-import dev.chojo.ember.feature.finance.entity.FinancePartnerAction;
-import dev.chojo.ember.feature.finance.entity.FinancePartnerActivity;
 import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
@@ -194,7 +197,8 @@ class FinanceFederationTest extends RepositoryTestBase {
                 new InvoiceInbox(invoiceRepo, accounts, categoryRepo, documents, new InvoiceFileReader(), addressBook),
                 reimbursements,
                 new ReimbursementHandlers(accounts, restrictionService),
-                eventBus);
+                eventBus,
+                financeChanges());
         payments = new FinanceInvoicePaymentService(
                 invoiceRepo,
                 bookingService,
@@ -213,7 +217,8 @@ class FinanceFederationTest extends RepositoryTestBase {
                 invoiceRepo,
                 new FinanceDuesRepository(),
                 stationRepo,
-                new ProfileFieldRepository());
+                new ProfileFieldRepository(),
+                financeChanges());
         budgets = new FinanceBudgetService(
                 new FinanceBudgetRepository(),
                 categoryRepo,
@@ -221,8 +226,10 @@ class FinanceFederationTest extends RepositoryTestBase {
                 bookingRepo,
                 access,
                 restrictionService,
-                stationRepo);
-        var addressBookService = new FinanceAddressBookService(addressBook, access, new PaymentCodeService());
+                stationRepo,
+                financeChanges());
+        var addressBookService =
+                new FinanceAddressBookService(addressBook, access, new PaymentCodeService(), financeChanges());
         var duesRepo = new FinanceDuesRepository();
         collectedService = new FinanceCollectedService(
                 duesRepo,
@@ -248,7 +255,8 @@ class FinanceFederationTest extends RepositoryTestBase {
                 eventBus,
                 new FinancePartnerRepository(),
                 new FinanceDuesFeeRepository(),
-                collectedService);
+                collectedService,
+                financeChanges());
         duesGuards = new FinanceDuesGuards(duesService, new FinanceDuesRepository());
         var statementRepo = new FinanceStatementRepository();
         expectedService = new FinanceExpectedService(
@@ -268,7 +276,8 @@ class FinanceFederationTest extends RepositoryTestBase {
                 new StatementSuggestions(statementRepo, addressBook, payees),
                 duesRepo,
                 duesService,
-                expectedService);
+                expectedService,
+                financeChanges());
         var years = new FinanceYearService(
                 yearRepo, bookingRepo, accounts, bookingService, categoryRepo, access, stationRepo, memberNameResolver);
         documentService = mock(FinanceDocumentService.class);
@@ -310,7 +319,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                 collectedService,
                 new FinanceHolderRepository());
         transport.serve(server);
-        shares = new FinanceShareService(shareRepo, federationService, stationRepo);
+        shares = new FinanceShareService(shareRepo, federationService, stationRepo, financeChanges());
         partnerService = new FinancePartnerService(
                 new FinancePartnerRepository(),
                 federationService,
@@ -325,7 +334,8 @@ class FinanceFederationTest extends RepositoryTestBase {
                 accounts,
                 bookingRepo,
                 restrictionService,
-                mock(FinanceReceiptTemplates.class));
+                mock(FinanceReceiptTemplates.class),
+                financeChanges());
 
         association = stationRepo.create("Förderverein Finanzen");
         youth = stationRepo.create("Jugendfeuerwehr Finanzen");
@@ -337,7 +347,8 @@ class FinanceFederationTest extends RepositoryTestBase {
         auditor = stationMemberRepo.create(youth.id(), auditorAccount.id());
         holder = setup.createHolder(
                 association.id(),
-                new HolderDraft("Förderverein", null, null, null, null, null, null, null, null, null, null));
+                new HolderDraft("Förderverein", null, null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
         gear = categories.create(association.id(), new CategoryDraft(null, "Ausrüstung", CategoryDirection.EXPENSE));
         income = categories.create(association.id(), new CategoryDraft(null, "Beiträge", CategoryDirection.INCOME));
     }
@@ -364,7 +375,8 @@ class FinanceFederationTest extends RepositoryTestBase {
                                 null,
                                 false),
                         only(treasurer),
-                        RestrictionAudience.empty())
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
                 .account();
         bookingService.create(
                 stationSession(treasurer),
@@ -389,7 +401,7 @@ class FinanceFederationTest extends RepositoryTestBase {
         assertTrue(shares.partners(association.id()).isEmpty());
         assertRefused(
                 FinanceRefusal.SHARE_CAPABILITY_OFF,
-                () -> shares.share(youthAccount, partner.id(), FinanceShareLevel.VIEWER));
+                () -> shares.share(youthAccount, partner.id(), FinanceShareLevel.VIEWER, SYSTEM_ACTOR));
     }
 
     /**
@@ -399,7 +411,7 @@ class FinanceFederationTest extends RepositoryTestBase {
     @Test
     void aViewerShareIsReadByThePeopleThePartnerNames() {
         switchOn();
-        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.VIEWER);
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.VIEWER, SYSTEM_ACTOR);
         var shared = partnerService.sharedAccounts(youth.id());
         assertEquals(1, shared.size());
         assertTrue(federated.accounts(stationSession(auditor)).isEmpty());
@@ -429,7 +441,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                 () -> forwarded.memberBanks(stationSession(warden), stationUid, uid));
         transport.assertParity(youthSide(), RemoteFinanceRoutes.LIST_ACCOUNTS.at(), null, RemoteFinanceAccount.class);
 
-        shares.unshare(youthAccount, associationSide().id());
+        shares.unshare(youthAccount, associationSide().id(), SYSTEM_ACTOR);
         assertRefused(
                 FinanceRefusal.SHARED_ACCOUNT_NOT_HERE,
                 () -> forwarded.bookings(stationSession(auditor), stationUid, uid, null));
@@ -443,7 +455,7 @@ class FinanceFederationTest extends RepositoryTestBase {
     @Test
     void aManagerShareIsKeptByThePartnersBookkeepers() {
         switchOn();
-        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER, SYSTEM_ACTOR);
         var shared = partnerService.sharedAccounts(youth.id());
         partnerService.setRoles(youth.id(), shared.getFirst().id(), only(warden), only(auditor));
         var uid = shared.getFirst().accountUid();
@@ -507,12 +519,16 @@ class FinanceFederationTest extends RepositoryTestBase {
                         .data()
                         .length);
 
-        var activity = shares.activityOf(youthAccount);
-        assertTrue(activity.stream().anyMatch(entry -> entry.action() == FinancePartnerAction.INVOICE_PAID));
+        var activity = partnerChangesOnYouthAccount();
+        assertTrue(activity.stream()
+                .anyMatch(
+                        entry -> entry.subject() == ChangeSubject.INVOICE && entry.action() == ChangeAction.APPROVED));
+        assertTrue(activity.stream()
+                .anyMatch(entry -> entry.subject() == ChangeSubject.BOOKING && entry.action() == ChangeAction.CREATED));
         assertTrue(
                 activity.stream()
                         .allMatch(entry -> entry.actorName().equals("Session Holder")
-                                && entry.partnerStationUid().equals(youth.uid())),
+                                && entry.partnerName().equals(youth.name())),
                 () -> activity.toString());
         forwarded.unbook(session, stationUid, uid, booked.id());
 
@@ -537,7 +553,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                 stationSession(treasurer),
                 new ReadableAccount(youthAccount, AccountAccess.BOOKKEEPER),
                 new BookingDraft(DAY, -800, gear.id(), null, null, "Händler", "Werkzeug"));
-        shares.shareFund(association.id(), camp, associationSide().id(), FinanceShareLevel.MANAGER);
+        shares.shareFund(association.id(), camp, associationSide().id(), FinanceShareLevel.MANAGER, SYSTEM_ACTOR);
         var shared = partnerService.sharedAccounts(youth.id());
         assertEquals(1, shared.size());
         partnerService.setRoles(youth.id(), shared.getFirst().id(), only(warden), RestrictionAudience.empty());
@@ -652,7 +668,7 @@ class FinanceFederationTest extends RepositoryTestBase {
         budgets.delete(financeActor(manager), campBudget);
         budgets.delete(financeActor(manager), otherBudget);
 
-        shares.unshareFund(camp, associationSide().id());
+        shares.unshareFund(association.id(), camp, associationSide().id(), SYSTEM_ACTOR);
         assertRefused(FinanceRefusal.SHARED_ACCOUNT_NOT_HERE, () -> forwarded.bookings(session, stationUid, uid, null));
     }
 
@@ -662,7 +678,7 @@ class FinanceFederationTest extends RepositoryTestBase {
         switchOn();
         var fundRepo = new FinanceFundRepository();
         var camp = fundRepo.create(youthAccount.id(), holder.id(), "Zeltlager", 0);
-        shares.shareFund(association.id(), camp, associationSide().id(), FinanceShareLevel.VIEWER);
+        shares.shareFund(association.id(), camp, associationSide().id(), FinanceShareLevel.VIEWER, SYSTEM_ACTOR);
         var shared = partnerService.sharedAccounts(youth.id());
         partnerService.setRoles(youth.id(), shared.getFirst().id(), only(warden), only(auditor));
         var uid = shared.getFirst().accountUid();
@@ -690,7 +706,7 @@ class FinanceFederationTest extends RepositoryTestBase {
         switchOn();
         var fundRepo = new FinanceFundRepository();
         var camp = fundRepo.create(youthAccount.id(), holder.id(), "Jugendfeuerwehr", 0);
-        shares.shareFund(association.id(), camp, associationSide().id(), FinanceShareLevel.MANAGER);
+        shares.shareFund(association.id(), camp, associationSide().id(), FinanceShareLevel.MANAGER, SYSTEM_ACTOR);
         var shared = partnerService.sharedAccounts(youth.id());
         partnerService.setRoles(youth.id(), shared.getFirst().id(), only(warden), RestrictionAudience.empty());
         var keeper = stationSession(warden);
@@ -733,7 +749,7 @@ class FinanceFederationTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.BOOKING_PAYS_EXPECTED, () -> bookingService.delete(stationSession(treasurer), booking));
 
-        expectedService.undoOn(onAccount, expectedService.expectedOn(onAccount).getFirst(), booking.id());
+        expectedService.undoOn(onAccount, expectedService.expectedOn(onAccount).getFirst(), booking.id(), SYSTEM_ACTOR);
         expectedService.reportSoon();
         assertEquals(
                 DuesStatus.OPEN, duesGuards.requireEntry(keeper, entry.id()).status());
@@ -782,7 +798,7 @@ class FinanceFederationTest extends RepositoryTestBase {
     @Test
     void collectingKeepsToTheShareAndItsPeople() {
         switchOn();
-        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER, SYSTEM_ACTOR);
         var shared = partnerService.sharedAccounts(youth.id());
         partnerService.setRoles(youth.id(), shared.getFirst().id(), only(warden), RestrictionAudience.empty());
         var keeper = stationSession(warden);
@@ -833,12 +849,12 @@ class FinanceFederationTest extends RepositoryTestBase {
                 FinanceRefusal.BOOKING_CATEGORY_DIRECTION,
                 () -> server.syncExpected(
                         fromAssociation, accountParams, new RemoteExpectedSync(gear.id(), "X", List.of())));
-        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.VIEWER);
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.VIEWER, SYSTEM_ACTOR);
         assertRefused(
                 FinanceRefusal.SHARED_ACCOUNT_READ_ONLY,
                 () -> server.syncExpected(
                         fromAssociation, accountParams, new RemoteExpectedSync(income.id(), "X", List.of())));
-        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER, SYSTEM_ACTOR);
 
         String csv = "Tag;Betrag;Zweck;Name;IBAN\n%s;50,00;Lager Anke;Anke Prüfer;\n%s;15,00;Lager Anke;Anke Prüfer;\n"
                 .formatted(
@@ -884,7 +900,7 @@ class FinanceFederationTest extends RepositoryTestBase {
     @Test
     void aReceiptIsHandledByThePartnersBookkeepersOnly() {
         switchOn();
-        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER, SYSTEM_ACTOR);
         var shared = partnerService.sharedAccounts(youth.id());
         partnerService.setRoles(youth.id(), shared.getFirst().id(), only(warden), only(auditor));
         var uid = shared.getFirst().accountUid();
@@ -955,7 +971,7 @@ class FinanceFederationTest extends RepositoryTestBase {
     @Test
     void duesOnASharedAccountAreKeptByThePartnersBookkeepers() {
         switchOn();
-        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER, SYSTEM_ACTOR);
         var shared = partnerService.sharedAccounts(youth.id());
         partnerService.setRoles(youth.id(), shared.getFirst().id(), only(warden), only(auditor));
         var uid = shared.getFirst().accountUid();
@@ -985,11 +1001,12 @@ class FinanceFederationTest extends RepositoryTestBase {
                 FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
                 () -> forwarded.duesPlans(stationSession(auditor), stationUid, uid));
 
-        var actions = shares.activityOf(youthAccount).stream()
-                .map(FinancePartnerActivity::action)
+        var actions = partnerChangesOnYouthAccount().stream()
+                .filter(change -> change.subject() == ChangeSubject.BOOKING)
+                .map(FinanceChange::action)
                 .toList();
-        assertTrue(actions.contains(FinancePartnerAction.DUES_PAID));
-        assertTrue(actions.contains(FinancePartnerAction.DUES_PAYMENT_UNDONE));
+        assertTrue(actions.contains(ChangeAction.CREATED), actions::toString);
+        assertTrue(actions.contains(ChangeAction.DELETED), actions::toString);
     }
 
     /**
@@ -999,7 +1016,7 @@ class FinanceFederationTest extends RepositoryTestBase {
     @Test
     void statementsOfASharedAccountAreReadByThePartnersBookkeepers() {
         switchOn();
-        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER, SYSTEM_ACTOR);
         var shared = partnerService.sharedAccounts(youth.id());
         partnerService.setRoles(youth.id(), shared.getFirst().id(), only(warden), only(auditor));
         var uid = shared.getFirst().accountUid();
@@ -1047,8 +1064,9 @@ class FinanceFederationTest extends RepositoryTestBase {
                         null,
                         MAPPING,
                         false));
-        assertTrue(shares.activityOf(youthAccount).stream()
-                .anyMatch(activity -> activity.action() == FinancePartnerAction.STATEMENT_CONFIRMED));
+        assertTrue(partnerChangesOnYouthAccount().stream()
+                .anyMatch(change ->
+                        change.subject() == ChangeSubject.STATEMENT && change.action() == ChangeAction.CONFIRMED));
     }
 
     /**
@@ -1058,7 +1076,7 @@ class FinanceFederationTest extends RepositoryTestBase {
     @Test
     void issuedDocumentsReachOnlyThePartnersBookkeepers() {
         switchOn();
-        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER, SYSTEM_ACTOR);
         var shared = partnerService.sharedAccounts(youth.id());
         partnerService.setRoles(youth.id(), shared.getFirst().id(), only(warden), only(auditor));
         var uid = shared.getFirst().accountUid();
@@ -1080,7 +1098,7 @@ class FinanceFederationTest extends RepositoryTestBase {
     @Test
     void theYearOfASharedAccountIsReadByThePartner() {
         switchOn();
-        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER, SYSTEM_ACTOR);
         var shared = partnerService.sharedAccounts(youth.id());
         partnerService.setRoles(youth.id(), shared.getFirst().id(), only(warden), only(auditor));
         var uid = shared.getFirst().accountUid();
@@ -1107,10 +1125,10 @@ class FinanceFederationTest extends RepositoryTestBase {
     @Test
     void theKeepingStationHoldsWritesToTheShare() {
         switchOn();
-        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER, SYSTEM_ACTOR);
         var receipt = openInvoice(2_000);
         reimbursementRepo.create(association.id(), treasurer.id(), receipt, youthAccount.id(), "Zelt", 2_000);
-        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.VIEWER);
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.VIEWER, SYSTEM_ACTOR);
         var asking = new ServingPartner(associationSide(), youth.uid());
         var account = accountParams(Map.of(), Map.of());
 
@@ -1119,10 +1137,10 @@ class FinanceFederationTest extends RepositoryTestBase {
         assertTrue(server.invoiceList(asking, withBooks).stream()
                 .noneMatch(view -> view.invoice().id() == receipt));
 
-        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER, SYSTEM_ACTOR);
         var shared = partnerService.sharedAccounts(youth.id());
         partnerService.setRoles(youth.id(), shared.getFirst().id(), only(warden), RestrictionAudience.empty());
-        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.VIEWER);
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.VIEWER, SYSTEM_ACTOR);
         assertRefused(
                 FinanceRefusal.SHARED_ACCOUNT_READ_ONLY,
                 () -> forwarded.book(
@@ -1144,7 +1162,7 @@ class FinanceFederationTest extends RepositoryTestBase {
     @Test
     void partnerWritesKeepTheRulesOfTheBooks() {
         switchOn();
-        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER, SYSTEM_ACTOR);
         var asking = new ServingPartner(associationSide(), youth.uid());
         var account = accountParams(Map.of(), Map.of());
         int lastYear = DAY.getYear() - 1;
@@ -1226,7 +1244,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                         invoices.requireOn(association.id(), youthAccount.id(), duesInvoice, true),
                         DAY,
                         null,
-                        treasurer.id()));
+                        ChangeActor.of(stationSession(treasurer))));
         var invoiceRepo = new FinanceInvoiceRepository();
         invoiceRepo.markPaid(invoiceRepo.findById(duesInvoice).orElseThrow(), gift.id(), DAY);
         assertRefused(
@@ -1238,11 +1256,11 @@ class FinanceFederationTest extends RepositoryTestBase {
     @Test
     void aGivenBudgetStaysAsTheKeepingStationSetIt() {
         switchOn();
-        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER, SYSTEM_ACTOR);
         var frame = budgets.create(
                 financeActor(stationSession(treasurer, StationPermission.FINANCE_MANAGER)),
                 new BudgetDraft(gear.id(), youthAccount.id(), null, "Gegeben", DAY.getYear(), 10_000, 0, null));
-        shares.give(frame, List.of(associationSide().id()));
+        shares.give(frame, List.of(associationSide().id()), SYSTEM_ACTOR);
         var asking = new ServingPartner(associationSide(), youth.uid());
 
         assertRefused(
@@ -1270,7 +1288,7 @@ class FinanceFederationTest extends RepositoryTestBase {
     @Test
     void ownersOfTheKeepingStationStayThere() {
         switchOn();
-        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER, SYSTEM_ACTOR);
         var frame = budgets.create(
                 financeActor(stationSession(treasurer, StationPermission.FINANCE_MANAGER)),
                 new BudgetDraft(
@@ -1282,7 +1300,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                         10_000,
                         0,
                         only(treasurer)));
-        shares.give(frame, List.of(associationSide().id()));
+        shares.give(frame, List.of(associationSide().id()), SYSTEM_ACTOR);
         var asking = new ServingPartner(associationSide(), youth.uid());
 
         var seen = server.budgetViews(asking).stream()
@@ -1296,7 +1314,7 @@ class FinanceFederationTest extends RepositoryTestBase {
     @Test
     void malformedNumbersAreRefused() {
         switchOn();
-        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER, SYSTEM_ACTOR);
         var asking = new ServingPartner(associationSide(), youth.uid());
         assertRefused(
                 FinanceRefusal.FINANCIAL_YEAR_INVALID,
@@ -1313,7 +1331,7 @@ class FinanceFederationTest extends RepositoryTestBase {
     @Test
     void aGivenBudgetIsOwnedByThePeopleThePartnerNames() {
         switchOn();
-        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.VIEWER);
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.VIEWER, SYSTEM_ACTOR);
         partnerService.setRoles(
                 youth.id(),
                 partnerService.sharedAccounts(youth.id()).getFirst().id(),
@@ -1322,7 +1340,7 @@ class FinanceFederationTest extends RepositoryTestBase {
         var frame = budgets.create(
                 financeActor(stationSession(treasurer, StationPermission.FINANCE_MANAGER)),
                 new BudgetDraft(gear.id(), youthAccount.id(), null, "Jugend", DAY.getYear(), 10_000, 0, null));
-        shares.give(frame, List.of(associationSide().id()));
+        shares.give(frame, List.of(associationSide().id()), SYSTEM_ACTOR);
         var given = partnerService.givenBudgets(youth.id());
         assertEquals(1, given.size());
         partnerService.setOwners(youth.id(), given.getFirst().id(), only(warden));
@@ -1349,8 +1367,9 @@ class FinanceFederationTest extends RepositoryTestBase {
                         new BudgetDraft(
                                 gear.id(), youthAccount.id(), frame.id(), "Zu viel", DAY.getYear(), 7_000, 0, null)));
         federated.removePart(stationSession(warden), association.uid(), part.id());
-        assertTrue(shares.budgetActivity(association.id()).stream()
-                .anyMatch(entry -> entry.action() == FinancePartnerAction.BUDGET_PART_REMOVED));
+        assertTrue(financeChanges().ofSubject(association.id(), ChangeSubject.BUDGET, part.id()).stream()
+                .anyMatch(change ->
+                        change.action() == ChangeAction.DELETED && change.actorKind() == ChangeActorKind.PARTNER));
         budgets.delete(financeActor(stationSession(treasurer, StationPermission.FINANCE_MANAGER)), frame);
     }
 
@@ -1411,6 +1430,12 @@ class FinanceFederationTest extends RepositoryTestBase {
     private static void switchOn() {
         federationRepo.upsertCapability(associationSide().id(), CapabilityType.FINANCE_SHARE, Direction.EXPORT, true);
         federationRepo.upsertCapability(youthSide().id(), CapabilityType.FINANCE_SHARE, Direction.IMPORT, true);
+    }
+
+    private static List<FinanceChange> partnerChangesOnYouthAccount() {
+        return shares.activityOf(new ReadableAccount(youthAccount, AccountAccess.BOOKKEEPER)).stream()
+                .filter(change -> change.actorKind() == ChangeActorKind.PARTNER)
+                .toList();
     }
 
     private static FederationPartner associationSide() {

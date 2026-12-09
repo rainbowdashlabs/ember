@@ -133,13 +133,17 @@ import dev.chojo.ember.feature.federation.service.LendingCatalogService;
 import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.feed.repository.FeedMetricsRepository;
 import dev.chojo.ember.feature.feed.repository.FeedTokenRepository;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
 import dev.chojo.ember.feature.finance.service.FinanceAccessService;
+import dev.chojo.ember.feature.finance.service.FinanceChangeLog;
 import dev.chojo.ember.feature.finance.service.ReimbursementClosing;
 import dev.chojo.ember.feature.form.repository.FormRepository;
 import dev.chojo.ember.feature.generator.repository.DocumentFontRepository;
@@ -629,7 +633,8 @@ public abstract class RepositoryTestBase {
                         new FinanceReimbursementRepository(),
                         new FinanceInvoiceRepository(),
                         memberDocumentRepo,
-                        documents));
+                        documents),
+                financeChanges());
     }
 
     /**
@@ -1414,6 +1419,29 @@ public abstract class RepositoryTestBase {
                 new FinanceFundRepository(),
                 restrictionService,
                 new FinanceBudgetRepository());
+    }
+
+    /**
+     * The finance change log over the shared repositories.
+     *
+     * @return the log
+     */
+    protected static FinanceChangeLog financeChanges() {
+        return new FinanceChangeLog(
+                new FinanceChangeRepository(), new FinanceCategoryRepository(), new FinanceFundRepository());
+    }
+
+    /** The system as the finance change log records it, for finance calls a test makes without a member. */
+    protected static final ChangeActor SYSTEM_ACTOR = ChangeActor.system("test");
+
+    /**
+     * A member of a station as the finance change log records them, for calls made without a session.
+     *
+     * @param memberId the member
+     * @return the actor
+     */
+    protected static ChangeActor changedBy(int memberId) {
+        return new ChangeActor.Member(memberId, "Member " + memberId);
     }
 
     /**

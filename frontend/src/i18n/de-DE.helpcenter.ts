@@ -2820,8 +2820,8 @@ volumes:
                 + 'lädt Rechnungen hoch und bezahlt sie. Dafür sieht sie auch euer Adressbuch, die Namen eurer Mitglieder '
                 + 'und deren Bankverbindungen. Der Dialog weist darauf hin, bevor du teilst.',
             shareWhoText: 'Wer bei der Partnerwache das Konto einsieht oder die Bücher führt, legt die Partnerwache selbst '
-                + 'fest. Jede Änderung von dort steht auf der Kontoseite unter „Änderungen durch Partnerwachen“, mit '
-                + 'Wache und Person.',
+                + 'fest. Jede Änderung von dort steht auf der Kontoseite unter „Änderungen“, mit Wache und Person, '
+                + 'neben den Änderungen eurer eigenen Leute.',
             shareFundText: 'Hat ein Konto mehrere Töpfe, teilst du auch einen einzelnen Topf: mit dem Teilen-Symbol '
                 + 'beim Topf im Topf-Dialog. Die Partnerwache sieht dann nur diesen Topf, unter dem Namen von Konto und Topf, '
                 + 'und bucht nur darauf. Kontoauszüge, Anfangsbestand, Jahresabschluss und die ausgestellten Dokumente '

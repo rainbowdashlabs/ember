@@ -9,6 +9,10 @@ import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.documents.service.DocumentIntake;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
+import dev.chojo.ember.feature.finance.entity.ChangeAction;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
+import dev.chojo.ember.feature.finance.entity.ChangeEntry;
+import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
@@ -91,6 +95,7 @@ public class FinanceStatementService {
     private final FinanceDuesRepository dues;
     private final FinanceDuesService duesService;
     private final FinanceExpectedService expected;
+    private final FinanceChangeLog changes;
 
     @Inject
     public FinanceStatementService(
@@ -102,7 +107,8 @@ public class FinanceStatementService {
             StatementSuggestions suggestions,
             FinanceDuesRepository dues,
             FinanceDuesService duesService,
-            FinanceExpectedService expected) {
+            FinanceExpectedService expected,
+            FinanceChangeLog changes) {
         this.statements = statements;
         this.bookings = bookings;
         this.bookingService = bookingService;
@@ -112,6 +118,7 @@ public class FinanceStatementService {
         this.dues = dues;
         this.duesService = duesService;
         this.expected = expected;
+        this.changes = changes;
     }
 
     /**
@@ -195,8 +202,10 @@ public class FinanceStatementService {
                     actor.memberId(),
                     fresh);
         });
+        var changedBy = actor.changedBy();
+        changes.record(changedBy, statementEntry(statement, ChangeAction.CREATED));
         log.info("Read statement {} with {} lines for finance account {}", statement.id(), fresh.size(), kept.id());
-        bookByReference(actor, account, statement);
+        bookByReference(actor, changedBy, account, statement);
         var current = statements.findById(statement.id()).orElseThrow(FinanceRefusal.STATEMENT_NOT_HERE::raise);
         return show(actor, account, current);
     }
@@ -278,7 +287,8 @@ public class FinanceStatementService {
      * Books the lines of a statement just read that carry the reference of open dues, as a person confirming them
      * would, and marks them as booked by reference. A line that cannot be booked stays open for review.
      */
-    private void bookByReference(FinanceActor actor, ReadableAccount account, FinanceStatement statement) {
+    private void bookByReference(
+            FinanceActor actor, ChangeActor changedBy, ReadableAccount account, FinanceStatement statement) {
         var lines = statements.lines(statement.id());
         var suggested = suggestionsOf(actor, account, statement, lines);
         var referenced = lines.stream()
@@ -291,7 +301,9 @@ public class FinanceStatementService {
         if (referenced.isEmpty()) return;
         int booked = 0;
         for (var line : referenced) {
-            if (bookOneByReference(actor, account, line, Objects.requireNonNull(suggested.get(line.id())))) booked++;
+            if (bookOneByReference(actor, changedBy, account, line, Objects.requireNonNull(suggested.get(line.id())))) {
+                booked++;
+            }
         }
         Transactions.run(() -> statements.completeIfSettled(statement.id()));
         expected.reportSoon();
@@ -305,6 +317,7 @@ public class FinanceStatementService {
      */
     private boolean bookOneByReference(
             FinanceActor actor,
+            ChangeActor changedBy,
             ReadableAccount account,
             FinanceStatementLine line,
             FinanceStatementSuggestion suggestion) {
@@ -316,7 +329,7 @@ public class FinanceStatementService {
                 var decision = expectedId != null
                         ? FinanceStatementDecision.expected(line.id(), expectedId)
                         : FinanceStatementDecision.dues(line.id(), Objects.requireNonNull(suggestion.duesEntryId()));
-                apply(actor, account, line, decision);
+                apply(actor, changedBy, account, line, decision);
                 statements.markByReference(line.id());
                 return true;
             });
@@ -342,6 +355,7 @@ public class FinanceStatementService {
      */
     public FinanceStatementView confirm(
             FinanceActor actor, FinanceStatement statement, List<FinanceStatementDecision> decisions) {
+        var changedBy = actor.changedBy();
         if (statement.status() != StatementStatus.OPEN) throw FinanceRefusal.STATEMENT_DONE.raise();
         var account = accountOf(actor, statement);
         requireOf(account, statement);
@@ -363,9 +377,10 @@ public class FinanceStatementService {
                 if (line == null || !line.open() || statements.confirmedElsewhere(line)) {
                     throw FinanceRefusal.STATEMENT_LINE_NOT_OPEN.raise();
                 }
-                apply(actor, account, line, decision);
+                apply(actor, changedBy, account, line, decision);
             }
             statements.completeIfSettled(statement.id());
+            changes.record(changedBy, statementEntry(statement, ChangeAction.CONFIRMED));
         });
         log.info("Confirmed {} lines of statement {}", decisions.size(), statement.id());
         expected.reportSoon();
@@ -378,8 +393,9 @@ public class FinanceStatementService {
      * with a confirmed line keeps it as the record that recognises the line later.
      *
      * @param statement the statement, already checked by {@link FinanceStatementGuards}
+     * @param changedBy who throws it away, for the change log
      */
-    public void discard(FinanceStatement statement) {
+    public void discard(FinanceStatement statement, ChangeActor changedBy) {
         if (statement.status() != StatementStatus.OPEN) throw FinanceRefusal.STATEMENT_DONE.raise();
         Transactions.run(() -> {
             bookings.lockAccount(statement.accountId());
@@ -387,18 +403,29 @@ public class FinanceStatementService {
                 throw FinanceRefusal.STATEMENT_PARTLY_CONFIRMED.raise();
             }
             if (!statements.deleteOpen(statement.id())) throw FinanceRefusal.STATEMENT_PARTLY_CONFIRMED.raise();
+            changes.record(changedBy, statementEntry(statement, ChangeAction.DELETED));
         });
         log.info("Discarded statement {}", statement.id());
     }
 
+    private static ChangeEntry statementEntry(FinanceStatement statement, ChangeAction action) {
+        return ChangeEntry.of(
+                        statement.stationId(), ChangeSubject.STATEMENT, statement.id(), action, statement.fileName())
+                .on(statement.accountId(), null);
+    }
+
     private void apply(
-            FinanceActor actor, ReadableAccount account, FinanceStatementLine line, FinanceStatementDecision decision) {
+            FinanceActor actor,
+            ChangeActor changedBy,
+            ReadableAccount account,
+            FinanceStatementLine line,
+            FinanceStatementDecision decision) {
         int stationId = account.account().stationId();
         var action = Objects.requireNonNull(decision.action(), "a checked decision names its action");
         switch (action) {
             case IGNORE -> settle(line, StatementOutcome.IGNORED, null);
             case BOOK -> {
-                var booking = bookingService.create(account, draftOf(line, decision), actor.memberId());
+                var booking = bookingService.create(account, draftOf(line, decision), changedBy);
                 settle(line, StatementOutcome.BOOKED, booking.id());
             }
             case LINK -> {
@@ -421,8 +448,7 @@ public class FinanceStatementService {
                         || expected != line.amountCents()) {
                     throw FinanceRefusal.STATEMENT_INVOICE_MISMATCH.raise();
                 }
-                var booking =
-                        payments.payOn(account, view, line.bookedOn(), purposeOf(line, decision), actor.memberId());
+                var booking = payments.payOn(account, view, line.bookedOn(), purposeOf(line, decision), changedBy);
                 settle(line, StatementOutcome.PAID, booking.id());
             }
             case DUES -> {
@@ -432,12 +458,7 @@ public class FinanceStatementService {
                         .orElseThrow(FinanceRefusal.STATEMENT_DUES_MISMATCH::raise);
                 if (line.amountCents() <= 0) throw FinanceRefusal.STATEMENT_DUES_MISMATCH.raise();
                 var booking = duesService.payOn(
-                        account,
-                        entry,
-                        line.bookedOn(),
-                        line.amountCents(),
-                        purposeOf(line, decision),
-                        actor.memberId());
+                        account, entry, line.bookedOn(), line.amountCents(), purposeOf(line, decision), changedBy);
                 settle(line, StatementOutcome.DUES, booking.id());
             }
             case EXPECTED -> {
@@ -445,12 +466,7 @@ public class FinanceStatementService {
                 if (line.amountCents() <= 0) throw FinanceRefusal.STATEMENT_DUES_MISMATCH.raise();
                 var payment = expected.requireOn(account, expectedId);
                 var booking = expected.payOn(
-                        account,
-                        payment,
-                        line.bookedOn(),
-                        line.amountCents(),
-                        purposeOf(line, decision),
-                        actor.memberId());
+                        account, payment, line.bookedOn(), line.amountCents(), purposeOf(line, decision), changedBy);
                 settle(line, StatementOutcome.EXPECTED, booking.id());
             }
         }

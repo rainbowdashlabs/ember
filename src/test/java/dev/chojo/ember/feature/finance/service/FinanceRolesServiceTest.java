@@ -78,7 +78,8 @@ class FinanceRolesServiceTest extends RepositoryTestBase {
                 new FinanceBookingRepository(),
                 access,
                 restrictionService,
-                stationRepo);
+                stationRepo,
+                financeChanges());
         categories = new FinanceCategoryService(
                 CATEGORY_REPO,
                 new FinanceBudgetRepository(),
@@ -86,13 +87,15 @@ class FinanceRolesServiceTest extends RepositoryTestBase {
                 new FinanceInvoiceRepository(),
                 new FinanceDuesRepository(),
                 stationRepo,
-                new ProfileFieldRepository());
+                new ProfileFieldRepository(),
+                financeChanges());
         setup = new FinanceSetupService(
                 new FinanceHolderRepository(),
                 FINANCE_ACCOUNTS,
                 new FinanceBookingRepository(),
                 restrictionService,
-                mock(FinanceReceiptTemplates.class));
+                mock(FinanceReceiptTemplates.class),
+                financeChanges());
         station = stationRepo.create("Finance Roles Station");
         manager = member("roles-manager@test.com");
     }
@@ -122,12 +125,15 @@ class FinanceRolesServiceTest extends RepositoryTestBase {
         var viewer = member("roles-viewer@test.com");
         var keeper = member("roles-keeper@test.com");
         var holder = setup.createHolder(
-                station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
+                station.id(),
+                new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
         setup.createAccount(
                 station.id(),
                 new AccountDraft(holder.id(), "Kasse", AccountKind.CASH, null, null, null, false),
                 only(keeper),
-                only(viewer));
+                only(viewer),
+                SYSTEM_ACTOR);
 
         assertEquals(new FinanceRoles(true, true, false, false, true, false), roles.rolesOf(stationSession(viewer)));
         assertEquals(new FinanceRoles(true, true, true, false, true, false), roles.rolesOf(stationSession(keeper)));

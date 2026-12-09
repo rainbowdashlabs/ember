@@ -15,6 +15,10 @@ import dev.chojo.ember.feature.finance.entity.BudgetDraft;
 import dev.chojo.ember.feature.finance.entity.BudgetVisibility;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.ChangeAction;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
+import dev.chojo.ember.feature.finance.entity.ChangeEntry;
+import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
 import dev.chojo.ember.feature.finance.entity.DuesJoinRule;
 import dev.chojo.ember.feature.finance.entity.ExemptionKind;
@@ -22,7 +26,6 @@ import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesRate;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoicePosition;
-import dev.chojo.ember.feature.finance.entity.FinancePartnerAction;
 import dev.chojo.ember.feature.finance.entity.FinanceSettings;
 import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
@@ -39,6 +42,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
@@ -296,14 +300,11 @@ record FinanceTransferData(
                 RestrictionType.FINANCE_PARTNER_BUDGET_OWNERS,
                 givenToUs.id(),
                 new RestrictionAudience(List.of(), List.of(), List.of(), List.of(memberId), RestrictionMode.OR));
-        shares.record(
-                stationId,
-                giro.id(),
-                partnerUid,
-                "Partnerwache",
-                PARTNER_ACTOR,
-                FinancePartnerAction.INVOICE_PAID,
-                "B-1");
+        new FinanceChangeRepository()
+                .record(
+                        new ChangeActor.Partner(partnerUid, "Partnerwache", PARTNER_ACTOR),
+                        ChangeEntry.of(stationId, ChangeSubject.INVOICE, null, ChangeAction.PAID, "B-1")
+                                .on(giro.id(), null));
 
         var gift = book(bookings, giro.id(), gifts.id(), 12050, null, bakery.id(), "Spende");
         var transfer = UUID.randomUUID();

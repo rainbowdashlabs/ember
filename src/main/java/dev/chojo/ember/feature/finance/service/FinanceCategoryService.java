@@ -10,6 +10,10 @@ import dev.chojo.ember.feature.finance.entity.BudgetSide;
 import dev.chojo.ember.feature.finance.entity.BudgetVisibility;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.ChangeAction;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
+import dev.chojo.ember.feature.finance.entity.ChangeEntry;
+import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceSettings;
 import dev.chojo.ember.feature.finance.entity.FinancialYear;
@@ -30,6 +34,7 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -52,6 +57,7 @@ public class FinanceCategoryService {
     private final FinanceDuesRepository dues;
     private final StationRepository stations;
     private final ProfileFieldRepository profileFields;
+    private final FinanceChangeLog changes;
 
     @Inject
     public FinanceCategoryService(
@@ -61,7 +67,8 @@ public class FinanceCategoryService {
             FinanceInvoiceRepository invoices,
             FinanceDuesRepository dues,
             StationRepository stations,
-            ProfileFieldRepository profileFields) {
+            ProfileFieldRepository profileFields,
+            FinanceChangeLog changes) {
         this.categories = categories;
         this.budgets = budgets;
         this.bookings = bookings;
@@ -69,6 +76,7 @@ public class FinanceCategoryService {
         this.dues = dues;
         this.stations = stations;
         this.profileFields = profileFields;
+        this.changes = changes;
     }
 
     /**
@@ -189,9 +197,10 @@ public class FinanceCategoryService {
      *
      * @param category the category, already known to be at the caller's station
      * @param draft    the values entered
+     * @param actor    who changes it
      * @return the stored category
      */
-    public FinanceCategory update(FinanceCategory category, CategoryDraft draft) {
+    public FinanceCategory update(FinanceCategory category, CategoryDraft draft, ChangeActor actor) {
         return Transactions.call(() -> {
             categories.lockStation(category.stationId());
             budgets.lockStation(category.stationId());
@@ -210,8 +219,28 @@ public class FinanceCategoryService {
             boolean dropsIncome = checked.direction() == CategoryDirection.EXPENSE
                     && budgets.plansOn(category.id(), BudgetSide.Kind.INCOME);
             if (dropsSpending || dropsIncome) throw FinanceRefusal.CATEGORY_SIDE_USED_BY_BUDGETS.raise();
-            return categories.update(category.id(), checked).orElseThrow(FinanceRefusal.CATEGORY_NOT_HERE::raise);
+            var changed =
+                    categories.update(category.id(), checked).orElseThrow(FinanceRefusal.CATEGORY_NOT_HERE::raise);
+            changes.change(
+                    actor,
+                    ChangeEntry.of(
+                            category.stationId(),
+                            ChangeSubject.CATEGORY,
+                            category.id(),
+                            ChangeAction.CHANGED,
+                            changed.name()),
+                    categoryFields(category),
+                    categoryFields(changed));
+            return changed;
         });
+    }
+
+    private static Map<String, Object> categoryFields(FinanceCategory category) {
+        return Map.of(
+                "name", category.name(),
+                "direction", category.direction().name(),
+                "donation", category.donation(),
+                "receiptKind", category.receiptKind().name());
     }
 
     /**

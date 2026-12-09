@@ -10,6 +10,7 @@ import dev.chojo.ember.feature.federation.entity.CapabilityType;
 import dev.chojo.ember.feature.federation.entity.Direction;
 import dev.chojo.ember.feature.federation.entity.FederationPartner;
 import dev.chojo.ember.feature.federation.service.FederationService;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
@@ -65,6 +66,9 @@ public class DemoFinancePartnerSeeder implements DemoSeeder {
     private static final String GIRO = "Girokonto";
 
     private static final String YOUTH_FUND = "Jugendfeuerwehr";
+
+    /** The demo setting up the keeping station's side of the share, recorded in the change log. */
+    private static final ChangeActor DEMO = ChangeActor.system("demo");
 
     private static final String CAMP = "Zeltlager";
 
@@ -141,7 +145,7 @@ public class DemoFinancePartnerSeeder implements DemoSeeder {
             federation.setCapability(row.id(), CapabilityType.FINANCE_SHARE, Direction.IMPORT, true);
             federation.setCapability(row.id(), CapabilityType.FINANCE_SHARE, Direction.EXPORT, true);
         }
-        shares.share(giro.get(), ours.id(), FinanceShareLevel.MANAGER);
+        shares.share(giro.get(), ours.id(), FinanceShareLevel.MANAGER, DEMO);
         var shared = partners.sharedAccounts(partnerStationId).stream()
                 .filter(account -> GIRO.equals(account.name()))
                 .findFirst()
@@ -164,14 +168,17 @@ public class DemoFinancePartnerSeeder implements DemoSeeder {
                 .orElseThrow(() -> new IllegalStateException("The demo seeded no station " + partnerStationId))
                 .name();
         var youthHolder = setup.createHolder(
-                stationId, new HolderDraft(partnerName, null, null, null, null, null, null, null, null, null, null));
+                stationId,
+                new HolderDraft(partnerName, null, null, null, null, null, null, null, null, null, null),
+                DEMO);
         var youth = funds.create(
                         giro,
                         new FundDraft(YOUTH_FUND, youthHolder.id(), 0L),
                         RestrictionAudience.empty(),
-                        RestrictionAudience.empty())
+                        RestrictionAudience.empty(),
+                        DEMO)
                 .fund();
-        shares.shareFund(stationId, youth, ours.id(), FinanceShareLevel.MANAGER);
+        shares.shareFund(stationId, youth, ours.id(), FinanceShareLevel.MANAGER, DEMO);
         var mirror = partners.sharedAccounts(partnerStationId).stream()
                 .filter(account -> account.name().endsWith(" · " + YOUTH_FUND))
                 .findFirst()

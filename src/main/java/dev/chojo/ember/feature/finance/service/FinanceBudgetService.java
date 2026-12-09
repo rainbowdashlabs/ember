@@ -12,6 +12,9 @@ import dev.chojo.ember.feature.finance.entity.BudgetDraft;
 import dev.chojo.ember.feature.finance.entity.BudgetSide;
 import dev.chojo.ember.feature.finance.entity.BudgetView;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
+import dev.chojo.ember.feature.finance.entity.ChangeAction;
+import dev.chojo.ember.feature.finance.entity.ChangeEntry;
+import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceBudget;
@@ -40,6 +43,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -85,6 +89,7 @@ public class FinanceBudgetService {
     private final FinanceAccessService access;
     private final RestrictionService restrictions;
     private final StationRepository stations;
+    private final FinanceChangeLog changes;
 
     @Inject
     public FinanceBudgetService(
@@ -94,7 +99,8 @@ public class FinanceBudgetService {
             FinanceBookingRepository bookings,
             FinanceAccessService access,
             RestrictionService restrictions,
-            StationRepository stations) {
+            StationRepository stations,
+            FinanceChangeLog changes) {
         this.budgets = budgets;
         this.categories = categories;
         this.accounts = accounts;
@@ -102,6 +108,7 @@ public class FinanceBudgetService {
         this.access = access;
         this.restrictions = restrictions;
         this.stations = stations;
+        this.changes = changes;
     }
 
     /**
@@ -351,6 +358,9 @@ public class FinanceBudgetService {
             }
             var created = budgets.create(stationId, checked);
             restrictions.setAudience(RestrictionType.FINANCE_BUDGET_OWNERS, created.id(), owners);
+            changes.record(
+                    actor.changedBy(),
+                    budgetEntry(created, ChangeAction.CREATED).fields(null, budgetFields(created)));
             return created;
         });
     }
@@ -390,6 +400,11 @@ public class FinanceBudgetService {
             }
             var updated = budgets.update(budget.id(), checked).orElseThrow(FinanceRefusal.BUDGET_NOT_HERE::raise);
             restrictions.setAudience(RestrictionType.FINANCE_BUDGET_OWNERS, budget.id(), owners);
+            changes.change(
+                    actor.changedBy(),
+                    budgetEntry(updated, ChangeAction.CHANGED),
+                    budgetFields(budget),
+                    budgetFields(updated));
             return updated;
         });
     }
@@ -409,7 +424,25 @@ public class FinanceBudgetService {
                 requireMayChange(actor, tree, budget, tree.parentOf(budget).orElse(null));
             }
             budgets.delete(budget.id(), budget.stationId());
+            changes.record(
+                    actor.changedBy(), budgetEntry(budget, ChangeAction.DELETED).fields(budgetFields(budget), null));
         });
+    }
+
+    private static ChangeEntry budgetEntry(FinanceBudget budget, ChangeAction action) {
+        String label = budget.name().isBlank() ? "#" + budget.id() + " (" + budget.year() + ")" : budget.name();
+        return ChangeEntry.of(budget.stationId(), ChangeSubject.BUDGET, budget.id(), action, label)
+                .on(budget.accountId(), budget.fundId())
+                .onBudget(action == ChangeAction.DELETED ? null : budget.id());
+    }
+
+    private static Map<String, Object> budgetFields(FinanceBudget budget) {
+        var fields = new LinkedHashMap<String, Object>();
+        fields.put("name", budget.name());
+        fields.put("year", budget.year());
+        fields.put("spendingCents", budget.spendingCents());
+        fields.put("incomeCents", budget.incomeCents());
+        return fields;
     }
 
     /**

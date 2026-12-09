@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:f4935fd9017149e1f20bc3e5d1e36dd17a29061bdaab9905ee0a28a041dfe98a",
-  "generatedAt": "2026-12-07T01:39:45Z",
+  "schemaHash": "sha256:24b1e132811707f0f9a312ffcc2c8d9eefc7c23e0c1a869a2fa19bd27ea23b98",
+  "generatedAt": "2026-12-09T03:26:18Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -17704,6 +17704,224 @@
       },
       "description": "What money of a station is for, such as protective gear or membership dues. Categories are flat with one optional level below a parent."
     },
+    "finance_change": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:fdb9d8f04b12707e40728accaf906f4e5e73f9c1eba8b2e828cd12f63fd09867",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station whose finances were changed."
+        },
+        {
+          "name": "account_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the account the change was made on, NULL for one that concerns no account such as the address book; decides who reads the entry."
+        },
+        {
+          "name": "fund_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the fund the change was made on, or NULL; decides who reads the entry together with the account."
+        },
+        {
+          "name": "budget_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the budget the change was made on, or NULL."
+        },
+        {
+          "name": "subject",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What kind of thing was changed, such as BOOKING, INVOICE or MEMBER_BANK."
+        },
+        {
+          "name": "subject_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The id of the thing changed, kept after the thing is gone; NULL where it has none."
+        },
+        {
+          "name": "subject_member_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the member the entry is about, such as the member whose bank details changed, for the personal data export; NULL once the member is gone."
+        },
+        {
+          "name": "booking_year",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The financial year of the booking an entry on a booking concerns, so a deleted booking can be found by its number; NULL for other entries."
+        },
+        {
+          "name": "booking_number",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The number of that booking within its account and year; NULL for other entries."
+        },
+        {
+          "name": "action",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What was done, such as CREATED, CHANGED, DELETED, PAID or VIEWED."
+        },
+        {
+          "name": "actor_kind",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Who acted: MEMBER for a member of this station, PARTNER for a person of a partner station, SYSTEM for work done on its own."
+        },
+        {
+          "name": "actor_member_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the member who acted, NULL for a partner, the system or once the member is gone."
+        },
+        {
+          "name": "actor_name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The name of whoever acted as it was then, as the partner reported it for a partner; the reason for work the system does. Kept under the bookkeeping duty."
+        },
+        {
+          "name": "partner_station_uid",
+          "type": "uuid",
+          "nullable": true,
+          "verified": true,
+          "description": "The public identity of the partner station whose person acted, set exactly for a partner."
+        },
+        {
+          "name": "partner_name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The name of that partner station as it was then, empty for a member or the system."
+        },
+        {
+          "name": "label",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The thing changed as it read then, such as a booking's number, amount and category, for the history list."
+        },
+        {
+          "name": "before",
+          "type": "jsonb",
+          "nullable": true,
+          "verified": true,
+          "description": "The changed fields before the change as readable values with names, never member ids; a full copy for a deletion, NULL for a creation. IBANs are masked to their last four digits."
+        },
+        {
+          "name": "after",
+          "type": "jsonb",
+          "nullable": true,
+          "verified": true,
+          "description": "The changed fields after the change as readable values with names, never member ids; NULL for a deletion. IBANs are masked to their last four digits."
+        },
+        {
+          "name": "happened_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the change was made."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "account_id",
+          "refTable": "finance_account",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "actor_member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "budget_id",
+          "refTable": "finance_budget",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "fund_id",
+          "refTable": "finance_fund",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "subject_member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ]
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "subject_member_id"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "subject_member_id",
+            "strategy": "RETAIN",
+            "reason": "FK ON DELETE SET NULL; entries on the member's bank details are removed before, the entries on bookings and claims keep their readable fields",
+            "legalBasis": "The traceability of bookkeeping records under the German tax code (Abgabenordnung section 147) and the GoBD, GDPR Art. 6(1)(c)"
+          },
+          {
+            "column": "actor_member_id",
+            "strategy": "RETAIN",
+            "reason": "FK ON DELETE SET NULL; the entry keeps the name of whoever made the change as it was then",
+            "legalBasis": "The traceability of bookkeeping records under the German tax code (Abgabenordnung section 147) and the GoBD, GDPR Art. 6(1)(c)"
+          }
+        ]
+      },
+      "description": "What was changed on a station's finances, by whom and when: a member of the station, a person of a partner station as the partner reported them, or the system. Kept like the bookings it describes, so the books stay traceable; a deleted booking lives on here as a full copy. Reads of bank details by bookkeepers of a single fund are recorded as VIEWED and kept for two years only."
+    },
     "finance_closed_year": {
       "feature": "finance",
       "scope": "STATION",
@@ -20702,105 +20920,6 @@
         ]
       },
       "description": "Who of this station reads an account a partner shares, without keeping its books. Empty means nobody beyond its bookkeepers."
-    },
-    "finance_partner_activity": {
-      "feature": "finance",
-      "scope": "STATION",
-      "tableHash": "sha256:281a6b2760cf11a01c7bbceefb25257ed8f2fc86427b12343f42cdbb705a5cae",
-      "columns": [
-        {
-          "name": "id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "Auto-generated primary key."
-        },
-        {
-          "name": "station_id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "References the station whose finances were changed."
-        },
-        {
-          "name": "account_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "References the shared account the change was made on, NULL for a change to a budget."
-        },
-        {
-          "name": "partner_station_uid",
-          "type": "uuid",
-          "nullable": false,
-          "verified": true,
-          "description": "The public identity of the partner station that made the change."
-        },
-        {
-          "name": "partner_name",
-          "type": "text",
-          "nullable": false,
-          "verified": true,
-          "description": "The name of the partner station when the change was made."
-        },
-        {
-          "name": "actor_name",
-          "type": "text",
-          "nullable": false,
-          "verified": true,
-          "description": "The name of the person who made the change, as the partner reported it."
-        },
-        {
-          "name": "action",
-          "type": "text",
-          "nullable": false,
-          "verified": true,
-          "description": "What was done, such as BOOKING_CREATED or INVOICE_PAID."
-        },
-        {
-          "name": "subject",
-          "type": "text",
-          "nullable": false,
-          "verified": true,
-          "description": "What it was done to, such as the booking number or the invoice, as it read then."
-        },
-        {
-          "name": "happened_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "verified": true,
-          "description": "When the change was made."
-        }
-      ],
-      "foreignKeys": [
-        {
-          "column": "account_id",
-          "refTable": "finance_account",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        },
-        {
-          "column": "station_id",
-          "refTable": "station",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        }
-      ],
-      "stationTransfer": {
-        "status": "TRACKED",
-        "ignoredColumns": [
-          "station_id"
-        ]
-      },
-      "gdprExport": {
-        "status": "IGNORED",
-        "reason": "Names people of a partner station as the partner reported them, never a member of this instance"
-      },
-      "gdprDeletion": {
-        "status": "IGNORED",
-        "reason": "Names no member or account of this instance; the record is part of the bookkeeping records kept for ten years under the German tax code (Abgabenordnung section 147)"
-      },
-      "description": "What the people of a partner station changed on a shared account or a budget given to their station, recorded with the partner and the person as the partner reported them."
     },
     "finance_partner_budget": {
       "feature": "finance",

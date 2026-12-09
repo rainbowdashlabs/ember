@@ -151,7 +151,8 @@ class FinanceYearServiceTest extends RepositoryTestBase {
                 accounts,
                 bookingRepo,
                 restrictionService,
-                mock(FinanceReceiptTemplates.class));
+                mock(FinanceReceiptTemplates.class),
+                financeChanges());
         invoices = new FinanceInvoiceService(
                 invoiceRepo,
                 categoryRepo,
@@ -164,7 +165,8 @@ class FinanceYearServiceTest extends RepositoryTestBase {
                 inbox,
                 reimbursementRepo,
                 handlers,
-                eventBus);
+                eventBus,
+                financeChanges());
         payments = new FinanceInvoicePaymentService(
                 invoiceRepo,
                 bookings,
@@ -187,7 +189,8 @@ class FinanceYearServiceTest extends RepositoryTestBase {
                 newDocumentIntake(),
                 inbox,
                 handlers,
-                eventBus);
+                eventBus,
+                financeChanges());
         reimbursementGuards = new FinanceReimbursementGuards(reimbursements, new FinanceReimbursementRepository());
         var yearRepo = new FinanceYearRepository();
         years = new FinanceYearService(
@@ -214,7 +217,8 @@ class FinanceYearServiceTest extends RepositoryTestBase {
                 invoiceRepo,
                 duesRepo,
                 stationRepo,
-                new ProfileFieldRepository());
+                new ProfileFieldRepository(),
+                financeChanges());
         station = stationRepo.create("Finance Year Station");
         keeperAccount = accountRepo.create("year-keeper@test.com", "Kai", "Kasse");
         viewerAccount = accountRepo.create("year-viewer@test.com", "Vera", "Prüferin");
@@ -223,7 +227,9 @@ class FinanceYearServiceTest extends RepositoryTestBase {
         filerAccount = accountRepo.create("year-filer@test.com", "Finn", "Feuer");
         filer = stationMemberRepo.create(station.id(), filerAccount.id());
         holder = setup.createHolder(
-                station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
+                station.id(),
+                new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
         dues = categories.create(station.id(), new CategoryDraft(null, "Beiträge", CategoryDirection.INCOME));
         gear = categories.create(station.id(), new CategoryDraft(null, "Ausrüstung", CategoryDirection.EXPENSE));
         lastYear = StationFormat.today(station).getYear() - 1;
@@ -532,9 +538,10 @@ class FinanceYearServiceTest extends RepositoryTestBase {
                         station.id(),
                         new AccountDraft(holder.id(), "Sparbuch Geheim", AccountKind.CASH, null, null, null, false),
                         only(keeper),
-                        RestrictionAudience.empty())
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
                 .account();
-        bookings.setOpening(readable(keeper, hidden), LocalDate.of(lastYear, 1, 1), 0);
+        bookings.setOpening(readable(keeper, hidden), LocalDate.of(lastYear, 1, 1), 0, SYSTEM_ACTOR);
         bookings.transfer(
                 session(keeper),
                 new TransferDraft(
@@ -574,10 +581,11 @@ class FinanceYearServiceTest extends RepositoryTestBase {
                         station.id(),
                         new AccountDraft(holder.id(), name, AccountKind.CASH, null, null, null, false),
                         only(keeper),
-                        only(viewer))
+                        only(viewer),
+                        SYSTEM_ACTOR)
                 .account();
         var readable = readable(keeper, account);
-        bookings.setOpening(readable, LocalDate.of(fromYear, 1, 1), cents);
+        bookings.setOpening(readable, LocalDate.of(fromYear, 1, 1), cents, SYSTEM_ACTOR);
         return readable;
     }
 

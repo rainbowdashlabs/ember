@@ -11,6 +11,7 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.AccountSetup;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
@@ -117,7 +118,8 @@ public class FinanceSetupRoutes implements Routes {
     private void createHolder(Context ctx) {
         var request = ctx.bodyAsClass(HolderDraft.class);
         ctx.status(HttpStatus.CREATED)
-                .json(setup.createHolder(StationSession.from(ctx).stationId(), request));
+                .json(setup.createHolder(
+                        StationSession.from(ctx).stationId(), request, ChangeActor.of(StationSession.from(ctx))));
     }
 
     @OpenApi(
@@ -130,7 +132,8 @@ public class FinanceSetupRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceHolder.class)))
     private void updateHolder(Context ctx) {
         var holder = requireOwnedOrNotFound(ctx, pathInt(ctx, "id"), setup::findHolder, FinanceHolder::stationId);
-        ctx.json(setup.updateHolder(holder.id(), ctx.bodyAsClass(HolderDraft.class)));
+        ctx.json(setup.updateHolder(
+                holder.id(), ctx.bodyAsClass(HolderDraft.class), ChangeActor.of(StationSession.from(ctx))));
     }
 
     @OpenApi(
@@ -142,7 +145,7 @@ public class FinanceSetupRoutes implements Routes {
             responses = @OpenApiResponse(status = "204"))
     private void deleteHolder(Context ctx) {
         var holder = requireOwnedOrNotFound(ctx, pathInt(ctx, "id"), setup::findHolder, FinanceHolder::stationId);
-        setup.deleteHolder(holder.id());
+        setup.deleteHolder(holder.id(), ChangeActor.of(StationSession.from(ctx)));
         ctx.status(HttpStatus.NO_CONTENT);
     }
 
@@ -171,7 +174,8 @@ public class FinanceSetupRoutes implements Routes {
                 StationSession.from(ctx).stationId(),
                 request.draft(),
                 request.bookkeepersOrNobody(),
-                request.viewersOrNobody());
+                request.viewersOrNobody(),
+                ChangeActor.of(StationSession.from(ctx)));
         ctx.status(HttpStatus.CREATED).json(created);
     }
 
@@ -191,7 +195,8 @@ public class FinanceSetupRoutes implements Routes {
                 account.id(),
                 request.draft(),
                 request.bookkeepersOrNobody(),
-                request.viewersOrNobody()));
+                request.viewersOrNobody(),
+                ChangeActor.of(StationSession.from(ctx))));
     }
 
     @OpenApi(
@@ -205,7 +210,9 @@ public class FinanceSetupRoutes implements Routes {
     private void setArchived(Context ctx) {
         var account = requireOwnedOrNotFound(ctx, pathInt(ctx, "id"), setup::findAccount, FinanceAccount::stationId);
         ctx.json(setup.setArchived(
-                account.id(), ctx.bodyAsClass(ArchiveRequest.class).archived()));
+                account.id(),
+                ctx.bodyAsClass(ArchiveRequest.class).archived(),
+                ChangeActor.of(StationSession.from(ctx))));
     }
 
     @OpenApi(
@@ -217,7 +224,7 @@ public class FinanceSetupRoutes implements Routes {
             responses = @OpenApiResponse(status = "204"))
     private void deleteAccount(Context ctx) {
         var account = requireOwnedOrNotFound(ctx, pathInt(ctx, "id"), setup::findAccount, FinanceAccount::stationId);
-        setup.deleteAccount(account.id());
+        setup.deleteAccount(account.id(), ChangeActor.of(StationSession.from(ctx)));
         ctx.status(HttpStatus.NO_CONTENT);
     }
 

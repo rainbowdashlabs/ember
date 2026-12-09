@@ -82,7 +82,8 @@ class GdprDeletionServiceTest extends RepositoryTestBase {
                         new FinanceReimbursementRepository(),
                         new FinanceInvoiceRepository(),
                         memberDocumentRepo,
-                        documents));
+                        documents),
+                financeChanges());
         station = stationRepo.create("GdprStation");
         Account account = accountRepo.create("gdpr-del@test.com", "Delete", "Me");
         accountRepo.createCredential(account.id(), "hash");

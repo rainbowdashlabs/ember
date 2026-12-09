@@ -142,7 +142,7 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 eventBus);
         duesGuards = new FinanceDuesGuards(dues, new FinanceDuesRepository());
         setup = new FinanceSetupService(
-                holders, accounts, bookings, restrictionService, mock(FinanceReceiptTemplates.class));
+                holders, accounts, bookings, restrictionService, mock(FinanceReceiptTemplates.class), financeChanges());
         categories = new FinanceCategoryService(
                 categoryRepo,
                 new FinanceBudgetRepository(),
@@ -150,7 +150,8 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 new FinanceInvoiceRepository(),
                 duesRepo,
                 stationRepo,
-                new ProfileFieldRepository());
+                new ProfileFieldRepository(),
+                financeChanges());
         station = stationRepo.create("Finance Dues Station");
         keeperAccount = accountRepo.create("dues-keeper@test.com", "Doris", "Keeper");
         adultAccount = accountRepo.create("dues-adult@test.com", "Dieter", "Adult");
@@ -174,7 +175,8 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
         memberGroupRepo.addMember(youthGroup.id(), youth.id());
         var holder = setup.createHolder(
                 station.id(),
-                new HolderDraft("Förderverein", null, null, null, null, null, null, null, null, null, null));
+                new HolderDraft("Förderverein", null, null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
         account = setup.createAccount(
                         station.id(),
                         new AccountDraft(
@@ -191,7 +193,8 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                                 List.of(),
                                 List.of(),
                                 List.of(reader.id(), payingReader.id()),
-                                RestrictionMode.OR))
+                                RestrictionMode.OR),
+                        SYSTEM_ACTOR)
                 .account();
         holderId = holder.id();
         fees = categories.create(station.id(), new CategoryDraft(null, "Beiträge", CategoryDirection.INCOME));
@@ -266,6 +269,7 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
         assertEquals(DuesStatus.OPEN, reopened.status());
         assertEquals(4000L, reopened.paidCents());
         assertEquals(1, dues.payments(reopened).size());
+        ChangeLogAssertions.assertDeletedCopy(first, session(keeper).member().displayName());
     }
 
     /** Open dues are let go and owed again; only the account's readers and the member see them. */
@@ -1043,7 +1047,8 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                         station.id(),
                         new AccountDraft(holderId, "Geteilt", AccountKind.BANK, null, null, null, false),
                         only(keeper),
-                        RestrictionAudience.empty())
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
                 .account();
         var funds = new FinanceFundRepository();
         var first = funds.findByAccount(split.id()).getFirst();
@@ -1089,7 +1094,8 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                         station.id(),
                         new AccountDraft(holderId, "Später geteilt", AccountKind.BANK, null, null, null, false),
                         only(keeper),
-                        RestrictionAudience.empty())
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
                 .account();
         var before = dues.create(
                 session(keeper),
@@ -1115,7 +1121,8 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                         station.id(),
                         new AccountDraft(holderId, "Geteilt Leute", AccountKind.BANK, null, null, null, false),
                         only(keeper),
-                        RestrictionAudience.empty())
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
                 .account();
         var funds = new FinanceFundRepository();
         var first = funds.findByAccount(split.id()).getFirst();
@@ -1203,7 +1210,8 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                         station.id(),
                         new AccountDraft(holderId, "Sparkonto", AccountKind.BANK, null, null, null, false),
                         only(keeper),
-                        RestrictionAudience.empty())
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
                 .account();
         dues.create(
                 session(keeper),
@@ -1211,7 +1219,7 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 new DuesPlanDraft(fees.id(), "Spar 2039", 2039, 1000L, DUE, List.of()),
                 payers(adult));
 
-        assertRefused(FinanceRefusal.ACCOUNT_HAS_RECORDS, () -> setup.deleteAccount(spare.id()));
+        assertRefused(FinanceRefusal.ACCOUNT_HAS_RECORDS, () -> setup.deleteAccount(spare.id(), SYSTEM_ACTOR));
     }
 
     private static RestrictionAudience payers(StationMember... members) {

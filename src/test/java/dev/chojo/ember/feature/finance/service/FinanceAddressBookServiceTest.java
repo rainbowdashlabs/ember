@@ -58,14 +58,16 @@ class FinanceAddressBookServiceTest extends RepositoryTestBase {
         var accounts = new FinanceAccountRepository();
         var access = new FinanceAccessService(
                 accounts, new FinanceFundRepository(), restrictionService, new FinanceBudgetRepository());
-        book = new FinanceAddressBookService(new FinanceAddressBookRepository(), access, new PaymentCodeService());
+        book = new FinanceAddressBookService(
+                new FinanceAddressBookRepository(), access, new PaymentCodeService(), financeChanges());
         guards = new FinanceAddressBookGuards(financeAccess(), new FinanceAddressBookRepository(), stationMemberRepo);
         var setup = new FinanceSetupService(
                 new FinanceHolderRepository(),
                 accounts,
                 new FinanceBookingRepository(),
                 restrictionService,
-                mock(FinanceReceiptTemplates.class));
+                mock(FinanceReceiptTemplates.class),
+                financeChanges());
         station = stationRepo.create("Finance Address Book Station");
         otherStation = stationRepo.create("Finance Address Book Other");
         keeperAccount = accountRepo.create("book-keeper@test.com", "Karla", "Keeper");
@@ -78,20 +80,25 @@ class FinanceAddressBookServiceTest extends RepositoryTestBase {
         stranger = stationMemberRepo.create(otherStation.id(), strangerAccount.id());
         strangerKeeper = stranger;
         var holder = setup.createHolder(
-                station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
+                station.id(),
+                new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
         setup.createAccount(
                 station.id(),
                 new AccountDraft(holder.id(), "Kasse", AccountKind.CASH, null, null, null, false),
                 only(keeper),
-                only(viewer));
+                only(viewer),
+                SYSTEM_ACTOR);
         var otherHolder = setup.createHolder(
                 otherStation.id(),
-                new HolderDraft("Fremd", null, null, null, null, null, null, null, null, null, null));
+                new HolderDraft("Fremd", null, null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
         setup.createAccount(
                 otherStation.id(),
                 new AccountDraft(otherHolder.id(), "Fremd", AccountKind.CASH, null, null, null, false),
                 only(strangerKeeper),
-                RestrictionAudience.empty());
+                RestrictionAudience.empty(),
+                SYSTEM_ACTOR);
     }
 
     @AfterAll
@@ -118,14 +125,15 @@ class FinanceAddressBookServiceTest extends RepositoryTestBase {
         assertNull(supplier.email());
         var changed = book.update(
                 guards.requireCounterparty(session, supplier.id()),
-                new CounterpartyDraft("Ausrüster GmbH", null, null, "Weg 1", "a@b.de", "Rabatt"));
+                new CounterpartyDraft("Ausrüster GmbH", null, null, "Weg 1", "a@b.de", "Rabatt"),
+                SYSTEM_ACTOR);
         assertNull(changed.iban());
         assertEquals("Rabatt", changed.note());
-        assertTrue(book.setArchived(changed, true).archived());
+        assertTrue(book.setArchived(changed, true, SYSTEM_ACTOR).archived());
         assertTrue(book.counterparties(session).stream().anyMatch(entry -> entry.id() == supplier.id()));
 
         assertRefused(FinanceRefusal.PAYEE_WITHOUT_IBAN, () -> book.counterpartyCode(changed, null, null));
-        book.delete(changed);
+        book.delete(changed, SYSTEM_ACTOR);
         assertRefused(FinanceRefusal.COUNTERPARTY_NOT_HERE, () -> guards.requireCounterparty(session, supplier.id()));
     }
 
@@ -179,8 +187,8 @@ class FinanceAddressBookServiceTest extends RepositoryTestBase {
                 () -> guards.requireCounterparty(stationSession(keeper), foreign.id()));
         assertRefused(
                 FinanceRefusal.MEMBER_NOT_HERE, () -> guards.requireMember(stationSession(keeper), stranger.id()));
-        book.delete(entry);
-        book.delete(foreign);
+        book.delete(entry, SYSTEM_ACTOR);
+        book.delete(foreign, SYSTEM_ACTOR);
     }
 
     /** A payment code is a PNG; an amount of zero or beyond what a transfer carries is refused. */
@@ -196,7 +204,7 @@ class FinanceAddressBookServiceTest extends RepositoryTestBase {
         assertRefused(FinanceRefusal.PAYMENT_AMOUNT_NOT_POSITIVE, () -> book.counterpartyCode(supplier, 0L, null));
         assertRefused(
                 FinanceRefusal.PAYMENT_AMOUNT_TOO_HIGH, () -> book.counterpartyCode(supplier, 100_000_000_000L, null));
-        book.delete(supplier);
+        book.delete(supplier, SYSTEM_ACTOR);
     }
 
     /**
@@ -220,7 +228,8 @@ class FinanceAddressBookServiceTest extends RepositoryTestBase {
 
         assertEquals(
                 "Mutter",
-                book.saveMemberBank(checked, "Mutter", IBAN, "COBADEFF").accountHolder());
+                book.saveMemberBank(stationSession(keeper), checked, "Mutter", IBAN, "COBADEFF")
+                        .accountHolder());
         assertEquals("COBADEFF", book.ownBank(memberSession).orElseThrow().bic());
         assertEquals(
                 List.of(member.id()),
@@ -228,7 +237,7 @@ class FinanceAddressBookServiceTest extends RepositoryTestBase {
                         .map(b -> b.memberId())
                         .toList());
         assertRefused(FinanceRefusal.KEEPS_NO_BOOKS, () -> book.memberBanks(stationSession(viewer)));
-        book.deleteMemberBank(checked);
+        book.deleteMemberBank(stationSession(keeper), checked);
         assertTrue(book.bankOfMember(checked).isEmpty());
     }
 

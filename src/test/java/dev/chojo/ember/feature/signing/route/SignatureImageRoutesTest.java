@@ -198,7 +198,8 @@ class SignatureImageRoutesTest extends RepositoryTestBase {
                         new FinanceReimbursementRepository(),
                         new FinanceInvoiceRepository(),
                         memberDocumentRepo,
-                        documents));
+                        documents),
+                financeChanges());
         var scope = scopeOf(member);
         deletion.deleteAccount(member.accountId());
 

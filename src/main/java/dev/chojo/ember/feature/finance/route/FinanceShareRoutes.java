@@ -8,10 +8,12 @@ package dev.chojo.ember.feature.finance.route;
 import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceAccountShare;
 import dev.chojo.ember.feature.finance.entity.FinanceBudget;
-import dev.chojo.ember.feature.finance.entity.FinancePartnerActivity;
+import dev.chojo.ember.feature.finance.entity.FinanceChange;
 import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
 import dev.chojo.ember.feature.finance.entity.FinanceSharePartner;
 import dev.chojo.ember.feature.finance.service.FinanceBookingGuards;
@@ -35,6 +37,7 @@ import java.util.List;
 import java.util.Objects;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
+import static dev.chojo.ember.api.RouteSupport.queryInt;
 import static dev.chojo.ember.api.RouteSupport.requireOwnedOrNotFound;
 
 /**
@@ -84,7 +87,7 @@ public class FinanceShareRoutes implements Routes {
                 StationPermission.FINANCE_MANAGER,
                 StationModule.FINANCE);
         routes.get(
-                prefix + "/finance/accounts/{id}/partner-activity",
+                prefix + "/finance/accounts/{id}/activity",
                 this::activity,
                 StationPermission.LOGIN,
                 StationModule.FINANCE);
@@ -96,11 +99,6 @@ public class FinanceShareRoutes implements Routes {
         routes.put(
                 prefix + "/finance/budgets/{id}/partners",
                 this::give,
-                StationPermission.FINANCE_MANAGER,
-                StationModule.FINANCE);
-        routes.get(
-                prefix + "/finance/budget-activity",
-                this::budgetActivity,
                 StationPermission.FINANCE_MANAGER,
                 StationModule.FINANCE);
     }
@@ -141,7 +139,7 @@ public class FinanceShareRoutes implements Routes {
         var account = requireAccount(ctx);
         var request = ctx.bodyAsClass(FinanceShareRequest.class);
         var level = Objects.requireNonNullElse(request.level(), FinanceShareLevel.VIEWER);
-        ctx.json(shares.share(account, pathInt(ctx, "partnerId"), level));
+        ctx.json(shares.share(account, pathInt(ctx, "partnerId"), level, ChangeActor.of(StationSession.from(ctx))));
     }
 
     @OpenApi(
@@ -155,20 +153,26 @@ public class FinanceShareRoutes implements Routes {
             },
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceAccountShare[].class)))
     private void unshare(Context ctx) {
-        ctx.json(shares.unshare(requireAccount(ctx), pathInt(ctx, "partnerId")));
+        ctx.json(shares.unshare(
+                requireAccount(ctx), pathInt(ctx, "partnerId"), ChangeActor.of(StationSession.from(ctx))));
     }
 
     @OpenApi(
-            path = "/api/v1/finance/accounts/{id}/partner-activity",
+            path = "/api/v1/finance/accounts/{id}/activity",
             methods = HttpMethod.GET,
-            summary = "What the people of partner stations changed on an account, the latest first",
+            summary = "What was changed on an account, by members and by partner stations, the latest first",
             tags = {"Finance"},
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
-            responses =
-                    @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinancePartnerActivity[].class)))
+            queryParams =
+                    @OpenApiParam(
+                            name = "fundId",
+                            type = Integer.class,
+                            description =
+                                    "One fund of the account, for its changes only; required for whoever reads that fund only"),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceChange[].class)))
     private void activity(Context ctx) {
-        var account = accounts.requireAccount(StationSession.from(ctx), pathInt(ctx, "id"));
-        ctx.json(shares.activityOf(account.account()));
+        var fundId = queryInt(ctx, "fundId", FinanceRefusal.FUND_NOT_HERE);
+        ctx.json(shares.activityOf(accounts.requireAccount(StationSession.from(ctx), pathInt(ctx, "id"), fundId)));
     }
 
     @OpenApi(
@@ -192,18 +196,10 @@ public class FinanceShareRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = Integer[].class)))
     private void give(Context ctx) {
         var request = ctx.bodyAsClass(FinanceGiveRequest.class);
-        ctx.json(shares.give(requireBudget(ctx), Objects.requireNonNullElse(request.partnerIds(), List.of())));
-    }
-
-    @OpenApi(
-            path = "/api/v1/finance/budget-activity",
-            methods = HttpMethod.GET,
-            summary = "What the people of partner stations changed on the budgets, the latest first",
-            tags = {"Finance"},
-            responses =
-                    @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinancePartnerActivity[].class)))
-    private void budgetActivity(Context ctx) {
-        ctx.json(shares.budgetActivity(StationSession.from(ctx).stationId()));
+        ctx.json(shares.give(
+                requireBudget(ctx),
+                Objects.requireNonNullElse(request.partnerIds(), List.of()),
+                ChangeActor.of(StationSession.from(ctx))));
     }
 
     private FinanceAccount requireAccount(Context ctx) {

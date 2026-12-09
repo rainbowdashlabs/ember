@@ -9,6 +9,7 @@ import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceFund;
@@ -75,7 +76,8 @@ public class FinanceAccessService {
                 readableFunds(session, readable),
                 budgets.ownedBy(session.stationId(), session.member().id()),
                 sortsInbox(session, readable),
-                session.hasPermission(StationPermission.FINANCE_BUDGET_READ));
+                session.hasPermission(StationPermission.FINANCE_BUDGET_READ),
+                ChangeActor.of(session));
     }
 
     /**

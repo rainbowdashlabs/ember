@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.account.repository.AccountRepository;
 import dev.chojo.ember.feature.account.service.AccountReach;
 import dev.chojo.ember.feature.account.service.AvatarService;
 import dev.chojo.ember.feature.documents.service.DocumentService;
+import dev.chojo.ember.feature.finance.service.FinanceChangeLog;
 import dev.chojo.ember.feature.finance.service.ReimbursementClosing;
 import dev.chojo.ember.feature.inventory.service.LeavingMemberGear;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
@@ -56,6 +57,7 @@ public class GdprDeletionService {
     private final LeavingMemberGear leavingGear;
     private final ReimbursementClosing reimbursements;
     private final GenericGdprDeleter engine;
+    private final FinanceChangeLog financeChanges;
 
     @Inject
     public GdprDeletionService(
@@ -68,7 +70,8 @@ public class GdprDeletionService {
             AccountReach accountReach,
             MessageErasure messageErasure,
             LeavingMemberGear leavingGear,
-            ReimbursementClosing reimbursements) {
+            ReimbursementClosing reimbursements,
+            FinanceChangeLog financeChanges) {
         this.accountRepository = accountRepository;
         this.stationMemberRepository = stationMemberRepository;
         this.memberLookupService = memberLookupService;
@@ -87,6 +90,7 @@ public class GdprDeletionService {
             t = DataTrackingLoader.empty();
         }
         this.engine = new GenericGdprDeleter(t);
+        this.financeChanges = financeChanges;
     }
 
     /**
@@ -136,7 +140,8 @@ public class GdprDeletionService {
      * would hold up an erasure the person is entitled to over gear the station can still sort out.
      *
      * <p>Their reimbursements that still run are withdrawn the way they would withdraw them, so the receipts go
-     * with them (see {@link ReimbursementClosing#memberDeleted}); paid ones stay as booked records.
+     * with them (see {@link ReimbursementClosing#memberDeleted}); paid ones stay as booked records. The finance
+     * change log forgets its entries on their bank details (see {@link FinanceChangeLog#memberDeleted}).
      */
     public void anonymizeMember(int memberId) {
         var member = stationMemberRepository.findById(memberId).orElse(null);
@@ -148,6 +153,7 @@ public class GdprDeletionService {
         if (member != null) {
             leavingGear.release(memberId);
             reimbursements.memberDeleted(member.stationId(), memberId);
+            financeChanges.memberDeleted(memberId);
         }
         UUID memberUid = memberLookupService.resolveUid(memberId);
 

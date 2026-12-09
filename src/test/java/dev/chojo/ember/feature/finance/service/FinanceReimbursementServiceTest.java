@@ -131,7 +131,8 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                 inbox,
                 reimbursementRepo,
                 handlers,
-                eventBus);
+                eventBus,
+                financeChanges());
         invoiceGuards = new FinanceInvoiceGuards(invoices, financeAccess());
         var bookingService = new FinanceBookingService(
                 bookings,
@@ -165,14 +166,16 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                 intake,
                 inbox,
                 handlers,
-                eventBus);
+                eventBus,
+                financeChanges());
         reimbursementGuards = new FinanceReimbursementGuards(reimbursements, new FinanceReimbursementRepository());
         setup = new FinanceSetupService(
                 new FinanceHolderRepository(),
                 accounts,
                 bookings,
                 restrictionService,
-                mock(FinanceReceiptTemplates.class));
+                mock(FinanceReceiptTemplates.class),
+                financeChanges());
         categories = new FinanceCategoryService(
                 categoryRepo,
                 new FinanceBudgetRepository(),
@@ -180,7 +183,8 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                 invoiceRepo,
                 new FinanceDuesRepository(),
                 stationRepo,
-                new ProfileFieldRepository());
+                new ProfileFieldRepository(),
+                financeChanges());
         station = stationRepo.create("Finance Reimbursement Station");
         elsewhere = stationRepo.create("Finance Reimbursement Elsewhere");
         keeper = person(station, "keeper", "Rita");
@@ -190,14 +194,18 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
         viewer = person(station, "viewer", "Vera");
         stranger = person(elsewhere, "stranger", "Sina");
         var holder = setup.createHolder(
-                station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
+                station.id(),
+                new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
         account = account(station.id(), holder.id(), "Kasse", false, audience(keeper, second), audience(viewer));
         shared = account(
                 station.id(), holder.id(), "Offen", true, audience(keeper, second), RestrictionAudience.empty());
         loose = account(
                 station.id(), holder.id(), "Lose", true, RestrictionAudience.empty(), RestrictionAudience.empty());
         var foreignHolder = setup.createHolder(
-                elsewhere.id(), new HolderDraft("Anderer", null, null, null, null, null, null, null, null, null, null));
+                elsewhere.id(),
+                new HolderDraft("Anderer", null, null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
         foreign = account(
                 elsewhere.id(),
                 foreignHolder.id(),
@@ -441,9 +449,9 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
         var closed =
                 account(station.id(), shared.holderId(), "Alt", false, audience(keeper), RestrictionAudience.empty());
         var old = categories.create(station.id(), new CategoryDraft(null, "Alt", CategoryDirection.EXPENSE));
-        setup.setArchived(closed.id(), true);
+        setup.setArchived(closed.id(), true, SYSTEM_ACTOR);
         categories.setArchived(old.id(), true);
-        setup.setArchived(shared.id(), true);
+        setup.setArchived(shared.id(), true, SYSTEM_ACTOR);
         try {
             assertRefused(
                     FinanceRefusal.ACCOUNT_ARCHIVED,
@@ -455,7 +463,7 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                     FinanceRefusal.BOOKING_CATEGORY_ARCHIVED,
                     () -> reimbursements.approve(session(keeper), filed, account.id(), old.id(), 4590));
         } finally {
-            setup.setArchived(shared.id(), false);
+            setup.setArchived(shared.id(), false, SYSTEM_ACTOR);
         }
     }
 
@@ -621,7 +629,8 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                         stationId,
                         new AccountDraft(holderId, name, AccountKind.CASH, null, null, null, open),
                         bookkeepers,
-                        viewers)
+                        viewers,
+                        SYSTEM_ACTOR)
                 .account();
     }
 

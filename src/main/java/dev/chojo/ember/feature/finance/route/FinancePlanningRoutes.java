@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.finance.entity.BudgetDraft;
 import dev.chojo.ember.feature.finance.entity.BudgetView;
 import dev.chojo.ember.feature.finance.entity.BudgetVisibility;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.FinanceBudget;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceSettings;
@@ -170,7 +171,8 @@ public class FinancePlanningRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceCategory.class)))
     private void updateCategory(Context ctx) {
         var category = requireCategory(ctx);
-        ctx.json(categories.update(category, ctx.bodyAsClass(CategoryDraft.class)));
+        ctx.json(categories.update(
+                category, ctx.bodyAsClass(CategoryDraft.class), ChangeActor.of(StationSession.from(ctx))));
     }
 
     @OpenApi(

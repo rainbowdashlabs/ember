@@ -124,7 +124,8 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
                 bookingRepo,
                 access,
                 restrictionService,
-                stationRepo);
+                stationRepo,
+                financeChanges());
         var overviewDocuments = newDocumentService();
         invoices = new FinanceInvoiceService(
                 invoiceRepo,
@@ -144,9 +145,10 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
                         new FinanceAddressBookRepository()),
                 new FinanceReimbursementRepository(),
                 new ReimbursementHandlers(accounts, restrictionService),
-                new DomainEventBus(Set.of()));
+                new DomainEventBus(Set.of()),
+                financeChanges());
         invoiceGuards = new FinanceInvoiceGuards(invoices, financeAccess());
-        addressBook = new FinanceAddressBookService(addressRepo, access, new PaymentCodeService());
+        addressBook = new FinanceAddressBookService(addressRepo, access, new PaymentCodeService(), financeChanges());
         categories = new FinanceCategoryService(
                 categoryRepo,
                 new FinanceBudgetRepository(),
@@ -154,7 +156,8 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
                 invoiceRepo,
                 new FinanceDuesRepository(),
                 stationRepo,
-                new ProfileFieldRepository());
+                new ProfileFieldRepository(),
+                financeChanges());
         duesService = new FinanceDuesService(
                 new FinanceDuesRepository(),
                 invoiceRepo,
@@ -186,7 +189,8 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
                 accounts,
                 bookingRepo,
                 restrictionService,
-                mock(FinanceReceiptTemplates.class));
+                mock(FinanceReceiptTemplates.class),
+                financeChanges());
 
         station = stationRepo.create("Finance Overview Station");
         keeperAccount = accountRepo.create("overview-keeper@test.com", "Karl", "Keeper");
@@ -196,10 +200,12 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
         viewer = stationMemberRepo.create(station.id(), viewerAccount.id());
         manager = stationMemberRepo.create(station.id(), managerAccount.id());
         var holder = setup.createHolder(
-                station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
-        kept = setup.createAccount(station.id(), draft(holder.id(), "Kasse"), only(keeper), nobody())
+                station.id(),
+                new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
+        kept = setup.createAccount(station.id(), draft(holder.id(), "Kasse"), only(keeper), nobody(), SYSTEM_ACTOR)
                 .account();
-        seen = setup.createAccount(station.id(), draft(holder.id(), "Giro"), only(keeper), only(viewer))
+        seen = setup.createAccount(station.id(), draft(holder.id(), "Giro"), only(keeper), only(viewer), SYSTEM_ACTOR)
                 .account();
         gear = categories.create(station.id(), new CategoryDraft(null, "Ausrüstung", CategoryDirection.EXPENSE));
         dues = categories.create(station.id(), new CategoryDraft(null, "Beiträge", CategoryDirection.INCOME));
@@ -398,8 +404,11 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
                     StationPermission.expand(Set.of(StationPermission.FINANCE_MANAGER))
                             .toArray(StationPermission[]::new));
             var holder = setup.createHolder(
-                    camp.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
-            var account = setup.createAccount(camp.id(), draft(holder.id(), "Lager"), only(keeperHere), nobody())
+                    camp.id(),
+                    new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null),
+                    SYSTEM_ACTOR);
+            var account = setup.createAccount(
+                            camp.id(), draft(holder.id(), "Lager"), only(keeperHere), nobody(), SYSTEM_ACTOR)
                     .account();
             var youth = categories.create(camp.id(), new CategoryDraft(null, "Jugend", CategoryDirection.EXPENSE));
             var tents = categories.create(camp.id(), new CategoryDraft(youth.id(), "Zelte", CategoryDirection.EXPENSE));
@@ -522,9 +531,11 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
             categories.saveSettings(september.id(), 9, BudgetVisibility.ACCOUNT_READERS);
             var holder = setup.createHolder(
                     september.id(),
-                    new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
+                    new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null),
+                    SYSTEM_ACTOR);
             var keeperHere = stationMemberRepo.create(september.id(), keeperAccount.id());
-            var account = setup.createAccount(september.id(), draft(holder.id(), "Kasse"), only(keeperHere), nobody())
+            var account = setup.createAccount(
+                            september.id(), draft(holder.id(), "Kasse"), only(keeperHere), nobody(), SYSTEM_ACTOR)
                     .account();
             var category =
                     categories.create(september.id(), new CategoryDraft(null, "Material", CategoryDirection.EXPENSE));

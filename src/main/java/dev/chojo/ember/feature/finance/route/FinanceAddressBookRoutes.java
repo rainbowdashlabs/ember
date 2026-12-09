@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.finance.route;
 import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.Counterparty;
 import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
 import dev.chojo.ember.feature.finance.entity.MemberBankDetails;
@@ -128,7 +129,8 @@ public class FinanceAddressBookRoutes implements Routes {
     private void update(Context ctx) {
         var session = StationSession.from(ctx);
         var request = ctx.bodyAsClass(CounterpartyDraft.class);
-        ctx.json(book.update(guards.requireCounterparty(session, pathInt(ctx, "id")), request));
+        ctx.json(
+                book.update(guards.requireCounterparty(session, pathInt(ctx, "id")), request, ChangeActor.of(session)));
     }
 
     @OpenApi(
@@ -144,7 +146,8 @@ public class FinanceAddressBookRoutes implements Routes {
         var session = StationSession.from(ctx);
         boolean archived =
                 ctx.bodyAsClass(FinanceSetupRoutes.ArchiveRequest.class).archived();
-        ctx.json(book.setArchived(guards.requireCounterparty(session, pathInt(ctx, "id")), archived));
+        ctx.json(book.setArchived(
+                guards.requireCounterparty(session, pathInt(ctx, "id")), archived, ChangeActor.of(session)));
     }
 
     @OpenApi(
@@ -156,7 +159,7 @@ public class FinanceAddressBookRoutes implements Routes {
             responses = @OpenApiResponse(status = "204"))
     private void delete(Context ctx) {
         var session = StationSession.from(ctx);
-        book.delete(guards.requireCounterparty(session, pathInt(ctx, "id")));
+        book.delete(guards.requireCounterparty(session, pathInt(ctx, "id")), ChangeActor.of(session));
         ctx.status(HttpStatus.NO_CONTENT);
     }
 
@@ -279,7 +282,7 @@ public class FinanceAddressBookRoutes implements Routes {
         var session = StationSession.from(ctx);
         int memberId = guards.requireMember(session, pathInt(ctx, "memberId"));
         var request = ctx.bodyAsClass(MemberBankRequest.class);
-        ctx.json(book.saveMemberBank(memberId, request.accountHolder(), request.iban(), request.bic()));
+        ctx.json(book.saveMemberBank(session, memberId, request.accountHolder(), request.iban(), request.bic()));
     }
 
     @OpenApi(
@@ -291,7 +294,7 @@ public class FinanceAddressBookRoutes implements Routes {
             responses = @OpenApiResponse(status = "204"))
     private void deleteMemberBank(Context ctx) {
         var session = StationSession.from(ctx);
-        book.deleteMemberBank(guards.requireMember(session, pathInt(ctx, "memberId")));
+        book.deleteMemberBank(session, guards.requireMember(session, pathInt(ctx, "memberId")));
         ctx.status(HttpStatus.NO_CONTENT);
     }
 

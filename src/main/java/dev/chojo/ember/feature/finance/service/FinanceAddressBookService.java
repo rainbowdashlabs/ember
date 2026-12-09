@@ -8,6 +8,10 @@ package dev.chojo.ember.feature.finance.service;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.Bic;
+import dev.chojo.ember.feature.finance.entity.ChangeAction;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
+import dev.chojo.ember.feature.finance.entity.ChangeEntry;
+import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.Counterparty;
 import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
 import dev.chojo.ember.feature.finance.entity.Iban;
@@ -15,11 +19,14 @@ import dev.chojo.ember.feature.finance.entity.MemberBankDetails;
 import dev.chojo.ember.feature.finance.entity.PaymentOrder;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.util.Texts;
+import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -42,13 +49,18 @@ public class FinanceAddressBookService {
     private final FinanceAddressBookRepository book;
     private final FinanceAccessService access;
     private final PaymentCodeService codes;
+    private final FinanceChangeLog changes;
 
     @Inject
     public FinanceAddressBookService(
-            FinanceAddressBookRepository book, FinanceAccessService access, PaymentCodeService codes) {
+            FinanceAddressBookRepository book,
+            FinanceAccessService access,
+            PaymentCodeService codes,
+            FinanceChangeLog changes) {
         this.book = book;
         this.access = access;
         this.codes = codes;
+        this.changes = changes;
     }
 
     /**
@@ -71,7 +83,13 @@ public class FinanceAddressBookService {
      */
     public Counterparty create(StationSession session, CounterpartyDraft draft) {
         access.requireKeepsBooks(session);
-        return book.create(session.stationId(), checked(draft));
+        return Transactions.call(() -> {
+            var created = book.create(session.stationId(), checked(draft));
+            changes.record(
+                    ChangeActor.of(session),
+                    counterpartyEntry(created, ChangeAction.CREATED).fields(null, counterpartyFields(created)));
+            return created;
+        });
     }
 
     /**
@@ -79,10 +97,20 @@ public class FinanceAddressBookService {
      *
      * @param counterparty the counterparty, already checked by {@link FinanceAddressBookGuards}
      * @param draft        the values entered
+     * @param actor        who changes it
      * @return the stored counterparty
      */
-    public Counterparty update(Counterparty counterparty, CounterpartyDraft draft) {
-        return book.update(counterparty.id(), checked(draft)).orElseThrow(FinanceRefusal.COUNTERPARTY_NOT_HERE::raise);
+    public Counterparty update(Counterparty counterparty, CounterpartyDraft draft, ChangeActor actor) {
+        return Transactions.call(() -> {
+            var changed = book.update(counterparty.id(), checked(draft))
+                    .orElseThrow(FinanceRefusal.COUNTERPARTY_NOT_HERE::raise);
+            changes.change(
+                    actor,
+                    counterpartyEntry(changed, ChangeAction.CHANGED),
+                    counterpartyFields(counterparty),
+                    counterpartyFields(changed));
+            return changed;
+        });
     }
 
     /**
@@ -90,20 +118,35 @@ public class FinanceAddressBookService {
      *
      * @param counterparty the counterparty, already checked by {@link FinanceAddressBookGuards}
      * @param archived     whether it is archived from now on
+     * @param actor        who archives it
      * @return the counterparty
      */
-    public Counterparty setArchived(Counterparty counterparty, boolean archived) {
-        book.setArchived(counterparty.id(), archived);
-        return book.findById(counterparty.id()).orElseThrow(FinanceRefusal.COUNTERPARTY_NOT_HERE::raise);
+    public Counterparty setArchived(Counterparty counterparty, boolean archived, ChangeActor actor) {
+        return Transactions.call(() -> {
+            book.setArchived(counterparty.id(), archived);
+            changes.change(
+                    actor,
+                    counterpartyEntry(counterparty, ChangeAction.CHANGED),
+                    Map.of("archived", counterparty.archived()),
+                    Map.of("archived", archived));
+            return book.findById(counterparty.id()).orElseThrow(FinanceRefusal.COUNTERPARTY_NOT_HERE::raise);
+        });
     }
 
     /**
      * Removes a counterparty.
      *
      * @param counterparty the counterparty, already checked by {@link FinanceAddressBookGuards}
+     * @param actor        who removes it
      */
-    public void delete(Counterparty counterparty) {
-        book.delete(counterparty.id(), counterparty.stationId());
+    public void delete(Counterparty counterparty, ChangeActor actor) {
+        Transactions.run(() -> {
+            book.delete(counterparty.id(), counterparty.stationId());
+            changes.record(
+                    actor,
+                    counterpartyEntry(counterparty, ChangeAction.DELETED)
+                            .fields(counterpartyFields(counterparty), null));
+        });
     }
 
     /**
@@ -146,7 +189,8 @@ public class FinanceAddressBookService {
      */
     public MemberBankDetails saveOwnBank(
             StationSession session, @Nullable String accountHolder, @Nullable String typedIban, @Nullable String bic) {
-        return saveBank(session.member().id(), accountHolder, typedIban, bic);
+        return saveBank(
+                ChangeActor.of(session), session.stationId(), session.member().id(), accountHolder, typedIban, bic);
     }
 
     /**
@@ -155,7 +199,8 @@ public class FinanceAddressBookService {
      * @param session the caller
      */
     public void deleteOwnBank(StationSession session) {
-        book.deleteBank(session.member().id());
+        deleteBank(
+                ChangeActor.of(session), session.stationId(), session.member().id());
     }
 
     /**
@@ -182,6 +227,7 @@ public class FinanceAddressBookService {
     /**
      * Stores a member's bank details for them.
      *
+     * @param session       the caller, who keeps the books
      * @param memberId      the member, already checked by {@link FinanceAddressBookGuards}
      * @param accountHolder the name the account is held in
      * @param typedIban     the IBAN as typed
@@ -189,17 +235,22 @@ public class FinanceAddressBookService {
      * @return the stored details
      */
     public MemberBankDetails saveMemberBank(
-            int memberId, @Nullable String accountHolder, @Nullable String typedIban, @Nullable String bic) {
-        return saveBank(memberId, accountHolder, typedIban, bic);
+            StationSession session,
+            int memberId,
+            @Nullable String accountHolder,
+            @Nullable String typedIban,
+            @Nullable String bic) {
+        return saveBank(ChangeActor.of(session), session.stationId(), memberId, accountHolder, typedIban, bic);
     }
 
     /**
      * Removes a member's bank details for them.
      *
+     * @param session  the caller, who keeps the books
      * @param memberId the member, already checked by {@link FinanceAddressBookGuards}
      */
-    public void deleteMemberBank(int memberId) {
-        book.deleteBank(memberId);
+    public void deleteMemberBank(StationSession session, int memberId) {
+        deleteBank(ChangeActor.of(session), session.stationId(), memberId);
     }
 
     /**
@@ -221,11 +272,67 @@ public class FinanceAddressBookService {
     }
 
     private MemberBankDetails saveBank(
-            int memberId, @Nullable String accountHolder, @Nullable String typedIban, @Nullable String bic) {
+            ChangeActor actor,
+            int stationId,
+            int memberId,
+            @Nullable String accountHolder,
+            @Nullable String typedIban,
+            @Nullable String bic) {
         String holder = checkedName(accountHolder, FinanceRefusal.BANK_HOLDER_MISSING);
         var iban =
                 Iban.parse(Objects.requireNonNullElse(typedIban, "")).orElseThrow(FinanceRefusal.IBAN_NOT_VALID::raise);
-        return book.saveBank(memberId, holder, iban.value(), Bic.checked(bic));
+        return Transactions.call(() -> {
+            var before = book.bankOf(memberId).orElse(null);
+            var saved = book.saveBank(memberId, holder, iban.value(), Bic.checked(bic));
+            var action = before == null ? ChangeAction.CREATED : ChangeAction.CHANGED;
+            changes.change(
+                    actor,
+                    bankEntry(stationId, memberId, saved.accountHolder(), action),
+                    before == null ? null : bankFields(before),
+                    bankFields(saved));
+            return saved;
+        });
+    }
+
+    private void deleteBank(ChangeActor actor, int stationId, int memberId) {
+        Transactions.run(() -> {
+            var before = book.bankOf(memberId).orElse(null);
+            book.deleteBank(memberId);
+            if (before != null) {
+                changes.record(
+                        actor,
+                        bankEntry(stationId, memberId, before.accountHolder(), ChangeAction.DELETED)
+                                .fields(bankFields(before), null));
+            }
+        });
+    }
+
+    private static ChangeEntry counterpartyEntry(Counterparty counterparty, ChangeAction action) {
+        return ChangeEntry.of(
+                counterparty.stationId(), ChangeSubject.COUNTERPARTY, counterparty.id(), action, counterparty.name());
+    }
+
+    private static Map<String, Object> counterpartyFields(Counterparty counterparty) {
+        var fields = new LinkedHashMap<String, Object>();
+        fields.put("name", counterparty.name());
+        fields.put("iban", FinanceChangeLog.masked(counterparty.iban()));
+        fields.put("bic", counterparty.bic());
+        fields.put("address", counterparty.address());
+        fields.put("email", counterparty.email());
+        return fields;
+    }
+
+    private static ChangeEntry bankEntry(int stationId, int memberId, String accountHolder, ChangeAction action) {
+        return ChangeEntry.of(stationId, ChangeSubject.MEMBER_BANK, memberId, action, accountHolder)
+                .about(memberId);
+    }
+
+    private static Map<String, Object> bankFields(MemberBankDetails bank) {
+        var fields = new LinkedHashMap<String, Object>();
+        fields.put("accountHolder", bank.accountHolder());
+        fields.put("iban", FinanceChangeLog.masked(bank.iban()));
+        fields.put("bic", bank.bic());
+        return fields;
     }
 
     private static CounterpartyDraft checked(CounterpartyDraft draft) {

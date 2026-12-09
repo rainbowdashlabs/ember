@@ -32,6 +32,7 @@ import java.util.stream.Collectors;
  * @param ownedBudgets the budgets they own; for a partner station, the budgets given to it
  * @param sortsInbox   whether they sort the invoices in the inbox without an account
  * @param readsPlan    whether they read the budget plan for holding the permission to
+ * @param changedBy    who is recorded in the change log for what they change
  */
 public record FinanceActor(
         int stationId,
@@ -41,7 +42,8 @@ public record FinanceActor(
         List<ReadableFund> funds,
         Set<Integer> ownedBudgets,
         boolean sortsInbox,
-        boolean readsPlan) {
+        boolean readsPlan,
+        ChangeActor changedBy) {
 
     /**
      * The people of a partner station, acting on what is shared with it.
@@ -50,12 +52,36 @@ public record FinanceActor(
      * @param accounts  the accounts shared whole, with the access the share grants
      * @param funds     the funds shared on their own, with the access the share grants
      * @param given     the budgets given to the partner station
+     * @param changedBy the partner's person as the change log records them
      * @return the actor
      */
     public static FinanceActor ofPartner(
-            int stationId, List<ReadableAccount> accounts, List<ReadableFund> funds, Collection<Integer> given) {
+            int stationId,
+            List<ReadableAccount> accounts,
+            List<ReadableFund> funds,
+            Collection<Integer> given,
+            ChangeActor changedBy) {
         return new FinanceActor(
-                stationId, null, false, List.copyOf(accounts), List.copyOf(funds), Set.copyOf(given), false, false);
+                stationId,
+                null,
+                false,
+                List.copyOf(accounts),
+                List.copyOf(funds),
+                Set.copyOf(given),
+                false,
+                false,
+                changedBy);
+    }
+
+    /**
+     * The same actor, recorded in the change log as someone else, such as a partner's person named by the call.
+     *
+     * @param actor who the change log records
+     * @return the actor
+     */
+    public FinanceActor by(ChangeActor actor) {
+        return new FinanceActor(
+                stationId, memberId, manager, accounts, funds, ownedBudgets, sortsInbox, readsPlan, actor);
     }
 
     /**

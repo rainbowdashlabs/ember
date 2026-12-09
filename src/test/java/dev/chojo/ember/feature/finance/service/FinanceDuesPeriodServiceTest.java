@@ -131,7 +131,7 @@ class FinanceDuesPeriodServiceTest extends RepositoryTestBase {
         periods =
                 new FinanceDuesPeriodService(feeRepo, plans, dues, restrictionService, stationMemberRepo, stationRepo);
         setup = new FinanceSetupService(
-                holders, accounts, bookings, restrictionService, mock(FinanceReceiptTemplates.class));
+                holders, accounts, bookings, restrictionService, mock(FinanceReceiptTemplates.class), financeChanges());
         var categories = new FinanceCategoryService(
                 categoryRepo,
                 new FinanceBudgetRepository(),
@@ -139,7 +139,8 @@ class FinanceDuesPeriodServiceTest extends RepositoryTestBase {
                 new FinanceInvoiceRepository(),
                 plans,
                 stationRepo,
-                new ProfileFieldRepository());
+                new ProfileFieldRepository(),
+                financeChanges());
 
         station = stationRepo.create("Finance Period Station");
         elsewhere = stationRepo.create("Finance Period Elsewhere");
@@ -147,7 +148,8 @@ class FinanceDuesPeriodServiceTest extends RepositoryTestBase {
         keeper = stationMemberRepo.create(station.id(), keeperAccount.id());
         var holder = setup.createHolder(
                 station.id(),
-                new HolderDraft("Förderverein", null, null, null, null, null, null, null, null, null, null));
+                new HolderDraft("Förderverein", null, null, null, null, null, null, null, null, null, null),
+                SYSTEM_ACTOR);
         holderId = holder.id();
         account = bankAccount("Girokonto");
         income = categories.create(station.id(), new CategoryDraft(null, "Beiträge", CategoryDirection.INCOME));
@@ -268,7 +270,7 @@ class FinanceDuesPeriodServiceTest extends RepositoryTestBase {
                 session(keeper), fee("Archiviert", group, 1, 1, 1, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, account));
         var spare = bankAccount("Sparbuch 2037");
         var onSpare = fee("Gesperrt", group, 1, 1, 1, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, spare);
-        setup.setArchived(spare.id(), true);
+        setup.setArchived(spare.id(), true, SYSTEM_ACTOR);
 
         assertFalse(periods.openIfDue(archivedFee, LocalDate.of(2037, 2, 1)));
         assertFalse(periods.openIfDue(onSpare, LocalDate.of(2037, 2, 1)));
@@ -556,7 +558,8 @@ class FinanceDuesPeriodServiceTest extends RepositoryTestBase {
                                 holderId, name, AccountKind.BANK, "DE89 3704 0044 0532 0130 00", null, null, false),
                         new RestrictionAudience(
                                 List.of(), List.of(), List.of(), List.of(keeper.id()), RestrictionMode.AND),
-                        RestrictionAudience.empty())
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
                 .account();
     }
 

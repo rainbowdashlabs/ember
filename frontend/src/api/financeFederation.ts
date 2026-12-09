@@ -18,7 +18,7 @@ import type {
     FinanceDuesPlan,
     FinanceBudget,
     FinanceGivenBudgetSetup,
-    FinancePartnerActivity,
+    FinanceChange,
     FinanceShareLevel,
     FinanceSharedAccountSetup,
     FinanceSharePartner,
@@ -75,9 +75,9 @@ export async function unshareFund(fundId: number, partnerId: number): Promise<Fi
     return res.data
 }
 
-/** What the people of partner stations changed on an account, the latest first. */
-export async function listPartnerActivity(accountId: number): Promise<FinancePartnerActivity[]> {
-    const res = await client.get<FinancePartnerActivity[]>(`/finance/accounts/${accountId}/partner-activity`)
+/** What was changed on an account, by members, by partner stations and by the system, the latest first. */
+export async function listAccountActivity(accountId: number, fundId: number | null = null): Promise<FinanceChange[]> {
+    const res = await client.get<FinanceChange[]>(`/finance/accounts/${accountId}/activity`, {params: fundId === null ? {} : {fundId}})
     return res.data
 }
 

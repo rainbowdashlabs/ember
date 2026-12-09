@@ -8,8 +8,6 @@ package dev.chojo.ember.feature.finance.repository;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceAccountShare;
 import dev.chojo.ember.feature.finance.entity.FinanceFund;
-import dev.chojo.ember.feature.finance.entity.FinancePartnerAction;
-import dev.chojo.ember.feature.finance.entity.FinancePartnerActivity;
 import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
 import dev.chojo.ember.util.sql.SqlSupport;
 import jakarta.inject.Singleton;
@@ -35,8 +33,6 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.UUID_STRING
 public class FinanceShareRepository {
     private static final String ACCOUNT_COLUMNS = SqlSupport.alias("a", """
             id, station_id, holder_id, name, kind, iban, bic, bank_name, archived, open_to_members, created_at""");
-    private static final String ACTIVITY_COLUMNS = """
-            id, station_id, account_id, partner_station_uid, partner_name, actor_name, action, subject, happened_at""";
 
     /**
      * An account shared with a partner, or one fund of it, with how far.
@@ -354,76 +350,6 @@ public class FinanceShareRepository {
         return query("SELECT budget_id FROM finance_budget_partner WHERE partner_id = :partner_id ORDER BY budget_id;")
                 .single(call().bind("partner_id", partnerId))
                 .map(row -> row.getInt("budget_id"))
-                .all();
-    }
-
-    /**
-     * Records a change a partner's person made.
-     *
-     * @param stationId         the station whose finances were changed
-     * @param accountId         the shared account changed, or null for a budget
-     * @param partnerStationUid the partner station
-     * @param partnerName       its name now
-     * @param actorName         the person as the partner reported them
-     * @param action            what was done
-     * @param subject           what it was done to
-     */
-    public void record(
-            int stationId,
-            @Nullable Integer accountId,
-            UUID partnerStationUid,
-            String partnerName,
-            String actorName,
-            FinancePartnerAction action,
-            String subject) {
-        query("""
-                INSERT INTO finance_partner_activity(station_id, account_id, partner_station_uid, partner_name,
-                                                     actor_name, action, subject)
-                VALUES (:station_id, :account_id, :partner_station_uid::UUID, :partner_name, :actor_name, :action,
-                        :subject);""")
-                .single(call().bind("station_id", stationId)
-                        .bind("account_id", accountId)
-                        .bind("partner_station_uid", partnerStationUid, UUID_STRING)
-                        .bind("partner_name", partnerName)
-                        .bind("actor_name", actorName)
-                        .bind("action", action)
-                        .bind("subject", subject))
-                .insert();
-    }
-
-    /**
-     * What partners' people changed on an account, the latest first.
-     *
-     * @param accountId the account
-     * @param limit     the most entries read
-     * @return the changes
-     */
-    public List<FinancePartnerActivity> activityOf(int accountId, int limit) {
-        return query("""
-                SELECT %s FROM finance_partner_activity
-                WHERE account_id = :account_id
-                ORDER BY happened_at DESC, id DESC
-                LIMIT :limit;""", ACTIVITY_COLUMNS)
-                .single(call().bind("account_id", accountId).bind("limit", limit))
-                .map(FinancePartnerActivity.map())
-                .all();
-    }
-
-    /**
-     * What partners' people changed on the budgets of a station, the latest first.
-     *
-     * @param stationId the station
-     * @param limit     the most entries read
-     * @return the changes
-     */
-    public List<FinancePartnerActivity> budgetActivity(int stationId, int limit) {
-        return query("""
-                SELECT %s FROM finance_partner_activity
-                WHERE station_id = :station_id AND account_id IS NULL
-                ORDER BY happened_at DESC, id DESC
-                LIMIT :limit;""", ACTIVITY_COLUMNS)
-                .single(call().bind("station_id", stationId).bind("limit", limit))
-                .map(FinancePartnerActivity.map())
                 .all();
     }
 }

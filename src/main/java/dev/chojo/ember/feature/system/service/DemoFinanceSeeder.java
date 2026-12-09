@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.finance.entity.BudgetDraft;
 import dev.chojo.ember.feature.finance.entity.BudgetVisibility;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.Counterparty;
 import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
 import dev.chojo.ember.feature.finance.entity.DuesFeeDraft;
@@ -350,7 +351,8 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                             year - 2,
                             "Förderung der Jugendhilfe und des Feuerschutzes",
                             "Lisa Weber, Kassenwartin",
-                            "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet."));
+                            "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet."),
+                    ChangeActor.of(keeper));
             var readers = members(auditor);
             giro = setup.createAccount(
                             stationId,
@@ -363,13 +365,15 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                                     "Sparkasse Musterstadt",
                                     false),
                             members(treasurer),
-                            readers)
+                            readers,
+                            ChangeActor.of(keeper))
                     .account();
             cash = setup.createAccount(
                             stationId,
                             new AccountDraft(holder.id(), "Barkasse", AccountKind.CASH, null, null, null, false),
                             members(treasurer),
-                            readers)
+                            readers,
+                            ChangeActor.of(keeper))
                     .account();
             categories.saveSettings(
                     stationId,
@@ -421,8 +425,8 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                             "Hafenweg 12\n20457 Hamburg",
                             "buchhaltung@schlauchwerk.example",
                             "Schickt E-Rechnungen"));
-            addressBook.saveMemberBank(filer.id(), "Michael Wagner", WAGNER_IBAN, null);
-            addressBook.saveMemberBank(donor.id(), "Hans Berger", BERGER_IBAN, null);
+            addressBook.saveMemberBank(keeper, filer.id(), "Michael Wagner", WAGNER_IBAN, null);
+            addressBook.saveMemberBank(keeper, donor.id(), "Hans Berger", BERGER_IBAN, null);
         }
 
         /**
@@ -472,8 +476,8 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
          */
         private void lastYear() {
             var first = LocalDate.of(lastYear, 1, 1);
-            bookings.setOpening(readable(giro), first, 325000);
-            bookings.setOpening(readable(cash), first, 18000);
+            bookings.setOpening(readable(giro), first, 325000, ChangeActor.of(keeper));
+            bookings.setOpening(readable(cash), first, 18000, ChangeActor.of(keeper));
             for (int month = 1; month <= 12; month++) {
                 book(giro, LocalDate.of(lastYear, month, 28), -790, bankFees, bank, null, "Kontoführung");
             }

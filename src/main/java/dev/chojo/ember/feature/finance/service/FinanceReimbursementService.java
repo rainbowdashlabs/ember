@@ -14,6 +14,10 @@ import dev.chojo.ember.event.events.ReimbursementSubmitted;
 import dev.chojo.ember.feature.documents.entity.Uploader;
 import dev.chojo.ember.feature.documents.service.DocumentDoor;
 import dev.chojo.ember.feature.documents.service.DocumentIntake;
+import dev.chojo.ember.feature.finance.entity.ChangeAction;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
+import dev.chojo.ember.feature.finance.entity.ChangeEntry;
+import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
@@ -78,6 +82,7 @@ public class FinanceReimbursementService {
     private final InvoiceInbox inbox;
     private final ReimbursementHandlers handlers;
     private final DomainEventBus eventBus;
+    private final FinanceChangeLog changes;
 
     @Inject
     public FinanceReimbursementService(
@@ -91,7 +96,8 @@ public class FinanceReimbursementService {
             DocumentIntake intake,
             InvoiceInbox inbox,
             ReimbursementHandlers handlers,
-            DomainEventBus eventBus) {
+            DomainEventBus eventBus,
+            FinanceChangeLog changes) {
         this.reimbursements = reimbursements;
         this.invoices = invoices;
         this.payments = payments;
@@ -103,6 +109,7 @@ public class FinanceReimbursementService {
         this.inbox = inbox;
         this.handlers = handlers;
         this.eventBus = eventBus;
+        this.changes = changes;
     }
 
     /**
@@ -277,7 +284,10 @@ public class FinanceReimbursementService {
     public void withdraw(StationSession session, FinanceReimbursement reimbursement) {
         requireOwn(session, reimbursement);
         requireStatus(reimbursement, ReimbursementStatus.SUBMITTED);
-        closing.close(reimbursement, ReimbursementOutcome.WITHDRAWN, "", Set.of(InvoiceStatus.INBOX));
+        Transactions.run(() -> {
+            closing.close(reimbursement, ReimbursementOutcome.WITHDRAWN, "", Set.of(InvoiceStatus.INBOX));
+            changes.record(ChangeActor.of(session), reimbursementEntry(reimbursement, ChangeAction.WITHDRAWN));
+        });
         log.info("Member {} withdrew reimbursement {}", session.member().id(), reimbursement.id());
     }
 
@@ -358,6 +368,9 @@ public class FinanceReimbursementService {
             invoices.update(invoice.id(), InvoiceStatus.INBOX, draft, invoice.counterpartyName())
                     .orElseThrow(FinanceRefusal.REIMBURSEMENT_STATE_LOCKED::raise);
             if (!invoices.approve(invoice.id())) throw FinanceRefusal.REIMBURSEMENT_STATE_LOCKED.raise();
+            changes.record(
+                    ChangeActor.of(session),
+                    reimbursementEntry(reimbursement, ChangeAction.APPROVED).on(accountId, placed));
         });
         Transactions.afterCommit(() -> eventBus.publish(new FinanceInvoiceApproved(session.stationId(), invoiceId)));
         log.info("Approved reimbursement {} on account {}", reimbursement.id(), accountId);
@@ -382,14 +395,31 @@ public class FinanceReimbursementService {
         if (text.isEmpty()) throw FinanceRefusal.REJECT_REASON_MISSING.raise();
         if (text.length() > REASON_LIMIT) throw FinanceRefusal.FINANCE_TEXT_TOO_LONG.raise();
         if (!handling(session).test(reimbursement)) throw FinanceRefusal.INVOICE_NOT_YOURS.raise();
-        closing.close(
-                reimbursement, ReimbursementOutcome.REJECTED, text, Set.of(InvoiceStatus.INBOX, InvoiceStatus.OPEN));
+        Transactions.run(() -> {
+            closing.close(
+                    reimbursement,
+                    ReimbursementOutcome.REJECTED,
+                    text,
+                    Set.of(InvoiceStatus.INBOX, InvoiceStatus.OPEN));
+            changes.record(ChangeActor.of(session), reimbursementEntry(reimbursement, ChangeAction.REJECTED));
+        });
         Integer memberId = reimbursement.memberId();
         if (memberId != null) {
             eventBus.publish(new ReimbursementRejected(
                     session.stationId(), reimbursement.id(), memberId, reimbursement.description(), text));
         }
         log.info("Rejected reimbursement {}", reimbursement.id());
+    }
+
+    private static ChangeEntry reimbursementEntry(FinanceReimbursement reimbursement, ChangeAction action) {
+        return ChangeEntry.of(
+                        reimbursement.stationId(),
+                        ChangeSubject.REIMBURSEMENT,
+                        reimbursement.id(),
+                        action,
+                        reimbursement.description())
+                .on(reimbursement.accountId(), null)
+                .about(reimbursement.memberId());
     }
 
     /**

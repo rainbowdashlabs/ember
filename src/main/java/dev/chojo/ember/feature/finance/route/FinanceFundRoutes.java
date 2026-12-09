@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.finance.route;
 import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceAccountShare;
 import dev.chojo.ember.feature.finance.entity.FinanceFund;
@@ -140,7 +141,12 @@ public class FinanceFundRoutes implements Routes {
     private void share(Context ctx) {
         var request = ctx.bodyAsClass(FinanceShareRoutes.FinanceShareRequest.class);
         var level = Objects.requireNonNullElse(request.level(), FinanceShareLevel.VIEWER);
-        ctx.json(shares.shareFund(StationSession.from(ctx).stationId(), fund(ctx), pathInt(ctx, "partnerId"), level));
+        ctx.json(shares.shareFund(
+                StationSession.from(ctx).stationId(),
+                fund(ctx),
+                pathInt(ctx, "partnerId"),
+                level,
+                ChangeActor.of(StationSession.from(ctx))));
     }
 
     @OpenApi(
@@ -154,7 +160,9 @@ public class FinanceFundRoutes implements Routes {
             },
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceAccountShare[].class)))
     private void unshare(Context ctx) {
-        ctx.json(shares.unshareFund(fund(ctx), pathInt(ctx, "partnerId")));
+        var session = StationSession.from(ctx);
+        ctx.json(
+                shares.unshareFund(session.stationId(), fund(ctx), pathInt(ctx, "partnerId"), ChangeActor.of(session)));
     }
 
     @OpenApi(
@@ -223,7 +231,11 @@ public class FinanceFundRoutes implements Routes {
         var request = ctx.bodyAsClass(FundRequest.class);
         ctx.status(HttpStatus.CREATED)
                 .json(funds.create(
-                        account(ctx), request.draft(), request.bookkeepersOrNobody(), request.viewersOrNobody()));
+                        account(ctx),
+                        request.draft(),
+                        request.bookkeepersOrNobody(),
+                        request.viewersOrNobody(),
+                        ChangeActor.of(StationSession.from(ctx))));
     }
 
     @OpenApi(
@@ -236,7 +248,12 @@ public class FinanceFundRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FundSetup.class)))
     private void update(Context ctx) {
         var request = ctx.bodyAsClass(FundRequest.class);
-        ctx.json(funds.update(fund(ctx), request.draft(), request.bookkeepersOrNobody(), request.viewersOrNobody()));
+        ctx.json(funds.update(
+                fund(ctx),
+                request.draft(),
+                request.bookkeepersOrNobody(),
+                request.viewersOrNobody(),
+                ChangeActor.of(StationSession.from(ctx))));
     }
 
     @OpenApi(
@@ -250,7 +267,7 @@ public class FinanceFundRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FundSetup.class)))
     private void setArchived(Context ctx) {
         var request = ctx.bodyAsClass(FinanceSetupRoutes.ArchiveRequest.class);
-        ctx.json(funds.setArchived(fund(ctx), request.archived()));
+        ctx.json(funds.setArchived(fund(ctx), request.archived(), ChangeActor.of(StationSession.from(ctx))));
     }
 
     @OpenApi(
@@ -261,7 +278,7 @@ public class FinanceFundRoutes implements Routes {
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
             responses = @OpenApiResponse(status = "204"))
     private void delete(Context ctx) {
-        funds.delete(fund(ctx));
+        funds.delete(fund(ctx), ChangeActor.of(StationSession.from(ctx)));
         ctx.status(HttpStatus.NO_CONTENT);
     }
 

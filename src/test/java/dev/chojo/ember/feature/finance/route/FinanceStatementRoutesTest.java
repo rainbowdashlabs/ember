@@ -12,6 +12,7 @@ import dev.chojo.ember.api.TestUploads;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceStatement;
@@ -75,7 +76,8 @@ class FinanceStatementRoutesTest {
     /** A statement of the path that is not the caller's is not there, and decisions reach the service. */
     @Test
     void decisionsReachTheService() {
-        var actor = new FinanceActor(STATION, 1, false, List.of(), List.of(), Set.of(), false, false);
+        var actor = new FinanceActor(
+                STATION, 1, false, List.of(), List.of(), Set.of(), false, false, new ChangeActor.Member(1, "Member"));
         when(access.actorOf(any())).thenReturn(actor);
         var statement = statement();
         when(guards.requireStatement(any(StationSession.class), eq(5))).thenReturn(statement);
@@ -105,7 +107,7 @@ class FinanceStatementRoutesTest {
                                 decisions.size() == 1 && decisions.getFirst().action() == StatementAction.IGNORE));
         assertEquals(FinanceRefusal.STATEMENT_NOT_HERE, refusalOf(missing));
         assertEquals(204, discarded.code());
-        verify(statements).discard(statement);
+        verify(statements).discard(eq(statement), any());
     }
 
     private static ReadableAccount account() {

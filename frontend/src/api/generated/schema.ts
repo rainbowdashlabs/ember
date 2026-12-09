@@ -36152,6 +36152,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/accounts/{id}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What was changed on an account, by members and by partner stations, the latest first */
+        get: {
+            parameters: {
+                query?: {
+                    fundId?: number;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceChange"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/accounts/{id}/bookings": {
         parameters: {
             query?: never;
@@ -36449,44 +36489,6 @@ export interface paths {
                 };
             };
         };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/finance/accounts/{id}/partner-activity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** What the people of partner stations changed on an account, the latest first */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FinancePartnerActivity"][];
-                    };
-                };
-            };
-        };
-        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -37040,42 +37042,6 @@ export interface paths {
                 };
             };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/finance/budget-activity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** What the people of partner stations changed on the budgets, the latest first */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FinancePartnerActivity"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -81837,6 +81803,10 @@ export interface components {
             sha256Fingerprint: string;
             subject: string;
         };
+        /** @enum {string} */
+        ChangeAction: "CREATED" | "CHANGED" | "DELETED" | "PAID" | "PAYMENT_UNDONE" | "RELEASED" | "REOPENED" | "APPROVED" | "REJECTED" | "WITHDRAWN" | "CANCELLED" | "CONFIRMED" | "VIEWED" | "ASSIGNED" | "FORWARDED" | "RETURNED" | "RECALLED" | "UNMATCHED";
+        /** @enum {string} */
+        ChangeActorKind: "MEMBER" | "PARTNER" | "SYSTEM";
         ChangedCountResponse: {
             /** Format: int32 */
             changed: number;
@@ -81869,6 +81839,8 @@ export interface components {
             noticeAudience: number;
             startMoves: boolean;
         };
+        /** @enum {string} */
+        ChangeSubject: "STATEMENT" | "STATEMENT_LINE" | "BOOKING" | "CLAIM" | "INVOICE" | "REIMBURSEMENT" | "COUNTERPARTY" | "MEMBER_BANK" | "BUDGET" | "FUND" | "ACCOUNT" | "HOLDER" | "SHARE" | "CATEGORY" | "DUES_ENTRY";
         CheckItemResult: {
             /** Format: int32 */
             inventoryId?: number | null;
@@ -84920,6 +84892,35 @@ export interface components {
             /** Format: uuid */
             stationId: string;
         };
+        FinanceChange: {
+            /** Format: int32 */
+            accountId: number | null;
+            action: components["schemas"]["ChangeAction"];
+            actorKind: components["schemas"]["ChangeActorKind"];
+            actorName: string;
+            after: {
+                [key: string]: unknown;
+            } | null;
+            before: {
+                [key: string]: unknown;
+            } | null;
+            /** Format: int32 */
+            bookingNumber: number | null;
+            /** Format: int32 */
+            bookingYear: number | null;
+            /** Format: int32 */
+            budgetId: number | null;
+            /** Format: int32 */
+            fundId: number | null;
+            happenedAt: components["schemas"]["Instant"];
+            /** Format: int32 */
+            id: number;
+            label: string;
+            partnerName: string;
+            subject: components["schemas"]["ChangeSubject"];
+            /** Format: int32 */
+            subjectId: number | null;
+        };
         FinanceClosedYear: {
             closedAt: components["schemas"]["Instant"];
             closedBy: string | null;
@@ -85586,23 +85587,6 @@ export interface components {
             holderId?: number;
             /** Format: int32 */
             year?: number;
-        };
-        /** @enum {string} */
-        FinancePartnerAction: "BOOKING_CREATED" | "BOOKING_CHANGED" | "BOOKING_REMOVED" | "OPENING_SET" | "INVOICE_UPLOADED" | "INVOICE_CHANGED" | "INVOICE_APPROVED" | "INVOICE_CANCELLED" | "INVOICE_REOPENED" | "INVOICE_REMOVED" | "INVOICE_PAID" | "INVOICE_PAYMENT_UNDONE" | "BUDGET_PART_CREATED" | "BUDGET_PART_CHANGED" | "BUDGET_PART_REMOVED" | "DUES_PAID" | "DUES_PAYMENT_UNDONE" | "STATEMENT_READ" | "STATEMENT_CONFIRMED" | "STATEMENT_DISCARDED";
-        FinancePartnerActivity: {
-            /** Format: int32 */
-            accountId: number | null;
-            action: components["schemas"]["FinancePartnerAction"];
-            actorName: string;
-            happenedAt: components["schemas"]["Instant"];
-            /** Format: int32 */
-            id: number;
-            partnerName: string;
-            /** Format: uuid */
-            partnerStationUid: string;
-            /** Format: uuid */
-            stationId: string;
-            subject: string;
         };
         FinancePositionsConfig: Record<string, never>;
         FinancePublicBudget: {
@@ -96054,12 +96038,15 @@ export type CellResponse = components['schemas']['CellResponse'];
 export type CellWriteRequest = components['schemas']['CellWriteRequest'];
 export type CeremonyResponse = components['schemas']['CeremonyResponse'];
 export type CertificateFacts = components['schemas']['CertificateFacts'];
+export type ChangeAction = components['schemas']['ChangeAction'];
+export type ChangeActorKind = components['schemas']['ChangeActorKind'];
 export type ChangedCountResponse = components['schemas']['ChangedCountResponse'];
 export type ChangedResponse = components['schemas']['ChangedResponse'];
 export type ChangelogEntry = components['schemas']['ChangelogEntry'];
 export type ChangeNotice = components['schemas']['ChangeNotice'];
 export type ChangePasswordRequest = components['schemas']['ChangePasswordRequest'];
 export type ChangePreview = components['schemas']['ChangePreview'];
+export type ChangeSubject = components['schemas']['ChangeSubject'];
 export type CheckItemResult = components['schemas']['CheckItemResult'];
 export type ChecklistDetailResponse = components['schemas']['ChecklistDetailResponse'];
 export type ChecklistItemRequest = components['schemas']['ChecklistItemRequest'];
@@ -96473,6 +96460,7 @@ export type FinanceBooking = components['schemas']['FinanceBooking'];
 export type FinanceBudget = components['schemas']['FinanceBudget'];
 export type FinanceBudgetsConfig = components['schemas']['FinanceBudgetsConfig'];
 export type FinanceCategory = components['schemas']['FinanceCategory'];
+export type FinanceChange = components['schemas']['FinanceChange'];
 export type FinanceClosedYear = components['schemas']['FinanceClosedYear'];
 export type FinanceCollectiveReceiptIssue = components['schemas']['FinanceCollectiveReceiptIssue'];
 export type FinanceCsvFormat = components['schemas']['FinanceCsvFormat'];
@@ -96521,8 +96509,6 @@ export type FinanceOwnDonations = components['schemas']['FinanceOwnDonations'];
 export type FinanceOwnDues = components['schemas']['FinanceOwnDues'];
 export type FinanceOwnReceipt = components['schemas']['FinanceOwnReceipt'];
 export type FinanceOwnReceiptRequest = components['schemas']['FinanceOwnReceiptRequest'];
-export type FinancePartnerAction = components['schemas']['FinancePartnerAction'];
-export type FinancePartnerActivity = components['schemas']['FinancePartnerActivity'];
 export type FinancePositionsConfig = components['schemas']['FinancePositionsConfig'];
 export type FinancePublicBudget = components['schemas']['FinancePublicBudget'];
 export type FinanceReachedPartnerAccount = components['schemas']['FinanceReachedPartnerAccount'];
@@ -98129,6 +98115,51 @@ export const CellContentType = {
     VIDEO: "VIDEO",
 } as const;
 
+export const ChangeAction = {
+    APPROVED: "APPROVED",
+    ASSIGNED: "ASSIGNED",
+    CANCELLED: "CANCELLED",
+    CHANGED: "CHANGED",
+    CONFIRMED: "CONFIRMED",
+    CREATED: "CREATED",
+    DELETED: "DELETED",
+    FORWARDED: "FORWARDED",
+    PAID: "PAID",
+    PAYMENT_UNDONE: "PAYMENT_UNDONE",
+    RECALLED: "RECALLED",
+    REJECTED: "REJECTED",
+    RELEASED: "RELEASED",
+    REOPENED: "REOPENED",
+    RETURNED: "RETURNED",
+    UNMATCHED: "UNMATCHED",
+    VIEWED: "VIEWED",
+    WITHDRAWN: "WITHDRAWN",
+} as const;
+
+export const ChangeActorKind = {
+    MEMBER: "MEMBER",
+    PARTNER: "PARTNER",
+    SYSTEM: "SYSTEM",
+} as const;
+
+export const ChangeSubject = {
+    ACCOUNT: "ACCOUNT",
+    BOOKING: "BOOKING",
+    BUDGET: "BUDGET",
+    CATEGORY: "CATEGORY",
+    CLAIM: "CLAIM",
+    COUNTERPARTY: "COUNTERPARTY",
+    DUES_ENTRY: "DUES_ENTRY",
+    FUND: "FUND",
+    HOLDER: "HOLDER",
+    INVOICE: "INVOICE",
+    MEMBER_BANK: "MEMBER_BANK",
+    REIMBURSEMENT: "REIMBURSEMENT",
+    SHARE: "SHARE",
+    STATEMENT: "STATEMENT",
+    STATEMENT_LINE: "STATEMENT_LINE",
+} as const;
+
 export const CheckResult = {
     CONFIRMED: "CONFIRMED",
     DAMAGED: "DAMAGED",
@@ -98460,29 +98491,6 @@ export const FinanceDocumentKind = {
     COLLECTIVE_RECEIPT: "COLLECTIVE_RECEIPT",
     DONATION_RECEIPT: "DONATION_RECEIPT",
     INVOICE: "INVOICE",
-} as const;
-
-export const FinancePartnerAction = {
-    BOOKING_CHANGED: "BOOKING_CHANGED",
-    BOOKING_CREATED: "BOOKING_CREATED",
-    BOOKING_REMOVED: "BOOKING_REMOVED",
-    BUDGET_PART_CHANGED: "BUDGET_PART_CHANGED",
-    BUDGET_PART_CREATED: "BUDGET_PART_CREATED",
-    BUDGET_PART_REMOVED: "BUDGET_PART_REMOVED",
-    DUES_PAID: "DUES_PAID",
-    DUES_PAYMENT_UNDONE: "DUES_PAYMENT_UNDONE",
-    INVOICE_APPROVED: "INVOICE_APPROVED",
-    INVOICE_CANCELLED: "INVOICE_CANCELLED",
-    INVOICE_CHANGED: "INVOICE_CHANGED",
-    INVOICE_PAID: "INVOICE_PAID",
-    INVOICE_PAYMENT_UNDONE: "INVOICE_PAYMENT_UNDONE",
-    INVOICE_REMOVED: "INVOICE_REMOVED",
-    INVOICE_REOPENED: "INVOICE_REOPENED",
-    INVOICE_UPLOADED: "INVOICE_UPLOADED",
-    OPENING_SET: "OPENING_SET",
-    STATEMENT_CONFIRMED: "STATEMENT_CONFIRMED",
-    STATEMENT_DISCARDED: "STATEMENT_DISCARDED",
-    STATEMENT_READ: "STATEMENT_READ",
 } as const;
 
 export const FinanceReceiptBlocker = {

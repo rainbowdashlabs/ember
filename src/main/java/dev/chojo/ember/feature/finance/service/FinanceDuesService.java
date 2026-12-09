@@ -15,6 +15,10 @@ import dev.chojo.ember.event.events.DuesPaid;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
+import dev.chojo.ember.feature.finance.entity.ChangeAction;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
+import dev.chojo.ember.feature.finance.entity.ChangeEntry;
+import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
@@ -34,8 +38,10 @@ import dev.chojo.ember.feature.finance.entity.PaymentOrder;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinancePartnerRepository;
@@ -119,6 +125,7 @@ public class FinanceDuesService {
             .thenComparing(own -> own.entry().dueOn(), Comparator.reverseOrder())
             .thenComparing(own -> own.entry().id(), Comparator.reverseOrder());
     private final DomainEventBus eventBus;
+    private final FinanceChangeLog changes;
 
     @Inject
     public FinanceDuesService(
@@ -137,7 +144,8 @@ public class FinanceDuesService {
             DomainEventBus eventBus,
             FinancePartnerRepository partnerAccounts,
             FinanceDuesFeeRepository standingFees,
-            @Nullable FinanceCollectedService collected) {
+            @Nullable FinanceCollectedService collected,
+            FinanceChangeLog changes) {
         this.dues = dues;
         this.invoices = invoices;
         this.access = access;
@@ -154,6 +162,7 @@ public class FinanceDuesService {
         this.partnerAccounts = partnerAccounts;
         this.standingFees = standingFees;
         this.collected = collected;
+        this.changes = changes;
     }
 
     /**
@@ -203,7 +212,8 @@ public class FinanceDuesService {
                 eventBus,
                 new FinancePartnerRepository(),
                 new FinanceDuesFeeRepository(),
-                null);
+                null,
+                new FinanceChangeLog(new FinanceChangeRepository(), categories, new FinanceFundRepository()));
     }
 
     /**
@@ -877,9 +887,24 @@ public class FinanceDuesService {
             if (current.status() != DuesStatus.OPEN) throw FinanceRefusal.DUES_NOT_OPEN.raise();
             dues.setWaived(entry.id(), true, text);
             cancelInvoice(current);
+            changes.record(
+                    ChangeActor.of(session),
+                    duesEntry(session.stationId(), current, ChangeAction.RELEASED)
+                            .fields(null, Map.of("reason", text)));
         });
         collectedChanged(session.stationId(), entry.planId());
         return reread(session, entry);
+    }
+
+    private static ChangeEntry duesEntry(int stationId, FinanceDuesEntry entry, ChangeAction action) {
+        return ChangeEntry.of(
+                        stationId,
+                        ChangeSubject.DUES_ENTRY,
+                        entry.id(),
+                        action,
+                        entry.planName() + " " + entry.reference())
+                .on(entry.accountId(), entry.fundId())
+                .about(entry.memberId());
     }
 
     /**
@@ -904,7 +929,10 @@ public class FinanceDuesService {
      */
     public FinanceDuesEntry unwaive(StationSession session, FinanceDuesEntry entry) {
         requireKeeps(session, entry);
-        dues.setWaived(entry.id(), false, "");
+        Transactions.run(() -> {
+            dues.setWaived(entry.id(), false, "");
+            changes.record(ChangeActor.of(session), duesEntry(session.stationId(), entry, ChangeAction.REOPENED));
+        });
         collectedChanged(session.stationId(), entry.planId());
         return reread(session, entry);
     }
@@ -925,6 +953,10 @@ public class FinanceDuesService {
             dues.lockEntry(entry.id());
             if (dues.entryHasPayments(entry.id())) throw FinanceRefusal.DUES_HAVE_PAYMENTS.raise();
             dues.deleteEntry(entry.id());
+            changes.record(
+                    ChangeActor.of(session),
+                    duesEntry(session.stationId(), entry, ChangeAction.DELETED)
+                            .fields(Map.of("amountCents", entry.amountCents(), "reference", entry.reference()), null));
         });
         collectedChanged(session.stationId(), entry.planId());
     }
@@ -961,8 +993,7 @@ public class FinanceDuesService {
             return collected().pay(session, entry, paidOn, amountCents, purpose);
         }
         var account = access.requireBookkeeperOfFund(session, accountId, entry.fundId());
-        return payOn(
-                account, entry, paidOn, amountCents, purpose, session.member().id());
+        return payOn(account, entry, paidOn, amountCents, purpose, ChangeActor.of(session));
     }
 
     /**
@@ -974,7 +1005,7 @@ public class FinanceDuesService {
      * @param paidOn      the day the money came in
      * @param amountCents what came in, everything still owed when left out
      * @param purpose     what the statement shows, the plan's name when left out
-     * @param createdBy   the member who books, or null for a partner station's person
+     * @param actor       who books
      * @return the booking
      */
     public FinanceBooking payOn(
@@ -983,7 +1014,7 @@ public class FinanceDuesService {
             @Nullable LocalDate paidOn,
             @Nullable Long amountCents,
             @Nullable String purpose,
-            @Nullable Integer createdBy) {
+            ChangeActor actor) {
         if (!account.access().books()) throw FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU.raise();
         if (!Objects.equals(account.account().id(), entry.accountId())) {
             throw FinanceRefusal.DUES_ENTRY_NOT_HERE.raise();
@@ -1009,7 +1040,7 @@ public class FinanceDuesService {
                     memberId == null ? current.memberName() : null,
                     text,
                     plan.fundId());
-            var created = bookings.createForPlan(account, draft, createdBy);
+            var created = bookings.createForPlan(account, draft, actor);
             dues.addPayment(created.id(), current.id());
             if (reread(stationId, current).status() == DuesStatus.PAID) {
                 settleInvoice(current, created.id(), created.bookedOn());
@@ -1039,7 +1070,8 @@ public class FinanceDuesService {
                 access.requireBookkeeperOfFund(session, accountId, entry.fundId())
                         .account(),
                 entry,
-                bookingId);
+                bookingId,
+                ChangeActor.of(session));
     }
 
     /**
@@ -1048,14 +1080,15 @@ public class FinanceDuesService {
      * @param account   the plan's account, whose books the caller keeps
      * @param entry     the entry, of a plan on that account
      * @param bookingId the booking that paid it
+     * @param actor     who undoes it
      */
-    public void undoOn(FinanceAccount account, FinanceDuesEntry entry, int bookingId) {
+    public void undoOn(FinanceAccount account, FinanceDuesEntry entry, int bookingId, ChangeActor actor) {
         if (!Objects.equals(account.id(), entry.accountId())) throw FinanceRefusal.DUES_ENTRY_NOT_HERE.raise();
         boolean paysEntry =
                 dues.entryPaidBy(bookingId).filter(paid -> paid == entry.id()).isPresent();
         if (!paysEntry) throw FinanceRefusal.BOOKING_NOT_HERE.raise();
         Transactions.run(() -> {
-            bookings.removePayment(bookingId);
+            bookings.removePayment(bookingId, actor);
             if (reread(account.stationId(), entry).status() == DuesStatus.OPEN) {
                 dues.invoiceOf(entry.id()).ifPresent(invoices::markUnpaid);
             }

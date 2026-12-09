@@ -51,7 +51,7 @@ import OpeningDialog from './accountview/OpeningDialog.vue'
 import OpenInvoices from './accountview/OpenInvoices.vue'
 import OpenStatements from './accountview/OpenStatements.vue'
 import StatementUploadDialog from './accountview/StatementUploadDialog.vue'
-import PartnerActivity from './accountview/PartnerActivity.vue'
+import AccountActivity from './accountview/AccountActivity.vue'
 import PartnerPayees from './accountview/PartnerPayees.vue'
 import PartnerDues from './accountview/PartnerDues.vue'
 import PartnerDocuments from './accountview/PartnerDocuments.vue'
@@ -280,7 +280,7 @@ const table = useDataTable<BookingLine>({
         <OpenStatements v-if="keepsWhole" :account-id="readable.account.id" :source="source"/>
         <ExpectedPayments v-if="!shared && !fundOnly" :account-id="readable.account.id" :keeps-books="keepsWhole" :on-changed="yearLoad.reload"/>
         <OpenInvoices v-if="!fundOnly" :account-id="readable.account.id" :today="today" :source="source"/>
-        <PartnerActivity v-if="!shared && !fundOnly" :account-id="readable.account.id"/>
+        <AccountActivity v-if="!shared" :account-id="readable.account.id" :fund-id="selectedFund"/>
         <InvoiceUpload v-if="shared && keepsBooks" :source="source" :on-uploaded="openUploaded"/>
         <PartnerDues v-if="source.partner && keepsBooks" :source="source" :account-id="readable.account.id" :today="today" :on-changed="yearLoad.reload"/>
         <PartnerDocuments v-if="source.partner && keepsBooks && !fundOnly" :partner="source.partner"/>

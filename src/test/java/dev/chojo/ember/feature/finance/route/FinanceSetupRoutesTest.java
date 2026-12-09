@@ -78,7 +78,7 @@ class FinanceSetupRoutesTest {
                 client -> client.put(PREFIX + "/finance/holders/3", RouteHarness.body("{\"name\":\"x\"}"), session));
 
         assertEquals(GeneralRefusal.NOT_HERE_OR_NOT_YOURS, refusalOf(refused));
-        verify(setup, never()).updateHolder(anyInt(), any());
+        verify(setup, never()).updateHolder(anyInt(), any(), any());
     }
 
     /** An account of another station is neither changed, archived nor removed. */
@@ -97,9 +97,9 @@ class FinanceSetupRoutesTest {
         assertEquals(GeneralRefusal.NOT_HERE_OR_NOT_YOURS, refusalOf(changed));
         assertEquals(GeneralRefusal.NOT_HERE_OR_NOT_YOURS, refusalOf(archived));
         assertEquals(GeneralRefusal.NOT_HERE_OR_NOT_YOURS, refusalOf(removed));
-        verify(setup, never()).updateAccount(anyInt(), anyInt(), any(), any(), any());
-        verify(setup, never()).setArchived(anyInt(), anyBoolean());
-        verify(setup, never()).deleteAccount(anyInt());
+        verify(setup, never()).updateAccount(anyInt(), anyInt(), any(), any(), any(), any());
+        verify(setup, never()).setArchived(anyInt(), anyBoolean(), any());
+        verify(setup, never()).deleteAccount(anyInt(), any());
     }
 
     /** One account is read through the access check, which answers for the caller. */

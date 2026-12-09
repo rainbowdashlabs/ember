@@ -29648,6 +29648,43 @@
         } ]
       }
     },
+    "/api/v1/finance/accounts/{id}/activity" : {
+      "get" : {
+        "summary" : "What was changed on an account, by members and by partner stations, the latest first",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceChange"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "fundId",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/finance/accounts/{id}/bookings" : {
       "post" : {
         "summary" : "Book money on an account",
@@ -29930,36 +29967,6 @@
             }
           }
         }
-      }
-    },
-    "/api/v1/finance/accounts/{id}/partner-activity" : {
-      "get" : {
-        "summary" : "What the people of partner stations changed on an account, the latest first",
-        "tags" : [ "Finance" ],
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/FinancePartnerActivity"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "parameters" : [ {
-          "name" : "id",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        } ]
       }
     },
     "/api/v1/finance/accounts/{id}/shares" : {
@@ -30482,27 +30489,6 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/FinanceReceiptIssue"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/finance/budget-activity" : {
-      "get" : {
-        "summary" : "What the people of partner stations changed on the budgets, the latest first",
-        "tags" : [ "Finance" ],
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/FinancePartnerActivity"
-                  }
-                }
               }
             }
           }
@@ -68288,6 +68274,14 @@
         },
         "required" : [ "subject", "serialNumber", "sha256Fingerprint" ]
       },
+      "ChangeAction" : {
+        "type" : "string",
+        "enum" : [ "CREATED", "CHANGED", "DELETED", "PAID", "PAYMENT_UNDONE", "RELEASED", "REOPENED", "APPROVED", "REJECTED", "WITHDRAWN", "CANCELLED", "CONFIRMED", "VIEWED", "ASSIGNED", "FORWARDED", "RETURNED", "RECALLED", "UNMATCHED" ]
+      },
+      "ChangeActorKind" : {
+        "type" : "string",
+        "enum" : [ "MEMBER", "PARTNER", "SYSTEM" ]
+      },
       "ChangeNotice" : {
         "type" : "object",
         "properties" : {
@@ -68339,6 +68333,10 @@
           }
         },
         "required" : [ "noticeAudience", "startMoves", "newStart", "moveAudience", "everybody" ]
+      },
+      "ChangeSubject" : {
+        "type" : "string",
+        "enum" : [ "STATEMENT", "STATEMENT_LINE", "BOOKING", "CLAIM", "INVOICE", "REIMBURSEMENT", "COUNTERPARTY", "MEMBER_BANK", "BUDGET", "FUND", "ACCOUNT", "HOLDER", "SHARE", "CATEGORY", "DUES_ENTRY" ]
       },
       "ChangedCountResponse" : {
         "type" : "object",
@@ -77311,6 +77309,69 @@
         },
         "required" : [ "id", "stationId", "parentId", "name", "direction", "archived", "donation", "receiptKind" ]
       },
+      "FinanceChange" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "accountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "budgetId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "subject" : {
+            "$ref" : "#/components/schemas/ChangeSubject"
+          },
+          "subjectId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "bookingYear" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "bookingNumber" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "action" : {
+            "$ref" : "#/components/schemas/ChangeAction"
+          },
+          "actorKind" : {
+            "$ref" : "#/components/schemas/ChangeActorKind"
+          },
+          "actorName" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "before" : {
+            "type" : [ "object", "null" ],
+            "additionalProperties" : { }
+          },
+          "after" : {
+            "type" : [ "object", "null" ],
+            "additionalProperties" : { }
+          },
+          "happenedAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          }
+        },
+        "required" : [ "id", "accountId", "fundId", "budgetId", "subject", "subjectId", "bookingYear", "bookingNumber", "action", "actorKind", "actorName", "partnerName", "label", "before", "after", "happenedAt" ]
+      },
       "FinanceClosedYear" : {
         "type" : "object",
         "properties" : {
@@ -79109,47 +79170,6 @@
             "format" : "int32"
           }
         }
-      },
-      "FinancePartnerAction" : {
-        "type" : "string",
-        "enum" : [ "BOOKING_CREATED", "BOOKING_CHANGED", "BOOKING_REMOVED", "OPENING_SET", "INVOICE_UPLOADED", "INVOICE_CHANGED", "INVOICE_APPROVED", "INVOICE_CANCELLED", "INVOICE_REOPENED", "INVOICE_REMOVED", "INVOICE_PAID", "INVOICE_PAYMENT_UNDONE", "BUDGET_PART_CREATED", "BUDGET_PART_CHANGED", "BUDGET_PART_REMOVED", "DUES_PAID", "DUES_PAYMENT_UNDONE", "STATEMENT_READ", "STATEMENT_CONFIRMED", "STATEMENT_DISCARDED" ]
-      },
-      "FinancePartnerActivity" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "stationId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "accountId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
-          },
-          "partnerStationUid" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "partnerName" : {
-            "type" : "string"
-          },
-          "actorName" : {
-            "type" : "string"
-          },
-          "action" : {
-            "$ref" : "#/components/schemas/FinancePartnerAction"
-          },
-          "subject" : {
-            "type" : "string"
-          },
-          "happenedAt" : {
-            "$ref" : "#/components/schemas/Instant"
-          }
-        },
-        "required" : [ "id", "stationId", "accountId", "partnerStationUid", "partnerName", "actorName", "action", "subject", "happenedAt" ]
       },
       "FinancePositionsConfig" : {
         "type" : "object",
