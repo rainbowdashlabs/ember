@@ -42,6 +42,16 @@ These run in `testOther` and fail the build when code breaks a project conventio
 
 `testTracking` checks that `data_tracking.json` matches the schema.
 
+## Null checks
+
+SpotBugs runs the null pointer detectors on the main classes: `./toolchain.sh be-spotbugs` (report in `build/reports/spotbugs/main.html`), also part of `be-verify` and the CI backend build. A finding fails the build.
+
+- **Non-null is the default.** The rule is that every main package carries `@NullMarked` in its `package-info.java` plus `@DefaultAnnotationForMethods(NonNull.class)` and `@DefaultAnnotationForParameters(NonNull.class)`, because SpotBugs does not read the jspecify marker. A new package gets a `package-info.java` with all three. A value that may be null is marked jspecify `@Nullable`. The API description generator reads the same markers.
+- **Read a nullable value once.** Put a nullable getter's result into a local, check the local and use the local. Checking `file.contentType() != null` and then calling `file.contentType()` again is a finding, because the second call may return something else. Example: `src/main/java/dev/chojo/ember/feature/account/route/AvatarRoutes.uploadAvatar`.
+- **Make the intent explicit.** `Boolean.TRUE.equals(flag)` for a nullable flag, `Objects.requireNonNullElse(value, fallback)` where a default is meant, `Objects.requireNonNull(value, "why")` only where non-null holds by construction. For a station uid that exists by construction, `src/main/java/dev/chojo/ember/feature/station/repository/StationRepository.requireUid(stationId)`; `resolveUid` is nullable and for ids that may point at no station.
+- **Records with a compact constructor** lose the `@Nullable` of their components for SpotBugs, so passing null to one is a finding. Do the normalising in a factory method instead, or drop the compact constructor.
+- **No suppressions.** There is no `@SuppressFBWarnings` in the code; the only exclusion is the generated configuration classes (`gradle/spotbugs-generated.xml`).
+
 ## Coverage
 
 `./toolchain.sh be-coverage` checks the last run against three gates:

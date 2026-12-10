@@ -30,6 +30,10 @@ Each guide lists every place a change touches, with one real example from the co
 | [Audience restrictions](guides/restrictions.md) | Limiting an entry to part of a station: tables, modes, the SQL predicates, the editor |
 | [Generated files](guides/generated-files.md) | Every committed file a tool writes: what writes it, when to run it, what checks it, merge conflicts |
 | [Demo data](guides/demo-data.md) | Seed bands, adding a seeder, partner stations on one instance, what the public demo does differently |
+| [Background jobs](guides/background-jobs.md) | Periodic and deferred work through the task scheduler, shutdown flushes, testing with a fixed clock |
+| [Station moves](guides/station-moves.md) | Moving a station to another instance: what the data tracking decides, the extras that travel, known limits |
+| [Outgoing channels](guides/outgoing.md) | Calls to user-supplied addresses, mail and mail import, web push, change notices to partners, AI providers |
+| [Releases](guides/releases.md) | Release branches, release sync, publishing by label, what follows a release |
 
 ## Ground rules
 
