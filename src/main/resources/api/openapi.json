@@ -66168,6 +66168,149 @@
         } ]
       }
     },
+    "/api/v1/signing/witness/loans/{loanId}" : {
+      "get" : {
+        "summary" : "A guest loan with its rental agreement, for the guest to sign on site",
+        "tags" : [ "Signing" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WitnessedLoan"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "loanId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/signing/witness/loans/{loanId}/agreement" : {
+      "get" : {
+        "summary" : "The rental agreement of a guest loan, for the guest to read on site before signing",
+        "tags" : [ "Signing" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "loanId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/signing/witness/loans/{loanId}/signature" : {
+      "post" : {
+        "summary" : "Records the guest's signature on the rental agreement, given in front of the reader",
+        "tags" : [ "Signing" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AgreementSignature"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "loanId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WitnessedSigning"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/signing/witness/people" : {
       "get" : {
         "summary" : "The people the reader may collect signatures from in person",
@@ -117914,7 +118057,7 @@
       },
       "StepUpCategory" : {
         "type" : "string",
-        "enum" : [ "ACCOUNT_SECURITY", "FEDERATION", "INSTANCE_CONFIG", "ROLE_CHANGE" ]
+        "enum" : [ "ACCOUNT_SECURITY", "FEDERATION", "INSTANCE_CONFIG", "ROLE_CHANGE", "WITNESS_SIGNING" ]
       },
       "StepUpChallenge" : {
         "type" : "object",
@@ -122232,6 +122375,79 @@
           }
         },
         "required" : [ "templateId", "name" ]
+      },
+      "WitnessedAgreement" : {
+        "type" : "object",
+        "properties" : {
+          "documentId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "statement" : {
+            "type" : "string"
+          },
+          "signedAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "signerName" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "documentId", "title", "statement", "signedAt", "signerName" ]
+      },
+      "WitnessedLoan" : {
+        "type" : "object",
+        "properties" : {
+          "loanId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "borrowerName" : {
+            "type" : "string"
+          },
+          "dateFrom" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "dateTo" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "agreement" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/WitnessedAgreement"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "canSign" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "loanId", "borrowerName", "dateFrom", "dateTo", "agreement", "canSign" ]
+      },
+      "WitnessedSigning" : {
+        "type" : "object",
+        "properties" : {
+          "documentId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "signerName" : {
+            "type" : [ "string", "null" ]
+          },
+          "confirmed" : {
+            "type" : "boolean"
+          },
+          "picture" : {
+            "type" : [ "string", "null" ]
+          }
+        }
       },
       "WordFormImport" : {
         "type" : "object",

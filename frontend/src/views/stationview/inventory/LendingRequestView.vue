@@ -221,7 +221,8 @@ function handleClose() {
       <LendingGuestCard v-if="detail.guest" :guest="detail.guest"/>
       <LoanChargesPanel v-if="showsCharges" :request-id="detail.request.request.id"/>
       <LendingAgreementCard v-if="detail.guest && hasPermission(StationPermission.INVENTORY_LENDING_MANAGER)"
-                            :key="detail.request.request.status" :request-id="detail.request.request.id"/>
+                            :key="detail.request.request.status" :request-id="detail.request.request.id"
+                            :status="detail.request.request.status"/>
       <LendingItemsTable :detail="detail"/>
       <LendingActionsBar
           :detail="detail"

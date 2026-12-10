@@ -34,5 +34,11 @@ public enum StepUpCategory implements RouteRole {
     /**
      * Granting or revoking station / instance permissions or member-type changes.
      */
-    ROLE_CHANGE
+    ROLE_CHANGE,
+
+    /**
+     * A witness confirming that a person signed in front of them on the witness's device, such as a guest signing the
+     * rental agreement of their loan on site.
+     */
+    WITNESS_SIGNING
 }

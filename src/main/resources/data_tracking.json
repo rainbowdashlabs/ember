@@ -1,7 +1,7 @@
 {
   "version": 1,
   "schemaHash": "sha256:4b5c8ad045212b8cffead9012943ab827a73b93b5a1bfc33c2a89fa42c9db785",
-  "generatedAt": "2026-12-10T15:20:59Z",
+  "generatedAt": "2026-12-10T15:45:20Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -28447,7 +28447,7 @@
           "type": "text",
           "nullable": true,
           "verified": true,
-          "description": "The hashed network address the signature by link came from, never the address itself; NULL otherwise."
+          "description": "The hashed network address the signature came from, never the address itself: the guest's for a signature by link, the witness's device for a witnessed one; NULL where none could be read."
         },
         {
           "name": "witness_member_id",

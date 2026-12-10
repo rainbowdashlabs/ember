@@ -139,10 +139,9 @@ class RentalAgreementSigningTest extends GeneratorTestBase {
         var sealer = new PdfSealer(withoutTimestamps(), mock(StationKeyRevocations.class));
         var agreementRepository = new LendingAgreementRepository();
         signatures = new AgreementSignatures(
-                loanRepository,
+                paperwork,
                 papers,
                 agreementRepository,
-                stationRepo,
                 memberDocumentRepo,
                 wiring.documents(),
                 new SealedDocumentService(memberDocumentRepo, versions, wiring.documents()),
@@ -274,7 +273,7 @@ class RentalAgreementSigningTest extends GeneratorTestBase {
                         "Erika Gast",
                         TestSignatures.drawn(),
                         true,
-                        new AgreementSignatures.Way.Witnessed(manager.id())));
+                        new AgreementSignatures.Way.Witnessed(manager.id(), "hash")));
 
         assertEquals(AgreementSigningWay.WITNESSED, signed.way());
         assertEquals(manager.id(), signed.witnessMemberId());
@@ -306,7 +305,7 @@ class RentalAgreementSigningTest extends GeneratorTestBase {
                                 "Erika Gast",
                                 TestSignatures.drawn(),
                                 true,
-                                new AgreementSignatures.Way.Witnessed(1))));
+                                new AgreementSignatures.Way.Witnessed(1, null))));
         loans.markLent(loan.id(), lender.id());
         loans.markReturned(loan.id(), lender.id());
         refused(
@@ -475,6 +474,51 @@ class RentalAgreementSigningTest extends GeneratorTestBase {
         } finally {
             RENTING.set(true);
         }
+    }
+
+    /**
+     * On site the witness's device shows the loan and its agreement, and the guest's signature is recorded with the
+     * witness; another station's loan and a member's loan read as not there or not a guest's.
+     */
+    @Test
+    void aGuestSignsOnSiteInFrontOfAWitness() {
+        var witnessed = new WitnessedAgreements(signatures, submitters(), paperwork);
+        var loan = approvedGuestLoan();
+        var stranger = stationRepo.create("Witness Stranger");
+
+        var before = witnessed.loan(lender.id(), loan.id());
+        assertNull(before.agreement());
+        assertFalse(before.canSign());
+        agreements.draftOnApproval(loan.id());
+        var shown = witnessed.loan(lender.id(), loan.id());
+        assertNotNull(shown.agreement());
+        assertTrue(shown.canSign());
+        assertEquals("Kegelclub Musterstadt", shown.borrowerName());
+        assertEquals(
+                "application/pdf",
+                witnessed.agreementFile(lender.id(), loan.id()).content().contentType());
+        refused(
+                FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS,
+                () -> witnessed.loan(stranger.id(), loan.id()));
+        refused(
+                FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS,
+                () -> witnessed.agreementFile(stranger.id(), loan.id()));
+
+        var signed = witnessed.sign(
+                lender.id(),
+                loan.id(),
+                manager.id(),
+                "203.0.113.9",
+                new WitnessedAgreements.WitnessedSigning(
+                        shown.agreement().documentId(),
+                        "Erika Gast",
+                        true,
+                        Base64.getEncoder().encodeToString(TestSignatures.drawn())));
+
+        assertEquals(AgreementSigningWay.WITNESSED, signed.way());
+        assertEquals(manager.id(), signed.witnessMemberId());
+        assertFalse(witnessed.loan(lender.id(), loan.id()).canSign());
+        agreements.requireSignedBeforeHandout(lender.id(), loan.id());
     }
 
     private static LendingRequest approvedGuestLoan() {

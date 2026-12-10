@@ -1828,6 +1828,11 @@ export default {
             title: 'Unterschriften vor Ort',
             subtitle: 'Gerät übergeben, unterschreiben lassen, selbst bestätigen',
         },
+        'station-signing-witness-loan': {
+            title: 'Mietvertrag vor Ort unterschreiben',
+            titleNamed: 'Mietvertrag von {name} vor Ort unterschreiben',
+            subtitle: 'Der Gast unterschreibt vor dir, du bestätigst',
+        },
         'attendance-report': {
             title: 'Anwesenheitsbericht',
             subtitle: 'Zeiten auswerten und exportieren',
@@ -7988,12 +7993,14 @@ export default {
             categoryFederation: 'Du bestätigst eine Änderung an der Vernetzung mit anderen Wachen.',
             categoryInstanceConfig: 'Du bestätigst eine Änderung an der Instanzkonfiguration.',
             categoryRoleChange: 'Du bestätigst eine Änderung an Berechtigungen oder Rollen.',
+            categoryWitnessSigning: 'Du bestätigst, dass die Person vor dir unterschrieben hat.',
             /** Named for the approving screen, which says which kind of action it is confirming. */
             category: {
                 ACCOUNT_SECURITY: 'eine Änderung an den Sicherheitseinstellungen',
                 FEDERATION: 'eine Änderung an der Vernetzung mit anderen Wachen',
                 INSTANCE_CONFIG: 'eine Änderung an der Instanzkonfiguration',
                 ROLE_CHANGE: 'eine Änderung an Berechtigungen oder Rollen',
+                WITNESS_SIGNING: 'eine Unterschrift, die vor dir geleistet wurde',
             },
             anotherDevice: {
                 start: 'Auf einem anderen Gerät bestätigen',
@@ -8716,6 +8723,7 @@ export default {
             drawn: 'Der Mietvertrag ist erstellt.',
             redraw: 'Neu erstellen',
             redrawn: 'Der Mietvertrag ist neu erstellt.',
+            signOnSite: 'Vor Ort unterschreiben lassen',
         },
     },
     lendingOwnList: {
@@ -15556,6 +15564,27 @@ export default {
                 following: 'Auf diesem Dokument fehlt noch die Unterschrift von {names}.',
                 continue: 'Jetzt unterschreibt {names}',
                 or: ' oder ',
+            },
+            loan: {
+                heading: 'Mietvertrag von {name}',
+                days: 'Ausleihe vom {from} bis {to}',
+                noAgreement: 'Zu dieser Ausleihe gibt es noch keinen Mietvertrag.',
+                signed: 'Unterschrieben',
+                signedBy: 'Unterschrieben von {name} am {time}',
+                cannotSign: 'Der Mietvertrag kann gerade nicht unterschrieben werden. Die Ausleihe muss zugesagt oder ausgegeben sein.',
+                open: 'Mietvertrag öffnen',
+                handOver: 'Gerät übergeben',
+                sign: 'Bestätigen und siegeln',
+                doneHint: 'Der Mietvertrag ist am {time} unterschrieben, gesiegelt und bei der Ausleihe abgelegt.',
+                backToLoan: 'Zurück zur Ausleihe',
+                stepName: {
+                    overview: 'Übersicht',
+                    handOver: 'Gerät übergeben',
+                    read: 'Lesen und zustimmen',
+                    draw: 'Unterschreiben',
+                    takeBack: 'Gerät zurückgeben',
+                    confirm: 'Bestätigen',
+                },
             },
         },
         flow: {

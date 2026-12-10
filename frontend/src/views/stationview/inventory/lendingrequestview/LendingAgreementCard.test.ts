@@ -6,7 +6,7 @@
 import {enableAutoUnmount, flushPromises, mount} from '@vue/test-utils'
 import {createI18n} from 'vue-i18n'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
-import {AgreementSigningWay, type LoanAgreementView} from '@/api/generated/schema'
+import {AgreementSigningWay, LendingStatus, StationPermission, type LoanAgreementView} from '@/api/generated/schema'
 import LendingAgreementCard from './LendingAgreementCard.vue'
 
 enableAutoUnmount(afterEach)
@@ -20,6 +20,13 @@ vi.mock('@/api/lending', () => api)
 const download = vi.hoisted(() => ({downloadAuthed: vi.fn()}))
 vi.mock('@/util/downloadAuthed', () => download)
 
+const push = vi.hoisted(() => vi.fn())
+vi.mock('vue-router', async original => ({...(await original<typeof import('vue-router')>()), useRouter: () => ({push})}))
+const granted = vi.hoisted(() => ({permissions: new Set<string>()}))
+vi.mock('@/composables/useSession', () => ({
+    useSession: () => ({hasPermission: (permission: string) => granted.permissions.has(permission)}),
+}))
+
 const i18n = createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': {}, en: {}}, missingWarn: false, fallbackWarn: false})
 
 function agreement(overrides: Partial<LoanAgreementView> = {}): LoanAgreementView {
@@ -29,8 +36,8 @@ function agreement(overrides: Partial<LoanAgreementView> = {}): LoanAgreementVie
     }
 }
 
-async function card() {
-    const wrapper = mount(LendingAgreementCard, {props: {requestId: 7}, global: {plugins: [i18n]}})
+async function card(status: LendingStatus = LendingStatus.APPROVED) {
+    const wrapper = mount(LendingAgreementCard, {props: {requestId: 7, status}, global: {plugins: [i18n]}})
     await flushPromises()
     return wrapper
 }
@@ -39,6 +46,7 @@ async function card() {
 describe('LendingAgreementCard', () => {
     beforeEach(() => {
         vi.clearAllMocks()
+        granted.permissions = new Set([StationPermission.INVENTORY_LENDING_MANAGER])
         api.getLoanAgreement.mockResolvedValue(agreement())
         api.redrawLoanAgreement.mockResolvedValue({documentId: 13})
     })
@@ -99,8 +107,34 @@ describe('LendingAgreementCard', () => {
         expect(wrapper.find('[data-testid="lending-agreement-signed"]').exists()).toBe(true)
         expect(wrapper.get('[data-testid="lending-agreement-way"]').attributes('data-way')).toBe(AgreementSigningWay.WITNESSED)
         expect(wrapper.find('[data-testid="lending-agreement-redraw"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="lending-agreement-sign-on-site"]').exists()).toBe(false)
 
         await wrapper.get('[data-testid="lending-agreement-download"]').trigger('click')
         expect(download.downloadAuthed).toHaveBeenCalledWith('/lending/requests/7/paperwork/12/file')
+    })
+
+    it('leads to signing on site while an agreed or lent loan waits for the signature', async () => {
+        const wrapper = await card(LendingStatus.LENT)
+
+        await wrapper.get('[data-testid="lending-agreement-sign-on-site"]').trigger('click')
+        expect(push).toHaveBeenCalledWith({name: 'station-signing-witness-loan', params: {loanId: 7}})
+    })
+
+    it('offers signing on site to whoever signs for others as well', async () => {
+        granted.permissions = new Set([StationPermission.DOCUMENT_SIGN_OTHERS])
+        const wrapper = await card()
+
+        expect(wrapper.find('[data-testid="lending-agreement-sign-on-site"]').exists()).toBe(true)
+    })
+
+    it('offers no signing on site before drawing, on a requested loan or without the right', async () => {
+        api.getLoanAgreement.mockResolvedValue(agreement({documentId: null, title: null, filedAt: null, statement: null}))
+        expect((await card()).find('[data-testid="lending-agreement-sign-on-site"]').exists()).toBe(false)
+
+        api.getLoanAgreement.mockResolvedValue(agreement())
+        expect((await card(LendingStatus.REQUESTED)).find('[data-testid="lending-agreement-sign-on-site"]').exists()).toBe(false)
+
+        granted.permissions = new Set()
+        expect((await card()).find('[data-testid="lending-agreement-sign-on-site"]').exists()).toBe(false)
     })
 })

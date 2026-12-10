@@ -2808,7 +2808,7 @@ COMMENT ON COLUMN ember_schema.lending_agreement_signature.picture IS 'The signa
 COMMENT ON COLUMN ember_schema.lending_agreement_signature.mail IS
     'The confirmed mail address the link was sent to, for a signature by link; NULL otherwise.';
 COMMENT ON COLUMN ember_schema.lending_agreement_signature.submitter_hash IS
-    'The hashed network address the signature by link came from, never the address itself; NULL otherwise.';
+    'The hashed network address the signature came from, never the address itself: the guest''s for a signature by link, the witness''s device for a witnessed one; NULL where none could be read.';
 COMMENT ON COLUMN ember_schema.lending_agreement_signature.witness_member_id IS
     'References the member in front of whom the borrower signed, for a witnessed signature; NULL otherwise and once that member was deleted.';
 COMMENT ON COLUMN ember_schema.lending_agreement_signature.sealed_sha256 IS 'The SHA-256 of the sealed, signed agreement, lowercase hex.';

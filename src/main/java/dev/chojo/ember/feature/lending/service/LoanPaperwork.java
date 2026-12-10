@@ -135,8 +135,7 @@ public class LoanPaperwork {
      *                                                     uses is missing, or the current agreement is signed (X-221)
      */
     public LoanDocument fileAgreement(int stationId, int loanId, int templateId, @Nullable Integer generatedBy) {
-        var loan = requireOwnLoan(stationId, loanId);
-        if (loan.borrowerKind() != BorrowerKind.GUEST) throw FederationRefusal.LENDING_AGREEMENT_GUESTS_ONLY.raise();
+        var loan = requireOwnGuestLoan(stationId, loanId);
         var template = templates.requireInUse(stationId, templateId);
         if (template.financeKind() != TemplateFinanceKind.RENTAL_AGREEMENT
                 || !template.owner().equals(new Owner.Station(stationId))) {
@@ -196,8 +195,30 @@ public class LoanPaperwork {
         return new DocumentFile(new MediaContent(data, document.mimeType()), document.fileName());
     }
 
-    /** A loan the station lends. Another station's loan reads as though there were none. */
-    private LendingRequest requireOwnLoan(int stationId, int loanId) {
+    /**
+     * A loan to a guest the station lends, which is what has a rental agreement.
+     *
+     * @param stationId the station
+     * @param loanId    the loan
+     * @return the loan
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the loan is not the station's (X-161) or no guest's
+     *                                                     (X-205)
+     */
+    public LendingRequest requireOwnGuestLoan(int stationId, int loanId) {
+        var loan = requireOwnLoan(stationId, loanId);
+        if (loan.borrowerKind() != BorrowerKind.GUEST) throw FederationRefusal.LENDING_AGREEMENT_GUESTS_ONLY.raise();
+        return loan;
+    }
+
+    /**
+     * A loan the station lends. Another station's loan reads as though there were none.
+     *
+     * @param stationId the station
+     * @param loanId    the loan
+     * @return the loan
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse with X-161 when the loan is not the station's
+     */
+    public LendingRequest requireOwnLoan(int stationId, int loanId) {
         return loans.findRequestById(loanId)
                 .filter(found -> found.owningStationUid().equals(stations.requireUid(stationId)))
                 .orElseThrow(FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS::raise);

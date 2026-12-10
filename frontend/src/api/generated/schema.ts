@@ -82953,6 +82953,176 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/signing/witness/loans/{loanId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A guest loan with its rental agreement, for the guest to sign on site */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    loanId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WitnessedLoan"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/signing/witness/loans/{loanId}/agreement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The rental agreement of a guest loan, for the guest to read on site before signing */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    loanId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/signing/witness/loans/{loanId}/signature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Records the guest's signature on the rental agreement, given in front of the reader */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    loanId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["WitnessedSigning"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AgreementSignature"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/signing/witness/people": {
         parameters: {
             query?: never;
@@ -105572,7 +105742,7 @@ export interface components {
         /** @enum {string} */
         StepSubject: "OUTGOING" | "INCOMING";
         /** @enum {string} */
-        StepUpCategory: "ACCOUNT_SECURITY" | "FEDERATION" | "INSTANCE_CONFIG" | "ROLE_CHANGE";
+        StepUpCategory: "ACCOUNT_SECURITY" | "FEDERATION" | "INSTANCE_CONFIG" | "ROLE_CHANGE" | "WITNESS_SIGNING";
         StepUpChallenge: {
             category: components["schemas"]["StepUpCategory"];
             error: string;
@@ -107073,6 +107243,30 @@ export interface components {
             /** Format: int32 */
             openFields: number;
             userType: components["schemas"]["StationUserType"];
+        };
+        WitnessedAgreement: {
+            /** Format: int32 */
+            documentId: number;
+            signedAt: components["schemas"]["Instant"] | null;
+            signerName: string | null;
+            statement: string;
+            title: string;
+        };
+        WitnessedLoan: {
+            agreement: components["schemas"]["WitnessedAgreement"] | null;
+            borrowerName: string;
+            canSign: boolean;
+            dateFrom: components["schemas"]["LocalDate"];
+            dateTo: components["schemas"]["LocalDate"];
+            /** Format: int32 */
+            loanId: number;
+        };
+        WitnessedSigning: {
+            confirmed?: boolean;
+            /** Format: int32 */
+            documentId?: number;
+            picture?: string | null;
+            signerName?: string | null;
         };
         WitnessFieldResponse: {
             /** Format: int32 */
@@ -109512,6 +109706,9 @@ export type WhenFull = components['schemas']['WhenFull'];
 export type WikiAudienceRequest = components['schemas']['WikiAudienceRequest'];
 export type WithdrawalResponse = components['schemas']['WithdrawalResponse'];
 export type WitnessCandidateResponse = components['schemas']['WitnessCandidateResponse'];
+export type WitnessedAgreement = components['schemas']['WitnessedAgreement'];
+export type WitnessedLoan = components['schemas']['WitnessedLoan'];
+export type WitnessedSigning = components['schemas']['WitnessedSigning'];
 export type WitnessFieldResponse = components['schemas']['WitnessFieldResponse'];
 export type WitnessOffersResponse = components['schemas']['WitnessOffersResponse'];
 export type WitnessPersonResponse = components['schemas']['WitnessPersonResponse'];
@@ -111652,6 +111849,7 @@ export const StepUpCategory = {
     FEDERATION: "FEDERATION",
     INSTANCE_CONFIG: "INSTANCE_CONFIG",
     ROLE_CHANGE: "ROLE_CHANGE",
+    WITNESS_SIGNING: "WITNESS_SIGNING",
 } as const;
 
 export const StepUpProof = {

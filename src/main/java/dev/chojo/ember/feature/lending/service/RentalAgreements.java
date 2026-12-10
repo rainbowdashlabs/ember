@@ -6,7 +6,6 @@
 package dev.chojo.ember.feature.lending.service;
 
 import dev.chojo.ember.api.StationSession;
-import dev.chojo.ember.api.refusal.DocumentRefusal;
 import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
@@ -29,16 +28,13 @@ import dev.chojo.ember.feature.station.entity.StationModule;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.feature.station.service.ModuleAvailability;
 import dev.chojo.ember.owner.Owner;
-import dev.chojo.ember.util.Sha256;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.net.InetAddress;
 import java.time.Instant;
-import java.util.Base64;
 import java.util.List;
 
 /**
@@ -262,8 +258,7 @@ public class RentalAgreements {
      *                                                     (X-221), or drawing it is refused
      */
     public LoanDocument redraw(int stationId, int loanId, int generatedBy) {
-        var loan = requireOwnLoan(stationId, loanId);
-        if (loan.borrowerKind() != BorrowerKind.GUEST) throw FederationRefusal.LENDING_AGREEMENT_GUESTS_ONLY.raise();
+        var loan = paperwork.requireOwnGuestLoan(stationId, loanId);
         Integer templateId = settingsOf(stationId).templateId();
         if (templateId == null) throw FederationRefusal.LENDING_AGREEMENT_MISSING.raise();
         requireAgreementTemplate(stationId, templateId);
@@ -279,7 +274,7 @@ public class RentalAgreements {
      *         guest's, and where nothing is drawn and the station set no template
      */
     public @Nullable LoanAgreementView ofLoan(int stationId, int loanId) {
-        var loan = requireOwnLoan(stationId, loanId);
+        var loan = paperwork.requireOwnLoan(stationId, loanId);
         if (loan.borrowerKind() != BorrowerKind.GUEST) return null;
         var state = signatures.stateOf(loanId).orElse(null);
         boolean templateSet = settingsOf(stationId).templateId() != null && rents(stationId);
@@ -294,12 +289,6 @@ public class RentalAgreements {
                 state.signature(),
                 required,
                 templateSet && !state.signed());
-    }
-
-    private LendingRequest requireOwnLoan(int stationId, int loanId) {
-        return loans.findRequestById(loanId)
-                .filter(found -> found.owningStationUid().equals(stations.requireUid(stationId)))
-                .orElseThrow(FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS::raise);
     }
 
     /** Whether the station rents out to the public now, which is what its rental agreements belong to. */
@@ -378,7 +367,7 @@ public class RentalAgreements {
         var guest = guestId == null ? null : guests.findById(guestId).orElse(null);
         if (guest == null || guest.mailConfirmedAt() == null)
             throw FederationRefusal.LENDING_RENTAL_NOT_CONFIRMED.raise();
-        byte[] picture = decoded(signing.picture());
+        byte[] picture = AgreementSignatures.pictureOf(signing.picture());
         int stationId = stationOf(loan);
         return signatures.record(
                 stationId,
@@ -388,25 +377,8 @@ public class RentalAgreements {
                         signing.signerName() == null ? "" : signing.signerName(),
                         picture,
                         signing.confirmed(),
-                        new AgreementSignatures.Way.ByLink(guest.mail(), submitterHash(clientIp, stationId))));
-    }
-
-    private @Nullable String submitterHash(String clientIp, int stationId) {
-        try {
-            return Sha256.hex(submitters.hash(InetAddress.ofLiteral(clientIp), stationId));
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
-    }
-
-    /** The picture a page sent, refusing one that is missing or no Base64. */
-    private static byte[] decoded(@Nullable String picture) {
-        if (picture == null || picture.isBlank()) throw FederationRefusal.LENDING_AGREEMENT_NOT_CONFIRMED.raise();
-        try {
-            return Base64.getDecoder().decode(picture.strip());
-        } catch (IllegalArgumentException e) {
-            throw DocumentRefusal.SIGNATURE_IMAGE_NOT_A_PICTURE.raise();
-        }
+                        new AgreementSignatures.Way.ByLink(
+                                guest.mail(), AgreementSignatures.submitterHash(submitters, clientIp, stationId))));
     }
 
     private int stationOf(LendingRequest loan) {

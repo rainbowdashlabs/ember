@@ -1307,6 +1307,17 @@ volumes:
                 + 'Die Vorschau eines Dokuments ist ein Bild, deshalb gibt es daneben Speichern und Öffnen im PDF-Betrachter, wo ein Screenreader den Text vorlesen kann.',
             tip: 'Die Bestätigung bleibt fünf Minuten gültig. Dauert es länger oder war ein Code falsch, gibst du sie einfach noch einmal ein.',
         },
+        witnessLoanSigning: {
+            title: 'Mietvertrag vor Ort unterschreiben',
+            subtitle: 'Ein Gast unterschreibt vor dir auf deinem Gerät',
+            whatIs: 'Worum es geht',
+            whatIsText: 'Ein Gast, der seinen Mietvertrag nicht über den Link in der Mail unterschreibt, kann es bei der Abholung vor dir tun. Der Weg dorthin ist die Schaltfläche „Vor Ort unterschreiben lassen“ auf der Karte des Mietvertrags in der Ausleihe.',
+            whoText: 'Das geht, solange der Mietvertrag erstellt und noch nicht unterschrieben ist und die Ausleihe zugesagt oder ausgegeben ist. Unterschreiben lassen darf, wer Ausleihen verwaltet oder für andere unterschreiben lassen darf.',
+            steps: 'Die Schritte',
+            stepsText: 'Du siehst den Gast, die Tage der Ausleihe und den Mietvertrag, den du auch öffnen kannst. Dann gibst du das Gerät ab. Der Gast liest den Vertrag, kreuzt die Erklärung an, gibt seinen Namen an, unterschreibt und gibt das Gerät zurück. Solange er es hält, ist nichts von deinen eigenen Daten erreichbar.',
+            confirmText: 'Zum Schluss bestätigst du mit deinem eigenen Konto, dass der Gast vor dir unterschrieben hat. Dafür fragt Ember nach einer frischen Sicherheitsbestätigung. Danach ist der Vertrag gesiegelt und bei der Ausleihe abgelegt, die Karte zeigt „Vor Ort bezeugt“.',
+            tip: 'Wurde der Mietvertrag in der Zwischenzeit neu erstellt, wird nicht unterschrieben. Der neue Vertrag erscheint, und der Gast liest und unterschreibt ihn noch einmal.',
+        },
         witnessSigning: {
             title: 'Unterschriften vor Ort',
             subtitle: 'Andere unterschreiben auf deinem Gerät, du bestätigst als Zeugin oder Zeuge.',
@@ -4359,6 +4370,7 @@ volumes:
             agreementTitle: 'Mietvertrag',
             agreementText: 'Unter Mietvertrag wird die Vorlage gewählt, aus der zu jeder Ausleihe an einen Gast ein Mietvertrag entsteht. Zur Wahl stehen Vorlagen der Art „Mietvertrag“ mit einer Unterschriftszeile für die ausleihende Person. Eine solche Vorlage wird unter Dokumente → Vorlagen angelegt.',
             agreementSignText: 'Der Gast unterschreibt den Vertrag über den Link in seiner Mail. Ist „Vor der Ausgabe unterschreiben lassen“ an, wird die Ausrüstung erst ausgegeben, wenn der Vertrag unterschrieben ist. In der Ausleihe zeigt die Karte des Mietvertrags, ob und wie unterschrieben wurde. Solange er offen ist, lässt er sich dort neu erstellen.',
+            agreementOnSiteText: 'Unterschreibt ein Gast nicht über den Link, kann er es bei der Abholung vor Ort tun: In der Ausleihe führt „Vor Ort unterschreiben lassen“ auf der Karte des Mietvertrags dorthin. Der Gast unterschreibt auf deinem Gerät, und du bestätigst es mit deinem eigenen Konto.',
             tip: 'Die Einstellungen werden mit „Einstellungen speichern“ alle zusammen gespeichert. Die Fragen an Gäste und der Mietvertrag haben ihren eigenen Knopf.',
         },
         inventoryLendingOwn: {

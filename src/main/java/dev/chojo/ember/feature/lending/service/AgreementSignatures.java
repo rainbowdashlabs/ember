@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.lending.service;
 
+import dev.chojo.ember.api.refusal.DocumentRefusal;
 import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.feature.documents.entity.Document;
 import dev.chojo.ember.feature.documents.repository.DocumentRepository;
@@ -12,6 +13,7 @@ import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.documents.service.SealedDocumentService;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
+import dev.chojo.ember.feature.form.service.SubmitterHashService;
 import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplate;
 import dev.chojo.ember.feature.generator.entity.SignatureRole;
@@ -20,11 +22,9 @@ import dev.chojo.ember.feature.generator.repository.DocumentTemplateRepository;
 import dev.chojo.ember.feature.generator.service.pdf.PdfFiles;
 import dev.chojo.ember.feature.lending.entity.AgreementSignature;
 import dev.chojo.ember.feature.lending.entity.AgreementSigningWay;
-import dev.chojo.ember.feature.lending.entity.BorrowerKind;
 import dev.chojo.ember.feature.lending.entity.LoanDocument;
 import dev.chojo.ember.feature.lending.entity.LoanDocumentKind;
 import dev.chojo.ember.feature.lending.repository.LendingAgreementRepository;
-import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lending.repository.LoanDocumentRepository;
 import dev.chojo.ember.feature.signing.entity.SealedDocument;
 import dev.chojo.ember.feature.signing.entity.SignatureMark;
@@ -32,7 +32,6 @@ import dev.chojo.ember.feature.signing.service.PdfSealer;
 import dev.chojo.ember.feature.signing.service.SignatureImages;
 import dev.chojo.ember.feature.signing.service.SignatureMarks;
 import dev.chojo.ember.feature.signing.service.StationSigningKeys;
-import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.util.Sha256;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
@@ -45,6 +44,8 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.InetAddress;
+import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -76,10 +77,9 @@ public class AgreementSignatures {
     private static final String BORROWER_FIELD =
             SignatureRole.BORROWER.fieldNames(0).getFirst();
 
-    private final LendingRepository loans;
+    private final LoanPaperwork paperwork;
     private final LoanDocumentRepository papers;
     private final LendingAgreementRepository agreements;
-    private final StationRepository stations;
     private final DocumentRepository documentRecords;
     private final DocumentService documents;
     private final SealedDocumentService sealedDocuments;
@@ -90,10 +90,9 @@ public class AgreementSignatures {
 
     @Inject
     public AgreementSignatures(
-            LendingRepository loans,
+            LoanPaperwork paperwork,
             LoanDocumentRepository papers,
             LendingAgreementRepository agreements,
-            StationRepository stations,
             DocumentRepository documentRecords,
             DocumentService documents,
             SealedDocumentService sealedDocuments,
@@ -101,10 +100,9 @@ public class AgreementSignatures {
             DocumentTemplateRepository templates,
             StationSigningKeys keys,
             PdfSealer sealer) {
-        this.loans = loans;
+        this.paperwork = paperwork;
         this.papers = papers;
         this.agreements = agreements;
-        this.stations = stations;
         this.documentRecords = documentRecords;
         this.documents = documents;
         this.sealedDocuments = sealedDocuments;
@@ -147,8 +145,9 @@ public class AgreementSignatures {
          * On site, in front of a member of the station, whose own confirmation the caller checked before.
          *
          * @param witnessMemberId the member who witnessed it
+         * @param submitterHash   the hashed network address of the witness's device, or null where none could be read
          */
-        record Witnessed(int witnessMemberId) implements Way {
+        record Witnessed(int witnessMemberId, @Nullable String submitterHash) implements Way {
             @Override
             public AgreementSigningWay kind() {
                 return AgreementSigningWay.WITNESSED;
@@ -233,7 +232,10 @@ public class AgreementSignatures {
                             statement,
                             picture,
                             way instanceof Way.ByLink link ? link.mail() : null,
-                            way instanceof Way.ByLink link ? link.submitterHash() : null,
+                            switch (way) {
+                                case Way.ByLink link -> link.submitterHash();
+                                case Way.Witnessed witnessed -> witnessed.submitterHash();
+                            },
                             way instanceof Way.Witnessed witnessed ? witnessed.witnessMemberId() : null,
                             Sha256.hex(sealed.pdf()))
                     .orElseThrow(FederationRefusal.LENDING_AGREEMENT_SIGNED_ALREADY::raise);
@@ -281,6 +283,40 @@ public class AgreementSignatures {
     }
 
     /**
+     * The picture of a signature as a page sends it, Base64 encoded.
+     *
+     * @param base64 the picture as sent
+     * @return its bytes
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse with X-223 for a missing picture, and
+     *                                                     {@code SIGNATURE_IMAGE_NOT_A_PICTURE} for one that is no
+     *                                                     Base64
+     */
+    public static byte[] pictureOf(@Nullable String base64) {
+        if (base64 == null || base64.isBlank()) throw FederationRefusal.LENDING_AGREEMENT_NOT_CONFIRMED.raise();
+        try {
+            return Base64.getDecoder().decode(base64.strip());
+        } catch (IllegalArgumentException e) {
+            throw DocumentRefusal.SIGNATURE_IMAGE_NOT_A_PICTURE.raise();
+        }
+    }
+
+    /**
+     * The hashed network address a signature came from, never the address itself, salted per station.
+     *
+     * @param submitters the hashing of network addresses
+     * @param clientIp   the address as the request came from
+     * @param stationId  the station
+     * @return the hash, or null where the address could not be read
+     */
+    public static @Nullable String submitterHash(SubmitterHashService submitters, String clientIp, int stationId) {
+        try {
+            return Sha256.hex(submitters.hash(InetAddress.ofLiteral(clientIp), stationId));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /**
      * @param loan a guest loan
      * @return whether its agreement may be signed now: while the loan is agreed or handed out
      */
@@ -289,10 +325,7 @@ public class AgreementSignatures {
     }
 
     private LendingRequest requireSignable(int stationId, int loanId) {
-        var loan = loans.findRequestById(loanId)
-                .filter(found -> found.owningStationUid().equals(stations.requireUid(stationId)))
-                .orElseThrow(FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS::raise);
-        if (loan.borrowerKind() != BorrowerKind.GUEST) throw FederationRefusal.LENDING_AGREEMENT_GUESTS_ONLY.raise();
+        var loan = paperwork.requireOwnGuestLoan(stationId, loanId);
         if (!SIGNABLE.contains(loan.status())) throw FederationRefusal.LENDING_AGREEMENT_CLOSED.raise();
         return loan;
     }

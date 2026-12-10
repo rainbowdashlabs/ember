@@ -172,10 +172,8 @@ class PublicRentalRoutesTest {
             assertEquals(200, read.code());
             assertEquals(
                     "Mietvertrag", json(read).path("agreement").path("title").asString());
-            assertEquals(
-                    204,
-                    client.post(PREFIX + "/public/rental/abc/agreement/signature", body(signing))
-                            .code());
+            var signed = client.post(PREFIX + "/public/rental/abc/agreement/signature", body(signing));
+            assertEquals(204, signed.code(), signed.body().string());
             assertEquals(
                     429,
                     client.post(PREFIX + "/public/rental/abc/agreement/signature", body(signing))
