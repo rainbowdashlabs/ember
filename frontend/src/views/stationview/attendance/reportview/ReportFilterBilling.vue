@@ -13,7 +13,7 @@ import MutedText from '@/components/typography/MutedText.vue'
 
 /**
  * The caregiver key a report can be billed with: who counts as a child, how many children one caregiver stands
- * for, and whether each session names the children present. The audience chosen above counts as the caregivers.
+ * for, how many caregivers the first group of children bills, and whether each session names the children present. The audience chosen above counts as the caregivers.
  */
 const {t} = useI18n()
 
@@ -26,6 +26,7 @@ const billing = defineModel<boolean>('billing', {required: true})
 const childTypes = defineModel<string[]>('childTypes', {required: true})
 const childGroupIds = defineModel<string[]>('childGroupIds', {required: true})
 const childrenPerCaregiver = defineModel<number>('childrenPerCaregiver', {required: true})
+const firstGroupCaregivers = defineModel<number>('firstGroupCaregivers', {required: true})
 const participants = defineModel<boolean>('participants', {required: true})
 
 defineProps<{
@@ -61,6 +62,10 @@ defineProps<{
         <div class="space-y-1">
           <FieldLabel>{{ t('attendanceReport.billing.childrenPerCaregiver') }}</FieldLabel>
           <NumberInput v-model="childrenPerCaregiver" min="1" class="w-24" data-testid="attendance-report-children-per-caregiver"/>
+        </div>
+        <div class="space-y-1">
+          <FieldLabel>{{ t('attendanceReport.billing.firstGroupCaregivers') }}</FieldLabel>
+          <NumberInput v-model="firstGroupCaregivers" min="1" class="w-24" data-testid="attendance-report-first-group-caregivers"/>
         </div>
       </div>
       <ToggleSetting v-model="participants" :label="t('attendanceReport.billing.participants')"/>

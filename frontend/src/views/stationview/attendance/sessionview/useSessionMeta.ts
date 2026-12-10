@@ -42,6 +42,7 @@ export function useSessionMeta(
         endTime: s.endTime,
         title: s.title,
         countedMinutes: s.countedMinutes ?? null,
+        billAllCaregivers: s.billAllCaregivers,
       })
     } catch (e) {
       failure.value = {...describeFailure(e, t), message: t('attendanceSession.detailsUnsaved')}
@@ -79,6 +80,13 @@ export function useSessionMeta(
     saveSessionDebounced()
   }
 
+  /** Whether a billed report counts every caregiver present with all their hours, whatever the number of children. */
+  function setBillAllCaregivers(billAll: boolean) {
+    if (!session.value) return
+    session.value = {...session.value, billAllCaregivers: billAll}
+    saveSessionMeta()
+  }
+
   /** Takes the appointment's time frame back, for a sheet that was moved off it by mistake. */
   function takeEventTimes(startTime: string, endTime: string) {
     if (!session.value) return
@@ -91,6 +99,7 @@ export function useSessionMeta(
     setSessionEndTime,
     setSessionTitle,
     setCountedHours,
+    setBillAllCaregivers,
     takeEventTimes,
   }
 }

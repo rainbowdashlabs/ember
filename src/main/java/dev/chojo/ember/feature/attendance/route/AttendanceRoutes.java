@@ -788,7 +788,13 @@ public class AttendanceRoutes implements Routes {
         verifySessionOwnership(id, StationSession.from(ctx));
         var request = ctx.bodyAsClass(SessionRequest.class);
         attendanceService
-                .updateSession(id, request.startTime(), request.endTime(), request.title(), request.countedMinutes())
+                .updateSession(
+                        id,
+                        request.startTime(),
+                        request.endTime(),
+                        request.title(),
+                        request.countedMinutes(),
+                        request.billAllCaregivers())
                 .ifPresentOrElse(ctx::json, () -> {
                     throw AttendanceRefusal.ATTENDANCE_SHEET_NOT_HERE_TO_CHANGE.raise();
                 });
@@ -1076,6 +1082,7 @@ public class AttendanceRoutes implements Routes {
                 @OpenApiParam(name = "childTypes"),
                 @OpenApiParam(name = "childGroupIds"),
                 @OpenApiParam(name = "childrenPerCaregiver"),
+                @OpenApiParam(name = "firstGroupCaregivers"),
                 @OpenApiParam(name = "participants")
             },
             responses = {
@@ -1123,8 +1130,8 @@ public class AttendanceRoutes implements Routes {
 
     /**
      * The caregiver key a report is billed with, when {@code billing} asks for one: the kinds of member and groups
-     * that count as children, how many children one caregiver stands for (eight unless given) and whether the
-     * children present are named.
+     * that count as children, how many children one caregiver stands for (ten unless given), how many caregivers the
+     * first group of children bills (two unless given) and whether the children present are named.
      */
     private static @Nullable CaregiverKey caregiverKeyOf(Context ctx) {
         if (!"true".equals(ctx.queryParam("billing"))) return null;
@@ -1141,8 +1148,12 @@ public class AttendanceRoutes implements Routes {
         }
         int perCaregiver = ctx.queryParamAsClass("childrenPerCaregiver", Integer.class)
                 .getOrDefault(CaregiverKey.DEFAULT_CHILDREN_PER_CAREGIVER);
-        if (perCaregiver < 1) throw AttendanceRefusal.ATTENDANCE_BILLING_KEY_INVALID.raise();
-        return new CaregiverKey(childTypes, childGroupIds, perCaregiver, "true".equals(ctx.queryParam("participants")));
+        int firstGroup = ctx.queryParamAsClass("firstGroupCaregivers", Integer.class)
+                .getOrDefault(CaregiverKey.DEFAULT_FIRST_GROUP_CAREGIVERS);
+        var key = new CaregiverKey(
+                childTypes, childGroupIds, perCaregiver, firstGroup, "true".equals(ctx.queryParam("participants")));
+        if (!key.valid()) throw AttendanceRefusal.ATTENDANCE_BILLING_KEY_INVALID.raise();
+        return key;
     }
 
     @OpenApi(
@@ -1188,6 +1199,7 @@ public class AttendanceRoutes implements Routes {
                 @OpenApiParam(name = "childTypes"),
                 @OpenApiParam(name = "childGroupIds"),
                 @OpenApiParam(name = "childrenPerCaregiver"),
+                @OpenApiParam(name = "firstGroupCaregivers"),
                 @OpenApiParam(name = "participants"),
                 @OpenApiParam(name = "period")
             },
@@ -1523,6 +1535,8 @@ public class AttendanceRoutes implements Routes {
      *     user types and groups decide
      * @param eventDate which day of a repeating appointment this sheet is for, null where the sheet
      *     stands on its own or the times are given outright
+     * @param billAllCaregivers whether a billed report counts every caregiver present with all their hours,
+     *     whatever the number of children; null keeps what the sheet has, and a new sheet starts without it
      */
     public record SessionRequest(
             Instant startTime,
@@ -1531,7 +1545,8 @@ public class AttendanceRoutes implements Routes {
             @Nullable String title,
             @Nullable Integer countedMinutes,
             @Nullable SessionAudience audience,
-            @Nullable LocalDate eventDate) {}
+            @Nullable LocalDate eventDate,
+            @Nullable Boolean billAllCaregivers) {}
 
     /**
      * Detailed session response including fields and attendance entries.

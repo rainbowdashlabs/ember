@@ -28,7 +28,7 @@ class AttendanceSessionCountedHoursTest {
     private static final Instant SESSION_END = Instant.parse("2026-09-02T20:00:00Z");
 
     private static AttendanceSession sheet(Instant start, Instant end, Integer countedMinutes) {
-        return new AttendanceSession(1, 1, start, end, start, null, "Sheet", null, null, countedMinutes);
+        return new AttendanceSession(1, 1, start, end, start, null, "Sheet", null, null, countedMinutes, false);
     }
 
     @Test

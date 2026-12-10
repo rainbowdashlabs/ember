@@ -817,14 +817,21 @@ public class AttendanceService {
      * @param endTime        when it ends, which may be on another day
      * @param title          what it is called
      * @param countedMinutes what a whole presence counts as, null to let the times decide
+     * @param billAllCaregivers whether a billed report counts every caregiver present with all their hours, null to
+     *     keep what is set
      * @return the sheet as it now stands, empty where there is none
      * @throws io.javalin.http.HttpResponseException where the span or the counted minutes cannot be used
      */
     public Optional<AttendanceSession> updateSession(
-            int id, Instant startTime, Instant endTime, @Nullable String title, @Nullable Integer countedMinutes) {
+            int id,
+            Instant startTime,
+            Instant endTime,
+            @Nullable String title,
+            @Nullable Integer countedMinutes,
+            @Nullable Boolean billAllCaregivers) {
         requireUsableSpan(startTime, endTime);
         requireUsableCountedMinutes(countedMinutes);
-        if (attendanceRepository.updateSession(id, startTime, endTime, title, countedMinutes)) {
+        if (attendanceRepository.updateSession(id, startTime, endTime, title, countedMinutes, billAllCaregivers)) {
             log.info("Updated attendance session {}", id);
             return attendanceRepository.findSessionById(id);
         }

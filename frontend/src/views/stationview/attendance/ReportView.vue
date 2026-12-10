@@ -29,6 +29,9 @@ import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {presentFile} from '@/util/documentFile'
 
+const CHILDREN_PER_CAREGIVER = 10
+const FIRST_GROUP_CAREGIVERS = 2
+
 const {t} = useI18n()
 const {loaded} = useSession()
 
@@ -57,7 +60,8 @@ const selectedRounding = ref('exact')
 const billing = ref(false)
 const childTypes = ref<string[]>([StationUserType.MEMBER])
 const childGroupIds = ref<string[]>([])
-const childrenPerCaregiver = ref(8)
+const childrenPerCaregiver = ref(CHILDREN_PER_CAREGIVER)
+const firstGroupCaregivers = ref(FIRST_GROUP_CAREGIVERS)
 const participants = ref(false)
 
 /** Turning the caregiver key on with no audience chosen yet picks the team and the managers as the caregivers. */
@@ -120,7 +124,7 @@ const presetName = ref('')
 const canPreview = computed(() => {
   const audience = selectedUserTypes.value.length > 0 || selectedGroupIds.value.length > 0
   const children = childTypes.value.length > 0 || childGroupIds.value.length > 0
-  return audience && (!billing.value || (children && childrenPerCaregiver.value >= 1))
+  return audience && (!billing.value || (children && childrenPerCaregiver.value >= 1 && firstGroupCaregivers.value >= 1))
 })
 
 const timeRange = computed(() => {
@@ -161,6 +165,7 @@ function buildParams() {
   if (billing.value) {
     params.set('billing', 'true')
     params.set('childrenPerCaregiver', String(childrenPerCaregiver.value))
+    params.set('firstGroupCaregivers', String(firstGroupCaregivers.value))
     if (participants.value) params.set('participants', 'true')
     for (const ut of childTypes.value) params.append('childTypes', ut)
     for (const gid of childGroupIds.value) params.append('childGroupIds', gid)
@@ -245,6 +250,7 @@ async function savePreset() {
               childTypes: childTypes.value.filter(isStationUserType),
               childGroupIds: childGroupIds.value.map(Number),
               childrenPerCaregiver: childrenPerCaregiver.value,
+              firstGroupCaregivers: firstGroupCaregivers.value,
               listParticipants: participants.value,
             }
           : null,
@@ -272,7 +278,8 @@ function applyPreset(preset: AttendanceReportPreset) {
   billing.value = !!key
   childTypes.value = key ? [...key.childTypes] : [StationUserType.MEMBER]
   childGroupIds.value = key ? key.childGroupIds.map(String).filter(id => knownGroupIds.has(id)) : []
-  childrenPerCaregiver.value = key?.childrenPerCaregiver ?? 8
+  childrenPerCaregiver.value = key?.childrenPerCaregiver ?? CHILDREN_PER_CAREGIVER
+  firstGroupCaregivers.value = key?.firstGroupCaregivers ?? FIRST_GROUP_CAREGIVERS
   participants.value = key?.listParticipants ?? false
   const now = currentPointInTime()
   selectedYear.value = now.year
@@ -330,6 +337,7 @@ watch(loaded, (isLoaded) => {
           v-model:child-types="childTypes"
           v-model:child-group-ids="childGroupIds"
           v-model:children-per-caregiver="childrenPerCaregiver"
+          v-model:first-group-caregivers="firstGroupCaregivers"
           v-model:participants="participants"
           :user-type-options="userTypeOptions"
           :group-options="groupOptions"

@@ -68,6 +68,7 @@ const emit = defineEmits<{
   updateStartTime: [value: string]
   updateEndTime: [value: string]
   updateCountedHours: [hours: number | null]
+  updateBillAllCaregivers: [billAll: boolean]
   takeEventTimes: [startTime: string, endTime: string]
   checkSetStatus: [status: AttendanceStatus]
   skipCheck: []
@@ -124,6 +125,7 @@ const emit = defineEmits<{
           @update-start-time="emit('updateStartTime', $event)"
           @update-end-time="emit('updateEndTime', $event)"
           @update-counted-hours="emit('updateCountedHours', $event)"
+          @update-bill-all-caregivers="emit('updateBillAllCaregivers', $event)"
           @take-event-times="(start, end) => emit('takeEventTimes', start, end)"
       />
 

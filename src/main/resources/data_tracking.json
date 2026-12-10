@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:584ac7d216d4109892905b094beeb347bb0aaa91a27670332074594aed2ca0d0",
-  "generatedAt": "2026-12-09T16:42:34Z",
+  "schemaHash": "sha256:0f0ec885be96eae469b46f56c72ea1bcb15fb20441babc66f22aaaaa661da6ec",
+  "generatedAt": "2026-12-10T10:33:14Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -1771,7 +1771,7 @@
     "attendance_report_preset": {
       "feature": "attendance",
       "scope": "STATION",
-      "tableHash": "sha256:9dbd87e80e275cfc9c30a869a477b12097f089a0293ffde95afc9c927099473f",
+      "tableHash": "sha256:99bc5841988804b055f1a71aeffe4ff7cfec42ad0f26f0947c860695344991b6",
       "columns": [
         {
           "name": "id",
@@ -1849,6 +1849,13 @@
           "nullable": false,
           "verified": true,
           "description": "Whether the report billed with the saved caregiver key names the children present at each session."
+        },
+        {
+          "name": "first_group_caregivers",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "How many caregivers are billable for the first group of children under the saved caregiver key, at least one. Every further started group bills one more."
         }
       ],
       "foreignKeys": [
@@ -1884,7 +1891,7 @@
     "attendance_session": {
       "feature": "attendance",
       "scope": "STATION",
-      "tableHash": "sha256:bfee4e19953625933759fe1297b7b88a234138e065e907d9872d342b7c5189c3",
+      "tableHash": "sha256:9ad212d346a2bd126e71de2aa82c5a6e348559ae33fc84274e54f709d1c081f8",
       "columns": [
         {
           "name": "id",
@@ -1955,6 +1962,13 @@
           "nullable": true,
           "verified": true,
           "description": "What a whole presence at this sheet is worth in minutes when hours are added up, whatever the sheet's own times say. NULL means the times decide, which is the ordinary case. Somebody present for part of the sheet counts their share of this number."
+        },
+        {
+          "name": "bill_all_caregivers",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether a report billed with a caregiver key counts every caregiver present at this sheet with all their hours, whatever the number of children, instead of by the key."
         }
       ],
       "foreignKeys": [

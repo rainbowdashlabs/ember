@@ -49,12 +49,13 @@ public class AttendanceRepository {
     private static final String ATTENDANCE_TEMPLATE_FIELD_COLUMNS =
             "id, template_id, name, field_type, config, position";
     private static final String ATTENDANCE_SESSION_COLUMNS =
-            "id, template_id, start_time, end_time, created_at, event_id, title, unlocked_until, locked_at, counted_minutes";
+            "id, template_id, start_time, end_time, created_at, event_id, title, unlocked_until, locked_at, counted_minutes, "
+                    + "bill_all_caregivers";
     private static final String ATTENDANCE_ENTRY_COLUMNS =
             "id, session_id, member_id, status, check_in, check_out, source, skip_extra_time";
     private static final String ATTENDANCE_REPORT_PRESET_COLUMNS =
             "id, station_id, name, user_types, group_ids, period, rounding, child_user_types, child_group_ids, "
-                    + "children_per_caregiver, list_participants";
+                    + "children_per_caregiver, first_group_caregivers, list_participants";
     private static final String MEMBER_ABSENCE_COLUMNS =
             "id, member_id, absent_from, absent_until, reason, created_at, created_by";
 
@@ -655,28 +656,36 @@ public class AttendanceRepository {
     }
 
     /**
-     * Updates an attendance session's times, title and what it counts as.
+     * Updates an attendance session's times, title, what it counts as and how a billed report counts its caregivers.
      *
      * @param id             the session ID
      * @param startTime      new start time
      * @param endTime        new end time
      * @param title          new title
      * @param countedMinutes what a whole presence counts as, null to let the times decide again
+     * @param billAllCaregivers whether every caregiver present bills all their hours, null to keep what is set
      * @return {@code true} if the session was updated
      */
     public boolean updateSession(
-            int id, Instant startTime, Instant endTime, @Nullable String title, @Nullable Integer countedMinutes) {
+            int id,
+            Instant startTime,
+            Instant endTime,
+            @Nullable String title,
+            @Nullable Integer countedMinutes,
+            @Nullable Boolean billAllCaregivers) {
         return query("""
                         UPDATE attendance_session
                         SET start_time = :start_time,
                             end_time = :end_time,
                             title = :title,
-                            counted_minutes = :counted_minutes
+                            counted_minutes = :counted_minutes,
+                            bill_all_caregivers = coalesce(:bill_all_caregivers, bill_all_caregivers)
                         WHERE id = :id;""")
                 .single(call().bind("start_time", startTime, INSTANT_TIMESTAMP)
                         .bind("end_time", endTime, INSTANT_TIMESTAMP)
                         .bind("title", title)
                         .bind("counted_minutes", countedMinutes)
+                        .bind("bill_all_caregivers", billAllCaregivers)
                         .bind("id", id))
                 .update()
                 .changed();
@@ -1038,9 +1047,10 @@ public class AttendanceRepository {
                 """
                 INSERT INTO attendance_report_preset(station_id, name, user_types, group_ids, period, rounding,
                                                      child_user_types, child_group_ids, children_per_caregiver,
-                                                     list_participants)
+                                                     first_group_caregivers, list_participants)
                 VALUES(:station_id, :name, :user_types, :group_ids, :period, :rounding,
-                       :child_user_types, :child_group_ids, :children_per_caregiver, :list_participants)
+                       :child_user_types, :child_group_ids, :children_per_caregiver, :first_group_caregivers,
+                       :list_participants)
                 RETURNING %s;""",
                 call().bind("station_id", stationId)
                         .bind("name", name)
@@ -1061,6 +1071,9 @@ public class AttendanceRepository {
                                 key == null ? List.<Integer>of() : key.childGroupIds(),
                                 PostgreSqlTypes.INTEGER)
                         .bind("children_per_caregiver", key == null ? null : key.childrenPerCaregiver())
+                        .bind(
+                                "first_group_caregivers",
+                                key == null ? CaregiverKey.DEFAULT_FIRST_GROUP_CAREGIVERS : key.firstGroupCaregivers())
                         .bind("list_participants", key != null && key.listParticipants()),
                 AttendanceReportPreset.map(),
                 ATTENDANCE_REPORT_PRESET_COLUMNS);
