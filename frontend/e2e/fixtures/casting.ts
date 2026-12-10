@@ -106,8 +106,18 @@ export async function settleCast(
     }
     if (!signingGuardian) throw new Error('The station seeds no spare guardian without a second factor to sign as')
 
+    let lostFoundGuardian: DemoAccount | undefined
+    for (const candidate of guardianPool.slice(guardianNames.length)) {
+        if (candidate === signingGuardian) continue
+        if ((await chargesOf(candidate)).length > 0) {
+            lostFoundGuardian = candidate
+            break
+        }
+    }
+    if (!lostFoundGuardian) throw new Error('The station seeds no spare guardian with a charge of their own')
+
     const charges = new Set<number>()
-    for (const guardian of [...guardianPool.slice(0, guardianNames.length), signingGuardian]) {
+    for (const guardian of [...guardianPool.slice(0, guardianNames.length), signingGuardian, lostFoundGuardian]) {
         for (const id of await chargesOf(guardian)) charges.add(id)
     }
 
@@ -161,6 +171,7 @@ export async function settleCast(
             sidebarSpec: part(guardianPool[1]!, 'sidebarSpec'),
             passkeySpec: part(guardianPool[2]!, 'passkeySpec'),
             signingSpec: part(signingGuardian, 'signingSpec'),
+            lostFoundSpec: part(lostFoundGuardian, 'lostFoundSpec'),
         },
         passkeySlots: slotPool.slice(0, PASSKEY_PARTS),
         logoutLoner: {...part(loner, 'logoutLoner'), memberId: 0},
