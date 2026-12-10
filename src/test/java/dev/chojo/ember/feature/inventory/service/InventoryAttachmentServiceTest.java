@@ -220,7 +220,7 @@ class InventoryAttachmentServiceTest extends RepositoryTestBase {
         var first = hang(inventory, owner, false);
         var second = hang(inventory, owner, false);
 
-        service.update(station.id(), inventory.id(), owner, first.id(), "  Bedienungsanleitung  ", true, null);
+        service.update(station.id(), inventory.id(), owner, first.id(), "  Bedienungsanleitung  ", true, null, null);
         service.reorder(station.id(), inventory.id(), owner, List.of(second.id(), first.id()));
         var listed = service.list(station.id(), inventory.id(), owner, EDITOR);
         assertEquals(List.of(second.id(), first.id()), ids(listed));
@@ -308,7 +308,7 @@ class InventoryAttachmentServiceTest extends RepositoryTestBase {
                         holder.id(), inventory.id(), owner, file(holder).id(), null, false));
         refused(
                 InventoryRefusal.DOCUMENT_OWNER_NOT_HERE,
-                () -> service.update(holder.id(), inventory.id(), owner, document.id(), "x", true, null));
+                () -> service.update(holder.id(), inventory.id(), owner, document.id(), "x", true, null, null));
         refused(
                 InventoryRefusal.DOCUMENT_OWNER_NOT_HERE,
                 () -> service.reorder(holder.id(), inventory.id(), owner, List.of(document.id())));
@@ -364,7 +364,7 @@ class InventoryAttachmentServiceTest extends RepositoryTestBase {
                 .single(call().bind("id", document.id()))
                 .update();
 
-        service.update(station.id(), inventory.id(), owner, document.id(), null, true, null);
+        service.update(station.id(), inventory.id(), owner, document.id(), null, true, null, null);
 
         var kept = new InventoryAttachmentRepository().findById(document.id()).orElseThrow();
         assertTrue(kept.internal());
@@ -382,8 +382,8 @@ class InventoryAttachmentServiceTest extends RepositoryTestBase {
         var certificate = hang(inventory, pieceOwner, false);
         hang(inventory, kindOwner, false);
 
-        service.update(station.id(), inventory.id(), kindOwner, manual.id(), null, null, true);
-        service.update(station.id(), inventory.id(), pieceOwner, certificate.id(), null, null, true);
+        service.update(station.id(), inventory.id(), kindOwner, manual.id(), null, null, true, null);
+        service.update(station.id(), inventory.id(), pieceOwner, certificate.id(), null, null, true, null);
 
         assertEquals(
                 List.of(manual.id(), certificate.id()), ids(service.lendable(List.of(kind.id()), List.of(pump.id()))));
@@ -402,11 +402,48 @@ class InventoryAttachmentServiceTest extends RepositoryTestBase {
 
         refused(
                 InventoryRefusal.DOCUMENT_NOT_LENDABLE,
-                () -> service.update(station.id(), inventory.id(), kindOwner, internal.id(), null, null, true));
+                () -> service.update(station.id(), inventory.id(), kindOwner, internal.id(), null, null, true, null));
         refused(
                 InventoryRefusal.DOCUMENT_NOT_LENDABLE,
-                () -> service.update(station.id(), inventory.id(), inventoryOwner, rules.id(), null, null, true));
+                () -> service.update(station.id(), inventory.id(), inventoryOwner, rules.id(), null, null, true, null));
         assertEquals(List.of(), ids(service.lendable(List.of(kind.id()), List.of())));
+    }
+
+    @Test
+    void publicDocumentsAndPartnerDocumentsAreMarkedSeparately() {
+        Inventory inventory = drawer(station);
+        InventoryArt kind = artService.create(inventory.id(), "Zelt", "", 0);
+        InventoryItem tent = piece(inventory, kind);
+        var kindOwner = InventoryAttachmentOwner.kind(kind.id());
+        var pieceOwner = InventoryAttachmentOwner.piece(tent.id());
+        var manual = hang(inventory, kindOwner, false);
+        var certificate = hang(inventory, pieceOwner, false);
+
+        service.update(station.id(), inventory.id(), kindOwner, manual.id(), null, null, null, true);
+        service.update(station.id(), inventory.id(), pieceOwner, certificate.id(), null, null, true, null);
+
+        assertEquals(List.of(manual.id()), ids(service.shownPublicly(List.of(kind.id()), List.of(tent.id()))));
+        assertEquals(List.of(certificate.id()), ids(service.lendable(List.of(kind.id()), List.of(tent.id()))));
+
+        service.update(station.id(), inventory.id(), kindOwner, manual.id(), null, true, null, null);
+        assertEquals(List.of(), ids(service.shownPublicly(List.of(kind.id()), List.of())));
+    }
+
+    @Test
+    void internalAndWholeInventoryDocumentsCannotBeShownPublicly() {
+        Inventory inventory = drawer(station);
+        InventoryArt kind = artService.create(inventory.id(), "Bank", "", 0);
+        var kindOwner = InventoryAttachmentOwner.kind(kind.id());
+        var inventoryOwner = InventoryAttachmentOwner.inventory(inventory.id());
+        var internal = hang(inventory, kindOwner, true);
+        var rules = hang(inventory, inventoryOwner, false);
+
+        refused(
+                InventoryRefusal.DOCUMENT_NOT_LENDABLE,
+                () -> service.update(station.id(), inventory.id(), kindOwner, internal.id(), null, null, null, true));
+        refused(
+                InventoryRefusal.DOCUMENT_NOT_LENDABLE,
+                () -> service.update(station.id(), inventory.id(), inventoryOwner, rules.id(), null, null, null, true));
     }
 
     private static List<Integer> ids(List<InventoryAttachment> attachments) {

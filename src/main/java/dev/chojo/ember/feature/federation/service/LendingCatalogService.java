@@ -136,7 +136,13 @@ public class LendingCatalogService implements FederationServer {
         return catalog.isPictureOffered(partner.servingStationId(), policyOf(partner), pictureKey);
     }
 
-    private SharePolicy policyOf(ServingPartner partner) {
+    /**
+     * What the serving station shares with the partner a call arrived from.
+     *
+     * @param partner the partnership the call arrived on
+     * @return the partner's policy
+     */
+    public SharePolicy policyOf(ServingPartner partner) {
         return shareService.policyFor(partner.servingStationId(), partner.askingStationUid());
     }
 

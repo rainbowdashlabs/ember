@@ -5125,6 +5125,7 @@ export default {
         labelPlaceholder: 'Anzeigename (optional)',
         internal: 'Intern',
         sharedInLending: 'Im Verleih zeigen',
+        sharedPublicly: 'Öffentlich zeigen',
         remove: 'Datei entfernen',
         loadFailed: 'Die Dateien konnten nicht geladen werden.',
     },
@@ -6648,7 +6649,7 @@ export default {
             inventoryMark: 'Inventar',
             count: 'Dokumente: {count}',
             dialogTitle: 'Dokumente: {name}',
-            lendingHint: 'Im Verleih: Leihpartner sehen das Dokument auf der Seite des Angebots. Interne Dokumente lassen sich nicht im Verleih zeigen.',
+            lendingHint: 'Im Verleih: Leihpartner sehen das Dokument auf der Seite des Angebots. Öffentlich: Mitglieder und Gäste sehen es dort. Wer etwas ausleiht, sieht die offenen Dokumente seiner Ausleihe ohnehin, solange sie läuft. Interne Dokumente bleiben intern.',
             none: 'Zu diesem Stück gibt es keine Dokumente.',
         },
         ids: {

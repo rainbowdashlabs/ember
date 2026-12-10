@@ -21,6 +21,9 @@ import dev.chojo.ember.feature.federation.transport.ServingPartner;
 import dev.chojo.ember.feature.inventory.entity.InventoryAttachment;
 import dev.chojo.ember.feature.inventory.entity.InventoryAttachmentLevel;
 import dev.chojo.ember.feature.inventory.service.InventoryAttachmentService;
+import dev.chojo.ember.feature.lending.entity.SharePolicy;
+import dev.chojo.ember.feature.lending.service.LendingCatalog;
+import dev.chojo.ember.feature.lending.service.LendingCatalogDocuments;
 import dev.chojo.ember.feature.media.entity.MediaContent;
 import dev.chojo.ember.feature.media.service.MediaLibraryService;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,6 +42,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -66,6 +70,7 @@ class LendingDocumentServiceTest {
             List.of());
 
     private LendingCatalogService catalog;
+    private LendingCatalog lendingCatalog;
     private InventoryAttachmentService documents;
     private MediaLibraryService media;
     private ServingPartner partner;
@@ -82,6 +87,7 @@ class LendingDocumentServiceTest {
                 null,
                 false,
                 true,
+                false,
                 0,
                 Instant.EPOCH,
                 "anleitung.pdf",
@@ -97,7 +103,11 @@ class LendingDocumentServiceTest {
         media = mock(MediaLibraryService.class);
         partner = mock(ServingPartner.class);
         when(partner.servingStationId()).thenReturn(STATION);
-        when(catalog.serveProduct(eq(partner), eq(7), isNull(), isNull())).thenReturn(PRODUCT);
+        var policy = SharePolicy.closed();
+        when(catalog.policyOf(partner)).thenReturn(policy);
+        lendingCatalog = mock(LendingCatalog.class);
+        when(lendingCatalog.product(eq(STATION), same(policy), eq(7), isNull(), isNull()))
+                .thenReturn(PRODUCT);
         when(documents.lendable(List.of(3), List.of(11)))
                 .thenReturn(List.of(
                         document(1, InventoryAttachmentLevel.KIND, 3, 8),
@@ -106,7 +116,8 @@ class LendingDocumentServiceTest {
         when(api.maxUploadSizeBytes()).thenReturn(1024L);
         lending = mock(FederatedLendingService.class);
         transport = mock(FederationTransport.class);
-        service = new LendingDocumentService(catalog, lending, documents, media, transport, api);
+        service = new LendingDocumentService(
+                catalog, new LendingCatalogDocuments(lendingCatalog, documents), lending, media, transport, api);
     }
 
     @Test
@@ -146,7 +157,7 @@ class LendingDocumentServiceTest {
 
     @Test
     void aProductNotOfferedHandsOverNoDocument() {
-        when(catalog.serveProduct(any(), anyInt(), any(), any()))
+        when(lendingCatalog.product(anyInt(), any(), anyInt(), any(), any()))
                 .thenThrow(FederationRefusal.LENDING_PRODUCT_NOT_OFFERED.raise());
 
         assertEquals(

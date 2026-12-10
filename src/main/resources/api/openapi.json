@@ -78921,6 +78921,9 @@
           },
           "sharedInLending" : {
             "type" : [ "boolean", "null" ]
+          },
+          "sharedPublicly" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },
@@ -90439,6 +90442,9 @@
           "sharedInLending" : {
             "type" : "boolean"
           },
+          "sharedPublicly" : {
+            "type" : "boolean"
+          },
           "sortOrder" : {
             "type" : "integer",
             "format" : "int32"
@@ -90460,7 +90466,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "id", "level", "ownerId", "fileId", "label", "internal", "sharedInLending", "sortOrder", "createdAt", "fileName", "mimeType", "fileSize", "contentHash" ]
+        "required" : [ "id", "level", "ownerId", "fileId", "label", "internal", "sharedInLending", "sharedPublicly", "sortOrder", "createdAt", "fileName", "mimeType", "fileSize", "contentHash" ]
       },
       "InventoryAttachmentLevel" : {
         "type" : "string",

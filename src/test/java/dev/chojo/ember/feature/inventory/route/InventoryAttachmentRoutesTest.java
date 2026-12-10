@@ -49,6 +49,7 @@ class InventoryAttachmentRoutesTest {
             null,
             false,
             false,
+            false,
             0,
             Instant.EPOCH,
             "a.pdf",
@@ -130,7 +131,15 @@ class InventoryAttachmentRoutesTest {
 
         verify(attachments).attach(3, 2, InventoryAttachmentOwner.piece(7), 40, null, true);
         verify(attachments)
-                .update(eq(3), eq(2), eq(InventoryAttachmentOwner.kind(9)), eq(5), eq("Anleitung"), isNull(), isNull());
+                .update(
+                        eq(3),
+                        eq(2),
+                        eq(InventoryAttachmentOwner.kind(9)),
+                        eq(5),
+                        eq("Anleitung"),
+                        isNull(),
+                        isNull(),
+                        isNull());
         verify(attachments).reorder(3, 2, InventoryAttachmentOwner.inventory(2), List.of(5));
         verify(attachments).detach(3, 2, InventoryAttachmentOwner.inventory(2), 5);
     }
@@ -213,7 +222,7 @@ class InventoryAttachmentRoutesTest {
         });
 
         verify(attachments).attach(3, 2, InventoryAttachmentOwner.inventory(2), 40, null, false);
-        verify(attachments).update(3, 2, InventoryAttachmentOwner.inventory(2), 5, "Regeln", true, null);
+        verify(attachments).update(3, 2, InventoryAttachmentOwner.inventory(2), 5, "Regeln", true, null, null);
         verify(attachments).attach(3, 2, InventoryAttachmentOwner.kind(9), 41, "Anleitung", false);
         verify(attachments).reorder(3, 2, InventoryAttachmentOwner.kind(9), List.of(5));
         verify(attachments).detach(3, 2, InventoryAttachmentOwner.kind(9), 5);

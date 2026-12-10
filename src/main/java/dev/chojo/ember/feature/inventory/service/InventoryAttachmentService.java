@@ -201,9 +201,9 @@ public class InventoryAttachmentService {
     }
 
     /**
-     * Writes the label of a document, whether it is internal and whether lending partners see it. Making a
-     * document internal takes it out of lending; asking to show an internal document or one of a whole inventory
-     * in lending is refused.
+     * Writes the label of a document, whether it is internal, whether lending partners see it and whether members
+     * and the public see it. Making a document internal takes it out of both; asking to show an internal document
+     * or one of a whole inventory in lending is refused.
      *
      * @param stationId       the station asking
      * @param inventoryId     the inventory the address names
@@ -212,6 +212,7 @@ public class InventoryAttachmentService {
      * @param label           the name it is shown by, or null for the file name
      * @param internal        whether only those who edit the inventory see it, or null to keep it
      * @param sharedInLending whether lending partners see it, or null to keep it
+     * @param sharedPublicly  whether members and the public see it, or null to keep it
      */
     public void update(
             int stationId,
@@ -220,15 +221,18 @@ public class InventoryAttachmentService {
             int attachmentId,
             @Nullable String label,
             @Nullable Boolean internal,
-            @Nullable Boolean sharedInLending) {
+            @Nullable Boolean sharedInLending,
+            @Nullable Boolean sharedPublicly) {
         var attachment = requireDocumentOf(stationId, inventoryId, owner, attachmentId);
         boolean keptInternal = Objects.requireNonNullElse(internal, attachment.internal());
         boolean lent = Boolean.TRUE.equals(sharedInLending);
-        if (lent && (keptInternal || owner.level() == InventoryAttachmentLevel.INVENTORY)) {
+        boolean shown = Boolean.TRUE.equals(sharedPublicly);
+        if ((lent || shown) && (keptInternal || owner.level() == InventoryAttachmentLevel.INVENTORY)) {
             throw InventoryRefusal.DOCUMENT_NOT_LENDABLE.raise();
         }
         boolean shared = sharedInLending == null ? attachment.sharedInLending() : lent;
-        repository.update(attachmentId, blankToNull(label), keptInternal, shared);
+        boolean shownPublicly = sharedPublicly == null ? attachment.sharedPublicly() : shown;
+        repository.update(attachmentId, blankToNull(label), keptInternal, shared, shownPublicly);
     }
 
     /**
@@ -239,7 +243,30 @@ public class InventoryAttachmentService {
      * @return the documents, kind documents first
      */
     public List<InventoryAttachment> lendable(Collection<Integer> kindIds, Collection<Integer> pieceIds) {
-        return repository.findLendable(kindIds, pieceIds);
+        return repository.findLendable(kindIds, pieceIds, false);
+    }
+
+    /**
+     * The documents members and the public see of the given kinds and pieces: open ones marked public.
+     *
+     * @param kindIds  the kinds on offer
+     * @param pieceIds the pieces on offer one by one
+     * @return the documents, kind documents first
+     */
+    public List<InventoryAttachment> shownPublicly(Collection<Integer> kindIds, Collection<Integer> pieceIds) {
+        return repository.findLendable(kindIds, pieceIds, true);
+    }
+
+    /**
+     * The open documents of the given kinds and pieces, whatever they are marked for: what somebody holding them
+     * on a loan reads.
+     *
+     * @param kindIds  the kinds
+     * @param pieceIds the pieces
+     * @return the documents that are not internal, kind documents first
+     */
+    public List<InventoryAttachment> openOf(Collection<Integer> kindIds, Collection<Integer> pieceIds) {
+        return repository.findOpen(kindIds, pieceIds);
     }
 
     /**

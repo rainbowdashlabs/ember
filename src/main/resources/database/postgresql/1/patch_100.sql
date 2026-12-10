@@ -2366,3 +2366,13 @@ COMMENT ON COLUMN ember_schema.inventory_item.custody
     IS 'Who has the item right now: WITH_OWNER in the owner''s own store, AT_STATION held by a station that does not own it, WITH_MEMBER held by a member, WITH_PARTNER lent to a federation partner, ON_LOAN lent to a member or a guest of the station, IN_TRANSIT between two parties, LOST missing and still on the record of whoever had it.';
 COMMENT ON COLUMN ember_schema.inventory_item.custody_loan_id
     IS 'The loan to a member or a guest holding the item while it is ON_LOAN, null for every other custody. Null while it stands only when that loan has since been removed.';
+
+-- Lending: documents shown publicly. A document of a kind or a piece may be shown to members and the public in the
+-- catalog; borrowers read the open documents of their loan while it runs, without this flag.
+
+ALTER TABLE ember_schema.inventory_attachment
+    ADD COLUMN shared_publicly BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD CONSTRAINT inventory_attachment_internal_stays_private CHECK (NOT (internal AND shared_publicly));
+
+COMMENT ON COLUMN ember_schema.inventory_attachment.shared_publicly IS
+    'Whether members and the public see the document in the lending catalog, on a kind or piece offered to them. Never on an internal document.';
