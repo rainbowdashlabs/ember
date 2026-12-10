@@ -314,6 +314,10 @@ export const STATION_NAV: Entry[] = [
                         paletteOnly: true, visible: can(StationPermission.INVENTORY_LENDING_MEMBER),
                     },
                     {kind: 'page', key: 'inventory-lending-own-loans', label: 'sidebar.inventoryLendingOwnLoans', icon: 'receipt', to: '/station/inventory/lending/own/loans', visible: can(StationPermission.INVENTORY_LENDING_MEMBER)},
+                    {
+                        kind: 'page', key: 'inventory-lending-rental', label: 'sidebar.inventoryLendingRental', icon: 'store', to: '/station/inventory/lending/rental',
+                        visible: both(can(StationPermission.INVENTORY_LENDING_MANAGER), runs(StationModule.INVENTORY_RENTAL)),
+                    },
                     {kind: 'page', key: 'inventory-lending-offer', label: 'sidebar.inventoryLendingOffer', icon: 'share-nodes', to: '/station/inventory/lending/offer', visible: can(StationPermission.INVENTORY_LENDING_MANAGER)},
                     {kind: 'page', key: 'inventory-lending-shares', label: 'sidebar.inventoryLendingShares', icon: 'list-check', to: '/station/inventory/lending/shares', paletteOnly: true, visible: can(StationPermission.INVENTORY_LENDING_MANAGER)},
                     {kind: 'page', key: 'inventory-lending-calendar', label: 'sidebar.inventoryLendingCalendar', icon: 'calendar-days', to: '/station/inventory/lending/calendar', visible: can(StationPermission.INVENTORY_LENDING_MANAGER)},

@@ -38,6 +38,7 @@ export const OfferedFieldTypes = {
         T.MEMBER_LIST_OF_GROUP,
     ],
     WAITING_LIST: [T.TEXT, T.NUMBER, T.DATE, T.BIRTH_DATE, T.BOOLEAN, T.CHOICE],
+    RENTAL: [T.TEXT, T.LONG_TEXT, T.NUMBER, T.BOOLEAN, T.CHOICE],
 } as const satisfies Record<string, readonly FieldType[]>
 
 /** Which members a member field may name, or null where it names anybody or nobody. */
