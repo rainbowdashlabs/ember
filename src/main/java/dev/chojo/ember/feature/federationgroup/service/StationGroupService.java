@@ -713,7 +713,7 @@ public class StationGroupService {
      *
      * @param stationId the managing station
      * @param groupUid  the group
-     * @param settings  the new settings
+     * @param input     the new settings, as the station sent them
      */
     public void updateSettings(int stationId, UUID groupUid, FederationGroupSettings input) {
         var settings = input.settled();

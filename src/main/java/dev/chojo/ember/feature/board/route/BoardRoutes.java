@@ -587,9 +587,10 @@ public class BoardRoutes implements Routes {
                                 t.shareMode(),
                                 t.requiredUserType() != null ? t.requiredUserType() : StationUserType.MEMBER))
                         .toList();
-        var groups = req.groups() == null
+        var requestedGroups = req.groups();
+        var groups = requestedGroups == null
                 ? null
-                : req.groups().stream()
+                : requestedGroups.stream()
                         .map(group -> new FederatedBoardService.GroupShare(
                                 group.groupUid(), group.shareMode(), group.requiredUserType()))
                         .toList();

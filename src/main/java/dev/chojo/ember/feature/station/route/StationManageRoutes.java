@@ -311,6 +311,7 @@ public class StationManageRoutes implements Routes {
         }
         UploadedFile file = LogoUploads.require(ctx.uploadedFile("logo"));
         String contentType = file.contentType();
+        if (contentType == null) throw StationRefusal.LOGO_KIND_NOT_TAKEN.raise();
         try (var content = file.content()) {
             byte[] data = content.readAllBytes();
             logoService.store(session.stationId(), data, contentType);

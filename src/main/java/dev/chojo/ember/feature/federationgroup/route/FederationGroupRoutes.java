@@ -32,6 +32,7 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
+import java.util.Objects;
 import java.util.UUID;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
@@ -195,8 +196,8 @@ public class FederationGroupRoutes implements Routes {
             })
     private void join(Context ctx) {
         var request = ctx.bodyAsClass(FederationGroupCodeRequest.class);
-        String code = request.code() == null ? "" : request.code();
-        String message = request.message() == null ? "" : request.message();
+        String code = Objects.requireNonNullElse(request.code(), "");
+        String message = Objects.requireNonNullElse(request.message(), "");
         ctx.json(groups.join(StationSession.from(ctx).stationId(), code, message));
     }
 
@@ -230,7 +231,7 @@ public class FederationGroupRoutes implements Routes {
         var request = ctx.bodyAsClass(FederationGroupDiscoveryJoin.class);
         UUID groupUid = request.groupUid();
         if (groupUid == null) throw FederationRefusal.GROUP_NOT_IN_DISCOVERY.raise();
-        String message = request.message() == null ? "" : request.message();
+        String message = Objects.requireNonNullElse(request.message(), "");
         ctx.json(groups.askFromDiscovery(StationSession.from(ctx).stationId(), groupUid, request.instance(), message));
     }
 
