@@ -18,8 +18,6 @@ import {formatCents} from '@/components/finance/money'
 import {bookableAccounts, booksOn, wholeBookkeeping, type FinanceReachView} from '@/components/finance/reach'
 import {
     AccountAccess,
-    StationModule,
-    StationPermission,
     FinanceDocumentKind,
     type AccountSummary,
     type BookingLine,
@@ -36,7 +34,7 @@ import {
 } from '@/api/generated/schema'
 import {issueDonationReceipt, listMyFunds, listReadableAccounts, listReportableHolders} from '@/api/finance'
 import TabBar from '@/components/navigation/TabBar.vue'
-import {localFinanceSource, partnerFinanceSource} from '@/components/finance/financeSource'
+import {useFinanceSource} from '@/composables/useFinanceSource'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
 import {useDataTable} from '@/composables/useDataTable'
@@ -61,7 +59,7 @@ import SummaryCards from './accountview/SummaryCards.vue'
 import TransferDialog from './accountview/TransferDialog.vue'
 import YearClosePanel from './accountview/YearClosePanel.vue'
 import MoveToFundDialog from './accountview/MoveToFundDialog.vue'
-import {usePermissions} from '@/composables/usePermissions'
+import {useFinanceReach} from '@/composables/useFinanceReach'
 
 /**
  * One account for whoever reads it: what it is, what it held and took in a financial year, and every booking of
@@ -81,9 +79,7 @@ import {usePermissions} from '@/composables/usePermissions'
 const {t} = useI18n()
 const route = useRoute()
 const {stationTimezone} = useSession()
-const source = computed(() => route.params.stationUid
-  ? partnerFinanceSource(String(route.params.stationUid), String(route.params.accountUid))
-  : localFinanceSource())
+const source = useFinanceSource()
 const shared = computed(() => source.value.partner !== null)
 const router = useRouter()
 
@@ -142,8 +138,7 @@ const shownHolder = computed(() => {
 })
 /** Whether the year panel shows: with the account's year, or for a reader of one fund here with its reports alone. */
 const showsYear = computed(() => yearState.value !== null || (fundOnly.value && source.value.partner === null))
-const {hasPermission, isModuleEnabled} = usePermissions()
-const managesFinances = computed(() => isModuleEnabled(StationModule.FINANCE) && hasPermission(StationPermission.FINANCE_MANAGER))
+const {managesFinances} = useFinanceReach(source)
 
 const accountId = computed(() => readable.value?.account.id ?? routeAccountId.value)
 const reach = computed<FinanceReachView>(() => ({accounts: readable.value ? [readable.value] : [], funds: myFunds.value}))
@@ -319,7 +314,7 @@ const table = useDataTable<BookingLine>({
         <Alert v-if="shared" variant="info" data-testid="finance-account-shared-hint">{{ t('finance.federation.sharedHint') }}</Alert>
         <SummaryCards :summary="summary"/>
         <YearClosePanel v-if="showsYear && summary" :fund="funds.find(fund => fund.id === selectedFund) ?? null" :account-id="readable.account.id" :account-name="readable.account.name"
-                        :state="yearState" :year="summary.year" :holder="shownHolder" :keeps-books="keepsWhole" :manages-finances="managesFinances && !shared" :on-changed="yearLoad.reload" :source="source"/>
+                        :state="yearState" :year="summary.year" :holder="shownHolder" :keeps-books="keepsWhole" :manages-finances="managesFinances" :on-changed="yearLoad.reload" :source="source"/>
         <AccountStatements v-if="keepsWhole" :account-id="readable.account.id" :source="source"/>
         <OpenClaims :key="selectedFund ?? 'all'" :account-id="readable.account.id" :fund-id="selectedFund" :today="today"
                     :on-changed="yearLoad.reload" :source="source"/>

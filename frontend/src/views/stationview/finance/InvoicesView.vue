@@ -20,13 +20,12 @@ import {
   type FinanceCategory,
   type InvoiceView,
   type MemberCompletion,
-  type ReadableAccount,
-  type ReadableFund,
 } from '@/api/generated/schema'
-import {listCategories, listCounterparties, listMyFunds, listReadableAccounts} from '@/api/finance'
+import {listCategories, listCounterparties} from '@/api/finance'
 import {listCompletions} from '@/api/stationMembers'
 import {ownLedger} from '@/api/ledger'
-import {accountNameIn, bookableAccounts, type FinanceReachView} from '@/components/finance/reach'
+import {accountNameIn} from '@/components/finance/reach'
+import {useFinanceReach} from '@/composables/useFinanceReach'
 import {invoiceTabOf, openingInvoiceTab, type InvoiceTab} from '@/components/finance/invoices'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {emptyTableState, useDataTable, type DataTableState} from '@/composables/useDataTable'
@@ -50,8 +49,6 @@ const router = useRouter()
 const {sessionInfo, stationTimezone} = useSession()
 const today = computed(() => stationToday(stationTimezone.value))
 const invoices = ref<InvoiceView[]>([])
-const accounts = ref<ReadableAccount[]>([])
-const myFunds = ref<ReadableFund[]>([])
 const categories = ref<FinanceCategory[]>([])
 const members = ref<MemberCompletion[]>([])
 const counterparties = ref<Counterparty[]>([])
@@ -65,9 +62,8 @@ const tabStates = ref<Record<InvoiceTab, DataTableState>>({
 })
 let opened = false
 
-const reach = computed<FinanceReachView>(() => ({accounts: accounts.value, funds: myFunds.value}))
+const {reach, bookkeeping, load: loadReach} = useFinanceReach()
 const sortsInbox = computed(() => sessionInfo.value?.finance?.sortsInbox === true)
-const bookkeeping = computed(() => bookableAccounts(reach.value))
 const issues = computed(() => bookkeeping.value.length > 0)
 const offered = computed<InvoiceTab[]>(() => {
   const inbox = sortsInbox.value || invoices.value.some(view => invoiceTabOf(view.invoice) === 'INBOX')
@@ -87,12 +83,8 @@ function addressNamesTab(): boolean {
 }
 
 const {loading, failure, reload} = useAsyncLoader(async () => {
-  const [loadedInvoices, loadedAccounts, loadedFunds, loadedCategories] = await Promise.all([
-    ownLedger.invoices(), listReadableAccounts().catch(() => []), listMyFunds().catch(() => []), listCategories().catch(() => []),
-  ])
+  const [loadedInvoices, , loadedCategories] = await Promise.all([ownLedger.invoices(), loadReach(), listCategories().catch(() => [])])
   invoices.value = loadedInvoices
-  accounts.value = loadedAccounts
-  myFunds.value = loadedFunds
   categories.value = loadedCategories
   if (!opened && !addressNamesTab()) tab.value = openingInvoiceTab(loadedInvoices, offered.value)
   opened = true
@@ -164,7 +156,7 @@ const table = useDataTable<InvoiceView>({
         <InvoiceTable :table="table" :today="today"/>
       </div>
     </AsyncSection>
-    <IssueInvoiceDialog v-model="issueOpen" :accounts="bookkeeping" :categories="categories" :members="members"
+    <IssueInvoiceDialog v-model="issueOpen" :reach="reach" :accounts="bookkeeping" :categories="categories" :members="members"
                         :counterparties="counterparties" :today="today" :on-issued="reload"/>
   </ViewContent>
 </template>

@@ -13,6 +13,7 @@ import BudgetPlan from '@/components/finance/BudgetPlan.vue'
 import BudgetTree from '@/components/finance/BudgetTree.vue'
 import BudgetDeviationTable from '@/components/finance/BudgetDeviationTable.vue'
 import {SAMPLE_BUDGETS, SAMPLE_CATEGORIES, SAMPLE_GROUPS, SAMPLE_OWNER_BUDGETS, SAMPLE_SETUPS, SAMPLE_TAGS, SAMPLE_YEAR} from './sampleFinance'
+import {NO_REACH} from '@/components/finance/reach'
 
 /**
  * The budget plan of a financial year: which budgets it shows and why, how a row, its spending, income and
@@ -79,7 +80,7 @@ function keepSample() {
 
     <HelpSection :title="t('helpCenter.financeBudgets.exampleTitle')">
       <div inert>
-        <BudgetPlan :budgets="SAMPLE_OWNER_BUDGETS" :categories="SAMPLE_CATEGORIES" :accounts="accounts" :choices="choices"
+        <BudgetPlan :budgets="SAMPLE_OWNER_BUDGETS" :reach="NO_REACH" :categories="SAMPLE_CATEGORIES" :accounts="accounts" :choices="choices"
                     :year="SAMPLE_YEAR" :year-label="String(SAMPLE_YEAR)" owned-first :on-changed="keepSample"/>
       </div>
     </HelpSection>

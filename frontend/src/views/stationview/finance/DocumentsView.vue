@@ -17,19 +17,15 @@ import type {
   FinanceDocument,
   FinanceReceiptHolder,
   MemberCompletion,
-  ReadableAccount,
-  ReadableFund,
 } from '@/api/generated/schema'
 import {
   getFinanceDocumentFile,
   listCounterparties,
   listFinanceDocuments,
-  listMyFunds,
-  listReadableAccounts,
   listReceiptHolders,
 } from '@/api/finance'
 import {listCompletions} from '@/api/stationMembers'
-import {bookableAccounts} from '@/components/finance/reach'
+import {useFinanceReach} from '@/composables/useFinanceReach'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useDataTable} from '@/composables/useDataTable'
@@ -51,7 +47,6 @@ const {t} = useI18n()
 const {stationTimezone} = useSession()
 const today = computed(() => stationToday(stationTimezone.value))
 const documents = ref<FinanceDocument[]>([])
-const accounts = ref<ReadableAccount[]>([])
 const members = ref<MemberCompletion[]>([])
 const counterparties = ref<Counterparty[]>([])
 const holders = ref<FinanceReceiptHolder[]>([])
@@ -59,17 +54,12 @@ const collectiveOpen = ref(false)
 const sendOpen = ref(false)
 const sending = ref<FinanceDocument | null>(null)
 
-const myFunds = ref<ReadableFund[]>([])
-const bookkeeping = computed(() => bookableAccounts({accounts: accounts.value, funds: myFunds.value}))
+const {bookkeeping, load: loadReach} = useFinanceReach()
 const keepsBooks = computed(() => bookkeeping.value.length > 0)
 
 const {loading, failure, reload} = useAsyncLoader(async () => {
-  const [loaded, readable, funds] = await Promise.all([
-    listFinanceDocuments(), listReadableAccounts().catch(() => []), listMyFunds().catch(() => []),
-  ])
+  const [loaded] = await Promise.all([listFinanceDocuments(), loadReach()])
   documents.value = loaded
-  accounts.value = readable
-  myFunds.value = funds
   if (keepsBooks.value && members.value.length === 0) {
     const [completions, entries, receiptHolders] = await Promise.all([
       listCompletions().catch(() => []), listCounterparties().catch(() => []), listReceiptHolders().catch(() => []),

@@ -6,9 +6,11 @@
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
 import {mountFinancePage} from '@/test/finance'
-import {createFinanceFund} from '@/test/mocks/factories'
+import {AccountAccess} from '@/api/generated/schema'
+import {createFinanceAccount, createFinanceFund} from '@/test/mocks/factories'
 import type {FinanceSource} from './financeSource'
 import FundSelect from './FundSelect.vue'
+import {NO_REACH} from './reach'
 
 const api = await vi.hoisted(async () => (await import('@/test/finance')).financeApiMock({}))
 vi.mock('@/api/finance', () => api)
@@ -29,12 +31,14 @@ afterEach(() => {
     view = null
 })
 
-async function select(modelValue: number | null): Promise<VueWrapper> {
+async function select(modelValue: number | null, more: Record<string, unknown> = {}): Promise<VueWrapper> {
     view = await mountFinancePage(FundSelect, {
         props: {
             modelValue,
+            reach: NO_REACH,
             accountId: 4,
             source: SOURCE,
+            ...more,
         },
     })
     await flushPromises()
@@ -66,5 +70,13 @@ describe('FundSelect', () => {
         await flushPromises()
 
         expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    })
+
+    it('offers only the funds whose books the view\'s reach keeps, where the fund is booked on', async () => {
+        const reach = {accounts: [], funds: [{account: createFinanceAccount({id: 4}), fund: YOUTH, access: AccountAccess.BOOKKEEPER}]}
+        const wrapper = await select(null, {reach, keptOnly: true})
+
+        expect(wrapper.findAll('option').map(option => option.text())).toEqual([YOUTH.name])
+        expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([YOUTH.id])
     })
 })

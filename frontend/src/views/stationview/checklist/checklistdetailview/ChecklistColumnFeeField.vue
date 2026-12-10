@@ -34,17 +34,12 @@ const runsFinances = computed(() => isModuleEnabled(StationModule.FINANCE))
 useAsyncLoader(async () => {
   fees.value = runsFinances.value ? await listEventFees(props.source.eventId, props.source.eventDate).catch(() => []) : []
 })
-
-const feeValue = computed({
-  get: () => duesPlanId.value,
-  set: (value: string | number | null | undefined) => { duesPlanId.value = value === null || value === undefined || value === '' ? null : Number(value) },
-})
 </script>
 
 <template>
   <div v-if="runsFinances && (fees.length > 0 || duesPlanId !== null || cleared)">
     <FieldLabel>{{ t('checklist.columnFee') }}</FieldLabel>
-    <SelectInput v-model="feeValue" data-testid="checklist-column-fee">
+    <SelectInput v-model="duesPlanId" data-testid="checklist-column-fee">
       <option :value="null">{{ t('checklist.columnFeeNone') }}</option>
       <option v-if="duesPlanId !== null && !fees.some(fee => fee.id === duesPlanId)" :value="duesPlanId">{{ t('checklist.columnFeeOther') }}</option>
       <option v-for="fee in fees" :key="fee.id" :value="fee.id">{{ fee.name }}</option>

@@ -26,10 +26,6 @@ const props = defineProps<{
 const {t} = useI18n()
 const target = ref<number | null>(null)
 const choices = computed(() => props.funds.filter(fund => !fund.archived && fund.id !== props.line?.booking.fundId))
-const targetValue = computed({
-  get: () => target.value,
-  set: (value: string | number | null | undefined) => { target.value = value === null || value === undefined || value === '' ? null : Number(value) },
-})
 
 const {running, failure, run: move} = useDialogForm(open, () => {
   target.value = choices.value[0]?.id ?? null
@@ -44,7 +40,7 @@ const {running, failure, run: move} = useDialogForm(open, () => {
               :submit-label="t('finance.funds.move')" :failure="failure" :running="running" :disabled="target === null"
               submit-testid="finance-booking-move-submit" @submit="move">
     <LabelledField :label="t('finance.funds.moveTo')">
-      <SelectInput v-model="targetValue" data-testid="finance-booking-move-target">
+      <SelectInput v-model="target" data-testid="finance-booking-move-target">
         <option v-for="fund in choices" :key="fund.id" :value="fund.id">{{ fund.name }}</option>
       </SelectInput>
     </LabelledField>

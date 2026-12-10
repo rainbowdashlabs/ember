@@ -17,6 +17,7 @@ import {approvalCategoryOf} from '@/components/finance/reimbursementBudget'
 import {formatCents} from '@/components/finance/money'
 import {useDialogForm} from '@/composables/useDialogForm'
 import MemberPayout from './MemberPayout.vue'
+import type {FinanceReachView} from '@/components/finance/reach'
 
 /**
  * Approves an assigned reimbursement on the account it is assigned to: the fund it is paid from, its own or another
@@ -29,6 +30,8 @@ import MemberPayout from './MemberPayout.vue'
 const open = defineModel<boolean>({required: true})
 
 const props = defineProps<{
+  /** What the reader reaches, which tells the funds they keep the books of. */
+  reach: FinanceReachView
   reimbursement: FinanceReimbursement | null
   /** The name of the account and fund it is assigned to. */
   accountName: string
@@ -80,7 +83,7 @@ const {running, failure, run: approve} = useDialogForm(open, () => {
       <MutedText tag="p">{{ t('finance.reimbursements.summary', {member: reimbursement.memberName, description: reimbursement.description, amount: formatCents(reimbursement.amountCents)}) }}</MutedText>
       <MutedText tag="p" size="sm" data-testid="finance-reimbursement-approve-account">{{ t('finance.reimbursements.assignedOn', {place: accountName}) }}</MutedText>
       <div class="grid gap-4 sm:grid-cols-2">
-        <FundSelect v-model="fundId" :account-id="accountId" kept-only test-id="finance-reimbursement-approve-fund"/>
+        <FundSelect v-model="fundId" :reach="reach" :account-id="accountId" kept-only test-id="finance-reimbursement-approve-fund"/>
         <CategorySelect v-model="categoryId" :choices="categoryChoices" test-id="finance-reimbursement-approve-category"/>
       </div>
       <MemberPayout :reimbursement="reimbursement"/>

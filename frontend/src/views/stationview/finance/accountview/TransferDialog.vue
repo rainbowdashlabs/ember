@@ -56,15 +56,6 @@ const choices = computed(() => [
 ])
 const targetFunds = ref<FinanceFund[]>([])
 
-function fundValue(key: 'fromFundId' | 'toFundId') {
-  return computed({
-    get: () => draft.value[key],
-    set: (value: string | number | null | undefined) => { draft.value[key] = value === null || value === undefined || value === '' ? null : Number(value) },
-  })
-}
-const fromFund = fundValue('fromFundId')
-const toFund = fundValue('toFundId')
-
 watch(() => draft.value.otherAccountId, async other => {
   targetFunds.value = []
   draft.value.toFundId = null
@@ -81,11 +72,6 @@ watch(() => draft.value.otherAccountId, async other => {
 function keptOn(accountId: number): FinanceFund[] {
   return (props.keptFunds ?? []).filter(entry => entry.account.id === accountId).map(entry => entry.fund)
 }
-
-const otherAccountId = computed({
-  get: () => draft.value.otherAccountId,
-  set: (value: string | number | null | undefined) => { draft.value.otherAccountId = value === null || value === undefined || value === '' ? null : Number(value) },
-})
 
 const {running: saving, failure, run: submit} = useDialogForm(open, () => {
   draft.value = transferDraft(props.line, props.today)
@@ -104,7 +90,7 @@ const {running: saving, failure, run: submit} = useDialogForm(open, () => {
               submit-testid="finance-transfer-submit" @submit="submit">
     <LabelledField :label="line && line.booking.amountCents > 0 ? t('finance.bookings.transferSource') : t('finance.bookings.transferTarget')"
                    :help="line ? undefined : t('finance.bookings.transferHelp', {account: account.name})">
-      <SelectInput v-model="otherAccountId" :disabled="line !== null" data-testid="finance-transfer-target">
+      <SelectInput v-model="draft.otherAccountId" :disabled="line !== null" data-testid="finance-transfer-target">
         <option :value="null" disabled>{{ t('finance.bookings.pickAccount') }}</option>
         <option v-if="line && !choices.some(choice => choice.id === line?.otherAccountId)" :value="line.otherAccountId">{{ line.otherAccountName }}</option>
         <option v-for="target in choices" :key="target.id" :value="target.id">{{ target.name }}</option>
@@ -112,12 +98,12 @@ const {running: saving, failure, run: submit} = useDialogForm(open, () => {
     </LabelledField>
     <div v-if="!line && (ownFunds.length > 1 || targetFunds.length > 1)" class="grid gap-4 sm:grid-cols-2">
       <LabelledField v-if="ownFunds.length > 1" :label="t('finance.funds.from')">
-        <SelectInput v-model="fromFund" data-testid="finance-transfer-from-fund">
+        <SelectInput v-model="draft.fromFundId" data-testid="finance-transfer-from-fund">
           <option v-for="fund in ownFunds" :key="fund.id" :value="fund.id">{{ fund.name }}</option>
         </SelectInput>
       </LabelledField>
       <LabelledField v-if="targetFunds.length > 1" :label="t('finance.funds.to')">
-        <SelectInput v-model="toFund" data-testid="finance-transfer-to-fund">
+        <SelectInput v-model="draft.toFundId" data-testid="finance-transfer-to-fund">
           <option v-for="fund in targetFunds" :key="fund.id" :value="fund.id">{{ fund.name }}</option>
         </SelectInput>
       </LabelledField>

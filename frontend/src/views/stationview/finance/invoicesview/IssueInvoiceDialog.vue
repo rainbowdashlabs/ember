@@ -24,6 +24,7 @@ import {emptyPosition, positionComplete, positionRequests, type PositionDraft} f
 import {useInvoiceHolder} from './useInvoiceHolder'
 import FinanceTemplateHint from '@/components/finance/FinanceTemplateHint.vue'
 import {useDialogForm} from '@/composables/useDialogForm'
+import type {FinanceReachView} from '@/components/finance/reach'
 
 /**
  * Writes an invoice from the station's invoice template, which is shown, or shown missing, up front: to whom, what it
@@ -36,6 +37,8 @@ import {useDialogForm} from '@/composables/useDialogForm'
 const open = defineModel<boolean>({required: true})
 
 const props = defineProps<{
+  /** What the reader reaches, which tells the funds they keep the books of. */
+  reach: FinanceReachView
   /** The accounts the reader keeps the books of. */
   accounts: readonly FinanceAccount[]
   categories: readonly FinanceCategory[]
@@ -64,11 +67,6 @@ const ready = computed(() => accountId.value !== null && categoryId.value !== nu
   && recipientChosen(recipient.value) && positions.value.every(positionComplete) && issuedOn.value !== ''
   && !templateMissing.value && !noteMissing.value)
 
-function idOf(value: string | number | null | undefined): number | null {
-  return value === null || value === undefined || value === '' ? null : Number(value)
-}
-
-const accountValue = computed({get: () => accountId.value, set: value => { accountId.value = idOf(value) }})
 
 const {running, failure, run: issue} = useDialogForm(open, () => {
   const [only] = accountChoices.value
@@ -103,12 +101,12 @@ const {running, failure, run: issue} = useDialogForm(open, () => {
     <RecipientFields v-model="recipient" :members="members" :counterparties="counterparties"/>
     <div class="grid gap-4 sm:grid-cols-2">
       <LabelledField :label="t('finance.invoices.account')">
-        <SelectInput v-model="accountValue" data-testid="finance-document-account">
+        <SelectInput v-model="accountId" data-testid="finance-document-account">
           <option :value="null" disabled>{{ t('finance.bookings.pickAccount') }}</option>
           <option v-for="account in accountChoices" :key="account.id" :value="account.id">{{ account.name }}</option>
         </SelectInput>
       </LabelledField>
-      <FundSelect v-model="fundId" :account-id="accountId" kept-only test-id="finance-document-fund"/>
+      <FundSelect v-model="fundId" :reach="reach" :account-id="accountId" kept-only test-id="finance-document-fund"/>
       <CategorySelect v-model="categoryId" :choices="categoryChoices" test-id="finance-document-category"/>
       <LabelledField :label="t('finance.documents.purpose')" hint>
         <TextInput v-model="purpose" maxlength="200" data-testid="finance-document-purpose"/>

@@ -64,10 +64,6 @@ const direction = computed({
     draft.value = {...draft.value, direction: next, categoryId: keeps ? draft.value.categoryId : null}
   },
 })
-const fundValue = computed({
-  get: () => draft.value.fundId,
-  set: (value: string | number | null | undefined) => { draft.value.fundId = value === null || value === undefined || value === '' ? null : Number(value) },
-})
 const fundChoices = computed(() => props.funds.filter(fund => !fund.archived || fund.id === draft.value.fundId))
 
 const fromStatement = computed(() => (props.line?.statementLineId ?? null) !== null)
@@ -107,7 +103,7 @@ const {running: saving, failure, run: submit} = useDialogForm(open, () => {
       </LabelledField>
     </div>
     <LabelledField v-if="fundChoices.length > 1" :label="t('finance.funds.fund')">
-      <SelectInput v-model="fundValue" data-testid="finance-booking-fund">
+      <SelectInput v-model="draft.fundId" data-testid="finance-booking-fund">
         <option v-for="fund in fundChoices" :key="fund.id" :value="fund.id">{{ fund.name }}</option>
       </SelectInput>
     </LabelledField>

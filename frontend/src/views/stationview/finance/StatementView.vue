@@ -20,7 +20,7 @@ import {
     type FinanceStatementView,
     type FinanceStatementLineView,
 } from '@/api/generated/schema'
-import {localFinanceSource, partnerFinanceSource} from '@/components/finance/financeSource'
+import {useFinanceSource} from '@/composables/useFinanceSource'
 import {choiceOf, decisionsOf, type StatementChoice} from '@/components/finance/statements'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
@@ -44,9 +44,7 @@ const {t} = useI18n()
 const route = useRoute()
 const router = useRouter()
 const statementId = computed(() => Number(route.params.id))
-const source = computed(() => route.params.stationUid
-  ? partnerFinanceSource(String(route.params.stationUid), String(route.params.accountUid))
-  : localFinanceSource())
+const source = useFinanceSource()
 
 const view = ref<FinanceStatementView | null>(null)
 const categories = ref<FinanceCategory[]>([])

@@ -44,13 +44,6 @@ const changed = computed(() => selection.value !== initial.value)
 const noneLabel = computed(() => props.owner.kind === 'event' && props.current.fromGroup
   ? t('finance.budgets.event.noneOwnOption')
   : t('finance.budgets.event.noneOption'))
-const selectionValue = computed({
-  get: () => selection.value,
-  set: (value: string | number | null | undefined) => {
-    if (value === KEEP) selection.value = KEEP
-    else selection.value = value === null || value === undefined || value === '' ? null : Number(value)
-  },
-})
 
 function startingSelection(): Selection {
   if (keepsHidden.value) return KEEP
@@ -73,7 +66,7 @@ const {running, failure, run: choose} = useDialogForm(open, async () => {
               :running="running" :disabled="!changed" submit-testid="event-budget-save" @submit="choose">
     <MutedText tag="p" size="sm">{{ t(`finance.budgets.event.dialogHint.${owner.kind}`) }}</MutedText>
     <LabelledField :label="t('finance.budgets.event.title')">
-      <SelectInput v-model="selectionValue" data-testid="event-budget-select">
+      <SelectInput v-model="selection" data-testid="event-budget-select">
         <option v-if="keepsHidden" :value="KEEP">{{ t('finance.budgets.event.keepHidden') }}</option>
         <option :value="null">{{ noneLabel }}</option>
         <option v-for="choice in choices" :key="choice.budgetId" :value="choice.budgetId">{{ eventBudgetLabel(choice, t) }}</option>

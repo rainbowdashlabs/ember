@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed, ref, watch} from 'vue'
+import {ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import type {FinanceReceiptDonor} from '@/api/generated/schema'
 import {listReceiptGuardians} from '@/api/finance'
@@ -27,11 +27,6 @@ const props = defineProps<{
 const {t} = useI18n()
 const guardians = ref<FinanceReceiptDonor[]>([])
 
-const value = computed({
-  get: () => guardianId.value,
-  set: (picked: string | number | null | undefined) => { guardianId.value = picked === null || picked === undefined || picked === '' ? null : Number(picked) },
-})
-
 watch(() => props.memberId, async memberId => {
   guardianId.value = null
   guardians.value = []
@@ -42,7 +37,7 @@ watch(() => props.memberId, async memberId => {
 
 <template>
   <LabelledField v-if="guardians.length > 0" :label="t('finance.documents.donor')" :help="t('finance.documents.donorHelp')" hint>
-    <SelectInput v-model="value" data-testid="finance-document-donor">
+    <SelectInput v-model="guardianId" data-testid="finance-document-donor">
       <option :value="null">{{ memberName }}</option>
       <option v-for="guardian in guardians" :key="guardian.memberId" :value="guardian.memberId">{{ guardian.name }}</option>
     </SelectInput>

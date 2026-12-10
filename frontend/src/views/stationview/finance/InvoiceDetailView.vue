@@ -23,10 +23,8 @@ import {
   type FinanceFund,
   type InvoiceView,
   type MemberCompletion,
-  type ReadableAccount,
-  type ReadableFund,
 } from '@/api/generated/schema'
-import {localFinanceSource, partnerFinanceSource} from '@/components/finance/financeSource'
+import {useFinanceSource} from '@/composables/useFinanceSource'
 import {invoiceDraft, invoiceProblem, invoiceRequest, readyForApproval, type InvoiceFormDraft} from '@/components/finance/invoices'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
@@ -41,8 +39,8 @@ import InvoicePreview from './invoicedetailview/InvoicePreview.vue'
 import InvoicePayment from './invoicedetailview/InvoicePayment.vue'
 import PayClaimDialog from '@/components/finance/PayClaimDialog.vue'
 import InvoiceBudgetLine from './invoicedetailview/InvoiceBudgetLine.vue'
-import {listMyFunds} from '@/api/finance'
-import {accountNameIn, bookableAccounts, booksOn, wholeBookkeeping, type FinanceReachView} from '@/components/finance/reach'
+import {accountNameIn, booksOn, wholeBookkeeping} from '@/components/finance/reach'
+import {useFinanceReach} from '@/composables/useFinanceReach'
 import {financialYearOf} from '@/components/finance/financialYear'
 import InvoiceReadingPanel from './invoicedetailview/InvoiceReadingPanel.vue'
 import InvoiceProcurements from './invoicedetailview/InvoiceProcurements.vue'
@@ -66,19 +64,15 @@ const router = useRouter()
 const {hasPermission, isModuleEnabled} = usePermissions()
 const {stationTimezone} = useSession()
 const invoiceId = computed(() => Number(route.params.id))
-const source = computed(() => route.params.stationUid
-  ? partnerFinanceSource(String(route.params.stationUid), String(route.params.accountUid))
-  : localFinanceSource())
+const source = useFinanceSource()
 
 const view = ref<InvoiceView | null>(null)
 const draft = ref<InvoiceFormDraft | null>(null)
-const accounts = ref<ReadableAccount[]>([])
 const categories = ref<FinanceCategory[]>([])
 const members = ref<MemberCompletion[]>([])
 const counterparties = ref<Counterparty[]>([])
 
-const myFunds = ref<ReadableFund[]>([])
-const reach = computed<FinanceReachView>(() => ({accounts: accounts.value, funds: myFunds.value}))
+const {reach, bookkeeping, load: loadReach} = useFinanceReach(source)
 const bookkeeperOf = computed(() => wholeBookkeeping(reach.value).map(account => account.id))
 function keepsBooksOf(accountId: number | null | undefined, fundId: number | null | undefined): boolean {
   return accountId != null && booksOn(reach.value, accountId, fundId)
@@ -88,9 +82,9 @@ const handles = computed(() => view.value?.actions.includes(InvoiceAction.EDIT) 
 const invoiceActions = computed(() => view.value?.actions.filter(action => action !== InvoiceAction.SEND) ?? [])
 const accountChoices = computed(() => {
   const invoiceAccount = view.value?.invoice.accountId
-  const current = accounts.value.find(readable => readable.account.id === invoiceAccount)?.account
-    ?? myFunds.value.find(entry => entry.account.id === invoiceAccount)?.account
-  const bookable = bookableAccounts(reach.value).filter(account => !account.archived)
+  const current = reach.value.accounts.find(readable => readable.account.id === invoiceAccount)?.account
+    ?? reach.value.funds.find(entry => entry.account.id === invoiceAccount)?.account
+  const bookable = bookkeeping.value.filter(account => !account.archived)
   return [...(current ? [current] : []), ...bookable.filter(account => account.id !== current?.id)]
 })
 const approvable = computed(() => draft.value !== null && readyForApproval(draft.value) && keepsBooksOf(draft.value.accountId, draft.value.fundId))
@@ -139,16 +133,14 @@ function show(loaded: InvoiceView) {
 
 const {loading, failure} = useAsyncLoader(async () => {
   const from = source.value
-  const [loaded, readables, loadedCategories, yearStart] = await Promise.all([
-    from.invoice(invoiceId.value), from.accounts().catch(() => []), from.categories().catch(() => []), from.yearStartMonth().catch(() => 1),
+  const [loaded, loadedReach, loadedCategories, yearStart] = await Promise.all([
+    from.invoice(invoiceId.value), loadReach(), from.categories().catch(() => []), from.yearStartMonth().catch(() => 1),
   ])
   startMonth.value = yearStart
-  accounts.value = readables
-  myFunds.value = from.partner ? [] : await listMyFunds().catch(() => [])
   categories.value = loadedCategories
   show(loaded)
   if (handles.value) {
-    const partnerFundOnly = from.partner !== null && readables.some(readable => readable.fundId != null)
+    const partnerFundOnly = from.partner !== null && loadedReach.accounts.some(readable => readable.fundId != null)
     const [loadedMembers, loadedEntries] = partnerFundOnly
       ? [[], []]
       : await Promise.all([from.members().catch(() => []), from.counterparties().catch(() => [])])
@@ -223,7 +215,7 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
             <InvoiceReadingPanel v-if="view.reading" :reading="view.reading" :invoice="view.invoice" :offers-entry="offersEntry"
                                  @add-entry="addingEntry = true"/>
             <template v-if="handles">
-              <InvoiceForm v-model="draft" :source="source" :accounts="accountChoices" :categories="categories" :members="members" :counterparties="counterparties"
+              <InvoiceForm v-model="draft" :reach="reach" :source="source" :accounts="accountChoices" :categories="categories" :members="members" :counterparties="counterparties"
                            :current-category="view.invoice.categoryId"/>
               <InvoiceBudgetLine v-if="source.partner === null" :account-id="draft.accountId" :fund-id="draft.fundId" :category-id="draft.categoryId" :day="budgetDay"
                                  :start-month="startMonth"/>
@@ -239,7 +231,7 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
               </Alert>
               <InvoicePayment v-if="view.invoice.paidCents > 0" :view="view" :account-name="accountName"
                               :on-undone="reloadInvoice" :source="source"/>
-              <InvoiceFacts :invoice="view.invoice" :categories="categories" :accounts="accounts" :funds="funds"/>
+              <InvoiceFacts :invoice="view.invoice" :categories="categories" :accounts="reach.accounts" :funds="funds"/>
               <InvoiceBudgetLine v-if="source.partner === null" :account-id="view.invoice.accountId" :fund-id="view.invoice.fundId" :category-id="view.invoice.categoryId"
                                  :day="budgetDay" :start-month="startMonth"/>
             </template>

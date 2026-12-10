@@ -44,10 +44,6 @@ const openingInvalid = ref(false)
 const bookkeepers = ref<RestrictionSelection>(emptyRestriction())
 const viewers = ref<RestrictionSelection>(emptyRestriction())
 const complete = computed(() => name.value.trim() !== '' && holderId.value !== null && !openingInvalid.value)
-const holderValue = computed({
-  get: () => holderId.value,
-  set: (value: string | number | null | undefined) => { holderId.value = value === null || value === undefined || value === '' ? null : Number(value) },
-})
 
 watch(() => props.fund, fund => {
   name.value = fund?.fund.name ?? ''
@@ -73,7 +69,7 @@ function save() {
         <TextInput v-model="name" maxlength="100" data-testid="finance-fund-name"/>
       </LabelledField>
       <LabelledField :label="t('finance.funds.holder')">
-        <SelectInput v-model="holderValue" data-testid="finance-fund-holder">
+        <SelectInput v-model="holderId" data-testid="finance-fund-holder">
           <option :value="null" disabled>{{ t('finance.funds.pickHolder') }}</option>
           <option v-for="holder in holders" :key="holder.id" :value="holder.id">{{ holder.name }}</option>
         </SelectInput>

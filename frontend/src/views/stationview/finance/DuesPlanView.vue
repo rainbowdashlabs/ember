@@ -23,13 +23,10 @@ import type {
   FinanceDuesEntry,
   FinanceDuesPlan,
   FinanceFund,
-  FinanceReachedPartnerAccount,
-  ReadableAccount,
-  ReadableFund,
 } from '@/api/generated/schema'
 import {deleteDuesPlan, getDuesPlan, listCategories, listDuesEntries} from '@/api/finance'
 import {listGroups} from '@/api/memberGroups'
-import {bookableAccounts, booksTarget, type FinanceReachView, loadReach, targetHrefIn, targetNameIn} from '@/components/finance/reach'
+import {booksTarget, targetHrefIn, targetNameIn} from '@/components/finance/reach'
 import {localFinanceSource} from '@/components/finance/financeSource'
 import {listChoosableTags} from '@/api/userTags'
 import {listCompletions} from '@/api/stationMembers'
@@ -43,8 +40,7 @@ import {formatDate, stationToday} from '@/util/format'
 import AddDuesMembersDialog from './duesview/AddDuesMembersDialog.vue'
 import DuesEntriesPanel from './duesview/DuesEntriesPanel.vue'
 import DuesPlanDialog from './duesview/DuesPlanDialog.vue'
-import {usePermissions} from '@/composables/usePermissions'
-import {StationModule, StationPermission} from '@/api/generated/schema'
+import {useFinanceReach} from '@/composables/useFinanceReach'
 
 /**
  * One dues plan: what it asks of whom, and how far each member has paid. Whoever keeps the books of its account
@@ -62,18 +58,12 @@ const today = computed(() => stationToday(stationTimezone.value))
 const planId = computed(() => Number(route.params.id))
 const plan = ref<FinanceDuesPlan | null>(null)
 const entries = ref<FinanceDuesEntry[]>([])
-const accounts = ref<ReadableAccount[]>([])
 const categories = ref<FinanceCategory[]>([])
 const choices = ref<AudienceChoices>({groups: [], tags: [], members: []})
 const editOpen = ref(false)
 const addOpen = ref(false)
 
-const myFunds = ref<ReadableFund[]>([])
-const partners = ref<FinanceReachedPartnerAccount[]>([])
-const {hasPermission, isModuleEnabled} = usePermissions()
-const managesFinances = computed(() => isModuleEnabled(StationModule.FINANCE) && hasPermission(StationPermission.FINANCE_MANAGER))
-const reach = computed<FinanceReachView>(() => ({accounts: accounts.value, funds: myFunds.value, partners: partners.value, managesFinances: managesFinances.value}))
-const bookkeeping = computed(() => bookableAccounts(reach.value))
+const {reach, bookkeeping, load: loadReach} = useFinanceReach(localFinanceSource(), {partners: true})
 const keepsBooks = computed(() => plan.value !== null && booksTarget(reach.value, plan.value))
 const funds = ref<FinanceFund[]>([])
 const fundsOfWhole = ref(true)
@@ -95,17 +85,14 @@ async function reloadPlan() {
 }
 
 const {loading, failure} = useAsyncLoader(async () => {
-  const [loadedReach] = await Promise.all([loadReach(), reloadPlan()])
-  accounts.value = [...loadedReach.accounts]
-  myFunds.value = [...loadedReach.funds]
-  partners.value = [...(loadedReach.partners ?? [])]
+  await Promise.all([loadReach(), reloadPlan()])
   const accountId = plan.value?.accountId
   fundsOfWhole.value = true
   funds.value = accountId === undefined || accountId === null
     ? []
     : await localFinanceSource().funds(accountId).catch(() => {
       fundsOfWhole.value = false
-      return myFunds.value.filter(entry => entry.account.id === accountId).map(entry => entry.fund)
+      return reach.value.funds.filter(entry => entry.account.id === accountId).map(entry => entry.fund)
     })
   if (keepsBooks.value) {
     const [loadedCategories, groups, tags, members] = await Promise.all([
@@ -162,7 +149,7 @@ const {show: deleteOpen, requestDelete, confirm: confirmDelete, failure: deleteF
       </div>
     </AsyncSection>
     <template v-if="plan">
-      <DuesPlanDialog v-model="editOpen" :plan="plan" :accounts="bookkeeping" :partners="partners" :categories="categories" :choices="choices" :today="today"
+      <DuesPlanDialog v-model="editOpen" :reach="reach" :plan="plan" :accounts="bookkeeping" :partners="reach.partners" :categories="categories" :choices="choices" :today="today"
                       :on-saved="reloadPlan"/>
       <AddDuesMembersDialog v-model="addOpen" :plan="plan" :choices="choices" :on-added="reloadPlan"/>
     </template>

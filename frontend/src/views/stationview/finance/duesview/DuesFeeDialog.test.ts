@@ -9,6 +9,7 @@ import {flushPromises, type VueWrapper} from '@vue/test-utils'
 import {CategoryDirection, DuesJoinRule} from '@/api/generated/schema'
 import {createFinanceAccount, createFinanceCategory, createFinanceDuesFee, createGroup, createTag} from '@/test/mocks/factories'
 import DuesFeeDialog from './DuesFeeDialog.vue'
+import {NO_REACH} from '@/components/finance/reach'
 
 const api = await vi.hoisted(async () => (await import('@/test/finance')).financeApiMock({
     listFunds: vi.fn(async () => []),
@@ -34,6 +35,7 @@ async function dialog(fee: ReturnType<typeof createFinanceDuesFee> | null, today
     view = await mountFinancePage(DuesFeeDialog, {
         props: {
             modelValue: true,
+            reach: NO_REACH,
             fee,
             accounts: [createFinanceAccount({id: 1})],
             categories: [createFinanceCategory({id: 1, direction: CategoryDirection.INCOME})],

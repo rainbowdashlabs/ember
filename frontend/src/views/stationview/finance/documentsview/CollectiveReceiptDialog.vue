@@ -53,10 +53,6 @@ const donorChosen = computed(() => (donor.value.payeeKind === 'MEMBER' && donor.
   || (donor.value.payeeKind === 'COUNTERPARTY' && donor.value.counterpartyId !== null))
 const ready = computed(() => holderId.value !== null && donorChosen.value && year.value > 0
   && !templateMissing.value)
-const holderValue = computed({
-  get: () => holderId.value,
-  set: (value: string | number | null | undefined) => { holderId.value = value === null || value === undefined || value === '' ? null : Number(value) },
-})
 
 const {running, failure, run: issue} = useDialogForm(open, () => {
   const usable = props.holders.filter(holder => !holder.expired)
@@ -87,7 +83,7 @@ const {running, failure, run: issue} = useDialogForm(open, () => {
     <FinanceTemplateHint :kind="TemplateFinanceKind.COLLECTIVE_RECEIPT" @missing="missing => templateMissing = missing"/>
     <div class="grid gap-4 sm:grid-cols-2">
       <LabelledField :label="t('finance.documents.holder')">
-        <SelectInput v-model="holderValue" data-testid="finance-document-holder">
+        <SelectInput v-model="holderId" data-testid="finance-document-holder">
           <option :value="null" disabled>{{ t('finance.documents.pickHolder') }}</option>
           <option v-for="holder in holders" :key="holder.id" :value="holder.id" :disabled="holder.expired">
             {{ holder.expired ? t('finance.documents.holderExpired', {name: holder.name}) : holder.name }}

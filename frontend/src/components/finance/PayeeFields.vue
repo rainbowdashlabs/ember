@@ -55,7 +55,7 @@ const memberId = computed({
 })
 const counterpartyId = computed({
   get: () => draft.value.counterpartyId,
-  set: (value: string | number | null | undefined) => patch({counterpartyId: value === null || value === undefined || value === '' ? null : Number(value)}),
+  set: (value: number | null) => patch({counterpartyId: value}),
 })
 const payeeName = computed({
   get: () => draft.value.payeeName,

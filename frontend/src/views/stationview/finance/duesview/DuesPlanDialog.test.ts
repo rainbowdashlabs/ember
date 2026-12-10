@@ -9,6 +9,7 @@ import {flushPromises, type VueWrapper} from '@vue/test-utils'
 import {AccountAccess, CategoryDirection} from '@/api/generated/schema'
 import {createFinanceAccount, createFinanceCategory, createFinanceDuesPlan} from '@/test/mocks/factories'
 import DuesPlanDialog from './DuesPlanDialog.vue'
+import {NO_REACH} from '@/components/finance/reach'
 
 const api = vi.hoisted(() => ({
     listFunds: vi.fn(async () => []),
@@ -37,6 +38,7 @@ describe('DuesPlanDialog', () => {
         view = await mountFinancePage(DuesPlanDialog, {
             props: {
                 modelValue: true,
+                reach: NO_REACH,
                 plan,
                 accounts: [createFinanceAccount({id: 1})],
                 categories: [createFinanceCategory({id: 1})],
@@ -58,6 +60,7 @@ describe('DuesPlanDialog', () => {
         view = await mountFinancePage(DuesPlanDialog, {
             props: {
                 modelValue: true,
+                reach: NO_REACH,
                 plan: period,
                 accounts: [createFinanceAccount({id: 1})],
                 categories: [createFinanceCategory({id: 1})],
@@ -87,6 +90,7 @@ describe('DuesPlanDialog', () => {
         view = await mountFinancePage(DuesPlanDialog, {
             props: {
                 modelValue: true,
+                reach: NO_REACH,
                 plan: null,
                 accounts: [createFinanceAccount({id: 1})],
                 partners: [{id: 9, stationUid: 'st-9', stationName: 'Förderverein', accountUid: 'acc-9', name: 'Giro · Jugendfeuerwehr', access: AccountAccess.BOOKKEEPER}],

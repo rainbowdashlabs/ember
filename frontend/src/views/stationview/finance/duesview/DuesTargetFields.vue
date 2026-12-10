@@ -17,6 +17,7 @@ import FundSelect from '@/components/finance/FundSelect.vue'
 import type {DuesTargetDraft, DuesTargetOwner} from '@/components/finance/dues'
 import {invoiceCategories} from '@/components/finance/invoices'
 import {useAsyncAction} from '@/composables/useAsyncAction'
+import type {FinanceReachView} from '@/components/finance/reach'
 
 /**
  * Where a dues plan or a standing fee is paid and on which category: an own account with its fund and a category of the
@@ -26,6 +27,8 @@ import {useAsyncAction} from '@/composables/useAsyncAction'
 const draft = defineModel<T>({required: true})
 
 const props = defineProps<{
+  /** What the reader reaches, which tells the funds they keep the books of. */
+  reach: FinanceReachView
   /** The plan or fee whose target is shown, fixed; nothing for a new one. */
   plan: DuesTargetOwner | null
   /** The own accounts the reader keeps the books of. */
@@ -42,19 +45,14 @@ const partnerCategories = ref<FinanceCategory[]>([])
 const categoryChoices = computed(() => draft.value.partnerAccountId === null
   ? invoiceCategories(props.categories, InvoiceDirection.OUTGOING, props.plan?.categoryId ?? null)
   : invoiceCategories(partnerCategories.value, InvoiceDirection.OUTGOING, props.plan?.partnerCategoryId ?? null))
-function idOf(value: string | number | null | undefined): number | null {
-  return value === null || value === undefined || value === '' ? null : Number(value)
-}
-
 const PARTNER = 'partner-'
 const accountValue = computed({
   get: () => draft.value.partnerAccountId !== null ? `${PARTNER}${draft.value.partnerAccountId}` : draft.value.accountId,
-  set: value => {
-    const text = String(value ?? '')
-    const partner = text.startsWith(PARTNER) ? Number(text.slice(PARTNER.length)) : null
+  set: (value: string | number | null) => {
+    const partner = typeof value === 'string' && value.startsWith(PARTNER) ? Number(value.slice(PARTNER.length)) : null
     if (partner !== draft.value.partnerAccountId) draft.value.categoryId = null
     draft.value.partnerAccountId = partner
-    draft.value.accountId = partner === null ? idOf(value) : null
+    draft.value.accountId = typeof value === 'number' ? value : null
   },
 })
 
@@ -83,6 +81,6 @@ watch(() => draft.value.partnerAccountId, partnerAccountId => {
           {{ t('finance.dues.partnerHint') }}
         </Alert>
         <FailureAlert :failure="loadingCategories.failure.value"/>
-        <FundSelect v-if="!plan && draft.partnerAccountId === null" v-model="draft.fundId" :account-id="draft.accountId" kept-only test-id="finance-dues-plan-fund"/>
+        <FundSelect v-if="!plan && draft.partnerAccountId === null" v-model="draft.fundId" :reach="reach" :account-id="draft.accountId" kept-only test-id="finance-dues-plan-fund"/>
         <CategorySelect v-model="draft.categoryId" :choices="categoryChoices" label-key="finance.dues.category" test-id="finance-dues-plan-category"/>
 </template>

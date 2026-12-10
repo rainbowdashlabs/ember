@@ -16,7 +16,9 @@ import ProgressBar from '@/components/feedback/ProgressBar.vue'
 import type {EventBudget, FinanceCategory, FinanceDuesPlan, FinanceFund} from '@/api/generated/schema'
 import {getEventBudget, listCategories, listEventFees, listFunds} from '@/api/finance'
 import {feeDefaultsOf} from '@/components/finance/eventBudgets'
-import {bookableAccounts, bookablePartners, booksOn, loadReach, NO_REACH, type FinanceReachView} from '@/components/finance/reach'
+import {localFinanceSource} from '@/components/finance/financeSource'
+import {booksOn} from '@/components/finance/reach'
+import {useFinanceReach} from '@/composables/useFinanceReach'
 import {listGroups} from '@/api/memberGroups'
 import type {AudienceChoices} from '@/components/finance/audienceChoices'
 import {formatCents} from '@/components/finance/money'
@@ -53,7 +55,6 @@ const router = useRouter()
 const {stationTimezone} = useSession()
 const today = computed(() => stationToday(stationTimezone.value))
 const plans = ref<FinanceDuesPlan[]>([])
-const reach = ref<FinanceReachView>(NO_REACH)
 const categories = ref<FinanceCategory[]>([])
 const choices = ref<AudienceChoices>({groups: [], tags: [], members: []})
 const asking = ref(false)
@@ -61,8 +62,7 @@ const loadedBudget = ref<EventBudget | null>(null)
 const budget = computed(() => props.budget === undefined ? loadedBudget.value : props.budget)
 const keptFunds = ref<FinanceFund[]>([])
 
-const bookkeeping = computed(() => bookableAccounts(reach.value))
-const partners = computed(() => bookablePartners(reach.value))
+const {reach, bookkeeping, bookablePartnerAccounts: partners, load: loadReach} = useFinanceReach(localFinanceSource(), {partners: true})
 const mayAsk = computed(() => props.canEditEvent && (bookkeeping.value.length > 0 || partners.value.length > 0))
 const event = computed(() => ({eventId: props.eventId, date: props.date, name: props.eventName}))
 const defaults = computed(() => feeDefaultsOf(budget.value, bookkeeping.value, keptFunds.value, categories.value))
@@ -74,9 +74,8 @@ watch([() => budget.value?.budget?.budget.accountId ?? null, reach], async ([acc
 }, {immediate: true})
 
 const {failure, reload} = useAsyncLoader(async () => {
-  const [loadedPlans, loadedReach] = await Promise.all([listEventFees(props.eventId, props.date), loadReach()])
+  const [loadedPlans] = await Promise.all([listEventFees(props.eventId, props.date), loadReach()])
   plans.value = loadedPlans
-  reach.value = loadedReach
   if (mayAsk.value && categories.value.length === 0) {
     const [loadedCategories, groups, ownBudget] = await Promise.all([
       listCategories().catch(() => []),
@@ -120,7 +119,7 @@ async function asked(plan: FinanceDuesPlan) {
       <MutedText tag="p" size="sm">{{ t('finance.dues.event.hint') }}</MutedText>
     </NeutralContainer>
     <PartnerBillingsPanel :event-id="eventId" :date="date" :plans="plans"/>
-    <DuesPlanDialog v-if="mayAsk" v-model="asking" :plan="null" :accounts="bookkeeping" :partners="partners" :categories="categories" :choices="choices"
+    <DuesPlanDialog v-if="mayAsk" v-model="asking" :reach="reach" :plan="null" :accounts="bookkeeping" :partners="partners" :categories="categories" :choices="choices"
                     :today="today" :event="event" :defaults="defaults" :on-saved="asked"/>
   </div>
 </template>

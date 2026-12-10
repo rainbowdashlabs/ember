@@ -46,10 +46,6 @@ const placeValue = computed({
     fundId.value = funds.value[0]?.id ?? null
   },
 })
-const fundValue = computed({
-  get: () => fundId.value,
-  set: (value: string | number | null | undefined) => { fundId.value = value === null || value === undefined || value === '' ? null : Number(value) },
-})
 
 const hint = computed(() => props.reimbursement?.budgetHint ?? null)
 const hintText = computed(() => {
@@ -132,7 +128,7 @@ const {running, failure, run: assign} = useDialogForm(open, () => {
           </SelectInput>
         </LabelledField>
         <LabelledField v-if="funds.length > 1" :label="t('finance.funds.fund')">
-          <SelectInput v-model="fundValue" data-testid="finance-reimbursement-assign-fund">
+          <SelectInput v-model="fundId" data-testid="finance-reimbursement-assign-fund">
             <option v-for="fund in funds" :key="fund.id" :value="fund.id">{{ fund.name }}</option>
           </SelectInput>
         </LabelledField>

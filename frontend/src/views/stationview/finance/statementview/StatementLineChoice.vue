@@ -45,8 +45,8 @@ const {t} = useI18n()
 const lineId = computed(() => props.view.line.id)
 const openFunds = computed(() => (props.funds ?? []).filter(fund => !fund.archived || fund.id === choice.value.fundId))
 const fundValue = computed({
-  get: () => choice.value.fundId ?? openFunds.value[0]?.id ?? '',
-  set: (value: string | number | null | undefined) => { choice.value = {...choice.value, fundId: numberOf(value)} },
+  get: () => choice.value.fundId ?? openFunds.value[0]?.id ?? null,
+  set: (value: number | null) => { choice.value = {...choice.value, fundId: value} },
 })
 const income = computed(() => props.view.line.amountCents > 0)
 const suggestion = computed(() => props.view.suggestion)
@@ -61,11 +61,6 @@ const actions = computed(() => STATEMENT_ACTIONS.filter(action => {
   return true
 }))
 
-function numberOf(value: string | number | null | undefined): number | null {
-  const parsed = Number(value)
-  return value === '' || value === null || value === undefined || Number.isNaN(parsed) ? null : parsed
-}
-
 const actionValue = computed({
   get: () => choice.value.action ?? '',
   set: (value: string | number | null | undefined) => {
@@ -73,12 +68,12 @@ const actionValue = computed({
   },
 })
 const claimValue = computed({
-  get: () => choice.value.claimId ?? '',
-  set: (value: string | number | null | undefined) => { choice.value = {...choice.value, claimId: numberOf(value)} },
+  get: () => choice.value.claimId ?? null,
+  set: (value: number | null) => { choice.value = {...choice.value, claimId: value} },
 })
 const categoryValue = computed({
-  get: () => choice.value.categoryId ?? '',
-  set: (value: string | number | null | undefined) => { choice.value = {...choice.value, categoryId: numberOf(value)} },
+  get: () => choice.value.categoryId ?? null,
+  set: (value: number | null) => { choice.value = {...choice.value, categoryId: value} },
 })
 </script>
 
@@ -91,7 +86,7 @@ const categoryValue = computed({
     </LabelledField>
     <LabelledField v-if="choice.action === StatementAction.SETTLE" :label="t('finance.statements.claim')">
       <SelectInput v-model="claimValue" :data-testid="`finance-statement-claim-${lineId}`">
-        <option value="">{{ t('finance.statements.pickClaim') }}</option>
+        <option :value="null">{{ t('finance.statements.pickClaim') }}</option>
         <option v-for="claim in fittingClaims" :key="claim.claimId" :value="claim.claimId">
           {{ t(claim.invoiceId === null ? 'finance.statements.claimKind.dues' : 'finance.statements.claimKind.invoice') }}: {{ claim.partyName }}, {{ claim.label }} ({{ t('finance.statements.duesLeft', {amount: formatCents(claim.openCents)}) }})
         </option>
@@ -99,7 +94,7 @@ const categoryValue = computed({
     </LabelledField>
     <LabelledField v-else-if="choice.action === StatementAction.BOOK" :label="t('finance.statements.category')">
       <SelectInput v-model="categoryValue" :data-testid="`finance-statement-category-${lineId}`">
-        <option value="">{{ t('finance.statements.pickCategory') }}</option>
+        <option :value="null">{{ t('finance.statements.pickCategory') }}</option>
         <option v-for="option in categoryOptions" :key="option.id" :value="option.id">{{ option.label }}</option>
       </SelectInput>
     </LabelledField>

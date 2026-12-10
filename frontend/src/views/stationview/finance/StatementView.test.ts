@@ -140,7 +140,7 @@ describe('StatementView', () => {
         ledger.confirmStatement.mockResolvedValue(statement(loaded.lines, StatementStatus.OPEN))
 
         const options = wrapper.findAll('[data-testid="finance-statement-claim-1"] option').map(option => option.attributes('value'))
-        expect(options).toEqual(['', '12'])
+        expect(options).toEqual([undefined, '12'])
         await wrapper.get('[data-testid="finance-statement-confirm"]').trigger('click')
         await flushPromises()
 
@@ -156,7 +156,7 @@ describe('StatementView', () => {
 
         await wrapper.get('[data-testid="finance-statement-action-2"]').setValue('SETTLE')
         const offered = wrapper.findAll('[data-testid="finance-statement-claim-2"] option').map(option => option.attributes('value'))
-        expect(offered).toEqual(['', '13'])
+        expect(offered).toEqual([undefined, '13'])
 
         ledger.confirmStatement.mockResolvedValue(statement([line(1, 2000, StatementAction.SETTLE, {}, StatementOutcome.SETTLED),
             line(2, 2000, StatementAction.BOOK, {categoryId: 5})], StatementStatus.OPEN, 0, [claim(13, ClaimDirection.RECEIVABLE, 3000)]))
@@ -164,7 +164,7 @@ describe('StatementView', () => {
         await flushPromises()
         await wrapper.get('[data-testid="finance-statement-action-2"]').setValue('SETTLE')
 
-        expect(wrapper.findAll('[data-testid="finance-statement-claim-2"] option').map(option => option.attributes('value'))).toEqual(['', '13'])
+        expect(wrapper.findAll('[data-testid="finance-statement-claim-2"] option').map(option => option.attributes('value'))).toEqual([undefined, '13'])
         expect(wrapper.text()).not.toContain('offen 20,00')
     })
 

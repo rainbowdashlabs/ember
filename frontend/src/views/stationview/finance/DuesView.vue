@@ -16,13 +16,14 @@ import RecordTable from '@/components/table/RecordTable.vue'
 import AppLink from '@/components/navigation/AppLink.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
-import type {FinanceCategory, FinanceDuesEntry, FinanceDuesFee, FinanceDuesPlan, FinanceReachedPartnerAccount, ReadableAccount, ReadableFund} from '@/api/generated/schema'
+import type {FinanceCategory, FinanceDuesEntry, FinanceDuesFee, FinanceDuesPlan} from '@/api/generated/schema'
 import {listCategories, listDuesFees, listDuesPlans, listMissingDues} from '@/api/finance'
 import {listGroups} from '@/api/memberGroups'
 import {listChoosableTags} from '@/api/userTags'
 import {listCompletions} from '@/api/stationMembers'
 import type {AudienceChoices} from '@/components/finance/audienceChoices'
-import {bookableAccounts, bookablePartners, loadReach, targetNameIn, type FinanceReachView} from '@/components/finance/reach'
+import {localFinanceSource} from '@/components/finance/financeSource'
+import {targetNameIn} from '@/components/finance/reach'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useDataTable} from '@/composables/useDataTable'
 import {useSession} from '@/composables/useSession'
@@ -34,8 +35,7 @@ import DuesPlanDialog from './duesview/DuesPlanDialog.vue'
 import DuesPaymentsDialog from './duesview/DuesPaymentsDialog.vue'
 import PayDuesDialog from './duesview/PayDuesDialog.vue'
 import {useDuesDialogs} from './duesview/useDuesDialogs'
-import {usePermissions} from '@/composables/usePermissions'
-import {StationModule, StationPermission} from '@/api/generated/schema'
+import {useFinanceReach} from '@/composables/useFinanceReach'
 
 /**
  * Membership dues for the people who read the accounts they are paid into: the standing fees with where their
@@ -53,28 +53,18 @@ const fees = ref<FinanceDuesFee[]>([])
 const oneOffPlans = computed(() => plans.value.filter(plan => plan.feeId === null))
 const feeOpen = ref(false)
 const missing = ref<FinanceDuesEntry[]>([])
-const accounts = ref<ReadableAccount[]>([])
 const categories = ref<FinanceCategory[]>([])
 const choices = ref<AudienceChoices>({groups: [], tags: [], members: []})
 const planOpen = ref(false)
 const {target, payOpen, paymentsOpen, openFor} = useDuesDialogs()
 
-const myFunds = ref<ReadableFund[]>([])
-const partners = ref<FinanceReachedPartnerAccount[]>([])
-const {hasPermission, isModuleEnabled} = usePermissions()
-const managesFinances = computed(() => isModuleEnabled(StationModule.FINANCE) && hasPermission(StationPermission.FINANCE_MANAGER))
-const reach = computed<FinanceReachView>(() => ({accounts: accounts.value, funds: myFunds.value, partners: partners.value, managesFinances: managesFinances.value}))
-const bookkeeping = computed(() => bookableAccounts(reach.value))
-const bookablePartnerAccounts = computed(() => bookablePartners(reach.value))
+const {reach, bookkeeping, bookablePartnerAccounts, load: loadReach} = useFinanceReach(localFinanceSource(), {partners: true})
 
 const {loading, failure, reload} = useAsyncLoader(async () => {
-  const [loadedReach, loadedPlans, loadedFees, loadedMissing] = await Promise.all([
+  const [, loadedPlans, loadedFees, loadedMissing] = await Promise.all([
     loadReach(), listDuesPlans(), listDuesFees(), listMissingDues(),
   ])
   fees.value = loadedFees
-  accounts.value = [...loadedReach.accounts]
-  myFunds.value = [...loadedReach.funds]
-  partners.value = [...(loadedReach.partners ?? [])]
   plans.value = loadedPlans
   missing.value = loadedMissing
   if ((bookkeeping.value.length > 0 || bookablePartnerAccounts.value.length > 0) && categories.value.length === 0) {
@@ -127,7 +117,7 @@ async function feeCreated(fee: FinanceDuesFee) {
 <template>
   <ViewContent :title="t('pages.finance-dues.title')" :subtitle="t('pages.finance-dues.subtitle')">
     <AsyncSection :loading="loading" :failure="failure">
-      <EmptyState v-if="accounts.length === 0 && myFunds.length === 0 && partners.length === 0" :message="t('finance.dues.notYours')" data-testid="finance-dues-closed"/>
+      <EmptyState v-if="reach.accounts.length === 0 && reach.funds.length === 0 && (reach.partners ?? []).length === 0" :message="t('finance.dues.notYours')" data-testid="finance-dues-closed"/>
       <div v-else class="space-y-4">
         <NeutralContainer class="space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -172,9 +162,9 @@ async function feeCreated(fee: FinanceDuesFee) {
         </NeutralContainer>
       </div>
     </AsyncSection>
-    <DuesFeeDialog v-model="feeOpen" :fee="null" :accounts="bookkeeping" :partners="bookablePartnerAccounts" :categories="categories"
+    <DuesFeeDialog v-model="feeOpen" :reach="reach" :fee="null" :accounts="bookkeeping" :partners="bookablePartnerAccounts" :categories="categories"
                    :choices="choices" :today="today" :on-saved="feeCreated"/>
-    <DuesPlanDialog v-model="planOpen" :plan="null" :accounts="bookkeeping" :partners="bookablePartnerAccounts" :categories="categories" :choices="choices"
+    <DuesPlanDialog v-model="planOpen" :reach="reach" :plan="null" :accounts="bookkeeping" :partners="bookablePartnerAccounts" :categories="categories" :choices="choices"
                     :today="today" :on-saved="created"/>
     <PayDuesDialog v-model="payOpen" :entry="target" :today="today" :on-paid="reload"/>
     <DuesPaymentsDialog v-model="paymentsOpen" :entry="target"

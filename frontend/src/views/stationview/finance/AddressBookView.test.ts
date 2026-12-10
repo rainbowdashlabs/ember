@@ -6,7 +6,8 @@
 import {mountFinancePage} from '@/test/finance'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises} from '@vue/test-utils'
-import type {Counterparty, MemberBankDetails} from '@/api/generated/schema'
+import {AccountAccess, type Counterparty, type MemberBankDetails, type ReadableFund} from '@/api/generated/schema'
+import {createFinanceAccount, createFinanceFund} from '@/test/mocks/factories'
 import AddressBookView from './AddressBookView.vue'
 import {counterpartyRequest, counterpartyDraft} from './addressbookview/counterparties'
 
@@ -23,7 +24,7 @@ const api = vi.hoisted(() => ({
     listMemberBanks: vi.fn(async (): Promise<MemberBankDetails[]> => []),
     saveMemberBank: vi.fn(async () => ({})),
     removeMemberBank: vi.fn(async () => {}),
-    listMyFunds: vi.fn(async (): Promise<{access: string}[]> => []),
+    listMyFunds: vi.fn(async (): Promise<ReadableFund[]> => []),
     getCounterparty: vi.fn(),
     getMemberBank: vi.fn(),
 }))
@@ -97,6 +98,19 @@ describe('AddressBookView', () => {
         expect(api.listCounterparties).not.toHaveBeenCalled()
     })
 
+    it('shows a failing account list as a failure, not as a page for others, and reads no funds of a keeper of a whole account', async () => {
+        api.listReadableAccounts.mockRejectedValueOnce({response: {status: 500, data: {}}})
+
+        const view = await mountFinancePage(AddressBookView)
+
+        expect(view.find('[data-testid="finance-address-book-closed"]').exists()).toBe(false)
+        expect(api.listCounterparties).not.toHaveBeenCalled()
+        view.unmount()
+
+        await mountFinancePage(AddressBookView)
+        expect(api.listMyFunds).not.toHaveBeenCalled()
+    })
+
     it('shows a reader who keeps no books that the page is not for them', async () => {
         api.listCounterparties.mockRejectedValue({response: {status: 403, data: {code: 'FI-038'}}})
 
@@ -108,7 +122,7 @@ describe('AddressBookView', () => {
 
     it('shows a fund bookkeeper the names, opens a payee\'s bank details on request and offers no changes', async () => {
         api.listReadableAccounts.mockResolvedValueOnce([])
-        api.listMyFunds.mockResolvedValueOnce([{access: 'BOOKKEEPER'}])
+        api.listMyFunds.mockResolvedValueOnce([{account: createFinanceAccount({id: 1}), fund: createFinanceFund({id: 3}), access: AccountAccess.BOOKKEEPER}])
         api.listCounterparties.mockResolvedValue([entry(1, 'Zeltverleih', {iban: ''}), entry(2, 'Bäckerei')])
         api.getCounterparty.mockResolvedValue(entry(1, 'Zeltverleih', {iban: 'DE89370400440532013000', note: 'Rabatt'}))
 

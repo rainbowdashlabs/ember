@@ -25,6 +25,7 @@ import {balanceOf, partsExceedFrame, type BudgetAmounts} from './budgets'
 import {formatCents} from './money'
 import BudgetOwnersField from './BudgetOwnersField.vue'
 import type {AudienceChoices} from './audienceChoices'
+import type {FinanceReachView} from '@/components/finance/reach'
 
 /**
  * Plans a budget, splits a part off another, or changes one: its financial year, the spending planned and the
@@ -40,6 +41,8 @@ import type {AudienceChoices} from './audienceChoices'
 const open = defineModel<boolean>({required: true})
 
 const props = withDefaults(defineProps<{
+  /** What the reader reaches, which tells the funds they keep the books of. */
+  reach: FinanceReachView
   /** The budget to change, or nothing for a new one. */
   view: BudgetView | null
   /** The budget a new part is split from, or the parent of the budget being changed. */
@@ -113,14 +116,9 @@ watch(sides, taken => {
 const touched = computed(() => draft.value.spending.trim() !== '' || draft.value.income.trim() !== '')
 const emptyProblem = computed(() => touched.value && problem.value === 'empty' ? t('finance.budgets.problem.empty') : '')
 
-function idOf(value: string | number | null | undefined): number | null {
-  return value === null || value === undefined || value === '' ? null : Number(value)
-}
-
 /** Whether the budget's account is one of the station's own, whose funds can be chosen; a partner's never is here. */
 const ownsAccount = computed(() => props.accounts.some(account => account.id === draft.value.accountId))
 watch(ownsAccount, owns => { if (!owns && parentBudget.value?.fundId == null) draft.value.fundId = null })
-const accountId = computed({get: () => draft.value.accountId, set: value => { draft.value.accountId = idOf(value) }})
 
 const {running: saving, failure, run: submit} = useDialogForm(open, () => {
   draft.value = budgetDraft(budget.value, parentBudget.value, props.year, props.view?.owners)
@@ -141,12 +139,12 @@ const {running: saving, failure, run: submit} = useDialogForm(open, () => {
       <CategorySelect v-model="draft.categoryId" :choices="categoryChoices" label-key="finance.budgets.category"
                       :help="hasParts ? t('finance.budgets.keepsFrame') : undefined" :disabled="hasParts" test-id="finance-budget-category"/>
       <LabelledField help-as-hint :label="t('finance.budgets.account')" :help="parentBudget?.accountId != null ? t('finance.budgets.accountOfFrame') : undefined" hint>
-        <SelectInput v-model="accountId" :disabled="accountFixed" data-testid="finance-budget-account">
+        <SelectInput v-model="draft.accountId" :disabled="accountFixed" data-testid="finance-budget-account">
           <option :value="null">{{ t('finance.budgets.stationWide') }}</option>
           <option v-for="account in accountChoices" :key="account.id" :value="account.id">{{ account.name }}</option>
         </SelectInput>
       </LabelledField>
-      <FundSelect v-if="ownsAccount && !hasParts && parentBudget?.fundId == null" v-model="draft.fundId" :account-id="draft.accountId" test-id="finance-budget-fund"/>
+      <FundSelect v-if="ownsAccount && !hasParts && parentBudget?.fundId == null" v-model="draft.fundId" :reach="reach" :account-id="draft.accountId" test-id="finance-budget-fund"/>
     </div>
     <div class="grid gap-4 sm:grid-cols-2">
       <LabelledField help-as-hint :label="t('finance.budgets.name')" :help="t('finance.budgets.nameHelp')" hint>

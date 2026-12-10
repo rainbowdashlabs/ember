@@ -15,7 +15,9 @@ import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import TableColumnPicker from '@/components/table/TableColumnPicker.vue'
 import PaymentCodeDialog from '@/components/finance/PaymentCodeDialog.vue'
 import type {Counterparty} from '@/api/generated/schema'
-import {counterpartyPaymentCodePath, getCounterparty, listCounterparties, listMyFunds, listReadableAccounts, removeCounterparty, setCounterpartyArchived} from '@/api/finance'
+import {counterpartyPaymentCodePath, getCounterparty, listCounterparties, removeCounterparty, setCounterpartyArchived} from '@/api/finance'
+import {bookableAccounts, wholeBookkeeping} from '@/components/finance/reach'
+import {useFinanceReach} from '@/composables/useFinanceReach'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
@@ -61,13 +63,14 @@ const codeFor = ref<Counterparty | null>(null)
 
 const keepsBooks = ref(true)
 const keepsWhole = ref(true)
+const {load: loadReach} = useFinanceReach()
 const shown = ref<Counterparty | null>(null)
 const shownOpen = ref(false)
 
 const {loading, failure, reload} = useAsyncLoader(async () => {
-  const readable = await listReadableAccounts()
-  keepsWhole.value = readable.some(entry => entry.access === 'BOOKKEEPER')
-  keepsBooks.value = keepsWhole.value || (await listMyFunds()).some(fund => fund.access === 'BOOKKEEPER')
+  const reach = await loadReach({required: true, fundsUnlessWhole: true})
+  keepsWhole.value = wholeBookkeeping(reach).length > 0
+  keepsBooks.value = bookableAccounts(reach).length > 0
   if (!keepsBooks.value) return
   entries.value = await listCounterparties()
 })

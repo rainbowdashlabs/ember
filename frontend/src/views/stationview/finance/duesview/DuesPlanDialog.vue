@@ -24,6 +24,7 @@ import {useDialogForm} from '@/composables/useDialogForm'
 import {formatDate} from '@/util/format'
 import DuesRatesField from './DuesRatesField.vue'
 import DuesTargetFields from './DuesTargetFields.vue'
+import type {FinanceReachView} from '@/components/finance/reach'
 
 /**
  * Sets up or changes a dues plan: its name, year, amount and due date, the account it is paid into and the
@@ -38,6 +39,8 @@ import DuesTargetFields from './DuesTargetFields.vue'
 const open = defineModel<boolean>({required: true})
 
 const props = defineProps<{
+  /** What the reader reaches, which tells the funds they keep the books of. */
+  reach: FinanceReachView
   plan: FinanceDuesPlan | null
   /** The accounts the reader keeps the books of. */
   accounts: readonly FinanceAccount[]
@@ -92,7 +95,7 @@ function reset() {
       <LabelledField v-if="!period" help-as-hint :label="t('finance.dues.name')" :help="t('finance.dues.nameHelp')" class="sm:col-span-2">
         <TextInput v-model="draft.name" maxlength="100" data-testid="finance-dues-plan-name"/>
       </LabelledField>
-      <DuesTargetFields v-if="!period" v-model="draft" :plan="plan" :accounts="accounts" :partners="partnerChoices" :categories="categories"/>
+      <DuesTargetFields v-if="!period" v-model="draft" :reach="reach" :plan="plan" :accounts="accounts" :partners="partnerChoices" :categories="categories"/>
       <LabelledField help-as-hint :label="t('finance.dues.year')" :help="period ? t('finance.dues.fee.periodYearFixed') : undefined">
         <NumberInput v-model="draft.year" :disabled="period" data-testid="finance-dues-plan-year"/>
       </LabelledField>

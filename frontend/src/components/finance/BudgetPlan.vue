@@ -19,6 +19,7 @@ import BudgetDialog from './BudgetDialog.vue'
 import BudgetTree from './BudgetTree.vue'
 import {budgetTree, ownBudgetName, ownedTrees} from './budgets'
 import {formatCents} from './money'
+import type {FinanceReachView} from '@/components/finance/reach'
 
 /**
  * The budget plan of one financial year with what its reader may do on it: setting a top-level budget aside where `canCreate`
@@ -28,6 +29,8 @@ import {formatCents} from './money'
  * takes its parts with it, which the question before it shows.
  */
 const props = withDefaults(defineProps<{
+  /** What the reader reaches, which tells the funds they keep the books of. */
+  reach: FinanceReachView
   budgets: readonly BudgetView[]
   categories: readonly FinanceCategory[]
   /** The accounts the reader can pick for a budget. */
@@ -92,7 +95,7 @@ const {show: removeOpen, target: removing, requestDelete, confirm: confirmRemove
     </section>
     <BudgetTree :budgets="budgets" :categories="categories" :choices="choices" :year-label="yearLabel"
                 @edit="view => openDialog(view, null)" @add-part="view => openDialog(null, view)" @remove="requestDelete"/>
-    <BudgetDialog v-model="dialogOpen" :view="editing" :parent="parent" :has-parts="hasParts" :categories="categories"
+    <BudgetDialog v-model="dialogOpen" :reach="reach" :view="editing" :parent="parent" :has-parts="hasParts" :categories="categories"
                   :accounts="accounts" :choices="choices" :budgets="budgets" :year="year" :on-saved="onChanged"
                   :store="store" :givable="givable"/>
     <ConfirmDeleteModal v-model="removeOpen" :message="t('finance.budgets.removeConfirm', {budget: removalLabel(removing)})"

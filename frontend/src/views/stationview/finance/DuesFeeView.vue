@@ -15,17 +15,7 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import ActionsMenu from '@/components/button/ActionsMenu.vue'
 import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
-import {
-  StationModule,
-  StationPermission,
-  type FinanceCategory,
-  type FinanceDuesEntry,
-  type FinanceDuesFee,
-  type FinanceDuesPlan,
-  type FinanceReachedPartnerAccount,
-  type ReadableAccount,
-  type ReadableFund,
-} from '@/api/generated/schema'
+import type {FinanceCategory, FinanceDuesEntry, FinanceDuesFee, FinanceDuesPlan} from '@/api/generated/schema'
 import {
   archiveDuesFee,
   deleteDuesFee,
@@ -40,11 +30,12 @@ import {listChoosableTags} from '@/api/userTags'
 import {listCompletions} from '@/api/stationMembers'
 import type {AudienceChoices} from '@/components/finance/audienceChoices'
 import {currentPeriod} from '@/components/finance/duesFees'
-import {bookableAccounts, booksTarget, loadReach, targetNameIn, type FinanceReachView} from '@/components/finance/reach'
+import {booksTarget, targetNameIn} from '@/components/finance/reach'
+import {localFinanceSource} from '@/components/finance/financeSource'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
-import {usePermissions} from '@/composables/usePermissions'
+import {useFinanceReach} from '@/composables/useFinanceReach'
 import {useSession} from '@/composables/useSession'
 import {stationToday} from '@/util/format'
 import DuesEntriesPanel from './duesview/DuesEntriesPanel.vue'
@@ -70,17 +61,12 @@ const fee = ref<FinanceDuesFee | null>(null)
 const chosen = ref<number | null>(null)
 const period = ref<FinanceDuesPlan | null>(null)
 const entries = ref<FinanceDuesEntry[]>([])
-const accounts = ref<ReadableAccount[]>([])
-const myFunds = ref<ReadableFund[]>([])
-const partners = ref<FinanceReachedPartnerAccount[]>([])
 const categories = ref<FinanceCategory[]>([])
 const choices = ref<AudienceChoices>({groups: [], tags: [], members: []})
 const editOpen = ref(false)
 const periodEditOpen = ref(false)
 
-const {hasPermission, isModuleEnabled} = usePermissions()
-const managesFinances = computed(() => isModuleEnabled(StationModule.FINANCE) && hasPermission(StationPermission.FINANCE_MANAGER))
-const reach = computed<FinanceReachView>(() => ({accounts: accounts.value, funds: myFunds.value, partners: partners.value, managesFinances: managesFinances.value}))
+const {reach, bookkeeping, load: loadReach} = useFinanceReach(localFinanceSource(), {partners: true})
 const keepsBooks = computed(() => fee.value !== null && booksTarget(reach.value, fee.value))
 const targetName = computed(() => (fee.value ? targetNameIn(reach.value, fee.value) : undefined) ?? t('finance.dues.targetGone'))
 
@@ -102,10 +88,7 @@ async function reloadFee() {
 }
 
 const {loading, failure} = useAsyncLoader(async () => {
-  const [loadedReach] = await Promise.all([loadReach(), reloadFee()])
-  accounts.value = [...loadedReach.accounts]
-  myFunds.value = [...loadedReach.funds]
-  partners.value = [...(loadedReach.partners ?? [])]
+  await Promise.all([loadReach(), reloadFee()])
   if (keepsBooks.value) {
     const [loadedCategories, groups, tags, members] = await Promise.all([
       listCategories().catch(() => []), listGroups().catch(() => []), listChoosableTags().catch(() => []), listCompletions().catch(() => []),
@@ -167,9 +150,9 @@ const {show: deleteOpen, requestDelete, confirm: confirmDelete, failure: deleteF
         </template>
       </div>
     </AsyncSection>
-    <DuesFeeDialog v-if="fee" v-model="editOpen" :fee="fee" :accounts="bookableAccounts(reach)" :partners="partners" :categories="categories"
+    <DuesFeeDialog v-if="fee" v-model="editOpen" :reach="reach" :fee="fee" :accounts="bookkeeping" :partners="reach.partners" :categories="categories"
                    :choices="choices" :today="today" :on-saved="reloadFee"/>
-    <DuesPlanDialog v-if="period" v-model="periodEditOpen" :plan="period" :accounts="bookableAccounts(reach)" :partners="partners"
+    <DuesPlanDialog v-if="period" v-model="periodEditOpen" :reach="reach" :plan="period" :accounts="bookkeeping" :partners="reach.partners"
                     :categories="categories" :choices="choices" :today="today" :on-saved="reloadFee"/>
     <ConfirmDeleteModal v-model="deleteOpen" :message="t('finance.dues.fee.deleteConfirm')" confirm-test-id="finance-dues-fee-delete-confirm"
                         @confirm="confirmDelete"/>

@@ -30,6 +30,7 @@ import DuesChoiceField from './DuesChoiceField.vue'
 import DuesDayField from './DuesDayField.vue'
 import DuesRatesField from './DuesRatesField.vue'
 import DuesTargetFields from './DuesTargetFields.vue'
+import type {FinanceReachView} from '@/components/finance/reach'
 
 /**
  * Sets up or changes a standing fee: its name, where it is paid and booked, its full amount, the day each year it is
@@ -39,6 +40,8 @@ import DuesTargetFields from './DuesTargetFields.vue'
  */
 const open = defineModel<boolean>({required: true})
 const props = defineProps<{
+  /** What the reader reaches, which tells the funds they keep the books of. */
+  reach: FinanceReachView
   fee: FinanceDuesFee | null
   /** The accounts the reader keeps the books of. */
   accounts: readonly FinanceAccount[]
@@ -98,7 +101,7 @@ function reset() {
       <LabelledField help-as-hint :label="t('finance.dues.name')" :help="t('finance.dues.fee.nameHelp')" class="sm:col-span-2">
         <TextInput v-model="draft.name" :maxlength="FEE_NAME_LIMIT" data-testid="finance-dues-fee-name"/>
       </LabelledField>
-      <DuesTargetFields v-model="draft" :plan="fee" :accounts="accounts" :partners="partnerChoices" :categories="categories"/>
+      <DuesTargetFields v-model="draft" :reach="reach" :plan="fee" :accounts="accounts" :partners="partnerChoices" :categories="categories"/>
       <LabelledField help-as-hint :label="t('finance.dues.amount')" :help="t('finance.dues.fee.amountHelp')">
         <MoneyInput v-model="draft.amountCents" data-testid="finance-dues-fee-amount"/>
       </LabelledField>

@@ -61,10 +61,6 @@ const partnerId = ref<number | null>(null)
 const level = ref<FinanceShareLevel>(FinanceShareLevel.VIEWER)
 
 const offered = computed(() => partners.value.filter(partner => !shares.value.some(share => share.partnerId === partner.partnerId)))
-const partnerValue = computed({
-  get: () => partnerId.value ?? '',
-  set: (value: string | number | null | undefined) => { partnerId.value = value === '' || value === null || value === undefined ? null : Number(value) },
-})
 const levelValue = computed({
   get: () => level.value,
   set: (value: string | number | null | undefined) => { level.value = LEVELS.find(each => each === value) ?? FinanceShareLevel.VIEWER },
@@ -118,8 +114,8 @@ watch(open, isOpen => { if (isOpen) void loading.run() }, {immediate: true})
       </Alert>
       <div v-else-if="offered.length > 0" class="grid gap-3 sm:grid-cols-2">
         <LabelledField :label="t('finance.federation.partner')">
-          <SelectInput v-model="partnerValue" data-testid="finance-account-share-partner">
-            <option value="">{{ t('finance.federation.pickPartner') }}</option>
+          <SelectInput v-model="partnerId" data-testid="finance-account-share-partner">
+            <option :value="null">{{ t('finance.federation.pickPartner') }}</option>
             <option v-for="partner in offered" :key="partner.partnerId" :value="partner.partnerId">{{ partner.name }}</option>
           </SelectInput>
         </LabelledField>

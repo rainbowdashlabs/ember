@@ -45,10 +45,6 @@ const takesIncome = computed(() => direction.value !== CategoryDirection.EXPENSE
 const parents = computed(() => parentChoices(props.categories, props.category))
 const holdsOthers = computed(() => props.category != null && props.categories.some(other => other.parentId === props.category?.id))
 
-const parentValue = computed({
-  get: () => parentId.value,
-  set: (value: string | number | null | undefined) => { parentId.value = value === null || value === undefined || value === '' ? null : Number(value) },
-})
 
 const directionValue = computed({
   get: () => direction.value,
@@ -83,7 +79,7 @@ const {running: saving, failure, run: submit} = useDialogForm(open, () => {
       </SelectInput>
     </LabelledField>
     <LabelledField help-as-hint :label="t('finance.category.parent')" :help="holdsOthers ? t('finance.setup.categories.holdsOthers') : t('finance.setup.categories.parentHelp')" hint>
-      <SelectInput v-model="parentValue" :disabled="holdsOthers" data-testid="finance-category-parent">
+      <SelectInput v-model="parentId" :disabled="holdsOthers" data-testid="finance-category-parent">
         <option :value="null">{{ t('finance.setup.categories.noParent') }}</option>
         <option v-for="parent in parents" :key="parent.id" :value="parent.id">
           {{ parent.archived ? t('finance.setup.categories.archivedParent', {name: parent.name}) : parent.name }}

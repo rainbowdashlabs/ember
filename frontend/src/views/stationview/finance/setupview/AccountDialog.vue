@@ -37,10 +37,6 @@ const props = defineProps<{
 const {t} = useI18n()
 const draft = ref<AccountDraft>(accountDraft(null, []))
 
-const holderId = computed({
-  get: () => draft.value.holderId,
-  set: (value: string | number | null | undefined) => { draft.value.holderId = value === null || value === undefined || value === '' ? null : Number(value) },
-})
 
 const kind = computed({
   get: () => draft.value.kind,
@@ -67,7 +63,7 @@ const {running: saving, failure, run: submit} = useDialogForm(open, () => {
               submit-testid="finance-account-submit" @submit="submit">
     <div class="grid gap-4 sm:grid-cols-2">
       <LabelledField :label="t('finance.account.holder')">
-        <SelectInput v-model="holderId" data-testid="finance-account-holder">
+        <SelectInput v-model="draft.holderId" data-testid="finance-account-holder">
           <option :value="null" disabled>{{ t('finance.setup.accounts.pickHolder') }}</option>
           <option v-for="holder in holders" :key="holder.id" :value="holder.id">{{ holder.name }}</option>
         </SelectInput>

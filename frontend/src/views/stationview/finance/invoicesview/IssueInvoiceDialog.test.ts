@@ -9,6 +9,7 @@ import {mountFinancePage} from '@/test/finance'
 import {CategoryDirection, type FinanceInvoiceHolder} from '@/api/generated/schema'
 import {createFinanceAccount, createFinanceCategory, createFinanceFund} from '@/test/mocks/factories'
 import IssueInvoiceDialog from './IssueInvoiceDialog.vue'
+import {NO_REACH} from '@/components/finance/reach'
 
 const api = await vi.hoisted(async () => (await import('@/test/finance')).financeApiMock({
     listFunds: vi.fn(async (accountId: number) => [createFinanceFund({id: 5, accountId, holderId: 1})]),
@@ -38,6 +39,7 @@ async function dialog(holder: FinanceInvoiceHolder): Promise<VueWrapper> {
     view = await mountFinancePage(IssueInvoiceDialog, {
         props: {
             modelValue: true,
+            reach: NO_REACH,
             accounts: [GIRO],
             categories: [createFinanceCategory({id: 4, name: 'Hallenmiete', direction: CategoryDirection.INCOME})],
             members: [],

@@ -18,13 +18,7 @@ import ToggleSwitch from '@/components/input/toggle/ToggleSwitch.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import {partnerBudgetStore} from '@/components/finance/budgetStore'
 import {listFederatedBudgets} from '@/api/financeFederation'
-import {
-  StationPermission,
-  type BudgetView,
-  type FederatedFinanceBudgets,
-  type FinanceAccount,
-  type FinanceCategory,
-} from '@/api/generated/schema'
+import type {BudgetView, FederatedFinanceBudgets, FinanceAccount, FinanceCategory} from '@/api/generated/schema'
 import {copyPreviousBudgetYear, listAccountSetups, listBudgets, listCategories, listReadableAccounts} from '@/api/finance'
 import {listGroups} from '@/api/memberGroups'
 import {listChoosableTags} from '@/api/userTags'
@@ -32,7 +26,7 @@ import {listCompletions} from '@/api/stationMembers'
 import type {AudienceChoices} from '@/components/finance/audienceChoices'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useBudgetYear} from '@/composables/useBudgetYear'
-import {usePermissions} from '@/composables/usePermissions'
+import {useFinanceReach} from '@/composables/useFinanceReach'
 
 /**
  * The budget plan of one financial year: where a member reads it, an owner works on the budgets they own, and a
@@ -49,8 +43,7 @@ import {usePermissions} from '@/composables/usePermissions'
  * splits it into parts there, as an owner does here; a partner that does not answer is left out.
  */
 const {t} = useI18n()
-const {hasPermission} = usePermissions()
-const managesFinances = computed(() => hasPermission(StationPermission.FINANCE_MANAGER))
+const {reach, managesFinances, load: loadReach} = useFinanceReach()
 const budgets = ref<BudgetView[]>([])
 const categories = ref<FinanceCategory[]>([])
 const accounts = ref<FinanceAccount[]>([])
@@ -70,6 +63,7 @@ const {settings, year, startMonth, yearLabel, previousLabel, loading, failure, r
     listChoosableTags().catch(() => []),
     listCompletions().catch(() => []),
     listFederatedBudgets().catch(() => []),
+    loadReach(),
   ])
   if (!isCurrent()) return
   partners.value = loadedPartners
@@ -113,11 +107,11 @@ const copying = useAsyncAction(async () => {
           <FailureAlert :failure="copying.failure.value"/>
         </div>
         <BudgetDeviationTable v-if="shownAs === 'DEVIATION'" :budgets="budgets" :categories="categories" :year-label="yearLabel"/>
-        <BudgetPlan v-else :budgets="budgets" :categories="categories" :accounts="accounts" :choices="choices" :year="year" :year-label="yearLabel"
+        <BudgetPlan v-else :reach="reach" :budgets="budgets" :categories="categories" :accounts="accounts" :choices="choices" :year="year" :year-label="yearLabel"
                     :can-create="managesFinances" :givable="managesFinances" :owned-first="!managesFinances" :on-changed="reload"/>
         <section v-for="partner in shownAs === 'PLAN' ? partnersOfYear : []" :key="partner.stationUid" class="space-y-4" :data-testid="`finance-partner-budgets-${partner.stationUid}`">
           <SubHeader>{{ t('finance.federation.partnerBudgetsTitle', {station: partner.stationName}) }}</SubHeader>
-          <BudgetPlan :budgets="partner.budgets" :categories="partner.categories" :accounts="[]" :choices="choices" :year="year"
+          <BudgetPlan :reach="reach" :budgets="partner.budgets" :categories="partner.categories" :accounts="[]" :choices="choices" :year="year"
                       :year-label="yearLabel" owned-first :store="partnerBudgetStore(partner.stationUid)" :on-changed="reload"/>
         </section>
       </div>

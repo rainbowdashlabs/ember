@@ -16,12 +16,11 @@ import {
   ReimbursementStatus,
   type FinanceCategory,
   type FinanceReimbursement,
-  type ReadableAccount,
-  type ReadableFund,
   type ReimbursementTargets,
 } from '@/api/generated/schema'
-import {listCategories, listMyFunds, listReadableAccounts, listReimbursements, listReimbursementTargets, returnReimbursement} from '@/api/finance'
-import {accountNameIn, type FinanceReachView, readsOn} from '@/components/finance/reach'
+import {listCategories, listReimbursements, listReimbursementTargets, returnReimbursement} from '@/api/finance'
+import {accountNameIn, readsOn} from '@/components/finance/reach'
+import {useFinanceReach} from '@/composables/useFinanceReach'
 import {localFinanceSource} from '@/components/finance/financeSource'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
@@ -48,8 +47,6 @@ const {stationTimezone, sessionInfo} = useSession()
 const ownMemberId = computed(() => sessionInfo.value?.member?.id ?? null)
 const today = computed(() => stationToday(stationTimezone.value))
 const reimbursements = ref<FinanceReimbursement[]>([])
-const accounts = ref<ReadableAccount[]>([])
-const myFunds = ref<ReadableFund[]>([])
 const NO_TARGETS: ReimbursementTargets = {accounts: [], partners: []}
 const targets = ref<ReimbursementTargets>(NO_TARGETS)
 const categories = ref<FinanceCategory[]>([])
@@ -59,16 +56,12 @@ const approveOpen = ref(false)
 const payOpen = ref(false)
 const rejectOpen = ref(false)
 
-const reach = computed<FinanceReachView>(() => ({accounts: accounts.value, funds: myFunds.value}))
+const {reach, load: loadReach} = useFinanceReach()
 const works = computed(() => sessionInfo.value?.finance?.worksReimbursements === true)
 
 const {loading, failure, reload} = useAsyncLoader(async () => {
-  const [loaded, readable, loadedFunds, loadedCategories] = await Promise.all([
-    listReimbursements(), listReadableAccounts().catch(() => []), listMyFunds().catch(() => []), listCategories().catch(() => []),
-  ])
+  const [loaded, , loadedCategories] = await Promise.all([listReimbursements(), loadReach(), listCategories().catch(() => [])])
   reimbursements.value = loaded
-  accounts.value = readable
-  myFunds.value = loadedFunds
   categories.value = loadedCategories
   const sorts = sessionInfo.value?.finance?.sortsInbox === true
   targets.value = sorts ? await listReimbursementTargets().catch(() => NO_TARGETS) : NO_TARGETS
@@ -98,7 +91,7 @@ function placeName(reimbursement: FinanceReimbursement): string {
   if (accountId === null) return ''
   const known = targets.value.accounts.find(entry => entry.accountId === accountId)
   const fund = known?.funds.find(entry => entry.id === reimbursement.fundId)
-    ?? myFunds.value.find(entry => entry.fund.id === reimbursement.fundId)?.fund
+    ?? reach.value.funds.find(entry => entry.fund.id === reimbursement.fundId)?.fund
   const account = known?.accountName ?? accountNameIn(reach.value, accountId) ?? t('finance.budgets.someAccount')
   return fund && fund.name !== account ? `${account} · ${fund.name}` : account
 }
@@ -168,7 +161,7 @@ const handleTable = useDataTable<FinanceReimbursement>({
       </div>
     </AsyncSection>
     <AssignReimbursementDialog v-model="assignOpen" :reimbursement="target" :targets="targets" :on-assigned="reload"/>
-    <ApproveReimbursementDialog v-model="approveOpen" :reimbursement="target" :account-name="target ? placeName(target) : ''" :categories="categories"
+    <ApproveReimbursementDialog v-model="approveOpen" :reach="reach" :reimbursement="target" :account-name="target ? placeName(target) : ''" :categories="categories"
                                 :on-approved="reload"/>
     <PayReimbursementDialog v-model="payOpen" :reimbursement="target" :today="today" :on-paid="reload"/>
     <RejectReimbursementDialog v-model="rejectOpen" :reimbursement="target" :on-rejected="reload"/>

@@ -38,10 +38,6 @@ const categoryChoices = computed(() => invoiceCategories(props.categories, direc
 const missingCategory = computed(() => props.currentCategory !== null
   && !categoryChoices.value.some(choice => choice.id === props.currentCategory) ? props.currentCategory : null)
 
-function idOf(value: string | number | null | undefined): number | null {
-  return value === null || value === undefined || value === '' ? null : Number(value)
-}
-
 const chosenDirection = computed({
   get: () => direction.value,
   set: (value: string | number | null | undefined) => {
@@ -51,8 +47,6 @@ const chosenDirection = computed({
     if (!keeps) categoryId.value = null
   },
 })
-const chosenAccount = computed({get: () => accountId.value, set: value => { accountId.value = idOf(value) }})
-const chosenCategory = computed({get: () => categoryId.value, set: value => { categoryId.value = idOf(value) }})
 </script>
 
 <template>
@@ -65,7 +59,7 @@ const chosenCategory = computed({get: () => categoryId.value, set: value => { ca
         </SelectInput>
       </LabelledField>
       <LabelledField :label="t('mailImport.rule.financeAccount')">
-        <SelectInput v-model="chosenAccount" data-testid="rule-finance-account">
+        <SelectInput v-model="accountId" data-testid="rule-finance-account">
           <option :value="null">{{ t('mailImport.rule.noAccount') }}</option>
           <option v-for="account in accounts" :key="account.id" :value="account.id">
             {{ account.name ?? t('mailImport.rule.currentAccount') }}
@@ -73,7 +67,7 @@ const chosenCategory = computed({get: () => categoryId.value, set: value => { ca
         </SelectInput>
       </LabelledField>
       <LabelledField :label="t('mailImport.rule.financeCategory')">
-        <SelectInput v-model="chosenCategory" data-testid="rule-finance-category">
+        <SelectInput v-model="categoryId" data-testid="rule-finance-category">
           <option :value="null">{{ t('mailImport.rule.noCategory') }}</option>
           <option v-if="missingCategory !== null" :value="missingCategory">{{ t('mailImport.rule.currentCategory') }}</option>
           <option v-for="choice in categoryChoices" :key="choice.id" :value="choice.id">{{ choice.label }}</option>

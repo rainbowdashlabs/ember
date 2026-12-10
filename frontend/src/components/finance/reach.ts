@@ -4,8 +4,6 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {AccountAccess, type FinanceAccount, type FinanceReachedPartnerAccount, type ReadableAccount, type ReadableFund} from '@/api/generated/schema'
-import {listMyFunds, listReadableAccounts} from '@/api/finance'
-import {listReachedPartnerAccounts} from '@/api/financeFederation'
 
 /**
  * What a reader reaches of the station's finances: the accounts they read or keep the books of as a whole, the
@@ -28,14 +26,6 @@ export interface DuesTargetRef {
 
 /** A reach of nothing, until it is loaded. */
 export const NO_REACH: FinanceReachView = {accounts: [], funds: [], partners: []}
-
-/** Loads what the reader reaches; whatever cannot be read counts as nothing. */
-export async function loadReach(): Promise<FinanceReachView> {
-    const [accounts, funds, partners] = await Promise.all([
-        listReadableAccounts().catch(() => []), listMyFunds().catch(() => []), listReachedPartnerAccounts().catch(() => []),
-    ])
-    return {accounts, funds, partners}
-}
 
 /**
  * Whether the reader keeps the books of dues: of their own account or fund, or of the partner's account they are

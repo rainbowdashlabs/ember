@@ -18,6 +18,7 @@ import InvoiceForm from '@/views/stationview/finance/invoicedetailview/InvoiceFo
 import PaidNote from '@/views/stationview/finance/invoicedetailview/PaidNote.vue'
 import InvoiceReadingPanel from '@/views/stationview/finance/invoicedetailview/InvoiceReadingPanel.vue'
 import {SAMPLE_CATEGORIES, SAMPLE_COUNTERPARTIES, SAMPLE_INVOICES, SAMPLE_ISSUED, SAMPLE_READING, SAMPLE_SETUPS} from './sampleFinance'
+import {NO_REACH} from '@/components/finance/reach'
 
 /**
  * One invoice: the file beside the form, what was read from an e-invoice or payment code, how the VAT is
@@ -72,7 +73,7 @@ const accountName = SAMPLE_SETUPS[0]?.account.name ?? ''
       <p>{{ t('helpCenter.financeInvoice.positionsText') }}</p>
       <p>{{ t('helpCenter.financeInvoice.budgetText') }}</p>
       <div v-if="draft" inert>
-        <InvoiceForm :model-value="draft" :accounts="accounts" :categories="SAMPLE_CATEGORIES" :members="[]" :counterparties="SAMPLE_COUNTERPARTIES"
+        <InvoiceForm :model-value="draft" :reach="NO_REACH" :accounts="accounts" :categories="SAMPLE_CATEGORIES" :members="[]" :counterparties="SAMPLE_COUNTERPARTIES"
                      :current-category="null"/>
       </div>
     </HelpSection>

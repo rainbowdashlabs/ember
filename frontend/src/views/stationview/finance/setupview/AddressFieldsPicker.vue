@@ -38,9 +38,8 @@ const remaining = computed(() => props.fields.filter(field => !fieldIds.value.in
 
 const adding = computed({
   get: () => null,
-  set: (value: string | number | null | undefined) => {
-    const id = Number(value)
-    if (value !== null && value !== '' && Number.isInteger(id)) fieldIds.value = [...fieldIds.value, id]
+  set: (id: number | null) => {
+    if (id !== null) fieldIds.value = [...fieldIds.value, id]
   },
 })
 
