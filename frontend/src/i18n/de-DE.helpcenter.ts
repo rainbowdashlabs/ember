@@ -1243,6 +1243,10 @@ volumes:
                 + 'unterschreibst oder die über dein Konto unterschreiben. Warten mehrere, unterschreibst du sie mit '
                 + '„Alle auf einmal unterschreiben" in einem Durchgang und bestätigst nur einmal.',
             exampleSignature: 'Einverständnis Zeltlager',
+            paymentsText: 'Zahlungen - Offene Beiträge, die schon verlangt werden, stehen hier mit Betrag und Fälligkeit. Empfänger, '
+                + 'IBAN und Verwendungszweck kopierst du einzeln, oder du scannst den Zahlcode mit deiner Banking-App. Hast du '
+                + 'überwiesen, markierst du die Zahlung mit „Erledigt“: Sie verschwindet hier, und der Kassenwart sieht deine '
+                + 'Meldung. Bezahlt ist der Beitrag, sobald er den Eingang verbucht hat.',
         },
         signing: {
             title: 'Unterschreiben',

@@ -400,7 +400,7 @@ export const SAMPLE_DUES_PLANS: readonly FinanceDuesPlan[] = [
     {
         id: 3, stationId: STATION, accountId: 1, fundId: 1, categoryId: 1, name: 'Zeltlager 2026', year: 2026, amountCents: 8000, dueOn: '2026-06-30', membersRaise: false, sourceEventId: null, sourceEventDate: null,
         rates: [{groupId: 1, tagId: null, amountCents: 6000}], entryCount: 4, openCount: 1, paidCount: 3, missingCents: 8000, paidCents: 22000,
-        createdAt: CREATED, updatedAt: CREATED, partnerAccountId: null, partnerCategoryId: null, feeId: null, overdueSentAt: null, requestedFrom: null,
+        createdAt: CREATED, updatedAt: CREATED, partnerAccountId: null, partnerCategoryId: null, feeId: null, overdueSentAt: null, requestedFrom: null, requestedSentAt: null,
     },
 ]
 
@@ -424,7 +424,7 @@ export const SAMPLE_DUES_FEES: readonly FinanceDuesFee[] = [
 export const SAMPLE_DUES_PERIOD: FinanceDuesPlan = {
     id: 1, stationId: STATION, accountId: 1, fundId: 1, categoryId: 1, name: 'Mitgliedsbeitrag 2026', year: 2026, amountCents: 6000, dueOn: '2026-03-31', membersRaise: true,
     sourceEventId: null, sourceEventDate: null, rates: [{groupId: 1, tagId: null, amountCents: 2400}], entryCount: 5, openCount: 2, paidCount: 3, missingCents: 10000,
-    paidCents: 10400, createdAt: CREATED, updatedAt: CREATED, partnerAccountId: null, partnerCategoryId: null, feeId: 1, overdueSentAt: '2026-04-01T06:00:00Z', requestedFrom: null,
+    paidCents: 10400, createdAt: CREATED, updatedAt: CREATED, partnerAccountId: null, partnerCategoryId: null, feeId: 1, overdueSentAt: '2026-04-01T06:00:00Z', requestedFrom: null, requestedSentAt: null,
 }
 
 /** References as the dues of the samples carry them, each with a fitting check character. */
@@ -439,7 +439,7 @@ const SAMPLE_DUES_ACTIONS: Partial<Record<DuesStatus, DuesEntryAction[]>> = {
 function dues(id: number, memberName: string, status: DuesStatus, amountCents: number, paidCents: number, parts: Partial<FinanceDuesEntry> = {}): FinanceDuesEntry {
     return {
         id, planId: 1, stationId: STATION, memberId: id, memberName, amountCents, minimumCents: amountCents, reference: SAMPLE_REFERENCES[id % SAMPLE_REFERENCES.length] ?? 'B7K3F9Q', paidCents, status, waiveReason: '', unregistered: false, amountSet: false,
-        planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1, fundId: 1, sourceEventId: null, sourceEventDate: null, documentId: null, documentReference: null, createdAt: CREATED, updatedAt: CREATED, partnerAccountId: null, leftOn: null, claimId: 100 + id, actions: SAMPLE_DUES_ACTIONS[status] ?? [], requestedFrom: null, ...parts,
+        planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1, fundId: 1, sourceEventId: null, sourceEventDate: null, documentId: null, documentReference: null, createdAt: CREATED, updatedAt: CREATED, partnerAccountId: null, leftOn: null, claimId: 100 + id, actions: SAMPLE_DUES_ACTIONS[status] ?? [], requestedFrom: null, reportedPaidAt: null, ...parts,
     }
 }
 

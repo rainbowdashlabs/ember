@@ -11,14 +11,14 @@ import IconButton from '@/components/button/IconButton.vue'
 import InfoBadge from '@/components/badge/InfoBadge.vue'
 import DuesStatusBadge from '@/components/finance/DuesStatusBadge.vue'
 import {DuesStatus, type FinanceOwnDues} from '@/api/generated/schema'
-import {formatIban} from '@/components/finance/iban'
+import BankTransferLines from '@/components/finance/BankTransferLines.vue'
 import {duesOverdue} from '@/components/finance/dues'
 import {formatCents} from '@/components/finance/money'
 import {formatDate} from '@/util/format'
 
 /**
  * A member's dues, each with what it asks, when it is due and what was paid. Open dues show where to pay
- * them and offer the payment code; where the account keeps no IBAN, a hint takes its place. Dues let go show
+ * them, payee, IBAN and purpose each on a line to copy, and offer the payment code; where the account keeps no IBAN, a hint takes its place. Dues let go show
  * why. Where the plan lets members choose, open dues offer to set what the member pays. Dues of a member the
  * reader looks after carry that member's name. Dues with an invoice offer it as a PDF beside the amount. The fee of
  * an appointment not asked yet shows when it will be, with neither the way to pay it nor a mark as open or overdue.
@@ -56,6 +56,9 @@ function notAsked(own: FinanceOwnDues): boolean {
             {{ t('finance.dues.event.notRequested', {date: formatDate(own.entry.requestedFrom ?? '')}) }}
           </InfoBadge>
           <DuesStatusBadge v-else :status="own.entry.status" :overdue="duesOverdue(own.entry, today)" :unregistered="own.entry.unregistered"/>
+          <InfoBadge v-if="own.entry.status === DuesStatus.OPEN && own.entry.reportedPaidAt" :data-testid="`finance-own-dues-reported-${own.entry.id}`">
+            {{ t('finance.dues.reportedPaid') }}
+          </InfoBadge>
         </div>
         <div class="flex items-center gap-2">
           <span class="font-mono">{{ formatCents(own.entry.amountCents) }}</span>
@@ -74,9 +77,8 @@ function notAsked(own: FinanceOwnDues): boolean {
         <template v-if="own.entry.paidCents > 0"> · {{ t('finance.dues.paidOf', {paid: formatCents(own.entry.paidCents), amount: formatCents(own.entry.amountCents)}) }}</template>
       </MutedText>
       <template v-if="own.entry.status === DuesStatus.OPEN && !notAsked(own)">
-        <MutedText v-if="own.iban" tag="p" size="sm">
-          {{ t('finance.dues.payTo', {payee: own.payee, iban: formatIban(own.iban)}) }} · {{ t('finance.dues.purposeLine', {purpose: own.purpose}) }}
-        </MutedText>
+        <BankTransferLines v-if="own.iban" :payee="own.payee" :iban="own.iban" :purpose="own.purpose"
+                           :test-id="`finance-own-dues-transfer-${own.entry.id}`"/>
         <p v-else class="text-sm text-warning" :data-testid="`finance-own-dues-no-iban-${own.entry.id}`">{{ t('finance.dues.noIban') }}</p>
       </template>
       <MutedText v-if="own.entry.status === DuesStatus.WAIVED && own.entry.waiveReason" tag="p" size="sm">

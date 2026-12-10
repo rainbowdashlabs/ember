@@ -122,6 +122,16 @@ public class FinanceDuesRoutes implements Routes {
         routes.delete(base + "/entries/{id}/waive", this::unwaive, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(
                 base + "/entries/{id}/payment-code", this::paymentCode, StationPermission.LOGIN, StationModule.FINANCE);
+        routes.post(
+                base + "/entries/{id}/reported-paid",
+                ctx -> reportPaid(ctx, true),
+                StationPermission.LOGIN,
+                StationModule.FINANCE);
+        routes.delete(
+                base + "/entries/{id}/reported-paid",
+                ctx -> reportPaid(ctx, false),
+                StationPermission.LOGIN,
+                StationModule.FINANCE);
         routes.get(base + "/entries/{id}/payments", this::payments, StationPermission.LOGIN, StationModule.FINANCE);
         routes.post(base + "/entries/{id}/payments", this::pay, StationPermission.LOGIN, StationModule.FINANCE);
         routes.delete(
@@ -443,6 +453,19 @@ public class FinanceDuesRoutes implements Routes {
         var entry = guards.requireEntry(session, pathInt(ctx, "id"));
         var png = dues.ownCode(session, entry, amountOf(ctx), ctx.queryParam("text"));
         ctx.contentType(PNG).result(png);
+    }
+
+    @OpenApi(
+            path = "/api/v1/finance/dues/entries/{id}/reported-paid",
+            methods = {HttpMethod.POST, HttpMethod.DELETE},
+            summary = "Report a member's own open dues as paid, or take the report back",
+            tags = {"Finance"},
+            pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceDuesEntry.class)))
+    private void reportPaid(Context ctx, boolean reported) {
+        var session = StationSession.from(ctx);
+        var entry = guards.requireEntry(session, pathInt(ctx, "id"));
+        ctx.json(dues.reportPaid(session, entry, reported));
     }
 
     @OpenApi(

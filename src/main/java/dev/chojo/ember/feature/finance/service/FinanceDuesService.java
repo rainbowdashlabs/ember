@@ -1281,6 +1281,24 @@ public class FinanceDuesService {
     }
 
     /**
+     * Records a member's report that their open dues, or those of somebody they look after, are paid, or takes it
+     * back. The report takes the dues off the member's list of things to do and shows the treasurer that a payment
+     * should have come in; the dues stay open until it is booked.
+     *
+     * @param session  the caller, the member or somebody who acts for them
+     * @param entry    the dues, already checked by {@link FinanceDuesGuards}
+     * @param reported whether they are reported as paid
+     * @return the dues as they are now
+     */
+    public FinanceDuesEntry reportPaid(StationSession session, FinanceDuesEntry entry, boolean reported) {
+        if (!actsFor(session, entry)) throw FinanceRefusal.DUES_ENTRY_NOT_HERE.raise();
+        if (reported && entry.status() != DuesStatus.OPEN) throw FinanceRefusal.DUES_NOT_OPEN.raise();
+        if (reported && !asked(entry.requestedFrom())) throw FinanceRefusal.DUES_NOT_ASKED_YET.raise();
+        dues.setReportedPaid(entry.id(), reported);
+        return reread(session, entry);
+    }
+
+    /**
      * The payment code for dues the caller owes: the holder of the plan's account as payee, its IBAN, the amount
      * and the purpose, by default what is left and the plan's name with the member's.
      *

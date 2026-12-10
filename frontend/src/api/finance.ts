@@ -647,6 +647,14 @@ export async function setOwnDuesAmount(entryId: number, amountCents: number): Pr
 }
 
 /** Where the payment code for dues the reader owes is drawn, for the payment code dialog. */
+/** Reports a member's own open dues as paid, or takes the report back; the dues stay open until the payment is booked. */
+export async function reportDuesPaid(entryId: number, reported: boolean): Promise<FinanceDuesEntry> {
+    const res = reported
+        ? await client.post<FinanceDuesEntry>(`/finance/dues/entries/${entryId}/reported-paid`)
+        : await client.delete<FinanceDuesEntry>(`/finance/dues/entries/${entryId}/reported-paid`)
+    return res.data
+}
+
 export function ownDuesPaymentCodePath(entryId: number): string {
     return `/finance/dues/entries/${entryId}/payment-code`
 }

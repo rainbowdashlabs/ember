@@ -14,7 +14,9 @@ import AppLink from '@/components/navigation/AppLink.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import DuesStatusBadge from '@/components/finance/DuesStatusBadge.vue'
 import DuesLeftBadge from './DuesLeftBadge.vue'
-import {DuesEntryAction, type FinanceDuesEntry} from '@/api/generated/schema'
+import InfoBadge from '@/components/badge/InfoBadge.vue'
+import {DuesEntryAction, DuesStatus, type FinanceDuesEntry} from '@/api/generated/schema'
+import {formatDateTime} from '@/util/format'
 import {duesOverdue} from '@/components/finance/dues'
 import type {DataTableApi} from '@/composables/useDataTable'
 
@@ -67,6 +69,10 @@ const emitters: Record<DuesMenuAction, (row: FinanceDuesEntry) => void> = {
       <span class="inline-flex flex-wrap items-center gap-1">
         <span :title="row.waiveReason || undefined"><DuesStatusBadge :status="row.status" :overdue="duesOverdue(row, today)" :unregistered="row.unregistered"/></span>
         <DuesLeftBadge v-if="row.leftOn" :entry="row"/>
+        <InfoBadge v-if="row.status === DuesStatus.OPEN && row.reportedPaidAt" :title="formatDateTime(row.reportedPaidAt)"
+                   :data-testid="`finance-dues-reported-${row.id}`">
+          {{ t('finance.dues.reportedPaid') }}
+        </InfoBadge>
       </span>
     </template>
     <template #actions="{row}">

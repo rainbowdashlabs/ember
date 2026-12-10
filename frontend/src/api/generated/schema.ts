@@ -41388,6 +41388,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/dues/entries/{id}/reported-paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report a member's own open dues as paid, or take the report back */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceDuesEntry"];
+                    };
+                };
+            };
+        };
+        /** Report a member's own open dues as paid, or take the report back */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceDuesEntry"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/dues/entries/{id}/waive": {
         parameters: {
             query?: never;
@@ -92435,6 +92495,7 @@ export interface components {
             planId: number;
             planName: string;
             reference: string;
+            reportedPaidAt: components["schemas"]["Instant"] | null;
             requestedFrom: components["schemas"]["LocalDate"] | null;
             sourceEventDate: components["schemas"]["LocalDate"] | null;
             /** Format: int32 */
@@ -92614,6 +92675,7 @@ export interface components {
             partnerCategoryId: number | null;
             rates: components["schemas"]["FinanceDuesRate"][];
             requestedFrom: components["schemas"]["LocalDate"] | null;
+            requestedSentAt: components["schemas"]["Instant"] | null;
             sourceEventDate: components["schemas"]["LocalDate"] | null;
             /** Format: int32 */
             sourceEventId: number | null;

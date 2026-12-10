@@ -34260,6 +34260,58 @@
         } ]
       }
     },
+    "/api/v1/finance/dues/entries/{id}/reported-paid" : {
+      "post" : {
+        "summary" : "Report a member's own open dues as paid, or take the report back",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceDuesEntry"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      },
+      "delete" : {
+        "summary" : "Report a member's own open dues as paid, or take the report back",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceDuesEntry"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/finance/dues/entries/{id}/waive" : {
       "post" : {
         "summary" : "Let open dues go",
@@ -85091,9 +85143,16 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "reportedPaidAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "minimumCents", "reference", "paidCents", "status", "waiveReason", "unregistered", "amountSet", "planName", "year", "dueOn", "accountId", "fundId", "sourceEventId", "sourceEventDate", "documentId", "documentReference", "createdAt", "updatedAt", "partnerAccountId", "leftOn", "claimId", "actions", "requestedFrom" ]
+        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "minimumCents", "reference", "paidCents", "status", "waiveReason", "unregistered", "amountSet", "planName", "year", "dueOn", "accountId", "fundId", "sourceEventId", "sourceEventDate", "documentId", "documentReference", "createdAt", "updatedAt", "partnerAccountId", "leftOn", "claimId", "actions", "requestedFrom", "reportedPaidAt" ]
       },
       "FinanceDuesFee" : {
         "type" : "object",
@@ -85556,9 +85615,16 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "requestedSentAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "id", "stationId", "accountId", "fundId", "categoryId", "name", "year", "amountCents", "dueOn", "membersRaise", "sourceEventId", "sourceEventDate", "rates", "entryCount", "openCount", "paidCount", "missingCents", "paidCents", "createdAt", "updatedAt", "partnerAccountId", "partnerCategoryId", "feeId", "overdueSentAt", "requestedFrom" ]
+        "required" : [ "id", "stationId", "accountId", "fundId", "categoryId", "name", "year", "amountCents", "dueOn", "membersRaise", "sourceEventId", "sourceEventDate", "rates", "entryCount", "openCount", "paidCount", "missingCents", "paidCents", "createdAt", "updatedAt", "partnerAccountId", "partnerCategoryId", "feeId", "overdueSentAt", "requestedFrom", "requestedSentAt" ]
       },
       "FinanceDuesPlanChange" : {
         "type" : "object",

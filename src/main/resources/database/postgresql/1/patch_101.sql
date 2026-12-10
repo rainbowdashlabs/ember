@@ -2169,3 +2169,12 @@ COMMENT ON COLUMN ember_schema.finance_dues_plan.requested_from IS
     'The day from which the fee is asked of its payers. Before it they see the fee without the way to pay it, and it counts as neither open nor overdue. NULL asks it from the start.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.requested_sent_at IS
     'When the payers were told that the fee is now asked, so they are told once. NULL while it is not asked yet or was asked from the start.';
+
+-- A member may report open dues as paid, which takes them off their list of things to do. The treasurer confirms the
+-- payment by booking it; the report changes nothing about what is owed.
+
+ALTER TABLE ember_schema.finance_dues_entry
+    ADD COLUMN IF NOT EXISTS reported_paid_at TIMESTAMPTZ;
+
+COMMENT ON COLUMN ember_schema.finance_dues_entry.reported_paid_at IS
+    'When the member, or somebody who looks after them, reported the dues as paid. It only takes them off the member''s list of things to do and shows the treasurer the report; the dues stay open until the payment is booked. NULL while nothing was reported.';

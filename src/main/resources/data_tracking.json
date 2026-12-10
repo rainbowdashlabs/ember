@@ -20633,7 +20633,7 @@
     "finance_dues_entry": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:d417481f5693675dce589ebf8f49857d97e28cae6d1700f7ec5663b1e1ee7213",
+      "tableHash": "sha256:4a1f041dd3c5861875c752b1cd762afefafeabd93c0c247774be40d3075cda1c",
       "columns": [
         {
           "name": "id",
@@ -20697,6 +20697,13 @@
           "nullable": false,
           "verified": true,
           "description": "When the entry was last changed."
+        },
+        {
+          "name": "reported_paid_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "verified": true,
+          "description": "When the member, or somebody who looks after them, reported the dues as paid. It only takes them off the member's list of things to do and shows the treasurer the report; the dues stay open until the payment is booked. NULL while nothing was reported."
         }
       ],
       "foreignKeys": [

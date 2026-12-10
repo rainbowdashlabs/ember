@@ -88,7 +88,7 @@ public class FinanceDuesRepository {
             SELECT
                 e.id, e.plan_id, e.member_id, e.member_name, e.amount_cents, e.minimum_cents, e.reference, e.waived,
                 e.waive_reason, e.unregistered,
-                e.amount_set, e.left_on,
+                e.amount_set, e.left_on, e.reported_paid_at,
                 e.document_id, e.document_reference, e.created_at, e.updated_at,
                 p.station_id, p.name AS plan_name, p.year, p.due_on, e.account_id, e.fund_id, p.source_event_id, p.source_event_date,
                 p.requested_from,
@@ -680,6 +680,19 @@ public class FinanceDuesRepository {
                 .single(call().bind("day", day))
                 .map(FinanceDuesPlan.map())
                 .all());
+    }
+
+    /**
+     * Records or takes back a member's report that dues are paid.
+     *
+     * @param entryId  the dues
+     * @param reported whether they are reported as paid
+     */
+    public void setReportedPaid(int entryId, boolean reported) {
+        query("""
+                UPDATE finance_dues_entry
+                SET reported_paid_at = CASE WHEN :reported THEN coalesce(reported_paid_at, now()) END
+                WHERE id = :id;""").single(call().bind("id", entryId).bind("reported", reported)).update();
     }
 
     /**

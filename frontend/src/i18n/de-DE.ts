@@ -2985,6 +2985,13 @@ export default {
         webRemoved: 'Webfassung entfernt.',
     },
     finance: {
+        transfer: {
+            payee: 'Empfänger',
+            iban: 'IBAN',
+            purpose: 'Verwendungszweck',
+            copy: '{what} kopieren',
+            copied: 'Kopiert',
+        },
         checklist: {
             title: 'Finanzen einrichten',
             hint: 'Diese Schritte fehlen noch, bis die Finanzen benutzt werden können.',
@@ -3638,9 +3645,8 @@ export default {
             dueOn: 'Fällig am {date}',
             paidOf: '{paid} von {amount} bezahlt',
             payCode: 'Zahlcode',
+            reportedPaid: 'Als bezahlt gemeldet',
             ownInvoice: 'Rechnung {reference} herunterladen',
-            payTo: 'An {payee}, IBAN {iban}',
-            purposeLine: 'Verwendungszweck: {purpose}',
             noIban: 'Für das Konto dieses Beitrags ist keine IBAN hinterlegt. Frag beim Kassenwart nach, wohin du zahlst.',
             waivedBecause: 'Erlassen: {reason}',
             unregistered: 'Abgemeldet',
@@ -11793,6 +11799,7 @@ export default {
         },
     },
     requirements: {
+        paymentDone: 'Erledigt',
         profileTitle: 'Profil vervollständigen',
         profileText: 'Einige Pflichtfelder in deinem Profil sind noch nicht ausgefüllt.',
         formText: 'Diese Umfrage wartet auf deine Antworten.',
