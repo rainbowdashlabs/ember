@@ -716,14 +716,14 @@ class StationTransferTest extends RepositoryTestBase {
         Map<String, Object> bundle = new LinkedHashMap<>();
         bundle.put("station", Map.of("name", "Lending Import", "uid", sourceUid.toString()));
         bundle.put(
-                "federation_lending_request",
+                "lending_request",
                 List.of(
                         lendingRequest(1, sourceUid, partner.uid(), "mit Partner"),
                         lendingRequest(2, elsewhere, sourceUid, "von anderswo"),
                         lendingRequest(3, sourceUid, stranger.uid(), "mit Fremden"),
                         lendingRequest(4, other.uid(), stranger.uid(), "zwischen Fremden")));
         bundle.put(
-                "federation_lending_message",
+                "lending_message",
                 List.of(
                         lendingMessage(10, 1, sourceUid, "von uns"),
                         lendingMessage(11, 1, partner.uid(), "vom Partner"),

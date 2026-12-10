@@ -135,9 +135,9 @@ public class InventoryRepository {
                 LEFT JOIN (
                     SELECT li.inventory_id,
                            count(la.item_id) AS lent_out_count
-                    FROM federation_lending_request_item li
-                    JOIN federation_lending_request lr ON lr.id = li.request_id
-                    JOIN federation_lending_request_item_assignment la ON la.request_item_id = li.id
+                    FROM lending_request_item li
+                    JOIN lending_request lr ON lr.id = li.request_id
+                    JOIN lending_request_item_assignment la ON la.request_item_id = li.id
                     WHERE %s
                     GROUP BY li.inventory_id
                 ) lent ON lent.inventory_id = i.id
@@ -1597,8 +1597,8 @@ public class InventoryRepository {
                 FROM inventory_item ii
                 JOIN inventory inv ON inv.id = ii.inventory_id
                 LEFT JOIN station os ON os.id = ii.owner_station_id
-                JOIN federation_lending_request_item lri ON lri.id = ii.loan_request_item_id
-                JOIN federation_lending_request lr ON lr.id = lri.request_id
+                JOIN lending_request_item lri ON lri.id = ii.loan_request_item_id
+                JOIN lending_request lr ON lr.id = lri.request_id
                 WHERE inv.station_id = :station_id
                   AND ii.owner_kind = 'PARTNER_STATION'
                 ORDER BY owner_station_name, ii.name;""", SqlSupport.alias("ii", INVENTORY_ITEM_COLUMNS))

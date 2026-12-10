@@ -2114,3 +2114,81 @@ COMMENT ON COLUMN ember_schema.federation_board_share_target_group.share_id IS '
 COMMENT ON COLUMN ember_schema.federation_board_share_target_group.group_id IS 'A federation group the station is a member of.';
 COMMENT ON COLUMN ember_schema.federation_board_share_target_group.share_mode IS 'READ_ONLY lets the members of the group read the board, FULL also lets them work on its tickets.';
 COMMENT ON COLUMN ember_schema.federation_board_share_target_group.required_user_type IS 'The user type a member of a group station needs to see the board. MEMBER admits everybody.';
+
+-- Lending: the loans, their messages, the share rules and the blocks belong to lending itself, whoever borrows,
+-- and lose the federation prefix. Indexes, sequences and constraints follow the names of their tables.
+
+ALTER TABLE ember_schema.federation_lending_request RENAME TO lending_request;
+ALTER TABLE ember_schema.federation_lending_request_item RENAME TO lending_request_item;
+ALTER TABLE ember_schema.federation_lending_request_item_assignment RENAME TO lending_request_item_assignment;
+ALTER TABLE ember_schema.federation_lending_message RENAME TO lending_message;
+ALTER TABLE ember_schema.federation_inventory_share RENAME TO inventory_share;
+ALTER TABLE ember_schema.federation_inventory_share_target RENAME TO inventory_share_target;
+ALTER TABLE ember_schema.federation_inventory_share_target_group RENAME TO inventory_share_target_group;
+ALTER TABLE ember_schema.federation_inventory_block RENAME TO inventory_block;
+ALTER TABLE ember_schema.federation_inventory_block_item RENAME TO inventory_block_item;
+
+DO
+$$
+    DECLARE
+        object RECORD;
+    BEGIN
+        FOR object IN
+            SELECT c.relname, c.relkind
+            FROM pg_class c
+                     JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = 'ember_schema'
+              AND c.relkind IN ('i', 'S')
+              AND c.relname ~ '^(idx_|uq_)?federation_(lending_|inventory_share|inventory_block)'
+            LOOP
+                EXECUTE format('ALTER %s ember_schema.%I RENAME TO %I',
+                               CASE object.relkind WHEN 'i' THEN 'INDEX' ELSE 'SEQUENCE' END,
+                               object.relname,
+                               regexp_replace(object.relname, '^(idx_|uq_)?federation_', '\1'));
+            END LOOP;
+        FOR object IN
+            SELECT con.conname, con.conrelid::REGCLASS AS owner
+            FROM pg_constraint con
+                     JOIN pg_namespace n ON n.oid = con.connamespace
+            WHERE n.nspname = 'ember_schema'
+              AND con.conname ~ '^(idx_|uq_)?federation_(lending_|inventory_share|inventory_block)'
+            LOOP
+                EXECUTE format('ALTER TABLE %s RENAME CONSTRAINT %I TO %I',
+                               object.owner,
+                               object.conname,
+                               regexp_replace(object.conname, '^(idx_|uq_)?federation_', '\1'));
+            END LOOP;
+    END
+$$;
+
+CREATE OR REPLACE FUNCTION ember_schema.inventory_block_drop_emptied() RETURNS TRIGGER AS
+$$
+BEGIN
+    DELETE
+    FROM ember_schema.inventory_block b
+    WHERE b.id = OLD.block_id
+      AND NOT EXISTS (SELECT 1 FROM ember_schema.inventory_block_item bi WHERE bi.block_id = OLD.block_id);
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER federation_inventory_block_drop_emptied ON ember_schema.inventory_block_item;
+DROP FUNCTION ember_schema.federation_inventory_block_drop_emptied();
+
+CREATE TRIGGER inventory_block_drop_emptied
+    AFTER DELETE
+    ON ember_schema.inventory_block_item
+    FOR EACH ROW
+EXECUTE FUNCTION ember_schema.inventory_block_drop_emptied();
+
+COMMENT ON TABLE ember_schema.lending_request IS
+    'A loan of the station that lends, from the request through handing over to the return.';
+COMMENT ON COLUMN ember_schema.lending_request.status IS
+    'Where the loan stands: REQUESTED, APPROVED, DECLINED, LENT, RETURNED or CLOSED.';
+COMMENT ON TABLE ember_schema.lending_request_item IS 'One line of a loan: a piece, a number of a kind or a number out of an inventory.';
+COMMENT ON TABLE ember_schema.lending_message IS 'A message written on a loan.';
+COMMENT ON TABLE ember_schema.inventory_share IS 'A rule of what a station lends: an inventory, a kind or a piece, granted or withheld.';
+COMMENT ON COLUMN ember_schema.inventory_share.inventory_id IS
+    'The inventory the rule covers. Exactly one of inventory_id, art_id and item_id is set.';
+COMMENT ON TABLE ember_schema.inventory_share_target IS 'A partner station a share rule names.';
+COMMENT ON TABLE ember_schema.inventory_block IS 'Days on which gear is held back from lending.';

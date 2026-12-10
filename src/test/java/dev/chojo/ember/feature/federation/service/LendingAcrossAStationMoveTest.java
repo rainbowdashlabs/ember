@@ -332,7 +332,7 @@ class LendingAcrossAStationMoveTest extends RepositoryTestBase {
     void deletingTheCopyLeftBehindKeepsWhatThePartnerHolds() {
         int ladder = gearOf(moved, "SL-3");
         var loan = lend(moved, ladder, stayed);
-        query("UPDATE federation_lending_request_item SET label = '' WHERE request_id = :id;")
+        query("UPDATE lending_request_item SET label = '' WHERE request_id = :id;")
                 .single(call().bind("id", loan.id()))
                 .update();
         moveAway();
