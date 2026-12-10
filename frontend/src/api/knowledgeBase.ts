@@ -66,6 +66,8 @@ export interface SharedFileEntry {
     file: SharedKbFile
     stationName: string
     sourceStationUid: string | null
+    /** The federation groups the article reached the station through. */
+    viaGroups?: string[]
 }
 
 export async function getAudiences(): Promise<EntryAudience[]> {
@@ -84,6 +86,8 @@ export interface SharedFolderEntry {
     description: string
     stationName: string
     sourceStationUid: string | null
+    /** The federation groups the folder reached the station through. */
+    viaGroups?: string[]
 }
 
 /**

@@ -13,11 +13,16 @@ import SuccessBadge from '@/components/badge/SuccessBadge.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import DeleteButton from '@/components/button/DeleteButton.vue'
+import PartnerGroups from '@/views/stationview/manage/federationpartnerview/PartnerGroups.vue'
+import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
+import {sampleShareGroups} from '../federationGroupSamples'
 import {ref} from 'vue'
 import Td from '@/components/table/Td.vue'
 import Th from '@/components/table/Th.vue'
 
 const {t} = useI18n()
+
+const sampleGroups = sampleShareGroups(t)
 
 const dummyKbReceive = ref(true)
 const dummyKbSend = ref(false)
@@ -118,6 +123,30 @@ const dummyInventorySend = ref(false)
 
     <HelpSection :title="t('helpCenter.federationPartner.suspendTitle')">
       <p>{{ t('helpCenter.federationPartner.suspendText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.federationPartner.groupsTitle')">
+      <p>{{ t('helpCenter.federationPartner.groupsText') }}</p>
+      <p>{{ t('helpCenter.federationPartner.groupsText2') }}</p>
+      <NeutralContainer>
+        <PartnerGroups :groups="sampleGroups"/>
+      </NeutralContainer>
+      <p>{{ t('helpCenter.federationPartner.leaveGroupText') }}</p>
+      <NeutralContainer class="space-y-2" data-testid="partner-leave-group-sample">
+        <p class="font-medium">
+          <font-awesome-icon :icon="['fas', 'right-from-bracket']" class="mr-1"/>{{ t('federationGroups.leaveGroup') }}
+        </p>
+        <div class="rounded-lg border border-(--border) py-1 max-w-xs">
+          <DropdownMenuItem
+              v-for="group in sampleGroups"
+              :key="group.uid"
+              :icon="['fas', 'right-from-bracket']"
+              destructive
+          >
+            {{ t('federationGroups.leaveNamed', {group: group.name}) }}
+          </DropdownMenuItem>
+        </div>
+      </NeutralContainer>
     </HelpSection>
 
     <HelpTip>{{ t('helpCenter.federationPartner.tip') }}</HelpTip>

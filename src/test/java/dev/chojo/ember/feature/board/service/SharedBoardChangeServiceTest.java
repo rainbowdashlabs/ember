@@ -9,6 +9,8 @@ import de.chojo.sadu.queries.api.call.Call;
 import de.chojo.sadu.queries.api.query.Query;
 import de.chojo.sadu.queries.converter.StandardValueConverter;
 import dev.chojo.ember.api.auth.StationUserType;
+import dev.chojo.ember.api.refusal.FederationRefusal;
+import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.board.entity.Board;
 import dev.chojo.ember.feature.board.entity.BoardShareMode;
@@ -17,11 +19,14 @@ import dev.chojo.ember.feature.board.route.RemoteBoardRoutes.RemoteBoardRenamedW
 import dev.chojo.ember.feature.board.route.RemoteBoardRoutes.RemoteBoardUnsharedWebhook;
 import dev.chojo.ember.feature.board.route.RemoteBoardRoutes.RemoteShareModeChangedWebhook;
 import dev.chojo.ember.feature.board.route.RemoteBoardWebhookRoutes;
+import dev.chojo.ember.feature.board.service.FederatedBoardService.GroupShare;
 import dev.chojo.ember.feature.board.service.FederatedBoardService.PartnerShareConfig;
 import dev.chojo.ember.feature.federation.FederationTestTransport;
 import dev.chojo.ember.feature.federation.contract.FederationRequest;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.service.FederationHttpClient;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
+import dev.chojo.ember.feature.federationgroup.service.GroupFixture;
 import dev.chojo.ember.feature.members.service.MemberGroupService;
 import dev.chojo.ember.feature.members.service.UserTagService;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -36,6 +41,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -68,6 +74,9 @@ class SharedBoardChangeServiceTest extends RepositoryTestBase {
     private static int counterpartId;
     private static Account account;
     private static int localMemberId;
+    private static UUID groupUid;
+    private static UUID foreignGroupUid;
+    private static Station stranger;
 
     @BeforeAll
     static void setup() {
@@ -85,7 +94,7 @@ class SharedBoardChangeServiceTest extends RepositoryTestBase {
         var federationRepository = new FederationRepository();
         var transport = new FederationTestTransport(httpClient, federationRepository, stationRepo);
 
-        federatedBoards = new FederatedBoardService(federatedBoardRepo, privateTags);
+        federatedBoards = new FederatedBoardService(federatedBoardRepo, privateTags, new ShareGroupTargets());
         var boardService = new BoardService(
                 boardRepo,
                 newStationMemberService(null, null),
@@ -96,6 +105,10 @@ class SharedBoardChangeServiceTest extends RepositoryTestBase {
                 transport.transport(), federationRepository, federatedBoards, boardRepo);
         transport.serve(notifications);
         changes = new SharedBoardChangeService(boardService, federatedBoards, notifications);
+        var groups = new GroupFixture(stationRepo, clusterRepo);
+        groupUid = groups.groupOf(station, localPartnerStation);
+        stranger = stationRepo.create("SharedBoardChangesStranger " + UUID.randomUUID());
+        foreignGroupUid = groups.groupOf(stranger);
     }
 
     private static int partner(int stationId, UUID partnerStationUid, String remoteHost) {
@@ -118,16 +131,19 @@ class SharedBoardChangeServiceTest extends RepositoryTestBase {
         boardRepo.delete(board.id());
         stationRepo.delete(station.id());
         stationRepo.delete(localPartnerStation.id());
+        stationRepo.delete(stranger.id());
         accountRepo.delete(account.id());
     }
 
     @BeforeEach
     void shareWithBoth() {
         federatedBoards.shareBoard(
+                station.id(),
                 board.id(),
                 List.of(
                         new PartnerShareConfig(remotePartnerId, BoardShareMode.FULL),
-                        new PartnerShareConfig(localPartnerId, BoardShareMode.FULL)));
+                        new PartnerShareConfig(localPartnerId, BoardShareMode.FULL)),
+                List.of());
         federatedBoards.deleteBookmarkByBoard(localMemberId, counterpartId, board.uid());
         federatedBoards.createBookmark(
                 localMemberId, counterpartId, board.uid(), "Shared Board", "SHB", BoardShareMode.FULL);
@@ -175,10 +191,12 @@ class SharedBoardChangeServiceTest extends RepositoryTestBase {
     @Test
     void aChangedShareModeReachesTheRemotePartnerOnceAndTheLocalBookmark() {
         changes.configureSharing(
+                station.id(),
                 board.id(),
                 List.of(
                         new PartnerShareConfig(remotePartnerId, BoardShareMode.READ_ONLY),
                         new PartnerShareConfig(localPartnerId, BoardShareMode.READ_ONLY)),
+                null,
                 List.of(StationUserType.MEMBER));
 
         verifyOnlyDelivery(
@@ -190,7 +208,11 @@ class SharedBoardChangeServiceTest extends RepositoryTestBase {
     @Test
     void droppingTheRemotePartnerTellsItOnceAndKeepsTheLocalBookmark() {
         changes.configureSharing(
-                board.id(), List.of(new PartnerShareConfig(localPartnerId, BoardShareMode.FULL)), List.of());
+                station.id(),
+                board.id(),
+                List.of(new PartnerShareConfig(localPartnerId, BoardShareMode.FULL)),
+                null,
+                List.of());
 
         verifyOnlyDelivery(RemoteBoardWebhookRoutes.BOARD_UNSHARED.at(), new RemoteBoardUnsharedWebhook(board.uid()));
         assertTrue(localBookmark().isPresent());
@@ -198,7 +220,7 @@ class SharedBoardChangeServiceTest extends RepositoryTestBase {
 
     @Test
     void endingTheShareTellsTheRemotePartnerOnceAndRemovesTheLocalBookmark() {
-        changes.configureSharing(board.id(), List.of(), List.of());
+        changes.configureSharing(station.id(), board.id(), List.of(), null, List.of());
 
         verifyOnlyDelivery(RemoteBoardWebhookRoutes.BOARD_UNSHARED.at(), new RemoteBoardUnsharedWebhook(board.uid()));
         assertTrue(localBookmark().isEmpty());
@@ -207,7 +229,11 @@ class SharedBoardChangeServiceTest extends RepositoryTestBase {
     @Test
     void droppingOnlyTheLocalPartnerRemovesItsBookmarkAndSendsNothing() {
         changes.configureSharing(
-                board.id(), List.of(new PartnerShareConfig(remotePartnerId, BoardShareMode.FULL)), List.of());
+                station.id(),
+                board.id(),
+                List.of(new PartnerShareConfig(remotePartnerId, BoardShareMode.FULL)),
+                null,
+                List.of());
 
         verifyNothingDelivered();
         assertTrue(localBookmark().isEmpty());
@@ -216,15 +242,83 @@ class SharedBoardChangeServiceTest extends RepositoryTestBase {
     @Test
     void anUnchangedConfigurationSendsNothing() {
         changes.configureSharing(
+                station.id(),
                 board.id(),
                 List.of(
                         new PartnerShareConfig(remotePartnerId, BoardShareMode.FULL),
                         new PartnerShareConfig(localPartnerId, BoardShareMode.FULL)),
+                null,
                 List.of());
 
         verifyNothingDelivered();
         var bookmark = localBookmark().orElseThrow();
         assertEquals("Shared Board", bookmark.remoteBoardName());
         assertEquals(BoardShareMode.FULL, bookmark.shareMode());
+    }
+
+    private static List<GroupShare> group(BoardShareMode mode) {
+        return List.of(new GroupShare(groupUid, mode, null));
+    }
+
+    private static List<PartnerShareConfig> remoteOnly() {
+        return List.of(new PartnerShareConfig(remotePartnerId, BoardShareMode.FULL));
+    }
+
+    @Test
+    void aModeChangeCausedByAGroupReachesThePartnerItHolds() {
+        changes.configureSharing(station.id(), board.id(), remoteOnly(), group(BoardShareMode.READ_ONLY), List.of());
+
+        verifyNothingDelivered();
+        assertEquals(BoardShareMode.READ_ONLY, localBookmark().orElseThrow().shareMode());
+    }
+
+    @Test
+    void aGroupKeepingThePartnersModeTellsNobody() {
+        changes.configureSharing(station.id(), board.id(), remoteOnly(), group(BoardShareMode.FULL), List.of());
+
+        verifyNothingDelivered();
+        assertEquals(BoardShareMode.FULL, localBookmark().orElseThrow().shareMode());
+    }
+
+    @Test
+    void droppingTheGroupUnsharesTheBoardWithThePartnerItAloneReached() {
+        changes.configureSharing(station.id(), board.id(), remoteOnly(), group(BoardShareMode.FULL), List.of());
+        assertTrue(localBookmark().isPresent());
+
+        changes.configureSharing(station.id(), board.id(), remoteOnly(), List.of(), List.of());
+
+        verifyNothingDelivered();
+        assertTrue(localBookmark().isEmpty());
+    }
+
+    @Test
+    void aRenameReachesAPartnerReachedOnlyThroughAGroup() {
+        changes.configureSharing(station.id(), board.id(), List.of(), group(BoardShareMode.FULL), List.of());
+        reset(httpClient);
+        when(httpClient.canSign(station.id())).thenReturn(true);
+        String name = "Renamed through group " + UUID.randomUUID();
+
+        changes.updateBoard(board.id(), name, "Desc", 0);
+
+        verifyNothingDelivered();
+        assertEquals(name, localBookmark().orElseThrow().remoteBoardName());
+        changes.updateBoard(board.id(), "Shared Board", "Desc", 0);
+    }
+
+    @Test
+    void aRefusedGroupChangesNothingAndTellsNobody() {
+        var refusal = assertThrows(
+                RefusalResponse.class,
+                () -> changes.configureSharing(
+                        station.id(),
+                        board.id(),
+                        List.of(new PartnerShareConfig(remotePartnerId, BoardShareMode.READ_ONLY)),
+                        List.of(new GroupShare(foreignGroupUid, BoardShareMode.FULL, null)),
+                        List.of()));
+
+        assertEquals(FederationRefusal.SHARE_GROUP_NOT_JOINED, refusal.refusal());
+        verifyNothingDelivered();
+        assertEquals(Optional.of(BoardShareMode.FULL), federatedBoards.getShareMode(board.id(), remotePartnerId));
+        assertEquals(BoardShareMode.FULL, localBookmark().orElseThrow().shareMode());
     }
 }

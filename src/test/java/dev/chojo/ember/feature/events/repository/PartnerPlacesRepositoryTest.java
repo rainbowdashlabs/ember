@@ -101,10 +101,10 @@ class PartnerPlacesRepositoryTest extends RepositoryTestBase {
         places.set(PlacesKind.APPOINTMENT, new PartnerPlaces(owner, second, 2, true));
         places.set(PlacesKind.APPOINTMENT, new PartnerPlaces(other, first, 3, true));
 
-        places.retainOnly(PlacesKind.APPOINTMENT, owner, List.of(second));
+        places.retainOnly(PlacesKind.APPOINTMENT, owner, List.of(second), List.of());
         assertEquals(List.of(new PartnerPlaces(owner, second, 2, true)), places.list(PlacesKind.APPOINTMENT, owner));
 
-        places.retainOnly(PlacesKind.APPOINTMENT, owner, List.of());
+        places.retainOnly(PlacesKind.APPOINTMENT, owner, List.of(), List.of());
         assertTrue(places.list(PlacesKind.APPOINTMENT, owner).isEmpty());
         assertEquals(1, places.list(PlacesKind.APPOINTMENT, other).size(), "another appointment keeps its own");
     }
@@ -159,7 +159,7 @@ class PartnerPlacesRepositoryTest extends RepositoryTestBase {
             places.lock(PlacesKind.EVENT_GROUP, group, first);
         }));
 
-        places.retainOnly(PlacesKind.EVENT_GROUP, group, List.of(second));
+        places.retainOnly(PlacesKind.EVENT_GROUP, group, List.of(second), List.of());
         assertEquals(List.of(new PartnerPlaces(group, second, null, true)), places.list(PlacesKind.EVENT_GROUP, group));
         places.set(PlacesKind.EVENT_GROUP, PartnerPlaces.hostDecides(group, second));
         assertTrue(places.list(PlacesKind.EVENT_GROUP, group).isEmpty());

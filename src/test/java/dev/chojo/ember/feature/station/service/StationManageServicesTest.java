@@ -12,6 +12,7 @@ import dev.chojo.ember.conf.file.elements.Mailing;
 import dev.chojo.ember.feature.account.repository.AccountRepository;
 import dev.chojo.ember.feature.cluster.repository.ClusterRepository;
 import dev.chojo.ember.feature.federation.service.FederationService;
+import dev.chojo.ember.feature.federationgroup.transport.GroupDeparture;
 import dev.chojo.ember.feature.knowledgebase.entity.PublicKbMode;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.members.service.StationMemberInviteService;
@@ -190,7 +191,8 @@ class StationManageServicesTest {
                 mock(FederationService.class),
                 mock(StationMemberInviteService.class),
                 mock(ClusterRepository.class),
-                mock(ModuleAvailability.class));
+                mock(ModuleAvailability.class),
+                mock(GroupDeparture.class));
 
         service.deleteMoved(3);
 

@@ -6,6 +6,7 @@
 <script setup lang="ts">
 import RowLink from '@/components/navigation/RowLink.vue'
 import StationBadge from '@/components/badge/StationBadge.vue'
+import ViaGroupBadges from '@/components/federationgroup/ViaGroupBadges.vue'
 import PillBadge from '@/components/badge/PillBadge.vue'
 import KbReachEye from './KbReachEye.vue'
 import MutedIcon from '@/components/display/MutedIcon.vue'
@@ -62,6 +63,7 @@ function onCheckboxClick(event: MouseEvent) {
                 </PillBadge>
             </span>
             <StationBadge v-if="item.stationName" :station-name="item.stationName"/>
+            <ViaGroupBadges :via-groups="item.viaGroups"/>
 
             <span v-if="item.countLabel" class="text-xs text-[var(--text-muted)]">{{ item.countLabel }}</span>
             <span

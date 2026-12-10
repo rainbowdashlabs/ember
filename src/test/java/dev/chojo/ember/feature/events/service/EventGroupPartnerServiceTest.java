@@ -39,7 +39,9 @@ import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.service.FederationEntityResolver;
 import dev.chojo.ember.feature.federation.service.FederationHttpClient;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.federation.transport.ServingPartner;
+import dev.chojo.ember.feature.federationgroup.service.GroupFixture;
 import dev.chojo.ember.feature.generator.service.EventRequirementService;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.notifications.entity.NotificationType;
@@ -178,7 +180,8 @@ class EventGroupPartnerServiceTest extends RepositoryTestBase {
                 newEventGroupQueue(
                         newEventServices(new DomainEventBus(Set.of())).registration(), decisions),
                 newPartnerPlacesService(),
-                decisions);
+                decisions,
+                new ShareGroupTargets());
         notifier = mock(Notifier.class);
         partnerSide = new PartnerEventGroupService(
                 transport.transport(),
@@ -263,6 +266,55 @@ class EventGroupPartnerServiceTest extends RepositoryTestBase {
         partners.unshare(holder.id(), eventGroup.id());
         assertRefused(
                 EventRefusal.EVENT_GROUP_NOT_HERE, () -> partners.requireSharedWith(servedByHolder(), eventGroup.id()));
+    }
+
+    @Test
+    void anEventGroupSharedWithAFederationGroupReachesItsMembersAndHandsTheGroupDownToItsParts() {
+        var groups = new GroupFixture(stationRepo, clusterRepo);
+        var member = stationRepo.create("Event group Group Member " + UUID.randomUUID());
+        var excluded = stationRepo.create("Event group Group Excluded " + UUID.randomUUID());
+        var joiner = stationRepo.create("Event group Group Later " + UUID.randomUUID());
+        var federation = TestFederationServices.of(new FederationRepository(), stationRepo);
+        federation.acceptInvite(excluded.id(), holder.id(), federation.ensureStationKey(holder.id()), null, null);
+        var groupUid = groups.groupOf(holder, member, excluded);
+        groups.exclude(groupUid, excluded, holder, true);
+        int memberRow = groups.pair(holder, member);
+
+        partners.share(holder.id(), eventGroup.id(), ShareScope.SPECIFIC, List.of(), List.of(groupUid));
+
+        assertTrue(partnerRepo.isSharedWith(eventGroup.id(), memberRow, holder.id()));
+        assertFalse(partnerRepo.isSharedWith(eventGroup.id(), partnerOfHolder, holder.id()));
+        assertEquals(
+                List.of(groupUid),
+                partners.findShare(holder.id(), eventGroup.id()).orElseThrow().groupUids());
+        var reached = federationRegistrations.findSharedEventGroups(memberRow, holder.id());
+        assertEquals(List.of(groupUid), reached.get(sat1));
+        int later = part(
+                        eventGroup,
+                        eventGroups.findSets(eventGroup.id()).getFirst().id(),
+                        30)
+                .id();
+        assertEquals(
+                List.of(groupUid),
+                federationRegistrations
+                        .findSharedEventGroups(memberRow, holder.id())
+                        .get(later));
+
+        assertFalse(partnerRepo.isSharedWith(eventGroup.id(), groups.pair(holder, excluded), holder.id()));
+        groups.join(groupUid, holder, joiner);
+        int laterRow = groups.pair(holder, joiner);
+        assertTrue(partnerRepo.isSharedWith(eventGroup.id(), laterRow, holder.id()));
+        assertEquals(
+                List.of(groupUid),
+                federationRegistrations
+                        .findSharedEventGroups(laterRow, holder.id())
+                        .get(sat1));
+
+        groups.leave(groupUid, member);
+        assertFalse(partnerRepo.isSharedWith(eventGroup.id(), memberRow, holder.id()));
+        stationRepo.delete(member.id());
+        stationRepo.delete(excluded.id());
+        stationRepo.delete(joiner.id());
     }
 
     @Test

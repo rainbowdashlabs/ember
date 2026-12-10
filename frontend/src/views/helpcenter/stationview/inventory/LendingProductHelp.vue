@@ -22,8 +22,10 @@ import PieceList from '@/views/stationview/inventory/lendingproductview/PieceLis
 import ProductHeader from '@/views/stationview/inventory/lendingproductview/ProductHeader.vue'
 import SetRows from '@/views/stationview/inventory/lendingproductview/SetRows.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
+import {provideSampleGroups, SAMPLE_GROUP_UID} from '@/views/helpcenter/stationview/federationGroupSamples'
 
 const {t} = useI18n()
+provideSampleGroups(t)
 
 const sample = computed<ProductDetail>(() => ({
   stationId: '00000000-0000-0000-0000-000000000001',
@@ -53,6 +55,7 @@ const sample = computed<ProductDetail>(() => ({
         {artId: null, itemId: 1, quantity: 1, name: t('helpCenter.inventoryLendingProduct.samplePiece')},
       ],
     }],
+    viaGroups: [SAMPLE_GROUP_UID],
   },
 }))
 
@@ -64,6 +67,7 @@ const lendingDocuments = computed(() => sampleLendingReader(t, sample.value.prod
     <HelpSection :title="t('helpCenter.inventoryLendingProduct.whatIs')">
       <p>{{ t('helpCenter.inventoryLendingProduct.whatIsText') }}</p>
       <p>{{ t('helpCenter.inventoryLendingProduct.whereText') }}</p>
+      <p>{{ t('helpCenter.federationGroupShare.badgeText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.inventoryLendingProduct.howTo')">

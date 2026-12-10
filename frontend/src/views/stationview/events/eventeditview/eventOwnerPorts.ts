@@ -29,7 +29,7 @@ export interface PartnerPlacesPort {
 /** Whether and with which partner stations one appointment or one appointment template is shared. */
 export interface FederationSharePort {
     get(): Promise<FederationShareResponse>
-    set(scope: ShareScope, partnerIds?: number[]): Promise<void>
+    set(scope: ShareScope, partnerIds?: number[], groupUids?: string[]): Promise<void>
     remove(): Promise<void>
     /** Present for an appointment and an event group, the owners partners can be handed places of. */
     places?: PartnerPlacesPort
@@ -89,7 +89,7 @@ export function templateFieldDefaultsPort(templateId: number): FieldDefaultsPort
 export function eventFederationPort(eventId: number): FederationSharePort {
     return {
         get: () => events.getFederationShare(eventId),
-        set: (scope, partnerIds) => events.setFederationShare(eventId, scope, partnerIds),
+        set: (scope, partnerIds, groupUids) => events.setFederationShare(eventId, scope, partnerIds, groupUids),
         remove: () => events.removeFederationShare(eventId),
         places: {
             list: () => events.getPartnerPlaces(eventId),
@@ -103,7 +103,7 @@ export function eventFederationPort(eventId: number): FederationSharePort {
 export function eventGroupFederationPort(eventGroupId: number): FederationSharePort {
     return {
         get: () => eventGroups.getFederationShare(eventGroupId),
-        set: (scope, partnerIds) => eventGroups.setFederationShare(eventGroupId, scope, partnerIds),
+        set: (scope, partnerIds, groupUids) => eventGroups.setFederationShare(eventGroupId, scope, partnerIds, groupUids),
         remove: () => eventGroups.removeFederationShare(eventGroupId),
         places: {
             list: () => eventGroups.getPartnerPlaces(eventGroupId),
@@ -116,7 +116,7 @@ export function eventGroupFederationPort(eventGroupId: number): FederationShareP
 export function templateFederationPort(templateId: number): FederationSharePort {
     return {
         get: () => events.getTemplateFederationShare(templateId),
-        set: (scope, partnerIds) => events.setTemplateFederationShare(templateId, scope, partnerIds),
+        set: (scope, partnerIds, groupUids) => events.setTemplateFederationShare(templateId, scope, partnerIds, groupUids),
         remove: () => events.removeTemplateFederationShare(templateId),
     }
 }

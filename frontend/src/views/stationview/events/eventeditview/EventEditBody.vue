@@ -111,6 +111,7 @@ const reminders = defineModel<number[]>('reminders', {required: true})
 const federationShared = defineModel<boolean>('federationShared', {required: true})
 const federationScope = defineModel<string>('federationScope', {required: true})
 const federationPartnerIds = defineModel<number[]>('federationPartnerIds', {required: true})
+const federationGroupUids = defineModel<string[]>('federationGroupUids', {default: () => []})
 const federationPlaces = defineModel<Record<number, {decides: boolean; budget: number | null}>>(
     'federationPlaces', {required: true})
 
@@ -292,7 +293,7 @@ function override(field: AppointmentField) {
     <FormSection
         v-if="!props.eventGroupPart"
         :title="t('formSections.sharing')"
-        :summary="sharingSummary(federationShared, federationScope, federationPartnerIds, t)"
+        :summary="sharingSummary(federationShared, federationScope, federationPartnerIds, t, federationGroupUids)"
         :attention="!!props.federationNote || attentionKeys.includes('sharing')"
         data-testid="form-section-sharing"
     >
@@ -300,6 +301,7 @@ function override(field: AppointmentField) {
           v-model:shared="federationShared"
           v-model:scope="federationScope"
           v-model:partner-ids="federationPartnerIds"
+          v-model:group-uids="federationGroupUids"
           v-model:places="federationPlaces"
           compact
           :partners="props.partners"

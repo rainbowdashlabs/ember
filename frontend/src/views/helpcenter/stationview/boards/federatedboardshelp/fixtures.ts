@@ -4,9 +4,13 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import type {DiscoveredBoard} from '@/api/generated/schema'
+import {SAMPLE_GROUP_UID} from '../../federationGroupSamples'
 
-function partnerBoard(fields: Pick<DiscoveredBoard, 'partnerStationName' | 'partnerStationUid' | 'remoteBoardUid' | 'name' | 'shortKey' | 'description' | 'shareMode'>): DiscoveredBoard {
-    return {partnerId: 1, requiredUserType: 'MEMBER', ...fields}
+function partnerBoard(
+    fields: Pick<DiscoveredBoard, 'partnerStationName' | 'partnerStationUid' | 'remoteBoardUid' | 'name' | 'shortKey' | 'description' | 'shareMode'>,
+    viaGroups: string[] = [],
+): DiscoveredBoard {
+    return {partnerId: 1, requiredUserType: 'MEMBER', viaGroups, grants: [{shareMode: fields.shareMode, requiredUserType: 'MEMBER'}], ...fields}
 }
 
 /** Partner boards grouped by the partner station that shares them, as the overview groups them. */
@@ -22,7 +26,7 @@ export const demoPartnerStations: {stationName: string, boards: DiscoveredBoard[
                 shortKey: 'UEB',
                 description: 'Übungen, die beide Wachen zusammen planen',
                 shareMode: 'READ_ONLY',
-            }),
+            }, [SAMPLE_GROUP_UID]),
             partnerBoard({
                 partnerStationName: 'Feuerwehr Musterstadt',
                 partnerStationUid: 'demo-musterstadt',

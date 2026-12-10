@@ -55,7 +55,7 @@ class EventGroupSharingRoutesTest {
                 403,
                 harness.call(STATION_ID, "PUT", EVENT_GROUP + "/federation", share, StationPermission.EVENT_EDIT)
                         .code());
-        verify(partners, never()).share(anyInt(), anyInt(), any(), anyList());
+        verify(partners, never()).share(anyInt(), anyInt(), any(), anyList(), any());
 
         assertEquals(
                 200,
@@ -67,7 +67,7 @@ class EventGroupSharingRoutesTest {
                                 StationPermission.EVENT_EDIT,
                                 StationPermission.EVENTS_FEDERATE)
                         .code());
-        verify(partners).share(STATION_ID, EVENT_GROUP_ID, ShareScope.SPECIFIC, List.of(4));
+        verify(partners).share(STATION_ID, EVENT_GROUP_ID, ShareScope.SPECIFIC, List.of(4), null);
 
         var read = json(
                 harness.call(STATION_ID, "GET", EVENT_GROUP + "/federation", null, StationPermission.EVENTS_FEDERATE));

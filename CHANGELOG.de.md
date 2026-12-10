@@ -1,5 +1,22 @@
 # Änderungsprotokoll
 
+## v26.29.0
+
+Organisationen schließen sich zu Föderationsgruppen zusammen und teilen mit der ganzen Gruppe statt mit jedem Partner einzeln.
+
+### Neue Funktionen
+
+- **Föderationsgruppen.** Eine Organisation tritt einer Föderationsgruppe bei, statt sich mit jedem Mitglied einzeln zu föderieren, und ist mit dem Beitritt Partner aller Mitglieder. Gruppen stehen im Verzeichnis oder sind über einen Gruppencode erreichbar, und sie nehmen Organisationen auf Anfrage oder mit einer Einladung auf. Verwaltende Organisationen nehmen Anfragen an oder lehnen sie ab, entfernen Mitglieder, ernennen weitere Verwaltende und können die Gruppe an eine andere verwaltende Organisation übergeben, auch auf einer anderen Instanz. Jede Organisation kann eine Partnerschaft aus der Gruppe pausieren, ihre Funktionen schalten und einzelne Mitglieder von ihren Partnerschaften ausnehmen. Beim Verlassen einer Gruppe enden die Partnerschaften, die nur die Gruppe gestiftet hat, und eine Organisation, die auf eine andere Instanz umzieht, nimmt ihre Gruppen mit.
+- **Teilen mit einer Föderationsgruppe.** Termine, Terminvorlagen, Terminreihen, Neuigkeiten, Wiki-Einträge, Leihangebote, Quizkataloge, Prüfprotokolle und Boards lassen sich mit einer Föderationsgruppe teilen, zusätzlich zu einzelnen Partnern. Eine solche Freigabe erreicht die Mitglieder der Gruppe, wie sie gerade sind: Wer später beitritt, sieht sie, und wer austritt, sieht sie nicht mehr. Die Partneransichten kennzeichnen, was über eine Gruppe kam, und lassen sich nach Gruppe filtern. Im Verleih geht eine Regel für einen einzelnen Partner der Regel für seine Gruppe vor, sodass sich ein Stück einem einzelnen Mitglied vorenthalten lässt. Zugriff auf ein Board über mehrere Gruppen addiert sich für jede Person.
+
+### Verbesserungen
+
+- **Quizkataloge und Prüfprotokolle für ausgewählte Partner.** Ein Quizkatalog oder ein Prüfprotokoll wird mit allen Partnern, mit ausgewählten Partnern oder mit Föderationsgruppen geteilt, statt nur ein- oder ausgeschaltet zu werden.
+
+### Fehlerbehebungen
+
+- **Neue Termine galten als eingeschränkt.** In manchen Fällen galt ein neu angelegter Termin als nur für einen Teil der Organisation bestimmt und ließ sich deshalb nicht sofort mit Partnern teilen. Ein neuer Termin gilt jetzt für alle, solange keine Zielgruppe festgelegt ist.
+
 ## v26.28.2
 
 Fragenkataloge lassen sich für den Quiz-Block der öffentlichen Website freigeben. Der Betreuerschlüssel der Anwesenheitsabrechnung rechnet für die erste Gruppe Kinder eine feste Zahl an Betreuern ab.

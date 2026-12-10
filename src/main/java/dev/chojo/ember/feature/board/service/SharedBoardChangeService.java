@@ -6,17 +6,16 @@
 package dev.chojo.ember.feature.board.service;
 
 import dev.chojo.ember.api.auth.StationUserType;
-import dev.chojo.ember.feature.board.entity.BoardShareMode;
-import dev.chojo.ember.feature.board.entity.FederationBoardShareTarget;
+import dev.chojo.ember.feature.board.service.FederatedBoardService.GroupShare;
 import dev.chojo.ember.feature.board.service.FederatedBoardService.PartnerShareConfig;
+import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * Applies the board changes that partner stations holding the board must hear about, and passes
@@ -59,33 +58,51 @@ public class SharedBoardChangeService {
         boolean updated = boardService.update(boardId, name, description, hideDoneAfterDays);
         if (!updated) return false;
         before.filter(board -> !board.name().equals(name)).ifPresent(board -> {
-            for (var target : federatedBoardService.findShareTargets(boardId)) {
+            for (int partnerId :
+                    federatedBoardService.findReachedPartners(boardId).keySet()) {
                 passOn(
                         boardId,
-                        target.partnerId(),
-                        () -> notifications.notifyBoardRenamed(target.partnerId(), boardId, name, board.shortKey()));
+                        partnerId,
+                        () -> notifications.notifyBoardRenamed(partnerId, boardId, name, board.shortKey()));
             }
         });
         return true;
     }
 
     /**
-     * Replaces who a board is shared with and who of them may edit it, then passes the change on to
-     * every partner that lost the board and every partner whose share mode changed.
+     * Replaces which partners and federation groups a board is shared with and who of them may edit it, then
+     * passes the change on to every partner that lost the board and every partner whose share mode changed,
+     * those reached through a group included.
      *
+     * @param stationId     the station owning the board
      * @param boardId       the board being configured
-     * @param configs       the partners to share with from now on; empty ends the share
+     * @param configs       the partners to share with from now on
+     * @param groups        the federation groups to share with from now on; with no partners either, the share ends
      * @param editUserTypes the partner user types allowed to edit
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the station is no member of a group given
      */
-    public void configureSharing(int boardId, List<PartnerShareConfig> configs, List<StationUserType> editUserTypes) {
-        var before = modesByPartner(federatedBoardService.findShareTargets(boardId));
-        if (configs.isEmpty()) {
-            federatedBoardService.unshareBoard(boardId);
-        } else {
-            federatedBoardService.shareBoard(boardId, configs);
-        }
-        federatedBoardService.setFederatedEditUserTypes(boardId, editUserTypes);
-        var after = modesByPartner(federatedBoardService.findShareTargets(boardId));
+    public void configureSharing(
+            int stationId,
+            int boardId,
+            List<PartnerShareConfig> configs,
+            @Nullable List<GroupShare> groups,
+            List<StationUserType> editUserTypes) {
+        configureSharing(boardId, editUserTypes, () -> {
+            if (configs.isEmpty() && (groups == null || groups.isEmpty())) {
+                federatedBoardService.unshareBoard(boardId);
+            } else {
+                federatedBoardService.shareBoard(stationId, boardId, configs, groups);
+            }
+        });
+    }
+
+    private void configureSharing(int boardId, List<StationUserType> editUserTypes, Runnable write) {
+        var before = federatedBoardService.findReachedPartners(boardId);
+        Transactions.run(() -> {
+            write.run();
+            federatedBoardService.setFederatedEditUserTypes(boardId, editUserTypes);
+        });
+        var after = federatedBoardService.findReachedPartners(boardId);
 
         before.forEach((partnerId, mode) -> {
             var now = after.get(partnerId);
@@ -103,11 +120,5 @@ public class SharedBoardChangeService {
         } catch (RuntimeException e) {
             log.error("Could not pass a change on board {} on to partner {}", boardId, partnerId, e);
         }
-    }
-
-    private static Map<Integer, BoardShareMode> modesByPartner(List<FederationBoardShareTarget> targets) {
-        return targets.stream()
-                .collect(Collectors.toMap(
-                        FederationBoardShareTarget::partnerId, FederationBoardShareTarget::shareMode, (a, b) -> b));
     }
 }

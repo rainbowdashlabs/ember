@@ -12,8 +12,9 @@ import Alert from '@/components/feedback/Alert.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import AsyncSection from '@/components/feedback/AsyncSection.vue'
 import DiscoveryExplorer from '@/components/discovery/DiscoveryExplorer.vue'
-import {discovery} from '@/api'
-import type {DiscoveryEntry} from '@/api/generated/schema'
+import DiscoveryGroups from './discoveryview/DiscoveryGroups.vue'
+import {discovery, federationGroups} from '@/api'
+import type {DiscoveredGroup, DiscoveryEntry} from '@/api/generated/schema'
 import {useSession} from '@/composables/useSession'
 import {useDiscoveryViewer} from '@/composables/useDiscoveryViewer'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
@@ -28,15 +29,24 @@ import {apiErrorBody} from '@/util/apiError'
 const SELECTION_KEY = 'selected'
 
 const {t} = useI18n()
-const {loaded} = useSession()
+const {loaded, canManageFederation} = useSession()
 const viewer = useDiscoveryViewer(false)
 
 const stations = ref<DiscoveryEntry[]>([])
+const groups = ref<DiscoveredGroup[]>([])
 const search = ref('')
 const {message: success, flash} = useFlashMessage(3000)
 
 const {loading, failure, reload: loadAll} = useAsyncLoader(async () => {
   stations.value = await discovery.listDiscoverable()
+}, {autoLoad: false})
+
+/**
+ * The groups load on their own, so a host that does not answer leaves the stations standing. They are offered to
+ * those who may ask to join one, which is what the federation permission decides.
+ */
+const {failure: groupsFailure, reload: loadGroups} = useAsyncLoader(async () => {
+  groups.value = canManageFederation() ? await federationGroups.discover() : []
 }, {autoLoad: false})
 
 /**
@@ -59,7 +69,11 @@ async function handleConnect(station: DiscoveryEntry) {
   if (failure.value) failure.value = {...failure.value, message: t('failure.staleAfterAction')}
 }
 
-watch(loaded, (v) => { if (v) loadAll() }, {immediate: true})
+watch(loaded, (v) => {
+  if (!v) return
+  loadAll()
+  loadGroups()
+}, {immediate: true})
 </script>
 
 <template>
@@ -72,6 +86,8 @@ watch(loaded, (v) => { if (v) loadAll() }, {immediate: true})
     <FailureAlert :failure="failure" class="mb-2"/>
     <Alert v-if="success" variant="success" class="mb-2">{{ success }}</Alert>
 
+    <FailureAlert :failure="groupsFailure" class="mb-2"/>
+    <DiscoveryGroups :groups="groups" class="mb-6" @asked="flash(t('federationGroups.asked'))"/>
     <AsyncSection :empty="stations.length === 0" :empty-message="t('discovery.empty')" :loading="loading">
       <DiscoveryExplorer
           v-model:search="search"

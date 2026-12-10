@@ -292,6 +292,25 @@ public final class NotificationLinks {
     }
 
     /**
+     * The federation groups page of the station notified, where its groups and its requests to join are listed.
+     *
+     * @return the link its notifications carry
+     */
+    public static NotificationLink federationGroups() {
+        return new NotificationLink("station-federation-groups", Map.of());
+    }
+
+    /**
+     * The page of one federation group of the station notified.
+     *
+     * @param groupUid the group
+     * @return the link its notifications carry
+     */
+    public static NotificationLink federationGroup(UUID groupUid) {
+        return new NotificationLink("station-federation-group", Map.of("uid", groupUid.toString()));
+    }
+
+    /**
      * The page on which member changes are confirmed, where open name requests wait.
      *
      * @return the link a name request carries

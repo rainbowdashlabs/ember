@@ -8,6 +8,7 @@ import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import PieceThumb from '@/components/inventory/PieceThumb.vue'
 import StationBadge from '@/components/badge/StationBadge.vue'
+import ViaGroupBadges from '@/components/federationgroup/ViaGroupBadges.vue'
 import InfoBadge from '@/components/badge/InfoBadge.vue'
 import AppIcon from '@/components/display/AppIcon.vue'
 import MutedText from '@/components/typography/MutedText.vue'
@@ -60,6 +61,7 @@ const distance = computed(() => props.detail.distanceKm == null
     <div class="min-w-0 flex-1 space-y-2">
       <div class="flex flex-wrap items-center gap-2">
         <StationBadge :station-name="detail.stationName"/>
+        <ViaGroupBadges :via-groups="detail.product.viaGroups"/>
         <InfoBadge v-if="stationInCart" data-testid="lending-station-in-cart">
           <AppIcon :icon="['fas', 'cart-shopping']" aria-hidden="true"/> {{ t('lendingCart.stationInCart') }}
         </InfoBadge>

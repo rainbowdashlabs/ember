@@ -72,10 +72,13 @@ public class LendingOfferService {
         var lendable = lendingService.lendableBy(stationId);
         SharePolicy policy = partnerId == null ? null : shareService.policyForPartnership(stationId, partnerId);
         var targets = shareService.findTargetsByStation(stationId);
+        var groups = shareService.findGroupTargetsByStation(stationId);
         var shares = shareService.findShares(stationId);
-        var rules = Rules.of(shares, id -> targets.getOrDefault(id, List.of()));
+        var rules =
+                Rules.of(shares, id -> targets.getOrDefault(id, List.of()), id -> groups.getOrDefault(id, List.of()));
         SharePolicy anyPartner = SharePolicy.of(shares, share -> true);
-        var eachPartner = partnerPolicies(shares, targets);
+        var eachPartner =
+                partnerPolicies(shares, InventoryReach.of(targets, shareService.findHeldGroupTargets(stationId)));
         var presentations = inventoryRepository.findItemPresentationsByStation(stationId);
         var sets = setRepository.findByStation(stationId).stream()
                 .collect(Collectors.groupingBy(InventorySet::inventoryId));
@@ -211,20 +214,15 @@ public class LendingOfferService {
     }
 
     /**
-     * One policy for each reach the station's rules distinguish: every partnership a rule names, and one for
-     * a partner no rule names, reached by the rules for all partners alone. A set offered whole under one of
-     * them is offered whole to some partner; parts granted to different partners never make it whole.
+     * One policy for each reach the station's rules distinguish: every partnership a rule targets directly or reaches
+     * through a federation group, and one for a partner no rule reaches, reached by the rules for all partners
+     * alone. A set offered whole under one of them is offered whole to some partner; parts granted to
+     * different partners never make it whole.
      */
-    private static List<SharePolicy> partnerPolicies(List<InventoryShare> shares, Map<Integer, List<Integer>> targets) {
+    private static List<SharePolicy> partnerPolicies(List<InventoryShare> shares, InventoryReach reach) {
         var policies = new ArrayList<SharePolicy>();
         policies.add(SharePolicy.of(shares, share -> share.shareScope() == ShareScope.ALL_PARTNERS));
-        targets.values().stream()
-                .flatMap(List::stream)
-                .distinct()
-                .forEach(partner -> policies.add(SharePolicy.of(
-                        shares,
-                        share -> share.shareScope() == ShareScope.ALL_PARTNERS
-                                || targets.getOrDefault(share.id(), List.of()).contains(partner))));
+        reach.partners().forEach(partner -> policies.add(reach.policyFor(shares, partner)));
         return policies;
     }
 
@@ -296,12 +294,16 @@ public class LendingOfferService {
     private record Rules(
             Map<Integer, OfferShare> inventories, Map<Integer, OfferShare> arts, Map<Integer, OfferShare> items) {
 
-        static Rules of(List<InventoryShare> shares, Function<Integer, List<Integer>> targets) {
+        static Rules of(
+                List<InventoryShare> shares,
+                Function<Integer, List<Integer>> targets,
+                Function<Integer, List<InventoryShareService.ShareGroup>> groups) {
             var inventories = new HashMap<Integer, OfferShare>();
             var arts = new HashMap<Integer, OfferShare>();
             var items = new HashMap<Integer, OfferShare>();
             for (var share : shares) {
-                var rule = new OfferShare(share.shareGrant(), share.shareScope(), targets.apply(share.id()));
+                var rule = new OfferShare(
+                        share.shareGrant(), share.shareScope(), targets.apply(share.id()), groups.apply(share.id()));
                 if (share.itemId() != null) items.put(share.itemId(), rule);
                 else if (share.artId() != null) arts.put(share.artId(), rule);
                 else if (share.inventoryId() != null) inventories.put(share.inventoryId(), rule);
@@ -328,9 +330,15 @@ public class LendingOfferService {
     /**
      * A share rule written at one level.
      *
-     * @param partnerIds the partnerships it names, where its scope is specific partners
+     * @param partnerIds the partnerships it targets, where its scope is specific partners
+     * @param groups     the federation groups it targets with the grant each gets, where its scope is specific
+     *                   partners
      */
-    public record OfferShare(ShareGrant grant, ShareScope scope, List<Integer> partnerIds) {}
+    public record OfferShare(
+            ShareGrant grant,
+            ShareScope scope,
+            List<Integer> partnerIds,
+            List<InventoryShareService.ShareGroup> groups) {}
 
     /**
      * The figures of a station's offer the lending overview shows.

@@ -219,6 +219,30 @@ public sealed interface NotificationParams {
      */
     record FederationRequestAnswered(String stationName) implements NotificationParams {}
 
+    /**
+     * A station asked to join a federation group the notified station manages.
+     *
+     * @param groupName   the group
+     * @param stationName the asking station, as its instance gives it
+     */
+    record FederationGroupRequestReceived(String groupName, String stationName) implements NotificationParams {}
+
+    /**
+     * Something happened to the notified station's membership of a federation group: its request was answered,
+     * it was removed, or the group was dissolved.
+     *
+     * @param groupName the group
+     */
+    record FederationGroupNotice(String groupName) implements NotificationParams {}
+
+    /**
+     * Another station hosts a federation group the notified station is a member of.
+     *
+     * @param groupName   the group
+     * @param stationName the station hosting it now
+     */
+    record FederationGroupHostChanged(String groupName, String stationName) implements NotificationParams {}
+
     record LendingStatusChange(String stationName, LendingStatus status) implements NotificationParams {}
 
     record LendingNewMessage(String stationName, String senderName) implements NotificationParams {}

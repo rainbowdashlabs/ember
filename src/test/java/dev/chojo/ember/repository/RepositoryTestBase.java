@@ -68,6 +68,7 @@ import dev.chojo.ember.feature.content.repository.ContentContainerRepository;
 import dev.chojo.ember.feature.content.service.CellDescriptions;
 import dev.chojo.ember.feature.content.service.ContentBlockService;
 import dev.chojo.ember.feature.discovery.repository.DiscoveryBlocklistRepository;
+import dev.chojo.ember.feature.discovery.repository.DiscoveryGroupCacheRepository;
 import dev.chojo.ember.feature.discovery.repository.DiscoveryPeerRepository;
 import dev.chojo.ember.feature.discovery.repository.DiscoveryPingRepository;
 import dev.chojo.ember.feature.discovery.repository.DiscoveryStationCacheRepository;
@@ -134,6 +135,7 @@ import dev.chojo.ember.feature.federation.service.FederationHttpClient;
 import dev.chojo.ember.feature.federation.service.InventoryShareService;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService;
 import dev.chojo.ember.feature.federation.service.LendingService;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.feed.repository.FeedMetricsRepository;
 import dev.chojo.ember.feature.feed.repository.FeedTokenRepository;
 import dev.chojo.ember.feature.form.repository.FormRepository;
@@ -467,6 +469,7 @@ public abstract class RepositoryTestBase {
     protected static DiscoveryPeerRepository discoveryPeerRepo;
     protected static DiscoveryPingRepository discoveryPingRepo;
     protected static DiscoveryStationCacheRepository discoveryStationCacheRepo;
+    protected static DiscoveryGroupCacheRepository discoveryGroupCacheRepo;
     protected static DiscoveryBlocklistRepository discoveryBlocklistRepo;
     protected static StationTrafficRepository stationTrafficRepo;
     protected static PageHitRepository pageHitRepo;
@@ -758,7 +761,8 @@ public abstract class RepositoryTestBase {
                 new InventoryShareRepository(),
                 TestFederationServices.of(new FederationRepository(), stationRepo),
                 inventoryRepo,
-                artRepo);
+                artRepo,
+                new ShareGroupTargets());
         inventoryTagService = new InventoryTagService(inventoryTagRepo, inventoryRepo, inventoryShareService);
         clusterInventoryTagRepo = new ClusterInventoryTagRepository();
         clusterInventoryTagService = new ClusterInventoryTagService(clusterInventoryTagRepo, inventoryTagRepo);
@@ -864,6 +868,7 @@ public abstract class RepositoryTestBase {
         discoveryPeerRepo = new DiscoveryPeerRepository();
         discoveryPingRepo = new DiscoveryPingRepository();
         discoveryStationCacheRepo = new DiscoveryStationCacheRepository();
+        discoveryGroupCacheRepo = new DiscoveryGroupCacheRepository();
         discoveryBlocklistRepo = new DiscoveryBlocklistRepository();
         stationTrafficRepo = new StationTrafficRepository();
         pageHitRepo = new PageHitRepository();

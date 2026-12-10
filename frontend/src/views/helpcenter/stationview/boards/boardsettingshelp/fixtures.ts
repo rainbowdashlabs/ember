@@ -44,11 +44,13 @@ const demoPartnerNames: ReadonlyMap<number, string> = new Map([[1, 'Feuerwehr Mu
 /** The partner a board could still be shared with, which the add row offers. */
 export const demoAvailablePartners: PartnerResponse[] = [{
     partnerStationName: demoPartnerNames.get(2)!,
+    groups: [],
     partner: {
         id: 2,
         clusterHome: false,
         clusterManaged: false,
         createdAt: '2026-01-15T10:00:00Z',
+        direct: true,
         federationContract: null,
         inviteCode: null,
         partnerPublicKey: null,
