@@ -15,6 +15,7 @@ import MutedText from '@/components/typography/MutedText.vue'
 import AppLink from '@/components/navigation/AppLink.vue'
 import type {ProductDetail} from '@/api/generated/schema'
 import {offerLook} from '@/util/offerLook'
+import PriceTag from '@/components/lending/PriceTag.vue'
 import {useCatalogSource} from '@/composables/useCatalogSource'
 import ProductDescription from './ProductDescription.vue'
 
@@ -39,6 +40,9 @@ const look = computed(() => offerLook({
   color: product.value.color,
   homogeneous: product.value.pieces.length === 0,
 }, source.value.pictureUrl, 512))
+
+/** The terms of the product as a whole, where it carries any. */
+const productTerms = computed(() => props.detail.terms.find(terms => terms.artId == null && terms.itemId == null))
 
 const address = computed(() => {
   const place = product.value.address
@@ -65,7 +69,7 @@ const distance = computed(() => props.detail.distanceKm == null
         <StationBadge v-if="source.showsStations" :station-name="detail.stationName"/>
         <ViaGroupBadges :via-groups="detail.product.viaGroups"/>
         <InfoBadge v-if="stationInCart" data-testid="lending-station-in-cart">
-          <AppIcon :icon="['fas', 'cart-shopping']" aria-hidden="true"/> {{ t('lendingCart.stationInCart') }}
+          <AppIcon :icon="['fas', 'cart-shopping']" aria-hidden="true"/> {{ t(source.labels.list.stationInCart) }}
         </InfoBadge>
         <MutedText v-if="source.showsDistance">{{ distance }}</MutedText>
       </div>
@@ -73,6 +77,7 @@ const distance = computed(() => props.detail.distanceKm == null
         {{ address }} ·
         <AppLink v-if="mapHref" :href="mapHref" external :icon="['fas', 'map-location-dot']">{{ t('lendingProduct.openMap') }}</AppLink>
       </MutedText>
+      <PriceTag v-if="source.showsPrices && productTerms" :terms="productTerms"/>
       <ProductDescription :text="product.description"/>
     </div>
   </header>

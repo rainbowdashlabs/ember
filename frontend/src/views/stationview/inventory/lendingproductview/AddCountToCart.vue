@@ -26,7 +26,8 @@ const props = defineProps<{
 }>()
 
 const {t} = useI18n()
-const cart = useCatalogCart(useCatalogSource(() => props.source))
+const source = useCatalogSource(() => props.source)
+const cart = useCatalogCart(source)
 
 const lines = computed(() => cart.shareOf(props.stationId, props.product.inventoryId)?.lines ?? [])
 const held = computed(() => kindHeld(lines.value, props.product, props.kind.artId))
@@ -45,5 +46,5 @@ const line = computed(() => ({
 
 <template>
   <CartStepper :line="line" :left="left" :name="name"
-               :held-text="held > 0 ? t('lendingCart.inCart', {count: held}) : null"/>
+               :held-text="held > 0 ? t(source.labels.list.inCart, {count: held}) : null"/>
 </template>

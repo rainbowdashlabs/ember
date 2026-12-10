@@ -89143,6 +89143,10 @@ export interface components {
             lineName: string;
             pictureKey: string | null;
             /** Format: int32 */
+            priceCents: number | null;
+            priceNote: string | null;
+            priceUnit: components["schemas"]["PriceUnit"] | null;
+            /** Format: int32 */
             quantity: number;
             /** Format: int32 */
             setId: number | null;
@@ -89153,6 +89157,8 @@ export interface components {
         CartView: {
             dateFrom: components["schemas"]["LocalDate"] | null;
             dateTo: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            estimateCents: number | null;
             lines: components["schemas"]["CartLineView"][];
             note: string;
             occasion: string;

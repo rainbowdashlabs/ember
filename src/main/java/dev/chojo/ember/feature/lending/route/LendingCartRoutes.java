@@ -10,6 +10,9 @@ import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.feature.federation.entity.LendingCart;
 import dev.chojo.ember.feature.federation.entity.LendingCartLine;
+import dev.chojo.ember.feature.lending.entity.LinePrice;
+import dev.chojo.ember.feature.lending.entity.ListPrices;
+import dev.chojo.ember.feature.lending.entity.PriceUnit;
 import dev.chojo.ember.feature.lending.service.LendingCartService;
 import dev.chojo.ember.feature.lending.service.LendingCartService.BorrowAgainResult;
 import dev.chojo.ember.feature.lending.service.LendingCartService.CartLineCheck;
@@ -226,14 +229,17 @@ public class LendingCartRoutes implements Routes {
     /**
      * The cart as the station sees it.
      *
-     * @param lines in the order they were put in
+     * @param lines         in the order they were put in
+     * @param estimateCents the members' non-binding price of a member's own list over its days, or {@code null}
+     *                      for a station's cart and for a list without days or prices
      */
     public record CartView(
             @Nullable LocalDate dateFrom,
             @Nullable LocalDate dateTo,
             String occasion,
             String note,
-            List<CartLineView> lines) {
+            List<CartLineView> lines,
+            @Nullable Integer estimateCents) {
 
         /**
          * A list as its page shows it, each lending station asked for its name once.
@@ -244,11 +250,27 @@ public class LendingCartRoutes implements Routes {
          * @return the view
          */
         static CartView of(LendingCart cart, List<LendingCartLine> lines, Function<UUID, String> stationName) {
+            return of(cart, lines, stationName, ListPrices.none());
+        }
+
+        /**
+         * A member's own list as its page shows it, with the members' price of each line and the estimate.
+         *
+         * @param cart        the list
+         * @param lines       its lines
+         * @param stationName what a lending station is called, by its uid
+         * @param prices      the members' prices of the list
+         * @return the view
+         */
+        static CartView of(
+                LendingCart cart, List<LendingCartLine> lines, Function<UUID, String> stationName, ListPrices prices) {
             var names = new HashMap<UUID, String>();
             var views = lines.stream()
-                    .map(line -> CartLineView.of(line, names.computeIfAbsent(line.lendingStationUid(), stationName)))
+                    .map(line -> CartLineView.of(
+                            line, names.computeIfAbsent(line.lendingStationUid(), stationName), prices.of(line.id())))
                     .toList();
-            return new CartView(cart.dateFrom(), cart.dateTo(), cart.occasion(), cart.note(), views);
+            return new CartView(
+                    cart.dateFrom(), cart.dateTo(), cart.occasion(), cart.note(), views, prices.estimateCents());
         }
     }
 
@@ -257,6 +279,9 @@ public class LendingCartRoutes implements Routes {
      *
      * @param stationId   the lending station
      * @param stationName what this station calls it
+     * @param priceCents  the members' price on a member's own list, or {@code null} for none and on a station's cart
+     * @param priceUnit   what that price is for, or {@code null}
+     * @param priceNote   what is shown with that price, or {@code null}
      */
     public record CartLineView(
             int id,
@@ -269,9 +294,12 @@ public class LendingCartRoutes implements Routes {
             String inventoryName,
             String lineName,
             @Nullable String pictureKey,
-            @Nullable Integer setId) {
+            @Nullable Integer setId,
+            @Nullable Integer priceCents,
+            @Nullable PriceUnit priceUnit,
+            @Nullable String priceNote) {
 
-        static CartLineView of(LendingCartLine line, String stationName) {
+        static CartLineView of(LendingCartLine line, String stationName, @Nullable LinePrice price) {
             return new CartLineView(
                     line.id(),
                     line.lendingStationUid(),
@@ -283,7 +311,10 @@ public class LendingCartRoutes implements Routes {
                     line.inventoryName(),
                     line.lineName(),
                     line.pictureKey(),
-                    line.setId());
+                    line.setId(),
+                    price == null ? null : price.cents(),
+                    price == null ? null : price.unit(),
+                    price == null ? null : price.note());
         }
     }
 

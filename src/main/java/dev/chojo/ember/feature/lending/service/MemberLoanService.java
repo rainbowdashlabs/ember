@@ -17,7 +17,9 @@ import dev.chojo.ember.feature.inventory.entity.InventoryAttachment;
 import dev.chojo.ember.feature.lending.entity.BorrowerKind;
 import dev.chojo.ember.feature.lending.entity.CartOwner;
 import dev.chojo.ember.feature.lending.entity.DocumentFile;
+import dev.chojo.ember.feature.lending.entity.LendingTerms;
 import dev.chojo.ember.feature.lending.entity.LinePrice;
+import dev.chojo.ember.feature.lending.entity.ListPrices;
 import dev.chojo.ember.feature.lending.entity.LoanBorrower;
 import dev.chojo.ember.feature.lending.entity.LoanLine;
 import dev.chojo.ember.feature.lending.entity.LoanMessage;
@@ -49,6 +51,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -241,29 +244,16 @@ public class MemberLoanService {
             Origin origin) {
         Resolved resolved = catalog.membersTermsOf(stationId);
         var loanLines = new ArrayList<LoanLine>();
-        var estimateLines = new ArrayList<EstimateLine>();
-        boolean priced = false;
         for (var line : lines) {
-            Integer kind = catalog.kindOf(line.artId(), line.itemId());
-            var found = resolved.of(line.inventoryId(), kind, line.itemId());
+            var found = catalog.termsOf(resolved, line.inventoryId(), line.artId(), line.itemId());
             Integer maximum = found.map(applies -> applies.maxPerRequest()).orElse(null);
             if (origin == Origin.MEMBERS_REQUEST && maximum != null && line.quantity() > maximum) {
                 throw FederationRefusal.LENDING_OVER_MAXIMUM_PER_REQUEST.raise(RefusalDetail.count(maximum));
             }
-            LinePrice price = found.filter(applies -> applies.priceCents() != null && applies.priceUnit() != null)
-                    .map(applies -> new LinePrice(
-                            Objects.requireNonNull(applies.priceCents(), "checked above"),
-                            Objects.requireNonNull(applies.priceUnit(), "checked above"),
-                            applies.priceNote()))
-                    .orElse(null);
-            priced |= price != null;
-            loanLines.add(new LoanLine(line.inventoryId(), line.itemId(), line.artId(), line.quantity(), price));
-            estimateLines.add(new EstimateLine(line.inventoryId(), kind, line.itemId(), line.quantity()));
+            loanLines.add(
+                    new LoanLine(line.inventoryId(), line.itemId(), line.artId(), line.quantity(), priceOf(found)));
         }
-        Integer estimate = priced
-                ? (int) Math.min(
-                        Integer.MAX_VALUE, LendingTermsService.estimate(resolved, estimateLines, dateFrom, dateTo))
-                : null;
+        Integer estimate = estimateOf(resolved, lines, dateFrom, dateTo);
         return loans.openBorrowerLoan(
                 stationId,
                 borrower,
@@ -274,6 +264,64 @@ public class MemberLoanService {
                 loanLines,
                 estimate,
                 origin == Origin.STATION_ENTRY);
+    }
+
+    /**
+     * The members' prices of a member's own list as its page shows them: each line's price, a piece taking its
+     * kind's where it has none of its own, and the estimate of the whole list over its days, made the way a sent
+     * loan is estimated. A set line carries no price of its own; its parts count towards the estimate. Without a
+     * first day there is no estimate.
+     *
+     * @param stationId the member's station
+     * @param lines     the lines of the list
+     * @param dateFrom  the list's first day, or {@code null}
+     * @param dateTo    the list's last day, or {@code null} for the first
+     * @return the prices
+     */
+    public ListPrices listPrices(
+            int stationId, List<LendingCartLine> lines, @Nullable LocalDate dateFrom, @Nullable LocalDate dateTo) {
+        if (lines.isEmpty()) return ListPrices.none();
+        Resolved resolved = catalog.membersTermsOf(stationId);
+        var byLine = new HashMap<Integer, LinePrice>();
+        for (var line : lines) {
+            if (line.setId() != null) continue;
+            LinePrice price = priceOf(catalog.termsOf(resolved, line.inventoryId(), line.artId(), line.itemId()));
+            if (price != null) byLine.put(line.id(), price);
+        }
+        if (dateFrom == null) return new ListPrices(byLine, null);
+        UUID own = stations.requireUid(stationId);
+        Map<ProductKey, ProductAnswer> products = lines.stream().anyMatch(line -> line.setId() != null)
+                ? offeredFor(stationId, own, lines, dateFrom, dateTo)
+                : Map.of();
+        var asked = LendingCartService.requestLines(own, lines, products);
+        return new ListPrices(
+                byLine, estimateOf(resolved, asked, dateFrom, Objects.requireNonNullElse(dateTo, dateFrom)));
+    }
+
+    /** The members' price of terms that carry one, or {@code null}. */
+    private static @Nullable LinePrice priceOf(Optional<LendingTerms> terms) {
+        return terms.filter(applies -> applies.priceCents() != null && applies.priceUnit() != null)
+                .map(applies -> new LinePrice(
+                        Objects.requireNonNull(applies.priceCents(), "checked above"),
+                        Objects.requireNonNull(applies.priceUnit(), "checked above"),
+                        applies.priceNote()))
+                .orElse(null);
+    }
+
+    /**
+     * The non-binding price of request lines over the days at the members' terms, a piece through its kind, capped
+     * at what fits an integer. Where no line carries a price there is no estimate.
+     */
+    private @Nullable Integer estimateOf(Resolved resolved, List<RequestLine> lines, LocalDate from, LocalDate to) {
+        var estimateLines = new ArrayList<EstimateLine>();
+        boolean priced = false;
+        for (var line : lines) {
+            Integer kind = catalog.kindOf(line.artId(), line.itemId());
+            priced |= priceOf(resolved.of(line.inventoryId(), kind, line.itemId())) != null;
+            estimateLines.add(new EstimateLine(line.inventoryId(), kind, line.itemId(), line.quantity()));
+        }
+        if (!priced) return null;
+        return (int) Math.min(Integer.MAX_VALUE, LendingTermsService.estimate(resolved, estimateLines, from, to));
     }
 
     /** The members' products the lines draw on over the days, as the list's checks and sending read them. */

@@ -74313,9 +74313,23 @@
           "setId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "priceCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "priceUnit" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PriceUnit"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "priceNote" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "id", "stationId", "stationName", "inventoryId", "artId", "itemId", "quantity", "inventoryName", "lineName", "pictureKey", "setId" ]
+        "required" : [ "id", "stationId", "stationName", "inventoryId", "artId", "itemId", "quantity", "inventoryName", "lineName", "pictureKey", "setId", "priceCents", "priceUnit", "priceNote" ]
       },
       "CartView" : {
         "type" : "object",
@@ -74345,9 +74359,13 @@
             "items" : {
               "$ref" : "#/components/schemas/CartLineView"
             }
+          },
+          "estimateCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "dateFrom", "dateTo", "occasion", "note", "lines" ]
+        "required" : [ "dateFrom", "dateTo", "occasion", "note", "lines", "estimateCents" ]
       },
       "CatalogImportRejected" : {
         "type" : "object",

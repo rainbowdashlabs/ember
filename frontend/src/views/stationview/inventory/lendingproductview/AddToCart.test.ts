@@ -45,7 +45,7 @@ const PRODUCT: RemoteProduct = {
 }
 
 function cartLine(line: Partial<CartLineView>): CartLineView {
-    return {id: 1, stationId: 'b1', stationName: 'Nord', inventoryId: 7, artId: null, itemId: null, quantity: 1, inventoryName: 'Funk', lineName: '', pictureKey: null, setId: null, ...line}
+    return {id: 1, stationId: 'b1', stationName: 'Nord', inventoryId: 7, artId: null, itemId: null, quantity: 1, inventoryName: 'Funk', lineName: '', pictureKey: null, setId: null, priceCents: null, priceUnit: null, priceNote: null, ...line}
 }
 
 /** Gear goes in the cart from the product page as a count of a row or as one piece. */

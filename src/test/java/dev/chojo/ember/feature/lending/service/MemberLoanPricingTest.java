@@ -43,6 +43,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -110,6 +111,7 @@ class MemberLoanPricingTest {
                         Map.of()));
         when(catalog.kindOf(null, TENT)).thenReturn(TENT_KIND);
         when(catalog.kindOf(TENT_KIND, null)).thenReturn(TENT_KIND);
+        when(catalog.termsOf(any(), any(), any(), any())).thenCallRealMethod();
         when(loans.openBorrowerLoan(anyInt(), any(), any(), any(), any(), any(), anyList(), any(), anyBoolean()))
                 .thenReturn(loan());
         when(lists.claimSending(MINE)).thenReturn(true);
@@ -244,5 +246,37 @@ class MemberLoanPricingTest {
         assertEquals(9, service.checkout(MINE, "Mia").id());
         verify(lists).clear(MINE);
         verify(lists).releaseSending(MINE);
+    }
+
+    @Test
+    void theOwnListShowsEachLinesPriceAndTheEstimateOfItsDays() {
+        var lines = List.of(line(1, TENT_KIND, null, 2), line(2, null, TENT, 1));
+
+        var prices = service.listPrices(STATION, lines, DAY, DAY.plusDays(1));
+
+        assertEquals(
+                Map.of(
+                        1, new LinePrice(1500, PriceUnit.PER_DAY, null),
+                        2, new LinePrice(1500, PriceUnit.PER_DAY, null)),
+                prices.byLine());
+        assertEquals(9000, prices.estimateCents());
+    }
+
+    @Test
+    void theOwnListWithoutDaysShowsPricesButNoEstimate() {
+        var prices = service.listPrices(STATION, List.of(line(1, TENT_KIND, null, 1)), null, null);
+
+        assertEquals(new LinePrice(1500, PriceUnit.PER_DAY, null), prices.of(1));
+        assertNull(prices.estimateCents());
+    }
+
+    @Test
+    void theOwnListWithoutPricedGearHasNoEstimate() {
+        var unpriced = new LendingCartLine(1, OWN, 99, null, null, 1, "Bänke", "", null, null);
+
+        var prices = service.listPrices(STATION, List.of(unpriced), DAY, null);
+
+        assertEquals(Map.of(), prices.byLine());
+        assertNull(prices.estimateCents());
     }
 }
