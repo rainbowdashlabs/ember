@@ -36,6 +36,7 @@ function summary(overrides: Partial<ProductSummary['product']> = {}, distanceKm:
         stationId: 'b0000000-0000-0000-0000-000000000001',
         stationName: 'FF Nord',
         distanceKm,
+        terms: [],
         product: {
             inventoryId: 7, name: 'Funk', teaser: 'Digitale Handfunkgeräte', pictureKey: null, icon: null, color: null,
             kinds: 3, pieces: 0, free: 14, matched: [], rank: 0, sets: [], viaGroups: [], ...overrides,

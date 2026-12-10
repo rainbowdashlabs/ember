@@ -6126,6 +6126,10 @@ export default {
             label: 'Ausleihe anfragen',
             desc: 'Kann Ausleih-Anfragen erstellen und eigene verwalten.',
         },
+        INVENTORY_LENDING_MEMBER: {
+            label: 'Bei der Organisation ausleihen',
+            desc: 'Kann Ausrüstung der eigenen Organisation für sich ausleihen und die eigenen Ausleihen einsehen.',
+        },
         INVENTORY_LENDING_MANAGER: {
             label: 'Ausleihe verwalten',
             desc: 'Kann alle Ausleih-Anfragen genehmigen oder ablehnen.',

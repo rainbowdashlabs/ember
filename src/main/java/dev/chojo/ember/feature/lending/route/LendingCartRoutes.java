@@ -36,6 +36,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Function;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
 
@@ -202,14 +203,8 @@ public class LendingCartRoutes implements Routes {
     }
 
     private CartView view(int stationId) {
-        LendingCart cart = service.cart(stationId);
-        var names = new HashMap<UUID, String>();
-        var lines = service.lines(stationId).stream()
-                .map(line -> CartLineView.of(
-                        line,
-                        names.computeIfAbsent(line.lendingStationUid(), uid -> service.stationName(uid, stationId))))
-                .toList();
-        return new CartView(cart.dateFrom(), cart.dateTo(), cart.occasion(), cart.note(), lines);
+        return CartView.of(
+                service.cart(stationId), service.lines(stationId), uid -> service.stationName(uid, stationId));
     }
 
     /**
@@ -238,7 +233,24 @@ public class LendingCartRoutes implements Routes {
             @Nullable LocalDate dateTo,
             String occasion,
             String note,
-            List<CartLineView> lines) {}
+            List<CartLineView> lines) {
+
+        /**
+         * A list as its page shows it, each lending station asked for its name once.
+         *
+         * @param cart        the list
+         * @param lines       its lines
+         * @param stationName what a lending station is called, by its uid
+         * @return the view
+         */
+        static CartView of(LendingCart cart, List<LendingCartLine> lines, Function<UUID, String> stationName) {
+            var names = new HashMap<UUID, String>();
+            var views = lines.stream()
+                    .map(line -> CartLineView.of(line, names.computeIfAbsent(line.lendingStationUid(), stationName)))
+                    .toList();
+            return new CartView(cart.dateFrom(), cart.dateTo(), cart.occasion(), cart.note(), views);
+        }
+    }
 
     /**
      * One line of the cart with the name of its lending station.

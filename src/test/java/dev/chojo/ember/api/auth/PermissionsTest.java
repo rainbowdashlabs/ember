@@ -57,6 +57,14 @@ class PermissionsTest {
     }
 
     @Test
+    void borrowingFromTheStationComesWithLendingManagementButNotWithAskingPartners() {
+        assertTrue(StationPermission.INVENTORY_LENDING_MANAGER.includes(StationPermission.INVENTORY_LENDING_MEMBER));
+        assertTrue(StationPermission.INVENTORY_MANAGER.includes(StationPermission.INVENTORY_LENDING_MEMBER));
+        assertFalse(StationPermission.INVENTORY_LENDING_REQUEST.includes(StationPermission.INVENTORY_LENDING_MEMBER));
+        assertFalse(StationPermission.INVENTORY_LENDING_MEMBER.includes(StationPermission.INVENTORY_LENDING_REQUEST));
+    }
+
+    @Test
     void calendarFeedsComeWithEventManagementAndGoWithTheEventsModule() {
         assertTrue(StationPermission.expand(EnumSet.of(StationPermission.EVENT_MANAGER))
                 .contains(StationPermission.EVENT_CALENDAR_FEEDS));

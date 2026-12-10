@@ -114,6 +114,8 @@ class RouteConventionsTest {
             Map.entry("LendingReturnRoutes", StationModule.INVENTORY_LENDING),
             Map.entry("LendingRoutes", StationModule.INVENTORY_LENDING),
             Map.entry("LendingTermsRoutes", StationModule.INVENTORY_LENDING),
+            Map.entry("OwnLendingRoutes", StationModule.INVENTORY_LENDING),
+            Map.entry("OwnLendingCartRoutes", StationModule.INVENTORY_LENDING),
             Map.entry("MovementFlowRoutes", StationModule.INVENTORY_MOVEMENTS),
             Map.entry("MovementRoutes", StationModule.INVENTORY_MOVEMENTS),
             Map.entry("ProcurementRoutes", StationModule.INVENTORY_PROCUREMENT),

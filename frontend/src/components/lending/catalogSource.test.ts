@@ -23,7 +23,7 @@ vi.mock('@/api/lendingCart', () => carts)
 
 function summary(stationId: string, name: string): ProductSummary {
     return {
-        stationId, stationName: stationId, distanceKm: null,
+        stationId, stationName: stationId, distanceKm: null, terms: [],
         product: {inventoryId: 1, name, teaser: '', pictureKey: null, icon: null, color: null, kinds: 1, pieces: 0, free: 1, matched: [], rank: 0, sets: [], viaGroups: []},
     }
 }
