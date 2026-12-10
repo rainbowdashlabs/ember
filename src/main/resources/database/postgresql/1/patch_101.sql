@@ -2483,69 +2483,27 @@ ALTER TABLE ember_schema.inventory_attachment
 COMMENT ON COLUMN ember_schema.inventory_attachment.shared_publicly IS
     'Whether members and the public see the document in the lending catalog, on a kind or piece offered to them. Never on an internal document.';
 
--- Lending: members
--- A member collects what they want to borrow from their own station in a list of their own, beside the one list
--- the station keeps for its partners. Every list gets an id of its own, and its lines name the list rather than the
--- station.
+-- Lending: blocks of an appointment
 
-ALTER TABLE ember_schema.lending_cart
-    ADD COLUMN id        SERIAL,
-    ADD COLUMN member_id INTEGER NULL REFERENCES ember_schema.station_member (id) ON DELETE CASCADE;
+ALTER TABLE ember_schema.inventory_block
+    ADD COLUMN event_id   INTEGER NULL REFERENCES ember_schema.station_event (id) ON DELETE CASCADE,
+    ADD COLUMN event_date DATE    NULL,
+    ADD COLUMN need_id    INTEGER NULL REFERENCES ember_schema.event_equipment_need (id) ON DELETE SET NULL,
+    ADD CONSTRAINT inventory_block_event_date CHECK (event_date IS NULL OR event_id IS NOT NULL),
+    ADD CONSTRAINT inventory_block_need CHECK (need_id IS NULL OR event_id IS NOT NULL);
 
-ALTER TABLE ember_schema.lending_cart_line
-    ADD COLUMN cart_id INTEGER NULL;
+CREATE INDEX idx_inventory_block_event
+    ON ember_schema.inventory_block (event_id, event_date)
+    WHERE event_id IS NOT NULL;
 
-UPDATE ember_schema.lending_cart_line line
-SET cart_id = cart.id
-FROM ember_schema.lending_cart cart
-WHERE cart.station_id = line.station_id
-  AND cart.member_id IS NULL;
+COMMENT ON COLUMN ember_schema.inventory_block.event_id IS
+    'References the appointment of the station the gear is reserved for, or NULL for a block set by hand. The block goes when the appointment is cancelled or deleted.';
 
-ALTER TABLE ember_schema.lending_cart_line
-    DROP COLUMN station_id;
+CREATE INDEX idx_inventory_block_need
+    ON ember_schema.inventory_block (need_id)
+    WHERE need_id IS NOT NULL;
 
-ALTER TABLE ember_schema.lending_cart
-    DROP CONSTRAINT lending_cart_pkey,
-    ADD PRIMARY KEY (id);
-
-CREATE UNIQUE INDEX uq_lending_cart_station
-    ON ember_schema.lending_cart (station_id)
-    WHERE member_id IS NULL;
-
-CREATE UNIQUE INDEX uq_lending_cart_member
-    ON ember_schema.lending_cart (station_id, member_id)
-    WHERE member_id IS NOT NULL;
-
-ALTER TABLE ember_schema.lending_cart_line
-    ALTER COLUMN cart_id SET NOT NULL,
-    ADD CONSTRAINT lending_cart_line_cart_id_fkey FOREIGN KEY (cart_id)
-        REFERENCES ember_schema.lending_cart (id) ON DELETE CASCADE,
-    ADD CONSTRAINT lending_cart_line_unique
-        UNIQUE NULLS NOT DISTINCT (cart_id, lending_station_uid, inventory_id, art_id, item_id, set_id);
-
-COMMENT ON TABLE ember_schema.lending_cart IS
-    'A list of gear somebody wants to borrow. A station keeps one for what it asks of its partner stations, which every member who may ask for gear works on; each member keeps one of their own for what they borrow from their station. Sending a list opens the requests and empties it.';
-COMMENT ON COLUMN ember_schema.lending_cart.id IS 'Identifies the list.';
-COMMENT ON COLUMN ember_schema.lending_cart.station_id IS
-    'References the station the list belongs to: the borrowing station for its list of partner gear, the member''s own station for a member''s list.';
-COMMENT ON COLUMN ember_schema.lending_cart.member_id IS
-    'References the member whose own list it is, NULL for the station''s list of partner gear. The list goes with the member.';
-COMMENT ON TABLE ember_schema.lending_cart_line IS
-    'One thing in a list: a count of an inventory or of one of its kinds, a whole set, or one single piece. The ids are the lending station''s own and are not references here, since that station may run on another instance; on a member''s list it is the member''s own station.';
-COMMENT ON COLUMN ember_schema.lending_cart_line.cart_id IS 'References the list the line belongs to.';
-COMMENT ON COLUMN ember_schema.lending_cart_line.lending_station_uid IS
-    'The identity of the station the gear is borrowed from: a partner station, or on a member''s list the member''s own station.';
-
-INSERT INTO ember_schema.station_permission (name)
-VALUES ('INVENTORY_LENDING_MEMBER')
-ON CONFLICT (name) DO NOTHING;
-
--- Lending: members, overdue
--- A member's loan past its last day is announced once, to the member and to the station's lending managers. The
--- return reminders a station sends its partners keep their own mark.
-
-ALTER TABLE ember_schema.lending_request
-    ADD COLUMN overdue_notified_at TIMESTAMPTZ NULL;
-
-COMMENT ON COLUMN ember_schema.lending_request.overdue_notified_at IS
-    'When the member borrowing the gear and the station''s lending managers were notified that it is out past its last day, NULL while they were not. Only loans to members are notified, once, the day after the last day.';
+COMMENT ON COLUMN ember_schema.inventory_block.need_id IS
+    'References the line of the appointment''s equipment the reservation answers, which counts it as covering that line even where it sets aside a substitute. NULL for a block set by hand, a reservation picked without a line, or once the line is deleted; the reservation then stays for the appointment.';
+COMMENT ON COLUMN ember_schema.inventory_block.event_date IS
+    'The date of the appointment the gear is reserved for, for one date of a series, or NULL for the appointment as a whole.';
