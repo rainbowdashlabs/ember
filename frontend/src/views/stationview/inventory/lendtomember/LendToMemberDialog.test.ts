@@ -35,6 +35,7 @@ vi.mock('@/composables/useSession', () => ({
 }))
 vi.mock('@/components/lending/memberLoanSource', async original => {
     const real = await original<typeof import('@/components/lending/memberLoanSource')>()
+    const {draftCatalogCart} = await import('@/components/lending/draftCart')
     return {
         ...real,
         memberLoanSource: (stationUid: string) => {
@@ -43,7 +44,7 @@ vi.mock('@/components/lending/memberLoanSource', async original => {
                 stationUid,
                 listProducts,
                 getProduct,
-                cart: real.draftCatalogCart(stationUid),
+                cart: draftCatalogCart(stationUid),
             })
             opened.sources.push(source)
             return source
