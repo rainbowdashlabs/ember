@@ -28,7 +28,7 @@ describe('DiscoveryTile', () => {
         hasPublicBlog: true,
         waitingListOpen: true,
     }
-    const local = createDiscoveryEntry({...offers, publicPageUrl: '/public/station/wache-hier'})
+    const local = createDiscoveryEntry({...offers, publicPageUrl: '/public/org/wache-hier'})
     const remote = createRemoteDiscoveryEntry({...offers, name: 'Wache Hier'})
 
     function tile(station: DiscoveryEntry, viewer: DiscoveryViewer = invitingPage()) {
@@ -54,7 +54,7 @@ describe('DiscoveryTile', () => {
     it('links the same parts of the public page for both, each on the instance the station lives on', () => {
         const parts = ['/waitlist', '/knowledge', '/calendar', '/blog', '']
 
-        expect(hrefs(local, '/public/station/wache-hier')).toEqual(parts)
+        expect(hrefs(local, '/public/org/wache-hier')).toEqual(parts)
         expect(hrefs(remote, 'https://feuer.example:8443/public/station/wache-dort')).toEqual(parts)
     })
 

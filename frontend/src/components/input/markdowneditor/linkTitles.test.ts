@@ -43,7 +43,11 @@ const context: LinkTitleContext = {
 /** A pasted address of this app reads as the title of what it opens, as far as the reader may see it. */
 describe('internalLinkTitle', () => {
     it('names a news entry by its title', async () => {
-        expect(await internalLinkTitle(`${ORIGIN}/org/news/42?station=abc`, ORIGIN, context)).toBe('Dienstplan Oktober')
+        expect(await internalLinkTitle(`${ORIGIN}/org/news/42?org=abc`, ORIGIN, context)).toBe('Dienstplan Oktober')
+    })
+
+    it('names a news entry linked by its address from before the rename', async () => {
+        expect(await internalLinkTitle(`${ORIGIN}/station/news/42?station=abc`, ORIGIN, context)).toBe('Dienstplan Oktober')
     })
 
     it('names an appointment of a partner station by its own name, not by the page title', async () => {

@@ -289,7 +289,7 @@ public class NotificationText {
      * start page of the area the link is read in: a station's dashboard, or the association's overview.
      *
      * <p>A link into the area it is read in carries that station's or association's identity as
-     * {@code ?station=<uid>} or {@code ?cluster=<uid>}. This survives the login redirect and the
+     * {@code ?org=<uid>} or {@code ?cluster=<uid>}. This survives the login redirect and the
      * pickers, so a reader of several stations or associations lands in the right one.
      *
      * @param baseUrl public base URL of the deployment
@@ -531,7 +531,7 @@ public class NotificationText {
     }
 
     /**
-     * Appends {@code station=<uid>} or {@code cluster=<uid>} to {@code url} when the home's identity
+     * Appends {@code org=<uid>} or {@code cluster=<uid>} to {@code url} when the home's identity
      * is known and the URL points into the home's own area ({@code /org} or {@code /cluster}). A link into another area is left
      * untouched, so a station's mail never names a station on an association's page.
      */
@@ -546,7 +546,7 @@ public class NotificationText {
             return url;
         }
         char separator = url.contains("?") ? '&' : '?';
-        return url + separator + (station ? "station" : "cluster") + "=" + uid;
+        return url + separator + area + "=" + uid;
     }
 
     /**

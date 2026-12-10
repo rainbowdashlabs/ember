@@ -29,7 +29,7 @@ async function resolve() {
         partners.value = list.map(p => ({
             uid: p.uid,
             name: p.name,
-            url: p.slug ? `/public/station/${p.slug}` : `/public/station/${p.uid}`,
+            url: p.slug ? `/public/org/${p.slug}` : `/public/org/${p.uid}`,
             distanceKm: p.distanceKm ?? undefined,
         }))
     } catch { partners.value = [] }

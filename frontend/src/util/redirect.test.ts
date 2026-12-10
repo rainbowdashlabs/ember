@@ -25,10 +25,15 @@ describe('usableRedirect', () => {
      * picker.
      */
     it('refuses the pages that only forward', () => {
-        expect(usableRedirect('/cross-station')).toBe(false)
-        expect(usableRedirect('/cross-station?redirect=/org/requirements')).toBe(false)
+        expect(usableRedirect('/cross-org')).toBe(false)
+        expect(usableRedirect('/cross-org?redirect=/org/requirements')).toBe(false)
         expect(usableRedirect('/org/requirements')).toBe(false)
-        expect(usableRedirect('/org/requirements?redirect=/cross-station')).toBe(false)
+        expect(usableRedirect('/org/requirements?redirect=/cross-org')).toBe(false)
+    })
+
+    it('refuses them under their addresses from before the rename too', () => {
+        expect(usableRedirect('/cross-station')).toBe(false)
+        expect(usableRedirect('/station/requirements')).toBe(false)
     })
 
     it('refuses nothing at all', () => {

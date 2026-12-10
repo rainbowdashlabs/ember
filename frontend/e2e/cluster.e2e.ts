@@ -45,7 +45,7 @@ test.describe('Cluster', () => {
      * cluster the other stories build, and the button would otherwise open whichever was made last.
      */
     test('a cluster member reaches the cluster space', async ({adminPage: page}) => {
-        await page.goto('/cross-station')
+        await page.goto('/cross-org')
         const cluster = await enterCluster(page)
         await expect(page.getByRole('button', {name: 'Verband'}).first()).toBeVisible()
 
@@ -116,7 +116,7 @@ test.describe('Cluster', () => {
         expect(sitemap.ok()).toBeTruthy()
         expect(await sitemap.text()).not.toContain(cluster.name)
 
-        await page.goto('/cross-station')
+        await page.goto('/cross-org')
         await expect(page.getByTestId('cross-station-cluster').filter({hasText: cluster.name})).toBeVisible()
         await expect(page.getByTestId('cross-station-station').filter({hasText: cluster.name})).toHaveCount(0)
     })
@@ -212,7 +212,7 @@ test.describe('Cluster', () => {
      * cluster rather than to any station. Reaching them proves the guard and the layout agree.
      */
     test('the cluster pages are reachable from within the cluster', async ({adminPage: page}) => {
-        await page.goto('/cross-station')
+        await page.goto('/cross-org')
         const cluster = await enterCluster(page)
 
         for (const route of ['/cluster', '/cluster/stations', '/cluster/members', '/cluster/settings']) {
@@ -231,7 +231,7 @@ test.describe('Cluster', () => {
      * showing nothing about where you are. Nothing anywhere asserted on highlighting until this.
      */
     test('the sidebar lights the group the page belongs to and no other', async ({adminPage: page}) => {
-        await page.goto('/cross-station')
+        await page.goto('/cross-org')
         await enterCluster(page)
 
         for (const [route, label] of [
@@ -256,7 +256,7 @@ test.describe('Cluster', () => {
      * click. The station has listed Wiki and shown all three at the top level all along.
      */
     test('the wiki is named Wiki and sits at the top level', async ({adminPage: page}) => {
-        await page.goto('/cross-station')
+        await page.goto('/cross-org')
         await enterCluster(page)
         await page.goto('/cluster')
         await expect(page.getByTestId('app-shell')).toBeVisible()

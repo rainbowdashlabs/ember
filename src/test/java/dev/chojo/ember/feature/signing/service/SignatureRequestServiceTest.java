@@ -1486,8 +1486,8 @@ class SignatureRequestServiceTest extends RepositoryTestBase {
                 mailsTo(child, "Bitte unterschreiben: Einverstaendnis"),
                 "a child without login signs through a guardian");
         var mail = latestMailTo(guardian);
-        assertTrue(mail.body()
-                .contains(TestNotices.BASE_URL + "/org/signing/" + participant + "?station=" + station.uid()));
+        assertTrue(
+                mail.body().contains(TestNotices.BASE_URL + "/org/signing/" + participant + "?org=" + station.uid()));
         assertTrue(mail.body().contains("Nele Nachricht"));
         assertTrue(mail.body().contains("Signing Request Station"));
         assertTrue(latestMailTo(manager).body().contains("/org/signing/" + fieldId(request, "issuer") + "?"));

@@ -83,7 +83,7 @@ test.describe('Media library', () => {
      * offers another go, which the story presses as a reader would.
      */
     test('a picture on a public page is served to a stranger', async ({page}) => {
-        await page.goto('/public/station/jugendfeuerwehr-musterstadt/page/komponenten-schaukasten')
+        await page.goto('/public/org/jugendfeuerwehr-musterstadt/page/komponenten-schaukasten')
 
         const retry = page.getByRole('button', {name: 'Erneut versuchen'})
         if (await retry.count() > 0) await retry.click()

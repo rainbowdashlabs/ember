@@ -84,7 +84,7 @@ async function waitsForFirstStation(): Promise<boolean> {
  * so the address bar can always be copied. The navigation has not happened yet, so no history entry
  * is left behind.
  */
-function withPlace(to: RouteLocationNormalized, key: 'station' | 'cluster', uid: string) {
+function withPlace(to: RouteLocationNormalized, key: 'org' | 'cluster', uid: string) {
     return navigateTo({path: to.path, query: {...to.query, [key]: uid}, hash: to.hash}, {replace: true})
 }
 
@@ -127,13 +127,13 @@ async function placeCluster(to: RouteLocationNormalized) {
  * @returns where to go instead, or `undefined` to let the navigation through
  */
 async function placeStation(to: RouteLocationNormalized) {
-    const queryStation = typeof to.query.station === 'string' ? to.query.station : null
+    const queryStation = typeof to.query.org === 'string' ? to.query.org : null
     if (queryStation) {
         if (queryStation === tabStationId()) return undefined
         const stations = useStations()
         if (!stations.loaded.value) await stations.load()
         if (!stations.stationList.value.some(station => station.stationId === queryStation)) {
-            const {station: _foreign, ...query} = to.query
+            const {org: _foreign, ...query} = to.query
             return navigateTo({path: to.path, query, hash: to.hash}, {replace: true})
         }
         const answeredFor = useSession().sessionStationId.value
@@ -145,10 +145,10 @@ async function placeStation(to: RouteLocationNormalized) {
         if (await waitsForFirstStation()) return navigateTo(FIRST_STATION_PATH)
         const stations = useStations()
         station = await stations.soleStationId()
-        if (!station) return navigateTo({path: '/cross-station', query: {redirect: to.fullPath}})
+        if (!station) return navigateTo({path: '/cross-org', query: {redirect: to.fullPath}})
         stations.setActiveStation(station)
     }
-    return withPlace(to, 'station', station)
+    return withPlace(to, 'org', station)
 }
 
 /**
@@ -163,7 +163,7 @@ async function placeStation(to: RouteLocationNormalized) {
  * link from an association's mail switches to that association where the reader may act for it. A
  * {@code ?read=} link from a mail or a feed marks its notification read and is followed without the
  * marker, once the reader is signed in, so the login redirect carries it along. Every address of
- * the station area names its station as {@code ?station=}, and every address of the cluster area its
+ * the organisation area names its organisation as {@code ?org=}, and every address of the cluster area its
  * cluster as {@code ?cluster=}: one that names none gets the tab's own. One that names another than
  * the tab's moves the tab there before anything can redirect and drop it, and loads the page anew
  * where the session was answered for the place the tab was in. The idle check runs only once a
@@ -216,7 +216,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
         if (placed !== undefined) return placed
     }
 
-    if (to.path === '/cross-station' && await waitsForFirstStation()) {
+    if (to.path === '/cross-org' && await waitsForFirstStation()) {
         return navigateTo(FIRST_STATION_PATH)
     }
 

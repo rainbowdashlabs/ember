@@ -46,7 +46,7 @@ test.describe('Cluster knowledge', () => {
             const publicPage = await stranger.newPage()
 
             await expect(async () => {
-                await publicPage.goto(`/public/station/${homeStationUid}/knowledge`)
+                await publicPage.goto(`/public/org/${homeStationUid}/knowledge`)
                 await expect(publicPage.getByText(name).first()).toBeVisible({timeout: 5000})
             }).toPass({timeout: 30000})
 

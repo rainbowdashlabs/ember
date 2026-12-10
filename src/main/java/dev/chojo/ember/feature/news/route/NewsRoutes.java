@@ -858,7 +858,7 @@ public class NewsRoutes implements Routes {
         int stationId = station.id();
         String stationUid = station.uid().toString();
         String baseUrl = emailService.getBaseUrl();
-        String blogUrl = baseUrl + "/public/station/" + stationUid + "/blog";
+        String blogUrl = baseUrl + "/public/org/" + stationUid + "/blog";
 
         var posts = newsService.findPublicBlogEntries(stationId, 0, 50);
 

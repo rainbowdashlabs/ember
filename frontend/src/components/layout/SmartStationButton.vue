@@ -28,7 +28,7 @@ onMounted(() => {
   if (!loaded.value) load()
 })
 
-const onCrossStation = computed(() => route.path.startsWith('/cross-station'))
+const onCrossStation = computed(() => route.path.startsWith('/cross-org'))
 const visible = computed(() => loaded.value && stationList.value.length > 0 && !onCrossStation.value)
 
 function open() {
@@ -45,7 +45,7 @@ function open() {
     router.push('/org/dashboard/overview')
     return
   }
-  router.push('/cross-station')
+  router.push('/cross-org')
 }
 </script>
 

@@ -508,7 +508,7 @@ class SigningStateSealerTest extends RepositoryTestBase {
         assertTrue(copy.body().contains("Ida Kopie"));
         assertTrue(copy.body().contains(TestNotices.BASE_URL + "/verify"));
         assertTrue(copy.body().contains(TestNotices.BASE_URL + "/org/documents?"), copy.body());
-        assertTrue(copy.body().contains("station=" + station.uid()));
+        assertTrue(copy.body().contains("org=" + station.uid()));
         assertTrue(copy.body().contains("document=" + documentOf(request).id()), "the document and its record");
         assertTrue(copy.body().contains("record=1"), copy.body());
         assertTrue(copy.body().contains("weil die Wache diese Art Dokument nicht per E-Mail verschickt"));
@@ -525,8 +525,7 @@ class SigningStateSealerTest extends RepositoryTestBase {
         assertFalse(issuerCopy.body().contains(firstHash));
         assertTrue(issuerCopy
                 .body()
-                .contains(
-                        TestNotices.BASE_URL + "/org/members/detail/" + first.id() + "?station=" + station.uid()));
+                .contains(TestNotices.BASE_URL + "/org/members/detail/" + first.id() + "?org=" + station.uid()));
     }
 
     /** The copy of an act signed in front of a witness goes to the person who signed, never to the witness. */

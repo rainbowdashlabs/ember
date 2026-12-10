@@ -52,7 +52,7 @@ test.describe('Waiting lists', () => {
     test('a stranger registers on the public waiting list', async ({page}) => {
         const surname = `Interessent-${Date.now()}`
 
-        await page.goto('/public/station/jugendfeuerwehr-musterstadt/waitlist')
+        await page.goto('/public/org/jugendfeuerwehr-musterstadt/waitlist')
 
         await page.getByText('Warteliste auswählen').waitFor()
         await page.getByText('Schnupperstunde').first().click()
@@ -394,7 +394,7 @@ test.describe('Waiting lists', () => {
         expect(station.ok(), `the station was readable (${station.status()})`).toBeTruthy()
         const slug = (await station.json()).publicSlug
 
-        await visitor.goto(`/public/station/${slug}/waitlist`)
+        await visitor.goto(`/public/org/${slug}/waitlist`)
         await visitor.getByText(listName).first().click()
 
         const fields = visitor.getByRole('textbox')

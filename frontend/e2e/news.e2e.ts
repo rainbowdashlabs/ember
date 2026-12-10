@@ -84,7 +84,7 @@ test.describe('News', () => {
         await page.getByRole('switch').first().click()
         await page.getByRole('button', {name: /Speichern/}).last().click()
 
-        await page.goto('/public/station/jugendfeuerwehr-musterstadt/blog')
+        await page.goto('/public/org/jugendfeuerwehr-musterstadt/blog')
         await expect(page.getByText(article).first()).toBeVisible()
     })
 

@@ -67,7 +67,7 @@ export function landingFromMemberships(memberships: LandingMemberships, redirect
         return {path: redirect || '/org/requirements', stationId: onlyStation.stationId}
     }
     if (stations.length > 1) {
-        return {path: redirect || '/cross-station'}
+        return {path: redirect || '/cross-org'}
     }
     if (info?.instanceUserType === 'ADMINISTRATOR') {
         if (memberships.firstStationNeeded) return {path: FIRST_STATION_PATH}

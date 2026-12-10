@@ -257,7 +257,7 @@ test.describe('Knowledge base', () => {
 
         const stranger = await browser.newContext()
         const publicPage = await stranger.newPage()
-        await publicPage.goto('/public/station/jugendfeuerwehr-musterstadt/knowledge')
+        await publicPage.goto('/public/org/jugendfeuerwehr-musterstadt/knowledge')
 
         await publicPage.getByText(folder).first().click()
         await expect(publicPage.getByText(file).first()).toBeVisible()

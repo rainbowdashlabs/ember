@@ -167,7 +167,7 @@ public class IcalEventRenderer {
             vevent.add(new Location(location));
         }
 
-        String deepLink = ctx.baseUrl() + "/org/events/" + event.id() + "?station="
+        String deepLink = ctx.baseUrl() + "/org/events/" + event.id() + "?org="
                 + ctx.station().uid();
         vevent.add(new Url(URI.create(deepLink)));
 

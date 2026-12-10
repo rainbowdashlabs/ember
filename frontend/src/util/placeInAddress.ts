@@ -14,7 +14,7 @@ export function isInArea(path: string, root: '/org' | '/cluster'): boolean {
  * The query an address should carry so that it names its station or cluster, or `null` where it
  * already does or names nothing.
  *
- * <p>A page of the station area names its station as `station`, a page of the cluster area its
+ * <p>A page of the organisation area names its organisation as `org`, a page of the cluster area its
  * cluster as `cluster`, so an address copied, bookmarked or opened in a new tab opens the same place.
  * A query that already names one is left as it is: a link may lead to another station on purpose.
  *
@@ -29,7 +29,7 @@ export function placeQuery(
     stationId: string | null,
     clusterId: string | null,
 ): LocationQuery | null {
-    if (isInArea(path, '/org') && stationId && query.station === undefined) return {...query, station: stationId}
+    if (isInArea(path, '/org') && stationId && query.org === undefined) return {...query, org: stationId}
     if (isInArea(path, '/cluster') && clusterId && query.cluster === undefined) return {...query, cluster: clusterId}
     return null
 }
@@ -44,6 +44,7 @@ export function placeQuery(
  */
 export function withoutPlace(target: string): string {
     const url = new URL(target, 'http://ember.invalid')
+    url.searchParams.delete('org')
     url.searchParams.delete('station')
     url.searchParams.delete('cluster')
     return `${url.pathname}${url.search}${url.hash}`

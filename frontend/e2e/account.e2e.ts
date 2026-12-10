@@ -192,7 +192,7 @@ test.describe('Account & session', () => {
         test('offers the picker while nothing has been worked in yet', async ({managerPage: page}) => {
             await page.goto('/')
 
-            await expect(page).toHaveURL(/\/cross-station/)
+            await expect(page).toHaveURL(/\/cross-org/)
         })
 
         test('leads back to the area last worked in', async ({managerPage: page}) => {

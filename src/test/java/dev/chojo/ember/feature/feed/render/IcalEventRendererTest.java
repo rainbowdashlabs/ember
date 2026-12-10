@@ -265,7 +265,7 @@ class IcalEventRendererTest {
         var location = ve.getProperty("LOCATION").map(Location.class::cast).orElseThrow();
         assertEquals("Marktplatz 1", location.getValue());
         var url = ve.getProperty("URL").map(Url.class::cast).orElseThrow();
-        assertTrue(url.getValue().contains("/org/events/10?station="));
+        assertTrue(url.getValue().contains("/org/events/10?org="));
         String description = ve.getProperty("DESCRIPTION").orElseThrow().getValue();
         assertFalse(description.contains("Ort: Marktplatz 1"), "the location has a property of its own");
         assertTrue(description.contains("Thema: Übung"));

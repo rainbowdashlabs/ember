@@ -34,7 +34,7 @@ test.describe('Cluster stations', () => {
     test('the cluster creates a station and it is already a member', async ({adminPage: page}) => {
         const name = `${MADE_BY_A_STORY}Löschzug ${Date.now()}`
 
-        await page.goto('/cross-station')
+        await page.goto('/cross-org')
         await enterCluster(page)
 
         await page.goto('/cluster/stations')
@@ -53,7 +53,7 @@ test.describe('Cluster stations', () => {
      * screen offers no way to reach for one.
      */
     test('a cluster cannot take a station that has not applied', async ({adminPage: page}) => {
-        await page.goto('/cross-station')
+        await page.goto('/cross-org')
         await enterCluster(page)
 
         await page.goto('/cluster/stations')
@@ -90,7 +90,7 @@ test.describe('Cluster stations', () => {
      * state is not what the story asks about.
      */
     test('an owner withdraws an application before it is answered', async ({adminPage: page, request}) => {
-        await page.goto('/cross-station')
+        await page.goto('/cross-org')
         const cluster = await enterCluster(page)
 
         await page.goto('/cluster/applications')
@@ -138,7 +138,7 @@ test.describe('Cluster stations', () => {
      * its own members' business and nobody else's.
      */
     test('the cluster releases a station', async ({adminPage: page, browser, request}) => {
-        await page.goto('/cross-station')
+        await page.goto('/cross-org')
         await enterCluster(page)
         const headers = await apiHeaders(page)
         const cluster = await enterCluster(page)
@@ -173,7 +173,7 @@ test.describe('Cluster stations', () => {
      */
     test('the cluster denies an application with a reason and the station may ask again',
         async ({adminPage: page}) => {
-            await page.goto('/cross-station')
+            await page.goto('/cross-org')
             await enterCluster(page)
 
             await page.goto('/cluster/applications')
@@ -200,7 +200,7 @@ test.describe('Cluster stations', () => {
      * the screen. Afterwards it is in the member list.
      */
     test('the cluster approves an application', async ({adminPage: page, request}) => {
-        await page.goto('/cross-station')
+        await page.goto('/cross-org')
         const cluster = await enterCluster(page)
 
         const applied = await applyAsSomeStandaloneOwner(request, cluster.uid)

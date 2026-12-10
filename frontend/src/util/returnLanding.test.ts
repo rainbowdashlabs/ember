@@ -125,7 +125,7 @@ describe('where somebody who is already signed in goes from the landing page', (
         state.stations = [{memberId: 1, stationId: STATION}, {memberId: 2, stationId: OTHER_STATION}]
         remembered({area: 'station', account: 'bert', stationId: OTHER_STATION})
 
-        expect(await decideReturnLanding()).toEqual({path: '/cross-station'})
+        expect(await decideReturnLanding()).toEqual({path: '/cross-org'})
     })
 
     it('ignores it where the session no longer answers for anybody', async () => {

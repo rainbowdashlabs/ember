@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
   <title>Benachrichtigungen</title>
-  <link rel="alternate" href="https://ember.example.com/org/dashboard/overview?station=00000000-0000-0000-0000-00000000cafe" />
+  <link rel="alternate" href="https://ember.example.com/org/dashboard/overview?org=00000000-0000-0000-0000-00000000cafe" />
   <subtitle>Alles, was passiert ist</subtitle>
   <id>urn:ember:notifications:1</id>
   <dc:language>de</dc:language>
@@ -809,7 +809,7 @@
   </entry>
   <entry>
     <title>Titel NEW_EVENT</title>
-    <link rel="alternate" href="https://ember.example.com/org/dashboard/overview?station=00000000-0000-0000-0000-00000000cafe&amp;read=54" />
+    <link rel="alternate" href="https://ember.example.com/org/dashboard/overview?org=00000000-0000-0000-0000-00000000cafe&amp;read=54" />
     <category term="Kategorie NEW_EVENT" />
     <category term="NEW_EVENT" scheme="urn:ember:notification-type" />
     <author>
@@ -818,7 +818,7 @@
     <id>urn:ember:notification:54</id>
     <updated>2026-09-01T08:15:54Z</updated>
     <published>2026-09-01T08:15:54Z</published>
-    <content type="html">&lt;div lang="de" dir="auto" style="font-family:system-ui,Segoe UI,Roboto,sans-serif;font-size:14px;line-height:1.5;color:#1c1c1c;max-width:640px"&gt;&lt;div style="display:inline-block;padding:2px 8px;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:12px;font-weight:600"&gt;Kategorie NEW_EVENT&lt;/div&gt;&lt;h2 style="margin:8px 0 4px;font-size:16px"&gt;Nachricht &amp;lt;NEW_EVENT&amp;gt; &amp;amp; mehr&lt;/h2&gt;&lt;p style="margin-top:16px"&gt;&lt;a href="https://ember.example.com/org/dashboard/overview?station=00000000-0000-0000-0000-00000000cafe&amp;amp;read=54" style="display:inline-block;padding:12px 16px;background:#3730a3;color:#fff;text-decoration:underline;border-radius:6px;min-height:44px;box-sizing:border-box"&gt;Öffnen&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;</content>
+    <content type="html">&lt;div lang="de" dir="auto" style="font-family:system-ui,Segoe UI,Roboto,sans-serif;font-size:14px;line-height:1.5;color:#1c1c1c;max-width:640px"&gt;&lt;div style="display:inline-block;padding:2px 8px;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:12px;font-weight:600"&gt;Kategorie NEW_EVENT&lt;/div&gt;&lt;h2 style="margin:8px 0 4px;font-size:16px"&gt;Nachricht &amp;lt;NEW_EVENT&amp;gt; &amp;amp; mehr&lt;/h2&gt;&lt;p style="margin-top:16px"&gt;&lt;a href="https://ember.example.com/org/dashboard/overview?org=00000000-0000-0000-0000-00000000cafe&amp;amp;read=54" style="display:inline-block;padding:12px 16px;background:#3730a3;color:#fff;text-decoration:underline;border-radius:6px;min-height:44px;box-sizing:border-box"&gt;Öffnen&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;</content>
     <summary type="text">Nachricht &lt;NEW_EVENT&gt; &amp; mehr</summary>
     <dc:date>2026-09-01T08:15:54Z</dc:date>
   </entry>

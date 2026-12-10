@@ -28,14 +28,14 @@ test.describe('Across stations', () => {
     /** This page stands outside a single station, so it carries its own frame rather than the
      * station shell every other story anchors on. */
     test('the combined view of every membership is reachable', async ({memberPage: page}) => {
-        await page.goto('/cross-station')
+        await page.goto('/cross-org')
 
         await expect(page.getByRole('heading', {name: 'Übersicht'})).toBeVisible()
         await expect(page.getByText('Alle Wachen auf einen Blick')).toBeVisible()
     })
 
     test('the station picker lists what a member belongs to', async ({memberPage: page}) => {
-        await page.goto('/station-select')
+        await page.goto('/org-select')
 
         await expect(page.getByText(/Wache/).first()).toBeVisible()
     })
@@ -56,10 +56,10 @@ test.describe('A station per tab', () => {
         const other = (await stationsOf(first)).find(station => station !== own)
         test.skip(!own || !other, 'the account needs two stations')
 
-        await expect(first).toHaveURL(new RegExp(`station=${own}`))
+        await expect(first).toHaveURL(new RegExp(`org=${own}`))
 
         const second = await anotherTab(first)
-        await second.goto(`/org/dashboard/overview?station=${other}`)
+        await second.goto(`/org/dashboard/overview?org=${other}`)
         await expect(second.getByTestId('app-shell')).toBeVisible()
         expect(await stationOf(second)).toBe(other)
 
@@ -68,7 +68,7 @@ test.describe('A station per tab', () => {
         await first.getByTestId('member-row').first().getByRole('link', {name: 'Details'}).click()
 
         expect((await asked).headers()['x-station-id'], 'the first tab still asks for its own station').toBe(own)
-        await expect(first).toHaveURL(new RegExp(`/org/members/detail/\\d+\\?.*station=${own}`))
+        await expect(first).toHaveURL(new RegExp(`/org/members/detail/\\d+\\?.*org=${own}`))
         expect(await stationOf(first)).toBe(own)
     })
 
@@ -80,11 +80,11 @@ test.describe('A station per tab', () => {
         test.skip(!own || !other, 'the account needs two stations')
 
         const second = await anotherTab(first)
-        await second.goto(`/org/dashboard/overview?station=${other}`)
+        await second.goto(`/org/dashboard/overview?org=${other}`)
         await expect(second.getByTestId('app-shell')).toBeVisible()
 
         const href = await sidebarEntry(first, 'Mitgliederliste').first().getAttribute('href')
-        expect(href, 'the link names the station of its tab').toContain(`station=${own}`)
+        expect(href, 'the link names the station of its tab').toContain(`org=${own}`)
 
         const third = await anotherTab(first)
         await third.goto(href!)
@@ -101,7 +101,7 @@ test.describe('A station per tab', () => {
         test.skip(!own || !other, 'the account needs two stations')
 
         const second = await anotherTab(first)
-        await second.goto(`/org/dashboard/overview?station=${other}`)
+        await second.goto(`/org/dashboard/overview?org=${other}`)
         await expect(second.getByTestId('app-shell')).toBeVisible()
 
         const name = unique('Tab-Termin')

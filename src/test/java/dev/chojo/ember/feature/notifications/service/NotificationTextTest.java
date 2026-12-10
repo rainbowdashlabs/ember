@@ -213,8 +213,7 @@ class NotificationTextTest {
      */
     @Test
     void theReadMarkerJoinsWhateverQueryTheAddressAlreadyCarries() {
-        assertEquals(
-                BASE + "/org/events/42?read=7", NotificationText.withReadMarker(BASE + "/org/events/42", 7));
+        assertEquals(BASE + "/org/events/42?read=7", NotificationText.withReadMarker(BASE + "/org/events/42", 7));
         assertEquals(
                 BASE + "/org/news/3?comment=5&read=7",
                 NotificationText.withReadMarker(BASE + "/org/news/3?comment=5", 7));
@@ -229,8 +228,7 @@ class NotificationTextTest {
                 new NotificationParams.MemberAddedToGroup("Alpha", null),
                 new NotificationData.NotificationLink("bogus-route"));
         assertEquals(
-                BASE + "/org/dashboard/overview",
-                text.resolveNotificationUrl(BASE, LinkHome.station(null), unknown));
+                BASE + "/org/dashboard/overview", text.resolveNotificationUrl(BASE, LinkHome.station(null), unknown));
 
         var known = NotificationData.of(
                 new NotificationParams.NewEvent("Probe", ""),
@@ -239,7 +237,7 @@ class NotificationTextTest {
 
         var stationUid = UUID.fromString("00000000-0000-0000-0000-000000000042");
         assertEquals(
-                BASE + "/org/events/42?station=" + stationUid,
+                BASE + "/org/events/42?org=" + stationUid,
                 text.resolveNotificationUrl(BASE, LinkHome.station(stationUid), known));
 
         var cluster = NotificationData.of(
@@ -299,8 +297,7 @@ class NotificationTextTest {
     void theStartPageIsTheAreasOwn() {
         var uid = UUID.fromString("00000000-0000-0000-0000-000000000042");
         assertEquals(
-                BASE + "/org/dashboard/overview?station=" + uid,
-                NotificationText.landingUrl(BASE, LinkHome.station(uid)));
+                BASE + "/org/dashboard/overview?org=" + uid, NotificationText.landingUrl(BASE, LinkHome.station(uid)));
         assertEquals(BASE + "/cluster?cluster=" + uid, NotificationText.landingUrl(BASE, LinkHome.cluster(uid)));
         assertEquals(BASE + "/cluster", NotificationText.landingUrl(BASE, LinkHome.cluster(null)));
     }
@@ -310,7 +307,7 @@ class NotificationTextTest {
     void thePreferencesAreTheAreasOwn() {
         var uid = UUID.fromString("00000000-0000-0000-0000-000000000042");
         assertEquals(
-                BASE + "/org/profile/settings/notifications?station=" + uid,
+                BASE + "/org/profile/settings/notifications?org=" + uid,
                 NotificationText.preferencesUrl(BASE, LinkHome.station(uid)));
         assertEquals(
                 BASE + "/cluster/notifications?cluster=" + uid,
@@ -329,7 +326,7 @@ class NotificationTextTest {
         var stationUid = UUID.fromString("00000000-0000-0000-0000-000000000042");
 
         assertEquals(
-                BASE + "/org/news/7?comment=42&station=" + stationUid,
+                BASE + "/org/news/7?comment=42&org=" + stationUid,
                 text.resolveNotificationUrl(BASE, LinkHome.station(stationUid), data));
     }
 

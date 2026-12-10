@@ -14,7 +14,7 @@ const findEmbeddedEvent = vi.fn()
 vi.mock('../embeddedEventLookup', () => ({
     findEmbeddedEvent: (stationUid: string, eventUid: string, audience: string) =>
         findEmbeddedEvent(stationUid, eventUid, audience),
-    publicEventsAddress: (stationUid: string) => `/public/station/${stationUid}/calendar`,
+    publicEventsAddress: (stationUid: string) => `/public/org/${stationUid}/calendar`,
 }))
 
 function event(over: Partial<FoundEvent> = {}): FoundEvent {
@@ -74,7 +74,7 @@ describe('FeaturedEventCell', () => {
 
         const view = await shown({descriptionOverride: 'Kommt alle'})
 
-        expect(view.find('a').attributes('href')).toBe('/public/station/station-a/calendar')
+        expect(view.find('a').attributes('href')).toBe('/public/org/station-a/calendar')
         expect(view.text()).toContain('Kommt alle')
         expect(view.text()).not.toContain('Knoten und Stiche')
     })

@@ -12,7 +12,7 @@ import middleware from './auth.global'
  * What the route guard does with an idle session, and in which order.
  *
  * The order is the whole point: the active station is resolved before anything else may redirect,
- * because a redirect that fires first drops the {@code ?station=} parameter it was carrying and
+ * because a redirect that fires first drops the {@code ?org=} parameter it was carrying and
  * sends the visitor to the station picker instead of where they were going.
  */
 const state = vi.hoisted(() => ({
@@ -223,11 +223,11 @@ describe('auth route guard', () => {
 
     describe('opening a notification through its link', () => {
         it('marks it read and follows the link without the marker', async () => {
-            await run(route('/org/news/view', {station: STATION, read: '42'}))
+            await run(route('/org/news/view', {org: STATION, read: '42'}))
 
             expect(state.opened).toEqual([42])
             expect(state.navigations).toEqual([
-                {path: '/org/news/view', query: {station: STATION}, hash: undefined, replace: true},
+                {path: '/org/news/view', query: {org: STATION}, hash: undefined, replace: true},
             ])
         })
 
@@ -267,24 +267,24 @@ describe('auth route guard', () => {
             state.demo = {demo: false, dev: true}
             state.store.set('station_id', 'somebody-elses-station')
 
-            await run(route('/org/events/upcoming', {as: 'tim@berger.local', station: STATION}))
+            await run(route('/org/events/upcoming', {as: 'tim@berger.local', org: STATION}))
 
             expect(state.demoLogins).toEqual(['tim@berger.local'])
             expect(state.sessionCleared).toBe(1)
             expect(state.store.has('station_id')).toBe(false)
             expect(state.navigations).toEqual([
-                {path: '/org/events/upcoming', query: {station: STATION}, hash: undefined, replace: true},
+                {path: '/org/events/upcoming', query: {org: STATION}, hash: undefined, replace: true},
             ])
         })
 
         it('leaves a production instance alone and still drops the parameter', async () => {
             state.demo = {demo: false, dev: false}
 
-            await run(route('/org/dashboard/overview', {as: 'tim@berger.local', station: STATION}))
+            await run(route('/org/dashboard/overview', {as: 'tim@berger.local', org: STATION}))
 
             expect(state.demoLogins).toEqual([])
             expect(state.navigations).toEqual([
-                {path: '/org/dashboard/overview', query: {station: STATION}, hash: undefined, replace: true},
+                {path: '/org/dashboard/overview', query: {org: STATION}, hash: undefined, replace: true},
             ])
         })
 
@@ -302,7 +302,7 @@ describe('auth route guard', () => {
         it('does nothing at all without the parameter', async () => {
             state.demo = {demo: false, dev: true}
 
-            await run(route('/org/dashboard/overview', {station: STATION}))
+            await run(route('/org/dashboard/overview', {org: STATION}))
 
             expect(state.demoLogins).toEqual([])
         })
@@ -315,11 +315,11 @@ describe('auth route guard', () => {
     it('takes the station from the link before sending an idle session to the requirements', async () => {
         idleForAnHour()
 
-        await run(route('/org/dashboard/overview', {station: STATION}))
+        await run(route('/org/dashboard/overview', {org: STATION}))
 
         expect(state.activeStation, 'the link handed its station over').toBe(STATION)
         expect(state.navigations).toEqual([
-            {path: '/org/requirements', query: {redirect: `/org/dashboard/overview?station=${STATION}`}},
+            {path: '/org/requirements', query: {redirect: `/org/dashboard/overview?org=${STATION}`}},
         ])
     })
 
@@ -334,7 +334,7 @@ describe('auth route guard', () => {
         await run(route('/org/dashboard/overview'))
 
         expect(state.navigations).toEqual([
-            {path: '/cross-station', query: {redirect: '/org/dashboard/overview'}},
+            {path: '/cross-org', query: {redirect: '/org/dashboard/overview'}},
         ])
         expect(localStorage.getItem('ember_last_activity'), 'the stamp was not refreshed').toBe(stamp)
     })
@@ -346,7 +346,7 @@ describe('auth route guard', () => {
         await run(route('/org/dashboard/overview'))
 
         expect(state.navigations).toEqual([
-            {to: {path: '/org/dashboard/overview', query: {station: STATION}, hash: undefined}, replace: true},
+            {to: {path: '/org/dashboard/overview', query: {org: STATION}, hash: undefined}, replace: true},
         ])
         expect(state.activeStation).toBe(STATION)
     })
@@ -360,7 +360,7 @@ describe('auth route guard', () => {
         state.firstStationNeeded = true
 
         await run(route('/org/dashboard/overview'))
-        await run(route('/cross-station'))
+        await run(route('/cross-org'))
 
         expect(state.navigations).toEqual(['/admin/first-station', '/admin/first-station'])
     })
@@ -368,7 +368,7 @@ describe('auth route guard', () => {
     it('keeps the picker for everybody else', async () => {
         state.firstStationNeeded = true
 
-        await run(route('/cross-station'))
+        await run(route('/cross-org'))
 
         expect(state.navigations).toEqual([])
     })
@@ -381,7 +381,7 @@ describe('auth route guard', () => {
         state.store.set('station_id', STATION)
         idleForAnHour()
 
-        await run(route('/org/requirements', {station: STATION}))
+        await run(route('/org/requirements', {org: STATION}))
 
         expect(state.navigations).toEqual([])
     })
@@ -420,7 +420,7 @@ describe('auth route guard', () => {
         state.store.set('station_id', STATION)
         localStorage.setItem('ember_last_activity', String(Date.now() - 1000))
 
-        await run(route('/org/dashboard/overview', {station: STATION}))
+        await run(route('/org/dashboard/overview', {org: STATION}))
 
         expect(state.navigations).toEqual([])
         expect(Number(localStorage.getItem('ember_last_activity'))).toBeGreaterThan(Date.now() - 1000)
@@ -504,14 +504,14 @@ describe('auth route guard', () => {
             await run(route('/org/events/upcoming', {view: 'list'}))
 
             expect(state.navigations).toEqual([
-                {to: {path: '/org/events/upcoming', query: {view: 'list', station: STATION}, hash: undefined}, replace: true},
+                {to: {path: '/org/events/upcoming', query: {view: 'list', org: STATION}, hash: undefined}, replace: true},
             ])
         })
 
         it('leaves an address that names the station of the tab alone', async () => {
             state.store.set('station_id', STATION)
 
-            await run(route('/org/events/upcoming', {station: STATION}))
+            await run(route('/org/events/upcoming', {org: STATION}))
 
             expect(state.navigations).toEqual([])
             expect(state.activeStation).toBeNull()
@@ -522,16 +522,16 @@ describe('auth route guard', () => {
             state.store.set('station_id', STATION)
             state.sessionStation = STATION
 
-            await run(route('/org/events/upcoming', {station: OTHER}))
+            await run(route('/org/events/upcoming', {org: OTHER}))
 
             expect(state.activeStation).toBe(OTHER)
-            expect(state.navigations).toEqual([{to: `/org/events/upcoming?station=${OTHER}`, external: true}])
+            expect(state.navigations).toEqual([{to: `/org/events/upcoming?org=${OTHER}`, external: true}])
         })
 
         it('moves a tab whose session is not loaded yet without loading the page again', async () => {
             state.store.set('station_id', STATION)
 
-            await run(route('/org/events/upcoming', {station: OTHER}))
+            await run(route('/org/events/upcoming', {org: OTHER}))
 
             expect(state.activeStation).toBe(OTHER)
             expect(state.navigations).toEqual([])
@@ -541,7 +541,7 @@ describe('auth route guard', () => {
         it('drops a station the account does not belong to and keeps the tab where it is', async () => {
             state.store.set('station_id', STATION)
 
-            await run(route('/org/events/upcoming', {station: 'somebody-elses', view: 'list'}))
+            await run(route('/org/events/upcoming', {org: 'somebody-elses', view: 'list'}))
 
             expect(state.activeStation).toBeNull()
             expect(state.navigations).toEqual([
@@ -585,7 +585,7 @@ describe('auth route guard', () => {
         it('notes a navigation that is let through', async () => {
             state.store.set('station_id', STATION)
 
-            await run(route('/org/events/upcoming', {station: STATION}))
+            await run(route('/org/events/upcoming', {org: STATION}))
 
             expect(state.remembered).toEqual(['/org/events/upcoming'])
         })
