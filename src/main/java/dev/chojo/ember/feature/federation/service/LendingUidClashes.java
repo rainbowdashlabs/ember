@@ -7,7 +7,7 @@ package dev.chojo.ember.feature.federation.service;
 
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingRequestItem;
-import dev.chojo.ember.feature.federation.repository.LendingRepository;
+import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
