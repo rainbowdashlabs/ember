@@ -237,6 +237,10 @@ public class EquipmentNeedService {
      * off the other would hide an open request behind a delivered one and advise borrowing gear that
      * is already on its way.
      *
+     * <p>What the appointment has reserved of its own stock answers its line and is no competition for
+     * it, so the over-claim and the claimed count leave it out; it would otherwise count once as a claim
+     * and once as the line itself.
+     *
      * <p>An over-claim is reported beside the line with the appointments involved rather than being
      * prevented, because two people planning the same weekend both writing down what they need is
      * planning, and refusing the second one does not remove the conflict.
@@ -255,12 +259,15 @@ public class EquipmentNeedService {
         for (var need : lines) {
             Instant from = OccurrenceWindows.startOf(event, date, zone).minus(need.lead());
             Instant to = OccurrenceWindows.endOf(event, date, zone).plus(need.trail());
-            EquipmentAvailability availability =
-                    availabilityService.availability(event.stationId(), need.target(), from, to, need.id());
+            var line = availabilityService.lineAvailability(event.stationId(), need.target(), from, to, need.id());
+            EquipmentAvailability availability = line.availability();
             int borrowed = availabilityRepository.borrowedAgainstNeed(need.id());
             int outstanding = availabilityRepository.outstandingAgainstNeed(need.id());
+            int reservedHere = line.reserved();
+            int reserved = Math.min(need.quantity(), reservedHere);
             int own = Math.min(need.quantity(), Math.max(0, availability.free()));
-            boolean overClaimed = availability.claimed() + need.quantity() > availability.stock();
+            int claimedElsewhere = availability.claimed() - reservedHere;
+            boolean overClaimed = claimedElsewhere + need.quantity() > availability.stock();
             List<EquipmentClaim> overClaim = overClaimed
                     ? availability.claims().stream()
                             .filter(claim -> claim.origin() == ClaimOrigin.OWN_NEED)
@@ -272,10 +279,11 @@ public class EquipmentNeedService {
                     from,
                     to,
                     own,
+                    reserved,
                     borrowed,
                     outstanding,
                     availability.stock(),
-                    availability.claimed(),
+                    claimedElsewhere,
                     overClaim));
         }
         return coverage;

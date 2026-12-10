@@ -274,6 +274,27 @@ public class LoanService {
     }
 
     /**
+     * Takes away every block reserving own gear for an appointment, which is not happening.
+     *
+     * @param eventId the appointment
+     * @return how many blocks went
+     */
+    public int releaseBlocksOfEvent(int eventId) {
+        return repository.deleteBlocksOfEvent(eventId);
+    }
+
+    /**
+     * Takes away the blocks reserving own gear for one date of an appointment.
+     *
+     * @param eventId the appointment
+     * @param date    the date called off
+     * @return how many blocks went
+     */
+    public int releaseBlocksOfEventDate(int eventId, LocalDate date) {
+        return repository.deleteBlocksOfEventDate(eventId, date);
+    }
+
+    /**
      * Withdraws the requests an appointment has sent for one of its dates that nobody has settled yet.
      *
      * <p>What calling off a single date does: the requests for the other dates of the series still

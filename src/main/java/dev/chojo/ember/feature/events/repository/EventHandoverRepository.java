@@ -26,7 +26,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * each partner may do included. What is filed against a date (places, partners' places included, and
  * their answers, the answers a question carries for the day, a cancellation, a reminder sent,
  * documents asked for and handed in, generated documents, procedures, agreements, attendance sheets,
- * equipment, lending requests, checklists, trial dates of the waiting list, and dates the series
+ * equipment, lending requests, own gear reserved, checklists, trial dates of the waiting list, and dates the series
  * already gave away) is moved, because the date now belongs to the other appointment. Comments stay
  * where they were written.
  */
@@ -46,6 +46,7 @@ public class EventHandoverRepository {
             new DatedTable("partner_agreement", "event_id", "event_date"),
             new DatedTable("waiting_list_invitation_option", "event_id", "event_date"),
             new DatedTable("lending_request", "event_id", "event_date"),
+            new DatedTable("inventory_block", "event_id", "event_date"),
             new DatedTable("event_equipment_need", "event_id", "event_date"),
             new DatedTable("checklist", "source_event_id", "source_event_date"),
             new DatedTable("finance_dues_plan", "source_event_id", "source_event_date"),
