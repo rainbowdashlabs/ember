@@ -27,7 +27,7 @@ const days = computed(() => props.loan.dateFrom === props.loan.dateTo
   <div class="space-y-1" data-testid="own-loan-summary">
     <div class="flex flex-wrap items-center gap-2">
       <span class="font-medium">{{ days }}</span>
-      <LendingStatusBadge :status="loan.status"/>
+      <LendingStatusBadge :status="loan.status" :overdue="loan.overdue"/>
     </div>
     <MutedText v-if="loan.occasion" tag="p">{{ loan.occasion }}</MutedText>
     <MutedText tag="p">{{ t('lendingOwn.borrowedBy', {name: loan.borrowerName}) }}</MutedText>

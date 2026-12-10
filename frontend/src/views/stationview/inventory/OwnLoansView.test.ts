@@ -9,6 +9,7 @@ import {computed} from 'vue'
 import {createI18n} from 'vue-i18n'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import type {OwnLoanView} from '@/api/generated/schema'
+import LendingStatusBadge from './lendingrequestview/LendingStatusBadge.vue'
 import OwnLoanRow from './ownloansview/OwnLoanRow.vue'
 import OwnLoansView from './OwnLoansView.vue'
 
@@ -32,7 +33,7 @@ const i18n = createI18n({
 function loan(id: number, borrowerMemberId: number, borrowerName: string): OwnLoanView {
     return {
         id, status: 'APPROVED', dateFrom: '2030-06-12', dateTo: '2030-06-12', occasion: '', borrowerMemberId,
-        borrowerName, estimateCents: null, createdAt: '2030-06-01T00:00:00Z', canWithdraw: false,
+        borrowerName, estimateCents: null, createdAt: '2030-06-01T00:00:00Z', canWithdraw: false, overdue: false,
     }
 }
 
@@ -56,5 +57,15 @@ describe('OwnLoansView', () => {
         const ward = row(loan(2, 12, 'Ben'))
         expect(ward.find('[data-testid="own-loan-for"]').text()).toBe('Für Ben')
         expect(ward.find('a').attributes('data-to')).toContain('"name":"inventory-lending-own-loan"')
+    })
+
+    it('marks a loan whose gear is out past its last day', () => {
+        const row = (value: OwnLoanView) => mount(OwnLoanRow, {
+            props: {loan: value},
+            global: {plugins: [i18n], stubs: {RouterLink: {template: '<a><slot/></a>'}}},
+        })
+
+        expect(row(loan(1, 11, 'Mia')).findComponent(LendingStatusBadge).props('overdue')).toBe(false)
+        expect(row({...loan(1, 11, 'Mia'), status: 'LENT', overdue: true}).findComponent(LendingStatusBadge).props('overdue')).toBe(true)
     })
 })
