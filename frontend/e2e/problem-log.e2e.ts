@@ -73,6 +73,7 @@ test.describe('Problem log', () => {
         const problem = await anOpenMiss(page)
 
         await page.goto(PAGE)
+        await page.getByTestId(`problem-menu-${problem.id}-trigger`).click()
         await page.getByTestId(`problem-mute-${problem.id}`).click()
         await expect(page.getByTestId(`problem-${problem.id}`)).toHaveCount(0)
 

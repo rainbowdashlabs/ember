@@ -3345,6 +3345,7 @@ export default {
         },
         bookings: {
             create: 'Buchung erfassen',
+            menu: 'Aktionen zur Buchung',
             edit: 'Buchung bearbeiten',
             empty: 'In diesem Geschäftsjahr gibt es noch keine Buchung.',
             number: 'Nr.',
@@ -3588,6 +3589,7 @@ export default {
         },
         funds: {
             share: 'Mit Partnerorganisationen teilen',
+            menu: 'Aktionen zum Topf',
             fund: 'Topf',
             whole: 'Ganzes Konto',
             archivedName: '{name} (archiviert)',
@@ -4145,6 +4147,7 @@ export default {
             tabPartners: 'Partnerorganisationen',
             categories: {
                 create: 'Kategorie anlegen',
+                menu: 'Aktionen zur Kategorie',
                 edit: 'Kategorie bearbeiten',
                 empty: 'Noch keine Kategorie angelegt. Kategorien ordnen, wofür Geld kommt und geht, zum Beispiel Mitgliedsbeiträge oder Ausrüstung.',
                 directionHelp: 'Ob unter dieser Kategorie Geld hereinkommt, hinausgeht oder beides.',
@@ -4211,6 +4214,7 @@ export default {
                 archive: 'Archivieren',
                 unarchive: 'Wieder verwenden',
                 closedYears: 'Abgeschlossene Jahre',
+                menu: 'Aktionen zum Konto',
                 closedYearsTitle: 'Abgeschlossene Jahre von {name}',
                 closedYearsHint: 'Nur das zuletzt abgeschlossene Jahr lässt sich wieder öffnen. Beträge stehen hier nicht.',
                 closedYearsEmpty: 'Bei diesem Konto ist noch kein Jahr abgeschlossen.',
@@ -6966,6 +6970,7 @@ export default {
         },
         checkContainer: {
             title: 'Behälter-Prüfung',
+            resultActions: 'Prüfergebnis festlegen',
             searchPlaceholder: 'Behälter suchen…',
             noContainers: 'Noch keine Behälter zum Prüfen verfügbar.',
             deep: 'Auch Unter-Behälter einbeziehen',
@@ -7621,6 +7626,7 @@ export default {
         },
         check: {
             exchange: 'Tausch',
+            resultActions: 'Prüfergebnis festlegen',
             inExchange: '(davon {count} im Tausch)',
             exchangeHandedIn: 'Wurde der Gegenstand abgegeben?',
             exchangeHandedInYes: 'Abgegeben',
@@ -8085,6 +8091,7 @@ export default {
         backToLogin: 'Zur Anmeldung',
     },
     adminDiscovery: {
+        peerMenu: 'Aktionen zur Instanz',
         subtitle: 'Andere Ember-Instanzen finden und öffentliche Wachen aus dem Netzwerk anzeigen.',
         identity: 'Diese Instanz',
         instanceId: 'Instance-ID',
@@ -9159,6 +9166,7 @@ export default {
         },
     },
     waitingList: {
+        menu: 'Aktionen zum Eintrag',
         title: 'Wartelisten',
         createList: 'Neue Warteliste',
         create: 'Erstellen',
@@ -14296,6 +14304,7 @@ export default {
         sectionWithExaminers: '{name}, geprüft von {names}',
         openSections: 'Noch nicht abgeschlossen: {names}',
         cutSection: 'Ausschneiden',
+        sectionMenu: 'Aktionen zum Abschnitt {name}',
         cutHint: '„{name}“ ist ausgeschnitten. Füge den Abschnitt in einen anderen Abschnitt oder auf oberster Ebene ein.',
         pasteInto: 'In „{name}“ einfügen',
         pasteAtTop: 'Auf oberster Ebene einfügen',
@@ -14760,6 +14769,7 @@ export default {
     },
     adminProblems: {
         errors: 'Fehler',
+        menu: 'Aktionen zum Problem',
         warnings: 'Warnungen',
         noProblems: 'Keine Probleme erkannt.',
         faults: 'Fehler und Warnungen',
@@ -15731,6 +15741,7 @@ export default {
         lockedByEventGroup: 'Die Terminreihe legt für diesen Termin fest, wie die Anmeldung läuft und wer sich anmelden darf.',
     },
     calendarFeeds: {
+        menu: 'Aktionen zum Kalender-Feed',
         intro: 'Ein Kalender-Feed der Wache gehört keinem Mitglied. Er eignet sich für gemeinsame Kalender wie einen Bildschirm in der Wache oder den Kalender der Führung und zeigt keine Anmeldungen.',
         create: 'Kalender-Feed anlegen',
         edit: 'Kalender-Feed bearbeiten',
@@ -16039,6 +16050,7 @@ export default {
         copyJson: 'Als JSON kopieren',
     },
     stationPages: {
+        menu: 'Aktionen zur Seite',
         saveFailed: 'Die Seite konnte nicht gespeichert werden. Deine Änderungen stehen noch hier.',
         title: 'Seiten',
         createPage: 'Seite erstellen',
@@ -16059,8 +16071,6 @@ export default {
         },
         landingPage: 'Startseite',
         duplicate: 'Duplizieren',
-        publish: 'Veröffentlichen',
-        unpublish: 'Zurückziehen',
         changeVisibility: 'Sichtbarkeit ändern',
         shareLink: 'Link zur Seite',
         visibilityDraft: 'Niemand',

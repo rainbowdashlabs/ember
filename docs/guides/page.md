@@ -16,7 +16,7 @@ Worked example: the lost gear page at `/station/inventory/lost`. The backend hal
 3. **View** `views/stationview/inventory/LostView.vue`, its parts in `lostview/`:
    - the root is `<ViewContent>` with title and subtitle from `pages.<route-name>`;
    - data through `useAsyncLoader` and `AsyncSection` (loading, failure, empty);
-   - confirmations through `useConfirmAction`, buttons in `ButtonRow`;
+   - confirmations through `useConfirmAction`, buttons in `ButtonRow`, more than three icon buttons in an `ActionsMenu`;
    - actions gated with `hasPermission(...)` and, for module features, `isModuleEnabled(...)`.
 4. **Sidebar entry** in `data/sidebar/stationNav.ts`:
    ```ts

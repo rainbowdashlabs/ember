@@ -8,7 +8,6 @@ import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import RecordTable from '@/components/table/RecordTable.vue'
 import IconButton from '@/components/button/IconButton.vue'
-import DeleteButton from '@/components/button/DeleteButton.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import CheckboxInput from '@/components/input/toggle/CheckboxInput.vue'
 import AppLink from '@/components/navigation/AppLink.vue'
@@ -21,6 +20,7 @@ import {formatDate} from '@/util/format'
 import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
 import {formatCents} from '@/components/finance/money'
 import type {DataTableApi} from '@/composables/useDataTable'
+import BookingRowActions from './BookingRowActions.vue'
 
 /**
  * The bookings of an account in a year: money coming in in green with a plus, going out in red with a
@@ -148,15 +148,8 @@ function signed(cents: number): string {
                    :data-testid="`finance-booking-confirmed-${row.booking.id}`">
           {{ t('finance.documents.confirmedBy', {reference: row.confirmedBy}) }}
         </MutedText>
-        <div v-else-if="row.actions.length > 0" class="flex items-center gap-1">
-          <IconButton v-if="allows(row, BookingAction.EDIT)" :icon="['fas', 'pen']" :label="t('common.edit')" :data-testid="`finance-booking-edit-${row.booking.id}`"
-                      @click="emit('edit', row)"/>
-          <DeleteButton v-if="allows(row, BookingAction.DELETE)" :label="t('common.delete')" :data-testid="`finance-booking-remove-${row.booking.id}`" @click="emit('remove', row)"/>
-          <IconButton v-if="allows(row, BookingAction.MOVE)" :icon="['fas', 'arrow-right-arrow-left']" :label="t('finance.funds.moveTo')"
-                      :data-testid="`finance-booking-move-${row.booking.id}`" @click="emit('move', row)"/>
-          <IconButton v-if="allows(row, BookingAction.ISSUE_RECEIPT)" :icon="['fas', 'receipt']" :label="t('finance.documents.issueReceipt')"
-                      :data-testid="`finance-booking-receipt-${row.booking.id}`" @click="emit('receipt', row)"/>
-        </div>
+        <BookingRowActions v-else-if="row.actions.length > 0" :row="row" @edit="emit('edit', row)" @move="emit('move', row)"
+                           @receipt="emit('receipt', row)" @remove="emit('remove', row)"/>
       </div>
     </template>
     <template #empty>

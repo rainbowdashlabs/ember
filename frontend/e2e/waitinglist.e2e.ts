@@ -292,7 +292,8 @@ test.describe('Waiting lists', () => {
 
         await page.goto(`/station/members/waiting-lists/${list}`)
         const row = page.getByRole('row').filter({hasText: surname})
-        await row.getByTestId('waitlist-offer-other-dates').click()
+        await row.getByRole('button', {name: 'Aktionen zum Eintrag'}).click()
+        await page.getByTestId('waitlist-offer-other-dates').click()
         await expect(page.getByTestId('waitlist-other-dates-answer'), 'the station sees what was said first')
             .toBeVisible()
         const picker = page.getByTestId('waitlist-invite-occurrence')

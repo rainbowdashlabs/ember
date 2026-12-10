@@ -11,6 +11,7 @@ import deDE from '@/i18n/de-DE'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import {CategoryDirection, ReceiptKind, type FinanceCategory} from '@/api/generated/schema'
 import {createFinanceCategory} from '@/test/mocks/factories'
+import {menuEntry} from '@/test/actionsMenu'
 import CategoryPanel from './CategoryPanel.vue'
 import CategoryDialog from './CategoryDialog.vue'
 
@@ -49,7 +50,7 @@ describe('the category list', () => {
 
     it('archives a category and reloads', async () => {
         const onChanged = vi.fn()
-        await panel(onChanged).get('[data-testid="finance-category-archive-3"]').trigger('click')
+        await (await menuEntry(panel(onChanged), 'finance-category-menu-3', 'finance-category-archive-3')).trigger('click')
         await flushPromises()
 
         expect(api.setCategoryArchived).toHaveBeenCalledWith(3, true)
@@ -60,7 +61,7 @@ describe('the category list', () => {
         api.removeCategory.mockRejectedValueOnce({response: {status: 409, data: {code: 'FI-016'}}})
         const wrapper = panel()
 
-        await wrapper.get('[data-testid="finance-category-remove-1"]').trigger('click')
+        await (await menuEntry(wrapper, 'finance-category-menu-1', 'finance-category-remove-1')).trigger('click')
         await wrapper.findComponent(ConfirmDeleteModal).vm.$emit('confirm')
         await flushPromises()
 

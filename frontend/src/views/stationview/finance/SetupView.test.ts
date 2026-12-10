@@ -8,6 +8,7 @@ import {flushPromises, type VueWrapper} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import type {AccountSetup, FinanceHolder} from '@/api/generated/schema'
+import {menuEntry} from '@/test/actionsMenu'
 import {createAccountSetup, createAudience, createFinanceAccount, createFinanceHolder} from '@/test/mocks/factories'
 import SetupView from './SetupView.vue'
 import HolderPanel from './setupview/HolderPanel.vue'
@@ -77,7 +78,7 @@ describe('SetupView', () => {
         api.listAccountSetups.mockResolvedValue([createAccountSetup({account: createFinanceAccount({id: 10, holderId: 1})})])
 
         const wrapper = await mountSetup()
-        await wrapper.get('[data-testid="finance-account-archive-10"]').trigger('click')
+        await (await menuEntry(wrapper, 'finance-account-menu-10', 'finance-account-archive-10')).trigger('click')
         await flushPromises()
 
         expect(api.setAccountArchived).toHaveBeenCalledWith(10, true)
@@ -104,12 +105,12 @@ describe('SetupView', () => {
         api.removeAccount.mockRejectedValueOnce({response: {status: 409, data: {code: 'FI-060'}}})
 
         const wrapper = await mountSetup()
-        await wrapper.get('[data-testid="finance-account-remove-10"]').trigger('click')
+        await (await menuEntry(wrapper, 'finance-account-menu-10', 'finance-account-remove-10')).trigger('click')
         expect(wrapper.findComponent(ConfirmDeleteModal).props('message')).toContain('Archiviere es dann stattdessen')
         await wrapper.findComponent(ConfirmDeleteModal).vm.$emit('confirm')
         await flushPromises()
 
         expect(wrapper.text()).toContain('Auf diesem Konto ist gebucht, es wurde nicht entfernt; archiviere es stattdessen')
-        expect(wrapper.find('[data-testid="finance-account-archive-10"]').exists()).toBe(true)
+        expect((await menuEntry(wrapper, 'finance-account-menu-10', 'finance-account-archive-10')).exists()).toBe(true)
     })
 })

@@ -7,7 +7,8 @@
 import {useI18n} from 'vue-i18n'
 import RecordTable from '@/components/table/RecordTable.vue'
 import IconButton from '@/components/button/IconButton.vue'
-import DeleteButton from '@/components/button/DeleteButton.vue'
+import ActionsMenu from '@/components/button/ActionsMenu.vue'
+import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import ErrorBadge from '@/components/badge/ErrorBadge.vue'
 import InfoBadge from '@/components/badge/InfoBadge.vue'
@@ -19,8 +20,8 @@ import type {DataTableApi} from '@/composables/useDataTable'
 import {namesNobody} from './accountDraft'
 
 /**
- * The station's accounts as their setup lists them, each with buttons to change it, to see its closed years and
- * reopen one, to archive it or take it back into use, and to delete it. An account naming nobody is marked, because
+ * The station's accounts as their setup lists them, each with a button to change it and a menu to see its closed
+ * years and reopen one, to manage its funds and shares, to archive it or take it back into use, and to delete it. An account naming nobody is marked, because
  * nobody reaches it, unless it is open to the members, which is marked as well.
  */
 defineProps<{
@@ -69,16 +70,24 @@ function reachesNobody(setup: AccountSetup): boolean {
     <template #actions="{row}">
       <div class="flex items-center gap-1">
         <IconButton :icon="['fas', 'pen']" :label="t('common.edit')" :data-testid="`finance-account-edit-${row.account.id}`" @click="emit('edit', row)"/>
-        <IconButton :icon="['fas', 'lock']" :label="t('finance.setup.accounts.closedYears')"
-                    :data-testid="`finance-account-years-${row.account.id}`" @click="emit('years', row)"/>
-        <IconButton :icon="['fas', 'sitemap']" :label="t('finance.funds.manage')" :data-testid="`finance-account-funds-${row.account.id}`"
-                    @click="emit('funds', row)"/>
-        <IconButton :icon="['fas', 'share-nodes']" :label="t('finance.federation.sharesTitle')" :data-testid="`finance-account-share-${row.account.id}`"
-                    @click="emit('share', row)"/>
-        <IconButton :icon="row.account.archived ? ['fas', 'box-open'] : ['fas', 'box-archive']"
-                    :label="row.account.archived ? t('finance.setup.accounts.unarchive') : t('finance.setup.accounts.archive')"
-                    :disabled="archiving" :data-testid="`finance-account-archive-${row.account.id}`" @click="emit('archive', row)"/>
-        <DeleteButton :label="t('common.delete')" :data-testid="`finance-account-remove-${row.account.id}`" @click="emit('remove', row)"/>
+        <ActionsMenu :label="t('finance.setup.accounts.menu')" :test-id="`finance-account-menu-${row.account.id}`">
+          <DropdownMenuItem :icon="['fas', 'lock']" :data-testid="`finance-account-years-${row.account.id}`" @click="emit('years', row)">
+            {{ t('finance.setup.accounts.closedYears') }}
+          </DropdownMenuItem>
+          <DropdownMenuItem :icon="['fas', 'sitemap']" :data-testid="`finance-account-funds-${row.account.id}`" @click="emit('funds', row)">
+            {{ t('finance.funds.manage') }}
+          </DropdownMenuItem>
+          <DropdownMenuItem :icon="['fas', 'share-nodes']" :data-testid="`finance-account-share-${row.account.id}`" @click="emit('share', row)">
+            {{ t('finance.federation.sharesTitle') }}
+          </DropdownMenuItem>
+          <DropdownMenuItem :icon="row.account.archived ? ['fas', 'box-open'] : ['fas', 'box-archive']" :disabled="archiving"
+                            :data-testid="`finance-account-archive-${row.account.id}`" @click="emit('archive', row)">
+            {{ row.account.archived ? t('finance.setup.accounts.unarchive') : t('finance.setup.accounts.archive') }}
+          </DropdownMenuItem>
+          <DropdownMenuItem :icon="['fas', 'trash']" destructive :data-testid="`finance-account-remove-${row.account.id}`" @click="emit('remove', row)">
+            {{ t('common.delete') }}
+          </DropdownMenuItem>
+        </ActionsMenu>
       </div>
     </template>
     <template #empty>

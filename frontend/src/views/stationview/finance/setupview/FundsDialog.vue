@@ -15,7 +15,8 @@ import SubHeader from '@/components/typography/SubHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import IconButton from '@/components/button/IconButton.vue'
-import DeleteButton from '@/components/button/DeleteButton.vue'
+import ActionsMenu from '@/components/button/ActionsMenu.vue'
+import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import type {AudienceChoices} from '@/components/finance/audienceChoices'
 import {formatCents} from '@/components/finance/money'
@@ -27,7 +28,8 @@ import AccountSharesDialog from './AccountSharesDialog.vue'
  * The funds of one account, for whoever sets up the finances, with their holder and share of the opening balance.
  * Every account has its first fund, named after it and held by its holder; while it is the only one, a hint shows
  * that a second fund keeps the money of another holder apart. Funds are added, changed, archived and removed here,
- * the first fund staying in use. A fund is shared with partner stations on its own from its row.
+ * the first fund staying in use. A fund is changed from its row and shared with partner stations, archived or
+ * removed from its menu.
  */
 const open = defineModel<boolean>({required: true})
 
@@ -93,13 +95,20 @@ watch(open, isOpen => {
             <MutedText tag="span" size="sm">{{ holderName(setup.fund.holderId) }} · {{ t('finance.funds.openingShort', {amount: formatCents(setup.fund.openingBalanceCents)}) }}</MutedText>
           </span>
           <span class="flex items-center gap-1">
-            <IconButton :icon="['fas', 'share-nodes']" :label="t('finance.funds.share')" :data-testid="`finance-fund-share-${setup.fund.id}`" @click="openShares(setup.fund)"/>
             <IconButton :icon="['fas', 'pen']" :label="t('common.edit')" :data-testid="`finance-fund-edit-${setup.fund.id}`" @click="editing = setup; adding = false"/>
-            <IconButton v-if="index > 0" :icon="['fas', setup.fund.archived ? 'box-open' : 'box-archive']"
-                        :label="setup.fund.archived ? t('finance.funds.unarchive') : t('finance.funds.archive')" :data-testid="`finance-fund-archive-${setup.fund.id}`"
-                        @click="change.run(() => setFundArchived(setup.fund.id, !setup.fund.archived))"/>
-            <DeleteButton v-if="index > 0" :label="t('common.delete')" :data-testid="`finance-fund-remove-${setup.fund.id}`"
-                          @click="change.run(() => removeFund(setup.fund.id))"/>
+            <ActionsMenu :label="t('finance.funds.menu')" :test-id="`finance-fund-menu-${setup.fund.id}`">
+              <DropdownMenuItem :icon="['fas', 'share-nodes']" :data-testid="`finance-fund-share-${setup.fund.id}`" @click="openShares(setup.fund)">
+                {{ t('finance.funds.share') }}
+              </DropdownMenuItem>
+              <DropdownMenuItem v-if="index > 0" :icon="['fas', setup.fund.archived ? 'box-open' : 'box-archive']" :data-testid="`finance-fund-archive-${setup.fund.id}`"
+                                @click="change.run(() => setFundArchived(setup.fund.id, !setup.fund.archived))">
+                {{ setup.fund.archived ? t('finance.funds.unarchive') : t('finance.funds.archive') }}
+              </DropdownMenuItem>
+              <DropdownMenuItem v-if="index > 0" :icon="['fas', 'trash']" destructive :data-testid="`finance-fund-remove-${setup.fund.id}`"
+                                @click="change.run(() => removeFund(setup.fund.id))">
+                {{ t('common.delete') }}
+              </DropdownMenuItem>
+            </ActionsMenu>
           </span>
         </li>
       </ul>

@@ -28,7 +28,8 @@ Paths are relative to `frontend/src`. Entries marked **(enforced)** are checked 
 | Component | Use it for |
 |---|---|
 | `components/button/ButtonRow` | Two or more buttons on one line; becomes a column on phones. **(enforced)** |
-| `PrimaryButton`, `SecondaryButton`, `ErrorButton`, `DeleteButton`, `IconButton`, `SaveButton`, `ActionsMenu` | Buttons. Pass the icon through the `icon` prop. |
+| `PrimaryButton`, `SecondaryButton`, `ErrorButton`, `DeleteButton`, `IconButton`, `SaveButton` | Buttons. Pass the icon through the `icon` prop. |
+| `components/button/ActionsMenu` with `DropdownMenuItem` | The menu of a row. More than three icon buttons side by side go in here, the main action stays beside it; a real toolbar says `role="toolbar"` instead. **(enforced)** |
 | `components/feedback/ConfirmDeleteModal`, `Modal`, `SingleFieldModal` | Dialogs. |
 | `components/container/NeutralContainer` | The plain card. |
 | `components/layout/ViewContent` | The page shell with title and subtitle. |

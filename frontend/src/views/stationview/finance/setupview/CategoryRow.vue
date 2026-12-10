@@ -8,19 +8,20 @@ import {useI18n} from 'vue-i18n'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import IconButton from '@/components/button/IconButton.vue'
-import DeleteButton from '@/components/button/DeleteButton.vue'
+import ActionsMenu from '@/components/button/ActionsMenu.vue'
+import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
 import CategoryDirectionBadge from '@/components/finance/CategoryDirectionBadge.vue'
 import type {CategoryNode} from '@/components/finance/categories'
 import {ChangeSubject} from '@/api/generated/schema'
 import ChangeHistory from '@/components/finance/ChangeHistory.vue'
 
 /**
- * One category in the tree, indented when it sits below another, with its direction and buttons to
- * change it, to archive it or take it back into use, and to delete it.
+ * One category in the tree, indented when it sits below another, with its direction, its history, a button to
+ * change it and a menu to archive it or take it back into use and to delete it.
  */
 defineProps<{
   node: CategoryNode
-  /** Set while a category is being archived, so the archive buttons cannot be pressed twice. */
+  /** Set while a category is being archived, so the archive entries cannot be pressed twice. */
   archiving?: boolean
 }>()
 
@@ -44,10 +45,15 @@ const {t} = useI18n()
     <div class="flex shrink-0 items-center gap-1">
       <ChangeHistory :subject="ChangeSubject.CATEGORY" :subject-id="node.category.id"/>
       <IconButton :icon="['fas', 'pen']" :label="t('common.edit')" :data-testid="`finance-category-edit-${node.category.id}`" @click="emit('edit')"/>
-      <IconButton :icon="node.category.archived ? ['fas', 'box-open'] : ['fas', 'box-archive']"
-                  :label="node.category.archived ? t('finance.setup.accounts.unarchive') : t('finance.setup.accounts.archive')"
-                  :disabled="archiving" :data-testid="`finance-category-archive-${node.category.id}`" @click="emit('archive')"/>
-      <DeleteButton :label="t('common.delete')" :data-testid="`finance-category-remove-${node.category.id}`" @click="emit('remove')"/>
+      <ActionsMenu :label="t('finance.setup.categories.menu')" :test-id="`finance-category-menu-${node.category.id}`">
+        <DropdownMenuItem :icon="node.category.archived ? ['fas', 'box-open'] : ['fas', 'box-archive']" :disabled="archiving"
+                          :data-testid="`finance-category-archive-${node.category.id}`" @click="emit('archive')">
+          {{ node.category.archived ? t('finance.setup.accounts.unarchive') : t('finance.setup.accounts.archive') }}
+        </DropdownMenuItem>
+        <DropdownMenuItem :icon="['fas', 'trash']" destructive :data-testid="`finance-category-remove-${node.category.id}`" @click="emit('remove')">
+          {{ t('common.delete') }}
+        </DropdownMenuItem>
+      </ActionsMenu>
     </div>
   </NeutralContainer>
 </template>

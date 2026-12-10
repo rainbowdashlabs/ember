@@ -698,6 +698,7 @@ test.describe('Finance', () => {
         await expect(history).toContainText(corrected)
         await expect(history).toContainText(treasurer.firstName)
         await page.keyboard.press('Escape')
+        await page.getByTestId(`finance-booking-menu-${booking.id}-trigger`).click()
         await page.getByTestId(`finance-booking-remove-${booking.id}`).click()
         await page.getByTestId('finance-booking-remove-confirm').click()
 

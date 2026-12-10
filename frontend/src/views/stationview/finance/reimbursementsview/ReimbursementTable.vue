@@ -21,8 +21,9 @@ import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
 /**
  * Reimbursements as a table, each with a link to its receipt, a paid one with a link to the booking that paid it, and
  * what the reader may do next, exactly as the server marks it: assigning or reassigning, approving, paying, taking
- * back to sorting and rejecting. The reader's own reimbursement shows a hint in place of those actions while it runs,
- * since a second person acts on it. The name of the member who filed it leads to their finances.
+ * back to sorting and rejecting. Assigning, approving and paying each belong to one status, so a row shows at most
+ * one of them. The reader's own reimbursement shows a hint in place of those actions while it runs, since a second
+ * person acts on it. The name of the member who filed it leads to their finances.
  */
 const props = defineProps<{
   table: DataTableApi<FinanceReimbursement>
@@ -88,9 +89,9 @@ function hasMenu(row: FinanceReimbursement): boolean {
         <template v-else>
           <IconButton v-if="may(row, ReimbursementAction.ASSIGN) && row.status === ReimbursementStatus.SUBMITTED" :icon="['fas', 'arrow-right']" :label="t('finance.reimbursements.assign')"
                       :data-testid="`finance-reimbursement-assign-${row.id}`" @click="emit('assign', row)"/>
-          <IconButton v-if="may(row, ReimbursementAction.APPROVE)" :icon="['fas', 'check']"
+          <IconButton v-else-if="may(row, ReimbursementAction.APPROVE)" :icon="['fas', 'check']"
                       :label="t('finance.reimbursements.approve')" :data-testid="`finance-reimbursement-approve-${row.id}`" @click="emit('approve', row)"/>
-          <IconButton v-if="may(row, ReimbursementAction.PAY)" :icon="['fas', 'money-bill-wave']" :label="t('finance.payment.pay')"
+          <IconButton v-else-if="may(row, ReimbursementAction.PAY)" :icon="['fas', 'money-bill-wave']" :label="t('finance.payment.pay')"
                       :data-testid="`finance-reimbursement-pay-${row.id}`" @click="emit('pay', row)"/>
         </template>
         <ActionsMenu v-if="hasMenu(row)" :label="t('finance.reimbursements.menu')" :test-id="`finance-reimbursement-menu-${row.id}`">

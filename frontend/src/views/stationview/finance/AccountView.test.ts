@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {mountFinancePage} from '@/test/finance'
+import {menuEntry, openMenu} from '@/test/actionsMenu'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
@@ -120,7 +121,7 @@ describe('an account with two funds', () => {
         await flushPromises()
         expect(ledger.bookings).toHaveBeenLastCalledWith(1, 2026, 32)
         expect(ledgerEndpoints).toHaveBeenCalledWith(expect.objectContaining({ledger: '/finance'}))
-        await wrapper.get('[data-testid="finance-booking-move-40"]').trigger('click')
+        await (await menuEntry(wrapper, 'finance-booking-menu-40', 'finance-booking-move-40')).trigger('click')
         await wrapper.get('[data-testid="finance-booking-move-submit"]').trigger('click')
         await flushPromises()
         expect(api.moveBookingsToFund).toHaveBeenCalledWith(1, 32, [40])
@@ -289,7 +290,8 @@ describe('the account page', () => {
         const wrapper = await page(AccountAccess.BOOKKEEPER)
 
         expect(wrapper.find('[data-testid="finance-account-funds"]').exists()).toBe(false)
-        expect(wrapper.find('[data-testid="finance-booking-move-10"]').exists()).toBe(false)
+        await openMenu(wrapper, 'finance-booking-menu-10')
+        expect(document.body.querySelector('[data-testid="finance-booking-move-10"]')).toBeNull()
         await wrapper.get('[data-testid="finance-booking-create"]').trigger('click')
         expect(wrapper.find('[data-testid="finance-booking-fund"]').exists()).toBe(false)
         await wrapper.get('[data-testid="finance-booking-amount"]').setValue('25')
@@ -302,7 +304,7 @@ describe('the account page', () => {
 
     it('asks before deleting a transfer and names both halves as going', async () => {
         const wrapper = await page(AccountAccess.BOOKKEEPER)
-        await wrapper.get('[data-testid="finance-booking-remove-11"]').trigger('click')
+        await (await menuEntry(wrapper, 'finance-booking-menu-11', 'finance-booking-remove-11')).trigger('click')
 
         expect(wrapper.findComponent(ConfirmDeleteModal).props('message')).toContain('Die Buchung auf dem anderen Konto wird mitgelöscht')
         await wrapper.findComponent(ConfirmDeleteModal).vm.$emit('confirm')
@@ -401,7 +403,7 @@ describe('the account page', () => {
         expect(view.get('[data-testid="finance-booking-create"]').attributes('disabled')).toBeDefined()
         expect(view.get('[data-testid="finance-transfer-create"]').attributes('disabled')).toBeDefined()
         expect(view.find('[data-testid="finance-booking-edit-10"]').exists()).toBe(false)
-        expect(view.find('[data-testid="finance-booking-remove-10"]').exists()).toBe(true)
+        expect((await menuEntry(view, 'finance-booking-menu-10', 'finance-booking-remove-10')).exists()).toBe(true)
     })
 
     it('goes back no further than the year the books start in', async () => {
@@ -416,7 +418,7 @@ describe('the account page', () => {
 
         expect(wrapper.get('[data-testid="finance-booking-invoice-12"]').html()).toContain('/station/finance/invoices/44')
         expect(wrapper.find('[data-testid="finance-booking-edit-12"]').exists()).toBe(false)
-        expect(wrapper.find('[data-testid="finance-booking-remove-12"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-booking-menu-12-trigger"]').exists()).toBe(false)
         expect(wrapper.find('[data-testid="finance-booking-edit-10"]').exists()).toBe(true)
     })
 
@@ -435,7 +437,7 @@ describe('the account page', () => {
         expect(wrapper.find('[data-testid="finance-booking-receipt-15"]').exists()).toBe(true)
         expect(wrapper.find('[data-testid="finance-booking-edit-15"]').exists()).toBe(false)
         expect(wrapper.get('[data-testid="finance-booking-claim-16"]').text()).toBe('Bezahlt einen offenen Posten')
-        expect(wrapper.find('[data-testid="finance-booking-remove-16"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-booking-menu-16-trigger"]').exists()).toBe(false)
     })
 
     it('keeps day, amount and direction of a booking a statement line is matched to, with a link to the line', async () => {
@@ -493,20 +495,19 @@ describe('the account page', () => {
 
         expect(wrapper.get('[data-testid="finance-booking-confirmed-13"]').text()).toContain('SP-2026-0007')
         expect(wrapper.find('[data-testid="finance-booking-edit-13"]').exists()).toBe(false)
-        expect(wrapper.find('[data-testid="finance-booking-remove-13"]').exists()).toBe(false)
-        expect(wrapper.find('[data-testid="finance-booking-receipt-13"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-booking-menu-13-trigger"]').exists()).toBe(false)
     })
 
     it('offers a donation receipt where the server allows one', async () => {
         ledger.bookings.mockResolvedValue([...LINES, createBookingLine({id: 14, number: 3, amountCents: 5000, categoryId: 5})])
         const without = await page(AccountAccess.BOOKKEEPER)
-        expect(without.find('[data-testid="finance-booking-receipt-14"]').exists()).toBe(false)
+        expect(without.find('[data-testid="finance-booking-menu-14-trigger"]').exists()).toBe(false)
         without.unmount()
         view = null
 
         ledger.bookings.mockResolvedValue([...LINES, createBookingLine({id: 14, number: 3, amountCents: 5000, categoryId: 5}, {actions: [BookingAction.ISSUE_RECEIPT]})])
         const allowed = await page(AccountAccess.BOOKKEEPER)
-        expect(allowed.find('[data-testid="finance-booking-receipt-14"]').exists()).toBe(true)
+        expect((await menuEntry(allowed, 'finance-booking-menu-14', 'finance-booking-receipt-14')).exists()).toBe(true)
         expect(allowed.find('[data-testid="finance-booking-edit-14"]').exists()).toBe(false)
     })
 

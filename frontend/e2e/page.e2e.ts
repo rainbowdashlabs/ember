@@ -25,7 +25,8 @@ test.describe('Pages', () => {
         const row = page.getByTestId('page-row').filter({hasText: title})
         await expect(row.getByText('Entwurf')).toBeVisible()
 
-        await row.getByRole('button', {name: 'Sichtbarkeit ändern'}).click()
+        await row.getByRole('button', {name: 'Aktionen zur Seite'}).click()
+        await page.getByRole('button', {name: 'Sichtbarkeit ändern'}).click()
         const visibility = page.getByTestId('modal')
         await visibility.getByText('Alle', {exact: true}).click()
         await visibility.getByRole('button', {name: 'Speichern'}).click()
