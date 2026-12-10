@@ -43,7 +43,7 @@ const canPasteHere = computed(() => editor.cut.value !== null && editor.canPaste
         <DropdownMenuItem :icon="['fas', 'folder-plus']" @click="editor.addSubsection(section.id)">
           {{ t('protocol.addSubsection') }}
         </DropdownMenuItem>
-        <DropdownMenuItem :icon="['fas', 'scissors']" :disabled="isCut" @click="editor.cutSection(section)">
+        <DropdownMenuItem :icon="['fas', 'scissors']" :disabled="isCut" :data-testid="`protocol-section-cut-${section.id}`" @click="editor.cutSection(section)">
           {{ t('protocol.cutSection') }}
         </DropdownMenuItem>
         <DropdownMenuItem :icon="['fas', 'pen']" @click="editor.editSection(section)">

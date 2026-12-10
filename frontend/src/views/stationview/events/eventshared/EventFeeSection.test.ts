@@ -16,6 +16,7 @@ import {usePendingEventFee} from './usePendingEventFee'
 const api = await vi.hoisted(async () => (await import('@/test/finance')).financeApiMock({
     listFunds: vi.fn(async () => []),
     listEventFees: vi.fn(async (_eventId: number, _date: string): Promise<FinanceDuesPlan[]> => []),
+    listGroupFees: vi.fn(async (_eventGroupId: number): Promise<FinanceDuesPlan[]> => []),
     createEventFee: vi.fn(async () => ({})),
     createDuesPlan: vi.fn(),
     updateDuesPlan: vi.fn(async () => ({})),
@@ -132,23 +133,24 @@ describe('EventFeeSection', () => {
         expect(api.createEventFee).not.toHaveBeenCalled()
     })
 
-    it('lists the fees of an event group\'s other parts with their part and asks no second one', async () => {
+    it('lists the fees of an event group\'s parts with their part and still asks the group\'s own', async () => {
         keepsBooks()
         api.listEventFees.mockImplementation(async (eventId: number) =>
-            (eventId === 18 ? [createFinanceDuesPlan({id: 9, name: 'Lehrgang', openCount: 1, paidCount: 0})] : []))
-        const wrapper = await section({eventId: 17, owner: {kind: 'group', id: 4}, group: true, others: [{eventId: 18, date: '2027-07-11', name: 'Tag 2'}]})
+            (eventId === 18 ? [createFinanceDuesPlan({id: 9, name: 'Verpflegung', openCount: 1, paidCount: 0})] : []))
+        const wrapper = await section({eventGroupId: 4, owner: {kind: 'group', id: 4}, group: true, others: [{eventId: 18, date: '2027-07-11', name: 'Tag 2'}]})
 
+        expect(api.listGroupFees).toHaveBeenCalledWith(4)
         expect(api.listEventFees).toHaveBeenCalledWith(18, '2027-07-11')
         expect(wrapper.get('[data-testid="event-fee-section-9"]').text()).toContain('Tag 2')
-        expect(wrapper.find('[data-testid="event-fee-section-ask"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="event-fee-section-ask"]').exists()).toBe(true)
     })
 
-    it('shows the fee of the appointment a new group starts from and drafts none besides it', async () => {
+    it('asks no second fee of an event group that has one', async () => {
         keepsBooks()
-        api.listEventFees.mockResolvedValue([createFinanceDuesPlan({id: 9, name: 'Lehrgang'})])
-        const wrapper = await section({group: true, others: [{eventId: 12, date: '2027-07-10', name: 'Grundlehrgang 1'}]})
+        api.listGroupFees.mockResolvedValue([createFinanceDuesPlan({id: 11, name: 'Zeltlager'})])
+        const wrapper = await section({eventGroupId: 4, owner: {kind: 'group', id: 4}, group: true})
 
-        expect(wrapper.find('[data-testid="event-fee-section-9"]').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="event-fee-section-11"]').exists()).toBe(true)
         expect(wrapper.find('[data-testid="event-fee-section-ask"]').exists()).toBe(false)
     })
 

@@ -98,8 +98,9 @@ public class WithdrawalDeadlineService {
         var event = events.findById(eventId).orElse(null);
         if (event == null) return Optional.empty();
         var zone = calendar.zoneOf(event.stationId());
-        Optional<Instant> start = effective.fromEventGroup()
-                ? firstStartOf(effective.eventGroupId())
+        Integer groupId = effective.eventGroupId();
+        Optional<Instant> start = effective.fromEventGroup() && groupId != null
+                ? firstStartOf(groupId)
                 : event.occurrenceOn(date, zone).map(StationEvent.Span::start);
         return start.flatMap(instant -> effective.deadline().closesAt(instant, zone));
     }

@@ -158,7 +158,7 @@ describe('EventGroupWizardView', () => {
         expect(calls.push).toHaveBeenCalledWith({name: 'event-group-edit', params: {eventGroupId: 5}, query: {created: '1'}})
     })
 
-    it('asks the fee drafted on the way on the earliest appointment created', async () => {
+    it('asks the fee drafted on the way of the group once it exists', async () => {
         calls.finance = true
         const wrapper = mountView()
         await flushPromises()
@@ -168,10 +168,10 @@ describe('EventGroupWizardView', () => {
         await wrapper.get('[data-testid="wizard-finish"]').trigger('click')
         await flushPromises()
 
-        expect(calls.askOn).toHaveBeenCalledWith(101, '2027-03-06')
+        expect(calls.askOn).toHaveBeenCalledWith({eventGroupId: 5})
     })
 
-    it('asks the fee on the earliest appointment that was created when an earlier one failed', async () => {
+    it('asks the fee of the group when one of its appointments failed', async () => {
         calls.finance = true
         calls.createPart.mockImplementation((_: number, request: {name: string}) =>
             (request.name === 'Tag 1' ? Promise.reject(new Error('refused')) : Promise.resolve({eventId: 102})))
@@ -182,7 +182,7 @@ describe('EventGroupWizardView', () => {
         await wrapper.get('[data-testid="wizard-finish"]').trigger('click')
         await flushPromises()
 
-        expect(calls.askOn).toHaveBeenCalledWith(102, '2027-03-07')
+        expect(calls.askOn).toHaveBeenCalledWith({eventGroupId: 5})
     })
 
     it('creates the other appointments when one fails, names it and leads to the editor', async () => {

@@ -117,14 +117,14 @@ describe('EventGroupEditView started from an appointment', () => {
     }))
   })
 
-  it('asks the fee drafted for the group on the appointment it starts from, once the group exists', async () => {
+  it('asks the fee drafted for the group of its sign-ups, once the group exists', async () => {
     const wrapper = mountEditor()
     await flushPromises()
 
     await wrapper.find('[data-testid="event-group-save"]').trigger('click')
     await flushPromises()
 
-    expect(fee.askOn).toHaveBeenCalledWith(12, '2027-03-06')
+    expect(fee.askOn).toHaveBeenCalledWith({eventGroupId: 7})
     expect(fee.askOn.mock.invocationCallOrder[0]).toBeGreaterThan(api.eventGroups.createEventGroup.mock.invocationCallOrder[0]!)
   })
 
@@ -141,7 +141,7 @@ describe('EventGroupEditView started from an appointment', () => {
     await flushPromises()
 
     expect(api.eventGroups.createEventGroup).toHaveBeenCalledOnce()
-    expect(fee.askOn.mock.calls).toEqual([[12, '2027-03-06'], [12, '2027-03-06']])
+    expect(fee.askOn.mock.calls).toEqual([[{eventGroupId: 7}], [{eventGroupId: 7}]])
   })
 
   it('creates the group without the appointment once it is dropped', async () => {

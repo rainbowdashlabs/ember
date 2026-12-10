@@ -219,7 +219,7 @@ async function save() {
       await editor.updateEventGroup(storedId)
       savedId = storedId
     }
-    if (storedId == null) await fee.askOn({eventGroupId: savedId})
+    await fee.askOn({eventGroupId: savedId})
     await editor.writeSettings(savedId, storedId != null)
     if (eventGroupId.value != null) return
     const fromTemplateFiles = new Set(fromTemplate.files.value.map(file => file.fileId))

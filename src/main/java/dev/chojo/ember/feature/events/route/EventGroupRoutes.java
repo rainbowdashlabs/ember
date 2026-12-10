@@ -673,8 +673,9 @@ public class EventGroupRoutes implements Routes {
         guards.requireMayJoin(session, eventGroup.id(), memberId, override);
         if (!handlesSignUps(session, eventGroup)) {
             var current = view.signUpOf(session, eventGroup, memberId);
-            if (current.status() != null && !partsOf(request).containsAll(current.parts())) {
-                withdrawalDeadlines.requireOpenForGroup(eventGroup.id(), eventGroup.stationId(), current.status());
+            var status = current.status();
+            if (status != null && !partsOf(request).containsAll(current.parts())) {
+                withdrawalDeadlines.requireOpenForGroup(eventGroup.id(), eventGroup.stationId(), status);
             }
         }
         signUps.changeParts(

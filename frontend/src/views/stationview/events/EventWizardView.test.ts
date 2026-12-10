@@ -175,7 +175,7 @@ describe('EventWizardView', () => {
         await wrapper.get('[data-testid="wizard-finish"]').trigger('click')
         await flushPromises()
 
-        expect(calls.askOn).toHaveBeenCalledWith(42, '2030-06-01')
+        expect(calls.askOn).toHaveBeenCalledWith({eventId: 42, eventDate: '2030-06-01'})
         expect(calls.push).toHaveBeenCalledWith({name: 'event-edit', params: {id: 42}, query: {created: '1'}})
     })
 

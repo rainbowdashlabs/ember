@@ -18,15 +18,17 @@ function part(eventId: number, name: string, startTime: string, calledOff = fals
 
 /** The fees of an event group, one panel per part. */
 describe('EventGroupFeesPanel', () => {
-    it('shows the fee panel of each part on its day in the station, leaving out a called-off part', async () => {
-        const detail = {parts: [
+    it('shows the group\'s own fee first, then the fee panel of each part on its day in the station, leaving out a called-off part', async () => {
+        const detail = {eventGroup: {id: 4, details: {name: 'Zeltlager'}}, parts: [
             part(11, 'Anreise', '2026-07-03T22:30:00Z'),
             part(12, 'Abschluss', '2026-07-05T08:00:00Z'),
             part(13, 'Ausflug', '2026-07-04T08:00:00Z', true),
         ]} as unknown as EventGroupDetail
         const panel = await mountSuspended(EventGroupFeesPanel, {props: {detail}, global: {stubs: {EventFeePanel: true}}})
 
-        const fees = panel.findAllComponents(EventFeePanel)
+        const [group, ...fees] = panel.findAllComponents(EventFeePanel)
+        expect(group!.props('eventGroupId')).toBe(4)
+        expect(group!.props('heading')).toBe('Teilnahmebeitrag der Terminreihe')
         expect(fees.map(fee => [fee.props('eventId'), fee.props('date')])).toEqual([[11, '2026-07-04'], [12, '2026-07-05']])
         expect(fees[0]!.props('heading')).toBe('Teilnahmebeitrag für Anreise')
     })

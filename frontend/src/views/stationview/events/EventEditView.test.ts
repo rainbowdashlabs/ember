@@ -223,7 +223,7 @@ describe('EventEditView creating from a template', () => {
         body.vm.$emit('submit')
         await flushPromises()
 
-        expect(fee.askOn).toHaveBeenCalledWith(55, '2030-06-01')
+        expect(fee.askOn).toHaveBeenCalledWith({eventId: 55, eventDate: '2030-06-01'})
         expect(fee.askOn.mock.invocationCallOrder[0]).toBeGreaterThan(api.events.createEvent.mock.invocationCallOrder[0]!)
     })
 

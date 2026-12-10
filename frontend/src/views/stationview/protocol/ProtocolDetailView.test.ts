@@ -3,6 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
+import {menuEntry} from '@/test/actionsMenu'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {ref} from 'vue'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
@@ -100,7 +101,8 @@ describe('ProtocolDetailView', () => {
         await flushPromises()
 
         const leinen = topLevel(view)[1]!
-        await leinen.find('[aria-label="Ausschneiden"]').trigger('click')
+        const leinenId = (leinen.props('section') as {id: number}).id
+        await (await menuEntry(view, `protocol-section-menu-${leinenId}`, `protocol-section-cut-${leinenId}`)).trigger('click')
         await flushPromises()
 
         const pasteTargets = view.findAll('button[aria-label^="In "]').map(button => button.attributes('aria-label'))
