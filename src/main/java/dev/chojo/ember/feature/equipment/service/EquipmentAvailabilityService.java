@@ -157,6 +157,16 @@ public class EquipmentAvailabilityService {
     }
 
     /**
+     * Holds the station's reservations of its own gear to one writer until the running transaction ends, so the
+     * free count read after it stays true until the reservation is written.
+     *
+     * @param stationId the station
+     */
+    public void lockReservations(int stationId) {
+        availabilityRepository.lockReservations(stationId);
+    }
+
+    /**
      * Every claim on a station's stock over a span, read once, for a caller that counts many windows or
      * many things inside it.
      *

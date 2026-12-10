@@ -9,6 +9,7 @@ import dev.chojo.ember.api.refusal.EquipmentRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.equipment.EquipmentTestSupport;
+import dev.chojo.ember.feature.equipment.entity.Reservation;
 import dev.chojo.ember.feature.equipment.repository.EquipmentAvailabilityRepository;
 import dev.chojo.ember.feature.equipment.repository.EquipmentNeedRepository;
 import dev.chojo.ember.feature.equipment.service.EquipmentReservationService.ReservationAsk;
@@ -20,6 +21,7 @@ import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
 import dev.chojo.ember.feature.lending.service.LendingCatalog;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
+import dev.chojo.ember.util.sql.Transactions;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -29,6 +31,11 @@ import org.junit.jupiter.api.function.Executable;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
@@ -213,6 +220,48 @@ class EquipmentReservationServiceTest extends RepositoryTestBase {
 
         assertEquals(3, benchesFree(event, day));
         refusedWith(EquipmentRefusal.RESERVATION_NOT_HERE, () -> reservations.release(event, reserved.id()));
+    }
+
+    /**
+     * Two reservations of the last free pieces at once: the second waits for the first to be written and is
+     * refused, rather than both counting the same free benches. The first keeps its transaction open after
+     * writing, so without the lock the second would read the benches as still free.
+     */
+    @Test
+    void twoReservationsOfTheLastPiecesAtOnceLeaveOneRefused() throws Exception {
+        LocalDate day = EquipmentTestSupport.SATURDAY.plusDays(640);
+        var first = EquipmentTestSupport.oneOff(eventRepo, station.id(), "ReservationZugleichA", day);
+        var second = EquipmentTestSupport.oneOff(eventRepo, station.id(), "ReservationZugleichB", day);
+        var written = new CountDownLatch(1);
+        var pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<List<Reservation>> firstDone = pool.submit(() -> Transactions.call(() -> {
+                var reserved = reservations.reserve(first, day, List.of(benches(3, null)));
+                written.countDown();
+                pauseBeforeCommit();
+                return reserved;
+            }));
+            assertTrue(written.await(10, TimeUnit.SECONDS));
+            Future<List<Reservation>> secondDone =
+                    pool.submit(() -> reservations.reserve(second, day, List.of(benches(3, null))));
+
+            var reserved = firstDone.get(10, TimeUnit.SECONDS);
+            var refusal = assertThrows(ExecutionException.class, () -> secondDone.get(10, TimeUnit.SECONDS));
+            assertEquals(EquipmentRefusal.RESERVATION_MORE_THAN_FREE, ((RefusalResponse) refusal.getCause()).refusal());
+            assertEquals(List.of(), reservations.reservations(second, day));
+            reservations.release(first, reserved.getFirst().id());
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    /** Keeps a transaction open long enough for a second reservation to start reading. */
+    private static void pauseBeforeCommit() {
+        try {
+            Thread.sleep(500);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     /** A part may name only its kind; the kind tells which inventory it comes from. */
