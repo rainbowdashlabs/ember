@@ -52,7 +52,7 @@ const panels = [
         label: 'Station',
         appFilter: (r) => !['help-', 'admin-', 'cluster-', 'account-', 'login', 'forgot', 'set-password', 'set-address', 'station-select',
             'cross-station-dashboard', '2fa-verify', 'passkey-offer', 'apply', 'waitlist-', 'waiting-list', 'home', 'privacy', 'terms', 'reconsent', 'imprint',
-            'patch-notes', 'reset-password', 'confirm-email-change', 'install', 'public-', 'shared-', 'not-found', 'style', 'helpcenter-', 'requirements',
+            'patch-notes', 'reset-password', 'confirm-email-change', 'install', 'public-', 'embed-', 'shared-', 'not-found', 'style', 'helpcenter-', 'requirements',
             'pitch', 'unlock-device', 'passkey-offer', 'enroll']
             .some(p => r.name.startsWith(p)),
         helpFilter: (r) => r.name.startsWith('help-') && !r.name.startsWith('help-admin') && !r.name.startsWith('help-cluster'),
@@ -225,7 +225,7 @@ const SIDEBAR_SKIP = (r) =>
     || ['home', 'login', 'forgot-password', 'set-password', 'set-address', 'reset-password', 'confirm-email-change', 'install', 'apply',
         'privacy', 'terms', 'reconsent', 'imprint', 'patch-notes', 'not-found', 'style',
         'station-select', 'profile-settings'].includes(r.name)
-    || r.name.startsWith('public-') || r.name.startsWith('waiting-list') || r.name.startsWith('waitlist-')
+    || r.name.startsWith('public-') || r.name.startsWith('embed-') || r.name.startsWith('waiting-list') || r.name.startsWith('waitlist-')
     || r.name.startsWith('shared-')
 
 const unlinkedRoutes = allRoutes.filter(r => {

@@ -103,6 +103,16 @@ public class PublicCatalogService extends LevelCatalog {
         return station.id();
     }
 
+    /**
+     * The sites the station allows to frame its rental, as its settings keep them.
+     *
+     * @param stationId a station whose rental is open
+     * @return the sites, empty where it allows none
+     */
+    public List<String> embedOrigins(int stationId) {
+        return rental.settings(stationId).embedOrigins();
+    }
+
     @Override
     public ProductList products(
             int stationId, @Nullable String query, @Nullable LocalDate dateFrom, @Nullable LocalDate dateTo) {

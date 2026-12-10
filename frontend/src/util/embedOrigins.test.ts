@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {afterEach, describe, expect, it, vi} from 'vitest'
-import {backendEmbedOriginFetcher, createEmbedOriginLookup} from './embedOrigins'
+import {backendEmbedOriginFetcher, createEmbedOriginLookup, frameAncestorsFor} from './embedOrigins'
 
 /**
  * The cached lookup of the sites a station allows to frame its embedded pages.
@@ -122,5 +122,33 @@ describe('backendEmbedOriginFetcher', () => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({}))))
 
         expect(await backendEmbedOriginFetcher('http://backend:8080')('a')).toBeNull()
+    })
+})
+
+/** The framing of a rendered page by its path, with a station that allows two sites. */
+describe('frameAncestorsFor', () => {
+    const allowlist = {'00000000-0000-4000-a000-000000000001': ['https://verein.example', 'https://www.verein.example']}
+    const lookup = createEmbedOriginLookup(async uid => allowlist[uid as keyof typeof allowlist] ?? null)
+
+    it('lets the sites a station allows frame its embedded rental, the manage page inside the frame included', async () => {
+        for (const path of [
+            '/embed/station/00000000-0000-4000-a000-000000000001/rental',
+            '/embed/station/00000000-0000-4000-a000-000000000001/rental/12?from=2030-06-01',
+            '/embed/station/00000000-0000-4000-a000-000000000001/rental/manage/abc',
+        ]) {
+            expect(await frameAncestorsFor(path, lookup), path)
+                .toBe("frame-ancestors 'self' https://verein.example https://www.verein.example")
+        }
+    })
+
+    it('keeps every other page, and a station that allows nobody, to this site alone', async () => {
+        for (const path of [
+            '/public/station/00000000-0000-4000-a000-000000000001/rental',
+            '/public/rental/abc',
+            '/station/dashboard/overview',
+            '/embed/station/00000000-0000-4000-a000-000000000002/rental',
+        ]) {
+            expect(await frameAncestorsFor(path, lookup), path).toBe("frame-ancestors 'self'")
+        }
     })
 })

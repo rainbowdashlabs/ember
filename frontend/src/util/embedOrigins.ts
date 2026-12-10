@@ -3,7 +3,8 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import {acceptedFrameOrigins} from './pageFraming'
+import type {EmbedOrigins} from '../api/generated/schema'
+import {acceptedFrameOrigins, frameAncestorsDirective, pageFraming} from './pageFraming'
 
 /** Asks the backend for a station's embed allowlist; null when it has no answer. */
 export type EmbedOriginFetcher = (stationUid: string) => Promise<unknown>
@@ -91,10 +92,7 @@ export function createEmbedOriginLookup(
 /**
  * Reads the allowlist from the backend's public rental routes.
  *
- * <p>The answer is expected as an object with an `origins` list. Until the backend serves the list
- * it answers `404`, which reads as an empty list.
- *
- * TODO use the generated wire type once the backend serves the embed allowlist.
+ * <p>A station whose rental is not open answers `404`, which reads as an empty list.
  *
  * @param backendUrl where this server reaches the backend
  */
@@ -103,7 +101,19 @@ export function backendEmbedOriginFetcher(backendUrl: string): EmbedOriginFetche
         const url = `${backendUrl}/api/v1/public/station/${encodeURIComponent(stationUid)}/rental/embed-origins`
         const response = await fetch(url, {signal: AbortSignal.timeout(2000)})
         if (!response.ok) return null
-        const body = (await response.json()) as {origins?: unknown} | null
+        const body = (await response.json()) as Partial<EmbedOrigins> | null
         return body?.origins ?? null
     }
+}
+
+/**
+ * The `frame-ancestors` directive of the page at a path: this site alone, and on an embed address also the sites its
+ * station allows.
+ *
+ * @param path   the page's path, with or without its query
+ * @param lookup where the station's allowlist comes from
+ */
+export async function frameAncestorsFor(path: string, lookup: EmbedOriginLookup): Promise<string> {
+    const stationUid = pageFraming(path).embedStationUid
+    return frameAncestorsDirective(stationUid === null ? [] : await lookup.originsFor(stationUid))
 }

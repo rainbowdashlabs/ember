@@ -12886,6 +12886,10 @@ export default {
         removeImage: 'Bild entfernen',
     },
     pageHead: {
+        embedRentalManage: {
+            title: 'Deine Mietanfrage',
+            description: 'Stand, Tage und Nachrichten deiner Mietanfrage',
+        },
         home: {
             title: 'Digitale Verwaltung für Jugendfeuerwehren',
             description: 'Ember ist die kostenlose Open-Source-Plattform für Jugendfeuerwehren - Termine, Anwesenheit, '

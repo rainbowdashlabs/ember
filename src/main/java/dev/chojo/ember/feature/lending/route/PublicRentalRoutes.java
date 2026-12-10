@@ -32,6 +32,7 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -60,6 +61,7 @@ public class PublicRentalRoutes implements Routes {
         routes.get(prefix + STATION + "/products/{inventoryId}/documents/{documentId}/file", this::documentFile);
         routes.get(prefix + STATION + "/pictures/{pictureKey}", this::picture);
         routes.get(prefix + STATION + "/availability", this::availability);
+        routes.get(prefix + STATION + "/embed-origins", this::embedOrigins);
     }
 
     private int resolveStation(Context ctx) {
@@ -214,6 +216,27 @@ public class PublicRentalRoutes implements Routes {
         RateLimits.enforce(GeneralRefusal.REQUESTS_TOO_OFTEN, limiter.tryAvailability(ctx.ip()));
         ctx.json(catalog.availability(stationId, day(ctx, "from"), day(ctx, "to"), ctx.queryParam("lines")));
     }
+
+    @OpenApi(
+            path = "/api/v1/public/station/{stationUid}/rental/embed-origins",
+            methods = HttpMethod.GET,
+            summary = "The sites the station allows to show its rental in a frame",
+            description = "Read by the page server to set the frame ancestors of the embedded rental pages.",
+            pathParams = @OpenApiParam(name = "stationUid", required = true),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = EmbedOrigins.class)),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void embedOrigins(Context ctx) {
+        ctx.json(new EmbedOrigins(catalog.embedOrigins(resolveStation(ctx))));
+    }
+
+    /**
+     * The sites a station allows to frame its rental pages.
+     *
+     * @param origins each site as scheme, host and port, such as {@code https://verein.example}
+     */
+    public record EmbedOrigins(List<String> origins) {}
 
     /**
      * Holds back a caller who counts the stock over chosen days too often: a question for days of its own is
