@@ -18,6 +18,7 @@ Organisations join federation groups and share with the whole group instead of w
 
 - **New appointments read as restricted.** In some cases a newly created appointment was treated as meant for only part of the organisation, so it could not be shared with partners right away. A new appointment is now read as open to everybody unless an audience is set.
 - **Prefills of event groups offered linked fields.** The prefills of an event group's attendance sheet also listed fields that one of the event group's own fields already fills in. These fields are no longer offered there, as in the appointment form.
+- **Cut-off dates in event group appointments.** The start and end of an event group's appointments were drawn so narrow that the day and the time were cut off. They now take half a row each, as in the appointment form.
 
 ## v26.28.2
 

@@ -15,7 +15,8 @@ import type {NewPart} from './newPart'
 
 /**
  * An appointment written for an event group: its name, start and end, the end following the start, and the
- * set it goes into. The parts editor and the creation wizard both mount these fields.
+ * set it goes into. The parts editor and the creation wizard both mount these fields. Start and end take
+ * half a row each, as in the appointment form, since a third of a row cuts off the day and the time.
  */
 const part = defineModel<NewPart>({required: true})
 const set = defineModel<number>('set', {required: true})
@@ -50,14 +51,14 @@ const end = computed({get: () => part.value.end, set: value => (part.value = {..
     <FieldLabel :for="`${id}-name`">{{ t('eventGroups.partName') }}</FieldLabel>
     <TextInput :id="`${id}-name`" :model-value="part.name" data-testid="event-group-part-name"
                @update:model-value="value => (part = {...part, name: value ?? ''})"/>
-    <div class="grid gap-2 sm:grid-cols-3">
+    <div class="grid gap-2 sm:grid-cols-2">
       <div>
         <FieldLabel :for="`${id}-start`">{{ t('eventGroups.partStart') }}</FieldLabel>
         <DateTimeInput :id="`${id}-start`" v-model="start"/>
       </div>
       <div>
         <FieldLabel :for="`${id}-end`">{{ t('eventGroups.partEnd') }}</FieldLabel>
-        <DateTimeInput :id="`${id}-end`" v-model="end"/>
+        <DateTimeInput :id="`${id}-end`" v-model="end" :min="start"/>
       </div>
       <div>
         <FieldLabel :for="`${id}-set`">{{ t('eventGroups.partSet') }}</FieldLabel>
