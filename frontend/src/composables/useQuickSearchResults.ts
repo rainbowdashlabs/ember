@@ -12,7 +12,7 @@ import { useClusterNav } from '@/composables/useClusterNav'
 import type { QuickSearchScope } from '@/composables/useQuickSearch'
 import type { NavNode } from '@/data/sidebar/navTypes'
 import { navPages } from '@/util/navTree'
-import { StationModule, StationPermission } from '@/api/generated/schema'
+import { FinanceSearchKind, StationModule, StationPermission } from '@/api/generated/schema'
 import type { PersonIdentity } from '@/util/personIdentity'
 import { listCompletions } from '@/api/stationMembers'
 import { search as searchKb } from '@/api/knowledgeBase'
@@ -20,6 +20,7 @@ import { listUpcomingOccurrences } from '@/api/events'
 import { listSessionSummaries } from '@/api/attendance'
 import { formatDate } from '@/util/format'
 import type {
+  FinanceSearchHit,
   Inventory,
   MemberCompletion,
   SearchResultResponse as KbSearchResult,
@@ -27,21 +28,84 @@ import type {
   UpcomingEventOccurrence,
 } from '@/api/generated/schema'
 import { listInventories } from '@/api/inventory'
+import { searchFinances } from '@/api/financeSearch'
 import { matchesWords } from '@/util/listSearch'
 
 const MAX_PER_SECTION = 8
 const SEARCH_DEBOUNCE_MS = 200
 const MIN_KB_QUERY_LENGTH = 2
+const MIN_FINANCE_QUERY_LENGTH = 2
 /** How many past attendance sheets the palette names, newest first, once something is typed. */
 const MAX_ATTENDANCE_RESULTS = 5
 
+/** The icon each kind of finance hit shows with. */
+const FINANCE_ICONS: Readonly<Record<FinanceSearchKind, string>> = {
+  [FinanceSearchKind.INVOICE]: 'file-invoice-dollar',
+  [FinanceSearchKind.DUES]: 'money-check',
+  [FinanceSearchKind.PARTNER_DUES]: 'handshake',
+  [FinanceSearchKind.BOOKING]: 'book',
+  [FinanceSearchKind.RECEIPT]: 'receipt',
+}
+
+/**
+ * The query an account opens with for a hit: at the hit's fund where the reader reads that fund only, since the
+ * whole account is not theirs to open.
+ */
+function atFund(hit: FinanceSearchHit, query: Record<string, string | number>): {query?: Record<string, string | number>} {
+  const withFund = hit.fundId == null ? query : {...query, fund: hit.fundId}
+  return Object.keys(withFund).length > 0 ? {query: withFund} : {}
+}
+
+/**
+ * The hits of every kind, taken in turns, so a long list of one kind does not crowd out the others.
+ *
+ * @param hits the hits as the server sent them, grouped by kind
+ * @param max  how many at most
+ */
+function inTurns(hits: FinanceSearchHit[], max: number): FinanceSearchHit[] {
+  const byKind = new Map<FinanceSearchKind, FinanceSearchHit[]>()
+  for (const hit of hits) byKind.set(hit.kind, [...byKind.get(hit.kind) ?? [], hit])
+  const queues = [...byKind.values()]
+  const taken: FinanceSearchHit[] = []
+  for (let round = 0; taken.length < max && queues.some(queue => queue.length > round); round++) {
+    for (const queue of queues) {
+      const hit = queue[round]
+      if (hit && taken.length < max) taken.push(hit)
+    }
+  }
+  return taken
+}
+
+/**
+ * Where a finance hit opens: an invoice its page, dues their plan, a partner's dues the account they
+ * are paid into, a booking its account at that booking, a receipt the issued documents.
+ */
+function financeTarget(hit: FinanceSearchHit): PaletteResult['to'] {
+  switch (hit.kind) {
+    case FinanceSearchKind.INVOICE:
+      return {name: 'finance-invoice', params: {id: hit.id}}
+    case FinanceSearchKind.DUES:
+      return {name: 'finance-dues-plan', params: {id: hit.id}}
+    case FinanceSearchKind.PARTNER_DUES:
+      return {name: 'finance-account', params: {id: hit.id}, ...atFund(hit, {})}
+    case FinanceSearchKind.BOOKING:
+      return {
+        name: 'finance-account',
+        params: {id: hit.accountId ?? 0},
+        ...atFund(hit, hit.year == null ? {booking: hit.id} : {booking: hit.id, year: hit.year}),
+      }
+    case FinanceSearchKind.RECEIPT:
+      return {name: 'finance-documents'}
+  }
+}
+
 export interface PaletteResult {
-  kind: 'page' | 'member' | 'kb' | 'event' | 'inventory' | 'attendance'
+  kind: 'page' | 'member' | 'kb' | 'event' | 'inventory' | 'attendance' | 'finance'
   label: string
   sublabel?: string
   icon: string
   identity?: PersonIdentity
-  to: { name?: string; path?: string; params?: Record<string, string | number> }
+  to: { name?: string; path?: string; params?: Record<string, string | number>; query?: Record<string, string | number> }
 }
 
 export interface PaletteSection {
@@ -55,9 +119,9 @@ export interface PaletteSection {
  *
  * Pages are filtered in the browser from the scope's sidebar, so the palette offers exactly what the
  * sidebar shows the reader plus the few pages reached from inside others, and the inventories are filtered the same way and for the same reason. Members, knowledge
- * base files, events and past attendance sheets come from the server: members and inventories once
- * per opening, the other three debounced per keystroke, the attendance sheets only once something is
- * typed. Every source is capped and every failure degrades to an empty
+ * base files, events, past attendance sheets and the finances' invoices, payment references, bookings
+ * and receipts come from the server: members and inventories once per opening, the others debounced per
+ * keystroke, the attendance sheets and the finances only once something is typed. Every source is capped and every failure degrades to an empty
  * section, so one unavailable module cannot stop the palette from answering.
  *
  * @param query the current search text
@@ -72,11 +136,15 @@ export function useQuickSearchResults(query: Ref<string>, scope: Ref<string>) {
   const kbResults = ref<KbSearchResult[]>([])
   const eventResults = ref<UpcomingEventOccurrence[]>([])
   const attendanceResults = ref<SessionSummary[]>([])
+  const financeResults = ref<FinanceSearchHit[]>([])
   const dataLoading = ref(false)
 
   let kbDebounce: ReturnType<typeof setTimeout> | null = null
   let eventDebounce: ReturnType<typeof setTimeout> | null = null
   let attendanceDebounce: ReturnType<typeof setTimeout> | null = null
+  let financeDebounce: ReturnType<typeof setTimeout> | null = null
+  /** Counts the finance searches asked, so an answer to an older one never replaces a newer one. */
+  let financeAsked = 0
   /** Whether the inventories of this opening are in hand, so a lost request is asked for again. */
   let inventoriesLoaded = false
 
@@ -169,6 +237,16 @@ export function useQuickSearchResults(query: Ref<string>, scope: Ref<string>) {
     })),
   )
 
+  const financeResultEntries = computed<PaletteResult[]>(() =>
+    inTurns(financeResults.value, MAX_PER_SECTION).map(hit => ({
+      kind: 'finance' as const,
+      label: hit.reference,
+      sublabel: hit.label ? `${t(`quickSearch.financeKind.${hit.kind}`)} · ${hit.label}` : t(`quickSearch.financeKind.${hit.kind}`),
+      icon: FINANCE_ICONS[hit.kind],
+      to: financeTarget(hit),
+    })),
+  )
+
   const sections = computed<PaletteSection[]>(() => [
     {key: 'pages', title: t('quickSearch.sectionPages'), items: pageResults.value},
     {key: 'members', title: t('quickSearch.sectionMembers'), items: memberResults.value},
@@ -176,6 +254,7 @@ export function useQuickSearchResults(query: Ref<string>, scope: Ref<string>) {
     {key: 'attendance', title: t('quickSearch.sectionAttendance'), items: attendanceResultEntries.value},
     {key: 'inventories', title: t('quickSearch.sectionInventories'), items: inventoryResults.value},
     {key: 'kb', title: t('quickSearch.sectionKnowledge'), items: kbResultEntries.value},
+    {key: 'finance', title: t('quickSearch.sectionFinance'), items: financeResultEntries.value},
   ].filter(section => section.items.length > 0))
 
   const flatResults = computed<PaletteResult[]>(() => sections.value.flatMap(s => s.items))
@@ -252,6 +331,25 @@ export function useQuickSearchResults(query: Ref<string>, scope: Ref<string>) {
     }
   }
 
+  /**
+   * The finances' invoices, payment references, bookings and donation receipts holding what was typed,
+   * as far as the reader reaches them. Nothing is asked before two characters are typed.
+   */
+  async function runFinanceSearch(q: string) {
+    const asked = ++financeAsked
+    if (!inStation.value || !isModuleEnabled(StationModule.FINANCE) || q.length < MIN_FINANCE_QUERY_LENGTH) {
+      financeResults.value = []
+      return
+    }
+    let hits: FinanceSearchHit[]
+    try {
+      hits = await searchFinances(q)
+    } catch {
+      hits = []
+    }
+    if (asked === financeAsked) financeResults.value = hits
+  }
+
   watch(query, (q) => {
     if (kbDebounce) clearTimeout(kbDebounce)
     if (eventDebounce) clearTimeout(eventDebounce)
@@ -259,6 +357,8 @@ export function useQuickSearchResults(query: Ref<string>, scope: Ref<string>) {
     eventDebounce = setTimeout(() => runEventSearch(q.trim()), SEARCH_DEBOUNCE_MS)
     if (attendanceDebounce) clearTimeout(attendanceDebounce)
     attendanceDebounce = setTimeout(() => runAttendanceSearch(q.trim()), SEARCH_DEBOUNCE_MS)
+    if (financeDebounce) clearTimeout(financeDebounce)
+    financeDebounce = setTimeout(() => runFinanceSearch(q.trim()), SEARCH_DEBOUNCE_MS)
     loadInventories()
   })
 

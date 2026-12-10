@@ -13,6 +13,9 @@ import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.account.service.AccountReach;
 import dev.chojo.ember.feature.account.service.AvatarService;
 import dev.chojo.ember.feature.documents.entity.Uploader;
+import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
+import dev.chojo.ember.feature.finance.service.ReimbursementClosing;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.ItemCustody;
 import dev.chojo.ember.feature.inventory.entity.ItemOwner;
@@ -64,16 +67,23 @@ class GdprDeletionServiceTest extends RepositoryTestBase {
         storage = new StorageService(new StorageBackendResolver(backend), backend);
         var avatars = new AvatarService(new ImageVariants(storage));
         signatureImages = new SignatureImageService(new AccountSignatureRepository(), accountRepo, storage);
+        var documents = newDocumentService(storage);
         service = new GdprDeletionService(
                 accountRepo,
                 stationMemberRepo,
                 memberLookupService,
                 avatars,
-                newDocumentService(storage),
+                documents,
                 signatureImages,
                 new AccountReach(accountRepo),
                 new MessageErasure(new ConversationRepository()),
-                new LeavingMemberGear(itemMovementService, itemCustodyService, inventoryRepo));
+                new LeavingMemberGear(itemMovementService, itemCustodyService, inventoryRepo),
+                new ReimbursementClosing(
+                        new FinanceReimbursementRepository(),
+                        new FinanceInvoiceRepository(),
+                        memberDocumentRepo,
+                        documents),
+                financeChanges());
         station = stationRepo.create("GdprStation");
         Account account = accountRepo.create("gdpr-del@test.com", "Delete", "Me");
         accountRepo.createCredential(account.id(), "hash");

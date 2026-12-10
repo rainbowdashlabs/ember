@@ -15,6 +15,10 @@ import {ItemOwner, type ProcurementResponse} from '@/api/generated/schema'
 import {pieceLabel} from '@/util/pieceLabel'
 import { formatDate } from '@/util/format'
 import { useInventoryRoutes } from '@/composables/useInventoryRoutes'
+import {formatCents} from '@/components/finance/money'
+import ProcurementInvoiceLine from './ProcurementInvoiceLine.vue'
+import ProcurementReimbursementLine from './ProcurementReimbursementLine.vue'
+import {procurementBudgetLabel} from './procurementFinances'
 
 const { t } = useI18n()
 const routes = useInventoryRoutes()
@@ -26,6 +30,8 @@ const routes = useInventoryRoutes()
  */
 const props = defineProps<{
   entry: ProcurementResponse
+  /** Whether the station keeps its finances; without them the invoice, reimbursement and budget of an order are not shown. */
+  withFinances?: boolean
 }>()
 
 /**
@@ -74,6 +80,15 @@ const orderedLine = computed(() => {
       <p v-if="entry.fulfilledAt" class="text-xs text-(--text-muted)">
         {{ t('procurement.fulfilledAt') }}: {{ formatDate(entry.fulfilledAt) }}
       </p>
+    </div>
+    <div v-if="entry.priceCents != null || (withFinances && (entry.invoice || entry.reimbursement || entry.budget))"
+         class="flex items-center gap-3 flex-wrap text-sm">
+      <span v-if="entry.priceCents != null" data-testid="procurement-price-shown">{{ formatCents(entry.priceCents) }}</span>
+      <ProcurementInvoiceLine v-if="withFinances && entry.invoice" :invoice="entry.invoice"/>
+      <ProcurementReimbursementLine v-if="withFinances && entry.reimbursement" :reimbursement="entry.reimbursement"/>
+      <span v-if="withFinances && entry.budget" class="text-(--text-muted)" data-testid="procurement-budget">
+        {{ t('procurement.budget') }}: {{ procurementBudgetLabel(entry.budget, t) }}
+      </span>
     </div>
     <div v-if="entry.notes" class="text-sm">{{ entry.notes }}</div>
     <NuxtLink

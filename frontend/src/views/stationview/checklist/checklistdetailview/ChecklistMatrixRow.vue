@@ -68,7 +68,7 @@ const {show: confirmDelete, requestDelete, confirm: applyDelete} = useConfirmDel
           :column-id="column.id"
           :checked="isCheckedFn(entry.id, column.id)"
           :note="noteFn(entry.id, column.id)"
-          :disabled="!!entry.deletedAt || readOnly"
+          :disabled="!!entry.deletedAt || readOnly || column.duesPlanId !== null"
           @changed="(cell) => emit('cell-changed', cell)"
       />
     </td>

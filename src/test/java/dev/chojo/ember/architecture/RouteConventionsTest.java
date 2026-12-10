@@ -88,6 +88,7 @@ class RouteConventionsTest {
             Map.entry("attendance", StationModule.ATTENDANCE),
             Map.entry("board", StationModule.BOARDS),
             Map.entry("documents", StationModule.DOCUMENTS),
+            Map.entry("finance", StationModule.FINANCE),
             Map.entry("equipment", StationModule.INVENTORY),
             Map.entry("events", StationModule.EVENTS),
             Map.entry("form", StationModule.FORMS),
@@ -123,6 +124,7 @@ class RouteConventionsTest {
 
     /** Addresses that belong to a module, whichever feature registers them. */
     private static final Map<String, StationModule> MODULE_PATHS = Map.ofEntries(
+            Map.entry("finance", StationModule.FINANCE),
             Map.entry("events", StationModule.EVENTS),
             Map.entry("event-templates", StationModule.EVENTS),
             Map.entry("news", StationModule.NEWS),

@@ -10,7 +10,8 @@ export function testOrder(overrides: Partial<ProcurementResponse> = {}): Procure
     return {
         id: 1, inventoryId: 2, inventoryName: 'Jacken', memberId: null, memberName: '', memberIdentity: null,
         sizeId: null, sizeLabel: null, notes: '', requestedAt: '2026-05-01T08:00:00Z', fulfilledAt: null,
-        stock: [], movementId: null, owner: 'STATION', orderedAt: null, orderedByName: null, replaces: null,
+        stock: [], movementId: null, owner: 'STATION', orderedAt: null, orderedByName: null, replaces: null, priceCents: null, invoice: null,
+        budget: null, reimbursement: null,
         ...overrides,
     }
 }

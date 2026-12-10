@@ -1,0 +1,78 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+<script setup lang="ts">
+import {useI18n} from 'vue-i18n'
+import MutedText from '@/components/typography/MutedText.vue'
+import SecondaryButton from '@/components/button/SecondaryButton.vue'
+import IconButton from '@/components/button/IconButton.vue'
+import InfoBadge from '@/components/badge/InfoBadge.vue'
+import DuesStatusBadge from '@/components/finance/DuesStatusBadge.vue'
+import {DuesStatus, type FinanceOwnDues} from '@/api/generated/schema'
+import {formatIban} from '@/components/finance/iban'
+import {duesOverdue} from '@/components/finance/dues'
+import {formatCents} from '@/components/finance/money'
+import {formatDate} from '@/util/format'
+
+/**
+ * A member's dues, each with what it asks, when it is due and what was paid. Open dues show where to pay
+ * them and offer the payment code; where the account keeps no IBAN, a hint takes its place. Dues let go show
+ * why. Where the plan lets members choose, open dues offer to set what the member pays. Dues of a member the
+ * reader looks after carry that member's name. Dues with an invoice offer it as a PDF beside the amount.
+ */
+defineProps<{
+  dues: readonly FinanceOwnDues[]
+  today: string
+}>()
+
+const emit = defineEmits<{
+  pay: [own: FinanceOwnDues]
+  setAmount: [own: FinanceOwnDues]
+  download: [own: FinanceOwnDues]
+}>()
+
+const {t} = useI18n()
+</script>
+
+<template>
+  <ul class="divide-y divide-(--border)">
+    <li v-for="own in dues" :key="own.entry.id" class="space-y-1 py-2" :data-testid="`finance-own-dues-${own.entry.id}`">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex min-w-0 flex-wrap items-center gap-2">
+          <NuxtLink v-if="own.entry.sourceEventId !== null && own.entry.sourceEventDate !== null" class="font-medium"
+                    :to="{name: 'event-detail-date', params: {id: own.entry.sourceEventId, date: own.entry.sourceEventDate}}"
+                    :data-testid="`finance-own-dues-event-${own.entry.id}`">{{ own.entry.planName }}</NuxtLink>
+          <span v-else class="font-medium">{{ own.entry.planName }}</span>
+          <InfoBadge v-if="own.ward" :data-testid="`finance-own-dues-ward-${own.entry.id}`">{{ own.entry.memberName }}</InfoBadge>
+          <DuesStatusBadge :status="own.entry.status" :overdue="duesOverdue(own.entry, today)" :unregistered="own.entry.unregistered"/>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="font-mono">{{ formatCents(own.entry.amountCents) }}</span>
+          <IconButton v-if="own.invoice" :icon="['fas', 'file-pdf']" :label="t('finance.dues.ownInvoice', {reference: own.invoice.reference})"
+                      :data-testid="`finance-own-dues-invoice-${own.entry.id}`" @click="emit('download', own)"/>
+          <IconButton v-if="own.mayRaise" :icon="['fas', 'pen']" :label="t('finance.dues.setOwnAmount')"
+                      :data-testid="`finance-own-dues-amount-${own.entry.id}`" @click="emit('setAmount', own)"/>
+          <SecondaryButton v-if="own.entry.status === DuesStatus.OPEN && own.iban" :icon="['fas', 'qrcode']"
+                           :data-testid="`finance-own-dues-pay-${own.entry.id}`" @click="emit('pay', own)">
+            {{ t('finance.dues.payCode') }}
+          </SecondaryButton>
+        </div>
+      </div>
+      <MutedText tag="p" size="sm">
+        {{ t('finance.dues.dueOn', {date: formatDate(own.entry.dueOn)}) }}
+        <template v-if="own.entry.paidCents > 0"> · {{ t('finance.dues.paidOf', {paid: formatCents(own.entry.paidCents), amount: formatCents(own.entry.amountCents)}) }}</template>
+      </MutedText>
+      <template v-if="own.entry.status === DuesStatus.OPEN">
+        <MutedText v-if="own.iban" tag="p" size="sm">
+          {{ t('finance.dues.payTo', {payee: own.payee, iban: formatIban(own.iban)}) }} · {{ t('finance.dues.purposeLine', {purpose: own.purpose}) }}
+        </MutedText>
+        <p v-else class="text-sm text-warning" :data-testid="`finance-own-dues-no-iban-${own.entry.id}`">{{ t('finance.dues.noIban') }}</p>
+      </template>
+      <MutedText v-if="own.entry.status === DuesStatus.WAIVED && own.entry.waiveReason" tag="p" size="sm">
+        {{ t('finance.dues.waivedBecause', {reason: own.entry.waiveReason}) }}
+      </MutedText>
+    </li>
+  </ul>
+</template>

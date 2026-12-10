@@ -102,6 +102,8 @@ jobs:
             tools: true
           - suite: testPeopleServices
             tools: true
+          - suite: testFinanceServices
+            tools: true
           - suite: testOther
             tools: true
           - suite: testTracking

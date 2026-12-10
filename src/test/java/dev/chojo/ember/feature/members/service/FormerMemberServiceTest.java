@@ -5,15 +5,25 @@
  */
 package dev.chojo.ember.feature.members.service;
 
+import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.event.DomainEventBus;
+import dev.chojo.ember.event.DomainEventHandler;
+import dev.chojo.ember.event.events.MemberMarkedFormer;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
+import dev.chojo.ember.feature.members.entity.FormerBlock;
+import dev.chojo.ember.feature.members.entity.FormerBlockKind;
+import dev.chojo.ember.feature.members.entity.LeavingPoint;
+import dev.chojo.ember.feature.members.entity.LeavingPointKind;
+import dev.chojo.ember.feature.members.entity.SoleHolding;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.MethodOrderer;
@@ -21,6 +31,8 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -46,7 +58,8 @@ class FormerMemberServiceTest extends RepositoryTestBase {
                 profileFieldCore,
                 mock(DocumentService.class),
                 selfCheckService,
-                new DomainEventBus(Set.of()));
+                new DomainEventBus(Set.of()),
+                Set.of());
         station = stationRepo.create("FormerStation");
         account = accountRepo.create("former@test.com", "Former", "Member");
         member = stationMemberRepo.create(station.id(), account.id());
@@ -195,5 +208,121 @@ class FormerMemberServiceTest extends RepositoryTestBase {
     @Order(32)
     void markFormerThrowsWhenCannotMarkFormer() {
         assertThrows(IllegalStateException.class, () -> service.markFormer(999999));
+    }
+
+    /**
+     * The check before marking a member former lists what keeps it from happening and what the other features still
+     * hold open, which never keeps it from happening.
+     */
+    @Test
+    @Order(40)
+    void theCheckShowsBlocksAndOpenPoints() {
+        var acc = accountRepo.create("former-check@test.com", "Check", "Member");
+        var mem = stationMemberRepo.create(station.id(), acc.id());
+        var inv = inventoryRepo.create(station.id(), "FormerCheckInv", InventoryType.INTERNAL, false);
+        var item = inventoryRepo.createItem(inv.id(), "FC-001", "Former Check Item", null, null);
+        var point = new LeavingPoint(LeavingPointKind.RUNNING_REIMBURSEMENTS, 1, 4590L, null);
+        var checked = serviceWith(new DomainEventBus(Set.of()), new FakeCheck(point));
+
+        var open = checked.check(stationSession(mem), mem.id());
+        assertTrue(open.canMarkFormer());
+        assertEquals(List.of(point), open.points());
+
+        itemCustodyService.assignToMember(item.id(), mem.id(), "");
+        var blocked = checked.check(stationSession(mem), mem.id());
+        assertFalse(blocked.canMarkFormer());
+        assertEquals(List.of(new FormerBlock(FormerBlockKind.INVENTORY, 1)), blocked.blocks());
+        assertEquals(List.of(point), blocked.points());
+
+        inventoryRepo.delete(inv.id());
+        stationMemberRepo.delete(mem.id());
+        accountRepo.delete(acc.id());
+    }
+
+    /**
+     * Marking a member former reads the roles they hold alone while their permissions still show them, and the real
+     * address of their account before the link goes, and hands both on once they left; a placeholder address is no
+     * address.
+     */
+    @Test
+    @Order(41)
+    void markingFormerHandsOnTheRolesHeldAloneAndTheAddress() {
+        var left = new ArrayList<MemberMarkedFormer>();
+        var bus = new DomainEventBus(Set.of(new DomainEventHandler<MemberMarkedFormer>() {
+            @Override
+            public Class<MemberMarkedFormer> eventType() {
+                return MemberMarkedFormer.class;
+            }
+
+            @Override
+            public void handle(MemberMarkedFormer event) {
+                left.add(event);
+            }
+        }));
+        var check = new FakeCheck(null);
+        var leaving = serviceWith(bus, check);
+        var acc = accountRepo.create("former-leaves@test.com", "Leaves", "Member");
+        var mem = stationMemberRepo.create(station.id(), acc.id());
+        stationMemberRepo
+                .findPermissionByName(StationPermission.USER)
+                .ifPresent(r -> stationMemberRepo.grantPermission(mem.id(), r.id()));
+
+        leaving.markFormer(mem.id());
+
+        assertTrue(check.sawPermissions, "the roles held alone are read before the permissions go");
+        assertEquals(
+                List.of(new MemberMarkedFormer(
+                        station.id(),
+                        mem.id(),
+                        List.of(new SoleHolding(RestrictionType.FINANCE_ACCOUNT_BOOKKEEPERS, 7)),
+                        "former-leaves@test.com")),
+                left);
+
+        var placeholder = accountRepo.create("former-nomail" + Account.SYNTHETIC_EMAIL_SUFFIX, "No", "Mail");
+        var unmailed = stationMemberRepo.create(station.id(), placeholder.id());
+        leaving.markFormer(unmailed.id());
+        assertNull(left.getLast().mailAddress());
+
+        stationMemberRepo.delete(mem.id());
+        stationMemberRepo.delete(unmailed.id());
+        accountRepo.delete(acc.id());
+        accountRepo.delete(placeholder.id());
+    }
+
+    private static FormerMemberService serviceWith(DomainEventBus bus, FormerMemberCheck check) {
+        return new FormerMemberService(
+                stationMemberRepo,
+                accountRepo,
+                inventoryRepo,
+                itemMovementService,
+                memberGroupRepo,
+                userTagRepo,
+                attendanceRepo,
+                profileFieldCore,
+                mock(DocumentService.class),
+                selfCheckService,
+                bus,
+                Set.of(check));
+    }
+
+    /** A feature that reports one open point and holds one account alone, noting whether it was asked in time. */
+    private static final class FakeCheck implements FormerMemberCheck {
+        private final @Nullable LeavingPoint point;
+        private boolean sawPermissions;
+
+        private FakeCheck(@Nullable LeavingPoint point) {
+            this.point = point;
+        }
+
+        @Override
+        public List<LeavingPoint> openPoints(StationSession viewer, int memberId) {
+            return point == null ? List.of() : List.of(point);
+        }
+
+        @Override
+        public List<SoleHolding> soleHoldings(int stationId, int memberId) {
+            sawPermissions = !stationMemberRepo.findPermissions(memberId).isEmpty();
+            return List.of(new SoleHolding(RestrictionType.FINANCE_ACCOUNT_BOOKKEEPERS, 7));
+        }
     }
 }

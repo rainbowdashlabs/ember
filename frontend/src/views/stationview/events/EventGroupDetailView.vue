@@ -19,6 +19,8 @@ import AgreementSignersPanel from './eventdetailview/AgreementSignersPanel.vue'
 import EventGroupHouseholdPanel from './eventgroupdetailview/EventGroupHouseholdPanel.vue'
 import EventGroupSignUpsPanel from './eventgroupdetailview/EventGroupSignUpsPanel.vue'
 import EventGroupPartnerSignUpsPanel from './eventgroupdetailview/EventGroupPartnerSignUpsPanel.vue'
+import EventGroupFeesPanel from './eventgroupdetailview/EventGroupFeesPanel.vue'
+import EventBudgetPanel from '@/components/finance/EventBudgetPanel.vue'
 import EventGroupAttendancePanel from './eventgroupdetailview/EventGroupAttendancePanel.vue'
 import EventGroupCancelDialog from './eventgroupdetailview/EventGroupCancelDialog.vue'
 import EventGroupProbeVisitorsPanel from './eventgroupdetailview/EventGroupProbeVisitorsPanel.vue'
@@ -26,7 +28,7 @@ import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import CommentSection from '@/components/comment/CommentSection.vue'
 import NoteEditor from '@/components/comment/NoteEditor.vue'
 import type {EventGroupDetail, MemberCompletion} from '@/api/generated/schema'
-import {NoteEntityType, StationPermission} from '@/api/generated/schema'
+import {NoteEntityType, StationModule, StationPermission} from '@/api/generated/schema'
 import {eventGroups, stationMembers} from '@/api'
 import {eventGroupCommentSource} from '@/api/eventGroups'
 import {useSession} from '@/composables/useSession'
@@ -43,7 +45,7 @@ import {useAsyncAction} from '@/composables/useAsyncAction'
 const {t} = useI18n()
 const route = useRoute()
 const router = useRouter()
-const {loaded, hasPermission, sessionInfo, canManageGroup, canHandleGroupSignUps} = useSession()
+const {loaded, hasPermission, sessionInfo, canManageGroup, canHandleGroupSignUps, isModuleEnabled} = useSession()
 
 const eventGroupId = computed(() => Number(route.params.eventGroupId))
 const detail = ref<EventGroupDetail | null>(null)
@@ -144,6 +146,8 @@ async function cancelEventGroup(reason: string | null) {
           <EventGroupOverview :detail="detail" :current-member-id="currentMemberId" :member-names="memberNames" :on-changed="refresh"/>
           <EventGroupHouseholdPanel :detail="detail" :on-changed="refresh"/>
           <EventGroupMaterialsPanel :event-group-id="detail.eventGroup.id"/>
+          <EventBudgetPanel v-if="isModuleEnabled(StationModule.FINANCE)" :owner="{kind: 'group', id: detail.eventGroup.id}"/>
+          <EventGroupFeesPanel :detail="detail" :can-edit-event="canEdit"/>
           <NeutralContainer v-if="canEdit">
             <NoteEditor :entity-type="NoteEntityType.EVENT_GROUP" :entity-id="eventGroupId"/>
           </NeutralContainer>

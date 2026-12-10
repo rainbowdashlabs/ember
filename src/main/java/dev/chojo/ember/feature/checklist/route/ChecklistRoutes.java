@@ -25,10 +25,13 @@ import dev.chojo.ember.feature.checklist.service.ChecklistService.OccurrenceSpec
 import dev.chojo.ember.feature.events.entity.StationEvent;
 import dev.chojo.ember.feature.events.service.EventCrudService;
 import dev.chojo.ember.feature.events.service.EventRestrictionService;
+import dev.chojo.ember.feature.finance.service.FinanceDuesService;
 import dev.chojo.ember.feature.members.entity.NameParts;
 import dev.chojo.ember.feature.members.service.MemberNameResolver;
 import dev.chojo.ember.feature.restriction.Restriction;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
+import dev.chojo.ember.feature.station.entity.StationModule;
+import dev.chojo.ember.feature.station.service.ModuleAvailability;
 import dev.chojo.ember.util.CsvWriter;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
@@ -63,6 +66,8 @@ import static dev.chojo.ember.api.RouteSupport.requireOwnedOrNotFound;
 public class ChecklistRoutes implements Routes {
     private static final Logger log = LoggerFactory.getLogger(ChecklistRoutes.class);
 
+    private final FinanceDuesService duesService;
+    private final ModuleAvailability modules;
     private final ChecklistService checklistService;
     private final ChecklistExportService exportService;
     private final MemberNameResolver memberNameResolver;
@@ -75,7 +80,11 @@ public class ChecklistRoutes implements Routes {
             ChecklistExportService exportService,
             MemberNameResolver memberNameResolver,
             EventCrudService eventCrudService,
-            EventRestrictionService eventRestrictionService) {
+            EventRestrictionService eventRestrictionService,
+            FinanceDuesService duesService,
+            ModuleAvailability modules) {
+        this.duesService = duesService;
+        this.modules = modules;
         this.checklistService = checklistService;
         this.exportService = exportService;
         this.memberNameResolver = memberNameResolver;
@@ -95,6 +104,10 @@ public class ChecklistRoutes implements Routes {
         routes.post(prefix + "/checklist/{id}/column", this::addColumn, StationPermission.CHECKLIST_MANAGE);
         routes.patch(
                 prefix + "/checklist/{id}/column/{columnId}", this::updateColumn, StationPermission.CHECKLIST_MANAGE);
+        routes.put(
+                prefix + "/checklist/{id}/column/{columnId}/dues-plan",
+                this::tieColumn,
+                StationPermission.CHECKLIST_MANAGE);
         routes.delete(
                 prefix + "/checklist/{id}/column/{columnId}", this::deleteColumn, StationPermission.CHECKLIST_MANAGE);
         routes.put(
@@ -278,6 +291,42 @@ public class ChecklistRoutes implements Routes {
     }
 
     @OpenApi(
+            path = "/api/v1/checklist/{id}/column/{columnId}/dues-plan",
+            methods = HttpMethod.PUT,
+            summary = "Tie a column to a payment request whose payments tick it, or untie it",
+            tags = {"Checklist"},
+            pathParams = {
+                @OpenApiParam(name = "id", type = Integer.class, required = true),
+                @OpenApiParam(name = "columnId", type = Integer.class, required = true)
+            },
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = ColumnTieRequest.class)),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = ColumnResponse.class)))
+    private void tieColumn(Context ctx) {
+        var session = StationSession.from(ctx);
+        var checklist = loadOwned(ctx);
+        var column = loadColumn(ctx, checklist);
+        var request = ctx.bodyAsClass(ColumnTieRequest.class);
+        Integer planId = request.duesPlanId();
+        if (planId != null && !mayFollow(session, checklist, planId)) {
+            throw ChecklistRefusal.CHECKLIST_DUES_PLAN_NOT_HERE.raise();
+        }
+        ctx.json(toColumnResponse(checklistService.tieColumn(column, planId)));
+    }
+
+    /**
+     * Whether a column of the checklist may follow a payment request: finances run at the station, the checklist
+     * follows an appointment date, and the plan asks a fee for that very date on an account the caller reads. A plan
+     * out of reach is refused like one that does not exist, so its existence is not given away.
+     */
+    private boolean mayFollow(StationSession session, Checklist checklist, int planId) {
+        Integer eventId = checklist.sourceEventId();
+        LocalDate date = checklist.sourceEventDate();
+        if (eventId == null || date == null) return false;
+        if (!modules.isOn(session.stationId(), StationModule.FINANCE)) return false;
+        return duesService.plansFollowing(session, eventId, date).stream().anyMatch(plan -> plan.id() == planId);
+    }
+
+    @OpenApi(
             path = "/api/v1/checklist/{id}/column/{columnId}",
             methods = HttpMethod.DELETE,
             summary = "Drop a column and all its cells",
@@ -369,6 +418,7 @@ public class ChecklistRoutes implements Routes {
         var checklist = loadOwned(ctx);
         var entry = loadEntry(ctx, checklist);
         var column = loadColumn(ctx, checklist);
+        if (column.tied()) throw ChecklistRefusal.CHECKLIST_COLUMN_TIED.raise();
         var request = ctx.bodyAsClass(CellWriteRequest.class);
         var result = checklistService.writeCell(
                 entry.id(),
@@ -416,6 +466,7 @@ public class ChecklistRoutes implements Routes {
         StationSession session = StationSession.from(ctx);
         var checklist = loadOwned(ctx);
         var column = loadColumn(ctx, checklist);
+        if (column.tied()) throw ChecklistRefusal.CHECKLIST_COLUMN_TIED.raise();
         var request = ctx.bodyAsClass(BulkSetRequest.class);
         if (request.entryIds() == null) {
             throw ChecklistRefusal.CHECKLIST_NAMES_NO_ROWS.raise();
@@ -588,7 +639,13 @@ public class ChecklistRoutes implements Routes {
     }
 
     private ColumnResponse toColumnResponse(ChecklistColumn column) {
-        return new ColumnResponse(column.id(), column.position(), column.label(), column.description());
+        return new ColumnResponse(
+                column.id(),
+                column.position(),
+                column.label(),
+                column.description(),
+                column.duesPlanId(),
+                column.feeTieCleared());
     }
 
     private CellResponse toCellResponse(ChecklistCell cell) {
@@ -688,7 +745,26 @@ public class ChecklistRoutes implements Routes {
     public record SourceOccurrenceResponse(
             Integer eventId, LocalDate eventDate, @Nullable String eventName) {}
 
-    public record ColumnResponse(int id, int position, String label, String description) {}
+    /**
+     * One column of a checklist.
+     *
+     * @param duesPlanId    the dues plan whose payments tick the column, or null for a column ticked by hand
+     * @param feeTieCleared whether the column lost its tie to a dues plan as the checklist moved to another date
+     */
+    public record ColumnResponse(
+            int id,
+            int position,
+            String label,
+            String description,
+            @Nullable Integer duesPlanId,
+            boolean feeTieCleared) {}
+
+    /**
+     * The payment request a column follows.
+     *
+     * @param duesPlanId the dues plan whose payments tick the column, or null to tick it by hand again
+     */
+    public record ColumnTieRequest(@Nullable Integer duesPlanId) {}
 
     public record EntryResponse(
             int id,

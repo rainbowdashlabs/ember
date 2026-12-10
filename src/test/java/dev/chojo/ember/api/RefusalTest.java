@@ -14,6 +14,7 @@ import dev.chojo.ember.api.refusal.DocumentRefusal;
 import dev.chojo.ember.api.refusal.EventRefusal;
 import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.api.refusal.FeedRefusal;
+import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.api.refusal.FormRefusal;
 import dev.chojo.ember.api.refusal.GeneralRefusal;
 import dev.chojo.ember.api.refusal.InventoryRefusal;
@@ -173,6 +174,9 @@ class RefusalTest {
                         BoardRefusal.TICKET_ATTACHMENT_NOT_READ,
                         LostAndFoundRefusal.LOST_ITEM_PICTURE_NOT_PROCESSED,
                         FeedRefusal.FEED_NOT_BUILT,
+                        FinanceRefusal.PAYMENT_CODE_NOT_DRAWN,
+                        FinanceRefusal.YEAR_REPORT_NOT_MADE,
+                        FinanceRefusal.YEAR_REPORT_INTERRUPTED,
                         StorageRefusal.INSTANCE_STORAGE_MOVE_TAKEN_BACK,
                         SystemRefusal.SETTINGS_NOT_SAVED,
                         KnowledgeBaseRefusal.KB_PDF_STOPPED,

@@ -125,7 +125,8 @@ class EventChangeNotifierTest extends RepositoryTestBase {
                 eventDateCancellationRepo,
                 calendar,
                 memberNameResolver,
-                notifications);
+                notifications,
+                new DomainEventBus(Set.of()));
         var crud = newEventServices(new DomainEventBus(Set.of(new EventChangedHandler(() -> moveService))))
                 .crud();
         scope = new EventEditScopeService(

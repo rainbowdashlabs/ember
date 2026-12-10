@@ -7,6 +7,7 @@ package dev.chojo.ember.i18n;
 
 import dev.chojo.ember.feature.events.entity.RegistrationStatus;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
+import dev.chojo.ember.feature.finance.entity.DuesKind;
 import dev.chojo.ember.feature.notifications.entity.NotificationParams;
 import dev.chojo.ember.feature.notifications.entity.NotificationType;
 import dev.chojo.ember.feature.waitinglist.entity.WaitingListAnswer;
@@ -47,6 +48,20 @@ class NotificationMessagesTest {
     private static boolean covered(Map<String, String> messages, String key) {
         return messages.containsKey(key)
                 || (messages.containsKey(key + ".one") && messages.containsKey(key + ".other"));
+    }
+
+    /** Every kind of dues a notice names has its word in every language, and so has the word for an older notice. */
+    @Test
+    void everyDuesKindHasAWordInEveryLanguage() {
+        var localizer = new Localizer();
+        var missing = new ArrayList<String>();
+        for (String locale : LOCALES) {
+            var words = localizer.get("notifications", locale, "duesKind");
+            var names = Stream.concat(Arrays.stream(DuesKind.values()).map(Enum::name), Stream.of("DUES"));
+            names.filter(name -> words.get(name) == null || words.get(name).isBlank())
+                    .forEach(name -> missing.add(locale + ": duesKind." + name));
+        }
+        assertTrue(missing.isEmpty(), "dues kinds without a word: " + missing);
     }
 
     @Test
@@ -255,13 +270,29 @@ class NotificationMessagesTest {
     }
 
     /**
-     * Every wording the parameters can pick, found by building them once filled in, once with each
-     * field left empty in turn and once with each value of every choice they carry.
+     * Every wording the parameters can pick, found by building them once filled in, once with every
+     * combination of fields that may be empty left empty, and once with each value of every choice they
+     * carry. A combination the parameters cannot hold, which a variant fails on, picks nothing.
      */
     private static Set<String> variantsOf(Class<? extends NotificationParams> type) {
         var components = type.getRecordComponents();
         var variants = new TreeSet<String>();
         variantOf(type, filled(components)).ifPresent(variants::add);
+        var nullable = new ArrayList<Integer>();
+        for (int i = 0; i < components.length; i++) {
+            if (!components[i].getType().isPrimitive()) nullable.add(i);
+        }
+        for (long subset = 1; subset < 1L << nullable.size(); subset++) {
+            Object[] arguments = filled(components);
+            for (int bit = 0; bit < nullable.size(); bit++) {
+                if ((subset & 1L << bit) != 0) arguments[nullable.get(bit)] = null;
+            }
+            try {
+                variantOf(type, arguments).ifPresent(variants::add);
+            } catch (NullPointerException impossible) {
+                continue;
+            }
+        }
         for (int i = 0; i < components.length; i++) {
             Class<?> field = components[i].getType();
             var values = new ArrayList<@Nullable Object>();
