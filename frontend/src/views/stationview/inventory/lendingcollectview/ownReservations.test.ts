@@ -6,7 +6,7 @@
 /** @vitest-environment happy-dom */
 import {describe, expect, it} from 'vitest'
 import type {KindOffer, NeedCoverage, SetOffer} from '@/api/generated/schema'
-import {lineAskingFor, offerReservation, setReservation} from './ownReservations'
+import {lineAskingFor, offerReservation, setReservation, unreserved} from './ownReservations'
 
 const BENCHES: KindOffer = {
     inventoryId: 2, inventoryName: 'Fest', artId: 9, artName: 'Bierbank', stationId: 'own', stationName: 'Hier',
@@ -33,6 +33,15 @@ describe('ownReservations', () => {
         expect(lineAskingFor(open, BENCHES)?.need.id).toBe(1)
         expect(offerReservation(BENCHES, null, open)).toEqual({inventoryId: 2, artId: 9, quantity: 4, itemIds: null, needId: 1})
         expect(offerReservation(BENCHES, null, [line(1, 10, {artId: 9})]).quantity).toBe(6)
+    })
+
+    it('reserves what nothing firm answers yet, the free own stock the line counts included', () => {
+        const counted = {...line(1, 0, {artId: 9}), reserved: 2, own: 6, missing: 0}
+        counted.need = {...counted.need, quantity: 8}
+
+        expect(unreserved(counted)).toBe(6)
+        expect(offerReservation(BENCHES, null, [counted]).quantity).toBe(6)
+        expect(lineAskingFor([{...counted, reserved: 8}], BENCHES), 'a fully reserved line is not reserved for again').toBeNull()
     })
 
     it('reserves a substitute for the line chosen on the page', () => {
