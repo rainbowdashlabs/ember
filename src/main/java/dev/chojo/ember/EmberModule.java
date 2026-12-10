@@ -391,6 +391,8 @@ import dev.chojo.ember.feature.question.MemberEligibility;
 import dev.chojo.ember.feature.quiz.route.AccountAiCredentialRoutes;
 import dev.chojo.ember.feature.quiz.route.AiRoutes;
 import dev.chojo.ember.feature.quiz.route.FederatedQuizRoutes;
+import dev.chojo.ember.feature.quiz.route.LiveQuizRoutes;
+import dev.chojo.ember.feature.quiz.route.PublicLiveQuizRoutes;
 import dev.chojo.ember.feature.quiz.route.PublicQuizLinkRoutes;
 import dev.chojo.ember.feature.quiz.route.PublicQuizRoutes;
 import dev.chojo.ember.feature.quiz.route.QuizAiGradingRoutes;
@@ -402,6 +404,8 @@ import dev.chojo.ember.feature.quiz.route.QuizQuestionRoutes;
 import dev.chojo.ember.feature.quiz.route.QuizTestLinkRoutes;
 import dev.chojo.ember.feature.quiz.route.QuizTestRoutes;
 import dev.chojo.ember.feature.quiz.route.RemoteQuizRoutes;
+import dev.chojo.ember.feature.quiz.service.LiveQuizSessions;
+import dev.chojo.ember.feature.quiz.service.LiveQuizSignals;
 import dev.chojo.ember.feature.quiz.service.QuizFederationService;
 import dev.chojo.ember.feature.quiz.service.QuizImportStaging;
 import dev.chojo.ember.feature.quiz.service.QuizPictureFederationService;
@@ -756,6 +760,8 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(PublicQuizRoutes.class);
         routesBinder.addBinding().to(PublicQuizLinkRoutes.class);
         routesBinder.addBinding().to(QuizTestLinkRoutes.class);
+        routesBinder.addBinding().to(LiveQuizRoutes.class);
+        routesBinder.addBinding().to(PublicLiveQuizRoutes.class);
         routesBinder.addBinding().to(AiRoutes.class);
         routesBinder.addBinding().to(QuizAiGradingRoutes.class);
         routesBinder.addBinding().to(AccountAiCredentialRoutes.class);
@@ -1090,6 +1096,8 @@ public class EmberModule extends AbstractModule {
         taskSources.addBinding().to(CredentialKeyStamps.class);
         taskSources.addBinding().to(AccountLinkSweeper.class);
         taskSources.addBinding().to(MessageSignals.class);
+        taskSources.addBinding().to(LiveQuizSessions.class);
+        taskSources.addBinding().to(LiveQuizSignals.class);
         taskSources.addBinding().to(StationChatMembership.class);
         taskSources.addBinding().to(MessageDigestMail.class);
 

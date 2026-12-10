@@ -65,6 +65,7 @@ const NECESSITY: Record<string, StorageNecessityName> = {
     'quizCatalog.showAnswers': StorageNecessity.COMFORT,
     'quizGeneration.shapes': StorageNecessity.COMFORT,
     'quizLink.attempts': StorageNecessity.REQUIRED,
+    'liveQuiz.participants': StorageNecessity.REQUIRED,
     'inv-members-show-name': StorageNecessity.COMFORT,
     'inv-members-show-size': StorageNecessity.COMFORT,
     'inv-members-show-internal-id': StorageNecessity.COMFORT,

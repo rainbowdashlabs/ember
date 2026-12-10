@@ -332,6 +332,15 @@
       }
     },
     {
+      "key": "liveQuiz.participants",
+      "necessity": "REQUIRED",
+      "retention": "UNTIL_CLEARED",
+      "purpose": {
+        "de": "Unter welchem Namen dieses Gerät an einem Live-Quiz teilnimmt, damit es nach einem Neuladen dabei bleibt, ohne erneut nach dem Namen zu fragen.",
+        "en": "Which name this device takes part in a live quiz as, so it stays in after a reload without asking for the name again."
+      }
+    },
+    {
       "key": "quizCatalog.showAnswers",
       "necessity": "COMFORT",
       "retention": "UNTIL_CLEARED",

@@ -462,7 +462,33 @@ public enum QuizRefusal implements Refusal {
 
     /** An attempt to open again that is still being written. */
     QUIZ_ATTEMPT_STILL_OPEN(
-            125, HttpStatus.CONFLICT, "This attempt is still being written, so there is nothing to open again");
+            125, HttpStatus.CONFLICT, "This attempt is still being written, so there is nothing to open again"),
+
+    /** A live quiz code or id that leads to no running session, because it never existed or has ended. */
+    QUIZ_LIVE_NOT_HERE(126, HttpStatus.NOT_FOUND, "This live quiz does not exist or has ended"),
+
+    /** A name picked to join a live quiz that is no current member of its station. */
+    QUIZ_LIVE_NAME_NOT_HERE(127, HttpStatus.NOT_FOUND, "This name cannot join the live quiz"),
+
+    /** A name picked to join a live quiz that another device joined with already. */
+    QUIZ_LIVE_NAME_TAKEN(128, HttpStatus.CONFLICT, "This name has joined the live quiz on another device already"),
+
+    /** A participant token that belongs to nobody in the live quiz named. */
+    QUIZ_LIVE_PARTICIPANT_NOT_HERE(129, HttpStatus.NOT_FOUND, "This device has not joined this live quiz"),
+
+    /** A live quiz started from questions of which none can be graded on its own. */
+    QUIZ_LIVE_NO_QUESTIONS(
+            130,
+            HttpStatus.BAD_REQUEST,
+            "None of the chosen questions can be graded on its own, so nothing was started"),
+
+    /** A live quiz whose time per question lies outside the range it takes. */
+    QUIZ_LIVE_SECONDS_OUT_OF_RANGE(
+            131, HttpStatus.BAD_REQUEST, "A question runs for 5 to 300 seconds, so nothing was started"),
+
+    /** An answer to a live quiz question that is not open any more, or that this phone answered already. */
+    QUIZ_LIVE_ANSWER_NOT_TAKEN(
+            132, HttpStatus.CONFLICT, "This question is closed or was answered on this device already");
 
     private final Definition definition;
 
