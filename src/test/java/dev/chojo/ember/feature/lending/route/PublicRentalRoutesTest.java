@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
+import static dev.chojo.ember.api.RouteHarness.json;
 import static dev.chojo.ember.api.RouteHarness.refusalOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -65,6 +66,26 @@ class PublicRentalRoutesTest {
             assertEquals(GeneralRefusal.REQUESTS_TOO_OFTEN, refusalOf(limited));
         });
         verify(catalog, never()).products(eq(4), any(), any(), any());
+    }
+
+    /** The page server reads the allowlist of an open station; a closed one answers as unknown. */
+    @Test
+    void theEmbedAllowlistIsReadForAnOpenStationOnly() {
+        var catalog = mock(PublicCatalogService.class);
+        when(catalog.openStation("verein")).thenReturn(3);
+        when(catalog.openStation("closed")).thenThrow(FederationRefusal.LENDING_RENTAL_NOT_OPEN.raise());
+        when(catalog.embedOrigins(3)).thenReturn(List.of("https://verein.example"));
+        var harness = RouteHarness.serving(new PublicRentalRoutes(catalog, mock(PublicRentalRateLimiter.class)));
+
+        harness.run((server, client) -> {
+            var open = client.get(PREFIX + "/public/station/verein/rental/embed-origins");
+            assertEquals(200, open.code());
+            assertEquals(
+                    "https://verein.example", json(open).path("origins").get(0).asString());
+            var closed = client.get(PREFIX + "/public/station/closed/rental/embed-origins");
+            assertEquals(404, closed.code());
+            assertEquals(FederationRefusal.LENDING_RENTAL_NOT_OPEN, refusalOf(closed));
+        });
     }
 
     /** The real limiter admits a first availability read, so the route does not refuse by default. */

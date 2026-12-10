@@ -6,7 +6,7 @@
 /** @vitest-environment happy-dom */
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import type {CartView} from '@/api/generated/schema'
-import {checksOf, publicCatalogSource, RENTAL_LISTS_KEY, windowTooLong} from './publicCatalogSource'
+import {checksOf, EMBED_RENTAL_ROUTES, publicCatalogSource, RENTAL_LISTS_KEY, windowTooLong} from './publicCatalogSource'
 
 const get = vi.hoisted(() => vi.fn())
 vi.mock('@/api/client', () => ({default: {get: (url: string, config: unknown) => get(url, config)}}))
@@ -48,6 +48,14 @@ describe('publicCatalogSource', () => {
         expect(source.routes.cart()).toEqual({name: 'public-station-rental-list', params: {stationUid: 'ff-nord'}, query: undefined})
         expect([source.showsStations, source.showsDistance, source.showsPrices]).toEqual([false, false, true])
         expect(source.labels.list.add).toBe('publicRentalList.add')
+    })
+
+    it('keeps every link inside the frame when shown on another site', () => {
+        const source = publicCatalogSource('uid-1', 'uid-1', EMBED_RENTAL_ROUTES)
+
+        expect(source.routes.catalog()).toEqual({name: 'embed-station-rental', params: {stationUid: 'uid-1'}, query: undefined})
+        expect(source.routes.product('uid-1', 7)).toEqual({name: 'embed-station-rental-product', params: {stationUid: 'uid-1', inventoryId: 7}, query: undefined})
+        expect(source.routes.cart()).toEqual({name: 'embed-station-rental-list', params: {stationUid: 'uid-1'}, query: undefined})
     })
 
     it('leaves sets out, since a guest cannot ask for one', async () => {

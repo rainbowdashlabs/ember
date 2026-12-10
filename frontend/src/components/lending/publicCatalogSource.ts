@@ -21,6 +21,16 @@ export const PUBLIC_RENTAL_ROUTES = {
     list: 'public-station-rental-list',
 } as const
 
+/** The names of the same pages inside a frame on another site, where every link stays in the frame. */
+export const EMBED_RENTAL_ROUTES = {
+    catalog: 'embed-station-rental',
+    product: 'embed-station-rental-product',
+    list: 'embed-station-rental-list',
+} as const
+
+/** The names of the catalog, a product and the list, either the full pages or the framed ones. */
+export type RentalRouteNames = typeof PUBLIC_RENTAL_ROUTES | typeof EMBED_RENTAL_ROUTES
+
 /** A guest's list of gear to rent. */
 const PUBLIC_LIST_LABELS: CatalogListLabels = {
     add: 'publicRentalList.add',
@@ -135,8 +145,13 @@ function browserCart(stationUid: string): CatalogCart {
  *
  * @param stationUid the station
  * @param address    how the station's public pages name it, its slug or its uid
+ * @param routeNames the pages its links lead to: the full public pages, or the framed ones inside an embed
  */
-export function publicCatalogSource(stationUid: string, address: string): CatalogSource {
+export function publicCatalogSource(
+    stationUid: string,
+    address: string,
+    routeNames: RentalRouteNames = PUBLIC_RENTAL_ROUTES,
+): CatalogSource {
     const endpoints = catalogEndpoints(publicBases(stationUid))
     return {
         ...endpoints,
@@ -152,9 +167,9 @@ export function publicCatalogSource(stationUid: string, address: string): Catalo
         stationUid,
         cart: browserCart(stationUid),
         routes: {
-            catalog: query => ({name: PUBLIC_RENTAL_ROUTES.catalog, params: {stationUid: address}, query}),
-            product: (_stationId, inventoryId, query) => ({name: PUBLIC_RENTAL_ROUTES.product, params: {stationUid: address, inventoryId}, query}),
-            cart: query => ({name: PUBLIC_RENTAL_ROUTES.list, params: {stationUid: address}, query}),
+            catalog: query => ({name: routeNames.catalog, params: {stationUid: address}, query}),
+            product: (_stationId, inventoryId, query) => ({name: routeNames.product, params: {stationUid: address, inventoryId}, query}),
+            cart: query => ({name: routeNames.list, params: {stationUid: address}, query}),
         },
         labels: {
             title: 'publicRental.title',

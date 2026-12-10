@@ -73554,6 +73554,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/station/{stationUid}/rental/embed-origins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The sites the station allows to show its rental in a frame */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    stationUid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmbedOrigins"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/station/{stationUid}/rental/pictures/{pictureKey}": {
         parameters: {
             query?: never;
@@ -91884,6 +91931,9 @@ export interface components {
             name: string;
             startTime: components["schemas"]["Instant"];
         };
+        EmbedOrigins: {
+            origins: string[];
+        };
         EmbedReference: {
             /** Format: uuid */
             eventUid: string;
@@ -105950,6 +106000,7 @@ export type EmailQueueStatus = components['schemas']['EmailQueueStatus'];
 export type EmailRequest = components['schemas']['EmailRequest'];
 export type EmailStatusCount = components['schemas']['EmailStatusCount'];
 export type EmbeddedEvent = components['schemas']['EmbeddedEvent'];
+export type EmbedOrigins = components['schemas']['EmbedOrigins'];
 export type EmbedReference = components['schemas']['EmbedReference'];
 export type EmptyReason = components['schemas']['EmptyReason'];
 export type EmptyTrashResponse = components['schemas']['EmptyTrashResponse'];

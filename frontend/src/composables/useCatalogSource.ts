@@ -8,7 +8,7 @@ import {StationPermission} from '@/api/generated/schema'
 import {mergedCatalogSource, ownCatalogSource, partnerCatalogSource, type CatalogSource} from '@/components/lending/catalogSource'
 import {useSession} from '@/composables/useSession'
 import {usePublicStationAddress} from '@/composables/usePublicStationAddress'
-import {publicCatalogSource} from '@/components/lending/publicCatalogSource'
+import {EMBED_RENTAL_ROUTES, publicCatalogSource} from '@/components/lending/publicCatalogSource'
 
 /** The source the catalog parts below a page or a dialog read. */
 export const CATALOG_SOURCE: InjectionKey<ComputedRef<CatalogSource>> = Symbol('catalogSource')
@@ -61,6 +61,17 @@ export function provideCatalogSource(page: CatalogPage): ComputedRef<CatalogSour
 export function providePublicCatalogSource(): ComputedRef<CatalogSource> {
     const {stationUid, stationAddress} = usePublicStationAddress()
     const source = computed(() => publicCatalogSource(stationUid.value, stationAddress.value))
+    provide(CATALOG_SOURCE, source)
+    return source
+}
+
+/**
+ * Hands a station's public rental to a page shown inside a frame on another site. The frame names the station by its
+ * uid, and every link of the catalog stays inside the frame.
+ */
+export function provideEmbedCatalogSource(): ComputedRef<CatalogSource> {
+    const {stationUid} = usePublicStationAddress()
+    const source = computed(() => publicCatalogSource(stationUid.value, stationUid.value, EMBED_RENTAL_ROUTES))
     provide(CATALOG_SOURCE, source)
     return source
 }

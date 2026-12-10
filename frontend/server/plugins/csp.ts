@@ -5,8 +5,8 @@
  */
 import {randomBytes} from 'node:crypto'
 import {defineNitroPlugin, useRuntimeConfig} from '#imports'
-import {backendEmbedOriginFetcher, createEmbedOriginLookup, type EmbedOriginLookup} from '../../src/util/embedOrigins'
-import {frameAncestorsDirective, pageFraming} from '../../src/util/pageFraming'
+import {backendEmbedOriginFetcher, createEmbedOriginLookup, frameAncestorsFor, type EmbedOriginLookup} from '../../src/util/embedOrigins'
+import {pageFraming} from '../../src/util/pageFraming'
 
 /**
  * The content security policy for the pages this server renders.
@@ -75,13 +75,6 @@ function withNonce(fragment: string, nonce: string): string {
     return fragment.replace(/<script(?![^>]*\bnonce=)/g, `<script nonce="${nonce}"`)
 }
 
-/**
- * The origins allowed to frame the page at a path: none outside an embed address.
- */
-async function allowedFramers(stationUid: string | null, lookup: EmbedOriginLookup): Promise<readonly string[]> {
-    return stationUid === null ? [] : lookup.originsFor(stationUid)
-}
-
 export default defineNitroPlugin((nitroApp) => {
     let lookup: EmbedOriginLookup | null = null
 
@@ -99,8 +92,8 @@ export default defineNitroPlugin((nitroApp) => {
         }
 
         const header = mode === 'enforce' ? 'Content-Security-Policy' : 'Content-Security-Policy-Report-Only'
-        const framers = await allowedFramers(framing.embedStationUid, lookup)
-        event.node.res.setHeader(header, DIRECTIVES(nonce, frameAncestorsDirective(framers)).join('; '))
+        const frameAncestors = await frameAncestorsFor(event.path ?? '', lookup)
+        event.node.res.setHeader(header, DIRECTIVES(nonce, frameAncestors).join('; '))
         if (framing.sendsFrameOptions) event.node.res.setHeader('X-Frame-Options', 'SAMEORIGIN')
         event.node.res.setHeader('X-Content-Type-Options', 'nosniff')
         event.node.res.setHeader('Referrer-Policy', framing.referrerPolicy)
