@@ -10,12 +10,11 @@ import {beforeEach, describe, expect, it, vi} from 'vitest'
 import type {RemoteDay} from '@/api/generated/schema'
 import IconButton from '@/components/button/IconButton.vue'
 import SelectionToggleButton from '@/components/button/SelectionToggleButton.vue'
+import {stubCatalogSource} from '@/test/catalogSource'
 import AvailabilityCalendar from './AvailabilityCalendar.vue'
 
 const getProductDays = vi.fn()
-vi.mock('@/api/lending', () => ({
-    getProductDays: (...args: unknown[]) => getProductDays(...args),
-}))
+const source = stubCatalogSource({getProductDays: (...args) => getProductDays(...args)})
 
 const i18n = createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': {}, en: {}}, missingWarn: false, fallbackWarn: false})
 
@@ -33,7 +32,7 @@ function june(): RemoteDay[] {
 async function calendar(from = '2030-06-10', to = '') {
     const wrapper = mount(AvailabilityCalendar, {
         props: {
-            stationUid: 'b1', inventoryId: 7, dateFrom: from, dateTo: to,
+            source, stationUid: 'b1', inventoryId: 7, dateFrom: from, dateTo: to,
             rows: [{key: '1', label: 'FuG 8b'}, {key: '2', label: 'Ladestation'}],
             onPick: (dateFrom: string, dateTo: string) => wrapper.setProps({dateFrom, dateTo}),
         },
@@ -72,7 +71,7 @@ describe('AvailabilityCalendar', () => {
 
     it('opens on the row it is given, such as the set a page was opened for', async () => {
         const wrapper = mount(AvailabilityCalendar, {
-            props: {stationUid: 'b1', inventoryId: 7, dateFrom: '2030-06-10', dateTo: '', initialRow: '1',
+            props: {source, stationUid: 'b1', inventoryId: 7, dateFrom: '2030-06-10', dateTo: '', initialRow: '1',
                 rows: [{key: '1', label: 'FuG 8b'}, {key: '2', label: 'Ladestation'}]},
             global: {plugins: [i18n], stubs: {IconButton: false}},
         })

@@ -14,8 +14,8 @@ import CheckboxInput from '@/components/input/toggle/CheckboxInput.vue'
 import type {CatalogSort} from './useCatalogQuery'
 
 /**
- * How the catalog is narrowed: the days gear is wanted, a search, one partner station or only those the
- * cart already asks, and the order.
+ * How the catalog is narrowed: the days gear is wanted, a search, one lending station or only those the
+ * cart already asks, and the order. The two filters by station show only where the catalog holds several.
  */
 const search = defineModel<string>('search', {required: true})
 const dateFrom = defineModel<string>('dateFrom', {required: true})
@@ -26,6 +26,8 @@ const onlyInCart = defineModel<boolean>('onlyInCart', {required: true})
 
 defineProps<{
   stations: {id: string; name: string}[]
+  /** Whether the catalog holds the gear of several stations. */
+  showsStations: boolean
 }>()
 
 const {t} = useI18n()
@@ -55,7 +57,7 @@ const inCartId = useId()
       </div>
     </div>
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <div class="space-y-1">
+      <div v-if="showsStations" class="space-y-1">
         <FieldLabel :for="stationId">{{ t('lendingCatalog.station') }}</FieldLabel>
         <SelectInput :id="stationId" v-model="station" class="w-full" data-testid="lending-catalog-station">
           <option value="">{{ t('lendingCatalog.allStations') }}</option>
@@ -69,7 +71,7 @@ const inCartId = useId()
           <option value="name">{{ t('lendingCatalog.sortName') }}</option>
         </SelectInput>
       </div>
-      <div class="flex items-center gap-2 sm:col-span-2 sm:self-end sm:pb-2">
+      <div v-if="showsStations" class="flex items-center gap-2 sm:col-span-2 sm:self-end sm:pb-2">
         <CheckboxInput :id="inCartId" v-model="onlyInCart" data-testid="lending-catalog-in-cart"/>
         <FieldLabel :for="inCartId">{{ t('lendingCatalog.onlyInCart') }}</FieldLabel>
       </div>

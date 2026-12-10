@@ -5,11 +5,15 @@
  */
 /** @vitest-environment happy-dom */
 import {mount} from '@vue/test-utils'
+import {computed} from 'vue'
 import {createI18n} from 'vue-i18n'
 import {describe, expect, it} from 'vitest'
 import type {ProductSummary} from '@/api/generated/schema'
 import AuthImage from '@/components/display/AuthImage.vue'
 import GearGlyph from '@/components/inventory/GearGlyph.vue'
+import StationBadge from '@/components/badge/StationBadge.vue'
+import {CATALOG_SOURCE} from '@/composables/useCatalogSource'
+import {stubCatalogSource} from '@/test/catalogSource'
 import ProductTile from './ProductTile.vue'
 
 const i18n = createI18n({
@@ -86,6 +90,18 @@ describe('ProductTile', () => {
     it('shows the distance, or that it is unknown', () => {
         expect(tile(summary()).text()).toContain('4.2 km entfernt')
         expect(tile(summary({}, null)).text()).toContain('Entfernung unbekannt')
+    })
+
+    it('names the station and its distance only where the catalog holds several stations\' gear', () => {
+        expect(tile(summary()).findComponent(StationBadge).exists()).toBe(true)
+
+        const own = stubCatalogSource({showsStations: false, showsDistance: false})
+        const alone = mount(ProductTile, {
+            props: {summary: summary(), link: '/x'},
+            global: {plugins: [i18n], stubs: {RouterLink: {template: '<a><slot/></a>'}}, provide: {[CATALOG_SOURCE]: computed(() => own)}},
+        })
+        expect(alone.findComponent(StationBadge).exists()).toBe(false)
+        expect(alone.text()).not.toContain('km entfernt')
     })
 
     it('reads as a card, not as underlined link text', () => {

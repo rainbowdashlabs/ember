@@ -8,6 +8,7 @@ import {useI18n} from 'vue-i18n'
 import PieceThumb from '@/components/inventory/PieceThumb.vue'
 import type {RemoteKind, RemotePiece} from '@/api/generated/schema'
 import {offerLook} from '@/util/offerLook'
+import {useCatalogSource} from '@/composables/useCatalogSource'
 import ProductDescription from './ProductDescription.vue'
 import SharedValues from './SharedValues.vue'
 
@@ -31,13 +32,14 @@ defineSlots<{
 }>()
 
 const {t} = useI18n()
+const source = useCatalogSource()
 </script>
 
 <template>
   <ul class="divide-y divide-(--border) rounded-theme border border-(--border)" data-testid="lending-product-kinds">
     <li v-for="kind in kinds" :key="kind.artId ?? 'copies'" class="flex flex-wrap items-start gap-3 p-3">
       <PieceThumb v-bind="offerLook({stationId: stationUid, pictureKey: kind.pictureKey, icon: kind.icon,
-                                     color: kind.color, homogeneous: true}, 128)"/>
+                                     color: kind.color, homogeneous: true}, source.pictureUrl, 128)"/>
       <div class="min-w-0 flex-1 space-y-1">
         <p class="font-medium">{{ kind.name || productName }}</p>
         <ProductDescription :text="kind.description" folded/>

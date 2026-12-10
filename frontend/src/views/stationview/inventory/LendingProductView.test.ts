@@ -3,14 +3,16 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-/** @vitest-environment happy-dom */
-import {flushPromises, shallowMount} from '@vue/test-utils'
+import {enableAutoUnmount, flushPromises, shallowMount} from '@vue/test-utils'
 import {ref} from 'vue'
 import {createI18n} from 'vue-i18n'
-import {beforeEach, describe, expect, it, vi} from 'vitest'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
+import {clearNuxtState} from '#app'
 import type {ProductDetail} from '@/api/generated/schema'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import ViewContent from '@/components/layout/ViewContent.vue'
+import type {CatalogSource} from '@/components/lending/catalogSource'
+import {stubCatalogSource} from '@/test/catalogSource'
 import AvailabilityCalendar from './lendingproductview/AvailabilityCalendar.vue'
 import KindRows from './lendingproductview/KindRows.vue'
 import PieceList from './lendingproductview/PieceList.vue'
@@ -18,17 +20,10 @@ import SetRows from './lendingproductview/SetRows.vue'
 import PiecePanel from './lendingproductview/PiecePanel.vue'
 import LendingProductView from './LendingProductView.vue'
 
+enableAutoUnmount(afterEach)
+
 const getProduct = vi.fn()
-vi.mock('@/composables/useLendingCart', () => ({
-    useLendingCart: () => ({
-        lines: ref([]),
-        stations: ref(new Set<string>()),
-        shareOf: () => undefined,
-        load: () => Promise.resolve(),
-        ensureLoaded: () => {},
-    }),
-}))
-vi.mock('@/api/lending', () => ({getProduct: (...args: unknown[]) => getProduct(...args)}))
+let source: CatalogSource
 vi.mock('@/api/federationGroups', () => ({
     overview: () => Promise.resolve({groups: [], waiting: []}),
     detail: () => Promise.resolve({members: []}),
@@ -40,7 +35,8 @@ vi.mock('./lendingcatalogview/useCatalogQuery', () => ({useCatalogQuery: () => q
 
 const push = vi.fn()
 const routeQuery: Record<string, string> = {org: 'own', q: 'funk'}
-vi.mock('vue-router', () => ({
+vi.mock('vue-router', async original => ({
+    ...(await original<typeof import('vue-router')>()),
     useRoute: () => ({params: {stationId: 'b1', inventoryId: '7'}, query: routeQuery}),
     useRouter: () => ({push}),
 }))
@@ -64,14 +60,16 @@ const DETAIL: ProductDetail = {
 }
 
 async function view() {
-    const wrapper = shallowMount(LendingProductView, {global: {plugins: [i18n], renderStubDefaultSlot: true}})
+    const wrapper = shallowMount(LendingProductView, {props: {source}, global: {plugins: [i18n], renderStubDefaultSlot: true}})
     await flushPromises()
     return wrapper
 }
 
-/** A product page asks the partner with the chosen days and shows kinds and single pieces apart. */
+/** A product page asks its source with the chosen days and shows kinds and single pieces apart. */
 describe('LendingProductView', () => {
     beforeEach(() => {
+        clearNuxtState('useCatalogCart')
+        source = stubCatalogSource({getProduct: (...args) => getProduct(...args)})
         query.dateFrom.value = '2030-06-12'
         query.dateTo.value = ''
         setDays.mockReset()
@@ -112,7 +110,7 @@ describe('LendingProductView', () => {
         expect(wrapper.findComponent(PieceList).props('windowed')).toBe(true)
     })
 
-    it('keys the calendar rows as the partner keys its counts', async () => {
+    it('keys the calendar rows as the lending station keys its counts', async () => {
         const wrapper = await view()
 
         expect(wrapper.findComponent(AvailabilityCalendar).props('rows')).toEqual([

@@ -11,7 +11,9 @@ import SuccessBadge from '@/components/badge/SuccessBadge.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import type {RemotePiece, RemoteProduct} from '@/api/generated/schema'
 import {useAsyncAction} from '@/composables/useAsyncAction'
-import {useLendingCart} from '@/composables/useLendingCart'
+import {useCatalogCart} from '@/composables/useCatalogCart'
+import type {CatalogSource} from '@/components/lending/catalogSource'
+import {useCatalogSource} from '@/composables/useCatalogSource'
 import {pieceHeld} from './cartHolds'
 
 /** Puts one single piece in the cart, once; a piece already in it, on its own or in a set, shows so instead. */
@@ -19,10 +21,12 @@ const props = defineProps<{
   stationId: string
   product: RemoteProduct
   piece: RemotePiece
+  /** The catalog the gear comes from, where it is not the one of the page. */
+  source?: CatalogSource
 }>()
 
 const {t} = useI18n()
-const cart = useLendingCart()
+const cart = useCatalogCart(useCatalogSource(() => props.source))
 
 const inCart = computed(() => pieceHeld(
     cart.shareOf(props.stationId, props.product.inventoryId)?.lines ?? [], props.product, props.piece.itemId))

@@ -4341,7 +4341,7 @@ volumes:
             narrowestNone: 'Gibt es keinen, ist der Gegenstand nicht angeboten.',
             narrowestPartner: 'Deshalb reicht es, ein Inventar anzubieten und die guten Funkgeräte darin als Art zurückzuhalten. Ein Eintrag, der nur bestimmte Partnerorganisationen nennt, schlägt den Eintrag darüber ebenfalls: für alle anderen Organisationen ist der Gegenstand damit nicht angeboten.',
             whereTitle: 'Wo ihr es einstellt',
-            whereText: 'Auf der Seite eines Inventars und auf der Seite eines Gegenstands steht der Kasten „Ausleihe an Partner" mit dem aktuellen Stand und einem Button zum Ändern. Für eine Art steht der Button in der Liste der Arten, beim Bearbeiten des Inventars.',
+            whereText: 'Auf der Seite eines Inventars und auf der Seite eines Gegenstands steht der Kasten „Verleih" mit dem aktuellen Stand je Stufe und einem Button zum Ändern. Für eine Art steht der Button in der Liste der Arten, beim Bearbeiten des Inventars.',
             whereText2: 'Dafür wird die Berechtigung zum Verwalten der Ausleihe gebraucht.',
             capabilityTitle: 'Ausleihe pro Partnerorganisation',
             capabilityText: 'Über allem steht die Partnerschaft selbst. Ist die Ausleihe für eine Partnerorganisation abgeschaltet, sieht diese Organisation nichts, egal was hier eingetragen ist.',

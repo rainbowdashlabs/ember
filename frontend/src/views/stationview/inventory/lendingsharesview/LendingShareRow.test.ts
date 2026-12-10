@@ -7,7 +7,13 @@
 import {describe, expect, it} from 'vitest'
 import {mount} from '@vue/test-utils'
 import type {ShareDetail} from '@/api/generated/schema'
+import {createI18n} from 'vue-i18n'
 import LendingShareRow from './LendingShareRow.vue'
+
+const i18n = createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': {
+    lendingShare: {scopeValues: {ALL_PARTNERS: 'Alle Partnerwachen'}},
+    lendingOffer: {choiceAll: {MEMBERS: 'Den Mitgliedern', PUBLIC: 'Öffentlich'}},
+}, en: {}}})
 
 function detail(over: Partial<ShareDetail>): ShareDetail {
     return {
@@ -49,5 +55,17 @@ describe('LendingShareRow', () => {
         })
 
         expect(wrapper.findComponent({name: 'GearGlyph'}).props('glyph').icon).toBe('box')
+    })
+
+    it('reads a rule for everybody by its level', () => {
+        const at = (audience?: 'PARTNERS' | 'MEMBERS' | 'PUBLIC') => mount(LendingShareRow, {
+            props: {detail: detail({}), label: 'Zelte', audience},
+            global: {plugins: [i18n], stubs: {GearGlyph: true, EditButton: true}},
+        }).text()
+
+        expect(at()).toContain('Alle Partnerwachen')
+        expect(at('MEMBERS')).toContain('Den Mitgliedern')
+        expect(at('PUBLIC')).toContain('Öffentlich')
+        expect(at('PUBLIC')).not.toContain('Partnerwachen')
     })
 })

@@ -5,6 +5,7 @@
  */
 /** @vitest-environment happy-dom */
 import {mount, shallowMount} from '@vue/test-utils'
+import {computed} from 'vue'
 import {createI18n} from 'vue-i18n'
 import {describe, expect, it} from 'vitest'
 import type {ProductDetail, RemoteKind} from '@/api/generated/schema'
@@ -16,6 +17,9 @@ import KindRows from './KindRows.vue'
 import PiecePanel from './PiecePanel.vue'
 import ProductDescription from './ProductDescription.vue'
 import ProductHeader from './ProductHeader.vue'
+import StationBadge from '@/components/badge/StationBadge.vue'
+import {CATALOG_SOURCE} from '@/composables/useCatalogSource'
+import {stubCatalogSource} from '@/test/catalogSource'
 
 const i18n = createI18n({
     legacy: false,
@@ -55,6 +59,15 @@ describe('product page parts', () => {
         const bare = shallowMount(ProductHeader, {props: {detail: detail(null, null)}, global})
         expect(bare.find('[data-testid="lending-product-address"]').exists()).toBe(false)
         expect(bare.text()).toContain('Entfernung unbekannt')
+    })
+
+    it('names the station and its distance only where the catalog holds several stations\' gear', () => {
+        expect(shallowMount(ProductHeader, {props: {detail: detail(null, 2)}, global}).findComponent(StationBadge).exists()).toBe(true)
+
+        const own = stubCatalogSource({showsStations: false, showsDistance: false})
+        const alone = shallowMount(ProductHeader, {props: {detail: detail(null, 2)}, global: {...global, provide: {[CATALOG_SOURCE]: computed(() => own)}}})
+        expect(alone.findComponent(StationBadge).exists()).toBe(false)
+        expect(alone.text()).not.toContain('2.0 km')
     })
 
     it('folds a description only where it is cut, opens it on request, and shows nothing for none', async () => {

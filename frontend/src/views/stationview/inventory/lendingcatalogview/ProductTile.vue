@@ -17,9 +17,10 @@ import SubHeader from '@/components/typography/SubHeader.vue'
 import type {ProductSummary, RemoteSetTile} from '@/api/generated/schema'
 import MutedText from '@/components/typography/MutedText.vue'
 import {offerLook} from '@/util/offerLook'
+import {useCatalogSource} from '@/composables/useCatalogSource'
 
 /**
- * One partner product as a tile of the lending catalog: its photo or icon, what it offers and where it is.
+ * One product as a tile of the lending catalog: its photo or icon, what it offers and where it is.
  * Given a set of the product, the tile shows that set instead, with the whole sets free.
  */
 const props = defineProps<{
@@ -35,6 +36,7 @@ const props = defineProps<{
 }>()
 
 const {t} = useI18n()
+const source = useCatalogSource()
 
 const product = computed(() => props.summary.product)
 const look = computed(() => offerLook({
@@ -43,7 +45,7 @@ const look = computed(() => offerLook({
   icon: product.value.icon,
   color: product.value.color,
   homogeneous: product.value.pieces === 0,
-}, 256))
+}, source.value.pictureUrl, 256))
 const pictureSrc = computed(() => look.value.pictureSrc)
 const glyph = computed(() => look.value.glyph)
 
@@ -90,7 +92,7 @@ const distance = computed(() => props.summary.distanceKm == null
       </p>
       <MutedText v-else-if="teaser" tag="p" class="line-clamp-2">{{ teaser }}</MutedText>
       <div class="mt-auto flex flex-wrap items-center gap-2 pt-1">
-        <StationBadge :station-name="summary.stationName"/>
+        <StationBadge v-if="source.showsStations" :station-name="summary.stationName"/>
         <ViaGroupBadges :via-groups="product.viaGroups"/>
         <SuccessBadge v-if="inCart" data-testid="lending-tile-in-cart">
           <AppIcon :icon="['fas', 'cart-shopping']" aria-hidden="true"/> {{ heldText }}
@@ -98,7 +100,7 @@ const distance = computed(() => props.summary.distanceKm == null
         <InfoBadge v-else-if="stationInCart" data-testid="lending-tile-station-in-cart">
           <AppIcon :icon="['fas', 'cart-shopping']" aria-hidden="true"/> {{ t('lendingCart.stationInCart') }}
         </InfoBadge>
-        <span class="text-xs text-(--text-muted)">{{ distance }}</span>
+        <span v-if="source.showsDistance" class="text-xs text-(--text-muted)">{{ distance }}</span>
       </div>
     </div>
   </RouterLink>
