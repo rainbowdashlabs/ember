@@ -287,7 +287,8 @@ a:not(:has(button)):not(.row-link):hover {
  * out from the words around it in either theme. The text keeps the theme's own colour, which the tint
  * is mixed light or dark enough to carry.
  */
-.markdown-content .placeholder-chip {
+.markdown-content .placeholder-chip,
+.placeholder-text-input .placeholder-chip {
     display: inline-block;
     padding: 0 0.45em;
     margin: 0 0.1em;
@@ -299,9 +300,39 @@ a:not(:has(button)):not(.row-link):hover {
     white-space: nowrap;
 }
 
-.markdown-content .placeholder-chip.ProseMirror-selectednode {
+.markdown-content .placeholder-chip.ProseMirror-selectednode,
+.placeholder-text-input .placeholder-chip.ProseMirror-selectednode {
     outline: 2px solid var(--color-primary);
     outline-offset: 1px;
+}
+
+/**
+ * A placeholder of a template text the catalogue has no label for, which the server refuses: tinted with the
+ * warning colour and showing how it is written.
+ */
+.placeholder-text-input .placeholder-chip--unknown {
+    background: color-mix(in srgb, var(--color-warning) 30%, var(--bg));
+    border-color: var(--color-warning-accent);
+}
+
+/** The editable text of a template text input, a line of text as tall as any other input. */
+.placeholder-text-input .placeholder-text-editor {
+    outline: none;
+    min-height: 1.5rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.placeholder-text-input .placeholder-text-editor p {
+    margin: 0;
+}
+
+.placeholder-text-input .placeholder-text-editor p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    color: var(--text-muted);
+    pointer-events: none;
+    height: 0;
 }
 
 .markdown-content h1 {

@@ -56,7 +56,8 @@ watch(() => props.chosen, async chosen => {
        @focusin="emit('choose')">
     <LabelledField :label="label"
                    :help="t(field.kind === FormFieldKind.CHECK ? 'documentTemplates.checkWhenHelp' : 'documentTemplates.formFieldHelp')">
-      <PlaceholderTextInput v-model="text" :placeholders="placeholders" :legal="legal" :prompt="t('documentTemplates.formFieldKeeps')"/>
+      <PlaceholderTextInput v-model="text" :placeholders="placeholders" :legal="legal" :prompt="t('documentTemplates.formFieldKeeps')"
+                            :aria-label="label"/>
     </LabelledField>
     <CheckValueInput v-if="field.kind === FormFieldKind.CHECK" v-model="checkEquals" :text="text"
                      :placeholders="placeholders"/>

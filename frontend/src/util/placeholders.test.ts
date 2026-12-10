@@ -11,6 +11,7 @@ import {
     replaceTemplatePlaceholders,
     templateKeys,
     templatePlaceholders,
+    templateTextSegments,
 } from './placeholders'
 
 function expressionsOf(text: string) {
@@ -60,5 +61,18 @@ describe('template placeholders', () => {
     it('replace keys and functions by their token, leaving a malformed one standing', () => {
         expect(replaceTemplatePlaceholders('{{ a }}/{{coalesce(b,c)}}/{{coalesce(b)}}', token => `[${token}]`))
             .toBe('[a]/[coalesce(b, c)]/{{coalesce(b)}}')
+    })
+
+    it('cut a text into text and placeholders that put together are the text again', () => {
+        const text = 'Hallo {{ a }}{{coalesce(b,c)}} und {{coalesce(b)}} {{zwei Wörter}}'
+
+        expect(templateTextSegments(text)).toEqual([
+            {kind: 'text', text: 'Hallo '},
+            {kind: 'placeholder', token: 'a', raw: '{{ a }}'},
+            {kind: 'placeholder', token: 'coalesce(b, c)', raw: '{{coalesce(b,c)}}'},
+            {kind: 'text', text: ' und {{coalesce(b)}} {{zwei Wörter}}'},
+        ])
+        expect(templateTextSegments(text).map(segment => segment.kind === 'text' ? segment.text : segment.raw).join('')).toBe(text)
+        expect(templateTextSegments('')).toEqual([])
     })
 })

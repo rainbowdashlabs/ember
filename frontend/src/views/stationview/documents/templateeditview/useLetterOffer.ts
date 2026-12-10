@@ -12,6 +12,7 @@ import {
     type PlaceholderCatalogueResponse,
 } from '@/api/generated/schema'
 import type {PlaceholderLabels} from '@/components/input/markdowneditor/placeholderChip'
+import {providePlaceholderLabels} from '@/components/input/placeholdertext/placeholderLabelsContext'
 import {provideFontSamples} from '@/composables/useFontSamples'
 import {useEditorFonts} from '@/composables/useEditorFonts'
 import {placeholdersOfTemplate} from './placeholderpicker/placeholderTree'
@@ -37,7 +38,8 @@ export interface LetterOfferOptions {
  *
  * <p>The font pickers below draw their samples through the owner's font source, which this provides, and
  * the files of the families the letter uses are loaded while the editor is open ({@link useEditorFonts}).
- * The placeholder pickers below get the date formats and tokens of the catalogue, the owner's check of an
+ * The template text inputs below get the labels their chips show. The placeholder pickers below get the date
+ * formats and tokens of the catalogue, the owner's check of an
  * own format, and the language their examples are written in. The default font is named as the owner's
  * font list names it; where the list cannot be read, it goes unnamed.
  *
@@ -69,11 +71,14 @@ export function useLetterOffer(screens: TemplateScreens, options: LetterOfferOpt
     providePlaceholderDates(dates)
 
     const labels = computed<PlaceholderLabels>(() => placeholderLabels(catalogue.value, dates.value, offer.value.language))
+    const catalogueRead = shallowRef(false)
+    providePlaceholderLabels(computed(() => ({labels: labels.value, loaded: catalogueRead.value})))
 
     /** Reads the owner's catalogue and fonts; fonts that cannot be read leave the list empty. */
     async function load() {
         const [offered, reached] = await Promise.all([source.catalogue(), screens.fonts.list().catch(() => null)])
         offer.value = offered
+        catalogueRead.value = true
         fontList.value = reached
     }
 

@@ -8,17 +8,14 @@ import {useI18n} from 'vue-i18n'
 import DeleteButton from '@/components/button/DeleteButton.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
-import TextInput from '@/components/input/text/TextInput.vue'
 import ToggleSetting from '@/components/input/toggle/ToggleSetting.vue'
 import {PdfFieldKind, type FontFamilyOption, type PdfField, type Placeholder} from '@/api/generated/schema'
 import FieldFontSettings from './FieldFontSettings.vue'
 import FieldTextLayout from './FieldTextLayout.vue'
 import PdfSignatureSettings from './PdfSignatureSettings.vue'
 import FillInSettings from '@/components/documents/FillInSettings.vue'
-import PlaceholderPopover from './placeholderpicker/PlaceholderPopover.vue'
+import PlaceholderTextInput from './placeholderpicker/PlaceholderTextInput.vue'
 import CheckValueInput from './CheckValueInput.vue'
-import {withPlaceholder} from '@/util/placeholderText'
-import type {PlaceholderChoice} from './placeholderpicker/placeholderKey'
 
 /**
  * What the chosen field does: the text it prints and how, the value whose yes ticks it, or the value it has
@@ -44,10 +41,6 @@ const {t} = useI18n()
 function setText(text: string | undefined) {
   field.value = {...field.value, text: text ?? ''}
 }
-
-function append(choice: PlaceholderChoice) {
-  setText(withPlaceholder(field.value.text ?? '', choice.key))
-}
 </script>
 
 <template>
@@ -68,9 +61,10 @@ function append(choice: PlaceholderChoice) {
     <template v-else>
       <LabelledField :label="t(field.kind === PdfFieldKind.CHECK ? 'documentTemplates.checkWhen' : 'documentTemplates.fieldText')"
                      :help="t(field.kind === PdfFieldKind.CHECK ? 'documentTemplates.checkWhenHelp' : 'documentTemplates.fieldTextHelp')">
-        <TextInput :model-value="field.text ?? ''" data-testid="pdf-field-text" @update:model-value="setText"/>
+        <PlaceholderTextInput :model-value="field.text ?? ''" :placeholders="placeholders" :legal="legal"
+                              :aria-label="t(field.kind === PdfFieldKind.CHECK ? 'documentTemplates.checkWhen' : 'documentTemplates.fieldText')"
+                              test-id="pdf-field-text" @update:model-value="setText"/>
       </LabelledField>
-      <PlaceholderPopover :placeholders="placeholders" :legal="legal" @pick="append"/>
       <CheckValueInput v-if="field.kind === PdfFieldKind.CHECK" :model-value="field.checkEquals ?? null"
                        :text="field.text" :placeholders="placeholders"
                        @update:model-value="checkEquals => field = {...field, checkEquals}"/>

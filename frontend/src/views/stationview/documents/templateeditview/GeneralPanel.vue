@@ -59,11 +59,13 @@ function setLanguage(language: string | number | null | undefined) {
     </LabelledField>
     <LabelledField :label="t('documentTemplates.titlePattern')" :help="t('documentTemplates.titlePatternHelp')" hint>
       <PlaceholderTextInput v-model="draft.titlePattern" :placeholders="placeholders" :legal="draft.legal"
-                            :prompt="t('documentTemplates.titlePatternPlaceholder')" data-testid="template-title-pattern"/>
+                            :prompt="t('documentTemplates.titlePatternPlaceholder')" :aria-label="t('documentTemplates.titlePattern')"
+                            data-testid="template-title-pattern"/>
     </LabelledField>
     <LabelledField :label="t('documentTemplates.fileNamePattern')" :help="t('documentTemplates.fileNamePatternHelp')" hint>
       <PlaceholderTextInput v-model="draft.fileNamePattern" :placeholders="placeholders" :legal="draft.legal"
-                            :prompt="t('documentTemplates.fileNamePatternPlaceholder')" data-testid="template-file-name-pattern"/>
+                            :prompt="t('documentTemplates.fileNamePatternPlaceholder')" :aria-label="t('documentTemplates.fileNamePattern')"
+                            data-testid="template-file-name-pattern"/>
     </LabelledField>
     <LabelledField :label="t('documentTemplates.language')" :help="t('documentTemplates.languageHelp')" hint>
       <SelectInput :model-value="draft.language ?? ''" data-testid="template-language" @update:model-value="setLanguage">

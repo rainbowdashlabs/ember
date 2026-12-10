@@ -269,6 +269,36 @@ export function replaceTemplatePlaceholders(text: string,
     return out + text.slice(at)
 }
 
+/** A run of plain text, or one placeholder with its token and the text it was written as. */
+export type TemplateTextSegment =
+    | {kind: 'text', text: string}
+    | {kind: 'placeholder', token: string, raw: string}
+
+/**
+ * A document template text cut into plain text and placeholders, in order, so that the raw text of the
+ * pieces put together is the text again. Text written like a function that the server refuses stays text.
+ *
+ * @param text a text of a template
+ */
+export function templateTextSegments(text: string): TemplateTextSegment[] {
+    const segments: TemplateTextSegment[] = []
+    const addText = (piece: string) => {
+        if (piece === '') return
+        const last = segments.at(-1)
+        if (last?.kind === 'text') last.text += piece
+        else segments.push({kind: 'text', text: piece})
+    }
+    let at = 0
+    for (const {start, end, expression} of templatePlaceholders(text)) {
+        addText(text.slice(at, start))
+        if (expression.kind === 'malformed') addText(expression.raw)
+        else segments.push({kind: 'placeholder', token: placeholderToken(expression), raw: text.slice(start, end)})
+        at = end
+    }
+    addText(text.slice(at))
+    return segments
+}
+
 /**
  * Replaces every placeholder that has a value, leaving the ones without a value standing so a
  * missing value stays visible. Used for the editor preview; the published document is rendered
