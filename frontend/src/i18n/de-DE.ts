@@ -4056,6 +4056,7 @@ export default {
                 empty: 'Noch kein Kontoinhaber angelegt. Ein Kontoinhaber ist, wem das Geld gehört: der Organisation, dem Förderverein oder der Jugendfeuerwehr.',
                 taxTitle: 'Steuerliche Angaben',
                 taxHint: 'Diese Angaben brauchst du erst für Spendenquittungen und Rechnungen. Du kannst sie später ergänzen.',
+                taxOfficeHelp: 'Nur der Ort, zum Beispiel „Musterstadt“, nicht „Finanzamt Musterstadt“. Zuwendungsbestätigungen drucken davor schon „Finanzamt“.',
                 signatoryHelp: 'Wer Spendenquittungen und Rechnungen unterschreibt, zum Beispiel die Kassenwartin.',
                 exemptionPeriodHelp: 'Der letzte Veranlagungszeitraum, den der Freistellungsbescheid nennt, als erstes und letztes Jahr, zum Beispiel 2022 bis 2024. Für ein einzelnes Jahr steht in beiden Feldern dasselbe. Zuwendungsbestätigungen drucken ihn ab.',
                 noKind: 'Kein Bescheid',

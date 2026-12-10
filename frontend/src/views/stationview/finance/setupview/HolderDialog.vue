@@ -70,8 +70,8 @@ const {running: saving, failure, run: submit} = useDialogForm(open, () => {
       <LabelledField :label="t('finance.holder.taxNumber')" hint>
         <TextInput v-model="draft.taxNumber" data-testid="finance-holder-tax-number"/>
       </LabelledField>
-      <LabelledField :label="t('finance.holder.taxOffice')" hint>
-        <TextInput v-model="draft.taxOffice"/>
+      <LabelledField help-as-hint :label="t('finance.holder.taxOffice')" :help="t('finance.setup.holders.taxOfficeHelp')" hint>
+        <TextInput v-model="draft.taxOffice" data-testid="finance-holder-tax-office"/>
       </LabelledField>
       <LabelledField :label="t('finance.holder.exemptionKind')" hint>
         <SelectInput v-model="kindValue" data-testid="finance-holder-exemption-kind">

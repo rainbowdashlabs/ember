@@ -22,9 +22,9 @@ describe('holderRequest', () => {
     })
 
     it('opens with what a holder already carries', () => {
-        const holder = createFinanceHolder({name: 'Jugendfeuerwehr', taxOffice: 'Finanzamt Musterstadt'})
+        const holder = createFinanceHolder({name: 'Jugendfeuerwehr', taxOffice: 'Musterstadt'})
 
-        expect(holderDraft(holder)).toMatchObject({name: 'Jugendfeuerwehr', taxOffice: 'Finanzamt Musterstadt', taxNumber: ''})
+        expect(holderDraft(holder)).toMatchObject({name: 'Jugendfeuerwehr', taxOffice: 'Musterstadt', taxNumber: ''})
     })
 })
 

@@ -33,6 +33,7 @@ import jakarta.inject.Singleton;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.LocalDate;
 import java.util.Optional;
 
 /**
@@ -49,6 +50,9 @@ import java.util.Optional;
  * the giro account where the plan has none: the first with a price set by hand, the second bought on the outfitter's
  * open invoice, linked by the treasurer, so the budget plan shows both as ordered. A station whose procurements name a budget already is left
  * as it is.
+ *
+ * <p>The treasurer then asks the camp's participation fee of its campers, ties the camp's checklist to it and bills
+ * the federation partner's campers with a collective invoice ({@link DemoCampFees}).
  */
 @Singleton
 public class DemoFinanceLinksSeeder implements DemoPerStationSeeder {
@@ -79,6 +83,7 @@ public class DemoFinanceLinksSeeder implements DemoPerStationSeeder {
     private final ProcurementRepository procurements;
     private final ProcurementInvoiceService procurementFinances;
     private final FinanceInvoiceService invoices;
+    private final DemoCampFees campFees;
 
     @Inject
     public DemoFinanceLinksSeeder(
@@ -93,7 +98,9 @@ public class DemoFinanceLinksSeeder implements DemoPerStationSeeder {
             DemoSessions sessions,
             ProcurementRepository procurements,
             ProcurementInvoiceService procurementFinances,
-            FinanceInvoiceService invoices) {
+            FinanceInvoiceService invoices,
+            DemoCampFees campFees) {
+        this.campFees = campFees;
         this.procurements = procurements;
         this.procurementFinances = procurementFinances;
         this.invoices = invoices;
@@ -125,9 +132,21 @@ public class DemoFinanceLinksSeeder implements DemoPerStationSeeder {
         var manager = sessions.of(station.station(), station.adminMember().id());
         orderGear(station, manager);
         if (camp.isEmpty()) return;
-        var link = guards.requireEvent(manager, camp.get().id());
+        var campDay = camp.get()
+                .startTime()
+                .atZone(StationFormat.timezoneOf(station.station()))
+                .toLocalDate();
+        spendCampBudget(station, manager, camp.get(), campDay);
+        askCampFee(station, camp.get(), campDay);
+    }
+
+    /** Lets the camp spend the camp budget of its financial year, unless it spends one already. */
+    private void spendCampBudget(
+            DemoStationContext station, StationSession manager, StationEvent camp, LocalDate campDay) {
+        int stationId = station.stationId();
+        var link = guards.requireEvent(manager, camp.id());
         if (eventBudgets.ofEvent(manager, link).linked()) return;
-        var budgetId = campBudget(station, manager, link, camp.get());
+        var budgetId = campBudget(station, manager, link, campDay);
         if (budgetId.isEmpty()) {
             log.info(
                     "Demo: Station {} has no camp category or giro account, its summer camp spends no budget",
@@ -136,6 +155,16 @@ public class DemoFinanceLinksSeeder implements DemoPerStationSeeder {
         }
         eventBudgets.chooseForEvent(manager, link, budgetId.get());
         log.info("Demo: The summer camp of station {} spends budget {}", stationId, budgetId.get());
+    }
+
+    /** Lets the treasurer ask the camp's fee on the giro account, in the camp's category. */
+    private void askCampFee(DemoStationContext station, StationEvent camp, LocalDate campDay) {
+        var team = station.members().betreuer();
+        var category = categoryNamed(station.stationId(), CAMP_CATEGORY);
+        var giro = giroOf(station.stationId());
+        if (team.size() <= DemoFinanceSeeder.TREASURER_PLACE || category.isEmpty() || giro.isEmpty()) return;
+        campFees.collect(
+                station, team.get(DemoFinanceSeeder.TREASURER_PLACE), camp, campDay, giro.get(), category.get());
     }
 
     /**
@@ -224,7 +253,7 @@ public class DemoFinanceLinksSeeder implements DemoPerStationSeeder {
 
     /** The camp budget of the camp's financial year, set aside on the giro account where the plan has none. */
     private Optional<Integer> campBudget(
-            DemoStationContext station, StationSession manager, EventBudgetLink link, StationEvent camp) {
+            DemoStationContext station, StationSession manager, EventBudgetLink link, LocalDate campDay) {
         var planned = eventBudgets.choicesFor(manager, link).stream()
                 .filter(choice -> CAMP_CATEGORY.equals(choice.categoryName()))
                 .map(EventBudgetChoice::budgetId)
@@ -234,10 +263,7 @@ public class DemoFinanceLinksSeeder implements DemoPerStationSeeder {
         var category = categoryNamed(stationId, CAMP_CATEGORY);
         var giro = giroOf(stationId);
         if (category.isEmpty() || giro.isEmpty()) return Optional.empty();
-        var day = camp.startTime()
-                .atZone(StationFormat.timezoneOf(station.station()))
-                .toLocalDate();
-        int year = categories.settings(stationId).yearOf(day).year();
+        int year = categories.settings(stationId).yearOf(campDay).year();
         var created = budgets.create(
                 access.actorOf(manager),
                 new BudgetDraft(

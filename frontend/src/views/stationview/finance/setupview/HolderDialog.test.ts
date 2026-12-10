@@ -103,3 +103,16 @@ describe('the VAT liability of a holder', () => {
         expect(api.updateHolder).toHaveBeenCalledWith(3, expect.objectContaining({vatLiable: false, vatNote: 'Gemäß § 19 UStG'}))
     })
 })
+
+/** The tax office takes the town alone, since the receipt prints "des Finanzamtes" before it; a stored value stays as entered. */
+describe('the tax office of a holder', () => {
+    it('hints at entering the town alone and saves a stored office unchanged', async () => {
+        const wrapper = await dialog(createFinanceHolder({id: 3, name: 'Förderverein', taxOffice: 'Finanzamt Musterstadt'}))
+
+        expect(wrapper.html()).toContain('nicht „Finanzamt Musterstadt“')
+        expect(wrapper.get<HTMLInputElement>('[data-testid="finance-holder-tax-office"]').element.value).toBe('Finanzamt Musterstadt')
+        await submit(wrapper)
+
+        expect(api.updateHolder).toHaveBeenCalledWith(3, expect.objectContaining({taxOffice: 'Finanzamt Musterstadt'}))
+    })
+})

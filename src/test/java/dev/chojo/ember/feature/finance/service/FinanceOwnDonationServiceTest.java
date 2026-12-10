@@ -738,8 +738,7 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
         String ofFinding = printed(own.issue(session(donor), finding.id(), YEAR).id(), donor);
 
         assertTrue(
-                ofAnnex.contains(
-                        "nach der Anlage zum Körperschaftsteuerbescheid des Finanzamtes Finanzamt Musterstadt"),
+                ofAnnex.contains("nach der Anlage zum Körperschaftsteuerbescheid des Finanzamtes Musterstadt"),
                 ofAnnex);
         assertTrue(ofAnnex.contains("für den letzten Veranlagungszeitraum 2021 bis 2023 nach"), ofAnnex);
         assertTrue(
@@ -853,7 +852,7 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                 name,
                 "Wachstraße 1\n12345 Musterstadt",
                 "12/345/67890",
-                "Finanzamt Musterstadt",
+                "Musterstadt",
                 ExemptionKind.EXEMPTION_NOTICE,
                 LocalDate.of(2025, 5, 1),
                 2021,

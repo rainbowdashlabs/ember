@@ -546,6 +546,10 @@ test.describe('Finance', () => {
         expect(fee.status(), await fee.text()).toBe(201)
         const plan = await fee.json() as {id: number}
 
+        const collectiveIds = async () => (await getJson<{invoice: {id: number}; origin: string}[]>(keeper, '/finance/invoices'))
+            .filter(view => view.origin === 'COLLECTIVE')
+            .map(view => view.invoice.id)
+        const seeded = await collectiveIds()
         await keeper.goto(`/station/events/${eventId}/${eventDate}`)
         const billings = keeper.getByTestId('partner-billings')
         await expect(billings).toContainText('Nicht abgerechnet')
@@ -556,10 +560,9 @@ test.describe('Finance', () => {
         await keeper.getByTestId('collective-invoice-issue').click()
         await expect(billings).toContainText('Sammelrechnung offen')
 
-        const invoices = await getJson<{invoice: {id: number}; origin: string}[]>(keeper, '/finance/invoices')
-        const collective = must(invoices.find(view => view.origin === 'COLLECTIVE'), 'the collective invoice')
+        const collective = must((await collectiveIds()).find(id => !seeded.includes(id)), 'the collective invoice just issued')
         await keeper.goto('/station/finance/invoices#OUTGOING')
-        await expect(keeper.getByTestId(`finance-invoice-origin-${collective.invoice.id}`)).toHaveText('Sammelrechnung')
+        await expect(keeper.getByTestId(`finance-invoice-origin-${collective}`)).toHaveText('Sammelrechnung')
         await keeper.context().close()
 
         const payments = await getJson<{partners: {registrationId: number; state: string}[]}>(organiser, `/events/${eventId}/dates/${eventDate}/payments`)

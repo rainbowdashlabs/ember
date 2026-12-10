@@ -213,21 +213,21 @@ class PlaceholderResolverTest extends RepositoryTestBase {
     void theStatementFollowsTheKindOfNotice() {
         assertEquals(
                 "Wir sind wegen die Förderung des Feuerschutzes nach dem Freistellungsbescheid des Finanzamtes "
-                        + "Finanzamt Musterstadt, StNr. 12/345, vom 01.03.2025 für den letzten Veranlagungszeitraum "
+                        + "Musterstadt, StNr. 12/345, vom 01.03.2025 für den letzten Veranlagungszeitraum "
                         + "2021 bis 2023 nach § 5 Abs. 1 Nr. 9 des Körperschaftsteuergesetzes von der "
                         + "Körperschaftsteuer und nach § 3 Nr. 6 des Gewerbesteuergesetzes von der Gewerbesteuer "
                         + "befreit.",
                 statement(DocumentLanguage.DE, ExemptionStatement.EXEMPTION_NOTICE, 2021, 2023));
         assertEquals(
                 "Wir sind wegen die Förderung des Feuerschutzes nach der Anlage zum Körperschaftsteuerbescheid des "
-                        + "Finanzamtes Finanzamt Musterstadt, StNr. 12/345, vom 01.03.2025 für den letzten "
+                        + "Finanzamtes Musterstadt, StNr. 12/345, vom 01.03.2025 für den letzten "
                         + "Veranlagungszeitraum 2023 nach § 5 Abs. 1 Nr. 9 des Körperschaftsteuergesetzes von der "
                         + "Körperschaftsteuer und nach § 3 Nr. 6 des Gewerbesteuergesetzes von der Gewerbesteuer "
                         + "befreit.",
                 statement(DocumentLanguage.DE, ExemptionStatement.TAX_ASSESSMENT_ANNEX, 2023, 2023));
         assertEquals(
                 "Die Einhaltung der satzungsmäßigen Voraussetzungen nach den §§ 51, 59, 60 und 61 AO wurde vom "
-                        + "Finanzamt Finanzamt Musterstadt, StNr. 12/345, mit Bescheid vom 01.03.2025 nach § 60a AO "
+                        + "Finanzamt Musterstadt, StNr. 12/345, mit Bescheid vom 01.03.2025 nach § 60a AO "
                         + "gesondert festgestellt. Wir fördern nach unserer Satzung die Förderung des Feuerschutzes.",
                 statement(DocumentLanguage.DE, ExemptionStatement.SEPARATE_FINDING, null, null));
         assertTrue(statement(DocumentLanguage.EN, ExemptionStatement.EXEMPTION_NOTICE, 2021, 2023)
@@ -255,7 +255,7 @@ class PlaceholderResolverTest extends RepositoryTestBase {
                         "Verein",
                         "Musterstadt",
                         "12/345",
-                        "Finanzamt Musterstadt",
+                        "Musterstadt",
                         kind,
                         LocalDate.of(2025, 3, 1),
                         from,

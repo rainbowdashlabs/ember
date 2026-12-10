@@ -2749,7 +2749,9 @@ volumes:
             holderReportText: 'Siehst du alle Konten und Töpfe eines Kontoinhabers ein, bietet seine Karte seinen '
                 + 'Jahresbericht für das laufende und das letzte Geschäftsjahr an.',
             taxText: 'Die steuerlichen Angaben brauchst du erst für Spendenquittungen und Rechnungen. Ist das '
-                + 'Datum des Bescheids eingetragen, trägt der Kontoinhaber ein grünes Abzeichen.',
+                + 'Datum des Bescheids eingetragen, trägt der Kontoinhaber ein grünes Abzeichen. Unter „Finanzamt“ '
+                + 'trägst du nur den Ort ein, zum Beispiel „Musterstadt“: Zuwendungsbestätigungen drucken davor schon '
+                + '„Finanzamt“.',
             vatText: 'Unter „Umsatzsteuer“ wählst du, ob der Kontoinhaber umsatzsteuerpflichtig ist. Neu angelegt ist '
                 + 'er es nicht, wie die meisten Vereine als Kleinunternehmer oder befreit. Dann weisen seine Rechnungen '
                 + 'keine Umsatzsteuer aus, denn ausgewiesene Steuer wäre geschuldet, und tragen stattdessen seinen '

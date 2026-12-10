@@ -8,6 +8,9 @@ package dev.chojo.ember.feature.system.service;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
+import dev.chojo.ember.feature.finance.entity.ChangeAction;
+import dev.chojo.ember.feature.finance.entity.ChangeActorKind;
+import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
@@ -26,6 +29,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
@@ -354,6 +358,36 @@ class DemoFinanceSeederTest extends DemoTestBase {
                     "the line of the dues still owed was booked on import by its reference");
         }
         verify(mail, never()).sendFinanceDocument(anyInt(), anyString(), any(), any(), any(), any(), any(), any());
+    }
+
+    /**
+     * The change log of the giro account holds what the treasurer did, under her name: bookings made, one booking's
+     * purpose made clearer and a booking made twice removed again, which leaves a gap in the numbering.
+     */
+    @Test
+    void theChangeLogKeepsTheTreasurersCorrections() {
+        var changes = new FinanceChangeRepository();
+        for (var station : run.stations()) {
+            var giro = accounts.findByStation(station.stationId()).stream()
+                    .filter(account -> account.iban() != null)
+                    .findFirst()
+                    .orElseThrow();
+            var bookings = changes.ofAccount(giro.id(), List.of(), 1_000).stream()
+                    .filter(change -> change.subject() == ChangeSubject.BOOKING)
+                    .toList();
+            for (var action : List.of(ChangeAction.CREATED, ChangeAction.CHANGED, ChangeAction.DELETED)) {
+                assertTrue(
+                        bookings.stream()
+                                .anyMatch(change ->
+                                        change.action() == action && change.actorKind() == ChangeActorKind.MEMBER),
+                        action.name());
+            }
+            assertTrue(
+                    List.of(lastYear(), lastYear() + 1).stream()
+                            .anyMatch(year -> !changes.deletedBookings(giro.id(), null, year)
+                                    .isEmpty()),
+                    "the booking made twice leaves a gap");
+        }
     }
 
     /** A station whose association is there keeps its treasury as it is. */
