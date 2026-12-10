@@ -3656,6 +3656,19 @@ export default {
             viewersHelp: 'Sehen Stand und Buchungen dieses Topfs, nicht den Rest des Kontos.',
             onlyWhole: 'Nur wer das ganze Konto führt oder sieht',
         },
+        ownInvoices: {
+            title: 'Eigene Rechnungen',
+            hint: 'Rechnungen der Organisation an dich und an die Mitglieder, die du betreust, etwa für eine Ausleihe. Beiträge stehen bei den Beiträgen. Mit dem Zahlcode füllt deine Banking-App die Überweisung aus.',
+            partlyPaid: 'Teilweise bezahlt',
+            open: 'Noch offen: {open}',
+            dueOn: 'Fällig am {date}',
+            issuedOn: 'Vom {date}',
+            download: 'Rechnung {reference} herunterladen',
+            showCode: 'Zahlcode zeigen',
+            hideCode: 'Zahlcode ausblenden',
+            codeAlt: 'Zahlcode für die Rechnung {reference}',
+            codeFailed: 'Der Zahlcode ließ sich nicht laden.',
+        },
         dues: {
             status: {
                 OPEN: 'Offen',

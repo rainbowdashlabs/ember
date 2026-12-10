@@ -42752,6 +42752,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/me/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The invoices issued to the caller or a child they look after, with what is still open */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceOwnIssuedInvoice"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/me/invoices/{id}/payment-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A payment code for what is still open of an invoice issued to the caller or a child they look after */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/png": string;
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/members/{memberId}/bank": {
         parameters: {
             query?: never;
@@ -96300,6 +96383,22 @@ export interface components {
             documentId: number;
             reference: string;
         };
+        FinanceOwnIssuedInvoice: {
+            /** Format: int64 */
+            amountCents: number;
+            /** Format: int32 */
+            documentId: number;
+            dueOn: components["schemas"]["LocalDate"] | null;
+            issuedOn: components["schemas"]["LocalDate"];
+            /** Format: int64 */
+            openCents: number;
+            payable: boolean;
+            purpose: string;
+            recipient: string;
+            reference: string;
+            state: components["schemas"]["ClaimState"];
+            ward: boolean;
+        };
         FinanceOwnReceipt: {
             /** Format: int64 */
             amountCents: number;
@@ -108618,6 +108717,7 @@ export type FinanceOverviewReimbursements = components['schemas']['FinanceOvervi
 export type FinanceOwnDonations = components['schemas']['FinanceOwnDonations'];
 export type FinanceOwnDues = components['schemas']['FinanceOwnDues'];
 export type FinanceOwnInvoice = components['schemas']['FinanceOwnInvoice'];
+export type FinanceOwnIssuedInvoice = components['schemas']['FinanceOwnIssuedInvoice'];
 export type FinanceOwnReceipt = components['schemas']['FinanceOwnReceipt'];
 export type FinanceOwnReceiptRequest = components['schemas']['FinanceOwnReceiptRequest'];
 export type FinancePartyBooking = components['schemas']['FinancePartyBooking'];

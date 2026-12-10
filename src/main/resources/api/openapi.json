@@ -35376,6 +35376,64 @@
         }
       }
     },
+    "/api/v1/finance/me/invoices" : {
+      "get" : {
+        "summary" : "The invoices issued to the caller or a child they look after, with what is still open",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceOwnIssuedInvoice"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/me/invoices/{id}/payment-code" : {
+      "get" : {
+        "summary" : "A payment code for what is still open of an invoice issued to the caller or a child they look after",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "image/png" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/finance/members/bank" : {
       "get" : {
         "summary" : "The bank details of the station's members",
@@ -89549,6 +89607,52 @@
           }
         },
         "required" : [ "documentId", "reference" ]
+      },
+      "FinanceOwnIssuedInvoice" : {
+        "type" : "object",
+        "properties" : {
+          "documentId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "issuedOn" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "dueOn" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "purpose" : {
+            "type" : "string"
+          },
+          "recipient" : {
+            "type" : "string"
+          },
+          "ward" : {
+            "type" : "boolean"
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "openCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "state" : {
+            "$ref" : "#/components/schemas/ClaimState"
+          },
+          "payable" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "documentId", "reference", "issuedOn", "dueOn", "purpose", "recipient", "ward", "amountCents", "openCents", "state", "payable" ]
       },
       "FinanceOwnReceipt" : {
         "type" : "object",

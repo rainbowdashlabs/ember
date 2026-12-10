@@ -2762,6 +2762,7 @@ volumes:
                 + 'fest. Weniger, als verlangt wird, geht nicht. Gibt es für den Beitrag schon eine Rechnung, bleibt '
                 + 'er beim Betrag der Rechnung.',
             ownInvoiceText: 'Gibt es für einen Beitrag eine Rechnung, lädst du sie neben dem Betrag als PDF herunter.',
+            ownInvoicesText: 'Unter „Eigene Rechnungen“ stehen die übrigen Rechnungen der Organisation an dich und an die Mitglieder, die du betreust, etwa für eine Ausleihe. Jede zeigt Betrag, offenen Rest, Stand und Fälligkeit und lässt sich als PDF herunterladen. Solange etwas offen ist, zeigt „Zahlcode zeigen“ den Code für deine Banking-App. Gibt es keine solche Rechnung, fehlt die Karte.',
             wardsDuesText: 'Betreust du Kinder oder andere Mitglieder, stehen ihre Beiträge mit ihrem Namen bei deinen. '
                 + 'Du bezahlst sie mit dem Zahlcode und legst ihren Beitrag fest, wo das erlaubt ist.',
             reimbursementText: 'Hast du Geld für die Organisation ausgelegt, beantragst du unter Erstattungen die Erstattung mit dem Beleg. '

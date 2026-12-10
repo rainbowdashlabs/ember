@@ -1939,6 +1939,82 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         return wiring.templates().create(wiring.owner(), request, 1, true).id();
     }
 
+    /**
+     * A member finds the invoices issued to them and to a child in their care under their own finances, with what is
+     * open and a payment code for it; nobody else finds or pays them that way.
+     */
+    @Test
+    void membersFindTheInvoicesIssuedToThemAndTheirWards() {
+        int stationId = wiring.station().id();
+        var guardians = new GuardianPolicy(stationMemberRepo);
+        var stored = new FinanceDocumentRepository();
+        var own = new FinanceOwnInvoiceService(stored, claimService(bookingService), invoicePaymentCodes(), guardians);
+        var ownGuards = new FinanceOwnDonationGuards(stored, guardians);
+        var guardian = stationMemberRepo.create(
+                stationId,
+                accountRepo
+                        .create("own-invoice-guardian@test.com", "Gisela", "Guardian")
+                        .id());
+        var ward = stationMemberRepo.create(
+                stationId,
+                accountRepo.create("own-invoice-ward@test.com", "Wanda", "Ward").id());
+        stationMemberRepo.addManager(guardian.id(), ward.id());
+
+        var toDonor = documents.issueInvoice(session(keeper), invoice(4200));
+        var toWard = documents.issueInvoice(
+                session(keeper),
+                new FinanceInvoiceIssue(
+                        giro.id(),
+                        fees.id(),
+                        new FinanceDocumentRecipient(ward.id(), null, null, "Weg 3\n12345 Musterstadt", null),
+                        charge(1500),
+                        "Zeltlager",
+                        ISSUED,
+                        ISSUED.plusDays(14),
+                        null));
+
+        var mine = own.own(session(donor)).stream()
+                .filter(invoice -> invoice.documentId() == toDonor.id())
+                .findFirst()
+                .orElseThrow();
+        assertEquals(toDonor.reference(), mine.reference());
+        assertEquals(4200, mine.amountCents());
+        assertEquals(4200, mine.openCents());
+        assertEquals(ClaimState.OPEN, mine.state());
+        assertTrue(mine.payable());
+        assertFalse(mine.ward());
+        assertEquals(ISSUED.plusDays(14), mine.dueOn());
+        assertTrue(own.paymentCode(session(donor), ownGuards.requireOwnDocument(session(donor), toDonor.id())).length
+                > 100);
+
+        var guardianSees = own.own(session(guardian));
+        assertTrue(guardianSees.stream().anyMatch(invoice -> invoice.documentId() == toWard.id() && invoice.ward()));
+        assertTrue(guardianSees.stream().noneMatch(invoice -> invoice.documentId() == toDonor.id()));
+        assertTrue(
+                own.paymentCode(session(guardian), ownGuards.requireOwnDocument(session(guardian), toWard.id())).length
+                        > 100);
+
+        assertTrue(own.own(session(other)).stream()
+                .noneMatch(invoice -> invoice.documentId() == toDonor.id() || invoice.documentId() == toWard.id()));
+        assertRefused(
+                FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE,
+                () -> own.paymentCode(session(other), ownGuards.requireOwnDocument(session(other), toDonor.id())));
+        assertRefused(
+                FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE,
+                () -> own.paymentCode(session(donor), ownGuards.requireOwnDocument(session(donor), toWard.id())));
+
+        payments.pay(session(keeper), invoiceView(toDonor.invoiceId()), ISSUED, 4200L, null);
+        var paid = own.own(session(donor)).stream()
+                .filter(invoice -> invoice.documentId() == toDonor.id())
+                .findFirst()
+                .orElseThrow();
+        assertEquals(ClaimState.SETTLED, paid.state());
+        assertFalse(paid.payable());
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_PAYABLE,
+                () -> own.paymentCode(session(donor), ownGuards.requireOwnDocument(session(donor), toDonor.id())));
+    }
+
     private static FinanceInvoiceIssue invoice(long cents) {
         return new FinanceInvoiceIssue(
                 giro.id(), fees.id(), recipient(), charge(cents), "Saalmiete", ISSUED, ISSUED.plusDays(14), null);

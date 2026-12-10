@@ -8,6 +8,7 @@ import client from './client'
 import {createCrudResource, queryParams} from './crud'
 import {uploadFile} from './upload'
 import type {
+    FinanceOwnIssuedInvoice,
     EventBudget,
     EventBudgetChoice,
     ReimbursementEvent,
@@ -651,6 +652,22 @@ export async function setOwnDuesAmount(entryId: number, amountCents: number): Pr
 /** Where the payment code for dues the reader owes is drawn, for the payment code dialog. */
 export function ownDuesPaymentCodePath(entryId: number): string {
     return `/finance/dues/entries/${entryId}/payment-code`
+}
+
+/** The invoices issued to the reader and the members in their care, open first and then the newest, without dues. */
+export async function listOwnInvoices(): Promise<FinanceOwnIssuedInvoice[]> {
+    const res = await client.get<FinanceOwnIssuedInvoice[]>('/finance/me/invoices')
+    return res.data
+}
+
+/** Where the payment code for what is still open of one of the reader's invoices is read, behind the session. */
+export function ownInvoicePaymentCodePath(documentId: number): string {
+    return `/finance/me/invoices/${documentId}/payment-code`
+}
+
+/** Where the PDF of one of the reader's own documents is read, for a download with the session. */
+export function ownDocumentFilePath(documentId: number): string {
+    return `/finance/documents/mine/${documentId}/file`
 }
 
 /** Changes what a member owes. */
