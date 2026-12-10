@@ -29,7 +29,7 @@ public class LendingGuestSweeper implements TaskSource {
     private static final Duration SCAN_INTERVAL = Duration.ofHours(6);
     private static final Duration START_DELAY = Duration.ofMinutes(10);
     /** How long a guest's request waits for its confirmation. */
-    static final int UNCONFIRMED_HOURS = 48;
+    public static final int UNCONFIRMED_HOURS = 48;
 
     private final LendingGuestRepository guests;
     private final Lending config;

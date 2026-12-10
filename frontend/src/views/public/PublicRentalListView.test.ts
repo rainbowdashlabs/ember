@@ -14,8 +14,27 @@ import {stubCatalogSource} from '@/test/catalogSource'
 import CartLineRow from '@/views/stationview/inventory/lendingcartview/CartLineRow.vue'
 import ListAvailabilityCalendar from '@/views/stationview/inventory/lendingproductview/ListAvailabilityCalendar.vue'
 import PublicRentalListView from './PublicRentalListView.vue'
+import RentalRequestForm from './publicrentallistview/RentalRequestForm.vue'
+import RentalRequestSent from './publicrentallistview/RentalRequestSent.vue'
+
+const TERMS = {
+    termsText: 'Bedingungen', privacyLink: null, questions: [], noticeDays: 2, longestDays: 14, horizonMonths: 12,
+    defaultMaxPerRequest: 10, firstDay: '2030-06-03', lastDay: '2031-06-01',
+}
+
+const GUEST = {name: 'Mia', mail: 'mia@example.org', phone: '', occasion: 'Fest', answers: {}, consent: true, website: ''}
 
 enableAutoUnmount(afterEach)
+
+const rental = vi.hoisted(() => ({
+    getRentalTerms: vi.fn(),
+    getRentalEstimate: vi.fn(),
+    sendRentalRequest: vi.fn(),
+}))
+vi.mock('@/api/publicRental', async original => ({
+    ...(await original<typeof import('@/api/publicRental')>()),
+    ...rental,
+}))
 
 vi.mock('@/composables/usePublicStationAddress', () => ({
     usePublicStationAddress: () => ({station: ref({name: 'FF Nord'}), stationUid: ref('uid-1')}),
@@ -26,7 +45,13 @@ vi.mock('vue-router', async original => ({
     useRouter: () => ({push: vi.fn()}),
 }))
 
-const i18n = createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': {}, en: {}}, missingWarn: false, fallbackWarn: false})
+const i18n = createI18n({
+    legacy: false,
+    locale: 'de-DE',
+    messages: {'de-DE': {publicRental: {estimate: 'Voraussichtlich {price}'}}, en: {}},
+    missingWarn: false,
+    fallbackWarn: false,
+})
 
 async function page() {
     const source = stubCatalogSource({key: 'public-uid-1', stationUid: 'uid-1', cart: draftCatalogCart('uid-1')})
@@ -43,6 +68,55 @@ async function page() {
 describe('PublicRentalListView', () => {
     beforeEach(() => {
         clearNuxtState('useCatalogCart')
+        vi.clearAllMocks()
+        rental.getRentalTerms.mockResolvedValue(TERMS)
+        rental.getRentalEstimate.mockResolvedValue({lines: [{target: 'art-4', priceCents: 250, priceUnit: 'PER_DAY', priceNote: null}], estimateCents: 15000})
+    })
+
+    it('sends the request with the list\'s lines and days and empties the list only once it went out', async () => {
+        const {wrapper, source} = await page()
+        wrapper.findComponent(ListAvailabilityCalendar).vm.$emit('pick', '2030-06-12', '2030-06-14')
+        await flushPromises()
+        expect(wrapper.findComponent(RentalRequestForm).props('listReady')).toBe(true)
+
+        rental.sendRentalRequest.mockRejectedValueOnce(new Error('refused'))
+        wrapper.findComponent(RentalRequestForm).vm.$emit('send', GUEST)
+        await flushPromises()
+        expect((await source.cart.read()).lines).toHaveLength(2)
+        expect(wrapper.findComponent(RentalRequestSent).exists()).toBe(false)
+
+        rental.sendRentalRequest.mockResolvedValueOnce(undefined)
+        wrapper.findComponent(RentalRequestForm).vm.$emit('send', GUEST)
+        await flushPromises()
+        expect(rental.sendRentalRequest).toHaveBeenLastCalledWith('uid-1', {
+            ...GUEST, dateFrom: '2030-06-12', dateTo: '2030-06-14',
+            lines: [{target: 'art-4', quantity: 20}, {target: 'item-9', quantity: 1}],
+        })
+        expect((await source.cart.read()).lines).toEqual([])
+        expect((await source.cart.read()).dateFrom).toBeNull()
+        expect(wrapper.findComponent(RentalRequestSent).props('mail')).toBe('mia@example.org')
+    })
+
+    it('asks for the estimate once the list and its days have settled, and prices the lines with it', async () => {
+        vi.useFakeTimers()
+        try {
+            const {wrapper} = await page()
+            wrapper.findComponent(ListAvailabilityCalendar).vm.$emit('pick', '2030-06-12', '2030-06-14')
+            await flushPromises()
+            wrapper.findAllComponents(CartLineRow)[0]!.vm.$emit('quantity', 21)
+            await flushPromises()
+            expect(rental.getRentalEstimate).not.toHaveBeenCalled()
+
+            await vi.runAllTimersAsync()
+            await flushPromises()
+            expect(rental.getRentalEstimate).toHaveBeenCalledTimes(1)
+            expect(rental.getRentalEstimate).toHaveBeenCalledWith('uid-1', '2030-06-12', '2030-06-14',
+                [{target: 'art-4', quantity: 21}, {target: 'item-9', quantity: 1}])
+            expect(wrapper.findAllComponents(CartLineRow)[0]!.props('line').priceCents).toBe(250)
+            expect(wrapper.find('[data-testid="public-rental-estimate"]').text()).toContain('150,00')
+        } finally {
+            vi.useRealTimers()
+        }
     })
 
     it('shows the lines and asks the calendar about each of them by its target', async () => {

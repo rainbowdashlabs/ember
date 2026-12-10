@@ -1455,19 +1455,38 @@ public class LoanService {
      * @throws RefusalResponse when there is no such loan to a member, or it was answered already
      */
     public LendingRequest withdrawByMember(int requestId, int memberId) {
+        return withdrawByBorrower(requestId, BorrowerKind.MEMBER, memberId, EnumSet.of(LendingStatus.REQUESTED));
+    }
+
+    /**
+     * Withdraws a loan to a guest in the guest's name, before the gear is handed out: while it is asked for, and
+     * after the station agreed, which frees the pieces set aside. The thread shows the guest withdrew it, and the
+     * station's managers and the guest are told.
+     *
+     * @param requestId the loan
+     * @return the loan as it stands afterwards
+     * @throws RefusalResponse when there is no such loan to a guest, or the gear is handed out already
+     */
+    public LendingRequest withdrawByGuest(int requestId) {
+        return withdrawByBorrower(
+                requestId, BorrowerKind.GUEST, null, EnumSet.of(LendingStatus.REQUESTED, LendingStatus.APPROVED));
+    }
+
+    private LendingRequest withdrawByBorrower(
+            int requestId, BorrowerKind kind, @Nullable Integer memberId, Set<LendingStatus> from) {
         var before = repository
                 .findRequestById(requestId)
-                .filter(loan -> loan.borrowerKind() == BorrowerKind.MEMBER)
+                .filter(loan -> loan.borrowerKind() == kind)
                 .orElseThrow(FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS::raise);
-        if (before.status() != LendingStatus.REQUESTED
-                || !repository.moveStatus(requestId, EnumSet.of(LendingStatus.REQUESTED), LendingStatus.DECLINED)) {
+        if (!from.contains(before.status()) || !repository.moveStatus(requestId, from, LendingStatus.DECLINED)) {
             throw FederationRefusal.LENDING_STEP_NOT_ALLOWED.raise();
         }
-        repository.createLoanMessage(requestId, SenderKind.MEMBER, null, memberId, "Anfrage zurückgezogen", true);
+        SenderKind sender = kind == BorrowerKind.MEMBER ? SenderKind.MEMBER : SenderKind.GUEST;
+        repository.createLoanMessage(requestId, sender, null, memberId, "Anfrage zurückgezogen", true);
         var after = repository.findRequestById(requestId).orElse(before);
         publishStatusChange(
                 after, 0, borrowerName(after, 0), stationOf(after.owningStationUid()), LendingStatus.DECLINED);
-        log.info("Lending request {} withdrawn by its borrowing member", requestId);
+        log.info("Lending request {} withdrawn by its borrowing {}", requestId, kind);
         return after;
     }
 

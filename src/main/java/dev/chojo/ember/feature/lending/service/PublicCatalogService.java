@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.lending.service;
 
 import dev.chojo.ember.api.refusal.FederationRefusal;
+import dev.chojo.ember.api.refusal.RefusalDetail;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteDay;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteDayCount;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteKind;
@@ -28,9 +29,7 @@ import dev.chojo.ember.feature.lending.service.LendingTermsService.Resolved;
 import dev.chojo.ember.feature.media.service.MediaLibraryService;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.entity.StationFormat;
-import dev.chojo.ember.feature.station.entity.StationModule;
 import dev.chojo.ember.feature.station.repository.StationRepository;
-import dev.chojo.ember.feature.station.service.ModuleAvailability;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -38,8 +37,10 @@ import org.jspecify.annotations.Nullable;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -62,7 +63,7 @@ public class PublicCatalogService extends LevelCatalog {
     public static final int MAX_AVAILABILITY_ROWS = 50;
 
     private final RentalSettingsService rental;
-    private final ModuleAvailability modules;
+    private final RentalOpenness openness;
 
     @Inject
     public PublicCatalogService(
@@ -75,10 +76,10 @@ public class PublicCatalogService extends LevelCatalog {
             MediaLibraryService media,
             InventoryRepository inventory,
             RentalSettingsService rental,
-            ModuleAvailability modules) {
+            RentalOpenness openness) {
         super(catalog, shares, terms, stations, pictures, catalogDocuments, media, inventory);
         this.rental = rental;
-        this.modules = modules;
+        this.openness = openness;
     }
 
     @Override
@@ -96,10 +97,7 @@ public class PublicCatalogService extends LevelCatalog {
      */
     public int openStation(String address) {
         var station = stations.findByAddress(address).orElseThrow(FederationRefusal.LENDING_RENTAL_NOT_OPEN::raise);
-        if (StationModule.INVENTORY_RENTAL.isOffIn(modules.disabledAt(station.id()))
-                || !rental.settings(station.id()).enabled()) {
-            throw FederationRefusal.LENDING_RENTAL_NOT_OPEN.raise();
-        }
+        if (!openness.isOpen(station.id())) throw FederationRefusal.LENDING_RENTAL_NOT_OPEN.raise();
         return station.id();
     }
 
@@ -200,18 +198,37 @@ public class PublicCatalogService extends LevelCatalog {
             var fits = new ArrayList<LineFit>();
             for (var line : asked.entrySet()) {
                 var row = Objects.requireNonNull(free.get(line.getKey()));
-                int cap = caps.cap(
-                        row.inventoryId(),
-                        row.artId(),
-                        line.getKey().kind() == RentalTarget.Kind.ITEM
-                                ? line.getKey().id()
-                                : null);
+                int cap = caps.of(line.getKey(), row);
                 int upTo = Math.min(row.free().get(index), cap);
                 fits.add(new LineFit(line.getKey().toString(), line.getValue() <= upTo, upTo));
             }
             days.add(new AvailabilityDay(date, fits));
         }
         return days;
+    }
+
+    /**
+     * Checks the rows of a guest's request: each offered to the public, none above what one request may ask for,
+     * and each free in that number on every day asked for.
+     *
+     * @param stationId the station
+     * @param asked     the rows and how many of each
+     * @param window    the days asked for
+     * @return where each row belongs, for writing it down as a line
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when a row is not offered, asks for more than one
+     *                                                     request may, or is not free on a day
+     */
+    public Map<RentalTarget, LendingCatalog.RowDays> requireFits(
+            int stationId, Map<RentalTarget, Integer> asked, LendingCatalog.Window window) {
+        var rows = catalog.freeOnDays(stationId, policy(stationId), asked.keySet(), window);
+        requireWithinCaps(stationId, asked, rows);
+        for (var line : asked.entrySet()) {
+            var row = Objects.requireNonNull(rows.get(line.getKey()));
+            if (row.free().stream().anyMatch(free -> free < line.getValue())) {
+                throw FederationRefusal.LENDING_LOAN_NOT_FREE.raise();
+            }
+        }
+        return rows;
     }
 
     /**
@@ -238,7 +255,47 @@ public class PublicCatalogService extends LevelCatalog {
         }
     }
 
-    private static LinkedHashMap<RentalTarget, Integer> askedLines(@Nullable String lines) {
+    /**
+     * Refuses a row asking for more than one request may.
+     *
+     * @param stationId the station
+     * @param asked     the rows and how many of each
+     * @param rows      where each row belongs
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when a row asks for more than one request may, with the
+     *                                                     most it may
+     */
+    public void requireWithinCaps(
+            int stationId, Map<RentalTarget, Integer> asked, Map<RentalTarget, LendingCatalog.RowDays> rows) {
+        var caps = caps(stationId);
+        for (var line : asked.entrySet()) {
+            int cap = caps.of(line.getKey(), Objects.requireNonNull(rows.get(line.getKey())));
+            if (line.getValue() > cap) {
+                throw FederationRefusal.LENDING_OVER_MAXIMUM_PER_REQUEST.raise(RefusalDetail.count(cap));
+            }
+        }
+    }
+
+    /**
+     * Where each row asked about belongs, refused where a row is not offered to the public.
+     *
+     * @param stationId the station
+     * @param targets   the rows
+     * @param window    the days the rows are counted over
+     * @return where each row belongs
+     */
+    public Map<RentalTarget, LendingCatalog.RowDays> rows(
+            int stationId, Collection<RentalTarget> targets, LendingCatalog.Window window) {
+        return catalog.freeOnDays(stationId, policy(stationId), targets, window);
+    }
+
+    /**
+     * Reads rows written as {@code art-12:3,item-7:1}, the counts of a row named twice added up.
+     *
+     * @param lines the rows
+     * @return the rows and how many of each
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the rows cannot be read, or are none or too many
+     */
+    static LinkedHashMap<RentalTarget, Integer> askedLines(@Nullable String lines) {
         var asked = new LinkedHashMap<RentalTarget, Integer>();
         if (lines == null || lines.isBlank()) throw FederationRefusal.LENDING_RENTAL_LINES_INVALID.raise();
         for (String line : lines.split(",")) {
@@ -266,6 +323,10 @@ public class PublicCatalogService extends LevelCatalog {
      * @param defaultCap   the rental settings' default maximum, for rows whose terms set none
      */
     private record Caps(Resolved terms, int defaultCap) {
+
+        int of(RentalTarget target, LendingCatalog.RowDays row) {
+            return cap(row.inventoryId(), row.artId(), target.kind() == RentalTarget.Kind.ITEM ? target.id() : null);
+        }
 
         int cap(int inventoryId, @Nullable Integer artId, @Nullable Integer itemId) {
             return terms.of(inventoryId, artId, itemId)

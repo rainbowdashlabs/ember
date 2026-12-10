@@ -9,6 +9,7 @@ import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.refusal.DocumentRefusal;
 import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.feature.form.service.FormService;
+import dev.chojo.ember.feature.lending.service.RentalOpenness;
 import dev.chojo.ember.feature.news.service.NewsService;
 import dev.chojo.ember.feature.page.service.PageService;
 import dev.chojo.ember.feature.signing.entity.RevocationReason;
@@ -97,7 +98,8 @@ class PublicSigningRoutesTest extends RepositoryTestBase {
                     mock(NewsService.class),
                     mock(FormService.class),
                     published,
-                    mock(ModuleAvailability.class))));
+                    mock(ModuleAvailability.class),
+                    mock(RentalOpenness.class))));
     private final List<Integer> stations = new ArrayList<>();
 
     @BeforeEach

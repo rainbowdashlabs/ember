@@ -39,6 +39,11 @@ const props = defineProps<{
   source?: CatalogSource
 }>()
 
+const emit = defineEmits<{
+  /** The product as it was read, for a page that names it beyond this view, such as in its head. */
+  loaded: [detail: ProductDetail]
+}>()
+
 const {t} = useI18n()
 provideStationGroups()
 const route = useRoute()
@@ -62,7 +67,9 @@ const {loading, failure, reload} = useAsyncLoader(async (isCurrent) => {
     from: dateFrom.value || undefined,
     to: dateTo.value || undefined,
   })
-  if (isCurrent()) detail.value = answer
+  if (!isCurrent()) return
+  detail.value = answer
+  emit('loaded', answer)
 })
 watch([source, dateFrom, dateTo, stationUid, inventoryId], () => reload())
 

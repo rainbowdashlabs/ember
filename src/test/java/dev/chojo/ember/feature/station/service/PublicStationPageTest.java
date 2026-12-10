@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.station.service;
 import dev.chojo.ember.feature.cluster.entity.StationKind;
 import dev.chojo.ember.feature.form.service.FormService;
 import dev.chojo.ember.feature.knowledgebase.entity.PublicKbMode;
+import dev.chojo.ember.feature.lending.service.RentalOpenness;
 import dev.chojo.ember.feature.news.service.NewsService;
 import dev.chojo.ember.feature.page.service.PageService;
 import dev.chojo.ember.feature.signing.service.PublishedCertificates;
@@ -59,7 +60,8 @@ class PublicStationPageTest {
                 news,
                 forms,
                 mock(PublishedCertificates.class),
-                modules);
+                modules,
+                mock(RentalOpenness.class));
     }
 
     private static Station station(StationKind kind) {

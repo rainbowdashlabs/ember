@@ -9,8 +9,10 @@ import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.api.refusal.GeneralRefusal;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductList;
+import dev.chojo.ember.feature.lending.service.GuestRentalService;
 import dev.chojo.ember.feature.lending.service.PublicCatalogService;
 import dev.chojo.ember.feature.lending.service.PublicRentalRateLimiter;
+import dev.chojo.ember.feature.lending.service.PublicRentalService;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -18,10 +20,12 @@ import java.util.List;
 import java.util.Optional;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
+import static dev.chojo.ember.api.RouteHarness.body;
 import static dev.chojo.ember.api.RouteHarness.json;
 import static dev.chojo.ember.api.RouteHarness.refusalOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -44,7 +48,8 @@ class PublicRentalRoutesTest {
         when(catalog.availability(eq(3), any(), any(), anyString())).thenReturn(List.of());
         var limiter = mock(PublicRentalRateLimiter.class);
         when(limiter.tryAvailability(anyString())).thenReturn(Optional.empty(), Optional.of(30L));
-        var harness = RouteHarness.serving(new PublicRentalRoutes(catalog, limiter));
+        var harness = RouteHarness.serving(new PublicRentalRoutes(
+                catalog, limiter, mock(PublicRentalService.class), mock(GuestRentalService.class)));
 
         harness.run((server, client) -> {
             assertEquals(
@@ -75,7 +80,11 @@ class PublicRentalRoutesTest {
         when(catalog.openStation("verein")).thenReturn(3);
         when(catalog.openStation("closed")).thenThrow(FederationRefusal.LENDING_RENTAL_NOT_OPEN.raise());
         when(catalog.embedOrigins(3)).thenReturn(List.of("https://verein.example"));
-        var harness = RouteHarness.serving(new PublicRentalRoutes(catalog, mock(PublicRentalRateLimiter.class)));
+        var harness = RouteHarness.serving(new PublicRentalRoutes(
+                catalog,
+                mock(PublicRentalRateLimiter.class),
+                mock(PublicRentalService.class),
+                mock(GuestRentalService.class)));
 
         harness.run((server, client) -> {
             var open = client.get(PREFIX + "/public/station/verein/rental/embed-origins");
@@ -86,6 +95,39 @@ class PublicRentalRoutesTest {
             assertEquals(404, closed.code());
             assertEquals(FederationRefusal.LENDING_RENTAL_NOT_OPEN, refusalOf(closed));
         });
+    }
+
+    /**
+     * A guest's request is taken without a login and answered with 202 whatever was kept; the confirmation goes by
+     * the link's token alone, and a caller confirming too often is held back.
+     */
+    @Test
+    void aRequestIsTakenAndConfirmedWithoutALogin() {
+        var catalog = mock(PublicCatalogService.class);
+        when(catalog.openStation("verein")).thenReturn(3);
+        var requests = mock(PublicRentalService.class);
+        var limiter = mock(PublicRentalRateLimiter.class);
+        when(limiter.tryRequest(anyString(), anyInt())).thenReturn(Optional.empty());
+        when(limiter.tryConfirm(anyString())).thenReturn(Optional.empty(), Optional.of(60L));
+        var harness = RouteHarness.serving(
+                new PublicRentalRoutes(catalog, limiter, requests, mock(GuestRentalService.class)));
+
+        harness.run((server, client) -> {
+            var sent = client.post(
+                    PREFIX + "/public/station/verein/rental/requests",
+                    body("{\"name\": \"Erika\", \"lines\": [{\"target\": \"art-1\", \"quantity\": 2}]}"));
+            assertEquals(202, sent.code());
+            assertEquals(
+                    204,
+                    client.post(PREFIX + "/public/rental/abc/confirmed", body("{}"))
+                            .code());
+            assertEquals(
+                    429,
+                    client.post(PREFIX + "/public/rental/abc/confirmed", body("{}"))
+                            .code());
+        });
+        verify(requests).request(eq(3), any(), anyString());
+        verify(requests).confirm("abc");
     }
 
     /** The real limiter admits a first availability read, so the route does not refuse by default. */

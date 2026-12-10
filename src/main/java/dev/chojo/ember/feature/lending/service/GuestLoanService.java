@@ -96,17 +96,78 @@ public class GuestLoanService {
      *                                                     public, or the loan itself is refused
      */
     public LendingRequest lendToGuest(int stationId, @Nullable Integer createdBy, GuestLoanAsk ask) {
-        String name = Objects.requireNonNullElse(ask.name(), "").strip();
-        String address = Objects.requireNonNullElse(ask.mail(), "").strip();
-        if (name.isEmpty() || !MAIL.matcher(address).matches()) {
-            throw FederationRefusal.LENDING_GUEST_INCOMPLETE.raise();
-        }
-        if (tooLong(name, 200) || tooLong(address, 320) || tooLong(ask.phone(), 50) || tooLong(ask.occasion(), 500)) {
-            throw FederationRefusal.LENDING_GUEST_TOO_LONG.raise();
-        }
+        var contact = contact(ask.name(), ask.mail(), ask.phone(), ask.occasion());
         if (ask.dateFrom() == null) throw FederationRefusal.LENDING_FIRST_DAY_MISSING.raise();
         if (!mail.canStationSend(stationId)) throw FederationRefusal.LENDING_GUEST_CANNOT_BE_WRITTEN.raise();
-        var lines = Objects.requireNonNullElse(ask.lines(), List.<GuestLine>of());
+        LocalDate from = Objects.requireNonNull(ask.dateFrom());
+        LocalDate to = Objects.requireNonNullElse(ask.dateTo(), from);
+        var priced = priced(stationId, Objects.requireNonNullElse(ask.lines(), List.of()), from, to);
+        String token = newToken();
+        var loan = Transactions.call(() -> {
+            LendingGuest guest = guests.saveConfirmed(stationId, contact.name(), contact.mail(), contact.phone(), "[]");
+            var opened = loans.openBorrowerLoan(
+                    stationId,
+                    new LoanBorrower.Guest(guest.id(), guest.name()),
+                    from,
+                    to,
+                    contact.occasion(),
+                    createdBy,
+                    priced.lines(),
+                    priced.estimateCents(),
+                    true);
+            loanRepository.setGuestToken(opened.id(), Sha256.hex(token));
+            return opened;
+        });
+        var station = stations.findById(stationId).orElse(null);
+        mail.sendLendingGuestEmail(
+                stationId,
+                contact.mail(),
+                contact.name(),
+                "created",
+                station == null ? "" : station.name(),
+                window(loan, station),
+                manageUrl(token),
+                null,
+                StationFormat.languageOf(station));
+        log.info("Station {} lent to guest on loan {}", stationId, loan.id());
+        return loan;
+    }
+
+    /**
+     * A guest's name, mail address, phone number and occasion as they are kept, refused where the name or a usable
+     * address is missing or a value is longer than is kept.
+     *
+     * @return the values, stripped, the phone number {@code null} where none was given
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when a value is missing or too long
+     */
+    public static GuestContact contact(
+            @Nullable String name, @Nullable String mail, @Nullable String phone, @Nullable String occasion) {
+        String stripped = Objects.requireNonNullElse(name, "").strip();
+        String address = Objects.requireNonNullElse(mail, "").strip();
+        if (stripped.isEmpty() || !MAIL.matcher(address).matches()) {
+            throw FederationRefusal.LENDING_GUEST_INCOMPLETE.raise();
+        }
+        if (tooLong(stripped, 200) || tooLong(address, 320) || tooLong(phone, 50) || tooLong(occasion, 500)) {
+            throw FederationRefusal.LENDING_GUEST_TOO_LONG.raise();
+        }
+        return new GuestContact(
+                stripped,
+                address,
+                blankToNull(phone),
+                Objects.requireNonNullElse(occasion, "").strip());
+    }
+
+    /**
+     * The lines of a guest's loan with the public prices copied onto them and the price expected for the days,
+     * refused where a line names gear the station does not offer the public.
+     *
+     * @param stationId the lending station
+     * @param lines     what is asked for
+     * @param from      the first day
+     * @param to        the last day
+     * @return the lines and the estimate
+     */
+    public Priced priced(int stationId, List<GuestLine> lines, LocalDate from, LocalDate to) {
         requireOfferedPublicly(stationId, lines);
         var resolved = terms.termsFor(stationId, LendingAudience.PUBLIC);
         var loanLines = new ArrayList<LoanLine>();
@@ -123,38 +184,17 @@ public class GuestLoanService {
             loanLines.add(new LoanLine(line.inventoryId(), line.itemId(), line.artId(), line.quantity(), price));
             estimate.add(new EstimateLine(line.inventoryId(), artId, line.itemId(), line.quantity()));
         }
-        LocalDate from = Objects.requireNonNull(ask.dateFrom());
-        LocalDate to = Objects.requireNonNullElse(ask.dateTo(), from);
         long cents = LendingTermsService.estimate(resolved, estimate, from, to);
-        String token = RandomTokens.urlSafe(TOKEN_BYTES);
-        var loan = Transactions.call(() -> {
-            LendingGuest guest = guests.saveConfirmed(stationId, name, address, blankToNull(ask.phone()), "[]");
-            var opened = loans.openBorrowerLoan(
-                    stationId,
-                    new LoanBorrower.Guest(guest.id(), guest.name()),
-                    from,
-                    to,
-                    Objects.requireNonNullElse(ask.occasion(), ""),
-                    createdBy,
-                    loanLines,
-                    cents > 0 ? Math.toIntExact(cents) : null,
-                    true);
-            loanRepository.setGuestToken(opened.id(), Sha256.hex(token));
-            return opened;
-        });
-        var station = stations.findById(stationId).orElse(null);
-        mail.sendLendingGuestEmail(
-                stationId,
-                address,
-                name,
-                "created",
-                station == null ? "" : station.name(),
-                window(loan, station),
-                manageUrl(token),
-                null,
-                StationFormat.languageOf(station));
-        log.info("Station {} lent to guest on loan {}", stationId, loan.id());
-        return loan;
+        return new Priced(List.copyOf(loanLines), cents > 0 ? (int) Math.min(cents, Integer.MAX_VALUE) : null);
+    }
+
+    /**
+     * A new link token for a guest. Only its hash is kept; the token itself goes out once, in a mail.
+     *
+     * @return the token
+     */
+    public static String newToken() {
+        return RandomTokens.urlSafe(TOKEN_BYTES);
     }
 
     /**
@@ -175,8 +215,20 @@ public class GuestLoanService {
      * @return the days
      */
     public static String window(LendingRequest loan, @Nullable Station station) {
-        String first = DAY.format(loan.requestedDateFrom());
-        String last = DAY.format(loan.requestedDateTo());
+        return window(loan.requestedDateFrom(), loan.requestedDateTo(), station);
+    }
+
+    /**
+     * Days as a guest reads them, in the station's language.
+     *
+     * @param from    the first day
+     * @param to      the last day
+     * @param station the lending station, or {@code null}
+     * @return the days
+     */
+    public static String window(LocalDate from, LocalDate to, @Nullable Station station) {
+        String first = DAY.format(from);
+        String last = DAY.format(to);
         if (first.equals(last)) return first;
         String joint = "en".equals(StationFormat.languageOf(station)) ? " to " : " bis ";
         return first + joint + last;
@@ -205,6 +257,25 @@ public class GuestLoanService {
     private static @Nullable String blankToNull(@Nullable String text) {
         return text == null || text.isBlank() ? null : text.strip();
     }
+
+    /**
+     * A guest's details as they are kept.
+     *
+     * @param name     the name
+     * @param mail     the mail address
+     * @param phone    a phone number, or {@code null}
+     * @param occasion what the gear is for, empty where nothing was said
+     */
+    public record GuestContact(
+            String name, String mail, @Nullable String phone, String occasion) {}
+
+    /**
+     * The lines of a loan with their prices, and the price expected.
+     *
+     * @param lines         the lines
+     * @param estimateCents the price expected for the days, or {@code null} where nothing has a price
+     */
+    public record Priced(List<LoanLine> lines, @Nullable Integer estimateCents) {}
 
     /**
      * A loan to a guest as the management enters it.

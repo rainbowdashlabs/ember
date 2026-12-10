@@ -706,7 +706,36 @@ public enum FederationRefusal implements Refusal {
 
     /** Rows of a rental question that cannot be read, or too many of them. */
     LENDING_RENTAL_LINES_INVALID(
-            190, HttpStatus.BAD_REQUEST, "Name between one and 50 rows, each with how many of it are wanted");
+            190, HttpStatus.BAD_REQUEST, "Name between one and 50 rows, each with how many of it are wanted"),
+
+    /** A guest's request without agreeing to the rental terms and the privacy notice. */
+    LENDING_RENTAL_CONSENT_MISSING(
+            191,
+            HttpStatus.BAD_REQUEST,
+            "Agree to the rental terms and the privacy notice, so the request can be sent"),
+
+    /** A guest's request for days the station does not take requests for. */
+    LENDING_RENTAL_WINDOW_OUTSIDE(
+            192,
+            HttpStatus.BAD_REQUEST,
+            "The days lie before the shortest notice, beyond how far ahead the organisation takes requests, or are"
+                    + " longer than one rental may last"),
+
+    /** A link of the public rental that belongs to no request or loan, or one that waited too long. */
+    LENDING_RENTAL_LINK_UNKNOWN(
+            193,
+            HttpStatus.NOT_FOUND,
+            "This link leads to no request; a request not confirmed within 48 hours is dropped"),
+
+    /** Deleting a guest's data while a loan of theirs still runs. */
+    LENDING_GUEST_DATA_IN_USE(
+            194,
+            HttpStatus.CONFLICT,
+            "A loan of this guest still runs, so the data stays until it is back or withdrawn"),
+
+    /** Acting on a request that still waits for the guest's confirmation, where only a loan can take it. */
+    LENDING_RENTAL_NOT_CONFIRMED(
+            195, HttpStatus.CONFLICT, "Confirm the request first; only then can it be changed or written about");
 
     private static final Map<String, FederationRefusal> BY_CODE =
             Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(FederationRefusal::code, Function.identity()));

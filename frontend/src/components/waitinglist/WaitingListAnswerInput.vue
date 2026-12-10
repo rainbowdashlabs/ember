@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import FieldAnswerInput from '@/components/input/FieldAnswerInput.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
-import type {WaitingListField} from '@/api/generated/schema'
+import type {FieldType} from '@/api/generated/schema'
 
 /**
  * One question of a waiting list with its name above it, wherever it is answered: on the station's
@@ -17,7 +17,8 @@ import type {WaitingListField} from '@/api/generated/schema'
 const value = defineModel<string>({required: true})
 
 defineProps<{
-  field: WaitingListField
+  /** A question as the waiting list and the rental ask it alike. */
+  field: {name: string, fieldType: FieldType, required: boolean, config?: {options?: string[]} | null}
 }>()
 </script>
 

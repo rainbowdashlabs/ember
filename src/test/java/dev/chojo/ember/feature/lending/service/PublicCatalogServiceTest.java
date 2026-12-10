@@ -104,7 +104,7 @@ class PublicCatalogServiceTest extends RepositoryTestBase {
                 mock(MediaLibraryService.class),
                 inventoryRepo,
                 new RentalSettingsService(settings, stationMemberRepo, mail, new Lending()),
-                modules);
+                new RentalOpenness(settings, modules));
 
         lender = stationRepo.create("PublicRentalLender");
         benches = inventoryRepo

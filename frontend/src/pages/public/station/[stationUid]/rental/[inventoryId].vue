@@ -5,7 +5,7 @@
  */
 <script setup lang="ts">
 import {providePublicCatalogSource} from '~/composables/useCatalogSource'
-import LendingProductView from '~/views/stationview/inventory/LendingProductView.vue'
+import PublicRentalProductView from '~/views/public/PublicRentalProductView.vue'
 
 definePageMeta({
   layout: 'public-station',
@@ -16,5 +16,5 @@ providePublicCatalogSource()
 </script>
 
 <template>
-  <LendingProductView />
+  <PublicRentalProductView />
 </template>

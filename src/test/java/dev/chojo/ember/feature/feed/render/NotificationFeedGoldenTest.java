@@ -641,6 +641,12 @@ class NotificationFeedGoldenTest {
                 new NotificationParams.LendingMemberLoanOverdue("Mia", LocalDate.of(2026, 9, 30)),
                 "lending-request",
                 Map.of("id", 57));
+        add(
+                list,
+                NotificationType.LENDING_GUEST_REQUEST,
+                new NotificationParams.LendingGuestRequest("Erika Gast", "4 Bierbänke"),
+                "lending-request",
+                Map.of("id", 56));
         return list;
     }
 
