@@ -16,7 +16,7 @@ import SectionHeader from '@/components/typography/SectionHeader.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
-import DateTimeInput from '@/components/input/datetime/DateTimeInput.vue'
+import DateTimeRangeInput from '@/components/input/datetime/DateTimeRangeInput.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import NumberInput from '@/components/input/number/NumberInput.vue'
@@ -114,11 +114,8 @@ const groupTemplates = computed(() => [{id: 4, name: t('helpCenter.eventEdit.exa
       <p>{{ t('helpCenter.eventEdit.generalFollowText') }}</p>
       <NeutralContainer class="space-y-4 mt-3">
         <TextInput model-value="Übungsabend" :aria-label="t('events.name')" class="text-lg font-semibold" disabled/>
-        <div class="grid grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-3">
-          <DateTimeInput model-value="2026-05-25T18:00" :label="t('events.startTime')" disabled/>
-          <span class="text-sm text-(--text-muted)">{{ t('events.until') }}</span>
-          <DateTimeInput model-value="2026-05-25T20:00" :label="t('events.endTime')" disabled/>
-        </div>
+        <DateTimeRangeInput start="2026-05-25T18:00" end="2026-05-25T20:00"
+                            :start-label="t('events.startTime')" :end-label="t('events.endTime')" disabled/>
         <div class="flex flex-wrap items-center gap-3">
           <label class="flex items-center gap-2 text-sm font-medium">
             <ToggleInput :model-value="true" disabled/>

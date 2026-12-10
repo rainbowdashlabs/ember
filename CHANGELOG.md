@@ -14,6 +14,8 @@ Organisations join federation groups and share with the whole group instead of w
 
 - **Quiz catalogs and test protocols for chosen partners.** A quiz catalog or a test protocol is shared with every partner, with chosen partners or with federation groups, instead of being only switched on or off.
 
+- **Start and end fields work alike everywhere.** Appointments, event groups, attendance sheets, forms and quiz tests ask for a start and an end in the same way. An empty end takes the start, a changed start moves the end along, and an end before the start is pointed out.
+
 ### Fixes
 
 - **New appointments read as restricted.** In some cases a newly created appointment was treated as meant for only part of the organisation, so it could not be shared with partners right away. A new appointment is now read as open to everybody unless an audience is set.

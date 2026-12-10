@@ -24,8 +24,8 @@ function mountFields(part: NewPart) {
 
 /** Types a start of 10 April 2027, 10:00 into the first date and time fields. */
 async function enterStart(wrapper: ReturnType<typeof mountFields>['wrapper']) {
-  await wrapper.findAll('input[type="date"]')[0].setValue('2027-04-10')
-  await wrapper.findAll('input[type="time"]')[0].setValue('10:00')
+  await wrapper.find('[data-testid="event-group-part-start"] input[type="date"]').setValue('2027-04-10')
+  await wrapper.find('[data-testid="event-group-part-start"] input[type="time"]').setValue('10:00')
 }
 
 describe('EventGroupNewPartFields', () => {

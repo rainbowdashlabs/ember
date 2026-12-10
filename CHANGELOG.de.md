@@ -14,6 +14,8 @@ Organisationen schließen sich zu Föderationsgruppen zusammen und teilen mit de
 
 - **Quizkataloge und Prüfprotokolle für ausgewählte Partner.** Ein Quizkatalog oder ein Prüfprotokoll wird mit allen Partnern, mit ausgewählten Partnern oder mit Föderationsgruppen geteilt, statt nur ein- oder ausgeschaltet zu werden.
 
+- **Beginn und Ende überall gleich.** Termine, Terminreihen, Anwesenheitslisten, Formulare und Quiz-Tests fragen Beginn und Ende auf dieselbe Weise ab. Ein leeres Ende übernimmt den Beginn, ein geänderter Beginn verschiebt das Ende mit, und ein Ende vor dem Beginn wird angezeigt.
+
 ### Fehlerbehebungen
 
 - **Neue Termine galten als eingeschränkt.** In manchen Fällen galt ein neu angelegter Termin als nur für einen Teil der Organisation bestimmt und ließ sich deshalb nicht sofort mit Partnern teilen. Ein neuer Termin gilt jetzt für alle, solange keine Zielgruppe festgelegt ist.
