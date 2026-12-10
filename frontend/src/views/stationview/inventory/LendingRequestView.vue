@@ -217,7 +217,7 @@ function handleClose() {
       {{ t('lending.backToList') }}
     </SecondaryButton>
 
-    <Spinner v-if="loading"/>
+    <Spinner v-if="loading && !detail"/>
     <FailureAlert v-else-if="failure" :failure="failure"/>
 
     <template v-else-if="detail">
@@ -225,12 +225,12 @@ function handleClose() {
       <LendingRequestHeader :detail="detail"/>
       <LendingRequestInfo :detail="detail"/>
       <LendingGuestCard v-if="detail.guest" :guest="detail.guest"/>
-      <LoanChargesPanel v-if="showsCharges" :key="`charges-${chargesKey}`" :request-id="detail.request.request.id"
+      <LoanChargesPanel v-if="showsCharges" :key="`charges-${chargesKey}-${detail.request.request.status}`" :request-id="detail.request.request.id"
                         @changed="invoiceKey++"/>
       <LendingAgreementCard v-if="detail.guest && hasPermission(StationPermission.INVENTORY_LENDING_MANAGER)"
                             :key="detail.request.request.status" :request-id="detail.request.request.id"
                             :status="detail.request.request.status"/>
-      <LoanInvoiceCard v-if="showsCharges && isModuleEnabled(StationModule.FINANCE)" :key="`invoice-${invoiceKey}`"
+      <LoanInvoiceCard v-if="showsCharges && isModuleEnabled(StationModule.FINANCE)" :key="`invoice-${invoiceKey}-${detail.request.request.status}`"
                        :request-id="detail.request.request.id" @issued="chargesKey++"/>
       <LendingItemsTable :detail="detail"/>
       <LendingActionsBar
