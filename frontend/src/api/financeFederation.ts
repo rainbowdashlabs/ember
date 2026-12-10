@@ -17,6 +17,7 @@ import type {
     FinanceDuesEntry,
     FinanceDuesPlan,
     FinanceBudget,
+    FinanceFund,
     FinanceGivenBudgetSetup,
     FinanceShareLevel,
     FinanceSharedAccountSetup,
@@ -175,6 +176,21 @@ export async function listFederatedCounterparties(stationUid: string, accountUid
 /** The members of the station keeping a shared account by name, for its bookkeepers. */
 export async function listFederatedMembers(stationUid: string, accountUid: string): Promise<MemberCompletion[]> {
     const res = await client.get<MemberCompletion[]>(`${federatedAccountPath(stationUid, accountUid)}/members`)
+    return res.data
+}
+
+/**
+ * A fund as far as choosing it takes: what the station keeping a shared account sends of its funds, and what of an own
+ * fund a booking's fund choice reads.
+ */
+export type FundChoice = Pick<FinanceFund, 'id' | 'name' | 'archived'>
+
+/**
+ * The funds a bookkeeper of a shared account books on or sends a reimbursement to: every fund of an account shared
+ * whole, archived ones included, or the one fund shared.
+ */
+export async function listFederatedFunds(stationUid: string, accountUid: string): Promise<FundChoice[]> {
+    const res = await client.get<FundChoice[]>(`${federatedAccountPath(stationUid, accountUid)}/funds`)
     return res.data
 }
 

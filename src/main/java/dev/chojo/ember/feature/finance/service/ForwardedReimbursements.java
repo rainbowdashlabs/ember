@@ -244,9 +244,11 @@ public class ForwardedReimbursements implements TaskSource {
      * and bank details, read as the reimbursement stands under the lock of its receipt.
      *
      * @param reimbursement the reimbursement as it stands now, not approved yet
+     * @param fundId        the fund of the partner station's account it goes to, as that station names it, or null for
+     *                      the account's first fund
      * @return what is sent
      */
-    public RemoteReimbursementForward prepare(FinanceReimbursement reimbursement) {
+    public RemoteReimbursementForward prepare(FinanceReimbursement reimbursement, @Nullable Integer fundId) {
         var view = receiptOf(reimbursement);
         byte[] data = payments.file(view, false).orElseThrow(FinanceRefusal.REIMBURSEMENT_STATE_LOCKED::raise);
         if (data.length > FinanceFederationServer.MAX_FILE_BYTES) throw FinanceRefusal.PARTNER_FILE_TOO_LARGE.raise();
@@ -261,7 +263,8 @@ public class ForwardedReimbursements implements TaskSource {
                 bank == null ? null : bank.bic(),
                 view.fileName(),
                 view.mimeType(),
-                Base64.getEncoder().encodeToString(data));
+                Base64.getEncoder().encodeToString(data),
+                fundId);
     }
 
     /**
@@ -361,8 +364,10 @@ public class ForwardedReimbursements implements TaskSource {
 
     /**
      * Takes in a reimbursement a partner station forwards to an account or fund shared with it to keep the books. It
-     * lands assigned there, with the receipt in the inbox and the member as the receipt's party, and its bookkeepers
-     * are told. A reimbursement that arrived before is answered as it stands, so a forward sent again changes nothing.
+     * lands assigned there, on the fund the partner station chose where the account is shared whole (a fund of the
+     * account that is not archived), else on the shared fund, with the receipt in the inbox and the member as the
+     * receipt's party, and its bookkeepers are told. A reimbursement that arrived before is answered as it stands, so a
+     * forward sent again changes nothing.
      *
      * @param partnerId this station's partner row of the forwarding station
      * @param shared    the account or fund it is forwarded to
@@ -391,7 +396,7 @@ public class ForwardedReimbursements implements TaskSource {
         var account = shared.account();
         int stationId = account.stationId();
         var fund = shared.fund();
-        int fundId = fund != null ? fund.id() : access.fundOf(account.id(), null);
+        int fundId = fund != null ? fund.id() : access.fundOf(account.id(), body.fundId());
         var received = inbox.receive(
                 stationId,
                 new InvoiceArrival(

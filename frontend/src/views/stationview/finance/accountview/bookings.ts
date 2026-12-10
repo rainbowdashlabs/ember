@@ -3,7 +3,8 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import {CategoryDirection, type BookingLine, type BookingDraft, type FinanceCategory, type FinanceFund, type TransferDraft} from '@/api/generated/schema'
+import {CategoryDirection, type BookingLine, type BookingDraft, type FinanceCategory, type TransferDraft} from '@/api/generated/schema'
+import type {FundChoice} from '@/api/financeFederation'
 import {categoryChoices, type CategoryChoice} from '@/components/finance/categories'
 import {centsAsInput, formatCents, parseEuro} from '@/components/finance/money'
 import {payeeKindOf, payeeRequest, type PayeeDraft} from '@/components/finance/payee'
@@ -173,7 +174,7 @@ export function payeeText(line: BookingLine, t: Translate): string {
  * @param categories the station's categories, to name them
  * @param funds      the account's funds, whose column shows only with more than one
  */
-export function bookingColumns(t: Translate, categories: readonly FinanceCategory[], funds: readonly FinanceFund[] = []): TableColumn<BookingLine>[] {
+export function bookingColumns(t: Translate, categories: readonly FinanceCategory[], funds: readonly FundChoice[] = []): TableColumn<BookingLine>[] {
     const categoryName = (id: number | null) => id === null ? t('finance.bookings.transfer') : categories.find(category => category.id === id)?.name ?? `#${id}`
     const fundColumn: TableColumn<BookingLine>[] = funds.length <= 1 ? [] : [{
         key: 'fund',

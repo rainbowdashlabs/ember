@@ -27,6 +27,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
 import static dev.chojo.ember.api.RouteHarness.refusalOf;
@@ -185,7 +186,8 @@ class FinanceReimbursementRoutesTest {
                 .thenReturn(new ReimbursementTargets(
                         List.of(new ReimbursementTarget(
                                 2, "Kasse", List.of(new ReimbursementTarget.TargetFund(6, "Kasse")))),
-                        List.of(new PartnerReimbursementTarget(4, "Girokonto", "Förderverein"))));
+                        List.of(new PartnerReimbursementTarget(
+                                4, "Girokonto", "Förderverein", UUID.randomUUID(), UUID.randomUUID()))));
         var session = harness.as(TestSessions.member(STATION));
 
         var targets = harness.request(client -> client.get(PREFIX + "/finance/reimbursements/targets", session));

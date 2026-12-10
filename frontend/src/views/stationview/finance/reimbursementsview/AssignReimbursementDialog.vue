@@ -4,10 +4,11 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed, ref} from 'vue'
+import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import type {FinanceReimbursement, ReimbursementTargets} from '@/api/generated/schema'
 import {assignReimbursement} from '@/api/finance'
+import {listFederatedFunds} from '@/api/financeFederation'
 import Alert from '@/components/feedback/Alert.vue'
 import FormDialog from '@/components/feedback/FormDialog.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
@@ -18,10 +19,11 @@ import {useDialogForm} from '@/composables/useDialogForm'
 
 /**
  * Assigns a reimbursement to an account of the organisation and one of its funds, or forwards it to an account a
- * partner organisation shares, whose bookkeepers there choose the fund. It may be sent elsewhere while it is not
- * approved. The bookkeepers it lands with are notified and approve and pay it. A fund is offered only on an own account
- * with more than one. Where the appointment it was spent for has a budget, the budget and its account and fund show as
- * a hint, and a reimbursement not assigned yet starts there.
+ * partner organisation shares and one of its funds there, read from the partner organisation; where only one fund is
+ * shared, it goes to that fund. It may be sent elsewhere while it is not approved. The bookkeepers it lands with are
+ * notified and approve and pay it. A fund is offered only where the account has more than one that is not archived.
+ * Where the appointment it was spent for has a budget, the budget and its account and fund show as a hint, and a
+ * reimbursement not assigned yet starts there. While the partner organisation's funds load, nothing is assigned.
  */
 const open = defineModel<boolean>({required: true})
 
@@ -37,12 +39,31 @@ const place = ref<string | null>(null)
 const fundId = ref<number | null>(null)
 const accountId = computed(() => place.value?.startsWith('a:') ? Number(place.value.slice(2)) : null)
 const partnerAccountId = computed(() => place.value?.startsWith('p:') ? Number(place.value.slice(2)) : null)
-const funds = computed(() => props.targets.accounts.find(entry => entry.accountId === accountId.value)?.funds ?? [])
+const partnerFunds = ref<{id: number, name: string}[]>([])
+const funds = computed(() => partnerAccountId.value !== null
+  ? partnerFunds.value
+  : props.targets.accounts.find(entry => entry.accountId === accountId.value)?.funds ?? [])
+
+const loadingFunds = ref(false)
+
+watch(partnerAccountId, async partnerAccount => {
+  partnerFunds.value = []
+  const target = props.targets.partners.find(entry => entry.partnerAccountId === partnerAccount)
+  loadingFunds.value = target !== undefined
+  if (!target) return
+  const loaded = await listFederatedFunds(target.stationUid, target.accountUid).catch(() => [])
+  if (partnerAccountId.value !== partnerAccount) return
+  loadingFunds.value = false
+  partnerFunds.value = loaded.filter(fund => !fund.archived).map(fund => ({id: fund.id, name: fund.name}))
+  fundId.value = partnerFunds.value[0]?.id ?? null
+})
 
 const placeValue = computed({
   get: () => place.value,
   set: (value: string | number | null | undefined) => {
-    place.value = value === null || value === undefined || value === '' ? null : String(value)
+    const next = value === null || value === undefined || value === '' ? null : String(value)
+    if (next !== place.value) partnerFunds.value = []
+    place.value = next
     fundId.value = funds.value[0]?.id ?? null
   },
 })
@@ -89,17 +110,17 @@ function currentPlace(reimbursement: FinanceReimbursement | null): string | null
 
 const {running, failure, run: assign} = useDialogForm(open, () => {
   place.value = currentPlace(props.reimbursement)
-  fundId.value = place.value?.startsWith('a:') ? props.reimbursement?.fundId ?? funds.value[0]?.id ?? null : null
+  fundId.value = place.value?.startsWith('a:') ? props.reimbursement?.fundId ?? funds.value[0]?.id ?? null : funds.value[0]?.id ?? null
   const suggested = place.value === null ? budgetPlace() : null
   if (suggested) {
     place.value = suggested.place
     fundId.value = suggested.fundId
   }
 }, async () => {
-  if (!props.reimbursement || place.value === null) return false
+  if (!props.reimbursement || place.value === null || loadingFunds.value) return false
   await assignReimbursement(props.reimbursement.id, {
     accountId: accountId.value,
-    fundId: accountId.value === null ? null : fundId.value,
+    fundId: fundId.value,
     partnerAccountId: partnerAccountId.value,
   })
 }, () => props.onAssigned())
@@ -108,7 +129,7 @@ const {running, failure, run: assign} = useDialogForm(open, () => {
 <template>
   <FormDialog v-model="open" :ready="reimbursement !== null" :title="t('finance.reimbursements.assignTitle')"
               :submit-label="t('finance.reimbursements.assign')" :submit-icon="['fas', 'arrow-right']" :failure="failure" :running="running"
-              :disabled="place === null" submit-testid="finance-reimbursement-assign-submit" @submit="assign">
+              :disabled="place === null || loadingFunds" submit-testid="finance-reimbursement-assign-submit" @submit="assign">
     <template v-if="reimbursement">
       <MutedText tag="p">{{ t('finance.reimbursements.summary', {member: reimbursement.memberName, description: reimbursement.description, amount: formatCents(reimbursement.amountCents)}) }}</MutedText>
       <MutedText tag="p" size="sm">{{ t('finance.reimbursements.assignHint') }}</MutedText>

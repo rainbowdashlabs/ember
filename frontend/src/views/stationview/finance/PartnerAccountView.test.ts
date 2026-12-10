@@ -6,8 +6,8 @@
 import {mountFinancePage} from '@/test/finance'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
-import {ClaimAction, AccountAccess, AccountKind, CategoryDirection, type AccountSummary} from '@/api/generated/schema'
-import {createBookingLine, createFinanceAccount, createFinanceCategory} from '@/test/mocks/factories'
+import {ClaimAction, AccountAccess, AccountKind, CategoryDirection, type AccountSummary, type FinanceFund} from '@/api/generated/schema'
+import {createBookingLine, createFinanceAccount, createFinanceCategory, createFinanceFund} from '@/test/mocks/factories'
 import {ledgerEndpoints} from '@/api/ledger'
 import AccountView from './AccountView.vue'
 
@@ -28,6 +28,7 @@ const partner = vi.hoisted(() => ({
     listFederatedCounterparties: vi.fn(async () => [{id: 3, name: 'Gemeinde Musterstadt', iban: 'DE89370400440532013000'}]),
     listFederatedMembers: vi.fn(async () => [{id: 7, name: 'Paul Becker', memberUid: 'u7', stationUid: 's', stationName: null, nameColor: null, displayTag: null}]),
     listFederatedMemberBanks: vi.fn(async () => []),
+    listFederatedFunds: vi.fn(async (): Promise<FinanceFund[]> => []),
     federatedAccountPath: (station: string, account: string) => `/federated/finance/${station}/accounts/${account}`,
     federatedPaymentCodePath: () => '/federated/code',
     listFederatedDuesPlans: vi.fn(async () => [{id: 4}]),
@@ -46,6 +47,7 @@ const ledger = vi.hoisted(() => ({
     bookings: vi.fn(),
     invoices: vi.fn(async () => []),
     removeBooking: vi.fn(async () => {}),
+    createBooking: vi.fn(async () => ({})),
     yearState: vi.fn(async () => ({
         year: 2026, start: '2026-01-01', end: '2027-01-01', over: false, closed: false, closedAt: null, closedBy: null,
         countedCents: null, closingCents: 5000, inboxInvoices: 0, earlierOpenYear: null, laterClosed: false, reopenings: [],
@@ -123,6 +125,24 @@ describe('the page of a shared account', () => {
         await wrapper.get('[data-testid="finance-payment-submit"]').trigger('click')
         await flushPromises()
         expect(ledger.payClaim).toHaveBeenCalledWith(9, 12, expect.objectContaining({amountCents: 4000}))
+    })
+
+    it('lets a bookkeeper book on a fund of the partner station\'s account', async () => {
+        partner.listFederatedFunds.mockResolvedValue([
+            createFinanceFund({id: 50, accountId: 9, name: 'Förderverein'}),
+            createFinanceFund({id: 51, accountId: 9, name: 'Jugendfeuerwehr'}),
+        ])
+        const wrapper = await page(AccountAccess.BOOKKEEPER)
+        await wrapper.get('[data-testid="finance-booking-create"]').trigger('click')
+
+        expect(partner.listFederatedFunds).toHaveBeenCalledWith('st-2', 'acc-9')
+        await wrapper.get('[data-testid="finance-booking-fund"]').setValue('51')
+        await wrapper.get('[data-testid="finance-booking-amount"]').setValue('25')
+        await wrapper.get('[data-testid="finance-booking-category"]').setValue('1')
+        await wrapper.get('[data-testid="finance-booking-submit"]').trigger('click')
+        await flushPromises()
+
+        expect(ledger.createBooking).toHaveBeenCalledWith(9, expect.objectContaining({fundId: 51}))
     })
 
     it('shows the year of a shared account from the partner station', async () => {

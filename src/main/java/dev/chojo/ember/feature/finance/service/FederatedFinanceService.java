@@ -133,6 +133,7 @@ public class FederatedFinanceService {
             keep(RemoteFinanceRoutes.DELETE_INVOICE),
             keep(RemoteFinanceRoutes.GET_COUNTERPARTIES),
             keep(RemoteFinanceRoutes.GET_MEMBERS),
+            keep(RemoteFinanceRoutes.GET_FUNDS),
             keep(RemoteFinanceRoutes.GET_MEMBER_BANKS),
             keep(RemoteFinanceRoutes.GET_PAYMENT_CODE, "counterpartyId", "memberId", "amountCents", "text"),
             new Forwarded(

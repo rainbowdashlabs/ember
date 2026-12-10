@@ -315,7 +315,11 @@ public class FinanceReimbursementService {
         var shared = partners.reached(session).stream()
                 .filter(reached -> reached.access().books())
                 .map(reached -> new PartnerReimbursementTarget(
-                        reached.account().id(), reached.account().name(), partners.nameOf(reached.partner())))
+                        reached.account().id(),
+                        reached.account().name(),
+                        partners.nameOf(reached.partner()),
+                        reached.partner().partnerStationId(),
+                        reached.account().remoteUid()))
                 .sorted(Comparator.comparing(PartnerReimbursementTarget::accountName, String.CASE_INSENSITIVE_ORDER))
                 .toList();
         return new ReimbursementTargets(own, shared);
@@ -467,7 +471,8 @@ public class FinanceReimbursementService {
      * @param session          the caller, who sorts reimbursements and did not file this one
      * @param reimbursement    the reimbursement, already checked by {@link FinanceReimbursementGuards}
      * @param accountId        the account, not archived; null when it goes to a partner station
-     * @param fundId           the fund of the account, its first fund when left out
+     * @param fundId           the fund of the account, its first fund when left out; for a partner station's account
+     *                         the fund as that station names it, which it checks
      * @param partnerAccountId the partner station's account, whose books the caller keeps through the share; null for
      *                         an account of the station
      * @return the reimbursement
@@ -483,7 +488,7 @@ public class FinanceReimbursementService {
         if (reimbursement.fromPartner()) throw FinanceRefusal.REIMBURSEMENT_STATE_LOCKED.raise();
         if (!access.actorOf(session).sortsInbox()) throw FinanceRefusal.REIMBURSEMENT_NOT_SORTED_BY_YOU.raise();
         if ((accountId == null) == (partnerAccountId == null)) throw FinanceRefusal.ACCOUNT_NOT_HERE.raise();
-        if (partnerAccountId != null) return forward(session, reimbursement, partnerAccountId);
+        if (partnerAccountId != null) return forward(session, reimbursement, partnerAccountId, fundId);
         int ownAccount = Objects.requireNonNull(accountId, "one of the two is set");
         var account = accounts.findById(ownAccount)
                 .filter(found -> found.stationId() == session.stationId())
@@ -515,14 +520,18 @@ public class FinanceReimbursementService {
     }
 
     /**
-     * Forwards a reimbursement to an account a partner station shares, whose books the caller keeps through the share.
-     * The receipt is checked against the size limit before anything is asked of a partner, and what is sent is read
-     * again under the lock, so a change of the member made meanwhile goes along. The receipt stays locked across the
-     * call to the partner station on purpose, so a change, withdrawal or other sorting waits for it. Where a step here
-     * fails after the partner station took the reimbursement, its recall is queued, so no copy stays there.
+     * Forwards a reimbursement to an account a partner station shares, whose books the caller keeps through the share,
+     * for the fund chosen there; the partner station checks the fund and keeps a shared fund as it is. The receipt is
+     * checked against the size limit before anything is asked of a partner, and what is sent is read again under the
+     * lock, so a change of the member made meanwhile goes along. The receipt stays locked across the call to the partner
+     * station on purpose, so a change, withdrawal or other sorting waits for it. Where a step here fails after the
+     * partner station took the reimbursement, its recall is queued, so no copy stays there.
      */
     private FinanceReimbursement forward(
-            StationSession session, FinanceReimbursement reimbursement, int partnerAccountId) {
+            StationSession session,
+            FinanceReimbursement reimbursement,
+            int partnerAccountId,
+            @Nullable Integer partnerFundId) {
         var target = partners.reached(session).stream()
                 .filter(reached -> reached.account().id() == partnerAccountId)
                 .findFirst()
@@ -534,7 +543,7 @@ public class FinanceReimbursementService {
         try {
             afterRecall(ChangeActor.of(session), reimbursement, current -> {
                 requireUnapproved(current);
-                var body = forwarded.prepare(current);
+                var body = forwarded.prepare(current, partnerFundId);
                 forwarded.deliver(session, body, target);
                 delivered.set(true);
                 place(lockedDraft(invoiceId), null, null);

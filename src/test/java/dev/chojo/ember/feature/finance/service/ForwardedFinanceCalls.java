@@ -28,6 +28,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.route.FinanceBookingRoutes.OpeningRequest;
 import dev.chojo.ember.feature.finance.route.FinanceClaimRoutes.ClaimPaymentRequest;
 import dev.chojo.ember.feature.finance.route.FinanceStatementRoutes.FinanceStatementConfirmRequest;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFund;
 import dev.chojo.ember.feature.finance.service.FederatedFinanceService.Forwarding;
 import dev.chojo.ember.feature.finance.service.FederatedFinanceService.PartnerFile;
 import io.javalin.http.HandlerType;
@@ -132,6 +133,11 @@ final class ForwardedFinanceCalls {
     @SuppressWarnings("unchecked")
     List<Counterparty> counterparties(StationSession session, UUID stationUid, UUID accountUid) {
         return (List<Counterparty>) get(session, stationUid, accountUid, "counterparties", Map.of());
+    }
+
+    @SuppressWarnings("unchecked")
+    List<RemoteFund> funds(StationSession session, UUID stationUid, UUID accountUid) {
+        return (List<RemoteFund>) get(session, stationUid, accountUid, "funds", Map.of());
     }
 
     @SuppressWarnings("unchecked")

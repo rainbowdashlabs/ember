@@ -12,6 +12,8 @@ import AsyncSection from '@/components/feedback/AsyncSection.vue'
 import Alert from '@/components/feedback/Alert.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
+import SecondaryButton from '@/components/button/SecondaryButton.vue'
+import MutedText from '@/components/typography/MutedText.vue'
 import YearStepper from '@/components/finance/YearStepper.vue'
 import IssueDocumentDialog, {type IssueOptions} from '@/components/finance/IssueDocumentDialog.vue'
 import {formatCents} from '@/components/finance/money'
@@ -42,6 +44,7 @@ import {useSession} from '@/composables/useSession'
 import {stationToday} from '@/util/format'
 import {financialYearOf} from '@/components/finance/financialYear'
 import {bookingColumns} from './accountview/bookings'
+import type {FundChoice} from '@/api/financeFederation'
 import AccountActions from './accountview/AccountActions.vue'
 import AccountHeader from './accountview/AccountHeader.vue'
 import BookingDialog from './accountview/BookingDialog.vue'
@@ -72,9 +75,11 @@ import {useFinanceReach} from '@/composables/useFinanceReach'
  * holder may issue receipts.
  *
  * <p>An account with more than one fund shows a tab per fund beside the whole account; each fund's figures and
- * bookings are its own, and whoever keeps the books of the whole account moves bookings between funds. Whoever reads
- * or books one fund only sees that fund, without statements, open invoices, the year's close or the account's start.
- * A partner station that one fund is shared with sees it the same way.
+ * bookings are its own, and whoever keeps the books of the whole account moves bookings between funds, one at a time or
+ * several selected at once. Whoever reads or books one fund only sees that fund, without statements, open invoices, the
+ * year's close or the account's start, and moves money from it to the other funds and accounts they keep the books of.
+ * A partner station that one fund is shared with sees it the same way; on an account a partner station shares whole,
+ * its bookkeepers book on the fund they choose from the partner station's funds.
  */
 const {t} = useI18n()
 const route = useRoute()
@@ -107,7 +112,15 @@ const fundTabs = computed(() => fundOnly.value || severalFunds.value ? [
   ...funds.value.map(fund => ({key: String(fund.id), label: fund.archived ? t('finance.funds.archivedName', {name: fund.name}) : fund.name})),
 ] : [])
 const keepsWhole = computed(() => wholeBookkeeping(reach.value).length > 0 && !fundOnly.value)
-const bookableFunds = computed(() => fundOnly.value ? [] : funds.value.filter(fund => booksOn(reach.value, accountId.value, fund.id)))
+const partnerFunds = ref<FundChoice[]>([])
+/** The funds bookings are put on and shown by: a shared account's from the partner station, else the account's own. */
+const fundChoices = computed(() => source.value.partner ? partnerFunds.value : funds.value)
+const bookableFunds = computed(() => fundOnly.value ? [] : fundChoices.value.filter(fund => booksOn(reach.value, accountId.value, fund.id)))
+/** The funds of this account money leaves in a transfer: those whose books the reader keeps. */
+const transferFunds = computed(() => fundOnly.value
+  ? myFunds.value.filter(entry => entry.access === AccountAccess.BOOKKEEPER).map(entry => entry.fund)
+  : funds.value.filter(fund => booksOn(reach.value, accountId.value, fund.id)))
+const offersTransfers = computed(() => source.value.transfers && keepsBooks.value)
 const today = computed(() => stationToday(stationTimezone.value))
 
 const readable = ref<ReadableAccount | null>(null)
@@ -169,16 +182,17 @@ const {loading, failure} = useAsyncLoader(async () => {
   startMonth.value = yearStart
   categories.value = loadedCategories
   if (bookableAccounts(reach.value).length > 0) {
-    const whole = keepsWhole.value
     const partnerFundOnly = from.partner !== null && account.fundId != null
-    const [loadedMembers, loadedEntries, readables] = await Promise.all([
+    const [loadedMembers, loadedEntries, readables, loadedPartnerFunds] = await Promise.all([
       partnerFundOnly ? Promise.resolve([]) : from.members().catch(() => []),
       partnerFundOnly ? Promise.resolve([]) : from.counterparties().catch(() => []),
-      from.transfers && whole ? listReadableAccounts().catch(() => []) : Promise.resolve([]),
+      from.transfers ? listReadableAccounts().catch(() => []) : Promise.resolve([]),
+      from.bookingFunds && !partnerFundOnly ? from.bookingFunds().catch(() => []) : Promise.resolve([]),
     ])
     members.value = loadedMembers
     counterparties.value = loadedEntries
-    targets.value = whole ? bookableAccounts({accounts: readables, funds: keptElsewhere.value}) : []
+    partnerFunds.value = loadedPartnerFunds
+    targets.value = from.transfers ? bookableAccounts({accounts: readables, funds: keptElsewhere.value}) : []
   }
   await loadYear()
 })
@@ -235,11 +249,34 @@ watch(year, (next, previous) => { if (previous !== null && next !== summary.valu
 watch(selectedFund, (next, previous) => { if (summary.value && next !== previous) void yearLoad.reload() })
 
 const moveOpen = ref(false)
-const moving = ref<BookingLine | null>(null)
+const moving = ref<BookingLine[]>([])
+const selectedMoves = ref(new Set<number>())
+const movesSelectable = computed(() => keepsWhole.value && severalFunds.value)
+watch(bookings, () => { selectedMoves.value = new Set() })
 
 function askMove(line: BookingLine) {
-  moving.value = line
+  moving.value = [line]
   moveOpen.value = true
+}
+
+/** Adds bookings to the selection of those to move, or takes them out of it. */
+function selectMoves(bookingIds: number[], selected: boolean) {
+  const next = new Set(selectedMoves.value)
+  bookingIds.forEach(id => selected ? next.add(id) : next.delete(id))
+  selectedMoves.value = next
+}
+
+async function afterMove() {
+  selectedMoves.value = new Set()
+  await yearLoad.reload()
+}
+
+/** The selected bookings the table shows now, after its search and filters; only these move. */
+const shownSelection = computed(() => table.rows.filter(line => selectedMoves.value.has(line.booking.id)))
+
+function moveSelected() {
+  moving.value = [...shownSelection.value]
+  moveOpen.value = moving.value.length > 0
 }
 
 const bookingOpen = ref(false)
@@ -292,7 +329,7 @@ const openingCents = computed(() => selectedFund.value === null ? summary.value?
 const table = useDataTable<BookingLine>({
   id: 'finance-bookings',
   rows: bookings,
-  columns: computed(() => bookingColumns(t, categories.value, selectedFund.value === null ? funds.value : [])),
+  columns: computed(() => bookingColumns(t, categories.value, selectedFund.value === null ? fundChoices.value : [])),
   rowKey: line => line.booking.id,
   sort: {key: 'number', direction: 'desc'},
 })
@@ -306,7 +343,7 @@ const table = useDataTable<BookingLine>({
         <TabBar v-if="fundTabs.length > 1" v-model="fundTab" :tabs="fundTabs" data-testid="finance-account-funds"/>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <YearStepper v-model="year" :start-month="startMonth" :span="summary" :first-year="firstYear"/>
-          <AccountActions v-if="keepsBooks" :editable="canBook" :archived="archived" :transfers="source.transfers && keepsWhole" :whole="keepsWhole" :whole-shown="selectedFund === null" @book="edit(null)"
+          <AccountActions v-if="keepsBooks" :editable="canBook" :archived="archived" :transfers="offersTransfers" :whole="keepsWhole" :whole-shown="selectedFund === null" @book="edit(null)"
                           @transfer="transfer" @statement="statementOpen = true" @opening="openingOpen = true"/>
         </div>
         <Alert v-if="keepsBooks && archived" variant="info" data-testid="finance-account-archived-hint">{{ t('finance.bookings.archivedHint') }}</Alert>
@@ -322,8 +359,15 @@ const table = useDataTable<BookingLine>({
         <InvoiceUpload v-if="shared && keepsBooks" :source="source" :on-uploaded="openUploaded"/>
         <PartnerDocuments v-if="source.partner && keepsBooks && !fundOnly" :partner="source.partner"/>
         <PartnerPayees v-if="shared && keepsBooks" :source="source" :counterparties="counterparties" :members="members"/>
+        <div v-if="shownSelection.length > 0" class="flex flex-wrap items-center justify-end gap-3" data-testid="finance-booking-selection">
+          <MutedText tag="span" size="sm">{{ t('finance.funds.selected', {count: shownSelection.length}) }}</MutedText>
+          <SecondaryButton :icon="['fas', 'arrow-right-arrow-left']" data-testid="finance-booking-move-selected" @click="moveSelected">
+            {{ t('finance.funds.moveSelected') }}
+          </SecondaryButton>
+        </div>
         <BookingTable :table="table" :history="!shared" :source="source" :statements-reachable="keepsWhole" :highlighted="highlightedBooking"
-                      @edit="edit" @remove="requestDelete" @receipt="askReceipt" @move="askMove"/>
+                      :selection="movesSelectable ? selectedMoves : undefined"
+                      @edit="edit" @remove="requestDelete" @receipt="askReceipt" @move="askMove" @select="selectMoves"/>
         <DeletedBookings v-if="!shared && year !== null" :account-id="readable.account.id" :fund-id="selectedFund" :year="year" :timezone="stationTimezone"
                          :version="bookings"/>
       </div>
@@ -332,10 +376,10 @@ const table = useDataTable<BookingLine>({
       <BookingDialog v-model="bookingOpen" :source="source" :account-id="readable.account.id" :line="editing" :categories="categories" :members="members"
                      :counterparties="counterparties" :today="today" :on-saved="yearLoad.reload" :funds="bookableFunds" :fund-id="selectedFund"
                      :statements-reachable="keepsWhole"/>
-      <MoveToFundDialog v-if="keepsWhole && severalFunds" v-model="moveOpen" :account-id="readable.account.id" :line="moving" :funds="funds"
-                        :on-moved="yearLoad.reload"/>
-      <TransferDialog v-if="source.transfers && keepsWhole" v-model="transferOpen" :account="readable.account" :line="editing" :targets="targets" :today="today"
-                      :on-saved="yearLoad.reload" :funds="funds" :fund-id="selectedFund"
+      <MoveToFundDialog v-if="keepsWhole && severalFunds" v-model="moveOpen" :account-id="readable.account.id" :lines="moving" :funds="funds"
+                        :on-moved="afterMove"/>
+      <TransferDialog v-if="offersTransfers" v-model="transferOpen" :account="readable.account" :line="editing" :targets="targets" :today="today"
+                      :on-saved="yearLoad.reload" :funds="transferFunds" :fund-id="selectedFund"
                       :kept-funds="keptElsewhere"/>
       <StatementUploadDialog v-model="statementOpen" :account-id="readable.account.id" :source="source"/>
       <IssueDocumentDialog v-model="receiptOpen" :kind="FinanceDocumentKind.DONATION_RECEIPT" :title="t('finance.documents.issueReceipt')"

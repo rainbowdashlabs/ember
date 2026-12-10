@@ -6,7 +6,8 @@
 <script setup lang="ts">
 import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
-import type {BookingLine, Counterparty, FinanceCategory, FinanceFund, MemberCompletion} from '@/api/generated/schema'
+import type {BookingLine, Counterparty, FinanceCategory, MemberCompletion} from '@/api/generated/schema'
+import type {FundChoice} from '@/api/financeFederation'
 import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
 import FormDialog from '@/components/feedback/FormDialog.vue'
 import DateInput from '@/components/input/datetime/DateInput.vue'
@@ -43,7 +44,7 @@ const props = withDefaults(defineProps<{
   /** Where the finances come from, the station's own where left out. */
   source?: FinanceSource
   /** The funds of the account a booking may go to; none where the fund is set. A picker shows only with more than one. */
-  funds?: readonly FinanceFund[]
+  funds?: readonly FundChoice[]
   /** The fund a new booking goes to unless another is chosen, or null for the account's first fund. */
   fundId?: number | null
   /** Whether the reader keeps the books of the whole account and so reaches its statements, which the link needs. */

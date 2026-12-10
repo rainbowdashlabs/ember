@@ -355,7 +355,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 holders,
                 invoicePaymentCodes(),
                 mock(ForwardedReimbursements.class),
-                mock(FinanceInboxArrivals.class)));
+                mock(FinanceInboxArrivals.class),
+                new FinanceFundRepository()));
         var shares = new FinanceShareService(
                 shareRepo, federation, stationRepo, financeChanges(), () -> mock(ForwardedReimbursements.class));
         var partners = new FinancePartnerService(

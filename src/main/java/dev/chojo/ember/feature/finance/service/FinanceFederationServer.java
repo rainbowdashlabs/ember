@@ -50,6 +50,7 @@ import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.entity.ReadableFund;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceShareRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceShareRepository.SharedAccount;
@@ -66,6 +67,7 @@ import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteCollected
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceAccount;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceFile;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceSettings;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFund;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteGivenBudget;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteInvoiceUpload;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteReimbursementForward;
@@ -138,6 +140,7 @@ public class FinanceFederationServer implements FederationServer {
     private final ForwardedReimbursements forwardedReimbursements;
 
     private final FinanceInboxArrivals arrivals;
+    private final FinanceFundRepository fundRepository;
 
     @Inject
     public FinanceFederationServer(
@@ -165,9 +168,11 @@ public class FinanceFederationServer implements FederationServer {
             FinanceHolderRepository holders,
             InvoicePaymentCodes invoiceCodes,
             ForwardedReimbursements forwardedReimbursements,
-            FinanceInboxArrivals arrivals) {
+            FinanceInboxArrivals arrivals,
+            FinanceFundRepository fundRepository) {
         this.shares = shares;
         this.arrivals = arrivals;
+        this.fundRepository = fundRepository;
         this.federation = federation;
         this.stations = stations;
         this.categories = categories;
@@ -333,6 +338,7 @@ public class FinanceFederationServer implements FederationServer {
         endpoints.serve(
                 RemoteFinanceRoutes.GET_COUNTERPARTIES, (partner, params, body) -> counterparties(partner, params));
         endpoints.serve(RemoteFinanceRoutes.GET_MEMBERS, (partner, params, body) -> memberNames(partner, params));
+        endpoints.serve(RemoteFinanceRoutes.GET_FUNDS, (partner, params, body) -> funds(partner, params));
         endpoints.serve(RemoteFinanceRoutes.GET_MEMBER_BANKS, (partner, params, body) -> memberBanks(partner, params));
         endpoints.serve(RemoteFinanceRoutes.GET_PAYMENT_CODE, (partner, params, body) -> paymentCode(partner, params));
         endpoints.serve(
@@ -439,7 +445,7 @@ public class FinanceFederationServer implements FederationServer {
 
     FinanceBooking book(ServingPartner partner, PathParams params, Acting<BookingDraft> request) {
         return write(partner, params, request, false, (shared, draft, changedBy) -> {
-            var created = bookingService.create(readable(shared), withoutFund(required(draft)), changedBy);
+            var created = bookingService.create(readable(shared), fundAsShared(shared, required(draft)), changedBy);
             return created;
         });
     }
@@ -447,7 +453,8 @@ public class FinanceFederationServer implements FederationServer {
     FinanceBooking rebook(ServingPartner partner, PathParams params, Acting<BookingDraft> request) {
         return write(partner, params, request, false, (shared, draft, changedBy) -> {
             var existing = bookingOn(shared, params);
-            var changed = bookingService.updateOn(readable(shared), existing, withoutFund(required(draft)), changedBy);
+            var changed = bookingService.updateOn(
+                    readable(shared), existing, fundAsShared(shared, required(draft)), changedBy);
             return changed;
         });
     }
@@ -579,6 +586,21 @@ public class FinanceFederationServer implements FederationServer {
     List<MemberCompletion> memberNames(ServingPartner partner, PathParams params) {
         requireWhole(requireShared(partner, params, true));
         return members.findCompletions(partner.servingStationId());
+    }
+
+    /**
+     * The funds a partner's bookkeeper may book on or send a reimbursement to: every fund of an account shared whole,
+     * archived ones included so older bookings keep their name, or the one fund shared.
+     */
+    List<RemoteFund> funds(ServingPartner partner, PathParams params) {
+        var shared = requireShared(partner, params, true);
+        var fund = shared.fund();
+        var funds = fund != null
+                ? List.of(fund)
+                : fundRepository.findByAccount(shared.account().id());
+        return funds.stream()
+                .map(each -> new RemoteFund(each.id(), each.name(), each.archived()))
+                .toList();
     }
 
     List<MemberBankDetails> memberBanks(ServingPartner partner, PathParams params) {
@@ -997,7 +1019,13 @@ public class FinanceFederationServer implements FederationServer {
         return data;
     }
 
-    private static BookingDraft withoutFund(BookingDraft draft) {
+    /**
+     * The booking as a partner's bookkeeper entered it, with the fund it names where the account is shared whole, and
+     * on the shared fund where only one fund is: the booking service then refuses a fund of another account or one that
+     * is archived.
+     */
+    private static BookingDraft fundAsShared(SharedAccount shared, BookingDraft draft) {
+        if (shared.fund() == null) return draft;
         return new BookingDraft(
                 draft.bookedOn(),
                 draft.amountCents(),

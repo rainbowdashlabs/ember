@@ -91172,9 +91172,13 @@ export interface components {
         };
         PartnerReimbursementTarget: {
             accountName: string;
+            /** Format: uuid */
+            accountUid: string;
             /** Format: int32 */
             partnerAccountId: number;
             partnerName: string;
+            /** Format: uuid */
+            stationUid: string;
         };
         PartnerResponse: {
             partner: components["schemas"]["FederationPartner"];

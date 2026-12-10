@@ -133,6 +133,8 @@ public class RemoteFinanceRoutes implements Routes {
             FederationSurface.FINANCE_SHARE, ACCOUNT + "/counterparties", Counterparty.class);
     public static final FederationEndpoint GET_MEMBERS =
             FederationEndpoint.getList(FederationSurface.FINANCE_SHARE, ACCOUNT + "/members", MemberCompletion.class);
+    public static final FederationEndpoint GET_FUNDS =
+            FederationEndpoint.getList(FederationSurface.FINANCE_SHARE, ACCOUNT + "/funds", RemoteFund.class);
     public static final FederationEndpoint GET_MEMBER_BANKS = FederationEndpoint.getList(
             FederationSurface.FINANCE_SHARE, ACCOUNT + "/member-banks", MemberBankDetails.class);
     public static final FederationEndpoint GET_PAYMENT_CODE =
@@ -259,6 +261,7 @@ public class RemoteFinanceRoutes implements Routes {
             DELETE_INVOICE,
             GET_COUNTERPARTIES,
             GET_MEMBERS,
+            GET_FUNDS,
             GET_MEMBER_BANKS,
             GET_PAYMENT_CODE,
             GET_INVOICE_PAYMENT_CODE,
@@ -356,6 +359,15 @@ public class RemoteFinanceRoutes implements Routes {
     public record RemoteFinanceFile(String fileName, String mimeType, String data) {}
 
     /**
+     * A fund of a shared account, as far as choosing it takes: a booking or a reimbursement names it by its id.
+     *
+     * @param id       the fund at the serving station
+     * @param name     what it is called
+     * @param archived whether it takes no new bookings
+     */
+    public record RemoteFund(int id, String name, boolean archived) {}
+
+    /**
      * A budget given to the asking partner.
      *
      * @param id   the budget at the serving station
@@ -444,6 +456,8 @@ public class RemoteFinanceRoutes implements Routes {
      * @param fileName        the receipt's file name
      * @param mimeType        the receipt's type, or null
      * @param data            the receipt in Base64, held to the limit files travel with
+     * @param fundId          the fund of the shared account it goes to, as the keeping station names it; null for the
+     *                        account's first fund, and ignored where only one fund of the account is shared
      */
     public record RemoteReimbursementForward(
             int reimbursementId,
@@ -454,7 +468,8 @@ public class RemoteFinanceRoutes implements Routes {
             @Nullable String bic,
             String fileName,
             @Nullable String mimeType,
-            String data) {}
+            String data,
+            @Nullable Integer fundId) {}
 
     /**
      * A step a forwarded reimbursement took at the station it was forwarded to.

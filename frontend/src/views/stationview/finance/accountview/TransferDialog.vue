@@ -18,7 +18,8 @@ import {useDialogForm} from '@/composables/useDialogForm'
 import {transferDraft, transferRequest, type TransferFormDraft} from './bookings'
 
 /**
- * Moves money from this account to another one the reader keeps the books of, or changes a transfer.
+ * Moves money from this account, or from the fund of it whose books the reader keeps, to another account or fund the
+ * reader keeps the books of, or changes a transfer.
  * A transfer is booked on both accounts at once; changing it changes its day, amount and purpose on
  * both, while the accounts stay. On an account with more than one fund a new transfer names the fund it leaves and,
  * where the other account has more than one, the fund it reaches; such an account also moves money between two of its
@@ -34,7 +35,7 @@ const props = defineProps<{
   targets: readonly FinanceAccount[]
   today: string
   onSaved: () => Promise<void> | void
-  /** The funds of this account the money may leave. */
+  /** The funds of this account the money may leave: those whose books the reader keeps. */
   funds?: readonly FinanceFund[]
   /** The fund the money leaves unless another is chosen. */
   fundId?: number | null

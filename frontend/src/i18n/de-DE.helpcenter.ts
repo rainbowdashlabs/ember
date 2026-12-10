@@ -2935,7 +2935,8 @@ volumes:
             whatIsText: 'Dieses Konto gehört einer Partnerorganisation. Sie hat es mit eurer Organisation geteilt, und eure Organisation hat '
                 + 'dich als Leser oder als Buchführer eingetragen. Die Seite sieht aus wie die eines eigenen Kontos.',
             sameText: 'Buchungen, Kontostand zu Beginn, offene Rechnungen und das Bezahlen funktionieren wie bei einem '
-                + 'eigenen Konto. Kategorien, Adressbuch und Mitglieder sind die der Partnerorganisation.',
+                + 'eigenen Konto. Kategorien, Adressbuch und Mitglieder sind die der Partnerorganisation. Hat das ganze Konto '
+                + 'mehrere Töpfe, wählst du beim Buchen den Topf; ist nur ein Topf geteilt, bucht alles auf diesen Topf.',
             differentTitle: 'Was anders ist',
             transferText: 'Umbuchungen gibt es hier nicht, weil Geld nur zwischen Konten derselben Organisation umgebucht wird.',
             recordText: 'Was du änderst, hält die Partnerorganisation mit deinem Namen und eurer Organisation fest.',
@@ -3003,7 +3004,8 @@ volumes:
                 + 'Namen ein.',
             transferText: 'Mit „Umbuchung“ schiebst du Geld auf ein anderes Konto, dessen Bücher du auch führst. Die '
                 + 'Buchung erscheint dann auf beiden Konten. Führst du auf einem anderen Konto nur die Bücher eines Topfs, '
-                + 'nimmt die Umbuchung diesen Topf als Ziel.',
+                + 'nimmt die Umbuchung diesen Topf als Ziel. Führst du selbst nur die Bücher eines Topfs, schiebst du Geld '
+                + 'aus diesem Topf in die anderen Töpfe und Konten, deren Bücher du führst.',
             editText: 'Mit dem Stift änderst du eine Buchung, mit dem Papierkorb löschst du sie. Löschst du eine '
                 + 'Umbuchung, verschwindet sie auf beiden Konten. Vorher erscheint eine Rückfrage. Eine gelöschte '
                 + 'Buchung bleibt als Lücke unter der Tabelle stehen: mit ihrer Nummer, wann und von wem sie gelöscht '
@@ -3030,7 +3032,9 @@ volumes:
                 + 'des Kontos; ihre Zahlungen werden dort gebucht. Spendenbescheinigungen und Rechnungen '
                 + 'stellt der Inhaber des Topfs aus, und der Jahresbericht lässt sich für den gewählten Topf herunterladen.',
             fundsMoveText: 'Wer die Bücher des ganzen Kontos führt, verschiebt eine Buchung mit „In Topf verschieben“ in '
-                + 'einen anderen Topf, solange ihr Jahr offen ist. Wer nur einen Topf führt, bucht nur dort und sieht keine '
+                + 'einen anderen Topf, solange ihr Jahr offen ist. Mehrere Buchungen hakst du links in der Tabelle an und '
+                + 'verschiebst sie mit „Ausgewählte verschieben“ auf einmal. Umbuchungen, bestätigte Spenden und Zahlungen '
+                + 'offener Posten bleiben in ihrem Topf. Wer nur einen Topf führt, bucht nur dort und sieht keine '
                 + 'Kontoauszüge, keinen Jahresabschluss und nicht den Beginn der Bücher.',
             openItemsText: 'Unter „Offene Posten“ steht, was auf diesem Konto noch zu zahlen oder zu bekommen ist: offene '
                 + 'Rechnungen, Beiträge und die Beiträge, die eine Partnerorganisation hier kassiert. Jede Zeile zeigt Betrag, offenen '
@@ -3450,13 +3454,14 @@ volumes:
                 + 'steht beim Zuordnen, auf welchem Konto und Topf das Budget liegt, und die Erstattung beginnt dort. Wird '
                 + 'sie auf diesem Konto und Topf freigegeben, ist die Kategorie des Budgets vorgewählt.',
             forwardText: 'Führst du die Bücher eines Kontos einer Partnerorganisation, weil es deiner Organisation geteilt wird, '
-                + 'steht es ebenfalls zur Wahl. Die Erstattung geht dann mit Beleg, Name und Bankverbindung des Mitglieds dorthin, '
+                + 'steht es ebenfalls zur Wahl. Hat es dort mehrere Töpfe, wählst du auch den Topf; ist nur ein Topf geteilt, '
+                + 'geht sie in diesen. Die Erstattung geht dann mit Beleg, Name und Bankverbindung des Mitglieds dorthin, '
                 + 'und die Kassenwarte dort geben sie frei und zahlen sie aus. Hier steht, wie weit sie ist. Ändert das '
                 + 'Mitglied sie, zieht es sie zurück oder ordnest du sie neu zu, wird sie dort zuerst zurückgeholt; nach der '
                 + 'Freigabe dort geht das nicht mehr. Endet die Partnerschaft, kommt eine noch nicht freigegebene Erstattung '
                 + 'zurück zum Sortieren.',
             partnerText: 'Leitet eine Partnerorganisation eine Erstattung an ein Konto weiter, das ihr geteilt wird, steht sie '
-                + 'hier zugeordnet wie jede andere. Die Bankverbindung des Mitglieds kam mit ihr und wird nach der Auszahlung '
+                + 'hier zugeordnet wie jede andere, auf dem Topf, den die Partnerorganisation gewählt hat. Die Bankverbindung des Mitglieds kam mit ihr und wird nach der Auszahlung '
                 + 'gelöscht. Schickst du sie zurück zum Sortieren, geht sie an die Partnerorganisation zurück.',
             approveText: 'Mit dem Haken gibst du eine zugeordnete Erstattung frei. Sie wird vom zugeordneten Konto bezahlt; '
                 + 'den Topf kannst du unter den Töpfen wechseln, deren Bücher du führst. Wähle die Kategorie. Passt das '

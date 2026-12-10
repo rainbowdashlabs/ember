@@ -43,6 +43,11 @@ export interface FinanceSource extends LedgerEndpoints {
     account(accountId: number, fundId?: number | null): Promise<ReadableAccount>
     /** The funds of an account the reader reads as a whole, the first one first. */
     funds(accountId: number): Promise<FinanceFund[]>
+    /**
+     * The funds of a shared account its bookkeepers choose from when booking; missing for the station's own finances,
+     * whose funds come with the account.
+     */
+    bookingFunds?: () => Promise<partner.FundChoice[]>
     yearStartMonth(): Promise<number>
     categories(): Promise<FinanceCategory[]>
     counterparties(): Promise<Counterparty[]>
@@ -131,6 +136,7 @@ export function partnerFinanceSource(stationUid: string, accountUid: string): Fi
         accounts: async () => [await account()],
         account: () => account(),
         funds: async () => [],
+        bookingFunds: () => partner.listFederatedFunds(stationUid, accountUid),
         yearStartMonth: async () => (await partner.getFederatedSettings(stationUid, accountUid)).yearStartMonth,
         categories: async () => (await partner.getFederatedSettings(stationUid, accountUid)).categories,
         counterparties: () => partner.listFederatedCounterparties(stationUid, accountUid),

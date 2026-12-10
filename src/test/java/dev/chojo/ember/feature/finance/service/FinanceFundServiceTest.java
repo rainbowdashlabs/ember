@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.finance.entity.BookingLine;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.ChangeAction;
+import dev.chojo.ember.feature.finance.entity.ChangeActorKind;
 import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
@@ -265,6 +266,51 @@ class FinanceFundServiceTest extends RepositoryTestBase {
                 () -> bookings.transfer(
                         session(keeper),
                         new TransferDraft(giro.id(), giro.id(), DAY, 1, null, first.id(), first.id())));
+    }
+
+    /**
+     * A keeper of one fund on each of two accounts moves money from one to the other, and the change log names them on
+     * both halves. Another fund of the target account, or an account where they keep no fund, is refused as out of
+     * their reach.
+     */
+    @Test
+    void aFundKeeperTransfersBetweenTheFundsTheyKeepOnTwoAccounts() {
+        var source = newAccount("Giro Quelle");
+        var target = newAccount("Giro Ziel");
+        var unkept = newAccount("Giro Fremd");
+        var x = funds.create(
+                        source, new FundDraft("Jugend X", youth.id(), null), only(youthKeeper), nobody(), SYSTEM_ACTOR)
+                .fund();
+        var y = funds.create(
+                        target, new FundDraft("Jugend Y", youth.id(), null), only(youthKeeper), nobody(), SYSTEM_ACTOR)
+                .fund();
+        var y2 = funds.create(target, new FundDraft("Lager Y2", youth.id(), null), nobody(), nobody(), SYSTEM_ACTOR)
+                .fund();
+        var fundKeeper = session(youthKeeper);
+        bookings.create(fundKeeper, guards.requireAccount(fundKeeper, source.id(), x.id()), income(DAY, 1_000, x.id()));
+
+        var pair = bookings.transfer(
+                fundKeeper, new TransferDraft(source.id(), target.id(), DAY, 300, "Zuschuss", x.id(), y.id()));
+
+        assertEquals(x.id(), pair.getFirst().fundId());
+        assertEquals(y.id(), pair.getLast().fundId());
+        var changes = new FinanceChangeRepository();
+        for (var half : pair) {
+            var created = changes.ofSubject(station.id(), ChangeSubject.BOOKING, half.id()).stream()
+                    .filter(change -> change.action() == ChangeAction.CREATED)
+                    .findFirst()
+                    .orElseThrow();
+            assertEquals(ChangeActorKind.MEMBER, created.actorKind());
+            assertEquals(ChangeLogAssertions.actorName(fundKeeper), created.actorName());
+        }
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_HERE,
+                () -> bookings.transfer(
+                        fundKeeper, new TransferDraft(source.id(), target.id(), DAY, 100, null, x.id(), y2.id())));
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_HERE,
+                () -> bookings.transfer(
+                        fundKeeper, new TransferDraft(source.id(), unkept.id(), DAY, 100, null, x.id(), null)));
     }
 
     /**

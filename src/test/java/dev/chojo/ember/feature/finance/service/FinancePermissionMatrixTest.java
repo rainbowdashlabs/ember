@@ -345,7 +345,8 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 new FinanceHolderRepository(),
                 invoicePaymentCodes(),
                 mock(ForwardedReimbursements.class),
-                mock(FinanceInboxArrivals.class));
+                mock(FinanceInboxArrivals.class),
+                new FinanceFundRepository());
         transport.serve(server);
         shares = new FinanceShareService(
                 shareRepo, federationService, stationRepo, financeChanges(), () -> mock(ForwardedReimbursements.class));

@@ -323,7 +323,8 @@ public class FinanceReimbursementRoutes implements Routes {
      * Where a reimbursement is assigned to: an account of the station, or an account a partner station shares.
      *
      * @param accountId        the account of the station, not archived; null for a partner's account
-     * @param fundId           the fund of the account, its first fund when left out
+     * @param fundId           the fund of the account, its first fund when left out; for a partner station's account
+     *                         the fund as that station names it
      * @param partnerAccountId the account a partner station shares, whose books the caller keeps through the share;
      *                         null for an account of the station
      */

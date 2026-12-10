@@ -93277,9 +93277,17 @@
           },
           "partnerName" : {
             "type" : "string"
+          },
+          "stationUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "accountUid" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         },
-        "required" : [ "partnerAccountId", "accountName", "partnerName" ]
+        "required" : [ "partnerAccountId", "accountName", "partnerName", "stationUid", "accountUid" ]
       },
       "PartnerResponse" : {
         "type" : "object",

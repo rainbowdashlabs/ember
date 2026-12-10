@@ -85,6 +85,7 @@ import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteClaimEntr
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteClaimSync;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteCollectedPayment;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceAccount;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFund;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
@@ -328,7 +329,8 @@ class FinanceFederationTest extends RepositoryTestBase {
                 new FinanceHolderRepository(),
                 invoicePaymentCodes(),
                 mock(ForwardedReimbursements.class),
-                arrivals);
+                arrivals,
+                new FinanceFundRepository());
         transport.serve(server);
         shares = new FinanceShareService(
                 shareRepo, federationService, stationRepo, financeChanges(), () -> mock(ForwardedReimbursements.class));
@@ -403,6 +405,65 @@ class FinanceFederationTest extends RepositoryTestBase {
     void unpair() {
         for (var p : federationService.findPartners(association.id())) federationRepo.deletePartner(p.id());
         for (var p : federationService.findPartners(youth.id())) federationRepo.deletePartner(p.id());
+    }
+
+    /**
+     * On an account shared whole, the partner's bookkeeper reads its funds and books or rebooks on the fund they choose;
+     * an archived fund and a fund of another account are refused, and a reader of the share reads no funds.
+     */
+    @Test
+    void aPartnerBookkeeperChoosesTheFundOfAWholeAccount() {
+        switchOn();
+        var fundRepo = new FinanceFundRepository();
+        var first = fundRepo.findByAccount(youthAccount.id()).getFirst();
+        var camp = fundRepo.create(youthAccount.id(), holder.id(), "Zeltlager", 0);
+        var closed = fundRepo.create(youthAccount.id(), holder.id(), "Alt", 0);
+        fundRepo.setArchived(closed.id(), true);
+        var foreign = setup.createAccount(
+                        association.id(),
+                        new AccountDraft(
+                                holder.id(),
+                                "Konto fremd " + System.nanoTime(),
+                                AccountKind.CASH,
+                                null,
+                                null,
+                                null,
+                                false),
+                        only(treasurer),
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
+                .account();
+        var foreignFund = fundRepo.findByAccount(foreign.id()).getFirst();
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER, SYSTEM_ACTOR);
+        var shared = partnerService.sharedAccounts(youth.id()).getFirst();
+        partnerService.setRoles(youth.id(), shared.id(), only(warden), only(auditor));
+        var uid = shared.accountUid();
+        var stationUid = association.uid();
+        var session = stationSession(warden);
+
+        assertEquals(
+                List.of(first.id(), camp.id(), closed.id()),
+                forwarded.funds(session, stationUid, uid).stream()
+                        .map(RemoteFund::id)
+                        .toList());
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
+                () -> forwarded.funds(stationSession(auditor), stationUid, uid));
+        var booked = forwarded.book(session, stationUid, uid, onFund(-250, camp.id()));
+        assertEquals(camp.id(), booked.fundId());
+        assertEquals(
+                first.id(),
+                forwarded
+                        .rebook(session, stationUid, uid, booked.id(), onFund(-250, first.id()))
+                        .fundId());
+        assertEquals(
+                first.id(),
+                forwarded.book(session, stationUid, uid, booking(-100)).fundId());
+        assertRefused(
+                FinanceRefusal.FUND_ARCHIVED, () -> forwarded.book(session, stationUid, uid, onFund(-90, closed.id())));
+        assertRefused(
+                FinanceRefusal.FUND_NOT_HERE,
+                () -> forwarded.book(session, stationUid, uid, onFund(-90, foreignFund.id())));
     }
 
     /** A new pair shares no finances: the capability starts switched off, and nothing can be shared yet. */
@@ -607,7 +668,12 @@ class FinanceFederationTest extends RepositoryTestBase {
         assertEquals(camp.id(), seen.readable().fundId());
         assertEquals(0, forwarded.summary(session, stationUid, uid, null).balanceCents());
 
-        var booked = forwarded.book(session, stationUid, uid, booking(-250));
+        assertEquals(
+                List.of(camp.id()),
+                forwarded.funds(session, stationUid, uid).stream()
+                        .map(RemoteFund::id)
+                        .toList());
+        var booked = forwarded.book(session, stationUid, uid, onFund(-250, first.id()));
         assertEquals(camp.id(), booked.fundId());
         assertEquals(
                 List.of(booked.id()),
@@ -1817,6 +1883,10 @@ class FinanceFederationTest extends RepositoryTestBase {
 
     private static BookingDraft booking(long cents) {
         return new BookingDraft(DAY, cents, gear.id(), null, null, "Baumarkt", "Material");
+    }
+
+    private static BookingDraft onFund(long cents, int fundId) {
+        return new BookingDraft(DAY, cents, gear.id(), null, null, "Baumarkt", "Material", fundId);
     }
 
     private static RestrictionAudience only(StationMember member) {

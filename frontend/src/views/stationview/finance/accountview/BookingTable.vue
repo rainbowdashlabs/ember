@@ -10,6 +10,7 @@ import RecordTable from '@/components/table/RecordTable.vue'
 import IconButton from '@/components/button/IconButton.vue'
 import DeleteButton from '@/components/button/DeleteButton.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
+import CheckboxInput from '@/components/input/toggle/CheckboxInput.vue'
 import AppLink from '@/components/navigation/AppLink.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import {BookingAction, ChangeSubject, type BookingLine} from '@/api/generated/schema'
@@ -29,7 +30,8 @@ import type {DataTableApi} from '@/composables/useDataTable'
  * marked as paying an open item, for every reader. A donation a receipt confirms shows the receipt's number, since it
  * stays as it is. Where the books are the station's own, every booking shows its history. A booking that stands for
  * a bank statement line shows the statement's day, as a link to the line for whoever reaches statements. The booking an
- * address names is marked.
+ * address names is marked. Given a selection, every booking that may move to another fund carries a box to select it,
+ * so several move at once.
  */
 const props = defineProps<{
   table: DataTableApi<BookingLine>
@@ -46,6 +48,8 @@ const props = defineProps<{
   statementsReachable?: boolean
   /** The booking to mark, as the address names it. */
   highlighted?: number | null
+  /** The bookings selected to move to another fund; without it, no booking can be selected. */
+  selection?: ReadonlySet<number>
 }>()
 
 const emit = defineEmits<{
@@ -53,6 +57,7 @@ const emit = defineEmits<{
   remove: [line: BookingLine]
   receipt: [line: BookingLine]
   move: [line: BookingLine]
+  select: [bookingIds: number[], selected: boolean]
 }>()
 
 const {t} = useI18n()
@@ -69,6 +74,11 @@ const hasActions = computed(() => props.history || props.table.rows.some(row => 
 function allows(row: BookingLine, action: BookingAction): boolean {
   return row.actions.includes(action)
 }
+
+const movable = computed(() => props.table.rows.filter(row => allows(row, BookingAction.MOVE)).map(row => row.booking.id))
+const selecting = computed(() => props.selection !== undefined && movable.value.length > 0)
+const allSelected = computed(() => movable.value.every(id => props.selection?.has(id) === true))
+const someSelected = computed(() => !allSelected.value && movable.value.some(id => props.selection?.has(id) === true))
 
 /** Where the statement line of a booking is, or null where there is none or the reader does not reach statements. */
 function statementLink(row: BookingLine): string | null {
@@ -91,6 +101,15 @@ function signed(cents: number): string {
 
 <template>
   <RecordTable :table="table" :plain="plain" :row-class="rowClass" test-id="finance-bookings" row-test-id="finance-booking-row">
+    <template v-if="selecting" #lead-head>
+      <CheckboxInput :model-value="allSelected" :indeterminate="someSelected" :aria-label="t('finance.funds.selectAll')"
+                     data-testid="finance-booking-select-all" @update:model-value="emit('select', movable, !allSelected)"/>
+    </template>
+    <template v-if="selecting" #lead="{row}">
+      <CheckboxInput v-if="allows(row, BookingAction.MOVE)" :model-value="selection?.has(row.booking.id) === true"
+                     :aria-label="t('finance.funds.select', {number: row.reference})" :data-testid="`finance-booking-select-${row.booking.id}`"
+                     @update:model-value="emit('select', [row.booking.id], !selection?.has(row.booking.id))"/>
+    </template>
     <template #cell-amount="{row}">
       <span :id="`booking-${row.booking.id}`" class="font-mono whitespace-nowrap" :class="row.booking.amountCents < 0 ? 'text-error' : 'text-success'">{{ signed(row.booking.amountCents) }}</span>
     </template>

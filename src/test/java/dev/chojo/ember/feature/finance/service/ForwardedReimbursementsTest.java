@@ -74,6 +74,7 @@ import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.lifecycle.TaskScheduler;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import dev.chojo.ember.util.TestFederationServices;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -337,7 +338,8 @@ class ForwardedReimbursementsTest extends RepositoryTestBase {
                 new FinanceHolderRepository(),
                 invoicePaymentCodes(),
                 forwarded,
-                mock(FinanceInboxArrivals.class));
+                mock(FinanceInboxArrivals.class),
+                new FinanceFundRepository());
         transport.serve(server);
         shares = new FinanceShareService(shareRepo, federationService, stationRepo, financeChanges(), () -> forwarded);
         partnerService = new FinancePartnerService(
@@ -826,12 +828,67 @@ class ForwardedReimbursementsTest extends RepositoryTestBase {
                         shareRepo.uidOf(sharedAccount.id()).orElseThrow().toString()),
                 Map.of());
         var body = new RemoteReimbursementForward(
-                99, "Zelt", 1_500, "Fiona Test", null, null, "beleg.pdf", "application/pdf", "A".repeat(14_000_004));
+                99,
+                "Zelt",
+                1_500,
+                "Fiona Test",
+                null,
+                null,
+                "beleg.pdf",
+                "application/pdf",
+                "A".repeat(14_000_004),
+                null);
 
         assertRefused(
                 FinanceRefusal.PARTNER_FILE_TOO_LARGE,
                 () -> server.forwardReimbursement(
                         asking, params, new Acting<>(new FederationActor(sorter.uid(), "Sören"), body)));
+    }
+
+    /**
+     * The sorter chooses a fund of the account shared whole, and the reimbursement lands there; the partner refuses an
+     * archived fund and a fund of another of its accounts, and the assignment fails with it.
+     */
+    @Test
+    void theSorterChoosesTheFundAtThePartner() {
+        var fundRepo = new FinanceFundRepository();
+        var camp = fundRepo.create(sharedAccount.id(), sharedAccount.holderId(), "Lager " + System.nanoTime(), 0);
+        var closed = fundRepo.create(sharedAccount.id(), sharedAccount.holderId(), "Alt " + System.nanoTime(), 0);
+        fundRepo.setArchived(closed.id(), true);
+        var other = setup.createAccount(
+                        association.id(),
+                        new AccountDraft(
+                                sharedAccount.holderId(),
+                                "Konto fremd " + System.nanoTime(),
+                                AccountKind.CASH,
+                                null,
+                                null,
+                                null,
+                                false),
+                        only(treasurer),
+                        RestrictionAudience.empty(),
+                        SYSTEM_ACTOR)
+                .account();
+        var foreign = fundRepo.findByAccount(other.id()).getFirst();
+
+        assertEquals(camp.id(), copyOf(forward(file("Plane"), camp.id())).fundId());
+        assertRefused(FinanceRefusal.FUND_ARCHIVED, () -> forward(file("Becher"), closed.id()));
+        assertRefused(FinanceRefusal.FUND_NOT_HERE, () -> forward(file("Teller"), foreign.id()));
+    }
+
+    /** Where only a fund of the account is shared, the reimbursement lands on that fund, whatever fund is named. */
+    @Test
+    void aFundShareKeepsItsFund() {
+        var fundRepo = new FinanceFundRepository();
+        var first = fundRepo.findByAccount(sharedAccount.id()).getFirst();
+        var tents = fundRepo.create(sharedAccount.id(), sharedAccount.holderId(), "Zelte " + System.nanoTime(), 0);
+        shares.unshare(sharedAccount, associationSide().id(), SYSTEM_ACTOR);
+        shares.shareFund(association.id(), tents, associationSide().id(), FinanceShareLevel.MANAGER, SYSTEM_ACTOR);
+        var mirror = partnerService.sharedAccounts(youth.id()).getFirst();
+        partnerService.setRoles(youth.id(), mirror.id(), only(sorter), RestrictionAudience.empty());
+
+        assertEquals(tents.id(), copyOf(forward(file("Hering"), first.id())).fundId());
+        shares.unshareFund(association.id(), tents, associationSide().id(), SYSTEM_ACTOR);
     }
 
     /** Ending the share of the whole account leaves what a standing share of the fund still covers. */
@@ -912,9 +969,13 @@ class ForwardedReimbursementsTest extends RepositoryTestBase {
     }
 
     private FinanceReimbursement forward(FinanceReimbursement filed) {
+        return forward(filed, null);
+    }
+
+    private FinanceReimbursement forward(FinanceReimbursement filed, @Nullable Integer fundId) {
         var session = sorterSession();
         var target = reimbursements.targets(session).partners().getFirst();
-        return reimbursements.assign(session, filed, null, null, target.partnerAccountId());
+        return reimbursements.assign(session, filed, null, fundId, target.partnerAccountId());
     }
 
     private static StationSession sorterSession() {

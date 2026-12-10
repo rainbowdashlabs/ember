@@ -31,6 +31,10 @@ const api = vi.hoisted(() => ({
 }))
 
 vi.mock('@/api/finance', () => api)
+const federation = vi.hoisted(() => ({
+    listFederatedFunds: vi.fn(async (): Promise<FinanceFund[]> => []),
+}))
+vi.mock('@/api/financeFederation', () => federation)
 const roles = vi.hoisted(() => ({sortsInbox: false, worksReimbursements: false}))
 
 vi.mock('@/composables/useSession', () => ({
@@ -47,7 +51,7 @@ const TARGETS: ReimbursementTargets = {
         {accountId: 2, accountName: 'Kasse', funds: [{id: 7, name: 'Kasse'}, {id: 8, name: 'Jugend'}]},
         {accountId: 5, accountName: 'Giro', funds: [{id: 9, name: 'Giro'}]},
     ],
-    partners: [{partnerAccountId: 11, accountName: 'Girokonto', partnerName: 'Förderverein'}],
+    partners: [{partnerAccountId: 11, accountName: 'Girokonto', partnerName: 'Förderverein', stationUid: 'station-uid', accountUid: 'account-uid'}],
 }
 
 let view: VueWrapper | null = null
@@ -174,18 +178,42 @@ describe('ReimbursementsView', () => {
         expect(api.listReimbursements).toHaveBeenCalledTimes(2)
     })
 
-    it('forwards one to an account a partner shares, leaving the fund to the partner', async () => {
+    it('forwards one to an account a partner shares with one fund, without asking for the fund', async () => {
+        federation.listFederatedFunds.mockResolvedValueOnce([createFinanceFund({id: 30, accountId: 4, name: 'Giro'})])
         const wrapper = await page([{account: KASSE, access: AccountAccess.BOOKKEEPER, fundId: null}])
         await wrapper.get('[data-testid="finance-reimbursement-assign-1"]').trigger('click')
         await flushPromises()
 
         await wrapper.get('[data-testid="finance-reimbursement-assign-account"]').setValue('p:11')
+        await flushPromises()
         expect(wrapper.find('[data-testid="finance-reimbursement-assign-fund"]').exists()).toBe(false)
         expect(wrapper.find('[data-testid="finance-reimbursement-forward-hint"]').exists()).toBe(true)
         await wrapper.get('[data-testid="finance-reimbursement-assign-submit"]').trigger('click')
         await flushPromises()
 
-        expect(api.assignReimbursement).toHaveBeenCalledWith(1, {accountId: null, fundId: null, partnerAccountId: 11})
+        expect(federation.listFederatedFunds).toHaveBeenCalledWith('station-uid', 'account-uid')
+        expect(api.assignReimbursement).toHaveBeenCalledWith(1, {accountId: null, fundId: 30, partnerAccountId: 11})
+    })
+
+    it('forwards one to a fund the sorter chooses among the partner\'s funds that are not archived', async () => {
+        federation.listFederatedFunds.mockResolvedValueOnce([
+            createFinanceFund({id: 30, accountId: 4, name: 'Giro'}),
+            createFinanceFund({id: 31, accountId: 4, name: 'Alt', archived: true}),
+            createFinanceFund({id: 32, accountId: 4, name: 'Zeltlager'}),
+        ])
+        const wrapper = await page([{account: KASSE, access: AccountAccess.BOOKKEEPER, fundId: null}])
+        await wrapper.get('[data-testid="finance-reimbursement-assign-1"]').trigger('click')
+        await flushPromises()
+
+        await wrapper.get('[data-testid="finance-reimbursement-assign-account"]').setValue('p:11')
+        await flushPromises()
+        const offered = wrapper.get('[data-testid="finance-reimbursement-assign-fund"]').findAll('option').map(option => option.text())
+        expect(offered).toEqual(['Giro', 'Zeltlager'])
+        await wrapper.get('[data-testid="finance-reimbursement-assign-fund"]').setValue('32')
+        await wrapper.get('[data-testid="finance-reimbursement-assign-submit"]').trigger('click')
+        await flushPromises()
+
+        expect(api.assignReimbursement).toHaveBeenCalledWith(1, {accountId: null, fundId: 32, partnerAccountId: 11})
     })
 
     it('shows a forwarded one at its partner and one kept by a former partner', async () => {

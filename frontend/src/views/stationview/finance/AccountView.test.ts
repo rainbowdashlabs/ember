@@ -126,6 +126,54 @@ describe('an account with two funds', () => {
         expect(api.moveBookingsToFund).toHaveBeenCalledWith(1, 32, [40])
     })
 
+    it('moves several selected bookings to another fund at once, leaving those already there', async () => {
+        api.listFunds.mockResolvedValue([FIRST, YOUTH])
+        ledger.bookings.mockResolvedValue([
+            createBookingLine({id: 40, number: 5, amountCents: 3000, categoryId: 1, fundId: 31}, {actions: [...KEPT, BookingAction.MOVE]}),
+            createBookingLine({id: 41, number: 6, amountCents: 2000, categoryId: 1, fundId: 32}, {actions: [...KEPT, BookingAction.MOVE]}),
+            createBookingLine({id: 42, number: 7, amountCents: 1000, categoryId: 1, fundId: 31}, {actions: KEPT}),
+        ])
+        const wrapper = await page(AccountAccess.BOOKKEEPER)
+
+        expect(wrapper.find('[data-testid="finance-booking-select-42"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-booking-move-selected"]').exists()).toBe(false)
+        await wrapper.get('[data-testid="finance-booking-select-all"]').setValue(true)
+        expect(wrapper.get('[data-testid="finance-booking-selection"]').text()).toContain('2 ausgewählt')
+        await wrapper.get('[data-testid="finance-booking-move-selected"]').trigger('click')
+        await wrapper.get('[data-testid="finance-booking-move-target"]').setValue('32')
+        await wrapper.get('[data-testid="finance-booking-move-submit"]').trigger('click')
+        await flushPromises()
+
+        expect(api.moveBookingsToFund).toHaveBeenCalledWith(1, 32, [40])
+        expect(wrapper.find('[data-testid="finance-booking-selection"]').exists()).toBe(false)
+    })
+
+    it('moves money from the one fund the reader keeps to a fund they keep on another account', async () => {
+        route.query = {fund: '32'}
+        const youth = createFinanceAccount({id: 3, name: 'Jugend'})
+        const camp = createFinanceFund({id: 41, accountId: 3, name: 'Zeltlager'})
+        api.listFunds.mockRejectedValue(new Error('not the whole account'))
+        api.listReadableAccounts.mockResolvedValue([])
+        api.listMyFunds.mockResolvedValue([
+            {account: ACCOUNT, fund: YOUTH, access: AccountAccess.BOOKKEEPER},
+            {account: youth, fund: camp, access: AccountAccess.BOOKKEEPER},
+        ])
+        const wrapper = await page(AccountAccess.VIEWER)
+        await wrapper.get('[data-testid="finance-transfer-create"]').trigger('click')
+
+        const offered = wrapper.get('[data-testid="finance-transfer-target"]').findAll('option').map(option => option.text())
+        expect(offered).toEqual(['Konto wählen', 'Jugend'])
+        await wrapper.get('[data-testid="finance-transfer-target"]').setValue('3')
+        await flushPromises()
+        await wrapper.get('[data-testid="finance-transfer-amount"]').setValue('50')
+        await wrapper.get('[data-testid="finance-transfer-submit"]').trigger('click')
+        await flushPromises()
+
+        expect(api.createTransfer).toHaveBeenCalledWith(expect.objectContaining({
+            fromAccountId: 1, fromFundId: 32, toAccountId: 3, toFundId: 41, amountCents: 5000,
+        }))
+    })
+
     it('sets the start of the books from the whole account only, with the whole account\'s balance', async () => {
         api.listFunds.mockResolvedValue([FIRST, YOUTH])
         ledger.summary.mockImplementation(async (_id: number, year?: number | null, fundId?: number | null) =>
@@ -153,7 +201,7 @@ describe('an account with two funds', () => {
         expect(wrapper.find('[data-testid="finance-booking-create"]').exists()).toBe(true)
         expect(wrapper.find('[data-testid="finance-statement-open"]').exists()).toBe(false)
         expect(wrapper.find('[data-testid="finance-opening-open"]').exists()).toBe(false)
-        expect(wrapper.find('[data-testid="finance-transfer-create"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-transfer-create"]').exists()).toBe(true)
         expect(wrapper.find('[data-testid="finance-account-funds"]').exists()).toBe(false)
         expect(wrapper.find('[data-testid="finance-year-close-open"]').exists()).toBe(false)
         expect(wrapper.find('[data-testid="finance-year-report"]').exists()).toBe(true)

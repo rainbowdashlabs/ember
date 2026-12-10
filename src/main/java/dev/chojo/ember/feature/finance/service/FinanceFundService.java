@@ -259,10 +259,11 @@ public class FinanceFundService {
                 .filter(fund -> fund.accountId() == accountId)
                 .orElseThrow(FinanceRefusal.FUND_NOT_HERE::raise);
         if (target.archived()) throw FinanceRefusal.FUND_ARCHIVED.raise();
+        var moving = bookingIds.stream().distinct().toList();
         int moved = Transactions.call(() -> {
             bookings.lockAccount(accountId);
             var before = new ArrayList<FinanceBooking>();
-            for (int bookingId : bookingIds) {
+            for (int bookingId : moving) {
                 var booking = bookings.findById(bookingId)
                         .filter(found -> found.accountId() == accountId)
                         .orElseThrow(FinanceRefusal.BOOKING_NOT_HERE::raise);
@@ -274,7 +275,7 @@ public class FinanceFundService {
                 if (bookings.paysClaim(booking.id())) throw FinanceRefusal.BOOKING_PAYS_CLAIM.raise();
                 before.add(booking);
             }
-            int count = funds.moveBookings(accountId, bookingIds, target.id());
+            int count = funds.moveBookings(accountId, moving, target.id());
             var actor = ChangeActor.of(session);
             for (var booking : before) {
                 bookings.findById(booking.id())
