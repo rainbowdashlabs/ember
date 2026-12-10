@@ -3,20 +3,13 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
+import {DocumentLanguage} from '@/api/generated/schema'
+
 /** The longest format after the bar of a key that is still read as one, as the server reads keys. */
 const FORMAT_READ_LENGTH = 80
 
 /** Matches `{{ name }}` with optional surrounding whitespace, mirroring the backend pattern. */
 const PLACEHOLDER = /\{\{\s*([A-Za-z0-9_.-]+)\s*}}/g
-
-/**
- * How a placeholder is written in a document template: `{{key}}`, or `{{key|format}}` for a date in a
- * format of its own, spaces inside the braces allowed. It reads what the server reads, a format up to
- * twice the length the server takes, so a mistyped one stays a placeholder and is refused by name on
- * saving.
- */
-const TEMPLATE_PLACEHOLDER = new RegExp(
-    String.raw`\{\{\s*([A-Za-z0-9_.]+)\s*(?:\|([^{}|"\\\r\n]{0,${FORMAT_READ_LENGTH}}))?}}`, 'g')
 
 /** What stands between the key of a value and its format, as in `member.birthDate|long`. */
 export const FORMAT_SEPARATOR = '|'
@@ -47,14 +40,233 @@ export function writtenPlaceholderKey(base: string, format: string | null): stri
 }
 
 /**
- * Replaces every placeholder of a document template text.
- *
- * @param text        the text with `{{key}}` and `{{key|format}}` in it
- * @param replacement what a placeholder becomes, given its key with the format trimmed
+ * What one placeholder of a document template stands for: a key, a function of keys, or text written like a
+ * function that the server refuses.
  */
-export function replaceTemplatePlaceholders(text: string, replacement: (key: string) => string): string {
-    return text.replace(TEMPLATE_PLACEHOLDER, (_match, base: string, format: string | undefined) =>
-        replacement(writtenPlaceholderKey(base, format?.trim() ?? null)))
+export type PlaceholderExpression =
+    | {kind: 'key', written: string}
+    | {kind: 'coalesce', keys: string[]}
+    | {kind: 'join', separator: string, keys: string[]}
+    | {kind: 'malformed', raw: string}
+
+/** One placeholder where it stands in a text. */
+export interface FoundPlaceholder {
+    start: number
+    end: number
+    expression: PlaceholderExpression
+}
+
+const KEY_AT = new RegExp(
+    String.raw`\{\{\s*([A-Za-z0-9_.]+)\s*(?:\|([^{}|"\\\r\n]{0,${FORMAT_READ_LENGTH}}))?}}`, 'y')
+const CALL_AT = /\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(/y
+const ARGUMENT_KEY_AT = new RegExp(String.raw`([A-Za-z0-9_.]+)\s*(?:\|([^{}|"\\\r\n,()]{0,${FORMAT_READ_LENGTH}}))?`, 'y')
+const SPACE_AT = /\s*/y
+
+/** The longest function read, as the server reads them. */
+const FUNCTION_READ_LENGTH = 2000
+
+interface Argument {
+    text: string
+    quoted: boolean
+}
+
+/** Reads the arguments of a function and its closing braces, or null where they are malformed. */
+function readCall(text: string, from: number, name: string): {end: number, expression: PlaceholderExpression} | null {
+    let at = from
+    const skipSpace = () => {
+        SPACE_AT.lastIndex = at
+        SPACE_AT.exec(text)
+        at = SPACE_AT.lastIndex
+    }
+    const quoted = (): Argument | null => {
+        let out = ''
+        at++
+        while (at < text.length) {
+            const next = text[at++]!
+            if (next === '"') return {text: out, quoted: true}
+            if (next === '\r' || next === '\n') return null
+            if (next !== '\\') {
+                out += next
+                continue
+            }
+            const escaped = text[at++]
+            if (escaped !== '"' && escaped !== '\\') return null
+            out += escaped
+        }
+        return null
+    }
+    const argument = (): Argument | null => {
+        if (text[at] === '"') return quoted()
+        ARGUMENT_KEY_AT.lastIndex = at
+        const match = ARGUMENT_KEY_AT.exec(text)
+        if (!match) return null
+        at = ARGUMENT_KEY_AT.lastIndex
+        const format = match[2]
+        if (format !== undefined && format.trim() === '') return null
+        return {text: writtenPlaceholderKey(match[1]!, format?.trim() ?? null), quoted: false}
+    }
+    const args: Argument[] = []
+    for (;;) {
+        skipSpace()
+        const read = argument()
+        if (!read) return null
+        args.push(read)
+        skipSpace()
+        const next = text[at++]
+        if (next === ')') break
+        if (next !== ',') return null
+    }
+    skipSpace()
+    if (!text.startsWith('}}', at)) return null
+    at += 2
+    const expression = functionOf(name, args)
+    return expression ? {end: at, expression} : null
+}
+
+function functionOf(name: string, args: Argument[]): PlaceholderExpression | null {
+    if (name === 'coalesce') {
+        if (args.length < 2 || args.some(arg => arg.quoted)) return null
+        return {kind: 'coalesce', keys: args.map(arg => arg.text)}
+    }
+    if (name === 'join') {
+        const [separator, ...keys] = args
+        if (!separator?.quoted || keys.length < 2 || keys.some(arg => arg.quoted)) return null
+        return {kind: 'join', separator: separator.text, keys: keys.map(arg => arg.text)}
+    }
+    return null
+}
+
+/**
+ * Every placeholder of a document template text, as the server reads them: `{{key}}`, `{{key|format}}`,
+ * `{{coalesce(a, b)}}` and `{{join(" ", a, b)}}`. Text between double braces that starts like a function
+ * but is none is malformed and runs to the next closing braces; any other text between them stays text.
+ *
+ * @param text a text of a template
+ */
+export function templatePlaceholders(text: string): FoundPlaceholder[] {
+    const found: FoundPlaceholder[] = []
+    let from = 0
+    for (;;) {
+        const start = text.indexOf('{{', from)
+        if (start < 0) return found
+        KEY_AT.lastIndex = start
+        const key = KEY_AT.exec(text)
+        if (key) {
+            found.push({start, end: KEY_AT.lastIndex, expression: {kind: 'key', written: writtenPlaceholderKey(key[1]!, key[2]?.trim() ?? null)}})
+            from = KEY_AT.lastIndex
+            continue
+        }
+        CALL_AT.lastIndex = start
+        const call = CALL_AT.exec(text)
+        if (!call) {
+            from = start + 1
+            continue
+        }
+        const read = readCall(text, CALL_AT.lastIndex, call[1]!)
+        if (read && read.end - start <= FUNCTION_READ_LENGTH) {
+            found.push({start, end: read.end, expression: read.expression})
+            from = read.end
+            continue
+        }
+        const close = text.indexOf('}}', start + 2)
+        const end = close < 0 ? text.length : close + 2
+        found.push({start, end, expression: {kind: 'malformed', raw: text.slice(start, end)}})
+        from = end
+    }
+}
+
+/**
+ * The one spelling of a placeholder, as the server looks it up and as it is written back between the
+ * braces: the key, or the function with one space after each comma.
+ */
+export function placeholderToken(expression: PlaceholderExpression): string {
+    switch (expression.kind) {
+        case 'key': return expression.written
+        case 'coalesce': return `coalesce(${expression.keys.join(', ')})`
+        case 'join': return `join("${expression.separator.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}", ${expression.keys.join(', ')})`
+        case 'malformed': return expression.raw
+    }
+}
+
+/** The keys a placeholder reads, a date with its format: one for a key, every argument for a function. */
+export function placeholderExpressionKeys(expression: PlaceholderExpression): string[] {
+    switch (expression.kind) {
+        case 'key': return [expression.written]
+        case 'coalesce':
+        case 'join': return expression.keys
+        case 'malformed': return []
+    }
+}
+
+/**
+ * How a function of placeholders is called, from the labels of its keys joined into one text.
+ *
+ * @property coalesce the words for the first of several values that is there
+ * @property join     the words for the values that are there, joined by a separator
+ */
+export interface PlaceholderFunctionWords {
+    coalesce: (labels: string) => string
+    join: (separator: string, labels: string) => string
+}
+
+const FUNCTION_WORDS: Record<DocumentLanguage, PlaceholderFunctionWords> = {
+    [DocumentLanguage.DE]: {
+        coalesce: labels => `erstes von: ${labels}`,
+        join: (separator, labels) => `verbunden mit „${separator}“: ${labels}`,
+    },
+    [DocumentLanguage.EN]: {
+        coalesce: labels => `first of: ${labels}`,
+        join: (separator, labels) => `joined with “${separator}”: ${labels}`,
+    },
+}
+
+/**
+ * How a function of placeholders is called in a template of the language given, in the words the server
+ * uses for it in the list of missing values.
+ *
+ * @param language the language the template prints in
+ */
+export function placeholderFunctionWords(language: DocumentLanguage): PlaceholderFunctionWords {
+    return FUNCTION_WORDS[language]
+}
+
+/**
+ * @param text a text of a template
+ * @returns every key it reads, the arguments of its functions among them, each once in the order they first appear
+ */
+export function templateKeys(text: string): string[] {
+    return [...new Set(templatePlaceholders(text).flatMap(found => placeholderExpressionKeys(found.expression)))]
+}
+
+/**
+ * @param token the token of a placeholder, as {@link placeholderToken} spells it
+ * @returns the placeholder it spells: a function where it reads as one, a key otherwise
+ */
+export function placeholderOfToken(token: string): PlaceholderExpression {
+    const [only, ...rest] = templatePlaceholders(`{{${token}}}`)
+    return only && rest.length === 0 && only.expression.kind !== 'key' && only.expression.kind !== 'malformed'
+        ? only.expression
+        : {kind: 'key', written: token}
+}
+
+/**
+ * Replaces every placeholder of a document template text, keys and functions alike; text written like a
+ * function that the server refuses stays as it is.
+ *
+ * @param text        the text with `{{key}}`, `{{key|format}}` and functions in it
+ * @param replacement what a placeholder becomes, given its token (the key with the format trimmed, or the
+ *                    function as {@link placeholderToken} spells it)
+ */
+export function replaceTemplatePlaceholders(text: string,
+    replacement: (token: string, expression: PlaceholderExpression) => string): string {
+    let out = ''
+    let at = 0
+    for (const {start, end, expression} of templatePlaceholders(text)) {
+        out += text.slice(at, start)
+        out += expression.kind === 'malformed' ? expression.raw : replacement(placeholderToken(expression), expression)
+        at = end
+    }
+    return out + text.slice(at)
 }
 
 /**

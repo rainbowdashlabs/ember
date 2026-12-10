@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.generator.entity.DocumentTemplate;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplateDraft;
 import dev.chojo.ember.feature.generator.entity.Placeholder;
 import dev.chojo.ember.feature.generator.entity.PlaceholderCategory;
+import dev.chojo.ember.feature.generator.entity.PlaceholderExpression;
 import dev.chojo.ember.feature.generator.entity.PlaceholderKey;
 import dev.chojo.ember.feature.generator.entity.PlaceholderSubgroup;
 import dev.chojo.ember.feature.generator.entity.PlaceholderTokens;
@@ -34,6 +35,7 @@ import jakarta.inject.Singleton;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -263,7 +265,8 @@ public class PlaceholderCatalogue {
     }
 
     /**
-     * Refuses a template naming a placeholder its owner does not have, a legal one naming the name a
+     * Refuses a template naming a placeholder its owner does not have, or a function of placeholders
+     * written wrongly or naming one, a legal one naming the name a
      * member is called by, one naming the values of an appointment without being meant for
      * appointments, where they would never be filled, and one giving a format that cannot print its
      * value: a format to a value that holds no date, or one that is no ready-made format and no valid own
@@ -273,10 +276,10 @@ public class PlaceholderCatalogue {
      * @param draft the template
      */
     public void requireKnown(Owner owner, DocumentTemplateDraft draft) {
-        var used = keysOf(
+        var used = wellFormedKeys(expressionsOf(
                 draft.titlePattern(),
                 draft.fileNamePattern(),
-                Stream.concat(draft.content().texts(), TemplateQuestion.suggestions(draft.questions()).stream()));
+                Stream.concat(draft.content().texts(), TemplateQuestion.suggestions(draft.questions()).stream())));
         if (used.isEmpty()) return;
         var known = withQuestions(byKey(owner), draft.questions(), draft.language());
         for (String key : used) {
@@ -306,7 +309,7 @@ public class PlaceholderCatalogue {
      * @param printing the templates in use that print it
      */
     public void requireKnownInEdge(Owner owner, Stream<String> texts, List<DocumentTemplate> printing) {
-        var used = keysOf("", "", texts);
+        var used = wellFormedKeys(expressionsOf("", "", texts));
         if (used.isEmpty()) return;
         var known = byKey(owner);
         for (String key : used) {
@@ -349,6 +352,20 @@ public class PlaceholderCatalogue {
     }
 
     /**
+     * The words a placeholder or a function of placeholders is shown by where it has no value: the label of
+     * a value, and for a function its name and the labels of its values.
+     *
+     * @param known      the placeholders of the owner by key
+     * @param expression a placeholder as a template writes it
+     * @param language   the language the labels are written in
+     * @return the words
+     */
+    public static String labelOf(
+            Map<String, Placeholder> known, PlaceholderExpression expression, DocumentLanguage language) {
+        return expression.label(key -> labelOf(known, key), language);
+    }
+
+    /**
      * Refuses the name a member is called by among the keys of a legal document.
      *
      * @param keys the keys a legal template names
@@ -369,9 +386,37 @@ public class PlaceholderCatalogue {
      */
     public static Set<String> keysOf(String titlePattern, String fileNamePattern, Stream<String> texts) {
         var keys = new LinkedHashSet<String>();
+        expressionsOf(titlePattern, fileNamePattern, texts).forEach(expression -> keys.addAll(expression.keys()));
+        return keys;
+    }
+
+    /**
+     * Every placeholder and function of placeholders a template names in its title, its file name and the
+     * texts given, each once.
+     *
+     * @param titlePattern    the title pattern
+     * @param fileNamePattern the file name pattern
+     * @param texts           the texts of its content: all of them, or those one member sees
+     * @return the placeholders by their tokens, in the order they first appear
+     */
+    public static Collection<PlaceholderExpression> expressionsOf(
+            String titlePattern, String fileNamePattern, Stream<String> texts) {
+        var byToken = new LinkedHashMap<String, PlaceholderExpression>();
         Stream.concat(Stream.of(titlePattern, fileNamePattern), texts)
-                .map(PlaceholderTokens::keysIn)
-                .forEach(keys::addAll);
+                .flatMap(text -> PlaceholderTokens.expressions(text).stream())
+                .forEach(expression -> byToken.putIfAbsent(expression.token(), expression));
+        return byToken.values();
+    }
+
+    /** The keys the placeholders read, refusing a function written wrongly by what was written. */
+    private static Set<String> wellFormedKeys(Collection<PlaceholderExpression> expressions) {
+        var keys = new LinkedHashSet<String>();
+        for (var expression : expressions) {
+            if (expression instanceof PlaceholderExpression.Malformed malformed) {
+                throw DocumentRefusal.DOCUMENT_TEMPLATE_PLACEHOLDER_UNKNOWN.raise(RefusalDetail.text(malformed.raw()));
+            }
+            keys.addAll(expression.keys());
+        }
         return keys;
     }
 

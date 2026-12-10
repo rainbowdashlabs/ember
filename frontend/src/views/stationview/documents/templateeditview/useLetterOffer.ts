@@ -68,7 +68,7 @@ export function useLetterOffer(screens: TemplateScreens, options: LetterOfferOpt
     })
     providePlaceholderDates(dates)
 
-    const labels = computed<PlaceholderLabels>(() => placeholderLabels(catalogue.value, dates.value))
+    const labels = computed<PlaceholderLabels>(() => placeholderLabels(catalogue.value, dates.value, offer.value.language))
 
     /** Reads the owner's catalogue and fonts; fonts that cannot be read leave the list empty. */
     async function load() {

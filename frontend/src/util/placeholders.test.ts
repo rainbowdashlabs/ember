@@ -1,0 +1,64 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+/** @vitest-environment happy-dom */
+import {describe, expect, it} from 'vitest'
+import {
+    placeholderOfToken,
+    placeholderToken,
+    replaceTemplatePlaceholders,
+    templateKeys,
+    templatePlaceholders,
+} from './placeholders'
+
+function expressionsOf(text: string) {
+    return templatePlaceholders(text).map(found => found.expression)
+}
+
+/** Placeholders and functions of placeholders, read as the server reads them. */
+describe('template placeholders', () => {
+    it('read keys, formats and both functions, spaces allowed around commas', () => {
+        expect(expressionsOf('{{ member.firstName }} {{member.birthDate| long }}')).toEqual([
+            {kind: 'key', written: 'member.firstName'},
+            {kind: 'key', written: 'member.birthDate|long'},
+        ])
+        expect(expressionsOf('{{ coalesce( member.calledName ,member.firstName ) }}')).toEqual([
+            {kind: 'coalesce', keys: ['member.calledName', 'member.firstName']},
+        ])
+        expect(expressionsOf('{{join(", ", station.address, member.birthDate|long , today | TT.MM.JJJJ)}}')).toEqual([
+            {kind: 'join', separator: ', ', keys: ['station.address', 'member.birthDate|long', 'today|TT.MM.JJJJ']},
+        ])
+    })
+
+    it('read escaped quotes and backslashes in a separator, and write them back escaped', () => {
+        const [join] = expressionsOf(String.raw`{{join(" \"\\ ", a, b)}}`)
+
+        expect(join).toEqual({kind: 'join', separator: String.raw` "\ `, keys: ['a', 'b']})
+        expect(placeholderToken(join!)).toBe(String.raw`join(" \"\\ ", a, b)`)
+        expect(placeholderOfToken(placeholderToken(join!))).toEqual(join)
+    })
+
+    it('take a function written wrongly as malformed, up to the next closing braces', () => {
+        for (const text of ['{{coalesce(a)}}', '{{join(a, b)}}', '{{join(" ", a)}}', '{{Coalesce(a, b)}}',
+            '{{first(a, b)}}', '{{coalesce(a, "b")}}', '{{join(" , a, b)}}', '{{coalesce(a b)}}']) {
+            const [found, ...rest] = templatePlaceholders(`x ${text} y`)
+            expect(rest).toEqual([])
+            expect(found?.expression).toEqual({kind: 'malformed', raw: text})
+        }
+    })
+
+    it('leave text between braces that is neither a key nor a function as text', () => {
+        expect(expressionsOf('{{ zwei Wörter }} {{a|"b}}')).toEqual([])
+    })
+
+    it('collect the keys of functions with those of keys, each once', () => {
+        expect(templateKeys('{{a}} {{coalesce(b, a)}} {{join("-", c, b)}}')).toEqual(['a', 'b', 'c'])
+    })
+
+    it('replace keys and functions by their token, leaving a malformed one standing', () => {
+        expect(replaceTemplatePlaceholders('{{ a }}/{{coalesce(b,c)}}/{{coalesce(b)}}', token => `[${token}]`))
+            .toBe('[a]/[coalesce(b, c)]/{{coalesce(b)}}')
+    })
+})

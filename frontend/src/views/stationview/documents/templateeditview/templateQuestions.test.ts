@@ -7,7 +7,7 @@
 import {describe, expect, it} from 'vitest'
 import {DateKind, PlaceholderCategory, TemplateQuestionKind} from '@/api/generated/schema'
 import {NO_LIMITS} from '@/components/documents/questionLimits'
-import {answerPlaceholders, keyFromLabel, limitsFor, newQuestion} from './templateQuestions'
+import {answerPlaceholders, keyFromLabel, limitsFor, namesAnswer, newQuestion} from './templateQuestions'
 
 /** The questions of a template: their names, and their answers as placeholders the picker offers. */
 describe('template questions', () => {
@@ -55,5 +55,13 @@ describe('template questions', () => {
 
         expect(offered[0]?.values).toEqual(['S', 'M', 'L'])
         expect(offered[1]?.values).toEqual([])
+    })
+
+    it('see an answer named on its own, with a format or within a function, and no other answer', () => {
+        expect(namesAnswer('{{ask.ort}}', 'ort')).toBe(true)
+        expect(namesAnswer('{{ask.tag|long}}', 'tag')).toBe(true)
+        expect(namesAnswer('{{coalesce(ask.ort, station.city)}}', 'ort')).toBe(true)
+        expect(namesAnswer('{{join(" ", member.firstName , ask.ort )}}', 'ort')).toBe(true)
+        expect(namesAnswer('{{ask.ort_2}} {{xask.ort}}', 'ort')).toBe(false)
     })
 })

@@ -820,6 +820,68 @@ class DocumentTemplateServiceTest extends RepositoryTestBase {
         assertEquals(List.of(), placeholder("member.firstName").values());
     }
 
+    /**
+     * Every key of a function is held to the rules of a key on its own, and a function written wrongly is
+     * refused like an unknown placeholder.
+     */
+    @Test
+    void functionsOfPlaceholdersAreHeldToTheRulesOfTheirKeys() {
+        var saved = service.create(
+                owner,
+                letter(
+                                "Funktion",
+                                "{{coalesce(member.calledName, member.firstName)}}",
+                                "{{join(\", \", today|long, station.name)}}")
+                        .build(),
+                authorId);
+        assertEquals(
+                List.of(
+                        "{{coalesce(member.calledName, member.firstName)}}",
+                        "{{join(\", \", today|long, station.name)}}"),
+                texts(saved.body()));
+
+        for (String text : List.of(
+                "{{coalesce(member.firstName, member.shoeSize)}}",
+                "{{coalesce(member.firstName)}}",
+                "{{join(member.firstName, member.lastName)}}",
+                "{{join(\" \", member.firstName)}}",
+                "{{first(member.firstName, member.lastName)}}",
+                "{{coalesce(member.firstName member.lastName)}}")) {
+            refused(
+                    DocumentRefusal.DOCUMENT_TEMPLATE_PLACEHOLDER_UNKNOWN,
+                    () -> service.create(owner, letter("Falsch", text).build(), authorId));
+        }
+        refused(
+                DocumentRefusal.DOCUMENT_TEMPLATE_DATE_FORMAT_INVALID,
+                () -> service.create(
+                        owner,
+                        letter("Format", "{{coalesce(member.birthDate|QQ, today)}}")
+                                .build(),
+                        authorId));
+        refused(
+                DocumentRefusal.DOCUMENT_TEMPLATE_FORMAT_NOT_A_DATE,
+                () -> service.create(
+                        owner,
+                        letter("Kein Datum", "{{join(\" \", member.firstName|long, today)}}")
+                                .build(),
+                        authorId));
+        refused(
+                DocumentRefusal.DOCUMENT_TEMPLATE_APPOINTMENT_VALUES_OUTSIDE,
+                () -> service.create(
+                        owner,
+                        letter("Termin", "{{coalesce(event.name, station.name)}}")
+                                .build(),
+                        authorId));
+        refused(
+                DocumentRefusal.DOCUMENT_TEMPLATE_CALLED_NAME_IN_LEGAL,
+                () -> service.create(
+                        owner,
+                        letter("Rufname", "{{coalesce(member.calledName, member.firstName)}}")
+                                .legal()
+                                .build(),
+                        authorId));
+    }
+
     @Test
     void theCatalogueNamesWhatEachPartOfALetterHolds() {
         var parts = service.catalogue(owner).letterParts();

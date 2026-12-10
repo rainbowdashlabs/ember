@@ -25,6 +25,18 @@ export const QUESTION_KINDS: readonly TemplateQuestionKind[] = [
 /** What a template writes before the key of a question to name its answer. */
 export const ANSWER_PREFIX = 'ask.'
 
+/**
+ * Whether a text names the answer to a question: as a placeholder of its own, with a date format, or as a
+ * key within a function of placeholders.
+ *
+ * @param written the text, which may be the whole template as one text
+ * @param key     the key of the question
+ */
+export function namesAnswer(written: string, key: string): boolean {
+    const escaped = `${ANSWER_PREFIX}${key}`.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    return new RegExp(`(?<![A-Za-z0-9_.])${escaped}(?=\\s*[}|,)])`).test(written)
+}
+
 /** The longest key of a question, as the server takes it. */
 const MAX_KEY = 40
 

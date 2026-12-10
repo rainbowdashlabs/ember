@@ -17,7 +17,7 @@ import type {Placeholder, TemplateQuestionKind} from '@/api/generated/schema'
 import {moveWithin} from '@/util/reorder'
 import type {TemplateDraft} from './templateDraft'
 import QuestionRow from './QuestionRow.vue'
-import {ANSWER_PREFIX, QUESTION_KINDS, newQuestion} from './templateQuestions'
+import {QUESTION_KINDS, namesAnswer, newQuestion} from './templateQuestions'
 
 /**
  * What a template asks the person generating a document: a text, a date, a number, one of a few
@@ -62,7 +62,7 @@ function takenBesides(index: number): string[] {
 }
 
 function named(key: string): boolean {
-  return written.value.includes(`${ANSWER_PREFIX}${key}}`) || written.value.includes(`${ANSWER_PREFIX}${key}|`)
+  return namesAnswer(written.value, key)
 }
 </script>
 

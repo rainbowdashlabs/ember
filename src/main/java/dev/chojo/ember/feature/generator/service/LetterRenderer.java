@@ -347,15 +347,23 @@ public class LetterRenderer {
     Converted convert(int stationId, String markdown, String picturePrefix) {
         var placed = pictures.place(stationId, markdown, picturePrefix);
         var keys = new ArrayList<String>();
-        String marked = PlaceholderTokens.replace(placed.markdown(), key -> {
-            keys.add(key);
+        String marked = PlaceholderTokens.replace(placed.markdown(), expression -> {
+            keys.add(expression.token());
             return marker(keys.size() - 1);
         });
         String typst = converted.get(Sha256.hex(marked), ignored -> toTypst(stationId, marked));
         for (int index = 0; index < keys.size(); index++) {
-            typst = typst.replace(marker(index), "#ph(\"" + keys.get(index) + "\");");
+            typst = typst.replace(marker(index), "#ph(\"" + typstString(keys.get(index)) + "\");");
         }
         return new Converted(typst, placed.pictures());
+    }
+
+    /**
+     * A token as the inside of a Typst string. A key holds no quote and no backslash, the separator of a
+     * function may.
+     */
+    private static String typstString(String token) {
+        return token.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
     /** @return how many converted texts are kept, which shows how often Pandoc ran */

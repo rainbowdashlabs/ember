@@ -22,6 +22,7 @@ import dev.chojo.ember.feature.generator.entity.FontStyle;
 import dev.chojo.ember.feature.generator.entity.FormBinding;
 import dev.chojo.ember.feature.generator.entity.FormField;
 import dev.chojo.ember.feature.generator.entity.FormFieldKind;
+import dev.chojo.ember.feature.generator.entity.MissingValue;
 import dev.chojo.ember.feature.generator.entity.PdfField;
 import dev.chojo.ember.feature.generator.entity.PdfFieldKind;
 import dev.chojo.ember.feature.generator.entity.SignatureRole;
@@ -75,6 +76,7 @@ import java.util.zip.ZipOutputStream;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -954,6 +956,64 @@ class PdfTemplateServiceTest extends RepositoryTestBase {
         refused(
                 DocumentRefusal.DOCUMENT_SELF_SERVICE_COOLING_DOWN,
                 () -> selfService.generate(as(lena), template.id(), lena.id()));
+    }
+
+    /**
+     * Text and check fields take functions of placeholders: the first value there is, those there are joined,
+     * a check compared with the filled function, and a function none of whose values is there is missing.
+     */
+    @Test
+    void fieldsTakeFunctionsOfPlaceholders() throws IOException {
+        var first = new FieldRect(1, 100, 600, 250, 20);
+        var missing = new FieldRect(1, 100, 400, 250, 20);
+        var crossed = new FieldRect(1, 100, 500, 20, 20);
+        var empty = new FieldRect(1, 200, 500, 20, 20);
+        String firstName = "{{coalesce(guardian1.fullName, member.firstName)}}";
+        var template = withFields(
+                uploaded("Funktionen PDF", TestPdfs.plain(1)),
+                request(
+                        "Funktionen PDF",
+                        text(NAME, "{{join(\" / \", guardian1.fullName, station.name, member.firstName)}}"),
+                        text(first, "{{ coalesce( guardian1.fullName ,member.fullName ) }}"),
+                        text(missing, "{{coalesce(guardian1.fullName, guardian2.fullName)}}"),
+                        checkOn(crossed, firstName, "lena"),
+                        checkOn(empty, firstName, "Max")));
+
+        var preview = generation.preview(as(manager), template.id(), lena.id(), null);
+
+        byte[] pdf = Base64.getDecoder().decode(preview.pdfBase64());
+        String text = Objects.requireNonNull(PdfText.extract(pdf));
+        assertTrue(text.contains("PDF Vorlagen Wache / Lena"), text);
+        assertTrue(text.contains("Lena Schmidt"), text);
+        var picture = TestPdfs.picture(pdf);
+        assertTrue(TestPdfs.darkAt(picture, 110, 510));
+        assertFalse(TestPdfs.darkAt(picture, 210, 510));
+        assertEquals(
+                List.of("coalesce(guardian1.fullName, guardian2.fullName)"),
+                preview.missing().stream().map(MissingValue::key).toList());
+        assertTrue(
+                preview.missing().getFirst().label().startsWith("erstes von: "),
+                preview.missing().toString());
+    }
+
+    private static PdfField checkOn(FieldRect rect, String text, String value) {
+        return new PdfField(
+                PdfFieldKind.CHECK,
+                rect,
+                text,
+                10,
+                TextAlign.LEFT,
+                false,
+                null,
+                null,
+                FontStyle.REGULAR,
+                false,
+                false,
+                null,
+                false,
+                null,
+                false,
+                value);
     }
 
     /** The preview names the characters no font can print, and shows labels where there is no member. */
