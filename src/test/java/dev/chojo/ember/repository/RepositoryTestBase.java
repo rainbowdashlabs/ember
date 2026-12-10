@@ -217,6 +217,7 @@ import dev.chojo.ember.feature.lending.TestLending;
 import dev.chojo.ember.feature.lending.repository.InventoryShareRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lending.service.InventoryShareService;
+import dev.chojo.ember.feature.lending.service.LendingCatalog;
 import dev.chojo.ember.feature.lending.service.LoanService;
 import dev.chojo.ember.feature.lostandfound.repository.LostAndFoundRepository;
 import dev.chojo.ember.feature.mail.repository.EmailQueueRepository;
@@ -1660,18 +1661,20 @@ public abstract class RepositoryTestBase {
         var lending = wiredLending.loans();
         var lendingFederated = wiredLending.federated();
         var catalog = new LendingCatalogService(
-                lending,
+                new LendingCatalog(
+                        lending,
+                        inventoryRepo,
+                        artRepo,
+                        stationRepo,
+                        availability,
+                        new InventorySetRepository(),
+                        fieldDefinitionService),
                 lendingFederated,
                 inventoryShareService,
-                inventoryRepo,
-                artRepo,
                 stationRepo,
-                availability,
                 federation,
                 transport.transport(),
-                new FederationFanout(new TaskScheduler()),
-                new InventorySetRepository(),
-                fieldDefinitionService);
+                new FederationFanout(new TaskScheduler()));
         transport.serve(lendingFederated, catalog);
         return new LendingWithCatalog(lending, lendingFederated, catalog);
     }

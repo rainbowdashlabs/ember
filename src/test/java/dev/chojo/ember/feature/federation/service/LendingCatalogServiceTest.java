@@ -45,6 +45,7 @@ import dev.chojo.ember.feature.lending.TestLending;
 import dev.chojo.ember.feature.lending.repository.InventoryShareRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lending.service.InventoryShareService;
+import dev.chojo.ember.feature.lending.service.LendingCatalog;
 import dev.chojo.ember.feature.lending.service.LoanService;
 import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -141,19 +142,16 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
                 new InventorySearchService(new InventorySearchRepository(), stationRepo));
         lending = wiredLending.loans();
         lendingFederated = wiredLending.federated();
-        catalog = new LendingCatalogService(
+        var lendingCatalog = new LendingCatalog(
                 lending,
-                lendingFederated,
-                shares,
                 inventoryRepo,
                 artRepo,
                 stationRepo,
                 availability,
-                federation,
-                transport.transport(),
-                fanout,
                 new InventorySetRepository(),
                 fieldDefinitionService);
+        catalog = new LendingCatalogService(
+                lendingCatalog, lendingFederated, shares, stationRepo, federation, transport.transport(), fanout);
         transport.serve(lendingFederated, catalog);
 
         lender = stationRepo.create("Catalog Lender " + UUID.randomUUID());
@@ -749,19 +747,19 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
     /** A partner's rank is held to what a search can produce, so no partner can push itself first. */
     @Test
     void aPartnersRankIsHeldToWhatASearchProduces() {
-        assertEquals(LendingCatalogService.MAX_RANK, LendingCatalogService.trustedRank(1e9));
-        assertEquals(0, LendingCatalogService.trustedRank(Double.NaN));
-        assertEquals(0, LendingCatalogService.trustedRank(-5));
-        assertEquals(1.2, LendingCatalogService.trustedRank(1.2));
+        assertEquals(LendingCatalog.MAX_RANK, LendingCatalog.trustedRank(1e9));
+        assertEquals(0, LendingCatalog.trustedRank(Double.NaN));
+        assertEquals(0, LendingCatalog.trustedRank(-5));
+        assertEquals(1.2, LendingCatalog.trustedRank(1.2));
     }
 
     /** A description is shown on a tile without its Markdown and cut at a word. */
     @Test
     void aTeaserIsPlainAndShort() {
-        assertEquals("", LendingCatalogService.teaser(null));
-        assertEquals("Mit Link", LendingCatalogService.teaser("Mit [Link](https://example.org)"));
-        String teaser = LendingCatalogService.teaser("Wort ".repeat(100));
-        assertTrue(teaser.length() <= LendingCatalogService.TEASER_LENGTH + 1);
+        assertEquals("", LendingCatalog.teaser(null));
+        assertEquals("Mit Link", LendingCatalog.teaser("Mit [Link](https://example.org)"));
+        String teaser = LendingCatalog.teaser("Wort ".repeat(100));
+        assertTrue(teaser.length() <= LendingCatalog.TEASER_LENGTH + 1);
         assertTrue(teaser.endsWith("…"));
     }
 
