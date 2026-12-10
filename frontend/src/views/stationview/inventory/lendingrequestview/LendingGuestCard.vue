@@ -25,8 +25,8 @@ const {t} = useI18n()
 /** The mail as a link that writes to it and to nothing more, whatever the guest typed. */
 const mailHref = computed(() => `mailto:${encodeURIComponent(props.guest.mail)}`)
 
-/** The phone as a link to dial, kept to digits, plus and spaces. */
-const phoneHref = computed(() => `tel:${(props.guest.phone ?? '').replace(/[^0-9+ ]/g, '')}`)
+/** The phone as a link to dial, kept to digits and plus; the number is shown as the guest typed it. */
+const phoneHref = computed(() => `tel:${(props.guest.phone ?? '').replace(/[^0-9+]/g, '')}`)
 </script>
 
 <template>

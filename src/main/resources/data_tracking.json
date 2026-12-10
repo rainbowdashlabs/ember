@@ -18292,7 +18292,9 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "Where money of a station sits: a bank account, a cash box or a clearing account. It belongs to one holder. Who may book on it and who may read it is held in the two restriction tables beside it; an account naming nobody and not open to every member is open to nobody."
+      "description": "Where money of a station sits: a bank account, a cash box or a clearing account. It belongs to one holder. Who may book on it and who may read it is held in the two restriction tables beside it; an account naming nobody and not open to every member is open to nobody.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_account_bookkeeper_restriction": {
       "feature": "finance",
@@ -18390,7 +18392,9 @@
           }
         ]
       },
-      "description": "Who keeps the books of a finance account: books on it, pays its invoices, imports its statements. Empty means nobody."
+      "description": "Who keeps the books of a finance account: books on it, pays its invoices, imports its statements. Empty means nobody.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_account_share": {
       "feature": "finance",
@@ -18452,7 +18456,9 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "An account the keeping station shares with a federated partner station. The partner decides which of its people get the access; the keeping station sees the partner, not the people."
+      "description": "An account the keeping station shares with a federated partner station. The partner decides which of its people get the access; the keeping station sees the partner, not the people.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_account_viewer_restriction": {
       "feature": "finance",
@@ -18550,7 +18556,9 @@
           }
         ]
       },
-      "description": "Who reads a finance account without booking on it, such as the board or the cash auditors. Empty means nobody beyond its bookkeepers."
+      "description": "Who reads a finance account without booking on it, such as the board or the cash auditors. Empty means nobody beyond its bookkeepers.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_address_field": {
       "feature": "finance",
@@ -18607,7 +18615,9 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "The profile fields a member's postal address is read from for the donation receipts members draw themselves, in the order they are printed, one line each."
+      "description": "The profile fields a member's postal address is read from for the donation receipts members draw themselves, in the order they are printed, one line each.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_booking": {
       "feature": "finance",
@@ -18809,7 +18819,9 @@
           }
         ]
       },
-      "description": "One movement of money on one account: income when the amount is above zero, spending when below. A transfer between two accounts is a pair of bookings sharing a transfer id, so it counts as neither income nor spending. Bookings are kept as the station's records and outlive the members and address book entries they name."
+      "description": "One movement of money on one account: income when the amount is above zero, spending when below. A transfer between two accounts is a pair of bookings sharing a transfer id, so it counts as neither income nor spending. Bookings are kept as the station's records and outlive the members and address book entries they name.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_booking_counter": {
       "feature": "finance",
@@ -18857,7 +18869,9 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "The last booking number handed out per account and financial year, so a number stays used when its booking is removed or moved."
+      "description": "The last booking number handed out per account and financial year, so a number stays used when its booking is removed or moved.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_budget": {
       "feature": "finance",
@@ -18995,7 +19009,9 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "What a station plans for a category in one financial year, for the whole station or one account: the money it means to spend and the income it expects, such as the participants' contributions covering part of a camp. A budget with a parent is a part of it, in the same year: its spending is set aside from the parent's spending and its income from the parent's income."
+      "description": "What a station plans for a category in one financial year, for the whole station or one account: the money it means to spend and the income it expects, such as the participants' contributions covering part of a camp. A budget with a parent is a part of it, in the same year: its spending is set aside from the parent's spending and its income from the parent's income.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_budget_owner_restriction": {
       "feature": "finance",
@@ -19093,7 +19109,9 @@
           }
         ]
       },
-      "description": "Who owns a budget: they always see it and everything below it, and split it into parts, shift money between the parts and remove them, without changing the budget itself or going beyond its amount. Empty means nobody."
+      "description": "Who owns a budget: they always see it and everything below it, and split it into parts, shift money between the parts and remove them, without changing the budget itself or going beyond its amount. Empty means nobody.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_budget_partner": {
       "feature": "finance",
@@ -19148,7 +19166,9 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "A budget given to a federated partner station: the people the partner names own it and look after everything below it."
+      "description": "A budget given to a federated partner station: the people the partner names own it and look after everything below it.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_category": {
       "feature": "finance",
@@ -19247,7 +19267,9 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "What money of a station is for, such as protective gear or membership dues. Categories are flat with one optional level below a parent."
+      "description": "What money of a station is for, such as protective gear or membership dues. Categories are flat with one optional level below a parent.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_change": {
       "feature": "finance",
@@ -19465,7 +19487,9 @@
           }
         ]
       },
-      "description": "What was changed on a station's finances, by whom and when: a member of the station, a person of a partner station as the partner reported them, or the system. Kept like the bookings it describes, so the books stay traceable; a deleted booking lives on here as a full copy. Reads of bank details by bookkeepers of a single fund are recorded as VIEWED and kept for two years only."
+      "description": "What was changed on a station's finances, by whom and when: a member of the station, a person of a partner station as the partner reported them, or the system. Kept like the bookings it describes, so the books stay traceable; a deleted booking lives on here as a full copy. Reads of bank details by bookkeepers of a single fund are recorded as VIEWED and kept for two years only.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_claim": {
       "feature": "finance",
@@ -19768,7 +19792,9 @@
           }
         ]
       },
-      "description": "What somebody owes the station or the station owes somebody, open until its payments reach its amount, settled then, or let go. Exactly one owner holds it: a dues entry, an invoice, or a partner station whose dues it copies. Whether it is open or settled is never stored; it follows from its payments."
+      "description": "What somebody owes the station or the station owes somebody, open until its payments reach its amount, settled then, or let go. Exactly one owner holds it: a dues entry, an invoice, or a partner station whose dues it copies. Whether it is open or settled is never stored; it follows from its payments.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_claim_payment": {
       "feature": "finance",
@@ -19815,7 +19841,9 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "A booking that pays a claim. Several bookings may pay one claim; they add up. The booking is changed and removed through the claim only."
+      "description": "A booking that pays a claim. Several bookings may pay one claim; they add up. The booking is changed and removed through the claim only.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_claim_report": {
       "feature": "finance",
@@ -19911,7 +19939,9 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "A payment or the undo of a payment of a partner station's copied dues, waiting until the partner station has been told. Written in the transaction of the payment or undo, sent by a sweep and removed once delivered."
+      "description": "A payment or the undo of a payment of a partner station's copied dues, waiting until the partner station has been told. Written in the transaction of the payment or undo, sent by a sweep and removed once delivered.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_claim_reported_payment": {
       "feature": "finance",
@@ -19973,7 +20003,9 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "A payment of a claim collected on a partner station's account, as the partner station reported it. It counts like a booking paying the claim; an undo the partner reports removes it."
+      "description": "A payment of a claim collected on a partner station's account, as the partner station reported it. It counts like a booking paying the claim; an undo the partner reports removes it.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_closed_year": {
       "feature": "finance",
@@ -20047,7 +20079,9 @@
           }
         ]
       },
-      "description": "A financial year of an account that is closed: its bookings are locked, and mistakes found later are corrected with a booking in an open year."
+      "description": "A financial year of an account that is closed: its bookings are locked, and mistakes found later are corrected with a booking in an open year.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_counterparty": {
       "feature": "finance",
@@ -20147,7 +20181,9 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "Somebody outside the station money goes to or comes from: a supplier, a donor, an office. Members are not kept here."
+      "description": "Somebody outside the station money goes to or comes from: a supplier, a donor, an office. Members are not kept here.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_document": {
       "feature": "finance",
@@ -20376,7 +20412,9 @@
           }
         ]
       },
-      "description": "An invoice or a donation receipt a holder issued, drawn from a document template and filed as a document of kind INVOICE. An invoice is also an outgoing invoice that stays open until a booking settles it; a receipt confirms bookings that already happened. The holder and the file are kept: these are booked records for ten years."
+      "description": "An invoice or a donation receipt a holder issued, drawn from a document template and filed as a document of kind INVOICE. An invoice is also an outgoing invoice that stays open until a booking settles it; a receipt confirms bookings that already happened. The holder and the file are kept: these are booked records for ten years.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_document_booking": {
       "feature": "finance",
@@ -20423,7 +20461,9 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "The donation bookings a receipt confirms. A booking a receipt confirms is neither changed nor removed."
+      "description": "The donation bookings a receipt confirms. A booking a receipt confirms is neither changed nor removed.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_document_counter": {
       "feature": "finance",
@@ -20478,7 +20518,9 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "The last number handed out per holder, kind of document and year. A number handed out stays used, also when its document is cancelled."
+      "description": "The last number handed out per holder, kind of document and year. A number handed out stays used, also when its document is cancelled.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_document_mail": {
       "feature": "finance",
@@ -20552,7 +20594,9 @@
           }
         ]
       },
-      "description": "When an outgoing finance document was mailed, and to whom."
+      "description": "When an outgoing finance document was mailed, and to whom.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_document_position": {
       "feature": "finance",
@@ -20628,7 +20672,9 @@
         "status": "IGNORED",
         "reason": "Names no member; kept with the issued invoice, a booked record for ten years"
       },
-      "description": "The positions an issued invoice charges, fixed with it. Each position is net; the invoice's gross amount is the sum of the net amounts of its positions, each rounded to the cent, plus the VAT per rate, rounded half up on the net sum of that rate. That gross is the amount of the document and of its outgoing invoice, which is what is owed, paid and booked."
+      "description": "The positions an issued invoice charges, fixed with it. Each position is net; the invoice's gross amount is the sum of the net amounts of its positions, each rounded to the cent, plus the VAT per rate, rounded half up on the net sum of that rate. That gross is the amount of the document and of its outgoing invoice, which is what is owed, paid and booked.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_dues_entry": {
       "feature": "finance",
@@ -20743,7 +20789,9 @@
           }
         ]
       },
-      "description": "What one member owes under a dues plan. The amount, the reference, the payments and whether the dues were let go are kept on the claim the entry owns; the entry keeps the least the member owes and when they left."
+      "description": "What one member owes under a dues plan. The amount, the reference, the payments and whether the dues were let go are kept on the claim the entry owns; the entry keeps the least the member owes and when they left.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_dues_fee": {
       "feature": "finance",
@@ -20963,7 +21011,9 @@
           }
         ]
       },
-      "description": "A fee the members owe every year, such as the membership fee. Each year on its request date it opens that year's period, a dues plan with one entry per member who pays then; amount, rates and due date are copied into the period, so a change of the fee reaches the next period only."
+      "description": "A fee the members owe every year, such as the membership fee. Each year on its request date it opens that year's period, a dues plan with one entry per member who pays then; amount, rates and due date are copied into the period, so a change of the fee reaches the next period only.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_dues_fee_payer_restriction": {
       "feature": "finance",
@@ -21061,7 +21111,9 @@
           }
         ]
       },
-      "description": "Who pays a standing fee. Empty means every member of the station."
+      "description": "Who pays a standing fee. Empty means every member of the station.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_dues_fee_rate": {
       "feature": "finance",
@@ -21128,7 +21180,9 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "A different amount a standing fee sets for the members of a group or the carriers of a tag, copied into each period it opens. A member matching several rates owes the lowest of them, one matching none the fee's full amount."
+      "description": "A different amount a standing fee sets for the members of a group or the carriers of a tag, copied into each period it opens. A member matching several rates owes the lowest of them, one matching none the fee's full amount.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_dues_plan": {
       "feature": "finance",
@@ -21373,7 +21427,9 @@
           }
         ]
       },
-      "description": "What the members owe as dues for one year, paid into one account. Creating the plan creates one entry per member it takes in."
+      "description": "What the members owe as dues for one year, paid into one account. Creating the plan creates one entry per member it takes in.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_dues_rate": {
       "feature": "finance",
@@ -21440,7 +21496,9 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "A different amount a dues plan sets for the members of a group or the carriers of a tag, such as the youth members. A member matching several rates owes the lowest of them, one matching none the plan's amount."
+      "description": "A different amount a dues plan sets for the members of a group or the carriers of a tag, such as the youth members. A member matching several rates owes the lowest of them, one matching none the plan's amount.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_fund": {
       "feature": "finance",
@@ -21543,7 +21601,9 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "A part of an account's money that belongs to one holder, such as the share of a youth fire brigade on the giro account of its support association. Every account has at least one fund, the first named after the account and held by its holder; each of its bookings belongs to one fund, and its balance is the sum of theirs. Whoever reads or keeps the books of the whole account does so for every fund; the two restriction tables beside it name people who read or book this fund only."
+      "description": "A part of an account's money that belongs to one holder, such as the share of a youth fire brigade on the giro account of its support association. Every account has at least one fund, the first named after the account and held by its holder; each of its bookings belongs to one fund, and its balance is the sum of theirs. Whoever reads or keeps the books of the whole account does so for every fund; the two restriction tables beside it name people who read or book this fund only.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_fund_bookkeeper_restriction": {
       "feature": "finance",
@@ -21641,7 +21701,9 @@
           }
         ]
       },
-      "description": "Who keeps the books of one fund: books on it and reads its bookings, without seeing the rest of the account. Empty means nobody beyond the people of the whole account."
+      "description": "Who keeps the books of one fund: books on it and reads its bookings, without seeing the rest of the account. Empty means nobody beyond the people of the whole account.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_fund_share": {
       "feature": "finance",
@@ -21703,7 +21765,9 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "A fund of a split account shared with a federated partner station, to read or to keep its books. The partner reaches that fund only: its balance, bookings, invoices, dues and budgets, never the rest of the account."
+      "description": "A fund of a split account shared with a federated partner station, to read or to keep its books. The partner reaches that fund only: its balance, bookings, invoices, dues and budgets, never the rest of the account.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_fund_viewer_restriction": {
       "feature": "finance",
@@ -21801,7 +21865,9 @@
           }
         ]
       },
-      "description": "Who reads one fund: its balance and bookings, without seeing the rest of the account. Empty means nobody beyond the people of the whole account."
+      "description": "Who reads one fund: its balance and bookings, without seeing the rest of the account. Empty means nobody beyond the people of the whole account.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_holder": {
       "feature": "finance",
@@ -21936,7 +22002,9 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "A legal party money of a station belongs to: the station itself, its support association, its youth group or a person. Outgoing receipts and invoices are issued in its name."
+      "description": "A legal party money of a station belongs to: the station itself, its support association, its youth group or a person. Outgoing receipts and invoices are issued in its name.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_invoice": {
       "feature": "finance",
@@ -22102,7 +22170,9 @@
           }
         ]
       },
-      "description": "An invoice kept with a station's finances: the document it is, its number, dates and VAT. What is owed, by whom, on which account and what was paid are kept on the claim the invoice owns, or, for an invoice issued for dues, on the dues' claim it bills. It arrives in the inbox as a draft and is checked into an open invoice once its account, amount and category are known."
+      "description": "An invoice kept with a station's finances: the document it is, its number, dates and VAT. What is owed, by whom, on which account and what was paid are kept on the claim the invoice owns, or, for an invoice issued for dues, on the dues' claim it bills. It arrives in the inbox as a draft and is checked into an open invoice once its account, amount and category are known.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_member_bank": {
       "feature": "finance",
@@ -22175,7 +22245,9 @@
           }
         ]
       },
-      "description": "The bank account money paid to a member goes to, such as a reimbursement. Entered and removed by the member; read by the people who keep the books of an account at the member's station."
+      "description": "The bank account money paid to a member goes to, such as a reimbursement. Entered and removed by the member; read by the people who keep the books of an account at the member's station.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_partner_account": {
       "feature": "finance",
@@ -22296,7 +22368,9 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "An account a federated partner station shares with this station, or one fund of an account shared on its own, as last seen. Who of this station reads it or keeps its books is held in the two restriction tables beside it; naming nobody gives nobody access."
+      "description": "An account a federated partner station shares with this station, or one fund of an account shared on its own, as last seen. Who of this station reads it or keeps its books is held in the two restriction tables beside it; naming nobody gives nobody access.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_partner_account_bookkeeper_restriction": {
       "feature": "finance",
@@ -22394,7 +22468,9 @@
           }
         ]
       },
-      "description": "Who of this station keeps the books of an account a partner shares as manager. Empty means nobody."
+      "description": "Who of this station keeps the books of an account a partner shares as manager. Empty means nobody.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_partner_account_viewer_restriction": {
       "feature": "finance",
@@ -22492,7 +22568,9 @@
           }
         ]
       },
-      "description": "Who of this station reads an account a partner shares, without keeping its books. Empty means nobody beyond its bookkeepers."
+      "description": "Who of this station reads an account a partner shares, without keeping its books. Empty means nobody beyond its bookkeepers.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_partner_budget": {
       "feature": "finance",
@@ -22578,7 +22656,9 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "A budget a federated partner station gives to this station, as last seen. Who of this station owns it is held in the restriction table beside it; naming nobody makes nobody its owner."
+      "description": "A budget a federated partner station gives to this station, as last seen. Who of this station owns it is held in the restriction table beside it; naming nobody makes nobody its owner.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_partner_budget_owner_restriction": {
       "feature": "finance",
@@ -22676,7 +22756,9 @@
           }
         ]
       },
-      "description": "Who of this station owns a budget a partner gives to it. Empty means nobody."
+      "description": "Who of this station owns a budget a partner gives to it. Empty means nobody.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_partner_signup_billing": {
       "feature": "finance",
@@ -22770,7 +22852,9 @@
         "status": "IGNORED",
         "reason": "Names no member or account of the station; a partner member's name on a collective invoice is kept under the bookkeeping duty with the invoice"
       },
-      "description": "A position of a collective invoice: one sign-up of a partner station's member to an appointment date with a fee, billed to the partner station. A sign-up on an invoice that is not cancelled is not billed again. Kept with its invoice, so the positions stay readable once the partnership ends."
+      "description": "A position of a collective invoice: one sign-up of a partner station's member to an appointment date with a fee, billed to the partner station. A sign-up on an invoice that is not cancelled is not billed again. Kept with its invoice, so the positions stay readable once the partnership ends.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_reimbursement": {
       "feature": "finance",
@@ -23031,7 +23115,9 @@
           }
         ]
       },
-      "description": "A member asking for money they laid out for the station back. Its receipt is kept as an incoming invoice; while the reimbursement runs, the invoice's status shows where it stands: in the inbox it is submitted, or assigned once an account and fund are set, open it is approved, paid it is paid."
+      "description": "A member asking for money they laid out for the station back. Its receipt is kept as an incoming invoice; while the reimbursement runs, the invoice's status shows where it stands: in the inbox it is submitted, or assigned once an account and fund are set, open it is approved, paid it is paid.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_reimbursement_report": {
       "feature": "finance",
@@ -23100,7 +23186,9 @@
         "status": "IGNORED",
         "reason": "Names no member or account; a rejection reason is the station's own note, delivered and removed"
       },
-      "description": "A step of a forwarded reimbursement waiting until the other station has been told: approved, paid, rejected or returned as reported by the station it was forwarded to, or recalled by the station it came from when its member is deleted. Written in the transaction of the step, sent by a sweep and removed once delivered."
+      "description": "A step of a forwarded reimbursement waiting until the other station has been told: approved, paid, rejected or returned as reported by the station it was forwarded to, or recalled by the station it came from when its member is deleted. Written in the transaction of the step, sent by a sweep and removed once delivered.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_settings": {
       "feature": "finance",
@@ -23158,7 +23246,9 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "How a station keeps its finances. A station without a row keeps the defaults: a financial year that is the calendar year."
+      "description": "How a station keeps its finances. A station without a row keeps the defaults: a financial year that is the calendar year.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_statement": {
       "feature": "finance",
@@ -23276,7 +23366,9 @@
           }
         ]
       },
-      "description": "A bank statement file read for one account. Its lines wait for review while it is open; it is done once every line is confirmed."
+      "description": "A bank statement file read for one account. Its lines wait for review while it is open; it is done once every line is confirmed.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_statement_format": {
       "feature": "finance",
@@ -23331,7 +23423,9 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "How the CSV statements of an account are read, as last chosen for it: a bank's known layout or columns named by hand."
+      "description": "How the CSV statements of an account are read, as last chosen for it: a bank's known layout or columns named by hand.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_statement_line": {
       "feature": "finance",
@@ -23468,7 +23562,9 @@
         "status": "IGNORED",
         "reason": "Names no member or account; the lines are the station's bookkeeping records, kept for ten years under the German tax code (Abgabenordnung section 147)"
       },
-      "description": "One line of a bank statement: money that moved on the account as the bank lists it. It waits for review until it is booked, matched to a booking already there, used to pay an invoice or ignored; after that it stays, so the same line in a later file is recognised."
+      "description": "One line of a bank statement: money that moved on the account as the bank lists it. It waits for review until it is booked, matched to a booking already there, used to pay an invoice or ignored; after that it stays, so the same line in a later file is recognised.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "finance_year_reopening": {
       "feature": "finance",
@@ -23574,7 +23670,9 @@
           }
         ]
       },
-      "description": "A closed financial year of an account that was opened again: when it had been closed and by whom, who reopened it, when and why."
+      "description": "A closed financial year of an account that was opened again: when it had been closed and by whom, who reopened it, when and why.",
+      "feature": "finance",
+      "scope": "STATION"
     },
     "form": {
       "feature": "forms",

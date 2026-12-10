@@ -24,7 +24,8 @@ describe('LendingGuestCard', () => {
         const card = mount(LendingGuestCard, {props: {guest: GUEST}, global: {plugins: [i18n]}})
 
         expect(card.find('[data-testid="lending-guest-mail"]').attributes('href')).toBe('mailto:mia%40example.org')
-        expect(card.find('[data-testid="lending-guest-phone"]').attributes('href')).toBe('tel:0123 456')
+        expect(card.find('[data-testid="lending-guest-phone"]').attributes('href')).toBe('tel:0123456')
+        expect(card.find('[data-testid="lending-guest-phone"]').text(), 'the number is shown as typed').toBe('0123 456')
         expect(card.find('[data-testid="lending-guest-answers"]').text()).toContain('Anschrift')
         expect(card.find('[data-testid="lending-guest-answers"]').text()).toContain('Hauptstraße 1')
         expect(card.find('[data-testid="lending-guest-consent"]').exists()).toBe(true)
@@ -34,7 +35,7 @@ describe('LendingGuestCard', () => {
         const card = mount(LendingGuestCard, {props: {guest: {...GUEST, mail: 'mia@example.org?cc=x@y.de', phone: '+49 (0)123-456'}}, global: {plugins: [i18n]}})
 
         expect(card.find('[data-testid="lending-guest-mail"]').attributes('href')).toBe('mailto:mia%40example.org%3Fcc%3Dx%40y.de')
-        expect(card.find('[data-testid="lending-guest-phone"]').attributes('href')).toBe('tel:+49 0123456')
+        expect(card.find('[data-testid="lending-guest-phone"]').attributes('href')).toBe('tel:+490123456')
     })
 
     it('leaves out the phone and the consent where there are none', () => {
