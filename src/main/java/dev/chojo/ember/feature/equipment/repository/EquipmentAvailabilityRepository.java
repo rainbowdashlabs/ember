@@ -183,7 +183,7 @@ public class EquipmentAvailabilityRepository {
                        ri.inventory_id,
                        held.date_from,
                        held.date_to,
-                       coalesce(s.name, '')     AS partner_name
+                       coalesce(s.name, r.borrower_name, '') AS partner_name
                 FROM lending_request_item ri
                 JOIN lending_request r ON r.id = ri.request_id
                 JOIN station owner ON owner.uid = r.owning_station_uid

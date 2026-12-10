@@ -1106,11 +1106,9 @@ public enum InventoryRefusal implements Refusal {
             HttpStatus.BAD_REQUEST,
             "This piece is reported missing, so mark it as found before doing anything else with it"),
 
-    /** A piece set aside for an approved or running loan to a partner station. */
+    /** A piece set aside for an approved or running loan, to a partner station, a member or a guest. */
     CUSTODY_PIECE_SET_ASIDE_FOR_A_LOAN(
-            285,
-            HttpStatus.BAD_REQUEST,
-            "This piece is set aside for a loan to a partner station, so take it off that loan first"),
+            285, HttpStatus.BAD_REQUEST, "This piece is set aside for a loan, so take it off that loan first"),
 
     /** A piece to be put in a box while it is with a partner station or on its way somewhere. */
     CUSTODY_PIECE_NOT_HERE_TO_PUT_AWAY(
@@ -1321,7 +1319,13 @@ public enum InventoryRefusal implements Refusal {
     DOCUMENT_NOT_LENDABLE(
             369,
             HttpStatus.BAD_REQUEST,
-            "Only open documents of a kind or a piece can be shown in lending, so nothing was saved");
+            "Only open documents of a kind or a piece can be shown in lending, so nothing was saved"),
+
+    /** Damage marked on a piece that is out on a loan to a member or a guest. */
+    DEFECT_ON_A_PIECE_ON_LOAN(
+            370,
+            HttpStatus.BAD_REQUEST,
+            "This piece is out on a loan, so note the damage when the loan's return is checked");
 
     private final Definition definition;
 

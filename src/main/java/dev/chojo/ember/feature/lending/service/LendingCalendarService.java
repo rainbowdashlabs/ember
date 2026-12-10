@@ -90,8 +90,10 @@ public class LendingCalendarService {
         var lines = lendingRepository.findItemsByRequests(
                 requests.stream().map(LendingRequest::id).toList());
         for (LendingRequest request : requests) {
-            String partner =
-                    partners.computeIfAbsent(request.requestingStationUid(), uid -> loans.stationName(uid, stationId));
+            UUID borrowingStation = request.requestingStationUid();
+            String partner = borrowingStation == null
+                    ? loans.borrowerName(request, stationId)
+                    : partners.computeIfAbsent(borrowingStation, uid -> loans.stationName(uid, stationId));
             boolean overdue = LendingReturnService.isOverdue(request, today);
             LocalDate last = overdue ? today : request.requestedDateTo();
             for (var line : lines.getOrDefault(request.id(), List.of())) {

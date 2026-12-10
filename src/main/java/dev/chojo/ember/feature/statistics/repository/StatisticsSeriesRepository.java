@@ -318,7 +318,8 @@ public class StatisticsSeriesRepository {
                             to_char(created_at, 'YYYY-MM') AS month,
                             count(*)                       AS count
                         FROM lending_request
-                        WHERE created_at >= date_trunc('month', (%s)::TIMESTAMP)
+                        WHERE borrower_kind = 'STATION'
+                          AND created_at >= date_trunc('month', (%s)::TIMESTAMP)
                           AND created_at < date_trunc('month', now()) + INTERVAL '1 month'
                         GROUP BY month
                         ORDER BY month;""", windowStart(window))

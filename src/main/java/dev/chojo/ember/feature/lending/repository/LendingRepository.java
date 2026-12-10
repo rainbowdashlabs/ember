@@ -16,6 +16,10 @@ import dev.chojo.ember.feature.federation.entity.LendingRequestItem;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.entity.LentOutItem;
 import dev.chojo.ember.feature.inventory.repository.ItemCustodySql;
+import dev.chojo.ember.feature.lending.entity.LinePrice;
+import dev.chojo.ember.feature.lending.entity.LoanBorrower;
+import dev.chojo.ember.feature.lending.entity.LoanMessage;
+import dev.chojo.ember.feature.lending.entity.SenderKind;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -46,11 +50,14 @@ import static dev.chojo.ember.util.sql.SqlSupport.insertReturning;
 public class LendingRepository {
     private static final String LENDING_REQUEST_COLUMNS = """
             id, requesting_station_uid, owning_station_uid, status, requested_date_from, \
-            requested_date_to, created_by, created_at, updated_at, event_id, event_date, occasion, uid""";
+            requested_date_to, created_by, created_at, updated_at, event_id, event_date, occasion, uid, \
+            borrower_kind, borrower_member_id, borrower_guest_id, borrower_name, estimate_cents""";
     private static final String LENDING_REQUEST_ITEM_COLUMNS =
             "id, request_id, inventory_id, item_id, art_id, quantity, need_id, label";
     private static final String LENDING_MESSAGE_COLUMNS =
             "id, request_id, sender_station_uid, sender_member_id, message, is_system, created_at";
+    private static final String LOAN_MESSAGE_COLUMNS =
+            "id, request_id, sender_kind, sender_station_uid, sender_member_id, message, is_system, created_at";
     /** A block with its chosen pieces as an array, read from {@code inventory_block b}. */
     private static final String INVENTORY_BLOCK_SELECT = """
             SELECT b.id, b.station_id, b.inventory_id, b.art_id, b.quantity, b.block_from, b.block_to, b.reason,
@@ -129,6 +136,71 @@ public class LendingRepository {
                         .bind("occasion", occasion == null ? "" : occasion),
                 LendingRequest.map(),
                 LENDING_REQUEST_COLUMNS);
+    }
+
+    /**
+     * Writes down a loan of the station's gear to one of its members or to a guest. It starts as
+     * requested and names no requesting station; the borrower's name is copied onto it for its history.
+     *
+     * @param owningStationUid the station that lends
+     * @param borrower         who borrows
+     * @param dateFrom         the first day
+     * @param dateTo           the last day
+     * @param createdBy        the member who made the loan, or {@code null}
+     * @param occasion         what the loan is for, or an empty text
+     * @param estimateCents    the non-binding price of the whole loan, or {@code null}
+     * @return the stored loan
+     */
+    public LendingRequest createBorrowerLoan(
+            UUID owningStationUid,
+            LoanBorrower borrower,
+            LocalDate dateFrom,
+            LocalDate dateTo,
+            @Nullable Integer createdBy,
+            String occasion,
+            @Nullable Integer estimateCents) {
+        Integer memberId = borrower instanceof LoanBorrower.Member member ? member.memberId() : null;
+        Integer guestId = borrower instanceof LoanBorrower.Guest guest ? guest.guestId() : null;
+        return insertReturning(
+                """
+                INSERT INTO lending_request(uid, owning_station_uid, status, requested_date_from, requested_date_to,
+                                            created_by, occasion, borrower_kind, borrower_member_id, borrower_guest_id,
+                                            borrower_name, estimate_cents)
+                VALUES (:uid::uuid, :owning_station_uid::uuid, :status, :date_from, :date_to, :created_by, :occasion,
+                        :borrower_kind, :borrower_member_id, :borrower_guest_id, :borrower_name, :estimate_cents)
+                RETURNING %s;""",
+                call().bind("uid", UUID.randomUUID(), StandardValueConverter.UUID_STRING)
+                        .bind("owning_station_uid", owningStationUid, StandardValueConverter.UUID_STRING)
+                        .bind("status", LendingStatus.REQUESTED)
+                        .bind("date_from", dateFrom)
+                        .bind("date_to", dateTo)
+                        .bind("created_by", createdBy)
+                        .bind("occasion", occasion)
+                        .bind("borrower_kind", borrower.kind())
+                        .bind("borrower_member_id", memberId)
+                        .bind("borrower_guest_id", guestId)
+                        .bind("borrower_name", borrower.name())
+                        .bind("estimate_cents", estimateCents),
+                LendingRequest.map(),
+                LENDING_REQUEST_COLUMNS);
+    }
+
+    /**
+     * Replaces the name a deleted member left on the loans they borrowed with a placeholder and lets go
+     * of the member, so the loans stay in the station's history without naming the person.
+     *
+     * @param memberId    the member being deleted
+     * @param placeholder what the loans show instead of the name
+     * @return how many loans named the member
+     */
+    public int forgetBorrowingMember(int memberId, String placeholder) {
+        return query("""
+                UPDATE lending_request
+                SET borrower_name = :placeholder, borrower_member_id = NULL
+                WHERE borrower_member_id = :member_id;""")
+                .single(call().bind("member_id", memberId).bind("placeholder", placeholder))
+                .update()
+                .rows();
     }
 
     /**
@@ -306,16 +378,37 @@ public class LendingRepository {
             int quantity,
             @Nullable Integer needId,
             OfferedIds offered) {
+        return addRequestItem(requestId, inventoryId, itemId, artId, quantity, needId, offered, null);
+    }
+
+    /**
+     * Adds a line as {@link #addRequestItem(int, Integer, Integer, Integer, int, Integer, OfferedIds)}
+     * does, with the price it is lent at.
+     *
+     * @param price the price copied from the terms, or {@code null} for none
+     * @return the stored line
+     */
+    public LendingRequestItem addRequestItem(
+            int requestId,
+            @Nullable Integer inventoryId,
+            @Nullable Integer itemId,
+            @Nullable Integer artId,
+            int quantity,
+            @Nullable Integer needId,
+            OfferedIds offered,
+            @Nullable LinePrice price) {
         return insertReturning(
                 """
                 INSERT INTO lending_request_item(request_id, inventory_id, item_id, art_id, quantity, need_id, label,
-                                                            offered_inventory_id, offered_art_id, offered_item_id)
+                                                            offered_inventory_id, offered_art_id, offered_item_id,
+                                                            price_cents, price_unit, price_note)
                 VALUES (:request_id, :inventory_id, :item_id, :art_id, :quantity, :need_id,
                         coalesce((SELECT name FROM inventory_art WHERE id = :art_id),
                                  (SELECT name FROM inventory_item WHERE id = :item_id),
                                  (SELECT name FROM inventory WHERE id = :inventory_id),
                                  ''),
-                        :offered_inventory_id, :offered_art_id, :offered_item_id)
+                        :offered_inventory_id, :offered_art_id, :offered_item_id,
+                        :price_cents, :price_unit, :price_note)
                 RETURNING %s;""",
                 call().bind("request_id", requestId)
                         .bind("inventory_id", inventoryId)
@@ -325,7 +418,10 @@ public class LendingRepository {
                         .bind("need_id", needId)
                         .bind("offered_inventory_id", offered.inventoryId())
                         .bind("offered_art_id", offered.artId())
-                        .bind("offered_item_id", offered.itemId()),
+                        .bind("offered_item_id", offered.itemId())
+                        .bind("price_cents", price == null ? null : price.cents())
+                        .bind("price_unit", price == null ? null : price.unit())
+                        .bind("price_note", price == null ? null : price.note()),
                 LendingRequestItem.map(),
                 LENDING_REQUEST_ITEM_COLUMNS);
     }
@@ -536,7 +632,7 @@ public class LendingRepository {
                     r.status,
                     r.requested_date_from AS date_from,
                     r.requested_date_to   AS date_to,
-                    s.name                AS requesting_station_name
+                    coalesce(s.name, r.borrower_name, '') AS requesting_station_name
                 FROM
                     lending_request_item ri
                         JOIN lending_request r
@@ -572,11 +668,60 @@ public class LendingRepository {
     }
 
     public List<LendingMessage> findMessagesByRequest(int requestId) {
-        return query(
-                        "SELECT %s FROM lending_message WHERE request_id = :request_id ORDER BY created_at;",
-                        LENDING_MESSAGE_COLUMNS)
+        return query("""
+                        SELECT %s FROM lending_message
+                        WHERE request_id = :request_id AND sender_kind = 'STATION'
+                        ORDER BY created_at;""", LENDING_MESSAGE_COLUMNS)
                 .single(call().bind("request_id", requestId))
                 .map(LendingMessage.map())
+                .all();
+    }
+
+    /**
+     * Writes a message on a loan of any kind: one of a station, or one of the member or guest who borrows.
+     *
+     * @param requestId        the loan
+     * @param senderKind       who writes
+     * @param senderStationUid the station writing, or {@code null} for the borrower
+     * @param senderMemberId   the member writing, or {@code null} for a system message or a guest
+     * @param message          the text
+     * @param isSystem         whether it records a step rather than somebody's words
+     * @return the stored message
+     */
+    public LoanMessage createLoanMessage(
+            int requestId,
+            SenderKind senderKind,
+            @Nullable UUID senderStationUid,
+            @Nullable Integer senderMemberId,
+            String message,
+            boolean isSystem) {
+        return insertReturning(
+                """
+                INSERT INTO lending_message(request_id, sender_kind, sender_station_uid, sender_member_id, message, is_system)
+                VALUES (:request_id, :sender_kind, :sender_station_uid::uuid, :sender_member_id, :message, :is_system)
+                RETURNING %s;""",
+                call().bind("request_id", requestId)
+                        .bind("sender_kind", senderKind)
+                        .bind("sender_station_uid", senderStationUid == null ? null : senderStationUid.toString())
+                        .bind("sender_member_id", senderMemberId)
+                        .bind("message", message)
+                        .bind("is_system", isSystem),
+                LoanMessage.map(),
+                LOAN_MESSAGE_COLUMNS);
+    }
+
+    /**
+     * Every message on a loan, whoever wrote it, oldest first.
+     *
+     * @param requestId the loan
+     * @return the messages
+     */
+    public List<LoanMessage> findLoanMessages(int requestId) {
+        return query(
+                        "SELECT %s FROM lending_message WHERE request_id = :request_id ORDER BY created_at, id;",
+                        LOAN_MESSAGE_COLUMNS)
+                .single(call().bind("request_id", requestId))
+                .map(LoanMessage.map())
                 .all();
     }
 
@@ -590,6 +735,7 @@ public class LendingRepository {
                 FROM
                     lending_message
                 WHERE request_id = :request_id
+                  AND sender_kind = 'STATION'
                   AND sender_station_uid = :station_uid::uuid
                 ORDER BY created_at;""", LENDING_MESSAGE_COLUMNS)
                 .single(call().bind("request_id", requestId)

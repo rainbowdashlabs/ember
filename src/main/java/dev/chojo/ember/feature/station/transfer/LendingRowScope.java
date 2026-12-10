@@ -5,6 +5,8 @@
  */
 package dev.chojo.ember.feature.station.transfer;
 
+import dev.chojo.ember.feature.lending.entity.BorrowerKind;
+import dev.chojo.ember.feature.lending.entity.SenderKind;
 import dev.chojo.ember.tracking.engine.ImportReach;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -25,10 +27,12 @@ import static dev.chojo.ember.feature.station.transfer.WireValues.asUuid;
  * Holds the lending rows of an import to the station it brings, since they name stations by uid and the
  * stations named there see them.
  *
- * <p>A lending request arrives only where the imported station is one of its two stations, and the other
- * one is either not on this installation or one the import may name ({@link ImportReach}). A message
- * arrives only where its request arrived in the same run and its sender is one of that request's two
- * stations. Every row held back is counted in the log.
+ * <p>A lending request between stations arrives only where the imported station is one of its two
+ * stations, and the other one is either not on this installation or one the import may name
+ * ({@link ImportReach}). A loan to a member or a guest arrives where the imported station lends it, since
+ * it has no other station. A message arrives only where its request arrived in the same run and it was
+ * written by one of that request's stations or, on a loan to a member or a guest, by the borrower. Every
+ * row held back is counted in the log.
  */
 public final class LendingRowScope {
     private static final Logger log = LoggerFactory.getLogger(LendingRowScope.class);
@@ -102,7 +106,13 @@ public final class LendingRowScope {
         UUID requesting = asUuid(row.get("requesting_station_uid"));
         UUID owning = asUuid(row.get("owning_station_uid"));
         Integer sourceId = asInteger(row.get("id"));
-        if (requesting == null || owning == null || sourceId == null) return false;
+        if (owning == null || sourceId == null) return false;
+        if (lendsToAPerson(row)) {
+            if (!importedUid.equals(owning)) return false;
+            context.recordLendingParties(sourceId, null, owning);
+            return true;
+        }
+        if (requesting == null) return false;
         UUID other;
         if (importedUid.equals(requesting)) {
             other = owning;
@@ -118,9 +128,29 @@ public final class LendingRowScope {
 
     private static boolean fromAParty(StationImportContext context, Map<String, Object> row) {
         Integer requestId = asInteger(row.get("request_id"));
+        if (requestId == null) return false;
+        if (!isFromAStation(row)) return context.tookLoanToAPerson(requestId);
         UUID sender = asUuid(row.get("sender_station_uid"));
-        if (requestId == null || sender == null) return false;
+        if (sender == null) return false;
         return context.lendingPartiesOf(requestId).stream().anyMatch(party -> Objects.equals(party, sender));
+    }
+
+    /**
+     * Whether an exported request lends to a member or a guest. A row exported before borrowers had a kind
+     * is a loan between stations.
+     */
+    private static boolean lendsToAPerson(Map<String, Object> row) {
+        Object kind = row.get("borrower_kind");
+        return kind != null && !BorrowerKind.STATION.name().equals(kind.toString());
+    }
+
+    /**
+     * Whether an exported message was written by a station. A row exported before messages had a sender
+     * kind was.
+     */
+    private static boolean isFromAStation(Map<String, Object> row) {
+        Object kind = row.get("sender_kind");
+        return kind == null || SenderKind.STATION.name().equals(kind.toString());
     }
 
     private static void report(int heldBack, String what) {

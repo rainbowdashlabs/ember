@@ -106,6 +106,51 @@ class ResponseHeaderPolicyTest {
     }
 
     @Test
+    void aStationsRentalIsKeptNowhereAndLeavesNoReferrer() {
+        for (String path : new String[] {
+            PREFIX + "/public/station/feuerwehr-musterstadt/rental",
+            PREFIX + "/public/station/feuerwehr-musterstadt/rental/products",
+            PREFIX + "/public/station/feuerwehr-musterstadt/rental/products/12/days"
+        }) {
+            var answer = get(path);
+
+            assertEquals("private, no-store", header(answer, "Cache-Control"), path);
+            assertEquals("no-referrer", header(answer, "Referrer-Policy"), path);
+            assertEquals("noindex", header(answer, "X-Robots-Tag"), path);
+            assertNull(header(answer, "ETag"), path);
+        }
+    }
+
+    @Test
+    void aManagePageIsKeptNowhereAndLeavesNoReferrer() {
+        var answer = get(PREFIX + "/public/rental/some-token/messages");
+
+        assertEquals("private, no-store", header(answer, "Cache-Control"));
+        assertEquals("no-referrer", header(answer, "Referrer-Policy"));
+        assertEquals("noindex", header(answer, "X-Robots-Tag"));
+    }
+
+    @Test
+    void theRentalAvailabilityIsKeptByTheReaderForAMinute() {
+        var answer = get(PREFIX + "/public/station/feuerwehr-musterstadt/rental/availability");
+
+        assertEquals("private, max-age=60", header(answer, "Cache-Control"));
+        assertEquals("no-referrer", header(answer, "Referrer-Policy"));
+        assertEquals("noindex", header(answer, "X-Robots-Tag"));
+    }
+
+    @Test
+    void aPublicPathThatMerelyStartsLikeTheRentalIsStillHeldForAnHour() {
+        for (String path : new String[] {
+            PREFIX + "/public/station/feuerwehr-musterstadt/rentals",
+            PREFIX + "/public/station/feuerwehr-musterstadt/info",
+            PREFIX + "/public/rentalfoo"
+        }) {
+            assertEquals("public, max-age=3600", header(get(path), "Cache-Control"), path);
+        }
+    }
+
+    @Test
     void aPictureBehindASessionIsHeldBriefly() {
         assertEquals("private, max-age=300", header(get(PREFIX + "/session/avatar"), "Cache-Control"));
     }

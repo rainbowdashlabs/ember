@@ -115,6 +115,9 @@ export default {
         loadError: 'Die Rechtsdokumente konnten nicht geladen werden. Bitte später erneut versuchen.',
         required: 'Bitte stimme der Datenschutzerklärung und den Nutzungsbedingungen zu.',
     },
+    honeypotField: {
+        label: 'Dieses Feld bitte leer lassen',
+    },
     landing: {
         meta: {
             title: 'Ember - Verwaltung für Jugendfeuerwehren',
@@ -11040,6 +11043,7 @@ export default {
             AT_STATION: 'Bei der Wache',
             WITH_MEMBER: 'Bei einem Mitglied',
             WITH_PARTNER: 'Verliehen',
+            ON_LOAN: 'An Mitglied oder Gast verliehen',
             IN_TRANSIT: 'Unterwegs',
             LOST: 'Verloren',
         },
@@ -12018,6 +12022,7 @@ export default {
             AT_STATION: 'Wache',
             WITH_MEMBER: 'Mitglied',
             WITH_PARTNER: 'Verliehen',
+            ON_LOAN: 'An Mitglied oder Gast verliehen',
             IN_TRANSIT: 'Unterwegs',
             LOST: 'Verloren',
         },

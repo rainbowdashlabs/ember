@@ -21,6 +21,7 @@ import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lending.service.InventoryShareService;
 import dev.chojo.ember.feature.lending.service.LoanRelay;
 import dev.chojo.ember.feature.lending.service.LoanService;
+import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 
 import java.util.concurrent.atomic.AtomicReference;
@@ -64,6 +65,7 @@ public record TestLending(LoanService loans, FederatedLendingService federated) 
                 availability,
                 eventBus,
                 search,
+                new StationMemberRepository(),
                 relay::get);
         var federated = new FederatedLendingService(
                 repository, transport, federation, stations, inventory, arts, shares, borrowedGear, eventBus, loans);

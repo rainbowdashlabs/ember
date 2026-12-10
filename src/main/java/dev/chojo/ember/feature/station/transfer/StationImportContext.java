@@ -33,6 +33,7 @@ public final class StationImportContext {
     private final WaitingRows waitingRows = new WaitingRows();
     private final Map<UUID, UUID> lendingStandIns = new LinkedHashMap<>();
     private final Map<Integer, Set<UUID>> lendingParties = new HashMap<>();
+    private final Set<Integer> loansToAPerson = new HashSet<>();
     private final List<NewAccountRef> newAccounts = new ArrayList<>();
     private final Set<Integer> createdAccountIds = new HashSet<>();
     private final Map<String, Integer> foundAccounts = new HashMap<>();
@@ -71,14 +72,24 @@ public final class StationImportContext {
     }
 
     /**
-     * Records the two stations of a lending request the run took, so its messages can be held to them.
+     * Records the stations of a lending request the run took, so its messages can be held to them.
      *
      * @param sourceRequestId the request's id at the source
-     * @param requesting      the station asking
+     * @param requesting      the station asking, or {@code null} for a loan to a member or a guest
      * @param owning          the station lending
      */
-    public void recordLendingParties(int sourceRequestId, UUID requesting, UUID owning) {
-        lendingParties.put(sourceRequestId, Set.of(requesting, owning));
+    public void recordLendingParties(int sourceRequestId, @Nullable UUID requesting, UUID owning) {
+        lendingParties.put(sourceRequestId, requesting == null ? Set.of(owning) : Set.of(requesting, owning));
+        if (requesting == null) loansToAPerson.add(sourceRequestId);
+    }
+
+    /**
+     * @param sourceRequestId a lending request's id at the source
+     * @return whether the run took that request and it lends to a member or a guest, whose messages
+     * the borrower may have written
+     */
+    public boolean tookLoanToAPerson(int sourceRequestId) {
+        return loansToAPerson.contains(sourceRequestId);
     }
 
     /**

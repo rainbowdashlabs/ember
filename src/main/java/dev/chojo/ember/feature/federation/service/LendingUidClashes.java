@@ -20,6 +20,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -125,7 +126,7 @@ public class LendingUidClashes {
     }
 
     private static boolean sameParties(LendingRequest arrived, LendingRequest kept) {
-        return arrived.requestingStationUid().equals(kept.requestingStationUid())
+        return Objects.equals(arrived.requestingStationUid(), kept.requestingStationUid())
                 && arrived.owningStationUid().equals(kept.owningStationUid());
     }
 

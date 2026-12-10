@@ -22,6 +22,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.IntConsumer;
 
 /**
  * Owns every change of custody. Nothing else writes an item's custody, the station that custody
@@ -338,7 +339,7 @@ public class ItemCustodyService {
      * item is, not who has it, so the custody only moves when the item was with a member: somebody
      * putting gear on a shelf is handing it back at the same time.
      *
-     * <p>Only a piece that is here can be put away: one reported missing, one with a partner or in the
+     * <p>Only a piece that is here can be put away: one reported missing, one with a partner, on a loan or in the
      * post, and one an open movement carries are refused. One set aside for a loan still sits on the
      * shelf and may be put in a box. Clearing a location is always allowed, since it claims nothing about
      * the piece.
@@ -356,7 +357,9 @@ public class ItemCustodyService {
         }
         if (containerId != null) {
             ItemCustody custody = found.get().custody();
-            if (custody == ItemCustody.WITH_PARTNER || custody == ItemCustody.IN_TRANSIT) {
+            if (custody == ItemCustody.WITH_PARTNER
+                    || custody == ItemCustody.ON_LOAN
+                    || custody == ItemCustody.IN_TRANSIT) {
                 throw InventoryRefusal.CUSTODY_PIECE_NOT_HERE_TO_PUT_AWAY.raise();
             }
             requireFreeToActOn(itemId, Allowance.LOANS_ASIDE);
@@ -490,19 +493,12 @@ public class ItemCustodyService {
      * @throws RefusalResponse if the item is reported missing or carried by an open movement
      */
     public Optional<InventoryItem> lendToPartner(int itemId, Integer partnerStationId) {
-        var found = inventoryRepository.findItemById(itemId);
-        if (found.isEmpty()) {
-            log.warn("Lend skipped: item {} not found", itemId);
-            return Optional.empty();
-        }
-        var item = found.get();
-        requireNotLost(item);
-        requireFreeToActOn(itemId, Allowance.LOANS_ASIDE);
-        closeCurrentSpell(item);
-        inventoryRepository.updateCustody(
-                itemId, ItemCustody.WITH_PARTNER, stationOf(item), null, null, partnerStationId);
-        log.info("Item {} lent to federation partner {}", itemId, partnerStationId);
-        return inventoryRepository.findItemById(itemId);
+        var lent = lendAway(
+                itemId,
+                lender -> inventoryRepository.updateCustody(
+                        itemId, ItemCustody.WITH_PARTNER, lender, null, null, partnerStationId));
+        if (lent.isPresent()) log.info("Item {} lent to federation partner {}", itemId, partnerStationId);
+        return lent;
     }
 
     /**
@@ -512,10 +508,75 @@ public class ItemCustodyService {
      * @return the updated item, or empty if the item was not found
      */
     public Optional<InventoryItem> returnFromPartner(int itemId) {
+        var back = bringBack(itemId, ItemCustody.WITH_PARTNER);
+        if (back.isPresent()) log.info("Item {} returned from a federation partner", itemId);
+        return back;
+    }
+
+    /**
+     * Records that a member or a guest of the station has the item on a loan. The custody station stays
+     * the lender, as for a partner, and the custody loan names the loan holding it.
+     *
+     * <p>The loan handing it over has asked about other loans already, piece by piece, before anything
+     * moved; here only the loss and the movements are asked again.
+     *
+     * @param itemId the item ID
+     * @param loanId the loan to the member or guest
+     * @return the updated item, or empty if the item was not found
+     * @throws RefusalResponse if the item is reported missing or carried by an open movement
+     */
+    public Optional<InventoryItem> lendToBorrower(int itemId, int loanId) {
+        var lent = lendAway(itemId, lender -> inventoryRepository.updateCustodyOnLoan(itemId, lender, loanId));
+        if (lent.isPresent()) log.info("Item {} lent on loan {}", itemId, loanId);
+        return lent;
+    }
+
+    /**
+     * Records that a member or a guest has given the item back, which puts it where it rests.
+     *
+     * @param itemId the item ID
+     * @return the updated item, or empty if the item was not found or was not on loan
+     */
+    public Optional<InventoryItem> returnFromBorrower(int itemId) {
+        var back = bringBack(itemId, ItemCustody.ON_LOAN);
+        if (back.isPresent()) log.info("Item {} returned from a loan to a member or a guest", itemId);
+        return back;
+    }
+
+    /**
+     * Lets a piece leave the station on a loan: a missing piece or one a movement carries is refused,
+     * whoever held it last lets go of it, and the custody the loan puts it in is written with the lender
+     * as the station it still runs through.
+     *
+     * @param itemId the piece
+     * @param write  writes the custody, given the lending station
+     * @return the piece as it is now, or empty if it was not found
+     */
+    private Optional<InventoryItem> lendAway(int itemId, IntConsumer write) {
         var found = inventoryRepository.findItemById(itemId);
-        if (found.isEmpty() || found.get().custody() != ItemCustody.WITH_PARTNER) return Optional.empty();
+        if (found.isEmpty()) {
+            log.warn("Lend skipped: item {} not found", itemId);
+            return Optional.empty();
+        }
+        var item = found.get();
+        requireNotLost(item);
+        requireFreeToActOn(itemId, Allowance.LOANS_ASIDE);
+        closeCurrentSpell(item);
+        write.accept(stationOf(item));
+        return inventoryRepository.findItemById(itemId);
+    }
+
+    /**
+     * Puts a piece that is away on a loan back where it rests.
+     *
+     * @param itemId the piece
+     * @param away   the custody the loan put it in
+     * @return the piece as it is now, or empty if it was not found or not away on such a loan
+     */
+    private Optional<InventoryItem> bringBack(int itemId, ItemCustody away) {
+        var found = inventoryRepository.findItemById(itemId);
+        if (found.isEmpty() || found.get().custody() != away) return Optional.empty();
         writeResting(found.get());
-        log.info("Item {} returned from a federation partner", itemId);
         return inventoryRepository.findItemById(itemId);
     }
 

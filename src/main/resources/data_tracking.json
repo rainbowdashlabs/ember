@@ -1,7 +1,7 @@
 {
   "version": 1,
   "schemaHash": "sha256:906663393bb5aa0002549343a2082a3dd516747e53bb8ce8a927c9f1f6b9be77",
-  "generatedAt": "2026-12-10T10:42:43Z",
+  "generatedAt": "2026-12-10T10:44:55Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -25158,10 +25158,11 @@
           "owner_cluster_id"
         ],
         "optionalReferences": [
+          "custody_loan_id",
           "custody_partner_station_id",
           "owner_station_id"
         ],
-        "rationale": "A station's items go with it. A station carries no association with it, so an item the association owns arrives as owned by a body that does not run on the destination, which is what an empty owner says. A partner station is found again by its uid, and only a station that keeps a partnership with the moving station: gear lent out names the partner holding it when that partner runs on the destination too, and otherwise names none, as gear lent to another installation does. Borrowed gear always names its owner by uid in a column of its own, which the owner lookup reads; it names the owner by id as well when the owner runs on the destination, and keeps only the uid otherwise. The loan itself moves with the lending request."
+        "rationale": "A station's items go with it. A station carries no association with it, so an item the association owns arrives as owned by a body that does not run on the destination, which is what an empty owner says. A partner station is found again by its uid, and only a station that keeps a partnership with the moving station: gear lent out names the partner holding it when that partner runs on the destination too, and otherwise names none, as gear lent to another installation does. Borrowed gear always names its owner by uid in a column of its own, which the owner lookup reads; it names the owner by id as well when the owner runs on the destination, and keeps only the uid otherwise. The loan itself moves with the lending request. A piece on loan to a member or a guest names its loan, which moves with the station that lends it and is found again under its new id."
       },
       "gdprExport": {
         "status": "TRACKED",

@@ -150,7 +150,7 @@ public class StatisticsRepository {
                             count(ii.id)                                             AS total,
                             count(ii.id) FILTER (WHERE ii.custody = 'WITH_MEMBER')   AS assigned,
                             count(ii.id) FILTER (WHERE ii.custody = 'LOST')          AS lost,
-                            count(ii.id) FILTER (WHERE ii.custody IN ('WITH_PARTNER', 'IN_TRANSIT')
+                            count(ii.id) FILTER (WHERE ii.custody IN ('WITH_PARTNER', 'ON_LOAN', 'IN_TRANSIT')
                                 OR (ii.custody = 'WITH_OWNER' AND ii.owner_kind <> 'STATION')) AS away
                         FROM
                             inventory i

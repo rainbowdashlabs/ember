@@ -1059,7 +1059,7 @@ public class InventoryRepository {
                     count(*)                                                      AS total,
                     count(*) FILTER (WHERE it.custody = 'WITH_OWNER')             AS in_store,
                     count(*) FILTER (WHERE it.custody = 'WITH_MEMBER')            AS with_member,
-                    count(*) FILTER (WHERE it.custody = 'WITH_PARTNER')           AS lent,
+                    count(*) FILTER (WHERE it.custody IN ('WITH_PARTNER', 'ON_LOAN')) AS lent,
                     count(*) FILTER (WHERE it.custody = 'LOST')                   AS lost,
                     count(*) FILTER (WHERE it.custody IN ('AT_STATION', 'IN_TRANSIT')) AS at_station
                 FROM inventory_item it
@@ -1765,7 +1765,19 @@ public class InventoryRepository {
             @Nullable Integer custodyMovementId,
             @Nullable Integer custodyPartnerStationId) {
         return writeCustody(
-                itemId, custody, custodyStationId, assignedTo, custodyMovementId, custodyPartnerStationId, false);
+                itemId, custody, custodyStationId, assignedTo, custodyMovementId, custodyPartnerStationId, null, false);
+    }
+
+    /**
+     * Writes that an item is on loan to a member or a guest of the station that lends it.
+     *
+     * @param itemId           the item ID
+     * @param custodyStationId the station that lends it
+     * @param loanId           the loan holding it
+     * @return {@code true} if the item row was updated
+     */
+    public boolean updateCustodyOnLoan(int itemId, int custodyStationId, int loanId) {
+        return writeCustody(itemId, ItemCustody.ON_LOAN, custodyStationId, null, null, null, loanId, false);
     }
 
     /**
@@ -1784,7 +1796,7 @@ public class InventoryRepository {
      */
     public boolean updateCustodyFoundAgain(
             int itemId, ItemCustody custody, @Nullable Integer custodyStationId, @Nullable Integer assignedTo) {
-        return writeCustody(itemId, custody, custodyStationId, assignedTo, null, null, true);
+        return writeCustody(itemId, custody, custodyStationId, assignedTo, null, null, null, true);
     }
 
     /**
@@ -1806,6 +1818,7 @@ public class InventoryRepository {
             @Nullable Integer assignedTo,
             @Nullable Integer custodyMovementId,
             @Nullable Integer custodyPartnerStationId,
+            @Nullable Integer custodyLoanId,
             boolean foundAgain) {
         boolean markLost = custody == ItemCustody.LOST;
         return query("""
@@ -1813,6 +1826,7 @@ public class InventoryRepository {
                 SET custody                    = :custody,
                     custody_station_id         = :custody_station_id,
                     custody_partner_station_id = :custody_partner_station_id,
+                    custody_loan_id            = :custody_loan_id,
                     custody_movement_id        = :custody_movement_id,
                     assigned_to                = :assigned_to,
                     lost_at                    = CASE
@@ -1833,6 +1847,7 @@ public class InventoryRepository {
                         .bind(
                                 "custody_partner_station_id",
                                 custody == ItemCustody.WITH_PARTNER ? custodyPartnerStationId : null)
+                        .bind("custody_loan_id", custody == ItemCustody.ON_LOAN ? custodyLoanId : null)
                         .bind("custody_movement_id", custodyMovementId)
                         .bind("assigned_to", assignedTo)
                         .bind("mark_lost", markLost)
