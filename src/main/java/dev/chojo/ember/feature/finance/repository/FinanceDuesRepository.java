@@ -53,6 +53,7 @@ public class FinanceDuesRepository {
             (SELECT d.id, d.plan_id, d.member_id, d.member_name, c.amount_cents, d.minimum_cents, c.reference,
                     c.release_kind IS NOT NULL AS waived, c.release_note AS waive_reason,
                     c.release_kind IS NOT DISTINCT FROM 'UNREGISTERED' AS unregistered, d.amount_set, d.left_on,
+                    d.reported_paid_at,
                     billed.id AS document_id, billed.reference AS document_reference,
                     d.created_at, d.updated_at, c.id AS claim_id, c.account_id, c.fund_id,
                     c.partner_account_id
