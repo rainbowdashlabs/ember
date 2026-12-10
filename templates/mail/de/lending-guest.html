@@ -1,7 +1,13 @@
 {% extends '_layout.html' %}
 {% block body %}
       <h2>Hallo {{ name }},</h2>
-{% if kind == 'created' %}
+{% if kind == 'confirm' %}
+      <p>du hast bei <strong>{{ stationName }}</strong> Ausrüstung für den {{ window }} angefragt.</p>
+      <p>Bitte bestätige die Anfrage über den folgenden Link. Erst dann geht sie an die Organisation.</p>
+      <div class="btn-wrap"><a class="btn" href="{{ url }}">Anfrage bestätigen</a></div>
+      <p class="hint">Der Link gilt 48 Stunden. Danach ist die Anfrage verworfen. Bitte bewahre ihn auf: Über denselben Link verfolgst du später deine Anfrage.</p>
+      <p class="hint">Falls du nichts angefragt hast, kannst du diese Mail einfach ignorieren.</p>
+{% elseif kind == 'created' %}
       <p><strong>{{ stationName }}</strong> hat für dich eine Ausleihe vom {{ window }} eingetragen.</p>
       <p>Unter folgendem Link siehst du, was du ausleihst, und kannst der Organisation schreiben:</p>
       <div class="btn-wrap"><a class="btn" href="{{ url }}">Ausleihe ansehen</a></div>

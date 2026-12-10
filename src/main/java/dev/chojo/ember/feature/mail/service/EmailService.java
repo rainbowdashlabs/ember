@@ -893,7 +893,8 @@ public class EmailService implements TaskSource {
      * @param stationId   the station lending
      * @param email       the guest's address
      * @param name        the guest's name
-     * @param kind        what happened: created, approved, declined, lent, returned or message
+     * @param kind        what happened: confirm (a request waits for the guest), created, approved, declined, lent,
+     *                    returned or message
      * @param stationName the name of the station
      * @param window      the days of the loan as the guest reads them
      * @param manageUrl   the link to the loan, only with the mail that hands it out

@@ -38,6 +38,11 @@ public class LendingFeedDetails implements FeedDetailsContributor {
                 details.putIfPresent(details.label("itemSummary"), itemSummary);
                 addNeeded(details);
             }
+            case NotificationParams.LendingGuestRequest(String guestName, String itemSummary) -> {
+                details.putIfPresent(details.label("guest"), guestName);
+                details.putIfPresent(details.label("itemSummary"), itemSummary);
+                addNeeded(details);
+            }
             case NotificationParams.LendingStatusChange(String stationName, LendingStatus status) -> {
                 details.putIfPresent(details.label("status", "Status"), details.statusWithSymbol(status.name()));
                 details.putIfPresent(details.label("station", "Station"), stationName);

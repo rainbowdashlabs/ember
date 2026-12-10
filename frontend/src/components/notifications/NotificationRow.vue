@@ -43,6 +43,7 @@ const typeIcons: Partial<Record<NotificationType, string>> = {
   LOST_AND_FOUND_NEW: 'box-open',
   LOST_AND_FOUND_CLAIMED: 'box-open',
   LENDING_NEW_REQUEST: 'handshake',
+  LENDING_GUEST_REQUEST: 'store',
   LENDING_STATUS_CHANGE: 'handshake',
   LENDING_NEW_MESSAGE: 'envelope',
   LENDING_MEMBER_LOAN_OVERDUE: 'hourglass-half',

@@ -9,6 +9,7 @@ import dev.chojo.ember.api.ErrorResponseWrapper;
 import dev.chojo.ember.api.RateLimits;
 import dev.chojo.ember.api.RouteSupport;
 import dev.chojo.ember.api.Routes;
+import dev.chojo.ember.api.auth.StationFree;
 import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.api.refusal.GeneralRefusal;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteLendingDocument;
@@ -16,15 +17,25 @@ import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduc
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductDetail;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductList;
 import dev.chojo.ember.feature.federation.service.LendingDays;
+import dev.chojo.ember.feature.lending.service.GuestRentalService;
+import dev.chojo.ember.feature.lending.service.GuestRentalService.GuestChange;
+import dev.chojo.ember.feature.lending.service.GuestRentalService.GuestMessage;
+import dev.chojo.ember.feature.lending.service.GuestRentalService.GuestRentalView;
 import dev.chojo.ember.feature.lending.service.PublicCatalogService;
 import dev.chojo.ember.feature.lending.service.PublicCatalogService.AvailabilityDay;
 import dev.chojo.ember.feature.lending.service.PublicRentalRateLimiter;
+import dev.chojo.ember.feature.lending.service.PublicRentalService;
+import dev.chojo.ember.feature.lending.service.PublicRentalService.PublicEstimate;
+import dev.chojo.ember.feature.lending.service.PublicRentalService.PublicTerms;
+import dev.chojo.ember.feature.lending.service.PublicRentalService.RentalAsk;
 import dev.chojo.ember.feature.media.route.MediaResponses;
 import io.javalin.http.Context;
+import io.javalin.http.HttpStatus;
 import io.javalin.openapi.HttpMethod;
 import io.javalin.openapi.OpenApi;
 import io.javalin.openapi.OpenApiContent;
 import io.javalin.openapi.OpenApiParam;
+import io.javalin.openapi.OpenApiRequestBody;
 import io.javalin.openapi.OpenApiResponse;
 import io.javalin.router.JavalinDefaultRoutingApi;
 import jakarta.inject.Inject;
@@ -45,11 +56,19 @@ public class PublicRentalRoutes implements Routes {
 
     private final PublicCatalogService catalog;
     private final PublicRentalRateLimiter limiter;
+    private final PublicRentalService requests;
+    private final GuestRentalService guests;
 
     @Inject
-    public PublicRentalRoutes(PublicCatalogService catalog, PublicRentalRateLimiter limiter) {
+    public PublicRentalRoutes(
+            PublicCatalogService catalog,
+            PublicRentalRateLimiter limiter,
+            PublicRentalService requests,
+            GuestRentalService guests) {
         this.catalog = catalog;
         this.limiter = limiter;
+        this.requests = requests;
+        this.guests = guests;
     }
 
     @Override
@@ -62,6 +81,18 @@ public class PublicRentalRoutes implements Routes {
         routes.get(prefix + STATION + "/pictures/{pictureKey}", this::picture);
         routes.get(prefix + STATION + "/availability", this::availability);
         routes.get(prefix + STATION + "/embed-origins", this::embedOrigins);
+        routes.post(prefix + STATION + "/requests", this::sendRequest);
+        routes.get(prefix + STATION + "/terms", this::terms);
+        routes.get(prefix + STATION + "/estimate", this::estimate);
+        routes.post(prefix + "/public/rental/{token}/confirmed", this::confirm);
+        routes.get(prefix + "/public/rental/{token}", this::guestView);
+        routes.put(prefix + "/public/rental/{token}", this::guestChange);
+        routes.post(prefix + "/public/rental/{token}/withdrawn", this::guestWithdraw);
+        routes.get(prefix + "/public/rental/{token}/messages", this::guestMessages);
+        routes.post(prefix + "/public/rental/{token}/messages", this::guestSendMessage);
+        routes.get(prefix + "/public/rental/{token}/documents", this::guestDocuments);
+        routes.get(prefix + "/public/rental/{token}/documents/{attachmentId}/file", this::guestDocumentFile);
+        routes.post(prefix + "/public/rental/{token}/data-deleted", this::guestDeleteData);
     }
 
     private int resolveStation(Context ctx) {
@@ -245,6 +276,243 @@ public class PublicRentalRoutes implements Routes {
     private void limitCounting(Context ctx, @Nullable LocalDate from) {
         if (from != null) RateLimits.enforce(GeneralRefusal.REQUESTS_TOO_OFTEN, limiter.tryAvailability(ctx.ip()));
     }
+
+    @OpenApi(
+            path = "/api/v1/public/station/{stationUid}/rental/requests",
+            methods = HttpMethod.POST,
+            summary = "Sends a guest's rental request; it waits until the guest confirms it with the mailed link",
+            pathParams = @OpenApiParam(name = "stationUid", required = true),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = RentalAsk.class)),
+            responses = {
+                @OpenApiResponse(status = "202"),
+                @OpenApiResponse(status = "400", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "409", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "429", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void sendRequest(Context ctx) {
+        int stationId = resolveStation(ctx);
+        RateLimits.enforce(GeneralRefusal.REQUESTS_TOO_OFTEN, limiter.tryRequest(ctx.ip(), stationId));
+        requests.request(stationId, ctx.bodyAsClass(RentalAsk.class), ctx.ip());
+        ctx.status(HttpStatus.ACCEPTED);
+    }
+
+    @OpenApi(
+            path = "/api/v1/public/station/{stationUid}/rental/terms",
+            methods = HttpMethod.GET,
+            summary = "The rental terms, privacy notice, questions and bookable days a guest reads before asking",
+            pathParams = @OpenApiParam(name = "stationUid", required = true),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = PublicTerms.class)),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void terms(Context ctx) {
+        ctx.json(requests.terms(resolveStation(ctx)));
+    }
+
+    @OpenApi(
+            path = "/api/v1/public/station/{stationUid}/rental/estimate",
+            methods = HttpMethod.GET,
+            summary = "The price a guest can expect for rows and days, not binding",
+            pathParams = @OpenApiParam(name = "stationUid", required = true),
+            queryParams = {
+                @OpenApiParam(name = "from", required = true, description = "First day, yyyy-MM-dd"),
+                @OpenApiParam(name = "to", description = "Last day, yyyy-MM-dd"),
+                @OpenApiParam(
+                        name = "lines",
+                        required = true,
+                        description = "Rows and counts, such as art-12:3,item-7:1")
+            },
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = PublicEstimate.class)),
+                @OpenApiResponse(status = "400", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "429", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void estimate(Context ctx) {
+        int stationId = resolveStation(ctx);
+        RateLimits.enforce(GeneralRefusal.REQUESTS_TOO_OFTEN, limiter.tryAvailability(ctx.ip()));
+        ctx.json(requests.estimate(stationId, day(ctx, "from"), day(ctx, "to"), ctx.queryParam("lines")));
+    }
+
+    @OpenApi(
+            path = "/api/v1/public/rental/{token}/confirmed",
+            methods = HttpMethod.POST,
+            summary = "Confirms a guest's rental request with the mailed link; confirming twice changes nothing",
+            pathParams = @OpenApiParam(name = "token", required = true),
+            responses = {
+                @OpenApiResponse(status = "204"),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "429", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    @StationFree(
+            "the token mailed to the guest is the authorisation and names one request; the station follows from it")
+    private void confirm(Context ctx) {
+        RateLimits.enforce(GeneralRefusal.REQUESTS_TOO_OFTEN, limiter.tryConfirm(ctx.ip()));
+        requests.confirm(ctx.pathParam("token"));
+        ctx.status(HttpStatus.NO_CONTENT);
+    }
+
+    @OpenApi(
+            path = "/api/v1/public/rental/{token}",
+            methods = HttpMethod.GET,
+            summary = "The guest's request or loan as the guest reads it; reading changes nothing",
+            pathParams = @OpenApiParam(name = "token", required = true),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = GuestRentalView.class)),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "409", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "429", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    @StationFree(
+            "the token mailed to the guest is the authorisation and names one request or loan; the station follows from it")
+    private void guestView(Context ctx) {
+        ctx.json(guests.view(token(ctx)));
+    }
+
+    @OpenApi(
+            path = "/api/v1/public/rental/{token}",
+            methods = HttpMethod.PUT,
+            summary = "Changes days and lines of the guest's loan while the station has not answered it",
+            pathParams = @OpenApiParam(name = "token", required = true),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = GuestChange.class)),
+            responses = {
+                @OpenApiResponse(status = "204"),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "409", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "429", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    @StationFree(
+            "the token mailed to the guest is the authorisation and names one request or loan; the station follows from it")
+    private void guestChange(Context ctx) {
+        guests.change(token(ctx), ctx.bodyAsClass(GuestChange.class));
+        ctx.status(HttpStatus.NO_CONTENT);
+    }
+
+    @OpenApi(
+            path = "/api/v1/public/rental/{token}/withdrawn",
+            methods = HttpMethod.POST,
+            summary = "Withdraws the guest's request or loan before the gear is handed out",
+            pathParams = @OpenApiParam(name = "token", required = true),
+            responses = {
+                @OpenApiResponse(status = "204"),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "409", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "429", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    @StationFree(
+            "the token mailed to the guest is the authorisation and names one request or loan; the station follows from it")
+    private void guestWithdraw(Context ctx) {
+        guests.withdraw(token(ctx));
+        ctx.status(HttpStatus.NO_CONTENT);
+    }
+
+    @OpenApi(
+            path = "/api/v1/public/rental/{token}/messages",
+            methods = HttpMethod.GET,
+            summary = "The messages on the guest's loan, as the guest reads them",
+            pathParams = @OpenApiParam(name = "token", required = true),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = GuestMessage[].class)),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "409", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "429", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    @StationFree(
+            "the token mailed to the guest is the authorisation and names one request or loan; the station follows from it")
+    private void guestMessages(Context ctx) {
+        ctx.json(guests.messages(token(ctx)));
+    }
+
+    @OpenApi(
+            path = "/api/v1/public/rental/{token}/messages",
+            methods = HttpMethod.POST,
+            summary = "Writes a message to the station on the guest's loan",
+            pathParams = @OpenApiParam(name = "token", required = true),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = GuestMessageText.class)),
+            responses = {
+                @OpenApiResponse(status = "204"),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "409", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "429", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    @StationFree(
+            "the token mailed to the guest is the authorisation and names one request or loan; the station follows from it")
+    private void guestSendMessage(Context ctx) {
+        guests.sendMessage(token(ctx), ctx.bodyAsClass(GuestMessageText.class).text());
+        ctx.status(HttpStatus.NO_CONTENT);
+    }
+
+    @OpenApi(
+            path = "/api/v1/public/rental/{token}/documents",
+            methods = HttpMethod.GET,
+            summary = "The documents of the guest's loan while the gear is with them",
+            pathParams = @OpenApiParam(name = "token", required = true),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = RemoteLendingDocument[].class)),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "409", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "429", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    @StationFree(
+            "the token mailed to the guest is the authorisation and names one request or loan; the station follows from it")
+    private void guestDocuments(Context ctx) {
+        ctx.json(guests.documents(token(ctx)).stream()
+                .map(RemoteLendingDocument::of)
+                .toList());
+    }
+
+    @OpenApi(
+            path = "/api/v1/public/rental/{token}/documents/{attachmentId}/file",
+            methods = HttpMethod.GET,
+            summary = "Downloads a document of the guest's loan",
+            pathParams = {
+                @OpenApiParam(name = "token", required = true),
+                @OpenApiParam(name = "attachmentId", type = Integer.class, required = true)
+            },
+            responses = {
+                @OpenApiResponse(status = "200"),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "409", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "429", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    @StationFree(
+            "the token mailed to the guest is the authorisation and names one request or loan; the station follows from it")
+    private void guestDocumentFile(Context ctx) {
+        var file = guests.document(token(ctx), RouteSupport.pathInt(ctx, "attachmentId"));
+        MediaResponses.send(ctx, file.content(), file.fileName());
+    }
+
+    @OpenApi(
+            path = "/api/v1/public/rental/{token}/data-deleted",
+            methods = HttpMethod.POST,
+            summary = "Deletes the guest's data once nothing of theirs runs any more",
+            pathParams = @OpenApiParam(name = "token", required = true),
+            responses = {
+                @OpenApiResponse(status = "204"),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "409", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "429", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    @StationFree(
+            "the token mailed to the guest is the authorisation and names one request or loan; the station follows from it")
+    private void guestDeleteData(Context ctx) {
+        guests.deleteData(token(ctx));
+        ctx.status(HttpStatus.NO_CONTENT);
+    }
+
+    /** The token of the link, after the caller passed the limit on calls by link. */
+    private String token(Context ctx) {
+        RateLimits.enforce(GeneralRefusal.REQUESTS_TOO_OFTEN, limiter.tryManage(ctx.ip()));
+        return ctx.pathParam("token");
+    }
+
+    /**
+     * A message a guest writes.
+     *
+     * @param text the text
+     */
+    public record GuestMessageText(@Nullable String text) {}
 
     private static @Nullable LocalDate day(Context ctx, String name) {
         return LendingDays.parse(ctx.queryParam(name));

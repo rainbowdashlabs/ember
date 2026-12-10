@@ -23,6 +23,7 @@
     "waitlist-invitation-reminder": "Reminder: an invitation to come and look{stationSuffix}",
     "waitlist-trial-started": "Your trial has begun{stationSuffix}",
     "waitlist-removed": "You are no longer on the waiting list{stationSuffix}",
+    "lending-guest-confirm": "Please confirm your request{stationSuffix}",
     "lending-guest-created": "Your loan{stationSuffix}",
     "lending-guest-approved": "Request agreed{stationSuffix}",
     "lending-guest-declined": "Request declined{stationSuffix}",

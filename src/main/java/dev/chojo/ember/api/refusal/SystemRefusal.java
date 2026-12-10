@@ -245,7 +245,13 @@ public enum SystemRefusal implements Refusal {
             58, HttpStatus.BAD_REQUEST, "The stations' share is a percentage from 0 to 100, so nothing was saved"),
 
     /** The instance statistics asked for over a window of time they are not kept for. */
-    STATISTICS_WINDOW_UNKNOWN(59, HttpStatus.BAD_REQUEST, "The statistics are not shown over that span of time");
+    STATISTICS_WINDOW_UNKNOWN(59, HttpStatus.BAD_REQUEST, "The statistics are not shown over that span of time"),
+
+    /** The demo takes no rental requests from guests and enters no loans to guests, since both send mail. */
+    DEMO_BLOCKS_RENTAL(
+            60,
+            HttpStatus.BAD_REQUEST,
+            "Renting to guests is switched off in the demo, because it sends mail, so nothing was saved");
 
     private final Definition definition;
 

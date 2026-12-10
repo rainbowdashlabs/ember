@@ -19,7 +19,9 @@ import dev.chojo.ember.feature.federation.entity.LentOutItem;
 import dev.chojo.ember.feature.inventory.repository.ItemCustodySql;
 import dev.chojo.ember.feature.lending.entity.LinePrice;
 import dev.chojo.ember.feature.lending.entity.LoanBorrower;
+import dev.chojo.ember.feature.lending.entity.LoanLine;
 import dev.chojo.ember.feature.lending.entity.LoanMessage;
+import dev.chojo.ember.feature.lending.entity.PendingRental;
 import dev.chojo.ember.feature.lending.entity.PriceUnit;
 import dev.chojo.ember.feature.lending.entity.ReservedBlock;
 import dev.chojo.ember.feature.lending.entity.SenderKind;
@@ -39,6 +41,7 @@ import java.util.stream.Collectors;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
+import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIMESTAMP;
 import static dev.chojo.ember.util.sql.SqlSupport.count;
 import static dev.chojo.ember.util.sql.SqlSupport.findById;
 import static dev.chojo.ember.util.sql.SqlSupport.insertReturning;
@@ -227,6 +230,113 @@ public class LendingRepository {
     }
 
     /**
+     * Keeps the hash of the link a guest manages a loan with.
+     *
+     * @param loanId    the loan
+     * @param tokenHash the SHA-256 of the link's token
+     */
+    public void setGuestToken(int loanId, String tokenHash) {
+        query("UPDATE lending_request SET guest_token_hash = :hash WHERE id = :id;")
+                .single(call().bind("id", loanId).bind("hash", tokenHash))
+                .update();
+    }
+
+    /**
+     * Rewrites the days, the lines and the price expected of a loan while nobody answered it yet.
+     *
+     * @param requestId     the loan
+     * @param dateFrom      the first day
+     * @param dateTo        the last day
+     * @param estimateCents the price expected, or {@code null}
+     * @param lines         the lines with their prices
+     * @return whether the loan was rewritten, false when it was answered already
+     */
+    public boolean replaceRequestedLines(
+            int requestId,
+            LocalDate dateFrom,
+            LocalDate dateTo,
+            @Nullable Integer estimateCents,
+            List<LoanLine> lines) {
+        return Transactions.call(() -> {
+            boolean changed = query("""
+                    UPDATE lending_request
+                    SET requested_date_from = :date_from, requested_date_to = :date_to,
+                        estimate_cents = :estimate, updated_at = now()
+                    WHERE id = :id AND status = 'REQUESTED';""")
+                    .single(call().bind("id", requestId)
+                            .bind("date_from", dateFrom)
+                            .bind("date_to", dateTo)
+                            .bind("estimate", estimateCents))
+                    .update()
+                    .changed();
+            if (!changed) return false;
+            query("DELETE FROM lending_request_item WHERE request_id = :id;")
+                    .single(call().bind("id", requestId))
+                    .delete();
+            for (var line : lines) {
+                addRequestItem(
+                        requestId,
+                        line.inventoryId(),
+                        line.itemId(),
+                        line.artId(),
+                        line.quantity(),
+                        null,
+                        new OfferedIds(line.inventoryId(), line.artId(), line.itemId()),
+                        line.price());
+            }
+            return true;
+        });
+    }
+
+    /**
+     * Keeps what a guest agreed to when they asked through the public rental, and the hashed address they asked
+     * from.
+     *
+     * @param loanId  the loan
+     * @param request the confirmed request
+     */
+    public void setGuestConsent(int loanId, PendingRental request) {
+        query("""
+                UPDATE lending_request
+                SET consent_at = :consent_at, consent_terms_hash = :terms_hash, consent_privacy_link = :privacy_link,
+                    submitter_hash = :submitter_hash
+                WHERE id = :id;""")
+                .single(call().bind("id", loanId)
+                        .bind("consent_at", request.consentAt(), INSTANT_TIMESTAMP)
+                        .bind("terms_hash", request.consentTermsHash())
+                        .bind("privacy_link", request.consentPrivacyLink())
+                        .bind("submitter_hash", request.submitterHash()))
+                .update();
+    }
+
+    /**
+     * Whether a loan carries a guest's link yet.
+     *
+     * @param loanId the loan
+     * @return whether a link is kept for it
+     */
+    public boolean hasGuestToken(int loanId) {
+        return query("SELECT guest_token_hash IS NOT NULL AS has FROM lending_request WHERE id = :id;")
+                .single(call().bind("id", loanId))
+                .map(row -> row.getBoolean("has"))
+                .first()
+                .orElse(false);
+    }
+
+    /**
+     * The loan a guest's link belongs to.
+     *
+     * @param tokenHash the SHA-256 of the link's token
+     * @return the loan, if the link still belongs to one
+     */
+    public Optional<LendingRequest> findByGuestTokenHash(String tokenHash) {
+        return query("SELECT %s FROM lending_request WHERE guest_token_hash = :hash;", LENDING_REQUEST_COLUMNS)
+                .single(call().bind("hash", tokenHash))
+                .map(LendingRequest.map())
+                .first();
+    }
+
+    /**
      * The loans a member borrows, newest first.
      *
      * @param memberIds the members, such as a member and the people in their care
@@ -263,45 +373,6 @@ public class LendingRepository {
                 .all()
                 .stream()
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
-    }
-
-    /**
-     * Keeps the hash of the link a guest manages a loan with.
-     *
-     * @param loanId    the loan
-     * @param tokenHash the SHA-256 of the link's token
-     */
-    public void setGuestToken(int loanId, String tokenHash) {
-        query("UPDATE lending_request SET guest_token_hash = :hash WHERE id = :id;")
-                .single(call().bind("id", loanId).bind("hash", tokenHash))
-                .update();
-    }
-
-    /**
-     * Whether a loan carries a guest's link yet.
-     *
-     * @param loanId the loan
-     * @return whether a link is kept for it
-     */
-    public boolean hasGuestToken(int loanId) {
-        return query("SELECT guest_token_hash IS NOT NULL AS has FROM lending_request WHERE id = :id;")
-                .single(call().bind("id", loanId))
-                .map(row -> row.getBoolean("has"))
-                .first()
-                .orElse(false);
-    }
-
-    /**
-     * The loan a guest's link belongs to.
-     *
-     * @param tokenHash the SHA-256 of the link's token
-     * @return the loan, if the link still belongs to one
-     */
-    public Optional<LendingRequest> findByGuestTokenHash(String tokenHash) {
-        return query("SELECT %s FROM lending_request WHERE guest_token_hash = :hash;", LENDING_REQUEST_COLUMNS)
-                .single(call().bind("hash", tokenHash))
-                .map(LendingRequest.map())
-                .first();
     }
 
     /**

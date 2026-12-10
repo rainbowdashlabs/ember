@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.lending.repository;
 
 import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
 import dev.chojo.ember.feature.lending.entity.LendingGuest;
+import dev.chojo.ember.feature.lending.entity.PendingRental;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -114,17 +115,72 @@ public class LendingGuestRepository {
                     .single(call().bind("days", defaultDays))
                     .map(row -> row.getInt("id"))
                     .all();
-            if (expired.isEmpty()) return 0;
-            query("""
-                    UPDATE lending_request SET guest_token_hash = NULL, submitter_hash = NULL
-                    WHERE borrower_guest_id = ANY(:ids);""")
-                    .single(call().bind("ids", expired, PostgreSqlTypes.INTEGER))
-                    .update();
-            return query("DELETE FROM lending_guest WHERE id = ANY(:ids);")
-                    .single(call().bind("ids", expired, PostgreSqlTypes.INTEGER))
-                    .delete()
-                    .rows();
+            return deleteGuests(expired);
         });
+    }
+
+    /**
+     * Deletes one guest at their own wish, the same way the retention deletes them and with their requests still
+     * waiting for a confirmation, while none of their loans still runs.
+     *
+     * @param guestId the guest
+     * @return whether the guest was deleted, false when a loan of theirs still runs or they are gone already
+     */
+    public boolean deleteNow(int guestId) {
+        return Transactions.call(() -> {
+            List<Integer> free = query("""
+                            SELECT g.id FROM lending_guest g
+                            WHERE g.id = :id
+                              AND NOT EXISTS (SELECT 1 FROM lending_request r
+                                              WHERE r.borrower_guest_id = g.id AND r.status IN (%s))
+                            FOR UPDATE;""", OPEN)
+                    .single(call().bind("id", guestId))
+                    .map(row -> row.getInt("id"))
+                    .all();
+            if (free.isEmpty()) return false;
+            query("""
+                    DELETE FROM lending_guest_pending p
+                    USING lending_guest g
+                    WHERE g.id = :id AND p.station_id = g.station_id AND lower(p.mail) = lower(g.mail);""").single(call().bind("id", guestId)).delete();
+            return deleteGuests(free) > 0;
+        });
+    }
+
+    /**
+     * Whether a loan of the guest still runs: asked for, agreed or handed out.
+     *
+     * @param guestId the guest
+     * @return whether one does
+     */
+    public boolean hasRunningLoan(int guestId) {
+        return query("""
+                        SELECT EXISTS (SELECT 1 FROM lending_request
+                                       WHERE borrower_guest_id = :id AND status IN (%s)) AS running;""", OPEN)
+                .single(call().bind("id", guestId))
+                .map(row -> row.getBoolean("running"))
+                .first()
+                .orElse(false);
+    }
+
+    /**
+     * Forgets what the guests wrote and what identifies them, then deletes the guests with their answers: the text
+     * of their own messages, the occasion they gave and their loans' link and hashed address. A loan keeps the
+     * guest's name and what they agreed to. Requests waiting for a confirmation stay: a guest the retention deletes
+     * may have just asked again, and waiting requests have a sweep of their own.
+     */
+    private int deleteGuests(List<Integer> ids) {
+        if (ids.isEmpty()) return 0;
+        query("""
+                UPDATE lending_message SET message = ''
+                WHERE sender_kind = 'GUEST'
+                  AND request_id IN (SELECT id FROM lending_request WHERE borrower_guest_id = ANY(:ids));""").single(call().bind("ids", ids, PostgreSqlTypes.INTEGER)).update();
+        query("""
+                UPDATE lending_request SET guest_token_hash = NULL, submitter_hash = NULL, occasion = ''
+                WHERE borrower_guest_id = ANY(:ids);""").single(call().bind("ids", ids, PostgreSqlTypes.INTEGER)).update();
+        return query("DELETE FROM lending_guest WHERE id = ANY(:ids);")
+                .single(call().bind("ids", ids, PostgreSqlTypes.INTEGER))
+                .delete()
+                .rows();
     }
 
     /**
@@ -153,5 +209,104 @@ public class LendingGuestRepository {
                 .single(call().bind("station_id", stationId))
                 .map(LendingGuest.map())
                 .all();
+    }
+
+    /**
+     * Keeps a guest's request until the guest confirms their mail address, unless the same address already has as
+     * many requests waiting at the station as it may. The count and the write happen under one lock per station and
+     * address, so requests sent at once cannot slip past it.
+     *
+     * @param request    the request; its id and time of creation are ignored
+     * @param tokenHash  the SHA-256 of the link the guest confirms and later manages it with
+     * @param maxWaiting how many requests of one address may wait at once
+     * @param hours      how long a request waits for its confirmation; older ones no longer count
+     * @return whether the request was kept
+     */
+    public boolean createPending(PendingRental request, String tokenHash, int maxWaiting, int hours) {
+        return Transactions.call(() -> {
+            query(
+                            "SELECT pg_advisory_xact_lock(hashtext('lending_guest_pending:' || :station_id || ':' || lower(:mail)));")
+                    .single(call().bind("station_id", request.stationId()).bind("mail", request.mail()))
+                    .map(row -> 0)
+                    .first();
+            if (countPending(request.stationId(), request.mail(), hours) >= maxWaiting) return false;
+            insertPending(request, tokenHash);
+            return true;
+        });
+    }
+
+    private void insertPending(PendingRental request, String tokenHash) {
+        query("""
+                INSERT INTO lending_guest_pending(station_id, name, mail, phone, answers, lines, date_from, date_to,
+                                                  occasion, estimate_cents, consent_at, consent_terms_hash,
+                                                  consent_privacy_link, submitter_hash, token_hash)
+                VALUES (:station_id, :name, :mail, :phone, CAST(:answers AS JSONB), CAST(:lines AS JSONB), :date_from,
+                        :date_to, :occasion, :estimate_cents, now(), :terms_hash, :privacy_link, :submitter_hash,
+                        :token_hash);""")
+                .single(call().bind("station_id", request.stationId())
+                        .bind("name", request.name())
+                        .bind("mail", request.mail())
+                        .bind("phone", request.phone())
+                        .bind("answers", request.answers())
+                        .bind("lines", request.lines())
+                        .bind("date_from", request.dateFrom())
+                        .bind("date_to", request.dateTo())
+                        .bind("occasion", request.occasion())
+                        .bind("estimate_cents", request.estimateCents())
+                        .bind("terms_hash", request.consentTermsHash())
+                        .bind("privacy_link", request.consentPrivacyLink())
+                        .bind("submitter_hash", request.submitterHash())
+                        .bind("token_hash", tokenHash))
+                .insert();
+    }
+
+    /**
+     * The waiting request a link belongs to, while it is younger than the given hours.
+     *
+     * @param tokenHash the SHA-256 of the link's token
+     * @param hours     how long a request waits for its confirmation
+     * @return the request, if the link still belongs to one
+     */
+    public Optional<PendingRental> findPending(String tokenHash, int hours) {
+        return query("""
+                SELECT %s FROM lending_guest_pending
+                WHERE token_hash = :hash AND created_at >= now() - make_interval(hours => :hours);""", PendingRental.COLUMNS)
+                .single(call().bind("hash", tokenHash).bind("hours", hours))
+                .map(PendingRental.map())
+                .first();
+    }
+
+    /**
+     * How many requests of one mail address wait for their confirmation at a station and can still be confirmed.
+     *
+     * @param stationId the station
+     * @param mail      the address, whatever its case
+     * @param hours     how long a request waits for its confirmation
+     * @return the count
+     */
+    public int countPending(int stationId, String mail, int hours) {
+        return query("""
+                SELECT count(*) AS count FROM lending_guest_pending
+                WHERE station_id = :station_id AND lower(mail) = lower(:mail)
+                  AND created_at >= now() - make_interval(hours => :hours);""")
+                .single(call().bind("station_id", stationId)
+                        .bind("mail", mail.strip())
+                        .bind("hours", hours))
+                .map(row -> row.getInt("count"))
+                .first()
+                .orElse(0);
+    }
+
+    /**
+     * Removes a waiting request, once it became a loan.
+     *
+     * @param id the row
+     * @return whether a row was removed, false when another call took it first
+     */
+    public boolean deletePending(int id) {
+        return query("DELETE FROM lending_guest_pending WHERE id = :id;")
+                .single(call().bind("id", id))
+                .delete()
+                .changed();
     }
 }

@@ -9,15 +9,29 @@ import {useI18n} from 'vue-i18n'
 import ViewContent from '@/components/layout/ViewContent.vue'
 import {useCatalogSource} from '@/composables/useCatalogSource'
 import {usePublicStationAddress} from '@/composables/usePublicStationAddress'
-import {titleWithStation} from '@/util/socialMeta'
+import {socialMeta, stationLogoImage, titleWithStation, useAbsoluteUrl} from '@/util/socialMeta'
 import CatalogSection from '@/views/stationview/inventory/lendingcatalogview/CatalogSection.vue'
 
 /** What a station rents out to the public, searchable and by days, read without signing in. */
 const {t} = useI18n()
 const source = useCatalogSource()
 const {station} = usePublicStationAddress()
+const absoluteUrl = useAbsoluteUrl()
+const headTitle = computed(() => titleWithStation(t(source.value.labels.title), station.value?.name))
 
-useHead(computed(() => ({title: titleWithStation(t(source.value.labels.title), station.value?.name)})))
+useHead(computed(() => {
+  const info = station.value
+  return {
+    title: headTitle.value,
+    meta: info
+        ? socialMeta({
+          title: headTitle.value,
+          description: t('publicStation.meta.rental', {station: info.name}),
+          imageUrl: absoluteUrl(stationLogoImage(info)),
+        })
+        : [],
+  }
+}))
 </script>
 
 <template>

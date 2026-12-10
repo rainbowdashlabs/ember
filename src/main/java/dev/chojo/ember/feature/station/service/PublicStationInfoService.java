@@ -9,6 +9,7 @@ import dev.chojo.ember.api.refusal.StationRefusal;
 import dev.chojo.ember.feature.cluster.entity.StationKind;
 import dev.chojo.ember.feature.form.service.FormService;
 import dev.chojo.ember.feature.knowledgebase.entity.PublicKbMode;
+import dev.chojo.ember.feature.lending.service.RentalOpenness;
 import dev.chojo.ember.feature.news.service.NewsService;
 import dev.chojo.ember.feature.page.service.PageService;
 import dev.chojo.ember.feature.signing.entity.SigningAuthorityInfo;
@@ -50,6 +51,7 @@ public class PublicStationInfoService {
     private final FormService formService;
     private final PublishedCertificates sealCertificates;
     private final ModuleAvailability modules;
+    private final RentalOpenness rental;
 
     @Inject
     public PublicStationInfoService(
@@ -60,8 +62,10 @@ public class PublicStationInfoService {
             NewsService newsService,
             FormService formService,
             PublishedCertificates sealCertificates,
-            ModuleAvailability modules) {
+            ModuleAvailability modules,
+            RentalOpenness rental) {
         this.modules = modules;
+        this.rental = rental;
         this.stations = stations;
         this.logoService = logoService;
         this.pageService = pageService;
@@ -82,12 +86,13 @@ public class PublicStationInfoService {
         var offer = offer(station);
         boolean reachableByForms =
                 station.stationKind() != StationKind.CLUSTER_HOME && formService.hasOpenlyAddressedForms(station.id());
-        if (offer.isEmpty() && !reachableByForms) {
+        boolean rents = station.stationKind() != StationKind.CLUSTER_HOME && rental.isOpen(station.id());
+        if (offer.isEmpty() && !reachableByForms && !rents) {
             throw StationRefusal.PUBLIC_STATION_NOTHING_TO_SHOW.raise();
         }
         String landingPageSlug =
                 offer.pages() ? pageService.getLandingPageSlug(station.id()).orElse(null) : null;
-        return publicInfo(station, offer, landingPageSlug);
+        return publicInfo(station, offer, rents, landingPageSlug);
     }
 
     /**
@@ -146,7 +151,8 @@ public class PublicStationInfoService {
         return stations.stream().filter(switchedOn).map(Station::id).toList();
     }
 
-    private PublicStationInfo publicInfo(Station station, PublicOffer offer, @Nullable String landingPageSlug) {
+    private PublicStationInfo publicInfo(
+            Station station, PublicOffer offer, boolean rents, @Nullable String landingPageSlug) {
         return new PublicStationInfo(
                 station.uid().toString(),
                 station.name(),
@@ -157,6 +163,7 @@ public class PublicStationInfoService {
                 offer.pages(),
                 offer.waitlist(),
                 offer.blog(),
+                rents,
                 landingPageSlug,
                 station.publicSlug(),
                 station.defaultTheme(),
@@ -189,6 +196,7 @@ public class PublicStationInfoService {
             boolean hasPublicPages,
             boolean hasPublicWaitlist,
             boolean hasPublicBlog,
+            boolean hasPublicRental,
             @Nullable String landingPageSlug,
             @Nullable String publicSlug,
             String defaultTheme,

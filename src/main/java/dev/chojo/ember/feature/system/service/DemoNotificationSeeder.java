@@ -413,6 +413,12 @@ public class DemoNotificationSeeder implements DemoPerStationSeeder {
                         lendingLink));
         tell(
                 memberId,
+                NotificationType.LENDING_GUEST_REQUEST,
+                NotificationData.of(
+                        new NotificationParams.LendingGuestRequest("Erika Mustermann", "4 Bierbankgarnituren"),
+                        lendingLink));
+        tell(
+                memberId,
                 NotificationType.LENDING_STATUS_CHANGE,
                 NotificationData.of(
                         new NotificationParams.LendingStatusChange("FF Musterstadt-Süd", LendingStatus.APPROVED),
