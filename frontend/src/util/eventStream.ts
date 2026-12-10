@@ -3,7 +3,6 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-
 /** What an open event stream reports to whoever opened it. */
 export interface EventStreamHandlers {
     /** One event the server sent, with its name and its data as text. */
