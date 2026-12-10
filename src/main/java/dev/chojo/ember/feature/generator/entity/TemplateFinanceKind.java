@@ -8,9 +8,13 @@ package dev.chojo.ember.feature.generator.entity;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Which outgoing finance document a template draws. A template with a finance kind draws documents about no
- * member: it is never offered for members, self service or appointments, and only it may use the finance
- * placeholders.
+ * What kind of document about no member a template draws: one of the outgoing finance documents, or the rental
+ * agreement of a loan. A template of any of these kinds is kept by a station only and is never offered for members,
+ * self service or appointments. Only a finance kind may use the finance placeholders; only an invoice and a rental
+ * agreement may use the values of a loan.
+ *
+ * <p>A finance kind is set up by whoever sets up the station's finances, one template in use per kind, and is never
+ * signed. A rental agreement is set up by whoever edits templates, any number of them, and may ask for signatures.
  */
 public enum TemplateFinanceKind {
     /** No finance document: a template of member documents. Sent by the editor to take a finance kind away. */
@@ -20,7 +24,9 @@ public enum TemplateFinanceKind {
     /** A donation receipt for one donation. */
     DONATION_RECEIPT,
     /** A donation receipt for every donation of one donor in a year. */
-    COLLECTIVE_RECEIPT;
+    COLLECTIVE_RECEIPT,
+    /** The agreement a guest signs for a loan, drawn for the loan and filed with it. */
+    RENTAL_AGREEMENT;
 
     /**
      * Reads a stored finance kind.
@@ -39,6 +45,16 @@ public enum TemplateFinanceKind {
 
     /** @return whether the template draws a finance document */
     public boolean drawsFinance() {
+        return this == INVOICE || this == DONATION_RECEIPT || this == COLLECTIVE_RECEIPT;
+    }
+
+    /** @return whether the template draws documents about no member, which are never offered for members */
+    public boolean aboutNoMember() {
         return this != NONE;
+    }
+
+    /** @return whether the template may print the values of a loan: an invoice and a rental agreement */
+    public boolean printsLoan() {
+        return this == INVOICE || this == RENTAL_AGREEMENT;
     }
 }

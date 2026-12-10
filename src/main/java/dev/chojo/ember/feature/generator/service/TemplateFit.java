@@ -58,10 +58,10 @@ public final class TemplateFit {
      * @param template the template
      * @param memberId the member
      * @return whether the member is of the station and the template's audience takes them in; a finance
-     *         template draws invoices and receipts and is meant for no member
+     *         template and a rental agreement draw documents about no member and are meant for none
      */
     public boolean meantFor(DocumentTemplate template, int memberId) {
-        if (template.financeKind().drawsFinance()) return false;
+        if (template.financeKind().aboutNoMember()) return false;
         return meantFor(template.id(), template.ofAssociation(), memberId);
     }
 }

@@ -191,4 +191,11 @@ export default {
     'X-194': 'Eine Ausleihe dieses Gastes läuft noch, deshalb bleiben die Daten, bis sie zurück oder zurückgezogen ist',
     'X-195': 'Bestätige die Anfrage zuerst. Erst danach lässt sie sich ändern und Nachrichten schreiben',
     'X-196': 'Wähle eine Einnahmen-Kategorie dieser Organisation, die noch in Gebrauch ist',
+    'X-200': 'Nur eine eigene Vorlage der Organisation erstellt Mietverträge',
+    'X-201': 'Eine Vorlage für Mietverträge wird nicht zum Selbst-Erstellen oder für Termine angeboten',
+    'X-202': 'Nur eine Vorlage für Mietverträge oder Rechnungen kann die Werte einer Ausleihe verwenden',
+    'X-203': 'Diese Vorlage erstellt hier keine Mietverträge',
+    'X-204': 'Werte, die der Mietvertrag verwendet, fehlen',
+    'X-205': 'Nur eine Ausleihe an einen Gast hat einen Mietvertrag',
+    'X-206': 'Dieses Dokument gehört nicht zu dieser Ausleihe',
 }

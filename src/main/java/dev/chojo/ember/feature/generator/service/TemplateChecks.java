@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.generator.service;
 
 import dev.chojo.ember.api.refusal.DocumentRefusal;
+import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.api.refusal.RefusalDetail;
 import dev.chojo.ember.feature.content.entity.CellContentType;
@@ -161,11 +162,7 @@ public class TemplateChecks {
             DocumentIssuer issuer) {
         var financeKind = financeKind(owner, request, existing);
         String titlePattern = pattern(request.titlePattern(), name + " {{today}}");
-        String fileNamePattern = pattern(
-                request.fileNamePattern(),
-                financeKind.drawsFinance()
-                        ? name + " {{" + BuiltInPlaceholder.FINANCE_NUMBER.key() + "}}"
-                        : name + " {{member.lastName}} {{today}}");
+        String fileNamePattern = pattern(request.fileNamePattern(), defaultFileName(name, financeKind));
         var content = content(owner, request, existing);
         if (financeKind.drawsFinance() && signs(content)) throw FinanceRefusal.FINANCE_TEMPLATE_SIGNING.raise();
         if (financeKind != TemplateFinanceKind.INVOICE && listsPositions(content)) {
@@ -200,17 +197,39 @@ public class TemplateChecks {
     }
 
     /**
-     * The finance kind of a template: as asked, else as the template being changed had it, else none. A
-     * finance template is kept by a station only and is never offered for self service or appointments.
+     * The name a document of a template is filed under where the template sets none: a finance document by its
+     * number, a rental agreement by its borrower and a member's document by the member, each after the template.
+     */
+    private static String defaultFileName(String name, TemplateFinanceKind kind) {
+        if (kind.drawsFinance()) return name + " {{" + BuiltInPlaceholder.FINANCE_NUMBER.key() + "}}";
+        if (kind == TemplateFinanceKind.RENTAL_AGREEMENT) {
+            return name + " {{" + BuiltInPlaceholder.LOAN_BORROWER_NAME.key() + "}} {{today}}";
+        }
+        return name + " {{member.lastName}} {{today}}";
+    }
+
+    /**
+     * The kind of a template: as asked, else as the template being changed had it, else none. A template of
+     * documents about no member, a finance document or a rental agreement, is kept by a station only and is never
+     * offered for self service or appointments.
      */
     private static TemplateFinanceKind financeKind(
             Owner owner, DocumentTemplateRequest request, @Nullable DocumentTemplate existing) {
         var asked = request.financeKind();
         var kind = asked != null ? asked : existing == null ? TemplateFinanceKind.NONE : existing.financeKind();
-        if (!kind.drawsFinance()) return kind;
-        if (!(owner instanceof Owner.Station)) throw FinanceRefusal.FINANCE_TEMPLATE_OF_ASSOCIATION.raise();
+        if (!kind.aboutNoMember()) return kind;
+        boolean finance = kind.drawsFinance();
+        if (!(owner instanceof Owner.Station)) {
+            throw (finance
+                            ? FinanceRefusal.FINANCE_TEMPLATE_OF_ASSOCIATION
+                            : FederationRefusal.LENDING_AGREEMENT_TEMPLATE_OF_ASSOCIATION)
+                    .raise();
+        }
         if (request.selfService() || request.forAppointments()) {
-            throw FinanceRefusal.FINANCE_TEMPLATE_FOR_MEMBERS.raise();
+            throw (finance
+                            ? FinanceRefusal.FINANCE_TEMPLATE_FOR_MEMBERS
+                            : FederationRefusal.LENDING_AGREEMENT_TEMPLATE_FOR_MEMBERS)
+                    .raise();
         }
         return kind;
     }

@@ -9,6 +9,8 @@ import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.DocumentRefusal;
 import dev.chojo.ember.api.refusal.ProcedureRefusal;
+import dev.chojo.ember.feature.documents.entity.Document;
+import dev.chojo.ember.feature.documents.entity.DocumentKind;
 import dev.chojo.ember.feature.documents.entity.Uploader;
 import dev.chojo.ember.feature.documents.service.DocumentDoor;
 import dev.chojo.ember.feature.documents.service.DocumentIntake;
@@ -49,6 +51,10 @@ import java.util.Map;
  * file and everybody whose data went into it, which is what a signature later binds to. The log also
  * names the issuer the document names, whether that is the template's own issuer and whether the
  * document carries the issuer's signature field, so whatever signs it later knows who signs there.
+ *
+ * <p>A document about no member, such as the rental agreement of a loan, is filed bound to nobody as a kind kept
+ * apart from every document list ({@link #fileAboutNoMember}); its log entry records whom it is for instead of a
+ * member, and the station's generation log leaves it out.
  *
  * <p>A manager may pick another issuer for one document ({@link DocumentIssuerService}); every other way
  * of generating takes the template's.
@@ -164,7 +170,7 @@ public class DocumentGenerationService {
      */
     public TemplateQuery.TemplatePage usable(Owner.Station owner, TemplateQuery query, @Nullable Integer memberId) {
         var listed = templates.list(owner, false).stream()
-                .filter(template -> !template.financeKind().drawsFinance())
+                .filter(template -> !template.financeKind().aboutNoMember())
                 .toList();
         if (memberId == null) return query.pageOf(listed);
         var fit = templates.fitFor(owner.stationId(), memberId);
@@ -495,10 +501,7 @@ public class DocumentGenerationService {
             IssuerSigning.Signed signed) {
         var rendered = signed.rendered();
         int stationId = prepared.stationId();
-        var issuer = prepared.issuer();
-        var upload = new DocumentIntake.Upload(rendered.fileName(), PDF, rendered.pdf());
-        String mimeType =
-                intake.take(stationId, StorageCategory.MEMBER_DOCUMENTS, upload, DocumentDoor.STATION.intake());
+        String mimeType = admitted(stationId, rendered);
         var document = documents.store(
                 stationId,
                 List.of(memberId),
@@ -510,10 +513,83 @@ public class DocumentGenerationService {
                 template.keepOnArchive(),
                 Uploader.member(generatedBy),
                 template.tags());
+        var response = logged(template, memberId, null, generatedBy, origin, prepared, signed, document);
+        log.info(
+                "Document {} generated from template {} (version {}) for member {}",
+                document.id(),
+                template.id(),
+                template.version(),
+                memberId);
+        return response;
+    }
+
+    /**
+     * Draws a document about no member and files it bound to nobody, as a kind kept apart from every document list,
+     * with its entry in the generation log recording whom it is for. The feature that asks for it links the document
+     * and serves it to whoever may read it there; the station need not keep documents, as for an invoice.
+     *
+     * @param template    the template, one that draws documents about no member
+     * @param prepared    the values it is drawn from, complete as the caller required
+     * @param generatedBy the member who draws it, or null where nobody does
+     * @param subjectName the name of whom it is for, such as the borrower of a loan
+     * @param kind        what it is filed as, a kind kept apart
+     * @param origin      in which way it is generated
+     * @return the filed document
+     */
+    public GeneratedDocumentResponse fileAboutNoMember(
+            DocumentTemplate template,
+            DocumentGeneratorService.Prepared prepared,
+            @Nullable Integer generatedBy,
+            String subjectName,
+            DocumentKind kind,
+            GenerationOrigin origin) {
+        var signed = signForIssuer(prepared, generator.render(prepared));
+        var rendered = signed.rendered();
+        int stationId = prepared.stationId();
+        var document = documents.storeKeptApart(
+                stationId,
+                kind,
+                rendered.title(),
+                rendered.fileName(),
+                admitted(stationId, rendered),
+                rendered.pdf(),
+                generatedBy == null ? Uploader.nobody() : Uploader.member(generatedBy));
+        var response = logged(template, null, subjectName, generatedBy, origin, prepared, signed, document);
+        log.info(
+                "Document {} of kind {} generated from template {} (version {}) at station {}",
+                document.id(),
+                kind,
+                template.id(),
+                template.version(),
+                stationId);
+        return response;
+    }
+
+    /** Lets a drawn document in as an upload would come in, which decides whether there is room for it. */
+    private String admitted(int stationId, DocumentGeneratorService.Rendered rendered) {
+        var upload = new DocumentIntake.Upload(rendered.fileName(), PDF, rendered.pdf());
+        return intake.take(stationId, StorageCategory.MEMBER_DOCUMENTS, upload, DocumentDoor.STATION.intake());
+    }
+
+    /**
+     * Writes the generation log entry of a filed document with its answers and the statements its signers confirm,
+     * and hands the entry to whatever signed it for its issuer.
+     */
+    private GeneratedDocumentResponse logged(
+            DocumentTemplate template,
+            @Nullable Integer memberId,
+            @Nullable String subjectName,
+            @Nullable Integer generatedBy,
+            GenerationOrigin origin,
+            DocumentGeneratorService.Prepared prepared,
+            IssuerSigning.Signed signed,
+            Document document) {
+        var rendered = signed.rendered();
+        var issuer = prepared.issuer();
         var entry = generations.log(
                 new DocumentGeneration(
                         0,
-                        stationId,
+                        prepared.stationId(),
                         template.id(),
                         template.version(),
                         memberId,
@@ -528,18 +604,13 @@ public class DocumentGenerationService {
                         issuer.memberOfRecord(),
                         issuer.named() ? issuer.issuer().function() : null,
                         issuer.issuer().fixed(),
-                        issuer.signs()),
+                        issuer.signs(),
+                        subjectName),
                 rendered.resolved().subjects());
         if (!prepared.answers().isEmpty()) generations.recordAnswers(entry.id(), prepared.answers());
         var statements = generator.filledStatements(prepared);
         if (!statements.isEmpty()) generations.recordStatements(entry.id(), statements);
         signed.record().accept(entry.id());
-        log.info(
-                "Document {} generated from template {} (version {}) for member {}",
-                document.id(),
-                template.id(),
-                template.version(),
-                memberId);
         return new GeneratedDocumentResponse(document.id(), entry.id(), rendered.title(), prepared.missing());
     }
 }

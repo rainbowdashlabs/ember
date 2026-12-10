@@ -2662,3 +2662,51 @@ COMMENT ON TABLE ember_schema.finance_invoice_feature_link IS
 COMMENT ON COLUMN ember_schema.finance_invoice_feature_link.invoice_id IS 'References the outgoing invoice; the row goes with the invoice.';
 COMMENT ON COLUMN ember_schema.finance_invoice_feature_link.feature IS 'The key of the feature that issued the invoice, which finds the page the invoice belongs to.';
 COMMENT ON COLUMN ember_schema.finance_invoice_feature_link.label IS 'What the list of outgoing invoices shows beside the invoice, in the station''s language.';
+
+-- Lending: rental agreements drawn from templates of their own kind and filed with the loan, bound to no member.
+
+ALTER TABLE ember_schema.member_document
+    DROP CONSTRAINT member_document_kind_check,
+    ADD CONSTRAINT member_document_kind_check CHECK (kind IN ('GENERAL', 'INVOICE', 'RENTAL_AGREEMENT'));
+
+COMMENT ON COLUMN ember_schema.member_document.kind IS
+    'What the document is: GENERAL for the station''s paperwork, INVOICE for an invoice kept with the finances, RENTAL_AGREEMENT for the rental agreement of a loan kept with the loan. Everything but GENERAL is bound to no member, left out of every document list and opened only through the feature that filed it.';
+
+ALTER TABLE ember_schema.document_template
+    DROP CONSTRAINT document_template_finance_kind_check,
+    ADD CONSTRAINT document_template_finance_kind_check
+        CHECK (finance_kind IN ('INVOICE', 'DONATION_RECEIPT', 'COLLECTIVE_RECEIPT', 'RENTAL_AGREEMENT'));
+
+DROP INDEX ember_schema.idx_document_template_finance_kind;
+
+CREATE UNIQUE INDEX idx_document_template_finance_kind
+    ON ember_schema.document_template (station_id, finance_kind)
+    WHERE finance_kind IN ('INVOICE', 'DONATION_RECEIPT', 'COLLECTIVE_RECEIPT') AND archived_at IS NULL;
+
+COMMENT ON COLUMN ember_schema.document_template.finance_kind IS
+    'What kind of document about no member the template draws: INVOICE, DONATION_RECEIPT or COLLECTIVE_RECEIPT for an outgoing finance document, RENTAL_AGREEMENT for the rental agreement of a loan; NULL for a template of member documents. Such a template is never offered for members, self service or appointments. A station has at most one template in use per finance kind, which every document of that kind is drawn from, and a finance template carries no signatures; a station may keep any number of rental agreement templates, which may ask for signatures.';
+
+ALTER TABLE ember_schema.document_generation
+    ADD COLUMN subject_name TEXT NULL;
+
+COMMENT ON COLUMN ember_schema.document_generation.subject_name IS
+    'The name of whom a document about no member was drawn for, such as the guest a rental agreement is drawn for, as it was then; such a document is left out of the station''s generation log. NULL for a document about a member.';
+
+CREATE TABLE ember_schema.lending_request_document
+(
+    id          SERIAL PRIMARY KEY,
+    request_id  INTEGER     NOT NULL REFERENCES ember_schema.lending_request (id) ON DELETE CASCADE,
+    document_id INTEGER     NOT NULL UNIQUE REFERENCES ember_schema.member_document (id) ON DELETE CASCADE,
+    kind        TEXT        NOT NULL CHECK (kind IN ('RENTAL_AGREEMENT')),
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_lending_request_document_request ON ember_schema.lending_request_document (request_id, created_at);
+
+COMMENT ON TABLE ember_schema.lending_request_document IS
+    'A document filed with a loan to a member or a guest, such as its rental agreement. The document is bound to no member and kept apart from every document list; the lending managers read it through the loan.';
+COMMENT ON COLUMN ember_schema.lending_request_document.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.lending_request_document.request_id IS 'References the loan the document is filed with.';
+COMMENT ON COLUMN ember_schema.lending_request_document.document_id IS 'References the document, of the kind the row holds.';
+COMMENT ON COLUMN ember_schema.lending_request_document.kind IS 'What the document is for the loan: RENTAL_AGREEMENT.';
+COMMENT ON COLUMN ember_schema.lending_request_document.created_at IS 'When the document was filed with the loan.';

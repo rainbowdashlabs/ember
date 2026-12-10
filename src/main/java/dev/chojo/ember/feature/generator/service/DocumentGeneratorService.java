@@ -588,6 +588,36 @@ public class DocumentGeneratorService {
      */
     public Prepared prepareFinance(
             DocumentTemplate template, int stationId, GenerationContext context, PlaceholderContributor extra) {
+        return prepareAboutNoMember(
+                template,
+                stationId,
+                context,
+                (station, keys, language, read) -> resolver.forFinance(station, keys, language, read, extra));
+    }
+
+    /**
+     * Draws a rental agreement or another document for a loan of the station, about no member: what it states about
+     * the loan ({@link GenerationContext#loan()}), today's date, the station's data and the template's issuer. A
+     * value that reads a member stays a line to fill in, and every missing value is listed, so the caller refuses an
+     * incomplete document before filing it.
+     *
+     * @param template  the template, one of rental agreements
+     * @param stationId the station that lends
+     * @param context   who draws it, who issues it and the loan
+     * @return the values and what is missing, ready for {@link #render(Prepared)}
+     */
+    public Prepared prepareLoan(DocumentTemplate template, int stationId, GenerationContext context) {
+        return prepareAboutNoMember(template, stationId, context, resolver::forLoan);
+    }
+
+    /** Reads the values of a document about no member, as the resolver given reads them for its kind. */
+    @FunctionalInterface
+    private interface NoMemberValues {
+        ResolvedValues read(int stationId, Set<String> keys, DocumentLanguage language, GenerationContext context);
+    }
+
+    private Prepared prepareAboutNoMember(
+            DocumentTemplate template, int stationId, GenerationContext context, NoMemberValues reader) {
         var source = sourceOf(template);
         var view = NOBODY_IN_PARTICULAR;
         var keys = new LinkedHashSet<>(source.valueKeys(view));
@@ -595,7 +625,7 @@ public class DocumentGeneratorService {
         var read = new LinkedHashSet<>(keys);
         read.removeAll(asked);
         read.addAll(QuestionAnswers.suggestionKeys(source.questions()));
-        var values = resolver.forFinance(stationId, read, source.language(), context, extra);
+        var values = reader.read(stationId, read, source.language(), context);
         var today = today(stationId);
         var answers = QuestionAnswers.answers(
                 source.questions(),

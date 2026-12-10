@@ -35,7 +35,7 @@ public class DocumentGenerationRepository {
     private static final String COLUMNS = """
             id, station_id, template_id, template_version, member_id, generated_by, generated_at, self_service,
             document_id, file_sha256, pdf_original_id, event_id, event_date, issuer_id, issuer_function, issuer_fixed,
-            issuer_signs""";
+            issuer_signs, subject_name""";
 
     /**
      * Keeps what the questions of the template were answered with beside an entry of the log.
@@ -92,11 +92,12 @@ public class DocumentGenerationRepository {
                         INSERT INTO document_generation(station_id, template_id, template_version, member_id,
                                                         generated_by, generated_at, self_service, document_id,
                                                         file_sha256, pdf_original_id, event_id, event_date,
-                                                        issuer_id, issuer_function, issuer_fixed, issuer_signs)
+                                                        issuer_id, issuer_function, issuer_fixed, issuer_signs,
+                                                        subject_name)
                         VALUES (:station_id, :template_id, :template_version, :member_id,
                                 :generated_by, :generated_at, :self_service, :document_id, :file_hash,
                                 :pdf_original_id, :event_id, :event_date, :issuer_id, :issuer_function,
-                                :issuer_fixed, :issuer_signs)
+                                :issuer_fixed, :issuer_signs, :subject_name)
                         RETURNING %s;""",
                 call().bind("station_id", entry.stationId())
                         .bind("generated_at", entry.generatedAt(), INSTANT_TIMESTAMP)
@@ -113,7 +114,8 @@ public class DocumentGenerationRepository {
                         .bind("issuer_id", entry.issuerId())
                         .bind("issuer_function", entry.issuerFunction())
                         .bind("issuer_fixed", entry.issuerFixed())
-                        .bind("issuer_signs", entry.issuerSigns()),
+                        .bind("issuer_signs", entry.issuerSigns())
+                        .bind("subject_name", entry.subjectName()),
                 DocumentGeneration.map(),
                 COLUMNS);
         for (var subject : subjects) {
@@ -153,7 +155,8 @@ public class DocumentGenerationRepository {
     }
 
     /**
-     * One page of the documents generated at a station, with the template each came from.
+     * One page of the documents generated at a station, with the template each came from. A document about no member,
+     * such as the rental agreement of a loan, is read through the feature it is filed with and is left out here.
      *
      * @param stationId the station the documents were filed at
      * @param limit     how many entries at most
@@ -168,6 +171,7 @@ public class DocumentGenerationRepository {
                 FROM document_generation g
                 JOIN document_template t ON t.id = g.template_id
                 WHERE g.station_id = :station_id
+                  AND g.subject_name IS NULL
                 ORDER BY g.generated_at DESC, g.id DESC
                 LIMIT :limit OFFSET :offset;""")
                 .single(call().bind("station_id", stationId)

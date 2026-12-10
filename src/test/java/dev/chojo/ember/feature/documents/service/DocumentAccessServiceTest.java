@@ -14,6 +14,7 @@ import dev.chojo.ember.api.refusal.Refusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.documents.entity.Document;
+import dev.chojo.ember.feature.documents.entity.DocumentKind;
 import dev.chojo.ember.feature.documents.repository.DocumentRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
@@ -88,10 +89,10 @@ class DocumentAccessServiceTest {
     }
 
     private static Document document(boolean hidden, Integer uploadedBy) {
-        return document(hidden, uploadedBy, false);
+        return document(hidden, uploadedBy, DocumentKind.GENERAL);
     }
 
-    private static Document document(boolean hidden, Integer uploadedBy, boolean invoice) {
+    private static Document document(boolean hidden, Integer uploadedBy, DocumentKind kind) {
         return new Document(
                 DOCUMENT,
                 STATION_ID,
@@ -106,7 +107,7 @@ class DocumentAccessServiceTest {
                 null,
                 Instant.now(),
                 false,
-                invoice);
+                kind);
     }
 
     private static void assertRefused(Refusal refusal, Executable call) {
@@ -153,14 +154,21 @@ class DocumentAccessServiceTest {
         assertRefused(DocumentRefusal.DOCUMENT_HIDDEN_FROM_YOU, () -> access.requireReadable(sessionOf(WARD), hidden));
     }
 
-    /** An invoice is read through the finances only, whatever document permissions the reader holds. */
+    /**
+     * An invoice is read through the finances only and a rental agreement through its loan, whatever document
+     * permissions the reader holds.
+     */
     @Test
-    void anInvoiceIsNoDocumentToRead() {
-        var invoice = document(false, null, true);
+    void aDocumentKeptApartIsNoDocumentToRead() {
+        var invoice = document(false, null, DocumentKind.INVOICE);
+        var agreement = document(false, null, DocumentKind.RENTAL_AGREEMENT);
 
         assertRefused(
                 DocumentRefusal.DOCUMENT_NOT_YOURS_TO_READ,
                 () -> access.requireReadable(sessionOf(STRANGER, StationPermission.DOCUMENT_MANAGER), invoice));
+        assertRefused(
+                DocumentRefusal.DOCUMENT_NOT_YOURS_TO_READ,
+                () -> access.requireReadable(sessionOf(STRANGER, StationPermission.DOCUMENT_MANAGER), agreement));
     }
 
     @Test

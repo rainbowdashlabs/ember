@@ -739,7 +739,35 @@ public enum FederationRefusal implements Refusal {
 
     /** Booking the invoices of loans under a category that is no income category of the station. */
     LENDING_INVOICING_CATEGORY_NOT_INCOME(
-            196, HttpStatus.BAD_REQUEST, "Choose an income category of this station that is still in use");
+            196, HttpStatus.BAD_REQUEST, "Choose an income category of this station that is still in use"),
+
+    /** A template of an association made to draw rental agreements. */
+    LENDING_AGREEMENT_TEMPLATE_OF_ASSOCIATION(
+            200, HttpStatus.BAD_REQUEST, "Only an organisation's own template draws rental agreements"),
+
+    /** A template drawing rental agreements offered for self service or appointments. */
+    LENDING_AGREEMENT_TEMPLATE_FOR_MEMBERS(
+            201,
+            HttpStatus.BAD_REQUEST,
+            "A template for rental agreements is not offered for self service or appointments"),
+
+    /** A template using the values of a loan without drawing a rental agreement or an invoice. */
+    LENDING_LOAN_VALUES_OUTSIDE(
+            202,
+            HttpStatus.BAD_REQUEST,
+            "Only a template for rental agreements or invoices can use the values of a loan"),
+
+    /** A rental agreement drawn from a template that is no rental agreement template in use here. */
+    LENDING_AGREEMENT_TEMPLATE_UNFIT(203, HttpStatus.BAD_REQUEST, "That template does not draw rental agreements here"),
+
+    /** A rental agreement whose template uses values the loan does not have. */
+    LENDING_AGREEMENT_INCOMPLETE(204, HttpStatus.BAD_REQUEST, "Values the rental agreement uses are missing"),
+
+    /** A rental agreement drawn for a loan that is no loan to a guest. */
+    LENDING_AGREEMENT_GUESTS_ONLY(205, HttpStatus.CONFLICT, "Only a loan to a guest has a rental agreement"),
+
+    /** A document read through a loan it is not filed with. */
+    LENDING_LOAN_DOCUMENT_UNKNOWN(206, HttpStatus.NOT_FOUND, "That document is not filed with this loan");
 
     private static final Map<String, FederationRefusal> BY_CODE =
             Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(FederationRefusal::code, Function.identity()));

@@ -63,6 +63,20 @@ export function signingOf(draft: TemplateDraft): TemplateSigning {
     return draft.signing ?? {retentionMonths: draft.legal ? LEGAL_RETENTION_MONTHS : null, copyAttached: false}
 }
 
+const FINANCE_KINDS: readonly TemplateFinanceKind[] = [
+    TemplateFinanceKind.INVOICE, TemplateFinanceKind.DONATION_RECEIPT, TemplateFinanceKind.COLLECTIVE_RECEIPT,
+]
+
+/**
+ * Whether a kind of template draws a finance document, which only whoever sets up the finances chooses or changes.
+ * A rental agreement is about no member too, but is no finance document.
+ *
+ * @param kind the kind of the template
+ */
+export function drawsFinance(kind: TemplateFinanceKind): boolean {
+    return FINANCE_KINDS.includes(kind)
+}
+
 const SIGNING_CELLS: readonly CellContentType[] = [CellContentType.SIGNATURE, CellContentType.FILL_IN]
 const SIGNING_FIELDS: readonly PdfFieldKind[] = [PdfFieldKind.SIGNATURE, PdfFieldKind.FILL_IN]
 

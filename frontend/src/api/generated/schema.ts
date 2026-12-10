@@ -56888,6 +56888,99 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lending/requests/{id}/paperwork": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the documents filed with a loan to a member or a guest, such as its rental agreement */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoanDocument"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lending/requests/{id}/paperwork/{documentId}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a document filed with a loan to a member or a guest */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    documentId: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lending/requests/{id}/remind": {
         parameters: {
             query?: never;
@@ -97953,6 +98046,16 @@ export interface components {
             /** Format: int32 */
             total: number;
         };
+        LoanDocument: {
+            /** Format: int32 */
+            documentId: number;
+            filedAt: components["schemas"]["Instant"];
+            fileName: string;
+            kind: components["schemas"]["LoanDocumentKind"];
+            title: string;
+        };
+        /** @enum {string} */
+        LoanDocumentKind: "RENTAL_AGREEMENT";
         LoanPiece: {
             internalId: string | null;
             /** Format: int32 */
@@ -100380,7 +100483,7 @@ export interface components {
             placeholders: components["schemas"]["Placeholder"][];
         };
         /** @enum {string} */
-        PlaceholderCategory: "MEMBER" | "PRONOUNS" | "GUARDIAN1" | "GUARDIAN2" | "STATION" | "ASSOCIATION" | "APPOINTMENT" | "ISSUER" | "DOCUMENT" | "FINANCE" | "QUESTION";
+        PlaceholderCategory: "MEMBER" | "PRONOUNS" | "GUARDIAN1" | "GUARDIAN2" | "STATION" | "ASSOCIATION" | "APPOINTMENT" | "ISSUER" | "DOCUMENT" | "FINANCE" | "LOAN" | "QUESTION";
         PlaceholderValues: {
             values?: {
                 [key: string]: string;
@@ -105234,7 +105337,7 @@ export interface components {
             position?: number;
         };
         /** @enum {string} */
-        TemplateFinanceKind: "NONE" | "INVOICE" | "DONATION_RECEIPT" | "COLLECTIVE_RECEIPT";
+        TemplateFinanceKind: "NONE" | "INVOICE" | "DONATION_RECEIPT" | "COLLECTIVE_RECEIPT" | "RENTAL_AGREEMENT";
         TemplateGroupEntry: {
             /** Format: int32 */
             groupId: number;
@@ -107642,6 +107745,8 @@ export type LinkState = components['schemas']['LinkState'];
 export type LinkStatus = components['schemas']['LinkStatus'];
 export type LinkType = components['schemas']['LinkType'];
 export type ListKeysResponse = components['schemas']['ListKeysResponse'];
+export type LoanDocument = components['schemas']['LoanDocument'];
+export type LoanDocumentKind = components['schemas']['LoanDocumentKind'];
 export type LoanPiece = components['schemas']['LoanPiece'];
 export type Local = components['schemas']['Local'];
 export type LocalBookmarkRequest = components['schemas']['LocalBookmarkRequest'];
@@ -109832,6 +109937,10 @@ export const LinkType = {
     RELATES_TO: "RELATES_TO",
 } as const;
 
+export const LoanDocumentKind = {
+    RENTAL_AGREEMENT: "RENTAL_AGREEMENT",
+} as const;
+
 export const LossReportRequirement = {
     DOCUMENT: "DOCUMENT",
     NOTE: "NOTE",
@@ -110221,6 +110330,7 @@ export const PlaceholderCategory = {
     GUARDIAN1: "GUARDIAN1",
     GUARDIAN2: "GUARDIAN2",
     ISSUER: "ISSUER",
+    LOAN: "LOAN",
     MEMBER: "MEMBER",
     PRONOUNS: "PRONOUNS",
     QUESTION: "QUESTION",
@@ -111074,6 +111184,7 @@ export const TemplateFinanceKind = {
     DONATION_RECEIPT: "DONATION_RECEIPT",
     INVOICE: "INVOICE",
     NONE: "NONE",
+    RENTAL_AGREEMENT: "RENTAL_AGREEMENT",
 } as const;
 
 export const TemplateQuestionKind = {

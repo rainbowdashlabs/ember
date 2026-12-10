@@ -4632,12 +4632,13 @@ export default {
         financeKindTaken: 'In Gebrauch bei',
         financeKindSigns: 'Diese Vorlage enthält Unterschriftszeilen, Unterschriftsfelder oder Zeilen zum Ausfüllen. Eine Vorlage für Rechnungen oder Zuwendungsbestätigungen kommt ohne sie aus: Entferne sie vor dem Speichern.',
         financeLocked: 'Diese Vorlage erstellt Rechnungen oder Zuwendungsbestätigungen. Ändern, archivieren und kopieren kann sie nur, wer die Finanzen einrichtet.',
-        financeKindHelp: 'Eine Vorlage für Rechnungen oder Zuwendungsbestätigungen erstellt Dokumente ohne Mitglied, kann die Werte unter „Finanzen“ verwenden und hat keine Unterschriften. Je Art ist eine Vorlage in Gebrauch, und aus ihr entstehen alle Dokumente dieser Art. Festlegen kann das nur, wer die Finanzen einrichtet.',
+        financeKindHelp: 'Eine Vorlage für Rechnungen oder Zuwendungsbestätigungen erstellt Dokumente ohne Mitglied, kann die Werte unter „Finanzen“ verwenden und hat keine Unterschriften. Je Art ist eine Vorlage in Gebrauch, und aus ihr entstehen alle Dokumente dieser Art. Festlegen kann das nur, wer die Finanzen einrichtet. Eine Vorlage für Mietverträge erstellt Verträge zu Ausleihen, kann die Werte unter „Ausleihe“ verwenden und darf Unterschriften haben; davon kann es beliebig viele geben.',
         financeKindName: {
             NONE: 'Dokument für Mitglieder',
             INVOICE: 'Rechnung',
             DONATION_RECEIPT: 'Zuwendungsbestätigung',
             COLLECTIVE_RECEIPT: 'Sammelbestätigung',
+            RENTAL_AGREEMENT: 'Mietvertrag',
         },
         issuer: {
             title: 'Ausstellende Person',

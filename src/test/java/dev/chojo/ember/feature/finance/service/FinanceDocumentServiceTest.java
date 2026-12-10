@@ -1912,7 +1912,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                     case INVOICE -> invoiceTemplate;
                     case DONATION_RECEIPT -> receiptTemplate;
                     case COLLECTIVE_RECEIPT -> collectiveTemplate;
-                    case NONE -> throw new IllegalArgumentException("a finance kind is needed");
+                    case NONE, RENTAL_AGREEMENT -> throw new IllegalArgumentException("a finance kind is needed");
                 };
         wiring.templates().setArchived(owner, current, true, 1, true);
         int replacement = template(name, kind, body);

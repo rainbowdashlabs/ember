@@ -46909,6 +46909,82 @@
         }
       }
     },
+    "/api/v1/lending/requests/{id}/paperwork" : {
+      "get" : {
+        "summary" : "List the documents filed with a loan to a member or a guest, such as its rental agreement",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LoanDocument"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/lending/requests/{id}/paperwork/{documentId}/file" : {
+      "get" : {
+        "summary" : "Download a document filed with a loan to a member or a guest",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "documentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/lending/requests/{id}/remind" : {
       "post" : {
         "summary" : "Reminds the borrowing station of gear past its last day",
@@ -96639,6 +96715,32 @@
         },
         "required" : [ "keys", "next", "total" ]
       },
+      "LoanDocument" : {
+        "type" : "object",
+        "properties" : {
+          "documentId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/LoanDocumentKind"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "fileName" : {
+            "type" : "string"
+          },
+          "filedAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          }
+        },
+        "required" : [ "documentId", "kind", "title", "fileName", "filedAt" ]
+      },
+      "LoanDocumentKind" : {
+        "type" : "string",
+        "enum" : [ "RENTAL_AGREEMENT" ]
+      },
       "LoanPiece" : {
         "type" : "object",
         "properties" : {
@@ -103725,7 +103827,7 @@
       },
       "PlaceholderCategory" : {
         "type" : "string",
-        "enum" : [ "MEMBER", "PRONOUNS", "GUARDIAN1", "GUARDIAN2", "STATION", "ASSOCIATION", "APPOINTMENT", "ISSUER", "DOCUMENT", "FINANCE", "QUESTION" ]
+        "enum" : [ "MEMBER", "PRONOUNS", "GUARDIAN1", "GUARDIAN2", "STATION", "ASSOCIATION", "APPOINTMENT", "ISSUER", "DOCUMENT", "FINANCE", "LOAN", "QUESTION" ]
       },
       "PlaceholderValues" : {
         "type" : "object",
@@ -118107,7 +118209,7 @@
       },
       "TemplateFinanceKind" : {
         "type" : "string",
-        "enum" : [ "NONE", "INVOICE", "DONATION_RECEIPT", "COLLECTIVE_RECEIPT" ]
+        "enum" : [ "NONE", "INVOICE", "DONATION_RECEIPT", "COLLECTIVE_RECEIPT", "RENTAL_AGREEMENT" ]
       },
       "TemplateGroupEntry" : {
         "type" : "object",
