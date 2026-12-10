@@ -45687,6 +45687,62 @@
         }
       }
     },
+    "/api/v1/lending/invoicing" : {
+      "get" : {
+        "summary" : "Where the invoices of the station's loans are booked, with the funds and categories to choose from",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoicingView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "summary" : "Books the invoices of the station's loans on a fund and an income category",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoicingView"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InvoicingChange"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Stops invoicing the station's loans",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoicingView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/lending/member-loans" : {
       "post" : {
         "summary" : "Lends gear of the station to one of its members, approved at once",
@@ -75901,6 +75957,19 @@
         },
         "required" : [ "categoryKey", "quizQuestionType", "title", "description", "imageUrl", "points", "autoPoints", "config", "position", "image", "pictures", "source", "difficulty", "explanation" ]
       },
+      "CategoryChoice" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ]
+      },
       "CategoryDirection" : {
         "type" : "string",
         "enum" : [ "INCOME", "EXPENSE", "BOTH" ]
@@ -90731,6 +90800,26 @@
         },
         "required" : [ "position", "sectionId", "question" ]
       },
+      "FundChoice" : {
+        "type" : "object",
+        "properties" : {
+          "accountId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "accountName" : {
+            "type" : "string"
+          },
+          "fundId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fundName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "accountId", "accountName", "fundId", "fundName" ]
+      },
       "FundMoveRequest" : {
         "type" : "object",
         "properties" : {
@@ -94258,6 +94347,84 @@
           }
         },
         "required" : [ "invoice", "title", "fileName", "mimeType", "sizeBytes", "bookingYear", "bookingNumber", "bookingReference", "reading", "ownReceipt", "fileWithheld", "origin", "issued", "payments", "actions" ]
+      },
+      "InvoicingChange" : {
+        "type" : "object",
+        "properties" : {
+          "accountId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "categoryId" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "InvoicingSetting" : {
+        "type" : "object",
+        "properties" : {
+          "accountId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "accountName" : {
+            "type" : [ "string", "null" ]
+          },
+          "fundId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fundName" : {
+            "type" : [ "string", "null" ]
+          },
+          "categoryId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "categoryName" : {
+            "type" : [ "string", "null" ]
+          },
+          "holderName" : {
+            "type" : "string"
+          },
+          "vatLiable" : {
+            "type" : "boolean"
+          },
+          "keptByYou" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "accountId", "accountName", "fundId", "fundName", "categoryId", "categoryName", "holderName", "vatLiable", "keptByYou" ]
+      },
+      "InvoicingView" : {
+        "type" : "object",
+        "properties" : {
+          "setting" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/InvoicingSetting"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "funds" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FundChoice"
+            }
+          },
+          "categories" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryChoice"
+            }
+          }
+        },
+        "required" : [ "setting", "funds", "categories" ]
       },
       "IssueFromStockRequest" : {
         "type" : "object",

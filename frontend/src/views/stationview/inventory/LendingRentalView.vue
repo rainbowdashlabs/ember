@@ -25,6 +25,8 @@ import RentalLimitsSection from './lendingrentalview/RentalLimitsSection.vue'
 import RentalNotifySection from './lendingrentalview/RentalNotifySection.vue'
 import RentalEmbedSection from './lendingrentalview/RentalEmbedSection.vue'
 import RentalQuestionsSection from './lendingrentalview/RentalQuestionsSection.vue'
+import RentalInvoicingSection from './lendingrentalview/RentalInvoicingSection.vue'
+import {StationModule} from '@/api/generated/schema'
 import {rentalFieldChangeOf, rentalFieldDraftOf, type RentalFieldDraft} from './lendingrentalview/rentalFieldDraft'
 import {embedOriginsFit, rentalSettingsChangeOf, rentalSettingsDraftOf, type RentalSettingsDraft} from './lendingrentalview/rentalSettingsDraft'
 
@@ -35,7 +37,7 @@ import {embedOriginsFit, rentalSettingsChangeOf, rentalSettingsDraftOf, type Ren
  * their own.
  */
 const {t} = useI18n()
-const {sessionInfo} = useSession()
+const {sessionInfo, isModuleEnabled} = useSession()
 const stationUid = computed(() => sessionInfo.value?.stationId ?? '')
 
 const draft = ref<RentalSettingsDraft | null>(null)
@@ -139,6 +141,7 @@ function removeField(index: number) {
           <SaveButton :action="saveSettings" :disabled="!savable" data-testid="rental-settings-save">{{ t('lendingRental.save') }}</SaveButton>
         </ButtonRow>
         <RentalQuestionsSection v-model="fields" :save-fields="saveFields" @delete="removeField"/>
+        <RentalInvoicingSection v-if="isModuleEnabled(StationModule.FINANCE)"/>
       </div>
     </AsyncSection>
     <ConfirmDeleteModal v-model="removal.show.value" :title="t('lendingRental.questionDeleteTitle')"

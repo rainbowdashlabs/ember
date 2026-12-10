@@ -2624,3 +2624,26 @@ COMMENT ON COLUMN ember_schema.lending_rental_field.field_type IS 'What kind of 
 COMMENT ON COLUMN ember_schema.lending_rental_field.config IS 'The options and the placeholder of the question, as JSON.';
 COMMENT ON COLUMN ember_schema.lending_rental_field.position IS 'Where the question stands, lowest first.';
 COMMENT ON COLUMN ember_schema.lending_rental_field.required IS 'Whether a guest has to answer the question.';
+
+-- Lending: where the invoices of loans are booked
+
+CREATE TABLE ember_schema.lending_invoicing
+(
+    station_id  INTEGER     NOT NULL PRIMARY KEY REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    account_id  INTEGER     NOT NULL REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
+    fund_id     INTEGER     NOT NULL REFERENCES ember_schema.finance_fund (id) ON DELETE CASCADE,
+    category_id INTEGER     NOT NULL REFERENCES ember_schema.finance_category (id) ON DELETE CASCADE,
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_lending_invoicing_account ON ember_schema.lending_invoicing (account_id);
+CREATE INDEX idx_lending_invoicing_fund ON ember_schema.lending_invoicing (fund_id);
+CREATE INDEX idx_lending_invoicing_category ON ember_schema.lending_invoicing (category_id);
+
+COMMENT ON TABLE ember_schema.lending_invoicing IS
+    'Where a station books the invoices of its loans to guests and members. No row means loans are not invoiced; removing the account, fund or category removes the row.';
+COMMENT ON COLUMN ember_schema.lending_invoicing.station_id IS 'The station whose loans are invoiced.';
+COMMENT ON COLUMN ember_schema.lending_invoicing.account_id IS 'The finance account the invoices are booked on.';
+COMMENT ON COLUMN ember_schema.lending_invoicing.fund_id IS 'The fund of that account the invoices belong to; its holder issues them and decides whether VAT applies.';
+COMMENT ON COLUMN ember_schema.lending_invoicing.category_id IS 'The income category the invoices are booked under.';
+COMMENT ON COLUMN ember_schema.lending_invoicing.updated_at IS 'When the setting was last written.';

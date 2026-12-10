@@ -735,7 +735,11 @@ public enum FederationRefusal implements Refusal {
 
     /** Acting on a request that still waits for the guest's confirmation, where only a loan can take it. */
     LENDING_RENTAL_NOT_CONFIRMED(
-            195, HttpStatus.CONFLICT, "Confirm the request first; only then can it be changed or written about");
+            195, HttpStatus.CONFLICT, "Confirm the request first; only then can it be changed or written about"),
+
+    /** Booking the invoices of loans under a category that is no income category of the station. */
+    LENDING_INVOICING_CATEGORY_NOT_INCOME(
+            196, HttpStatus.BAD_REQUEST, "Choose an income category of this station that is still in use");
 
     private static final Map<String, FederationRefusal> BY_CODE =
             Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(FederationRefusal::code, Function.identity()));

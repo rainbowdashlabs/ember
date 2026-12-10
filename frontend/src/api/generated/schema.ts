@@ -55209,6 +55209,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lending/invoicing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where the invoices of the station's loans are booked, with the funds and categories to choose from */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InvoicingView"];
+                    };
+                };
+            };
+        };
+        /** Books the invoices of the station's loans on a fund and an income category */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InvoicingChange"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InvoicingView"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Stops invoicing the station's loans */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InvoicingView"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lending/member-loans": {
         parameters: {
             query?: never;
@@ -90696,6 +90776,11 @@ export interface components {
             source: string | null;
             title: string;
         };
+        CategoryChoice: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+        };
         /** @enum {string} */
         CategoryDirection: "INCOME" | "EXPENSE" | "BOTH";
         CategoryDraft: {
@@ -95771,6 +95856,14 @@ export interface components {
             /** Format: int32 */
             sectionId: number | null;
         };
+        FundChoice: {
+            /** Format: int32 */
+            accountId: number;
+            accountName: string;
+            /** Format: int32 */
+            fundId: number;
+            fundName: string;
+        };
         FundMoveRequest: {
             bookingIds?: number[] | null;
         };
@@ -96999,6 +97092,33 @@ export interface components {
             /** Format: int64 */
             sizeBytes: number;
             title: string;
+        };
+        InvoicingChange: {
+            /** Format: int32 */
+            accountId?: number;
+            /** Format: int32 */
+            categoryId?: number;
+            /** Format: int32 */
+            fundId?: number | null;
+        };
+        InvoicingSetting: {
+            /** Format: int32 */
+            accountId: number;
+            accountName: string | null;
+            /** Format: int32 */
+            categoryId: number;
+            categoryName: string | null;
+            /** Format: int32 */
+            fundId: number;
+            fundName: string | null;
+            holderName: string;
+            keptByYou: boolean;
+            vatLiable: boolean;
+        };
+        InvoicingView: {
+            categories: components["schemas"]["CategoryChoice"][];
+            funds: components["schemas"]["FundChoice"][];
+            setting: components["schemas"]["InvoicingSetting"] | null;
         };
         Issued: {
             consentedAt: components["schemas"]["Instant"];
@@ -106573,6 +106693,7 @@ export type CatalogTransferInfo = components['schemas']['CatalogTransferInfo'];
 export type CatalogTransferPicture = components['schemas']['CatalogTransferPicture'];
 export type CatalogTransferProblem = components['schemas']['CatalogTransferProblem'];
 export type CatalogTransferQuestion = components['schemas']['CatalogTransferQuestion'];
+export type CategoryChoice = components['schemas']['CategoryChoice'];
 export type CategoryDirection = components['schemas']['CategoryDirection'];
 export type CategoryDraft = components['schemas']['CategoryDraft'];
 export type CategoryManagers = components['schemas']['CategoryManagers'];
@@ -107213,6 +107334,7 @@ export type FoundNote = components['schemas']['FoundNote'];
 export type FreeAnswer = components['schemas']['FreeAnswer'];
 export type FreeAnswerView = components['schemas']['FreeAnswerView'];
 export type FrozenQuestionDetail = components['schemas']['FrozenQuestionDetail'];
+export type FundChoice = components['schemas']['FundChoice'];
 export type FundMoveRequest = components['schemas']['FundMoveRequest'];
 export type FundMoveResponse = components['schemas']['FundMoveResponse'];
 export type FundRequest = components['schemas']['FundRequest'];
@@ -107367,6 +107489,9 @@ export type InvoiceProcurement = components['schemas']['InvoiceProcurement'];
 export type InvoiceReading = components['schemas']['InvoiceReading'];
 export type InvoiceStatus = components['schemas']['InvoiceStatus'];
 export type InvoiceView = components['schemas']['InvoiceView'];
+export type InvoicingChange = components['schemas']['InvoicingChange'];
+export type InvoicingSetting = components['schemas']['InvoicingSetting'];
+export type InvoicingView = components['schemas']['InvoicingView'];
 export type Issued = components['schemas']['Issued'];
 export type IssuedDocument = components['schemas']['IssuedDocument'];
 export type IssuedOneTimePassword = components['schemas']['IssuedOneTimePassword'];

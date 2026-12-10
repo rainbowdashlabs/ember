@@ -190,4 +190,5 @@ export default {
     'X-193': 'Zu diesem Link gibt es keine Anfrage. Eine Anfrage, die nicht innerhalb von 48 Stunden bestätigt wird, verfällt',
     'X-194': 'Eine Ausleihe dieses Gastes läuft noch, deshalb bleiben die Daten, bis sie zurück oder zurückgezogen ist',
     'X-195': 'Bestätige die Anfrage zuerst. Erst danach lässt sie sich ändern und Nachrichten schreiben',
+    'X-196': 'Wähle eine Einnahmen-Kategorie dieser Organisation, die noch in Gebrauch ist',
 }

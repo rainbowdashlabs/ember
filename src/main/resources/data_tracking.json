@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:6180a48767b8504ecbd4823e29fa800b337c79fc03bb06a199e74edef1429fe9",
-  "generatedAt": "2026-12-10T14:33:48Z",
+  "schemaHash": "sha256:aea95baaac4a5572f9a14151122742b653ed7ab25cb00602b47b269c6af49935",
+  "generatedAt": "2026-12-10T15:07:55Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -28706,6 +28706,90 @@
         "reason": "Guests are no members and hold no account. What is kept of a guest is shown to them on their loan's page, and it is deleted there on request or after the retention period, never through a member's request"
       },
       "description": "A guest's request waiting for the guest to confirm the mail address. It becomes the guest and a requested loan when confirmed, and is deleted after 48 hours otherwise."
+    },
+    "lending_invoicing": {
+      "feature": "lending",
+      "scope": "STATION",
+      "tableHash": "sha256:ac2ef65ae42ce069a72eaa70cf5f6681845da9349e6dd8dbce2f5377f96e900c",
+      "columns": [
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The station whose loans are invoiced."
+        },
+        {
+          "name": "account_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The finance account the invoices are booked on."
+        },
+        {
+          "name": "fund_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The fund of that account the invoices belong to; its holder issues them and decides whether VAT applies."
+        },
+        {
+          "name": "category_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The income category the invoices are booked under."
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the setting was last written."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "account_id",
+          "refTable": "finance_account",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "category_id",
+          "refTable": "finance_category",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "fund_id",
+          "refTable": "finance_fund",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ],
+        "rationale": "Where the invoices of loans are booked moves with the station; account, fund and category are remapped with its finances."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "A station setting, not data about a person"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account"
+      },
+      "description": "Where a station books the invoices of its loans to guests and members. No row means loans are not invoiced; removing the account, fund or category removes the row."
     },
     "lending_message": {
       "feature": "lending",
