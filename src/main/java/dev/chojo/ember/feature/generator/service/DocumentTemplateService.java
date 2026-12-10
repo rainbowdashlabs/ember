@@ -347,7 +347,7 @@ public class DocumentTemplateService {
      */
     public DocumentTemplateResponse create(Owner owner, DocumentTemplateRequest request, int authorId) {
         requireAudienceAllowed(owner, request);
-        var draft = checks.draft(owner, request, null);
+        var draft = checks.draft(owner, request, null, List.of());
         var template = Transactions.call(() -> write(owner, draft, request.audience(), authorId));
         log.info("Document template {} created for {}", template.id(), owner);
         return response(template);
@@ -393,7 +393,7 @@ public class DocumentTemplateService {
     public DocumentTemplateResponse update(Owner owner, int templateId, DocumentTemplateRequest request, int authorId) {
         var existing = requireOwned(owner, templateId);
         requireAudienceAllowed(owner, request);
-        var draft = checks.draft(owner, request, existing);
+        var draft = checks.draft(owner, request, existing, questionsOf(existing));
         var template = Transactions.call(() -> {
             var written = templates
                     .update(templateId, draft, authorId)

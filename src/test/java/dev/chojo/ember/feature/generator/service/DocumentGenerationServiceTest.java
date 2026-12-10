@@ -681,7 +681,7 @@ class DocumentGenerationServiceTest extends RepositoryTestBase {
                         List.of(row(signature(SignatureRole.ISSUER, "Unterschrift"))))
                 .build();
         int onlySigned = templates.create(owner, signedOnly, author).id();
-        var issuerMissing = new MissingValue("issuer.fullName", "Ausstellende Person: Name");
+        var issuerMissing = new MissingValue("issuer.fullName", "Ausstellende Person: Vor- und Nachname");
 
         var preview = generation.preview(as(manager), named, lena.id(), null);
         var signedPreview = generation.preview(as(manager), onlySigned, lena.id(), null);
@@ -708,7 +708,7 @@ class DocumentGenerationServiceTest extends RepositoryTestBase {
         int deletedTemplate = issued("Gelöscht", deleted);
         stationMemberRepo.setFormer(leaving.id(), true);
         stationMemberRepo.delete(deleted.id());
-        var issuerMissing = new MissingValue("issuer.fullName", "Ausstellende Person: Name");
+        var issuerMissing = new MissingValue("issuer.fullName", "Ausstellende Person: Vor- und Nachname");
 
         assertTrue(generation
                 .preview(as(manager), templateId, lena.id(), null)

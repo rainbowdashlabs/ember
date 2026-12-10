@@ -827,7 +827,15 @@ public enum DocumentRefusal implements Refusal {
     LETTER_EDGE_SPACING_OUT_OF_BOUNDS(
             339,
             HttpStatus.BAD_REQUEST,
-            "The space to the paper's edge lies between 5 and 80 millimetres, the space to the text between 0 and 40");
+            "The space to the paper's edge lies between 5 and 80 millimetres, the space to the text between 0 and 40"),
+
+    /**
+     * A question of a template the author adds or renames with the label of another question of it or of a
+     * placeholder of the owner's catalogue, which would show twice under one label in the picker; the detail
+     * holds the label.
+     */
+    DOCUMENT_TEMPLATE_QUESTION_LABEL_TAKEN(
+            340, HttpStatus.BAD_REQUEST, "Another question or placeholder of the template already has this label");
 
     private final Definition definition;
 

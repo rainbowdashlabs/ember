@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.generator.service;
 
 import dev.chojo.ember.api.refusal.DocumentRefusal;
 import dev.chojo.ember.api.refusal.RefusalDetail;
+import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.cluster.service.ClusterProfileFieldService;
 import dev.chojo.ember.feature.generator.entity.BuiltInPlaceholder;
 import dev.chojo.ember.feature.generator.entity.DateFormat;
@@ -37,11 +38,13 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -104,12 +107,18 @@ public class PlaceholderCatalogue {
     /**
      * Every placeholder a template of the owner can name, in the order the picker shows them: by
      * category, and within the member and each guardian the values every member has before the profile
-     * answers in the order of the form, the station's before the association's.
+     * answers in the order of the form, the station's before the association's. A label two of them share
+     * is made distinct ({@link PlaceholderLabels}).
      *
      * @param owner the station or the association that keeps the template
      * @return the placeholders
      */
     public List<Placeholder> forOwner(Owner owner) {
+        return PlaceholderLabels.distinct(offered(owner));
+    }
+
+    /** Every placeholder of the owner in the picker's order, each under the plain words of its value. */
+    private List<Placeholder> offered(Owner owner) {
         var asked = asked(owner);
         var language = asked.language();
         var out = new ArrayList<Placeholder>();
@@ -232,21 +241,69 @@ public class PlaceholderCatalogue {
     public static Map<String, Placeholder> withQuestions(
             Map<String, Placeholder> known, List<TemplateQuestion> questions, DocumentLanguage language) {
         if (questions.isEmpty()) return known;
-        var keyed = new LinkedHashMap<>(known);
+        var all = new ArrayList<>(known.values());
         String category = PlaceholderCategory.QUESTION.word(language);
         for (var question : questions) {
-            keyed.put(
+            all.add(new Placeholder(
                     question.placeholderKey(),
-                    new Placeholder(
-                            question.placeholderKey(),
-                            question.label(),
-                            PlaceholderCategory.QUESTION,
-                            List.of(category, question.label()),
-                            false,
-                            false,
-                            question.kind() == TemplateQuestionKind.DATE ? DateKind.DATE : null));
+                    question.label(),
+                    PlaceholderCategory.QUESTION,
+                    List.of(category, question.label()),
+                    false,
+                    false,
+                    question.kind() == TemplateQuestionKind.DATE ? DateKind.DATE : null));
         }
+        var keyed = new LinkedHashMap<String, Placeholder>();
+        PlaceholderLabels.distinct(all).forEach(placeholder -> keyed.put(placeholder.key(), placeholder));
         return keyed;
+    }
+
+    /**
+     * Refuses a question the author names like another question of the template or like a value the owner's
+     * templates can name, whatever the case, so no two placeholders of a template carry one name. Only what the
+     * author adds or renames now is held to it: a question whose key is new or whose label changed. A clash that
+     * was already stored, or one a value added to the catalogue later brought about, stays and is only shown
+     * distinguished ({@link PlaceholderLabels}). A value is compared by its own words.
+     *
+     * @param owner     the station or the association that keeps the template
+     * @param questions the questions of the template as they are to be saved
+     * @param stored    the questions as they were saved before, none for a new template
+     */
+    public void requireQuestionLabelsFree(
+            Owner owner, List<TemplateQuestion> questions, List<TemplateQuestion> stored) {
+        var before = new HashMap<String, String>();
+        stored.forEach(question -> before.put(question.key(), PlaceholderLabels.compared(question.label())));
+        var changed = questions.stream()
+                .filter(question ->
+                        !PlaceholderLabels.compared(question.label()).equals(before.get(question.key())))
+                .toList();
+        if (changed.isEmpty()) return;
+        for (var question : changed) {
+            String label = PlaceholderLabels.compared(question.label());
+            boolean twice = questions.stream()
+                    .filter(other -> other != question)
+                    .anyMatch(other -> PlaceholderLabels.compared(other.label()).equals(label));
+            if (twice) throw labelTaken(question);
+        }
+        var taken = takenLabels(owner);
+        for (var question : changed) {
+            if (taken.contains(PlaceholderLabels.compared(question.label()))) throw labelTaken(question);
+        }
+    }
+
+    /**
+     * @param owner the station or the association that keeps the template
+     * @return the labels of the owner's values as they are compared with a question's: in lower case without
+     *         surrounding blanks, before anything distinguishes two of them
+     */
+    public Set<String> takenLabels(Owner owner) {
+        return offered(owner).stream()
+                .map(placeholder -> PlaceholderLabels.compared(placeholder.label()))
+                .collect(Collectors.toSet());
+    }
+
+    private static RefusalResponse labelTaken(TemplateQuestion question) {
+        return DocumentRefusal.DOCUMENT_TEMPLATE_QUESTION_LABEL_TAKEN.raise(RefusalDetail.text(question.label()));
     }
 
     /**
@@ -254,10 +311,11 @@ public class PlaceholderCatalogue {
      * recognises by the name of their question.
      *
      * @param owner the station or the association that keeps the template
-     * @return the placeholders in the order of the member's form, labelled with the name of the question
+     * @return the placeholders in the order of the member's form, labelled with the name of the question as
+     *         it is, without what distinguishes two of the same name
      */
     public List<Placeholder> answerable(Owner owner) {
-        return forOwner(owner).stream()
+        return offered(owner).stream()
                 .filter(placeholder -> placeholder.category() == PlaceholderCategory.MEMBER)
                 .filter(placeholder -> placeholder.key().startsWith(PROFILE)
                         || placeholder.key().startsWith(ASSOCIATION_PROFILE))

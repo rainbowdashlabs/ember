@@ -22,6 +22,8 @@ import dev.chojo.ember.feature.generator.entity.LetterPage;
 import dev.chojo.ember.feature.generator.entity.LetterPart;
 import dev.chojo.ember.feature.generator.entity.Placeholder;
 import dev.chojo.ember.feature.generator.entity.SignatureRole;
+import dev.chojo.ember.feature.generator.entity.TemplateQuestion;
+import dev.chojo.ember.feature.generator.entity.TemplateQuestionKind;
 import dev.chojo.ember.feature.generator.entity.TemplateSigning;
 import dev.chojo.ember.feature.generator.repository.DocumentTemplateRepository;
 import dev.chojo.ember.feature.generator.repository.LetterEdgeRepository;
@@ -892,6 +894,67 @@ class DocumentTemplateServiceTest extends RepositoryTestBase {
         assertFalse(email.informal());
         assertNotNull(service.create(
                 owner, letter("Kontakt", "{{member.email}}").legal().build(), authorId));
+    }
+
+    /**
+     * A question the author adds or renames takes a label of its own: none of the template's other questions and
+     * none of the owner's values may carry it, whatever its case. A clash brought about later by a new profile
+     * question does not stop the template from being saved again.
+     */
+    @Test
+    void aQuestionAddedOrRenamedIsRefusedALabelAlreadyInUse() {
+        var place = new TemplateQuestion("ort", "Ort", TemplateQuestionKind.TEXT, "", false);
+        refused(
+                DocumentRefusal.DOCUMENT_TEMPLATE_QUESTION_LABEL_TAKEN,
+                () -> service.create(
+                        owner,
+                        letter("Zweimal", "{{ask.ort}}")
+                                .questions(
+                                        place,
+                                        new TemplateQuestion("stadt", " ort ", TemplateQuestionKind.TEXT, "", false))
+                                .build(),
+                        authorId));
+        refused(
+                DocumentRefusal.DOCUMENT_TEMPLATE_QUESTION_LABEL_TAKEN,
+                () -> service.create(
+                        owner,
+                        letter("Wie ein Wert", "{{ask.vorname}}")
+                                .questions(new TemplateQuestion(
+                                        "vorname", "vorname", TemplateQuestionKind.TEXT, "", false))
+                                .build(),
+                        authorId));
+
+        var course = new TemplateQuestion("kurs", "Lehrgang", TemplateQuestionKind.TEXT, "", false);
+        var request =
+                letter("Lehrgangsnachweis", "{{ask.kurs}}").questions(course).build();
+        var saved = service.create(owner, request, authorId);
+        memberQuestion("Lehrgang", FieldType.TEXT, 5);
+
+        assertNotNull(service.update(owner, saved.id(), request, authorId));
+        refused(
+                DocumentRefusal.DOCUMENT_TEMPLATE_QUESTION_LABEL_TAKEN,
+                () -> service.update(
+                        owner,
+                        saved.id(),
+                        letter("Lehrgangsnachweis", "{{ask.kurs}}")
+                                .questions(new TemplateQuestion("kurs", "Schule", TemplateQuestionKind.TEXT, "", false))
+                                .build(),
+                        authorId));
+    }
+
+    /** A guardian and the issuer are named in full like the member. */
+    @Test
+    void everyFullNameReadsTheSame() {
+        assertEquals("Vor- und Nachname", placeholder("member.fullName").label());
+        assertEquals(
+                "Erziehungsberechtigte 1: Vor- und Nachname",
+                placeholder("guardian1.fullName").label());
+        assertEquals(
+                "Erziehungsberechtigte 2: Vor- und Nachname",
+                placeholder("guardian2.fullName").label());
+        assertEquals(
+                "Ausstellende Person: Vor- und Nachname",
+                placeholder("issuer.fullName").label());
     }
 
     @Test

@@ -16,6 +16,7 @@ import {providePlaceholderLabels} from '@/components/input/placeholdertext/place
 import {provideFontSamples} from '@/composables/useFontSamples'
 import {useEditorFonts} from '@/composables/useEditorFonts'
 import {placeholdersOfTemplate} from './placeholderpicker/placeholderTree'
+import {distinctLabels} from './placeholderpicker/distinctLabels'
 import {placeholderLabels, providePlaceholderDates, type PlaceholderDates} from './placeholderpicker/placeholderDates'
 import type {TemplateScreens} from '../templateScreens'
 
@@ -51,7 +52,7 @@ export function useLetterOffer(screens: TemplateScreens, options: LetterOfferOpt
     const offer = shallowRef<PlaceholderCatalogueResponse>({
         placeholders: [], dateFormats: [], dateTokens: [], letterParts: [], language: DocumentLanguage.DE,
     })
-    const catalogue = computed<Placeholder[]>(() => [...offer.value.placeholders, ...options.extra()])
+    const catalogue = computed<Placeholder[]>(() => distinctLabels([...offer.value.placeholders, ...options.extra()]))
     const placeholders = computed(() => placeholdersOfTemplate(catalogue.value, options.forAppointments()))
     const dataPlaceholders = computed(() => placeholdersOfTemplate(offer.value.placeholders, options.forAppointments()))
     const fontList = shallowRef<DocumentFontsResponse | null>(null)

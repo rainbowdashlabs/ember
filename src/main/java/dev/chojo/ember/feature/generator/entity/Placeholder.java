@@ -58,4 +58,12 @@ public record Placeholder(
             @Nullable DateKind dateKind) {
         this(key, label, category, path, informal, eventOnly, dateKind, List.of());
     }
+
+    /**
+     * @param shown the words the editor shows for it from now on
+     * @return the same placeholder under other words
+     */
+    public Placeholder withLabel(String shown) {
+        return new Placeholder(key, shown, category, path, informal, eventOnly, dateKind, values);
+    }
 }

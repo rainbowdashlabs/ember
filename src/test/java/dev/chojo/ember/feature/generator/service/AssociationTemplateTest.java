@@ -341,6 +341,35 @@ class AssociationTemplateTest extends RepositoryTestBase {
                 valuesOf(templates.catalogue(new Owner.Station(north.id())).placeholders(), key));
     }
 
+    /**
+     * A station asking a question by the same name as its association has both distinguished in the picker,
+     * while the association's own templates and the recognition of gaps in an import keep the plain name.
+     */
+    @Test
+    void aStationAndAnAssociationQuestionOfOneNameAreDistinguished() {
+        var twin = stationInAssociation("Vorlagen Wache Doppelt");
+        int own = profileFieldRepo
+                .create(twin.id(), "Dienstgrad", FieldType.TEXT, ProfileFieldConfig.empty(), false, false, null)
+                .id();
+        profileFieldRepo.assignToRole(own, ProfileFieldScope.MEMBER, 0, null, null, null);
+
+        var atStation = templates.catalogue(new Owner.Station(twin.id())).placeholders();
+
+        assertEquals("Dienstgrad (Profil)", labelOf(atStation, "profile." + own));
+        assertEquals("Dienstgrad (Profil des Verbands)", labelOf(atStation, "associationProfile." + rankField));
+        assertEquals(
+                "Dienstgrad",
+                labelOf(templates.catalogue(association).placeholders(), "associationProfile." + rankField));
+    }
+
+    private static String labelOf(List<Placeholder> placeholders, String key) {
+        return placeholders.stream()
+                .filter(placeholder -> placeholder.key().equals(key))
+                .findFirst()
+                .orElseThrow()
+                .label();
+    }
+
     private static List<String> valuesOf(List<Placeholder> placeholders, String key) {
         return placeholders.stream()
                 .filter(placeholder -> placeholder.key().equals(key))
@@ -446,7 +475,7 @@ class AssociationTemplateTest extends RepositoryTestBase {
                         association,
                         letter("Mit Aussteller", "x").issuer(manager.id(), null).build(),
                         author));
-        var issuerMissing = new MissingValue("issuer.fullName", "Ausstellende Person: Name");
+        var issuerMissing = new MissingValue("issuer.fullName", "Ausstellende Person: Vor- und Nachname");
         assertTrue(generation
                 .preview(as(manager), templateId, lena.id(), null)
                 .missing()

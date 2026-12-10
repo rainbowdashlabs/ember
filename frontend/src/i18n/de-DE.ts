@@ -3257,7 +3257,7 @@ export default {
         forAppointmentsHint: 'Termine können das Dokument zum Mitbringen verlangen. Die Vorlage kann dann Angaben des Termins verwenden und ist immer ein rechtliches Dokument.',
         issuer: {
             title: 'Ausstellende Person',
-            hint: 'Ihr amtlicher Name und ihre Funktion füllen die Platzhalter „Ausstellende Person: Name" und „Ausstellende Person: Funktion", und die Unterschriftszeile der ausstellenden Person gehört ihr. Das gilt für jedes Dokument der Vorlage, auch für selbst erstellte. Ohne ausstellende Person fehlen diese Angaben.',
+            hint: 'Ihr amtlicher Name und ihre Funktion füllen die Platzhalter „Ausstellende Person: Vor- und Nachname" und „Ausstellende Person: Funktion", und die Unterschriftszeile der ausstellenden Person gehört ihr. Das gilt für jedes Dokument der Vorlage, auch für selbst erstellte. Ohne ausstellende Person fehlen diese Angaben.',
             member: 'Mitglied',
             nobody: 'Niemand',
             function: 'Funktion',
