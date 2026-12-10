@@ -3,13 +3,15 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-/** @vitest-environment happy-dom */
 import {enableAutoUnmount, flushPromises, shallowMount} from '@vue/test-utils'
-import {computed, ref} from 'vue'
+import {ref} from 'vue'
 import {createI18n} from 'vue-i18n'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
-import type {CartLineView, CartView, CheckoutView} from '@/api/generated/schema'
+import {clearNuxtState} from '#app'
+import type {CartDetails, CartLineView, CartView, CheckoutView} from '@/api/generated/schema'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
+import type {CatalogSource} from '@/components/lending/catalogSource'
+import {stubCatalogSource} from '@/test/catalogSource'
 import CartDetailsForm from './lendingcartview/CartDetailsForm.vue'
 import CartLineRow from './lendingcartview/CartLineRow.vue'
 import CheckoutOutcome from './lendingcartview/CheckoutOutcome.vue'
@@ -19,35 +21,35 @@ enableAutoUnmount(afterEach)
 
 const checkCart = vi.fn()
 const checkoutCart = vi.fn()
-const getCart = vi.fn()
-vi.mock('@/api/lendingCart', () => ({
-    checkCart: () => checkCart(),
-    checkoutCart: () => checkoutCart(),
-    getCart: () => getCart(),
-}))
-
-const held = ref<CartView | null>(null)
 const setDetails = vi.fn()
+let stored: CartView
+let source: CatalogSource
+
+/** A list kept the way the server keeps it: every change answers with the whole list. */
+function keptCart(): CatalogSource {
+    return stubCatalogSource({cart: {
+        read: vi.fn(async () => stored),
+        setQuantity: vi.fn(async (lineId: number, quantity: number) => {
+            stored = {...stored, lines: stored.lines.map(entry => entry.id === lineId ? {...entry, quantity} : entry)}
+            return stored
+        }),
+        remove: vi.fn(async (lineId: number) => {
+            stored = {...stored, lines: stored.lines.filter(entry => entry.id !== lineId)}
+            return stored
+        }),
+        setDetails: vi.fn(async (details: CartDetails) => {
+            setDetails(details)
+            stored = {...stored, dateFrom: details.dateFrom ?? null, dateTo: details.dateTo ?? null}
+            return stored
+        }),
+        check: () => checkCart(),
+        checkout: () => checkoutCart(),
+    }})
+}
+
 const query = ref<Record<string, string>>({station: 'own'})
-const reload = vi.fn(async () => { held.value = await getCart() })
-vi.mock('@/composables/useLendingCart', () => ({
-    useLendingCart: () => ({
-        cart: held,
-        lines: computed(() => held.value?.lines ?? []),
-        load: () => Promise.resolve(held.value),
-        reload,
-        setQuantity: (lineId: number, quantity: number) => {
-            held.value = {...held.value!, lines: held.value!.lines.map(entry => entry.id === lineId ? {...entry, quantity} : entry)}
-            return Promise.resolve()
-        },
-        remove: (lineId: number) => {
-            held.value = {...held.value!, lines: held.value!.lines.filter(entry => entry.id !== lineId)}
-            return Promise.resolve()
-        },
-        setDetails: (details: unknown) => setDetails(details),
-    }),
-}))
-vi.mock('vue-router', () => ({
+vi.mock('vue-router', async original => ({
+    ...(await original<typeof import('vue-router')>()),
     useRoute: () => ({query: query.value}),
     useRouter: () => ({push: vi.fn(), resolve: () => ({href: '/x'})}),
 }))
@@ -59,7 +61,7 @@ function line(id: number, stationId: string): CartLineView {
 }
 
 async function page() {
-    const wrapper = shallowMount(LendingCartView, {global: {plugins: [i18n], renderStubDefaultSlot: true}})
+    const wrapper = shallowMount(LendingCartView, {props: {source}, global: {plugins: [i18n], renderStubDefaultSlot: true}})
     await flushPromises()
     return wrapper
 }
@@ -75,20 +77,20 @@ function sendable(wrapper: Awaited<ReturnType<typeof page>>): boolean {
 /** The cart page asks the stations what is free and sends only a cart that is free on a chosen day. */
 describe('LendingCartView', () => {
     beforeEach(() => {
-        held.value = {dateFrom: '2030-06-12', dateTo: null, occasion: '', note: '', lines: [line(1, 'a'), line(2, 'b')]}
+        clearNuxtState('useCatalogCart')
+        stored = {dateFrom: '2030-06-12', dateTo: null, occasion: '', note: '', lines: [line(1, 'a'), line(2, 'b')]}
+        source = keptCart()
         checkCart.mockReset().mockResolvedValue([
             {lineId: 1, free: 1, state: 'FREE'},
             {lineId: 2, free: 0, state: 'SHORT'},
         ])
         checkoutCart.mockReset()
-        getCart.mockReset().mockResolvedValue({dateFrom: null, dateTo: null, occasion: '', note: '', lines: []})
-        reload.mockClear()
-        setDetails.mockReset().mockResolvedValue({})
+        setDetails.mockReset()
         query.value = {station: 'own'}
     })
 
     it('takes the days chosen in the catalog into a cart without days', async () => {
-        held.value = {...held.value!, dateFrom: null, occasion: 'Fest'}
+        stored = {...stored, dateFrom: null, occasion: 'Fest'}
         query.value = {station: 'own', from: '2030-06-12', to: '2030-06-14'}
         await page()
 
@@ -119,7 +121,7 @@ describe('LendingCartView', () => {
         await sendButton(wrapper).vm.$emit('click')
         await flushPromises()
         expect(checkoutCart).toHaveBeenCalled()
-        expect(reload).toHaveBeenCalled()
+        expect(source.cart.read).toHaveBeenCalledTimes(2)
         expect(wrapper.findComponent(CheckoutOutcome).props('outcome')).toEqual(outcome)
     })
 
@@ -190,7 +192,7 @@ describe('LendingCartView', () => {
     })
 
     it('holds a cart without a first day back without asking anybody to send', async () => {
-        held.value = {...held.value!, dateFrom: null}
+        stored = {...stored, dateFrom: null}
         checkCart.mockResolvedValue([{lineId: 1, free: 1, state: 'FREE'}, {lineId: 2, free: 1, state: 'FREE'}])
         const wrapper = await page()
 

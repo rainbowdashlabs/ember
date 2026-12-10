@@ -12,6 +12,7 @@ import QuantityStepper from '@/components/input/number/QuantityStepper.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import type {CartLineCheck, CartLineView} from '@/api/generated/schema'
 import {offerLook} from '@/util/offerLook'
+import {useCatalogSource} from '@/composables/useCatalogSource'
 
 /** One line of the cart: what it is, how many, whether the lending station still has it free. */
 const props = defineProps<{
@@ -26,6 +27,7 @@ const emit = defineEmits<{
 }>()
 
 const {t} = useI18n()
+const source = useCatalogSource()
 
 /** The most of one thing a cart line asks for, as the server keeps it. */
 const MAX_QUANTITY = 999
@@ -36,7 +38,7 @@ const look = computed(() => offerLook({
   icon: null,
   color: null,
   homogeneous: props.line.itemId == null,
-}, 128))
+}, source.value.pictureUrl, 128))
 const name = computed(() => props.line.lineName || props.line.inventoryName)
 
 const problem = computed(() => {

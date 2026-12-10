@@ -13,12 +13,12 @@ import AsyncSection from '@/components/feedback/AsyncSection.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
-import * as lending from '@/api/lending'
 import {LendingDocumentOwner, type ProductDetail, type RemotePiece} from '@/api/generated/schema'
 import RemoteAttachmentsCard from '@/components/attachments/RemoteAttachmentsCard.vue'
 import {productDocumentReader} from './lendingproductview/productDocuments'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
-import {useInventoryRoutes} from '@/composables/useInventoryRoutes'
+import type {CatalogSource} from '@/components/lending/catalogSource'
+import {useCatalogSource} from '@/composables/useCatalogSource'
 import {useCatalogQuery} from './lendingcatalogview/useCatalogQuery'
 import AvailabilityCalendar from './lendingproductview/AvailabilityCalendar.vue'
 import KindRows from './lendingproductview/KindRows.vue'
@@ -29,15 +29,21 @@ import AddCountToCart from './lendingproductview/AddCountToCart.vue'
 import AddPieceToCart from './lendingproductview/AddPieceToCart.vue'
 import AddSetToCart from './lendingproductview/AddSetToCart.vue'
 import SetRows from './lendingproductview/SetRows.vue'
-import {useLendingCart} from '@/composables/useLendingCart'
+import {useCatalogCart} from '@/composables/useCatalogCart'
 import {withoutKey} from '@/util/record'
 import {provideStationGroups} from '@/composables/useStationGroups'
+
+/** One product of a catalog: its sets, kinds and single pieces, its documents and its calendar. */
+const props = defineProps<{
+  /** The catalog the product comes from, where it is not the one of the page. */
+  source?: CatalogSource
+}>()
 
 const {t} = useI18n()
 provideStationGroups()
 const route = useRoute()
 const router = useRouter()
-const routes = useInventoryRoutes()
+const source = useCatalogSource(() => props.source)
 const {dateFrom, dateTo, setDays} = useCatalogQuery()
 
 const stationUid = computed(() => String(route.params.stationId ?? ''))
@@ -48,20 +54,21 @@ const chosenSet = computed(() => {
   return Number.isInteger(value) && value > 0 ? value : null
 })
 const detail = ref<ProductDetail | null>(null)
-const cart = useLendingCart()
+const cart = useCatalogCart(source)
 onMounted(cart.ensureLoaded)
 
 const {loading, failure, reload} = useAsyncLoader(async (isCurrent) => {
-  const answer = await lending.getProduct(stationUid.value, inventoryId.value, {
+  const answer = await source.value.getProduct(stationUid.value, inventoryId.value, {
     from: dateFrom.value || undefined,
     to: dateTo.value || undefined,
   })
   if (isCurrent()) detail.value = answer
 })
-watch([dateFrom, dateTo, stationUid, inventoryId], () => reload())
+watch([source, dateFrom, dateTo, stationUid, inventoryId], () => reload())
 
-/** The documents the partner shows with the product's kinds, each marked with its kind's name. */
+/** The documents the station shows with the product's kinds, each marked with its kind's name. */
 const kindDocuments = computed(() => productDocumentReader(
+    source.value,
     stationUid.value,
     inventoryId.value,
     document => document.owner === LendingDocumentOwner.KIND,
@@ -84,7 +91,7 @@ const calendarRows = computed(() => {
 })
 
 function backToCatalog() {
-  void router.push({name: routes.lendingCatalog, query: withoutKey(route.query, 'set')})
+  void router.push(source.value.routes.catalog(withoutKey(route.query, 'set')))
 }
 
 /** The calendar row to open on: the set a tile opened the page for, where the product has it. */
@@ -96,7 +103,7 @@ const initialRow = computed(() => {
 
 <template>
   <ViewContent :title="detail?.product.name ?? t('pages.inventory-lending-product.title')"
-               :subtitle="t('pages.inventory-lending-product.subtitle')">
+               :subtitle="t(source.labels.productSubtitle)">
     <SecondaryButton :icon="['fas', 'chevron-left']" class="mb-4" @click="backToCatalog">{{ t('lendingProduct.back') }}</SecondaryButton>
     <AsyncSection :failure="failure" :loading="loading && !detail">
       <div v-if="detail" class="space-y-6">

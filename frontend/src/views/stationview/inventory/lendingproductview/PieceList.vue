@@ -13,6 +13,7 @@ import FieldLabel from '@/components/typography/FieldLabel.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import type {RemotePiece} from '@/api/generated/schema'
 import {offerLook} from '@/util/offerLook'
+import {useCatalogSource} from '@/composables/useCatalogSource'
 import SharedValues from './SharedValues.vue'
 
 /**
@@ -35,6 +36,7 @@ defineSlots<{
 }>()
 
 const {t} = useI18n()
+const source = useCatalogSource()
 const filterId = useId()
 const filter = ref('')
 
@@ -62,7 +64,7 @@ function freeLabel(piece: RemotePiece): string {
         <BareButton class="flex min-w-0 flex-1 items-center gap-3 text-left"
                     :aria-label="t('lendingProduct.details', {name: piece.name})" @click="emit('open', piece)">
           <PieceThumb v-bind="offerLook({stationId: stationUid, pictureKey: piece.pictureKey, icon: null,
-                                         color: null, homogeneous: false}, 128)"/>
+                                         color: null, homogeneous: false}, source.pictureUrl, 128)"/>
           <span class="min-w-0">
             <span class="block font-medium">{{ piece.name }}</span>
             <span class="block text-xs" :class="piece.free ? 'text-success' : 'text-(--text-muted)'">{{ freeLabel(piece) }}</span>
