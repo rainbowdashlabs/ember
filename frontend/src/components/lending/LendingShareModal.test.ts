@@ -51,7 +51,7 @@ describe('LendingShareModal', () => {
 
         expect(listPartners).not.toHaveBeenCalled()
         expect(wrapper.find('[data-testid="lending-share-scope"]').exists()).toBe(false)
-        expect(wrapper.find('[data-testid="lending-share-level-PUBLIC"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="lending-share-modal-level-PUBLIC"]').exists()).toBe(false)
         await wrapper.get('[data-testid="lending-share-save"]').trigger('click')
         await flushPromises()
         expect(setShare).toHaveBeenCalledWith('inventory', 7, {grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: [], groups: []}, 'MEMBERS')
@@ -62,7 +62,7 @@ describe('LendingShareModal', () => {
         expect(getShare).toHaveBeenLastCalledWith('inventory', 7, 'PARTNERS')
         expect(wrapper.find('[data-testid="lending-share-scope"]').exists()).toBe(true)
 
-        await wrapper.get('[data-testid="lending-share-level-PUBLIC"]').trigger('click')
+        await wrapper.get('[data-testid="lending-share-modal-level-PUBLIC"]').trigger('click')
         await flushPromises()
         expect(getShare).toHaveBeenLastCalledWith('inventory', 7, 'PUBLIC')
         expect(wrapper.find('[data-testid="lending-share-scope"]').exists()).toBe(false)
@@ -77,8 +77,8 @@ describe('LendingShareModal', () => {
                 : {shared: true, grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: [], groups: []})
         }))
 
-        await wrapper.get('[data-testid="lending-share-level-MEMBERS"]').trigger('click')
-        await wrapper.get('[data-testid="lending-share-level-PUBLIC"]').trigger('click')
+        await wrapper.get('[data-testid="lending-share-modal-level-MEMBERS"]').trigger('click')
+        await wrapper.get('[data-testid="lending-share-modal-level-PUBLIC"]').trigger('click')
         await flushPromises()
         pending.PUBLIC!()
         await flushPromises()

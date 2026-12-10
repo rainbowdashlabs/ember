@@ -34,6 +34,10 @@ const {t} = useI18n()
       <p>{{ t('helpCenter.inventoryLendingShares.narrowestPartner') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.inventoryLendingShares.levelsTitle')">
+      <p>{{ t('helpCenter.inventoryLendingShares.levelsText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.inventoryLendingShares.whereTitle')">
       <p>{{ t('helpCenter.inventoryLendingShares.whereText') }}</p>
       <p>{{ t('helpCenter.inventoryLendingShares.whereText2') }}</p>

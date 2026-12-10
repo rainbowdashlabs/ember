@@ -138,7 +138,7 @@ async function clear() {
       <MutedText tag="p">{{ targetName }}</MutedText>
       <div v-if="!audience" class="flex flex-wrap gap-1" role="group" :aria-label="t('lendingOffer.audienceLabel')">
         <SelectionToggleButton v-for="option in LEVELS" :key="option" :selected="level === option"
-                               :data-testid="`lending-share-level-${option}`" @toggle="chosenLevel = option">
+                               :data-testid="`lending-share-modal-level-${option}`" @toggle="chosenLevel = option">
           {{ t(`lendingOffer.audience.${option}`) }}
         </SelectionToggleButton>
       </div>
