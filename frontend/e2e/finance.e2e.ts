@@ -600,7 +600,7 @@ test.describe('Finance', () => {
         for (const item of items.filter(open => open.kind === 'DUES' && open.paidCents === 0)) {
             const issued = await page.request.post(`/api/v1/finance/dues/entries/${item.duesEntryId}/invoice`, {
                 headers: await apiHeaders(page),
-                data: {issuedOn: null, dueDate: null, address: 'Musterweg 1, 12345 Musterstadt', email: null},
+                data: {issuedOn: null, dueDate: stationDayAhead(14), address: 'Musterweg 1, 12345 Musterstadt', email: null},
             })
             if (!issued.ok()) continue
             invoiceId = (await issued.json() as {invoiceId: number}).invoiceId
