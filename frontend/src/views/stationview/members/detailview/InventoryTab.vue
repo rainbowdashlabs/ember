@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import { computed, onMounted, ref, toRef } from 'vue'
+import { computed, onMounted, ref, toRef, watch } from 'vue'
 import InventorySection from './InventorySection.vue'
 import HandOutModal from './inventorytab/HandOutModal.vue'
 import ReturnEverythingBar from './inventorytab/ReturnEverythingBar.vue'
@@ -13,9 +13,13 @@ import { useScanHandOut } from './inventorytab/useScanHandOut'
 import MovementsPanel from '@/components/inventory/MovementsPanel.vue'
 import UnknownScanModal from '@/views/stationview/inventory/UnknownScanModal.vue'
 import MemberLossesSection from './MemberLossesSection.vue'
+import BorrowedGearSection from '@/components/inventory/BorrowedGearSection.vue'
+import FailureAlert from '@/components/feedback/FailureAlert.vue'
+import { inventory } from '@/api'
+import { useAsyncLoader } from '@/composables/useAsyncLoader'
 import ProcurementCreateModal from '@/views/stationview/inventory/procurementview/ProcurementCreateModal.vue'
 import { useReplacement } from '@/views/stationview/inventory/procurementview/useReplacement'
-import { StationModule, type MemberRequirements, type MovementResponse, type MyInventoryItem, type RequiredInventoryItem } from '@/api/generated/schema'
+import { StationModule, type BorrowedGearItem, type MemberRequirements, type MovementResponse, type MyInventoryItem, type RequiredInventoryItem } from '@/api/generated/schema'
 import { useSession } from '@/composables/useSession'
 import { arrivingForMember } from '@/util/movementPieces'
 
@@ -82,6 +86,14 @@ const ordering = useReplacement()
 const gapOrders = computed(() => ordering.ordersFilling(props.memberId))
 onMounted(() => { void ordering.load().catch(() => undefined) })
 
+/** What the member has borrowed from the station, read again whenever their gear is read again. */
+const borrowed = ref<BorrowedGearItem[]>([])
+const borrowedLoad = useAsyncLoader(async (isCurrent) => {
+  const answer = await inventory.memberBorrowed(props.memberId)
+  if (isCurrent()) borrowed.value = answer
+})
+watch(() => [props.memberId, props.memberInventory], () => { void borrowedLoad.reload() })
+
 /** Opens the hand-out for one gap, or for any piece where no gap is named. */
 function openHandOut(requirement: RequiredInventoryItem | null) {
   handOutGap.value = requirement
@@ -123,6 +135,9 @@ function openHandOut(requirement: RequiredInventoryItem | null) {
         @unassign="emit('unassign', $event)"
         @reassign="emit('reassign', $event)"
     />
+
+    <FailureAlert :failure="borrowedLoad.failure.value"/>
+    <BorrowedGearSection :items="borrowed"/>
 
     <MovementsPanel
         v-if="runsMovements"

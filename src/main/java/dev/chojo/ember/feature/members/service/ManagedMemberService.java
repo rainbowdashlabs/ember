@@ -10,6 +10,7 @@ import dev.chojo.ember.api.refusal.MemberRefusal;
 import dev.chojo.ember.api.refusal.Refusal;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.account.repository.AccountRepository;
+import dev.chojo.ember.feature.inventory.entity.BorrowedGearItem;
 import dev.chojo.ember.feature.inventory.entity.MyInventoryItem;
 import dev.chojo.ember.feature.inventory.service.InventoryCheckService;
 import dev.chojo.ember.feature.inventory.service.MemberGearService;
@@ -160,6 +161,18 @@ public class ManagedMemberService {
     public List<MyInventoryItem> inventory(int guardianId, int memberId) {
         requireManaged(guardianId, memberId, MemberRefusal.MEMBER_NOT_YOURS_TO_LOOK_AFTER);
         return memberGear.heldBy(memberId);
+    }
+
+    /**
+     * What a member the guardian looks after has borrowed from the station on loans that run.
+     *
+     * @param guardianId the guardian's member id
+     * @param memberId   the member
+     * @return the borrowed pieces, soonest due first
+     */
+    public List<BorrowedGearItem> borrowed(int guardianId, int memberId) {
+        requireManaged(guardianId, memberId, MemberRefusal.MEMBER_NOT_YOURS_TO_LOOK_AFTER);
+        return memberGear.borrowedBy(memberId);
     }
 
     /**

@@ -6687,6 +6687,10 @@ export default {
         deleteConfirmDetail: 'Soll der Tag "{name}" wirklich gelöscht werden?',
     },
     inventory: {
+        borrowed: {
+            until: 'Ausgeliehen bis {day}',
+            overdue: 'Überfällig',
+        },
         documents: {
             title: 'Dokumente',
             inventoryHint: 'Dokumente, die für das ganze Inventar gelten, etwa Regeln zur Ausgabe.',
