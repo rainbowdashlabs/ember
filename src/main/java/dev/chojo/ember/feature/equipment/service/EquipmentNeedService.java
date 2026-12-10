@@ -239,7 +239,8 @@ public class EquipmentNeedService {
      *
      * <p>What the appointment has reserved of its own stock answers its line and is no competition for
      * it, so the over-claim and the claimed count leave it out; it would otherwise count once as a claim
-     * and once as the line itself.
+     * and once as the line itself. A substitute of another kind picked for the line answers part of it,
+     * so the line asks that much less of its own kind.
      *
      * <p>An over-claim is reported beside the line with the appointments involved rather than being
      * prevented, because two people planning the same weekend both writing down what they need is
@@ -263,11 +264,11 @@ public class EquipmentNeedService {
             EquipmentAvailability availability = line.availability();
             int borrowed = availabilityRepository.borrowedAgainstNeed(need.id());
             int outstanding = availabilityRepository.outstandingAgainstNeed(need.id());
-            int reservedHere = line.reserved();
-            int reserved = Math.min(need.quantity(), reservedHere);
+            int reserved = Math.min(need.quantity(), line.reserved());
+            int substitutes = line.reserved() - line.reservedOfTarget();
             int own = Math.min(need.quantity(), Math.max(0, availability.free()));
-            int claimedElsewhere = availability.claimed() - reservedHere;
-            boolean overClaimed = claimedElsewhere + need.quantity() > availability.stock();
+            int claimedElsewhere = availability.claimed() - line.reservedOfTarget();
+            boolean overClaimed = claimedElsewhere + Math.max(0, need.quantity() - substitutes) > availability.stock();
             List<EquipmentClaim> overClaim = overClaimed
                     ? availability.claims().stream()
                             .filter(claim -> claim.origin() == ClaimOrigin.OWN_NEED)

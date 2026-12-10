@@ -33,8 +33,8 @@ import java.time.LocalDate;
  * @param from      when the gear goes
  * @param to        when it is back
  * @param firm      whether the pieces that went are known
- * @param needId    the line of the appointment behind a claim of its own need, or {@code null}; kept for
- *                  counting and never sent
+ * @param needId    the line of the appointment behind a claim of its own need, or the line a reservation
+ *                  answers, or {@code null}; kept for counting and never sent
  */
 public record EquipmentClaim(
         ClaimOrigin origin,

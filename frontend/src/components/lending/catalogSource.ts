@@ -6,6 +6,8 @@
 import {isAxiosError} from 'axios'
 import type {LocationQuery, RouteLocationRaw} from 'vue-router'
 import {listKindOffers} from '@/api/lending'
+import {ownOffers} from '@/api/equipment'
+import {pictureUrl as ownPictureUrl} from '@/api/inventoryPictures'
 import * as carts from '@/api/lendingCart'
 import {catalogEndpoints, OWN_CATALOG, PARTNER_CATALOG, type CatalogEndpoints, type CatalogFilter, type CatalogWindow} from '@/api/lendingCatalogEndpoints'
 import type {
@@ -239,6 +241,25 @@ export function ownCatalogSource(stationUid: string): CatalogSource {
         showsStations: false,
         showsDistance: false,
         showsPrices: true,
+    }
+}
+
+/**
+ * The station's own gear free on one date of an appointment, for the page that collects the appointment's
+ * equipment. Only the offers and their photos are read from it there; the list, the pages and the product
+ * calls stay the partners', since picking own gear reserves it at once rather than collecting it in a list.
+ *
+ * @param eventId the appointment
+ * @param date    the date
+ */
+export function ownStockForAppointment(eventId: number, date: string): CatalogSource {
+    return {
+        ...partnerCatalogSource(),
+        key: `own-appointment-${eventId}-${date}`,
+        listKindOffers: () => ownOffers(eventId, date),
+        pictureUrl: (_stationId, pictureKey, size) => ownPictureUrl(pictureKey, size),
+        showsStations: false,
+        showsDistance: false,
     }
 }
 

@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
-import {computed, onMounted, ref} from 'vue'
+import {computed, onMounted, ref, useId} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRoute} from 'vue-router'
 import ViewContent from '@/components/layout/ViewContent.vue'
@@ -15,7 +15,11 @@ import Spinner from '@/components/feedback/Spinner.vue'
 import PartnerOffers from './lendingcollectview/PartnerOffers.vue'
 import CollectedList, {type CollectedEntry} from './lendingcollectview/CollectedList.vue'
 import {equipment, events as eventsApi, lending} from '@/api'
-import type {KindOffer, LineCheck, NeedCoverage, SetOffer} from '@/api/generated/schema'
+import type {KindOffer, LineCheck, NeedCoverage, Reservation, ReservationAsk, SetOffer} from '@/api/generated/schema'
+import {ownStockForAppointment} from '@/components/lending/catalogSource'
+import SelectInput from '@/components/input/select/SelectInput.vue'
+import FieldLabel from '@/components/typography/FieldLabel.vue'
+import {offerReservation, setReservation} from './lendingcollectview/ownReservations'
 import {canPickSet, entryKey, setsMessage, withPicked, withSet, type PickedSet} from './lendingcollectview/collectSets'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useAsyncAction} from '@/composables/useAsyncAction'
@@ -38,6 +42,22 @@ const entries = ref<CollectedEntry[]>([])
 const checks = ref<LineCheck[]>([])
 const sent = ref('')
 const occasion = ref('')
+const ownOffers = ref<KindOffer[]>([])
+const ownSets = ref<SetOffer[]>([])
+const reserved = ref<Reservation[]>([])
+/** The line an own offer is reserved for, a substitute's included; empty to take the line asking for its gear. */
+const forLine = ref('')
+const forLineId = useId()
+const chosenLine = computed(() => open.value.find(line => String(line.need.id) === forLine.value) ?? null)
+
+/** The station's own gear for the appointment's date, which is reserved at once rather than asked for. */
+const ownSource = computed(() => (eventId.value && date.value ? ownStockForAppointment(eventId.value, date.value) : null))
+
+const OWN_TEXTS = {
+  title: 'lendingCollect.ownTitle',
+  setsTitle: 'lendingCollect.ownSetsTitle',
+  nothingFree: 'lendingCollect.ownNothingFree',
+}
 
 /**
  * The appointment the gear is being gathered for, at the head of the page. Collecting for two of
@@ -53,8 +73,21 @@ const {loading, failure, reload} = useAsyncLoader(async () => {
   offers.value = answer.offers
   setOffers.value = answer.sets
   emptyReason.value = answer.emptyReason
-  if (eventId.value && date.value) await loadOccasion(eventId.value, date.value)
+  if (eventId.value && date.value) {
+    await loadOccasion(eventId.value, date.value)
+    await loadOwn()
+  }
 })
+
+/** The own gear free on the appointment's date and what is already set aside for it. */
+async function loadOwn() {
+  const source = ownSource.value
+  if (!source?.listKindOffers || !eventId.value || !date.value) return
+  const answer = await source.listKindOffers()
+  ownOffers.value = answer.offers
+  ownSets.value = answer.sets
+  reserved.value = await equipment.reservations(eventId.value, date.value)
+}
 
 /**
  * The appointment the equipment is collected for and what it still lacks.
@@ -172,7 +205,36 @@ async function send() {
   picked.value = []
 }
 
-const actionFailure = computed(() => sendFailure.value ?? recheckFailure.value)
+/**
+ * Sets own gear aside at once, which takes it out of what is free for anybody else: one offer or a whole set
+ * in one request, all of it or nothing. Afterwards the own offers, the reservations and what the appointment
+ * still lacks are read again.
+ */
+const {failure: reserveFailure, run: reserveAll} = useAsyncAction(async (parts: ReservationAsk[]) => {
+  if (!eventId.value || !date.value) return
+  await equipment.reserve(eventId.value, date.value, parts)
+  await loadOccasion(eventId.value, date.value)
+  await loadOwn()
+})
+
+/** Reserves as many of an own offer as its line still lacks, for the line chosen or the one asking for it. */
+function reserveOffer(offer: KindOffer) {
+  return reserveAll([offerReservation(offer, chosenLine.value, open.value)])
+}
+
+/** Reserves one whole own set, all its parts or none. */
+function reserveSet(set: SetOffer) {
+  return reserveAll(setReservation(set, open.value))
+}
+
+const {failure: releaseFailure, run: release} = useAsyncAction(async (reservationId: number) => {
+  if (!eventId.value || !date.value) return
+  await equipment.releaseReservation(eventId.value, reservationId)
+  await loadOccasion(eventId.value, date.value)
+  await loadOwn()
+})
+
+const actionFailure = computed(() => sendFailure.value ?? recheckFailure.value ?? reserveFailure.value ?? releaseFailure.value)
 
 async function pick(offer: KindOffer) {
   const key = entryKey(offer.stationId, offer.inventoryId, offer.artId, null)
@@ -223,6 +285,25 @@ function remove(key: string) {
     </NeutralContainer>
 
     <div class="grid gap-6 md:grid-cols-2">
+      <NeutralContainer v-if="ownSource" class="md:col-span-2 space-y-3" data-testid="own-offers">
+        <div v-if="open.length > 0" class="space-y-1">
+          <FieldLabel :for="forLineId">{{ t('lendingCollect.forLine') }}</FieldLabel>
+          <SelectInput :id="forLineId" v-model="forLine" class="w-full sm:w-72" data-testid="own-for-line">
+            <option value="">{{ t('lendingCollect.forLineMatching') }}</option>
+            <option v-for="line in open" :key="line.need.id" :value="String(line.need.id)">{{ line.label }}</option>
+          </SelectInput>
+        </div>
+        <PartnerOffers
+            :offers="ownOffers"
+            :sets="ownSets"
+            :can-pick="() => true"
+            :empty-reason="null"
+            :source="ownSource"
+            :texts="OWN_TEXTS"
+            @pick="reserveOffer"
+            @pick-set="reserveSet"
+        />
+      </NeutralContainer>
       <NeutralContainer>
         <PartnerOffers :offers="offers" :sets="setOffers" :can-pick="set => canPickSet(entries, picked, set)" :empty-reason="emptyReason" @pick="pick" @pick-set="pickSet"/>
       </NeutralContainer>
@@ -232,8 +313,10 @@ function remove(key: string) {
             :checks="checks"
             :sending="sending"
             :can-send="!!date"
+            :reservations="reserved"
             @remove="remove"
             @send="send"
+            @release="release"
         />
       </NeutralContainer>
     </div>
