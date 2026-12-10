@@ -3,7 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-package dev.chojo.ember.feature.federation.service;
+package dev.chojo.ember.feature.lending.service;
 
 import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.api.refusal.InventoryRefusal;
@@ -27,6 +27,9 @@ import dev.chojo.ember.feature.federation.entity.ShareGrant;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes;
+import dev.chojo.ember.feature.federation.service.FederatedLendingService;
+import dev.chojo.ember.feature.federation.service.FederationHttpClient;
+import dev.chojo.ember.feature.federation.service.FederationService;
 import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.federation.transport.ServingPartner;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
@@ -35,7 +38,6 @@ import dev.chojo.ember.feature.inventory.entity.ItemCustody;
 import dev.chojo.ember.feature.inventory.entity.ItemOwner;
 import dev.chojo.ember.feature.lending.repository.InventoryShareRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
-import dev.chojo.ember.feature.lending.service.InventoryShareService;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
@@ -63,9 +65,10 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-class LendingServiceTest extends RepositoryTestBase {
+class LoanServiceTest extends RepositoryTestBase {
 
-    private static LendingService service;
+    private static LoanService service;
+    private static FederatedLendingService federated;
     private static LendingRepository lendingRepo;
     private static FederationRepository federationRepo;
     private static InventoryShareRepository shareRepo;
@@ -97,7 +100,7 @@ class LendingServiceTest extends RepositoryTestBase {
         shareService = new InventoryShareService(
                 shareRepo, federationService, inventoryRepo, artRepo, new ShareGroupTargets());
         httpClient = mock(FederationHttpClient.class);
-        service = newLendingService(
+        var wired = newLendingWithCatalog(
                 new DomainEventBus(Set.of()),
                 new EquipmentAvailabilityService(
                         new EquipmentAvailabilityRepository(),
@@ -105,6 +108,8 @@ class LendingServiceTest extends RepositoryTestBase {
                         eventRepo,
                         occurrenceCalendar),
                 httpClient);
+        service = wired.lending();
+        federated = wired.federated();
 
         stationA = stationRepo.create("LendSvcTestStationA");
         stationB = stationRepo.create("LendSvcTestStationB");
@@ -159,7 +164,7 @@ class LendingServiceTest extends RepositoryTestBase {
         var dateFrom = LocalDate.now();
         var dateTo = LocalDate.now().plusDays(7);
         var request =
-                service.createRequest(stationB.id(), stationA.id(), dateFrom, dateTo, memberB.id(), null, null, "");
+                federated.createRequest(stationB.id(), stationA.id(), dateFrom, dateTo, memberB.id(), null, null, "");
         assertNotNull(request);
         assertTrue(request.id() > 0);
         assertEquals(LendingStatus.REQUESTED, request.status());
@@ -226,7 +231,7 @@ class LendingServiceTest extends RepositoryTestBase {
     @Test
     @Order(14)
     void declineRequest() {
-        var req = service.createRequest(
+        var req = federated.createRequest(
                 stationB.id(),
                 stationA.id(),
                 LocalDate.now(),
@@ -277,7 +282,7 @@ class LendingServiceTest extends RepositoryTestBase {
                 null,
                 "https://remote.example.com");
 
-        var req = service.createRequest(
+        var req = federated.createRequest(
                 stationC.id(),
                 stationA.id(),
                 LocalDate.now(),
@@ -331,7 +336,7 @@ class LendingServiceTest extends RepositoryTestBase {
     void createBlock() {
         var block = service.createBlock(
                 stationA.id(),
-                new LendingService.BlockTarget(null, null, List.of(), null),
+                new LoanService.BlockTarget(null, null, List.of(), null),
                 LocalDate.now(),
                 LocalDate.now().plusDays(7),
                 "Maintenance");
@@ -370,7 +375,7 @@ class LendingServiceTest extends RepositoryTestBase {
     @Order(51)
     void getLocalMessages() {
         var request = service.findRequest(requestId).orElseThrow();
-        var msgs = service.serveMessages(servingAForB(stationB.uid()), request.uid());
+        var msgs = federated.serveMessages(servingAForB(stationB.uid()), request.uid());
         assertNotNull(msgs);
         assertTrue(msgs.stream().anyMatch(m -> stationA.uid().equals(m.senderStationUid())));
     }
@@ -386,10 +391,10 @@ class LendingServiceTest extends RepositoryTestBase {
         var request = service.findRequest(requestId).orElseThrow();
 
         var refused = assertThrows(
-                RefusalResponse.class, () -> service.serveMessages(servingAForB(outsider.uid()), request.uid()));
+                RefusalResponse.class, () -> federated.serveMessages(servingAForB(outsider.uid()), request.uid()));
         assertEquals(FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS, refused.refusal());
         assertThrows(
-                RefusalResponse.class, () -> service.serveMessages(servingAForB(stationB.uid()), UUID.randomUUID()));
+                RefusalResponse.class, () -> federated.serveMessages(servingAForB(stationB.uid()), UUID.randomUUID()));
 
         stationRepo.delete(outsider.id());
     }
@@ -397,7 +402,7 @@ class LendingServiceTest extends RepositoryTestBase {
     @Test
     @Order(52)
     void declineRequestWithNoReason() {
-        var req = service.createRequest(
+        var req = federated.createRequest(
                 stationB.id(),
                 stationA.id(),
                 LocalDate.now(),
@@ -414,7 +419,7 @@ class LendingServiceTest extends RepositoryTestBase {
     @Test
     @Order(53)
     void declineRequestWithBlankReason() {
-        var req = service.createRequest(
+        var req = federated.createRequest(
                 stationB.id(),
                 stationA.id(),
                 LocalDate.now(),
@@ -437,7 +442,7 @@ class LendingServiceTest extends RepositoryTestBase {
     @Test
     @Order(57)
     void createRequestWithItemsBuildsSummary() {
-        var req = service.createRequest(
+        var req = federated.createRequest(
                 stationB.id(),
                 stationA.id(),
                 LocalDate.now(),
@@ -448,7 +453,7 @@ class LendingServiceTest extends RepositoryTestBase {
                 "");
         service.addRequestItem(req.id(), inventoryIdA, itemIdA, null, 3, null);
 
-        var req2 = service.createRequest(
+        var req2 = federated.createRequest(
                 stationB.id(),
                 stationA.id(),
                 LocalDate.now(),
@@ -466,7 +471,7 @@ class LendingServiceTest extends RepositoryTestBase {
     @Test
     @Order(58)
     void getMessagesFromRequestingStationPerspective() {
-        var req = service.createRequest(
+        var req = federated.createRequest(
                 stationB.id(),
                 stationA.id(),
                 LocalDate.now(),
@@ -499,7 +504,7 @@ class LendingServiceTest extends RepositoryTestBase {
                 "https://remote-lending.example.com",
                 null);
 
-        var req = service.createRequest(
+        var req = federated.createRequest(
                 stationC.id(),
                 stationD.id(),
                 LocalDate.now(),
@@ -520,7 +525,7 @@ class LendingServiceTest extends RepositoryTestBase {
     @Test
     @Order(203)
     void getMessagesLocalPartner() {
-        var req = service.createRequest(
+        var req = federated.createRequest(
                 stationB.id(),
                 stationA.id(),
                 LocalDate.now(),
@@ -558,7 +563,7 @@ class LendingServiceTest extends RepositoryTestBase {
                 null,
                 "https://remote-sort.example.com");
 
-        var req = service.createRequest(
+        var req = federated.createRequest(
                 stationR.id(),
                 stationA.id(),
                 LocalDate.now(),
@@ -979,10 +984,10 @@ class LendingServiceTest extends RepositoryTestBase {
     void lendingSwitchedOffHidesThePartnerAndRefusesTheRequest() {
         federationService.setCapability(partnerIdBtoA, CapabilityType.INVENTORY_LEND, Direction.IMPORT, false);
         try {
-            assertNull(service.lendingPartnerOf(stationB.id(), stationA.uid()), "the catalog does not ask A");
+            assertNull(federated.lendingPartnerOf(stationB.id(), stationA.uid()), "the catalog does not ask A");
             assertThrows(
                     RefusalResponse.class,
-                    () -> service.createRequest(
+                    () -> federated.createRequest(
                             stationB.id(),
                             stationA.id(),
                             LocalDate.now(),
@@ -994,7 +999,7 @@ class LendingServiceTest extends RepositoryTestBase {
         } finally {
             federationService.setCapability(partnerIdBtoA, CapabilityType.INVENTORY_LEND, Direction.IMPORT, true);
         }
-        assertNotNull(service.lendingPartnerOf(stationB.id(), stationA.uid()));
+        assertNotNull(federated.lendingPartnerOf(stationB.id(), stationA.uid()));
     }
 
     @Test
@@ -1004,7 +1009,7 @@ class LendingServiceTest extends RepositoryTestBase {
 
         assertThrows(
                 RefusalResponse.class,
-                () -> service.createRequest(
+                () -> federated.createRequest(
                         stationB.id(),
                         stranger.id(),
                         LocalDate.now(),
@@ -1098,12 +1103,12 @@ class LendingServiceTest extends RepositoryTestBase {
     void aRequestHereForGearNotOfferedIsRefused() {
         var inventory = inventoryRepo.create(stationA.id(), "LendSvcAskUnshared", InventoryType.INTERNAL, false);
         inventoryRepo.createItem(inventory.id(), "AU-001", "Nicht geteilt", null, null);
-        var lines = List.of(new LendingService.RequestLine(inventory.id(), null, null, 1, null));
+        var lines = List.of(new LoanService.RequestLine(inventory.id(), null, null, 1, null));
         int before = lendingRepo.findRequestsByStation(stationB.uid()).size();
 
         var refused = assertThrows(
                 RefusalResponse.class,
-                () -> service.createRequest(
+                () -> federated.createRequest(
                         stationB.id(),
                         stationA.uid(),
                         LocalDate.now(),
@@ -1118,7 +1123,7 @@ class LendingServiceTest extends RepositoryTestBase {
 
         shareService.setInventoryShare(
                 stationA.id(), inventory.id(), ShareScope.ALL_PARTNERS, ShareGrant.GRANT, List.of());
-        var asked = service.createRequest(
+        var asked = federated.createRequest(
                 stationB.id(), stationA.uid(), LocalDate.now(), LocalDate.now(), memberB.id(), null, null, "", lines);
         lendingRepo.deleteRequest(asked.uid());
         shareService.removeInventoryShare(stationA.id(), inventory.id());
@@ -1143,10 +1148,10 @@ class LendingServiceTest extends RepositoryTestBase {
         shareService.setArtShare(stationA.id(), radios.id(), ShareScope.ALL_PARTNERS, ShareGrant.GRANT, List.of());
 
         for (var line : List.of(
-                new LendingService.RequestLine(inventory.id(), null, radios.id(), 1, null),
-                new LendingService.RequestLine(null, radio.id(), null, 1, null),
-                new LendingService.RequestLine(inventory.id(), radio.id(), radios.id(), 1, null))) {
-            var asked = service.createRequest(
+                new LoanService.RequestLine(inventory.id(), null, radios.id(), 1, null),
+                new LoanService.RequestLine(null, radio.id(), null, 1, null),
+                new LoanService.RequestLine(inventory.id(), radio.id(), radios.id(), 1, null))) {
+            var asked = federated.createRequest(
                     stationB.id(),
                     stationA.uid(),
                     LocalDate.now(),
@@ -1159,14 +1164,14 @@ class LendingServiceTest extends RepositoryTestBase {
             lendingRepo.deleteRequest(asked.uid());
         }
         for (var line : List.of(
-                new LendingService.RequestLine(inventory.id(), null, chargers.id(), 1, null),
-                new LendingService.RequestLine(null, charger.id(), null, 1, null),
-                new LendingService.RequestLine(null, radio.id(), chargers.id(), 1, null),
-                new LendingService.RequestLine(inventoryIdA, radio.id(), null, 1, null),
-                new LendingService.RequestLine(inventoryIdA, null, radios.id(), 1, null))) {
+                new LoanService.RequestLine(inventory.id(), null, chargers.id(), 1, null),
+                new LoanService.RequestLine(null, charger.id(), null, 1, null),
+                new LoanService.RequestLine(null, radio.id(), chargers.id(), 1, null),
+                new LoanService.RequestLine(inventoryIdA, radio.id(), null, 1, null),
+                new LoanService.RequestLine(inventoryIdA, null, radios.id(), 1, null))) {
             var refused = assertThrows(
                     RefusalResponse.class,
-                    () -> service.createRequest(
+                    () -> federated.createRequest(
                             stationB.id(),
                             stationA.uid(),
                             LocalDate.now(),
@@ -1205,7 +1210,7 @@ class LendingServiceTest extends RepositoryTestBase {
         shareService.setInventoryShare(
                 stationA.id(), inventory.id(), ShareScope.ALL_PARTNERS, ShareGrant.GRANT, List.of());
 
-        var request = service.createRequest(
+        var request = federated.createRequest(
                 stationB.id(),
                 stationA.id(),
                 LocalDate.now(),
@@ -1252,7 +1257,7 @@ class LendingServiceTest extends RepositoryTestBase {
         shareService.setInventoryShare(
                 stationA.id(), inventory.id(), ShareScope.ALL_PARTNERS, ShareGrant.GRANT, List.of());
 
-        var request = service.createRequest(
+        var request = federated.createRequest(
                 stationB.id(), stationA.id(), LocalDate.now(), LocalDate.now(), memberB.id(), null, null, "");
         service.addRequestItem(request.id(), inventory.id(), null, null, 1, null);
 
@@ -1286,7 +1291,7 @@ class LendingServiceTest extends RepositoryTestBase {
         var event = EquipmentTestSupport.oneOff(eventRepo, stationA.id(), "LendSvcOwnNeedEvent", day);
         equipmentNeedRepo.create(event.id(), null, null, null, inventory.id(), 2, 0, 0);
 
-        var request = service.createRequest(stationB.id(), stationA.id(), day, day, memberB.id(), null, null, "");
+        var request = federated.createRequest(stationB.id(), stationA.id(), day, day, memberB.id(), null, null, "");
         var line = service.addRequestItem(request.id(), inventory.id(), null, null, 3, null);
 
         assertTrue(service.approveRequest(request.id(), stationA.id()));
@@ -1310,7 +1315,7 @@ class LendingServiceTest extends RepositoryTestBase {
                 stationA.id(), inventory.id(), ShareScope.ALL_PARTNERS, ShareGrant.GRANT, List.of());
         inventoryRepo.updateCustody(away.id(), ItemCustody.WITH_PARTNER, stationA.id(), null, null, stationB.id());
 
-        var request = service.createRequest(
+        var request = federated.createRequest(
                 stationB.id(),
                 stationA.id(),
                 LocalDate.now(),
@@ -1394,9 +1399,9 @@ class LendingServiceTest extends RepositoryTestBase {
                 LocalDate.now().plusDays(1),
                 "Übung",
                 List.of(new RemoteLendingRoutes.RemoteLendingLine(inventoryIdA, null, null, 1)));
-        var accepted = service.serveRequest(asking, sent);
+        var accepted = federated.serveRequest(asking, sent);
         assertEquals(List.of("LendSvcInventory"), accepted.labels());
-        assertEquals(accepted, service.serveRequest(asking, sent), "a request sent twice is written down once");
+        assertEquals(accepted, federated.serveRequest(asking, sent), "a request sent twice is written down once");
 
         var copy = lendingRepo.findRequestByUid(uid).orElseThrow();
         assertEquals(elsewhere, copy.requestingStationUid());
@@ -1407,19 +1412,19 @@ class LendingServiceTest extends RepositoryTestBase {
         assertTrue(service.approveRequest(copy.id(), stationA.id()));
         var early = assertThrows(
                 RefusalResponse.class,
-                () -> service.serveStatus(
+                () -> federated.serveStatus(
                         asking, uid, new RemoteLendingRoutes.RemoteLendingStatus(LendingStatus.LENT, null)));
         assertEquals(FederationRefusal.LENDING_NOT_THE_OWNING_STATION, early.refusal());
 
         var notReturned = assertThrows(
                 RefusalResponse.class,
-                () -> service.serveStatus(
+                () -> federated.serveStatus(
                         asking, uid, new RemoteLendingRoutes.RemoteLendingStatus(LendingStatus.RETURNED, null)));
         assertEquals(FederationRefusal.LENDING_NOT_THE_OWNING_STATION, notReturned.refusal());
 
-        assertTrue(service.serveMessages(asking, uid).stream().anyMatch(message -> message.isSystem()));
+        assertTrue(federated.serveMessages(asking, uid).stream().anyMatch(message -> message.isSystem()));
         assertDoesNotThrow(
-                () -> service.serveNotice(asking, uid, new RemoteLendingRoutes.RemoteLendingNotice("Fern Leser")));
+                () -> federated.serveNotice(asking, uid, new RemoteLendingRoutes.RemoteLendingNotice("Fern Leser")));
 
         federationRepo.deletePartner(row.id());
     }
@@ -1439,12 +1444,12 @@ class LendingServiceTest extends RepositoryTestBase {
                 List.of(new RemoteLendingRoutes.RemoteLendingLine(foreign.id(), null, null, 1)));
 
         var refused = assertThrows(
-                RefusalResponse.class, () -> service.serveRequest(new ServingPartner(row, elsewhere), sent));
+                RefusalResponse.class, () -> federated.serveRequest(new ServingPartner(row, elsewhere), sent));
         assertEquals(FederationRefusal.LENDING_LINE_NAMES_FOREIGN_GEAR, refused.refusal());
         assertTrue(lendingRepo.findRequestByUid(sent.uid()).isEmpty());
 
         var stranger = new ServingPartner(row, UUID.randomUUID());
-        assertThrows(RefusalResponse.class, () -> service.serveMessages(stranger, UUID.randomUUID()));
+        assertThrows(RefusalResponse.class, () -> federated.serveMessages(stranger, UUID.randomUUID()));
 
         federationRepo.deletePartner(row.id());
     }
@@ -1472,7 +1477,7 @@ class LendingServiceTest extends RepositoryTestBase {
                 new RemoteLendingRoutes.RemoteLendingLine(null, shared.id(), hiddenKind.id(), 1))) {
             var sent = new RemoteLendingRoutes.RemoteLendingRequest(
                     UUID.randomUUID(), LocalDate.now(), null, "", List.of(line));
-            var refused = assertThrows(RefusalResponse.class, () -> service.serveRequest(asking, sent));
+            var refused = assertThrows(RefusalResponse.class, () -> federated.serveRequest(asking, sent));
             assertEquals(FederationRefusal.LENDING_LINE_NAMES_FOREIGN_GEAR, refused.refusal());
             assertTrue(lendingRepo.findRequestByUid(sent.uid()).isEmpty());
         }
@@ -1503,7 +1508,7 @@ class LendingServiceTest extends RepositoryTestBase {
                         eq(stationA.id()),
                         eq(RemoteLendingRoutes.RemoteLendingAccepted.class)))
                 .thenReturn(new RemoteLendingRoutes.RemoteLendingAccepted(List.of("Funkgeräte")));
-        var request = service.createRequest(
+        var request = federated.createRequest(
                 stationA.id(),
                 elsewhere,
                 LocalDate.now(),
@@ -1512,7 +1517,7 @@ class LendingServiceTest extends RepositoryTestBase {
                 null,
                 null,
                 "Zeltlager",
-                List.of(new LendingService.RequestLine(77, null, null, 2, null)));
+                List.of(new LoanService.RequestLine(77, null, null, 2, null)));
         var lines = service.findRequestItems(request.id());
         assertEquals(1, lines.size());
         assertNull(lines.getFirst().inventoryId());
@@ -1530,7 +1535,7 @@ class LendingServiceTest extends RepositoryTestBase {
         int before = service.findRequestsByStation(stationA.id()).size();
         assertThrows(
                 RefusalResponse.class,
-                () -> service.createRequest(
+                () -> federated.createRequest(
                         stationA.id(),
                         elsewhere,
                         LocalDate.now(),
@@ -1539,7 +1544,7 @@ class LendingServiceTest extends RepositoryTestBase {
                         null,
                         null,
                         "",
-                        List.of(new LendingService.RequestLine(77, null, null, 1, null))));
+                        List.of(new LoanService.RequestLine(77, null, null, 1, null))));
         assertEquals(before, service.findRequestsByStation(stationA.id()).size());
 
         lendingRepo.updateRequestStatus(request.id(), LendingStatus.CLOSED);
@@ -1569,7 +1574,7 @@ class LendingServiceTest extends RepositoryTestBase {
         shareService.setInventoryShare(
                 stationA.id(), inventory.id(), ShareScope.ALL_PARTNERS, ShareGrant.GRANT, List.of());
         UUID uid = UUID.randomUUID();
-        service.serveRequest(
+        federated.serveRequest(
                 new ServingPartner(row, elsewhere),
                 new RemoteLendingRoutes.RemoteLendingRequest(
                         uid,
@@ -1637,7 +1642,7 @@ class LendingServiceTest extends RepositoryTestBase {
         lendingRepo.updateRequestStatus(request.id(), LendingStatus.APPROVED);
         var asking = new ServingPartner(row, elsewhere);
 
-        service.serveStatus(
+        federated.serveStatus(
                 asking,
                 uid,
                 new RemoteLendingRoutes.RemoteLendingStatus(
@@ -1665,7 +1670,7 @@ class LendingServiceTest extends RepositoryTestBase {
                 assertThrows(RefusalResponse.class, () -> service.markReturned(request.id(), stationA.id()));
         assertEquals(FederationRefusal.LENDING_NOT_THE_OWNING_STATION, notTheBorrowers.refusal());
 
-        service.serveStatus(asking, uid, new RemoteLendingRoutes.RemoteLendingStatus(LendingStatus.RETURNED, null));
+        federated.serveStatus(asking, uid, new RemoteLendingRoutes.RemoteLendingStatus(LendingStatus.RETURNED, null));
 
         assertTrue(inventoryRepo.findBorrowedItems(stationA.id()).stream()
                 .noneMatch(piece -> piece.loanRequestId() == request.id()));
@@ -1696,7 +1701,7 @@ class LendingServiceTest extends RepositoryTestBase {
         lendingRepo.labelItems(request.id(), List.of("Leiter"));
         lendingRepo.updateRequestStatus(request.id(), LendingStatus.APPROVED);
 
-        service.serveStatus(
+        federated.serveStatus(
                 new ServingPartner(row, elsewhere),
                 uid,
                 new RemoteLendingRoutes.RemoteLendingStatus(
@@ -1731,7 +1736,7 @@ class LendingServiceTest extends RepositoryTestBase {
     @Test
     @Order(611)
     void aLoanMovesOnlyAlongItsSteps() {
-        var withdrawn = service.createRequest(
+        var withdrawn = federated.createRequest(
                 stationB.id(),
                 stationA.id(),
                 LocalDate.now(),
@@ -1748,7 +1753,7 @@ class LendingServiceTest extends RepositoryTestBase {
                 LendingStatus.DECLINED,
                 service.findRequest(withdrawn.id()).orElseThrow().status());
 
-        var lent = service.createRequest(
+        var lent = federated.createRequest(
                 stationB.id(),
                 stationA.id(),
                 LocalDate.now(),
@@ -1806,7 +1811,7 @@ class LendingServiceTest extends RepositoryTestBase {
 
         var refused = assertThrows(
                 RefusalResponse.class,
-                () -> service.serveStatus(
+                () -> federated.serveStatus(
                         new ServingPartner(row, elsewhere),
                         request.uid(),
                         new RemoteLendingRoutes.RemoteLendingStatus(LendingStatus.DECLINED, null)));
@@ -1842,7 +1847,7 @@ class LendingServiceTest extends RepositoryTestBase {
         lendingRepo.addRequestItem(request.id(), null, null, null, 1, null);
         lendingRepo.labelItems(request.id(), List.of("Leiter"));
 
-        service.serveStatus(
+        federated.serveStatus(
                 new ServingPartner(row, elsewhere),
                 uid,
                 new RemoteLendingRoutes.RemoteLendingStatus(
@@ -1858,7 +1863,7 @@ class LendingServiceTest extends RepositoryTestBase {
                 inventoryRepo.findBorrowedItems(stationA.id()).stream()
                         .filter(piece -> piece.loanRequestId() == request.id())
                         .count());
-        service.serveStatus(
+        federated.serveStatus(
                 new ServingPartner(row, elsewhere),
                 uid,
                 new RemoteLendingRoutes.RemoteLendingStatus(LendingStatus.CLOSED, null));
@@ -1925,7 +1930,7 @@ class LendingServiceTest extends RepositoryTestBase {
         LocalDate day = LocalDate.now().plusDays(3);
 
         UUID oneDay = UUID.randomUUID();
-        service.serveRequest(asking, new RemoteLendingRoutes.RemoteLendingRequest(oneDay, day, null, "", line));
+        federated.serveRequest(asking, new RemoteLendingRoutes.RemoteLendingRequest(oneDay, day, null, "", line));
         assertEquals(day, lendingRepo.findRequestByUid(oneDay).orElseThrow().requestedDateTo());
 
         UUID noFirstDay = UUID.randomUUID();
@@ -1933,7 +1938,7 @@ class LendingServiceTest extends RepositoryTestBase {
                 FederationRefusal.LENDING_FIRST_DAY_MISSING,
                 assertThrows(
                                 RefusalResponse.class,
-                                () -> service.serveRequest(
+                                () -> federated.serveRequest(
                                         asking,
                                         new RemoteLendingRoutes.RemoteLendingRequest(noFirstDay, null, day, "", line)))
                         .refusal());
@@ -1942,7 +1947,7 @@ class LendingServiceTest extends RepositoryTestBase {
                 FederationRefusal.LENDING_WINDOW_BACKWARDS,
                 assertThrows(
                                 RefusalResponse.class,
-                                () -> service.serveRequest(
+                                () -> federated.serveRequest(
                                         asking,
                                         new RemoteLendingRoutes.RemoteLendingRequest(
                                                 backwards, day, day.minusDays(1), "", line)))
@@ -1954,7 +1959,7 @@ class LendingServiceTest extends RepositoryTestBase {
                 FederationRefusal.LENDING_WINDOW_BACKWARDS,
                 assertThrows(
                                 RefusalResponse.class,
-                                () -> service.createRequest(
+                                () -> federated.createRequest(
                                         stationB.id(),
                                         stationA.id(),
                                         day,
@@ -2083,7 +2088,7 @@ class LendingServiceTest extends RepositoryTestBase {
         lendingRepo.updateRequestStatus(other, LendingStatus.APPROVED);
         var block = service.createBlock(
                 stationA.id(),
-                new LendingService.BlockTarget(null, null, List.of(blocked.id()), null),
+                new LoanService.BlockTarget(null, null, List.of(blocked.id()), null),
                 first,
                 first,
                 "Prüfung");
@@ -2139,12 +2144,12 @@ class LendingServiceTest extends RepositoryTestBase {
         LocalDate day = LocalDate.now().plusDays(60);
 
         var kindBlock = service.createBlock(
-                stationA.id(), new LendingService.BlockTarget(null, kind.id(), List.of(), 3), day, day, "Turnier");
+                stationA.id(), new LoanService.BlockTarget(null, kind.id(), List.of(), 3), day, day, "Turnier");
         assertEquals(inv.id(), kindBlock.inventoryId());
         assertEquals(BlockScope.KIND, kindBlock.scope());
         var pieceBlock = service.createBlock(
                 stationA.id(),
-                new LendingService.BlockTarget(null, null, List.of(first.id(), second.id(), first.id()), null),
+                new LoanService.BlockTarget(null, null, List.of(first.id(), second.id(), first.id()), null),
                 day,
                 day,
                 "Lager");
@@ -2202,44 +2207,43 @@ class LendingServiceTest extends RepositoryTestBase {
         int before = service.findBlocks(stationA.id()).size();
 
         assertRefused(
-                FederationRefusal.LENDING_BLOCK_COUNT_NOT_HERE,
-                new LendingService.BlockTarget(null, null, List.of(), 2));
+                FederationRefusal.LENDING_BLOCK_COUNT_NOT_HERE, new LoanService.BlockTarget(null, null, List.of(), 2));
         assertRefused(
                 FederationRefusal.LENDING_BLOCK_COUNT_NOT_HERE,
-                new LendingService.BlockTarget(null, null, List.of(piece.id()), 1));
+                new LoanService.BlockTarget(null, null, List.of(piece.id()), 1));
         assertRefused(
                 FederationRefusal.LENDING_BLOCK_COUNT_TOO_SMALL,
-                new LendingService.BlockTarget(inv.id(), null, List.of(), 0));
+                new LoanService.BlockTarget(inv.id(), null, List.of(), 0));
         assertRefused(
                 FederationRefusal.LENDING_BLOCK_TARGET_NOT_HERE,
-                new LendingService.BlockTarget(foreign.id(), null, List.of(), null));
+                new LoanService.BlockTarget(foreign.id(), null, List.of(), null));
         assertRefused(
                 FederationRefusal.LENDING_BLOCK_TARGET_NOT_HERE,
-                new LendingService.BlockTarget(other.id(), kind.id(), List.of(), null));
+                new LoanService.BlockTarget(other.id(), kind.id(), List.of(), null));
         assertRefused(
                 FederationRefusal.LENDING_BLOCK_TARGET_NOT_HERE,
-                new LendingService.BlockTarget(other.id(), null, List.of(piece.id()), null));
+                new LoanService.BlockTarget(other.id(), null, List.of(piece.id()), null));
         assertRefused(
                 FederationRefusal.LENDING_BLOCK_SCOPE_MIXED,
-                new LendingService.BlockTarget(null, kind.id(), List.of(piece.id()), null));
+                new LoanService.BlockTarget(null, kind.id(), List.of(piece.id()), null));
         assertRefused(
                 FederationRefusal.LENDING_BLOCK_SCOPE_MIXED,
-                new LendingService.BlockTarget(null, null, List.of(piece.id(), otherPiece.id()), null));
+                new LoanService.BlockTarget(null, null, List.of(piece.id(), otherPiece.id()), null));
         assertRefused(
                 FederationRefusal.LENDING_BLOCK_TARGET_NOT_HERE,
-                new LendingService.BlockTarget(null, foreignKind.id(), List.of(), null));
+                new LoanService.BlockTarget(null, foreignKind.id(), List.of(), null));
         assertRefused(
                 FederationRefusal.LENDING_BLOCK_TARGET_NOT_HERE,
-                new LendingService.BlockTarget(null, null, List.of(foreignPiece.id()), null));
+                new LoanService.BlockTarget(null, null, List.of(foreignPiece.id()), null));
         assertRefused(
                 FederationRefusal.LENDING_BLOCK_TARGET_NOT_HERE,
-                new LendingService.BlockTarget(null, Integer.MAX_VALUE, List.of(), null));
+                new LoanService.BlockTarget(null, Integer.MAX_VALUE, List.of(), null));
         assertRefused(
                 FederationRefusal.LENDING_BLOCK_TARGET_NOT_HERE,
-                new LendingService.BlockTarget(null, null, List.of(Integer.MAX_VALUE), null));
+                new LoanService.BlockTarget(null, null, List.of(Integer.MAX_VALUE), null));
         assertRefused(
                 FederationRefusal.LENDING_BLOCK_TARGET_NOT_HERE,
-                new LendingService.BlockTarget(null, null, List.of(foreignPiece.id(), secondForeignPiece.id()), null));
+                new LoanService.BlockTarget(null, null, List.of(foreignPiece.id(), secondForeignPiece.id()), null));
         assertEquals(before, service.findBlocks(stationA.id()).size());
         inventoryRepo.delete(secondForeign.id());
 
@@ -2248,7 +2252,7 @@ class LendingServiceTest extends RepositoryTestBase {
         inventoryRepo.delete(foreign.id());
     }
 
-    private static void assertRefused(FederationRefusal expected, LendingService.BlockTarget target) {
+    private static void assertRefused(FederationRefusal expected, LoanService.BlockTarget target) {
         LocalDate day = LocalDate.now().plusDays(61);
         var refused =
                 assertThrows(RefusalResponse.class, () -> service.createBlock(stationA.id(), target, day, day, "Nein"));

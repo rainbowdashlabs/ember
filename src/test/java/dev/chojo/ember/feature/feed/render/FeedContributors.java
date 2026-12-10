@@ -13,10 +13,10 @@ import dev.chojo.ember.feature.events.service.EventFeedDetails;
 import dev.chojo.ember.feature.events.service.EventFieldService;
 import dev.chojo.ember.feature.events.service.OccurrenceCalendar;
 import dev.chojo.ember.feature.federation.service.LendingFeedDetails;
-import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.form.service.FormFeedDetails;
 import dev.chojo.ember.feature.inventory.service.InventoryFeedDetails;
 import dev.chojo.ember.feature.inventory.service.InventoryService;
+import dev.chojo.ember.feature.lending.service.LoanService;
 import dev.chojo.ember.feature.lostandfound.service.LostAndFoundFeedDetails;
 import dev.chojo.ember.feature.lostandfound.service.LostAndFoundService;
 import dev.chojo.ember.feature.members.service.MemberFeedDetails;
@@ -44,7 +44,7 @@ final class FeedContributors {
             EventFieldService eventFieldService,
             OccurrenceCalendar occurrenceCalendar,
             LostAndFoundService lostAndFoundService,
-            LendingService lendingService,
+            LoanService loans,
             StorageQuotaService storageQuotaService,
             InventoryService inventoryService,
             BoardTicketService boardTicketService,
@@ -56,7 +56,7 @@ final class FeedContributors {
                 new MemberFeedDetails(),
                 new InventoryFeedDetails(inventoryService),
                 new LostAndFoundFeedDetails(lostAndFoundService),
-                new LendingFeedDetails(lendingService),
+                new LendingFeedDetails(loans),
                 new BoardFeedDetails(boardTicketService),
                 new StorageFeedDetails(storageQuotaService),
                 new WaitingListFeedDetails(),

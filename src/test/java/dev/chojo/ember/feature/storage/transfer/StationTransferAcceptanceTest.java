@@ -1805,19 +1805,23 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
                 "Schläuche",
                 lending.findItemsByRequest(arrived.loanRequestId()).getFirst().label());
 
-        var lendingService = newLendingService(
+        var lendingServiceWired = newLendingWithCatalog(
                 new DomainEventBus(Set.of()),
                 new EquipmentAvailabilityService(
                         new EquipmentAvailabilityRepository(),
                         new EquipmentNeedRepository(),
                         eventRepo,
                         occurrenceCalendar));
+
+        var lendingService = lendingServiceWired.lending();
+
+        var lendingServiceFederated = lendingServiceWired.federated();
         var ownerRow = new FederationRepository()
                 .findPartners(destinationId).stream()
                         .filter(partner -> elsewhere.equals(partner.partnerStationId()))
                         .findFirst()
                         .orElseThrow();
-        lendingService.serveStatus(
+        lendingServiceFederated.serveStatus(
                 new ServingPartner(ownerRow, elsewhere),
                 lending.findRequestById(arrived.loanRequestId()).orElseThrow().uid(),
                 new RemoteLendingStatus(LendingStatus.RETURNED, null));

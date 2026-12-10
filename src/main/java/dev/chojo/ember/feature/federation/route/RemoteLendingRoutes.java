@@ -29,7 +29,7 @@ import java.util.stream.Stream;
 
 /**
  * Server-to-server lending endpoints served to federation partners, through the serving functions
- * of {@code LendingService}. Requests carry an RSA-signed envelope instead of a user session; the
+ * of {@code FederatedLendingService}. Requests carry an RSA-signed envelope instead of a user session; the
  * consumer side lives in {@link FederatedLendingRoutes} and {@link LendingRoutes}.
  *
  * <p>A request between two instances is written down on both of them and addressed by the identity

@@ -17,16 +17,16 @@ import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemotePiece;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduct;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSet;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSetPart;
+import dev.chojo.ember.feature.federation.service.FederatedLendingService;
 import dev.chojo.ember.feature.federation.service.FederationFanout;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService;
-import dev.chojo.ember.feature.federation.service.LendingService;
-import dev.chojo.ember.feature.federation.service.LendingService.RequestLine;
 import dev.chojo.ember.feature.lending.repository.LendingCartRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository.OfferedLine;
 import dev.chojo.ember.feature.lending.service.LendingCartService.CartLineCheck;
 import dev.chojo.ember.feature.lending.service.LendingCartService.CartLineState;
 import dev.chojo.ember.feature.lending.service.LendingCartService.NewCartLine;
+import dev.chojo.ember.feature.lending.service.LoanService.RequestLine;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -71,7 +71,8 @@ class LendingCartServiceTest {
 
     private LendingCartRepository carts;
     private LendingRepository requests;
-    private LendingService lending;
+    private LoanService lending;
+    private FederatedLendingService federated;
     private LendingCatalogService catalog;
     private LendingCartService service;
 
@@ -79,14 +80,15 @@ class LendingCartServiceTest {
     void setUp() {
         carts = mock(LendingCartRepository.class);
         requests = mock(LendingRepository.class);
-        lending = mock(LendingService.class);
+        lending = mock(LoanService.class);
+        federated = mock(FederatedLendingService.class);
         catalog = mock(LendingCatalogService.class);
         var stations = mock(StationRepository.class);
         when(stations.requireUid(STATION)).thenReturn(OWN);
         for (UUID lender : List.of(NORTH, SOUTH)) {
             var partner = mock(FederationPartner.class);
             when(partner.partnerStationId()).thenReturn(lender);
-            when(lending.lendingPartnerOf(STATION, lender)).thenReturn(partner);
+            when(federated.lendingPartnerOf(STATION, lender)).thenReturn(partner);
         }
         when(carts.claimSending(STATION)).thenReturn(true);
         when(lending.stationName(any(), anyInt()))
@@ -95,6 +97,7 @@ class LendingCartServiceTest {
                 carts,
                 requests,
                 lending,
+                federated,
                 catalog,
                 stations,
                 new FederationFanout(Runnable::run, Duration.ofSeconds(5)));
@@ -159,7 +162,7 @@ class LendingCartServiceTest {
     /** Gear goes in the cart only from a station this one lends with. */
     @Test
     void onlyAPartnerThatLendsFillsTheCart() {
-        when(lending.lendingPartnerOf(STATION, SOUTH)).thenReturn(null);
+        when(federated.lendingPartnerOf(STATION, SOUTH)).thenReturn(null);
 
         var refused = assertThrows(
                 RefusalResponse.class,
@@ -308,12 +311,12 @@ class LendingCartServiceTest {
                 null,
                 "Fest",
                 UUID.randomUUID());
-        when(lending.createRequest(eq(STATION), eq(NORTH), any(), any(), anyInt(), any(), any(), anyString(), any()))
+        when(federated.createRequest(eq(STATION), eq(NORTH), any(), any(), anyInt(), any(), any(), anyString(), any()))
                 .thenReturn(request);
 
         service.checkout(STATION, MEMBER, "Nora");
 
-        verify(lending)
+        verify(federated)
                 .createRequest(
                         eq(STATION),
                         eq(NORTH),
@@ -355,10 +358,10 @@ class LendingCartServiceTest {
                 null,
                 "Fest",
                 UUID.randomUUID());
-        when(lending.createRequest(
+        when(federated.createRequest(
                         eq(STATION), eq(NORTH), eq(DAY), eq(DAY), eq(MEMBER), isNull(), isNull(), eq("Fest"), any()))
                 .thenReturn(request);
-        when(lending.createRequest(eq(STATION), eq(SOUTH), any(), any(), anyInt(), any(), any(), anyString(), any()))
+        when(federated.createRequest(eq(STATION), eq(SOUTH), any(), any(), anyInt(), any(), any(), anyString(), any()))
                 .thenThrow(new IllegalStateException("unreachable"));
 
         var result = service.checkout(STATION, MEMBER, "Nora");
@@ -370,7 +373,7 @@ class LendingCartServiceTest {
         verify(carts, never()).removeLines(STATION, List.of(2));
         verify(carts).clearIfEmpty(STATION);
         verify(carts).releaseSending(STATION);
-        verify(lending)
+        verify(federated)
                 .createRequest(
                         eq(STATION),
                         eq(NORTH),
@@ -403,7 +406,8 @@ class LendingCartServiceTest {
                 null,
                 "",
                 UUID.randomUUID());
-        when(lending.createRequest(anyInt(), any(UUID.class), any(), any(), anyInt(), any(), any(), anyString(), any()))
+        when(federated.createRequest(
+                        anyInt(), any(UUID.class), any(), any(), anyInt(), any(), any(), anyString(), any()))
                 .thenReturn(request);
         when(lending.sendMessage(anyInt(), anyInt(), anyInt(), anyString(), anyString()))
                 .thenThrow(new IllegalStateException("database gone"));
@@ -413,7 +417,7 @@ class LendingCartServiceTest {
         assertEquals(List.of(request), result.sent());
         assertEquals(List.of("Nord"), result.notesMissing());
         verify(carts).removeLines(STATION, List.of(1));
-        verify(lending)
+        verify(federated)
                 .createRequest(
                         anyInt(),
                         any(UUID.class),
@@ -452,7 +456,7 @@ class LendingCartServiceTest {
                 FederationRefusal.LENDING_CART_BEING_SENT,
                 assertThrows(RefusalResponse.class, () -> service.checkout(STATION, MEMBER, "Nora"))
                         .refusal());
-        verify(lending, never())
+        verify(federated, never())
                 .createRequest(anyInt(), any(UUID.class), any(), any(), anyInt(), any(), any(), anyString(), any());
     }
 
@@ -467,7 +471,7 @@ class LendingCartServiceTest {
                         line(3, SOUTH, 9, null, null, 1)));
         when(catalog.findProductsOf(eq(STATION), eq(NORTH), anyList(), any(), any()))
                 .thenThrow(new IllegalStateException("no answer"));
-        when(lending.lendingPartnerOf(STATION, SOUTH)).thenReturn(null);
+        when(federated.lendingPartnerOf(STATION, SOUTH)).thenReturn(null);
 
         var states = service.check(STATION).stream().map(CartLineCheck::state).toList();
 
@@ -496,7 +500,7 @@ class LendingCartServiceTest {
                 .thenThrow(FederationRefusal.LENDING_PARTNER_DOES_NOT_LEND.raise());
         var eastPartner = mock(FederationPartner.class);
         when(eastPartner.partnerStationId()).thenReturn(east);
-        when(lending.lendingPartnerOf(STATION, east)).thenReturn(eastPartner);
+        when(federated.lendingPartnerOf(STATION, east)).thenReturn(eastPartner);
         when(catalog.findProductsOf(eq(STATION), eq(east), anyList(), any(), any()))
                 .thenThrow(FederationRefusal.LENDING_WINDOW_BACKWARDS.raise());
         partnerFor(WEST);
@@ -522,7 +526,7 @@ class LendingCartServiceTest {
     private void partnerFor(UUID station) {
         var partner = mock(FederationPartner.class);
         when(partner.partnerStationId()).thenReturn(station);
-        when(lending.lendingPartnerOf(STATION, station)).thenReturn(partner);
+        when(federated.lendingPartnerOf(STATION, station)).thenReturn(partner);
     }
 
     private static LendingCartLine setLine(int id, int inventoryId, int setId, int quantity) {
@@ -613,7 +617,7 @@ class LendingCartServiceTest {
                 FederationRefusal.LENDING_CART_NOT_FREE,
                 assertThrows(RefusalResponse.class, () -> service.checkout(STATION, MEMBER, "Nora"))
                         .refusal());
-        verify(lending, never())
+        verify(federated, never())
                 .createRequest(anyInt(), any(UUID.class), any(), any(), anyInt(), any(), any(), anyString(), any());
     }
 

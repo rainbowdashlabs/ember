@@ -39,7 +39,7 @@ import java.util.UUID;
 @Singleton
 public class LendingDocumentService implements FederationServer {
     private final LendingCatalogService catalog;
-    private final LendingService lendingService;
+    private final FederatedLendingService federatedLending;
     private final InventoryAttachmentService documents;
     private final MediaLibraryService media;
     private final FederationTransport transport;
@@ -48,13 +48,13 @@ public class LendingDocumentService implements FederationServer {
     @Inject
     public LendingDocumentService(
             LendingCatalogService catalog,
-            LendingService lendingService,
+            FederatedLendingService federatedLending,
             InventoryAttachmentService documents,
             MediaLibraryService media,
             FederationTransport transport,
             Api apiConfig) {
         this.catalog = catalog;
-        this.lendingService = lendingService;
+        this.federatedLending = federatedLending;
         this.documents = documents;
         this.media = media;
         this.transport = transport;
@@ -157,7 +157,7 @@ public class LendingDocumentService implements FederationServer {
     }
 
     private FederationPartner lendingPartner(int stationId, UUID partnerStationUid) {
-        FederationPartner partner = lendingService.lendingPartnerOf(stationId, partnerStationUid);
+        FederationPartner partner = federatedLending.lendingPartnerOf(stationId, partnerStationUid);
         if (partner == null) throw FederationRefusal.LENDING_DOCUMENT_NOT_OFFERED.raise();
         return partner;
     }

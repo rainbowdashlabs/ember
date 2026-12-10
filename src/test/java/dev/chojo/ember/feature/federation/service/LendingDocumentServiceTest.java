@@ -69,7 +69,7 @@ class LendingDocumentServiceTest {
     private InventoryAttachmentService documents;
     private MediaLibraryService media;
     private ServingPartner partner;
-    private LendingService lending;
+    private FederatedLendingService lending;
     private FederationTransport transport;
     private LendingDocumentService service;
 
@@ -104,7 +104,7 @@ class LendingDocumentServiceTest {
                         document(2, InventoryAttachmentLevel.PIECE, 11, 2048)));
         var api = mock(Api.class);
         when(api.maxUploadSizeBytes()).thenReturn(1024L);
-        lending = mock(LendingService.class);
+        lending = mock(FederatedLendingService.class);
         transport = mock(FederationTransport.class);
         service = new LendingDocumentService(catalog, lending, documents, media, transport, api);
     }

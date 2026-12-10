@@ -15,12 +15,13 @@ import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.entity.LentOutItem;
 import dev.chojo.ember.feature.federation.route.FederatedLendingRoutes;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes;
-import dev.chojo.ember.feature.federation.service.LendingService;
+import dev.chojo.ember.feature.federation.service.FederatedLendingService;
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService;
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService.AvailableItemDetail;
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService.EnrichedItem;
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService.EnrichedMessage;
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService.LendingRequestResponse;
+import dev.chojo.ember.feature.lending.service.LoanService;
 import dev.chojo.ember.feature.members.entity.NameParts;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
@@ -50,12 +51,15 @@ import static dev.chojo.ember.api.RouteSupport.pathInt;
 @Singleton
 public class LendingRoutes implements Routes {
 
-    private final LendingService service;
+    private final LoanService service;
+    private final FederatedLendingService federatedLending;
     private final LendingRequestViewService views;
 
     @Inject
-    public LendingRoutes(LendingService service, LendingRequestViewService views) {
+    public LendingRoutes(
+            LoanService service, FederatedLendingService federatedLending, LendingRequestViewService views) {
         this.service = service;
+        this.federatedLending = federatedLending;
         this.views = views;
     }
 
@@ -178,12 +182,12 @@ public class LendingRoutes implements Routes {
 
         LocalDate dateTo = Objects.requireNonNullElse(req.dateTo(), req.dateFrom());
         var lines = req.items() == null
-                ? List.<LendingService.RequestLine>of()
+                ? List.<LoanService.RequestLine>of()
                 : req.items().stream()
-                        .map(item -> new LendingService.RequestLine(
+                        .map(item -> new LoanService.RequestLine(
                                 item.inventoryId(), item.itemId(), item.artId(), item.quantity(), item.needId()))
                         .toList();
-        var request = service.createRequest(
+        var request = federatedLending.createRequest(
                 session.stationId(),
                 req.owningStationId(),
                 req.dateFrom(),
@@ -347,7 +351,7 @@ public class LendingRoutes implements Routes {
             responses =
                     @OpenApiResponse(
                             status = "200",
-                            content = @OpenApiContent(from = LendingService.BlockListing[].class)))
+                            content = @OpenApiContent(from = LoanService.BlockListing[].class)))
     private void listBlocks(Context ctx) {
         var session = StationSession.from(ctx);
         ctx.json(service.findBlocks(session.stationId()));
@@ -366,7 +370,7 @@ public class LendingRoutes implements Routes {
         }
         var block = service.createBlock(
                 session.stationId(),
-                new LendingService.BlockTarget(
+                new LoanService.BlockTarget(
                         req.inventoryId(),
                         req.artId(),
                         Objects.requireNonNullElse(req.itemIds(), List.of()),

@@ -5,7 +5,7 @@
  */
 package dev.chojo.ember.feature.federation.entity;
 
-import dev.chojo.ember.feature.federation.service.LendingService;
+import dev.chojo.ember.feature.lending.service.LoanService;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -40,24 +40,23 @@ class LendingStatusTest {
     void eachStationIsOfferedItsOwnSteps() {
         assertEquals(
                 List.of(LendingStatus.APPROVED, LendingStatus.DECLINED),
-                LendingService.allowedSteps(request(LendingStatus.REQUESTED), LENDER, true));
+                LoanService.allowedSteps(request(LendingStatus.REQUESTED), LENDER, true));
         assertEquals(
                 List.of(LendingStatus.DECLINED),
-                LendingService.allowedSteps(request(LendingStatus.APPROVED), BORROWER, true));
-        assertEquals(List.of(), LendingService.allowedSteps(request(LendingStatus.LENT), BORROWER, true));
+                LoanService.allowedSteps(request(LendingStatus.APPROVED), BORROWER, true));
+        assertEquals(List.of(), LoanService.allowedSteps(request(LendingStatus.LENT), BORROWER, true));
         assertEquals(
-                List.of(LendingStatus.RETURNED),
-                LendingService.allowedSteps(request(LendingStatus.LENT), LENDER, true));
+                List.of(LendingStatus.RETURNED), LoanService.allowedSteps(request(LendingStatus.LENT), LENDER, true));
         assertEquals(
                 List.of(LendingStatus.CLOSED),
-                LendingService.allowedSteps(request(LendingStatus.RETURNED), BORROWER, true));
+                LoanService.allowedSteps(request(LendingStatus.RETURNED), BORROWER, true));
         assertEquals(
                 List.of(),
-                LendingService.allowedSteps(request(LendingStatus.REQUESTED), LENDER, false),
+                LoanService.allowedSteps(request(LendingStatus.REQUESTED), LENDER, false),
                 "a member who only asks for gear decides nothing the station lends");
         assertEquals(
                 List.of(LendingStatus.DECLINED),
-                LendingService.allowedSteps(request(LendingStatus.REQUESTED), BORROWER, false));
+                LoanService.allowedSteps(request(LendingStatus.REQUESTED), BORROWER, false));
     }
 
     private static LendingRequest request(LendingStatus status) {

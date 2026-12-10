@@ -9,7 +9,6 @@ import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
-import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.inventory.service.InventoryService;
@@ -59,7 +58,7 @@ public class LendingReturnService implements TaskSource {
     /** The longest comment a checked piece keeps. */
     static final int MAX_COMMENT = 500;
 
-    private final LendingService lendingService;
+    private final LoanService loans;
     private final LendingRepository repository;
     private final InventoryRepository inventoryRepository;
     private final InventoryService inventoryService;
@@ -70,7 +69,7 @@ public class LendingReturnService implements TaskSource {
 
     @Inject
     public LendingReturnService(
-            LendingService lendingService,
+            LoanService loans,
             LendingRepository repository,
             InventoryRepository inventoryRepository,
             InventoryService inventoryService,
@@ -79,7 +78,7 @@ public class LendingReturnService implements TaskSource {
             ItemCustodyService custodyService,
             ItemDefectService defectService) {
         this.defectService = defectService;
-        this.lendingService = lendingService;
+        this.loans = loans;
         this.repository = repository;
         this.inventoryRepository = inventoryRepository;
         this.inventoryService = inventoryService;
@@ -121,10 +120,10 @@ public class LendingReturnService implements TaskSource {
                 custodyService.requireFreeToActOn(check.itemId(), ItemCustodyService.Allowance.lending(request.id()));
             }
         }
-        if (!lendingService.markReturned(request.id(), stationId)) {
+        if (!loans.markReturned(request.id(), stationId)) {
             throw FederationRefusal.LENDING_NOT_OUT.raise();
         }
-        String partner = lendingService.stationName(request.requestingStationUid(), stationId);
+        String partner = loans.stationName(request.requestingStationUid(), stationId);
         for (var check : checks) {
             if (check.state() == ReturnState.DAMAGED) {
                 String note = "Beschädigt zurückgekommen aus der Ausleihe an %s (Anfrage #%d)%s"
@@ -141,7 +140,7 @@ public class LendingReturnService implements TaskSource {
                     .formatted(partner, request.id(), suffix(check.comment()));
             inventoryService.markLost(check.itemId(), note, memberId);
         }
-        lendingService.sendMessage(request.id(), stationId, memberId, memberName, summary(pieces, checks));
+        loans.sendMessage(request.id(), stationId, memberId, memberName, summary(pieces, checks));
     }
 
     /**
@@ -162,7 +161,7 @@ public class LendingReturnService implements TaskSource {
     void remind(LendingRequest request, int stationId, int memberId, String memberName, LocalDate today) {
         if (request.status() != LendingStatus.LENT) throw FederationRefusal.LENDING_NOT_OUT.raise();
         if (!isOverdue(request, today)) throw FederationRefusal.LENDING_NOT_OVERDUE.raise();
-        lendingService.sendMessage(request.id(), stationId, memberId, memberName, reminder(request));
+        loans.sendMessage(request.id(), stationId, memberId, memberName, reminder(request));
         repository.markReminded(request.id());
     }
 
@@ -193,7 +192,7 @@ public class LendingReturnService implements TaskSource {
                 if (lender == null || !stationService.isModuleEnabled(lender.id(), StationModule.INVENTORY_LENDING)) {
                     continue;
                 }
-                lendingService.sendStationMessage(request.id(), lender.id(), reminder(request));
+                loans.sendStationMessage(request.id(), lender.id(), reminder(request));
                 repository.markReminded(request.id());
             } catch (RuntimeException e) {
                 log.error("Lending reminder for request {} could not be sent", request.id(), e);

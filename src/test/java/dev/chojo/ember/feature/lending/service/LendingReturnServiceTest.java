@@ -10,7 +10,6 @@ import dev.chojo.ember.api.refusal.InventoryRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
-import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.inventory.service.InventoryService;
@@ -59,7 +58,7 @@ class LendingReturnServiceTest {
     private static final UUID PARTNER = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
     private static final LocalDate END = LocalDate.of(2030, 6, 10);
 
-    private LendingService lending;
+    private LoanService lending;
     private LendingRepository repository;
     private InventoryService inventoryService;
     private StationRepository stations;
@@ -95,7 +94,7 @@ class LendingReturnServiceTest {
 
     @BeforeEach
     void setUp() {
-        lending = mock(LendingService.class);
+        lending = mock(LoanService.class);
         repository = mock(LendingRepository.class);
         var inventories = mock(InventoryRepository.class);
         inventoryService = mock(InventoryService.class);

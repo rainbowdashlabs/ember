@@ -19,7 +19,6 @@ import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingRequestItem;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.entity.LentOutItem;
-import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.entity.InventorySize;
@@ -68,7 +67,7 @@ class LendingRequestViewServiceTest {
     private static final UUID PARTNER = UUID.fromString("00000000-0000-0000-0000-000000000099");
     private static final UUID STRANGER = UUID.fromString("00000000-0000-0000-0000-000000000098");
 
-    private LendingService lending;
+    private LoanService lending;
     private LendingRepository lendingRepository;
     private StationRepository stations;
     private InventoryRepository inventories;
@@ -96,7 +95,7 @@ class LendingRequestViewServiceTest {
 
     @BeforeEach
     void setup() {
-        lending = mock(LendingService.class);
+        lending = mock(LoanService.class);
         lendingRepository = mock(LendingRepository.class);
         stations = mock(StationRepository.class);
         inventories = mock(InventoryRepository.class);
@@ -244,7 +243,7 @@ class LendingRequestViewServiceTest {
         var elsewhere = request(5, HERE, PARTNER, LendingStatus.APPROVED, LocalDate.of(2030, 1, 1));
         var here = request(6, PARTNER, HERE, LendingStatus.APPROVED, LocalDate.of(2030, 1, 1));
         var foreign = new Inventory(2, 99, "Fremd", InventoryType.INTERNAL, false, true, false, null, null, null, "");
-        var namer = new LendingService.LineNamer(Map.of(HERE, STATION), Map.of(2, foreign));
+        var namer = new LoanService.LineNamer(Map.of(HERE, STATION), Map.of(2, foreign));
 
         assertEquals("Zelte (Nord)", namer.nameOf(elsewhere, line), "the lender is on another instance");
         assertEquals("Zelte (Nord)", namer.nameOf(here, line), "the inventory is another station's");
@@ -257,7 +256,7 @@ class LendingRequestViewServiceTest {
         var request = request(5, PARTNER, HERE, LendingStatus.APPROVED, LocalDate.of(2030, 1, 1));
         when(lending.findRequestItems(5)).thenReturn(List.of(line));
         when(lending.lineNamer(any(), any()))
-                .thenReturn(new LendingService.LineNamer(
+                .thenReturn(new LoanService.LineNamer(
                         Map.of(HERE, STATION),
                         Map.of(
                                 2,

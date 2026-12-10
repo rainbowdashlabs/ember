@@ -42,6 +42,7 @@ import dev.chojo.ember.feature.inventory.service.InventoryFieldDefinitionService
 import dev.chojo.ember.feature.inventory.service.InventoryPictureService;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lending.service.InventoryShareService;
+import dev.chojo.ember.feature.lending.service.LoanService;
 import dev.chojo.ember.feature.media.service.ImageVariants;
 import dev.chojo.ember.feature.media.service.MediaLibraryService;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -92,7 +93,9 @@ class LendingAcrossAStationMoveTest extends RepositoryTestBase {
     private static final String DESTINATION = "https://destination.example";
     private static final List<DomainEvent> heard = new CopyOnWriteArrayList<>();
 
-    private static LendingService lending;
+    private static LoanService lending;
+
+    private static FederatedLendingService lendingFederated;
     private static LendingRepository requests;
     private static FederationRepository federationRepo;
     private static FederationService federation;
@@ -107,7 +110,7 @@ class LendingAcrossAStationMoveTest extends RepositoryTestBase {
     @BeforeAll
     static void setup() {
         httpClient = mock(FederationHttpClient.class);
-        lending = newLendingService(
+        var lendingWired = newLendingWithCatalog(
                 new DomainEventBus(Set.of(recorder(LendingMessageSent.class), recorder(LendingStatusChanged.class))),
                 new EquipmentAvailabilityService(
                         new EquipmentAvailabilityRepository(),
@@ -115,6 +118,8 @@ class LendingAcrossAStationMoveTest extends RepositoryTestBase {
                         eventRepo,
                         occurrenceCalendar),
                 httpClient);
+        lending = lendingWired.lending();
+        lendingFederated = lendingWired.federated();
         requests = new LendingRepository();
         federationRepo = new FederationRepository();
         keys = TestStationKeys.store();
@@ -186,7 +191,7 @@ class LendingAcrossAStationMoveTest extends RepositoryTestBase {
 
         var notTheBorrowers = assertThrows(RefusalResponse.class, () -> lending.markReturned(loan.id(), stayed.id()));
         assertEquals(FederationRefusal.LENDING_NOT_THE_OWNING_STATION, notTheBorrowers.refusal());
-        lending.serveStatus(
+        lendingFederated.serveStatus(
                 new ServingPartner(partnershipWithMoved(), moved.uid()),
                 loan.uid(),
                 new RemoteLendingStatus(LendingStatus.RETURNED, null));
@@ -266,7 +271,7 @@ class LendingAcrossAStationMoveTest extends RepositoryTestBase {
         moveAway();
         var harness = RouteHarness.serving(new RemoteLendingRoutes(new FederationEndpoints(
                 Set.of(
-                        lending,
+                        lendingFederated,
                         new LendingPictureService(
                                 mock(LendingCatalogService.class),
                                 mock(InventoryPictureService.class),
@@ -276,6 +281,7 @@ class LendingAcrossAStationMoveTest extends RepositoryTestBase {
                                 mock(StorageService.class)),
                         new LendingCatalogService(
                                 lending,
+                                lendingFederated,
                                 mock(InventoryShareService.class),
                                 mock(InventoryRepository.class),
                                 mock(InventoryArtRepository.class),
@@ -288,7 +294,7 @@ class LendingAcrossAStationMoveTest extends RepositoryTestBase {
                                 mock(InventoryFieldDefinitionService.class)),
                         new LendingDocumentService(
                                 mock(LendingCatalogService.class),
-                                lending,
+                                lendingFederated,
                                 mock(InventoryAttachmentService.class),
                                 mock(MediaLibraryService.class),
                                 mock(FederationTransport.class),
@@ -341,7 +347,7 @@ class LendingAcrossAStationMoveTest extends RepositoryTestBase {
                 requests.findItemsByRequest(loan.id()).getFirst().label(),
                 "a line without a label is named before the gear it named goes");
         assertEquals(1, inventoryRepo.findBorrowedItems(stayed.id()).size());
-        lending.serveStatus(
+        lendingFederated.serveStatus(
                 new ServingPartner(partnershipWithMoved(), moved.uid()),
                 loan.uid(),
                 new RemoteLendingStatus(LendingStatus.RETURNED, null));
@@ -354,7 +360,7 @@ class LendingAcrossAStationMoveTest extends RepositoryTestBase {
         var loan = lend(stayed, pump, moved);
         var serving = new ServingPartner(partnershipWithMoved(), moved.uid());
 
-        lending.serveNotice(serving, loan.uid(), new RemoteLendingNotice("Mara"));
+        lendingFederated.serveNotice(serving, loan.uid(), new RemoteLendingNotice("Mara"));
 
         assertTrue(heard.stream().noneMatch(LendingMessageSent.class::isInstance));
     }

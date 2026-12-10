@@ -41,9 +41,11 @@ import dev.chojo.ember.feature.inventory.entity.LineTarget;
 import dev.chojo.ember.feature.inventory.repository.InventorySearchRepository;
 import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
 import dev.chojo.ember.feature.inventory.service.InventorySearchService;
+import dev.chojo.ember.feature.lending.TestLending;
 import dev.chojo.ember.feature.lending.repository.InventoryShareRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lending.service.InventoryShareService;
+import dev.chojo.ember.feature.lending.service.LoanService;
 import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.lifecycle.TaskScheduler;
@@ -83,7 +85,9 @@ import static org.mockito.Mockito.when;
 class LendingCatalogServiceTest extends RepositoryTestBase {
     private static final LocalDate DAY = LocalDate.of(2030, 6, 12);
 
-    private static LendingService lending;
+    private static LoanService lending;
+
+    private static FederatedLendingService lendingFederated;
     private static LendingCatalogService catalog;
     private static EquipmentAvailabilityService availability;
     private static FederationService federation;
@@ -120,7 +124,7 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
         httpClient = mock(FederationHttpClient.class);
         var transport = new FederationTestTransport(httpClient, federationRepo, stationRepo);
         var fanout = new FederationFanout(new TaskScheduler());
-        lending = new LendingService(
+        var wiredLending = TestLending.of(
                 new LendingRepository(),
                 transport.transport(),
                 federation,
@@ -135,8 +139,11 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
                 availability,
                 new DomainEventBus(Set.of()),
                 new InventorySearchService(new InventorySearchRepository(), stationRepo));
+        lending = wiredLending.loans();
+        lendingFederated = wiredLending.federated();
         catalog = new LendingCatalogService(
                 lending,
+                lendingFederated,
                 shares,
                 inventoryRepo,
                 artRepo,
@@ -147,7 +154,7 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
                 fanout,
                 new InventorySetRepository(),
                 fieldDefinitionService);
-        transport.serve(lending, catalog);
+        transport.serve(lendingFederated, catalog);
 
         lender = stationRepo.create("Catalog Lender " + UUID.randomUUID());
         borrower = stationRepo.create("Catalog Borrower " + UUID.randomUUID());
@@ -293,11 +300,7 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
     @Test
     void blocksTakeWhatTheyCoverOutOfTheWindow() {
         var block = lending.createBlock(
-                lender.id(),
-                new LendingService.BlockTarget(null, null, List.of(handheldOne), null),
-                DAY,
-                DAY,
-                "Wartung");
+                lender.id(), new LoanService.BlockTarget(null, null, List.of(handheldOne), null), DAY, DAY, "Wartung");
         try {
             var funk = summaryOf(catalog.serveProducts(asking, null, DAY, DAY).products(), radios);
             assertEquals(2, funk.free());
@@ -314,7 +317,7 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
             lending.deleteBlock(block.id(), lender.id());
         }
         var all = lending.createBlock(
-                lender.id(), new LendingService.BlockTarget(null, null, List.of(), null), DAY, DAY, "Feiertag");
+                lender.id(), new LoanService.BlockTarget(null, null, List.of(), null), DAY, DAY, "Feiertag");
         try {
             var products = catalog.serveProducts(asking, null, DAY, DAY);
             assertTrue(products.offersAnything());
@@ -480,11 +483,7 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
         var gameSet = sets.create(games, "Spieleabend", "", 0, List.of(InventorySetPart.piece(catan)));
         var secretSet = sets.create(games, "Geheimabend", "", 1, List.of(InventorySetPart.piece(secret)));
         var block = lending.createBlock(
-                lender.id(),
-                new LendingService.BlockTarget(null, null, List.of(handheldOne), null),
-                DAY,
-                DAY,
-                "Wartung");
+                lender.id(), new LoanService.BlockTarget(null, null, List.of(handheldOne), null), DAY, DAY, "Wartung");
         try {
             var product = catalog.serveProduct(asking, radios, DAY, DAY);
             assertEquals(1, kindOf(product.kinds(), handheld).free());
@@ -500,11 +499,7 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
                     games.sets().getFirst().parts());
 
             var catanBlock = lending.createBlock(
-                    lender.id(),
-                    new LendingService.BlockTarget(null, null, List.of(catan), null),
-                    DAY,
-                    DAY,
-                    "Verliehen");
+                    lender.id(), new LoanService.BlockTarget(null, null, List.of(catan), null), DAY, DAY, "Verliehen");
             try {
                 assertEquals(
                         0,
@@ -572,7 +567,7 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
     @Test
     void theCalendarCountsEachDay() {
         var block = lending.createBlock(
-                lender.id(), new LendingService.BlockTarget(radios, null, List.of(), null), DAY, DAY, "Übung");
+                lender.id(), new LoanService.BlockTarget(radios, null, List.of(), null), DAY, DAY, "Übung");
         try {
             var days = catalog.serveProductDays(asking, radios, YearMonth.from(DAY), null)
                     .days();
@@ -651,11 +646,7 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
     @Test
     void aNamedClaimTakesItsPieceOutWhereStockIsNotShared() {
         var block = lending.createBlock(
-                lender.id(),
-                new LendingService.BlockTarget(null, null, List.of(handheldOne), null),
-                DAY,
-                DAY,
-                "Wartung");
+                lender.id(), new LoanService.BlockTarget(null, null, List.of(handheldOne), null), DAY, DAY, "Wartung");
         try {
             assertEquals(
                     1,
@@ -694,7 +685,7 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
         artRepo.setArt(dome, pieces);
         shares.setInventoryShare(lender.id(), tents, ShareScope.ALL_PARTNERS, ShareGrant.GRANT, List.of());
         LocalDate later = DAY.plusDays(5);
-        var request = lending.createRequest(
+        var request = lendingFederated.createRequest(
                 borrower.id(), lender.id(), later, later, borrowerMember, null, null, "Zeltlager");
         lending.addRequestItem(request.id(), tents, null, dome, 2, null);
         assertTrue(lending.approveRequest(request.id(), lender.id()));
@@ -852,11 +843,7 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
                 catalog.findKindOffers(quiet.id(), day, day).emptyReason());
 
         var block = lending.createBlock(
-                lender.id(),
-                new LendingService.BlockTarget(null, null, List.of(), null),
-                day,
-                day,
-                "Wache geschlossen");
+                lender.id(), new LoanService.BlockTarget(null, null, List.of(), null), day, day, "Wache geschlossen");
         try {
             var blocked = catalog.findKindOffers(borrower.id(), day, day);
             assertTrue(blocked.offers().stream().noneMatch(row -> lender.uid().equals(row.stationId())));
