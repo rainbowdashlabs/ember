@@ -215,6 +215,21 @@ class EquipmentReservationServiceTest extends RepositoryTestBase {
         refusedWith(EquipmentRefusal.RESERVATION_NOT_HERE, () -> reservations.release(event, reserved.id()));
     }
 
+    /** A part may name only its kind; the kind tells which inventory it comes from. */
+    @Test
+    void aPartNamingOnlyItsKindIsReserved() {
+        LocalDate day = EquipmentTestSupport.SATURDAY.plusDays(612);
+        var event = EquipmentTestSupport.oneOff(eventRepo, station.id(), "ReservationNurArt", day);
+
+        var reserved = reservations
+                .reserve(event, day, List.of(new ReservationAsk(null, bench, 1, null, null)))
+                .getFirst();
+
+        assertEquals(benches, reserved.inventoryId());
+        assertEquals(bench, reserved.artId());
+        reservations.release(event, reserved.id());
+    }
+
     /** A set is set aside whole or not at all: one part that is not free leaves nothing behind. */
     @Test
     void aSetIsReservedWholeOrNotAtAll() {
