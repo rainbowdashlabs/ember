@@ -16,6 +16,8 @@ import dev.chojo.ember.feature.federation.entity.LentOutItem;
 import dev.chojo.ember.feature.federation.route.FederatedLendingRoutes;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes;
 import dev.chojo.ember.feature.federation.service.FederatedLendingService;
+import dev.chojo.ember.feature.lending.service.GuestDetails;
+import dev.chojo.ember.feature.lending.service.GuestDetails.GuestDetail;
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService;
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService.AvailableItemDetail;
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService.EnrichedItem;
@@ -54,13 +56,18 @@ public class LendingRoutes implements Routes {
     private final LoanService service;
     private final FederatedLendingService federatedLending;
     private final LendingRequestViewService views;
+    private final GuestDetails guests;
 
     @Inject
     public LendingRoutes(
-            LoanService service, FederatedLendingService federatedLending, LendingRequestViewService views) {
+            LoanService service,
+            FederatedLendingService federatedLending,
+            LendingRequestViewService views,
+            GuestDetails guests) {
         this.service = service;
         this.federatedLending = federatedLending;
         this.views = views;
+        this.guests = guests;
     }
 
     @Override
@@ -210,7 +217,9 @@ public class LendingRoutes implements Routes {
         int id = pathInt(ctx, "id");
         var request = views.requireParty(id, session.stationId(), lendingManager(session));
         ctx.json(new LendingRequestDetail(
-                views.describe(request, session.stationId(), lendingManager(session)), views.describeItems(request)));
+                views.describe(request, session.stationId(), lendingManager(session)),
+                views.describeItems(request),
+                guests.of(request)));
     }
 
     @OpenApi(
@@ -446,7 +455,17 @@ public class LendingRoutes implements Routes {
             LocalDate blockTo,
             @Nullable String reason) {}
 
-    public record LendingRequestDetail(LendingRequestResponse request, List<EnrichedItem> items) {}
+    /**
+     * One request with its lines, and for a loan to a guest the guest as its lending managers read them.
+     *
+     * @param request the request
+     * @param items   its lines
+     * @param guest   the guest, or {@code null} for any other loan or once the guest's data is deleted
+     */
+    public record LendingRequestDetail(
+            LendingRequestResponse request,
+            List<EnrichedItem> items,
+            @Nullable GuestDetail guest) {}
 
     public record AssignItemsRequest(List<ItemAssignment> items) {}
 

@@ -13,7 +13,7 @@ import LendingActionsBar from './LendingActionsBar.vue'
 const i18n = createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': {}, en: {}}, missingWarn: false, fallbackWarn: false})
 
 function detail(isOwner: boolean, status: LendingStatus, overdue: boolean, allowedSteps: LendingStatus[]): LendingRequestDetail {
-    return {request: {allowedSteps, isOwner, overdue, itemSummary: '', owningStationName: 'A', requestingStationName: 'B', request: {status} as LendingRequestDetail['request']['request']}, items: []}
+    return {request: {allowedSteps, isOwner, overdue, itemSummary: '', owningStationName: 'A', requestingStationName: 'B', request: {status} as LendingRequestDetail['request']['request']}, items: [], guest: null}
 }
 
 /** The buttons are the steps the server allows the viewing station, and nothing it does not. */

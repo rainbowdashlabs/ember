@@ -6,6 +6,7 @@
 import type {CartLineCheck, CartView} from '@/api/generated/schema'
 import {catalogEndpoints, type CatalogBases} from '@/api/lendingCatalogEndpoints'
 import {RENTAL_AVAILABILITY_MAX_DAYS, rentalAvailability, rentalTarget, type RentalAvailability} from '@/api/publicRental'
+import {isStorageAllowed} from '@/api/storage'
 import {createDraftStore} from '@/util/browserDrafts'
 import {shiftIsoDate, todayIsoDate} from '@/util/format'
 import type {CatalogCart, CatalogListLabels, CatalogSource} from './catalogSource'
@@ -91,6 +92,11 @@ function keepList(stationUid: string, list: CartView) {
     else lists.save(stationUid, {list})
 }
 
+/** Whether the browser keeps the guest's list beyond the open page, which takes the visitor's consent. */
+export function keepsLists(): boolean {
+    return isStorageAllowed(RENTAL_LISTS_KEY)
+}
+
 /** Whether a list's days are more than the availability can be asked for at once, which no rental may span. */
 export function windowTooLong(list: Pick<CartView, 'dateFrom' | 'dateTo'>): boolean {
     if (!list.dateFrom || !list.dateTo) return false
@@ -121,9 +127,14 @@ export function checksOf(list: CartView, availability: RentalAvailability, from:
  * A guest's list, kept in the browser per station so it outlives a reload, and working without it where the
  * browser keeps nothing. Its check asks the public availability over the list's days, and checks nothing over days
  * too many to ask about at once, which the list page shows as too long instead.
+ *
+ * @param stationUid the station
+ * @param held       the list as the open page still holds it, for a browser that keeps nothing, so the list
+ *                   survives moving from page to page
  */
-function browserCart(stationUid: string): CatalogCart {
-    const cart = draftCatalogCart(stationUid, {initial: keptList(stationUid, todayIsoDate()), saved: list => keepList(stationUid, list)})
+export function browserCart(stationUid: string, held?: CartView): CatalogCart {
+    const initial = keptList(stationUid, todayIsoDate()) ?? held
+    const cart = draftCatalogCart(stationUid, {initial, saved: list => keepList(stationUid, list)})
     const fetchAvailability = rentalAvailability(stationUid)
     return {
         ...cart,

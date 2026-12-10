@@ -4,11 +4,13 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
+import {computed} from 'vue'
+import LendingGuestCard from '@/views/stationview/inventory/lendingrequestview/LendingGuestCard.vue'
 import {useI18n} from 'vue-i18n'
 import HelpArticle from '@/components/helpcenter/HelpArticle.vue'
 import HelpSection from '@/components/helpcenter/HelpSection.vue'
 import HelpTip from '@/components/helpcenter/HelpTip.vue'
-import type {ReturnState} from '@/api/generated/schema'
+import type {GuestDetail, ReturnState} from '@/api/generated/schema'
 import ReturnCheckList from '@/views/stationview/inventory/lendingrequestview/ReturnCheckList.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
@@ -19,6 +21,14 @@ import SuccessBadge from '@/components/badge/SuccessBadge.vue'
 import InfoBadge from '@/components/badge/InfoBadge.vue'
 
 const {t} = useI18n()
+
+const sampleGuest = computed<GuestDetail>(() => ({
+  name: t('helpCenter.inventoryLendingRequest.sampleGuestName'),
+  mail: 'mia.muster@example.org',
+  phone: '0123 456789',
+  answers: [{fieldId: 1, question: t('helpCenter.inventoryLendingRequest.sampleQuestion'), answer: t('helpCenter.inventoryLendingRequest.sampleAnswer')}],
+  consentAt: '2026-12-01T10:00:00Z',
+}))
 
 const samplePieces = [
   {itemId: 1, name: 'Rettungsring', internalId: 'RR-01'},
@@ -40,6 +50,11 @@ const sampleComments = new Map<number, string>([[2, t('helpCenter.inventoryLendi
       <p>{{ t('helpCenter.inventoryLendingRequest.actionDecline') }}</p>
       <p>{{ t('helpCenter.inventoryLendingRequest.actionLent') }}</p>
       <p>{{ t('helpCenter.inventoryLendingRequest.actionReturned') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.inventoryLendingRequest.guestTitle')">
+      <p>{{ t('helpCenter.inventoryLendingRequest.guestText') }}</p>
+      <LendingGuestCard :guest="sampleGuest"/>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.inventoryLendingRequest.chatTitle')">

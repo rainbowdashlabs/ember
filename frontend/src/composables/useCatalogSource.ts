@@ -3,12 +3,13 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import {computed, inject, provide, type ComputedRef, type InjectionKey} from 'vue'
+import {computed, inject, provide, shallowRef, watch, type ComputedRef, type InjectionKey} from 'vue'
 import {StationPermission} from '@/api/generated/schema'
 import {mergedCatalogSource, ownCatalogSource, partnerCatalogSource, type CatalogSource} from '@/components/lending/catalogSource'
 import {useSession} from '@/composables/useSession'
+import {useHeldLists} from '@/composables/useCatalogCart'
 import {usePublicStationAddress} from '@/composables/usePublicStationAddress'
-import {EMBED_RENTAL_ROUTES, publicCatalogSource} from '@/components/lending/publicCatalogSource'
+import {browserCart, EMBED_RENTAL_ROUTES, PUBLIC_RENTAL_ROUTES, publicCatalogSource, type RentalRouteNames} from '@/components/lending/publicCatalogSource'
 
 /** The source the catalog parts below a page or a dialog read. */
 export const CATALOG_SOURCE: InjectionKey<ComputedRef<CatalogSource>> = Symbol('catalogSource')
@@ -56,22 +57,43 @@ export function provideCatalogSource(page: CatalogPage): ComputedRef<CatalogSour
 
 /**
  * Hands a station's public rental to the parts of a public page below it: the station of the page's address, its
- * catalog read without a session, and the guest's list kept in the browser.
+ * catalog read without a session, and the guest's list kept in the browser. Where the browser keeps nothing, the
+ * list the open page already holds carries over to the next page, so it lasts as long as the visit.
  */
 export function providePublicCatalogSource(): ComputedRef<CatalogSource> {
-    const {stationUid, stationAddress} = usePublicStationAddress()
-    const source = computed(() => publicCatalogSource(stationUid.value, stationAddress.value))
-    provide(CATALOG_SOURCE, source)
-    return source
+    const {stationAddress} = usePublicStationAddress()
+    return provideRentalSource(() => stationAddress.value, PUBLIC_RENTAL_ROUTES)
 }
 
 /**
  * Hands a station's public rental to a page shown inside a frame on another site. The frame names the station by its
- * uid, and every link of the catalog stays inside the frame.
+ * uid, and every link of the catalog stays inside the frame; the guest's list is kept as on the full pages.
  */
 export function provideEmbedCatalogSource(): ComputedRef<CatalogSource> {
     const {stationUid} = usePublicStationAddress()
-    const source = computed(() => publicCatalogSource(stationUid.value, stationUid.value, EMBED_RENTAL_ROUTES))
+    return provideRentalSource(() => stationUid.value, EMBED_RENTAL_ROUTES)
+}
+
+/**
+ * The rental of the page's station, built once per station and address, outside any tracking, so a change of the list
+ * never builds the source anew. The guest's list starts from what the browser kept, otherwise from the list the open
+ * pages hold.
+ *
+ * @param address    how the pages name the station
+ * @param routeNames the pages the catalog's links lead to
+ */
+function provideRentalSource(address: () => string, routeNames: RentalRouteNames): ComputedRef<CatalogSource> {
+    const {stationUid} = usePublicStationAddress()
+    const held = useHeldLists()
+
+    function build(): CatalogSource {
+        const rental = publicCatalogSource(stationUid.value, address(), routeNames)
+        return {...rental, cart: browserCart(stationUid.value, held.value[rental.key])}
+    }
+
+    const built = shallowRef(build())
+    watch([stationUid, address], () => { built.value = build() })
+    const source = computed(() => built.value)
     provide(CATALOG_SOURCE, source)
     return source
 }

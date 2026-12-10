@@ -61,6 +61,7 @@ import java.util.Set;
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -252,6 +253,10 @@ class PublicRentalServiceTest extends RepositoryTestBase {
         assertEquals(LendingStatus.REQUESTED, loan.status());
         assertEquals(BorrowerKind.GUEST, loan.borrowerKind());
         assertEquals(5000, loan.estimateCents());
+        var guest = new GuestDetails(guests, new LendingRepository()).of(loan);
+        assertEquals("erika@example.test", guest.mail());
+        assertEquals("Erika Gast", guest.name());
+        assertNotNull(guest.consentAt(), "the managers read when the guest agreed");
         assertEquals(0, guests.countPending(lender.id(), "erika@example.test", 48));
         verify(notifier).notify(any(), eq(NotificationType.LENDING_GUEST_REQUEST), any(), any());
         assertEquals(loan.id(), requests.confirm(token).id(), "confirming twice leads to the same loan");
@@ -460,6 +465,11 @@ class PublicRentalServiceTest extends RepositoryTestBase {
                 FederationRefusal.LENDING_RENTAL_CANNOT_SEND,
                 () -> requests.request(lender.id(), ask("a@example.test", 2, 2, 1, true, ""), "198.51.100.10"));
         refused(FederationRefusal.LENDING_RENTAL_LINK_UNKNOWN, () -> requests.confirm("no-such-token"));
+        when(mail.canStationSend(lender.id())).thenReturn(true);
+        refused(
+                FederationRefusal.LENDING_GUEST_INCOMPLETE,
+                () -> requests.request(
+                        lender.id(), ask("a@example.test?bcc=b@example.test", 2, 2, 1, true, ""), "198.51.100.10"));
         assertEquals(0, guests.countPending(lender.id(), "a@example.test", 48));
     }
 }

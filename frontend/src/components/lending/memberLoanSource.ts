@@ -25,12 +25,12 @@ export function memberLoanSource(stationUid: string): CatalogSource {
             ...draftCatalogCart(stationUid),
             checkout: () => Promise.reject(new Error('A member loan is made by the dialog, not by sending its list.')),
         },
-        labels: {...own.labels, list: MEMBER_LOAN_LIST_LABELS},
+        labels: {...own.labels, list: DIALOG_LIST_LABELS},
     }
 }
 
-/** The list of a loan a manager puts together for a member. */
-const MEMBER_LOAN_LIST_LABELS: CatalogListLabels = {
+/** The list of a loan a manager puts together in a dialog, for a member or a guest. */
+export const DIALOG_LIST_LABELS: CatalogListLabels = {
     add: 'lendToMember.add',
     addPiece: 'lendToMember.addPiece',
     inCart: 'lendToMember.inCart',

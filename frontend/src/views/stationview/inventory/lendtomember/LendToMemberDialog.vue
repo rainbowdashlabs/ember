@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed, provide, ref, watch} from 'vue'
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import Modal from '@/components/feedback/Modal.vue'
 import AsyncSection from '@/components/feedback/AsyncSection.vue'
@@ -12,22 +12,18 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
-import DividedList from '@/components/container/DividedList.vue'
 import {fromCompletion, type MemberOption} from '@/components/input/select/memberOption'
-import MutedText from '@/components/typography/MutedText.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import {memberLoanLines, memberLoanSource} from '@/components/lending/memberLoanSource'
 import * as stationMembers from '@/api/stationMembers'
 import {lendToMember} from '@/api/lendingOwn'
-import type {LendingRequestResponse, ProductSummary} from '@/api/generated/schema'
+import type {LendingRequestResponse} from '@/api/generated/schema'
 import {useAsyncAction} from '@/composables/useAsyncAction'
-import {useAsyncLoader} from '@/composables/useAsyncLoader'
-import {useCatalogCart} from '@/composables/useCatalogCart'
-import {CATALOG_SOURCE} from '@/composables/useCatalogSource'
 import {useSession} from '@/composables/useSession'
-import CartLineRow from '../lendingcartview/CartLineRow.vue'
+import LoanDraftLines from './LoanDraftLines.vue'
 import MemberLoanFields from './MemberLoanFields.vue'
 import MemberLoanGear from './MemberLoanGear.vue'
+import {useLoanDraft} from './useLoanDraft'
 
 /**
  * Lends the station's own gear to one of its members, approved at once: the member, the days and the occasion, and
@@ -49,34 +45,18 @@ const emit = defineEmits<{
 
 const {t} = useI18n()
 const {sessionInfo} = useSession()
-const source = memberLoanSource(sessionInfo.value?.stationId ?? '')
-provide(CATALOG_SOURCE, computed(() => source))
-const cart = useCatalogCart(source)
-
 const member = ref(props.memberId != null ? String(props.memberId) : '')
-const product = ref(props.inventoryId != null ? String(props.inventoryId) : '')
-const dateFrom = ref('')
-const dateTo = ref('')
-const occasion = ref('')
 const members = ref<MemberOption[]>([])
-const products = ref<ProductSummary[]>([])
 
-const window = computed(() => dateFrom.value ? {from: dateFrom.value, to: dateTo.value || dateFrom.value} : {})
+async function loadMembers() {
+  if (members.value.length > 0) return
+  members.value = (await stationMembers.listCompletions()).map(fromCompletion)
+}
 
-const {loading, failure, reload} = useAsyncLoader(async (isCurrent) => {
-  const [completions, list] = await Promise.all([
-    members.value.length > 0 ? null : stationMembers.listCompletions(),
-    source.listProducts(window.value),
-    cart.load(),
-  ])
-  if (!isCurrent()) return
-  if (completions) members.value = completions.map(fromCompletion)
-  products.value = list.products
-})
+const draft = useLoanDraft(memberLoanSource(sessionInfo.value?.stationId ?? ''), props.inventoryId, loadMembers)
+const {cart, product, dateFrom, dateTo, occasion, products, window, loading, failure} = draft
 
-watch(window, () => { void reload() })
-
-const ready = computed(() => !!member.value && !!dateFrom.value && cart.lines.value.length > 0)
+const ready = computed(() => !!member.value && draft.hasDaysAndLines.value)
 
 const {run: lend, running: lending, failure: lendFailure} = useAsyncAction(async () => {
   const loan = await lendToMember({
@@ -100,14 +80,8 @@ const {run: lend, running: lending, failure: lendFailure} = useAsyncAction(async
           <MemberLoanFields v-model:member="member" v-model:date-from="dateFrom" v-model:date-to="dateTo" v-model:occasion="occasion"
                             :members="members"/>
           <MemberLoanGear v-model="product" :products="products" :window="window"/>
-          <section class="space-y-2">
-            <SubHeader>{{ t('lendToMember.lines') }}</SubHeader>
-            <MutedText v-if="cart.lines.value.length === 0" tag="p">{{ t('lendToMember.noLines') }}</MutedText>
-            <DividedList v-else data-testid="lend-to-member-lines">
-              <CartLineRow v-for="line in cart.lines.value" :key="line.id" :line="line"
-                           @quantity="cart.setQuantity(line.id, $event)" @remove="cart.remove(line.id)"/>
-            </DividedList>
-          </section>
+          <LoanDraftLines :lines="cart.lines.value" @quantity="(lineId, quantity) => cart.setQuantity(lineId, quantity)"
+                          @remove="lineId => cart.remove(lineId)"/>
         </div>
       </AsyncSection>
       <FailureAlert :failure="lendFailure"/>

@@ -8623,6 +8623,7 @@ export default {
         listDays: 'Tage',
         listDaysHint: 'Der Kalender zeigt, an welchen Tagen alles auf der Liste frei ist. Wähle den ersten und den letzten Tag.',
         estimate: 'Voraussichtlicher Preis: {price}. Die genaue Abrechnung macht die Organisation.',
+        notKept: 'Ohne Zustimmung zur Speicherung im Browser bleibt die Mietliste nur erhalten, solange diese Seite offen ist.',
         listTooLong: 'Die gewählten Tage sind zu lang. Eine Miete dauert höchstens {days} Tage, wähle einen kürzeren Zeitraum.',
     },
     publicRentalRequest: {
@@ -8676,6 +8677,20 @@ export default {
         empty: 'Die Mietliste ist leer. Im Katalog lässt sich Ausrüstung hineinlegen.',
         remove: '{name} von der Mietliste nehmen',
         groupTitle: 'Mieten bei der Organisation',
+    },
+    lendToGuest: {
+        open: 'An einen Gast verleihen',
+        title: 'An einen Gast verleihen',
+        hint: 'Für Gäste, die zum Beispiel anrufen. Die Ausrüstung kommt aus dem Mietangebot, die Ausleihe ist sofort genehmigt, und der Gast bekommt den Link dazu per Mail.',
+        mailHelp: 'An diese Adresse geht der Link zur Ausleihe.',
+        submit: 'Verleihen',
+    },
+    lendingGuest: {
+        title: 'Gast',
+        name: 'Name',
+        mail: 'E-Mail',
+        phone: 'Telefon',
+        consentAt: 'Den Mietbedingungen und dem Datenschutzhinweis zugestimmt am {time}',
     },
     lendingOwnList: {
         add: 'Auf meine Liste',
@@ -14998,6 +15013,7 @@ export default {
         loadError: 'Fehler beim Laden der Daten.',
         backToList: 'Zurück zur Übersicht',
         requestingStation: 'Anfragende Organisation',
+        borrower: 'Ausgeliehen von',
         owningStation: 'Besitzende Organisation',
         dateFrom: 'Von',
         dateTo: 'Bis',

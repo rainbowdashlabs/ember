@@ -14,7 +14,7 @@ import type {CatalogSource} from '@/components/lending/catalogSource'
 import {CATALOG_SOURCE} from '@/composables/useCatalogSource'
 import {useCatalogCart} from '@/composables/useCatalogCart'
 import {stubCatalogSource} from '@/test/catalogSource'
-import CartLineRow from '../lendingcartview/CartLineRow.vue'
+import LoanDraftLines from './LoanDraftLines.vue'
 import KindRows from '../lendingproductview/KindRows.vue'
 import LendToMemberDialog from './LendToMemberDialog.vue'
 import MemberLoanFields from './MemberLoanFields.vue'
@@ -108,7 +108,7 @@ describe('LendToMemberDialog', () => {
         expect(submit(wrapper).attributes('disabled')).toBe('true')
 
         await pick({lendingStationUid: 'own-uid', inventoryId: 7, artId: 3, quantity: 2})
-        expect(wrapper.findAllComponents(CartLineRow)).toHaveLength(1)
+        expect(wrapper.findComponent(LoanDraftLines).props('lines')).toHaveLength(1)
         expect(submit(wrapper).attributes('disabled')).toBe('false')
 
         await submit(wrapper).vm.$emit('click')
@@ -124,11 +124,11 @@ describe('LendToMemberDialog', () => {
     it('starts with an empty list each time it opens', async () => {
         const first = await dialog()
         await pick({lendingStationUid: 'own-uid', inventoryId: 7, quantity: 1})
-        expect(first.findAllComponents(CartLineRow)).toHaveLength(1)
+        expect(first.findComponent(LoanDraftLines).props('lines')).toHaveLength(1)
         first.unmount()
 
         const second = await dialog()
-        expect(second.findAllComponents(CartLineRow)).toHaveLength(0)
+        expect(second.findComponent(LoanDraftLines).props('lines')).toHaveLength(0)
     })
 })
 

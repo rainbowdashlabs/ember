@@ -49,7 +49,7 @@ public class GuestLoanService {
     private static final Logger log = LoggerFactory.getLogger(GuestLoanService.class);
     private static final int TOKEN_BYTES = 32;
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd.MM.yyyy");
-    private static final Pattern MAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
+    private static final Pattern MAIL = Pattern.compile("^[^@\\s?&,;<>\"]+@[^@\\s?&,;<>\"]+\\.[^@\\s?&,;<>\"]+$");
 
     private final LoanService loans;
     private final LendingRepository loanRepository;
