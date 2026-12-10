@@ -57,6 +57,8 @@ final class NotificationPages {
             Map.entry("documents-store", "/station/documents/store"),
             Map.entry("documents-own", "/station/documents"),
             Map.entry("finance-reimbursements", "/station/finance/reimbursements"),
+            Map.entry("finance-invoices", "/station/finance/invoices"),
+            Map.entry("finance-invoice", "/station/finance/invoices/{id}"),
             Map.entry("finance-overview", "/station/finance"),
             Map.entry("station-signing", "/station/signing/{fieldId}"),
             Map.entry("waiting-lists", "/station/members/waiting-lists"),
