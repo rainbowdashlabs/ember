@@ -13,7 +13,7 @@ import BorrowedGearSection from '@/components/inventory/BorrowedGearSection.vue'
 
 const memberBorrowed = vi.fn()
 vi.mock('@/api', () => ({inventory: {memberBorrowed: (id: number) => memberBorrowed(id)}}))
-vi.mock('@/composables/useSession', () => ({useSession: () => ({isModuleEnabled: () => true})}))
+vi.mock('@/composables/useSession', () => ({useSession: () => ({isModuleEnabled: () => true, hasPermission: () => true})}))
 vi.mock('./inventorytab/useScanHandOut', () => ({
   useScanHandOut: () => ({
     scanValue: ref(''), handOutMode: ref('PLANNED'), unknownCode: ref(null), busy: ref(false),
