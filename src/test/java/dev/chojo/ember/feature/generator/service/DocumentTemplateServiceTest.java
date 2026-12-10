@@ -882,6 +882,18 @@ class DocumentTemplateServiceTest extends RepositoryTestBase {
                         authorId));
     }
 
+    /** The mail address stands with the member's details and may go into a legal document. */
+    @Test
+    void theCatalogueOffersTheMailAddressWithTheMembersDetails() {
+        var email = placeholder("member.email");
+
+        assertEquals("E-Mail-Adresse", email.label());
+        assertEquals(List.of("Mitglied", "Stammdaten", "E-Mail-Adresse"), email.path());
+        assertFalse(email.informal());
+        assertNotNull(service.create(
+                owner, letter("Kontakt", "{{member.email}}").legal().build(), authorId));
+    }
+
     @Test
     void theCatalogueNamesWhatEachPartOfALetterHolds() {
         var parts = service.catalogue(owner).letterParts();

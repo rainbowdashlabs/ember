@@ -568,6 +568,7 @@ public abstract class RepositoryTestBase {
         return new PlaceholderResolver(
                 stationRepo,
                 stationMemberRepo,
+                accountRepo,
                 memberNameResolver,
                 profileFieldRepo,
                 profileFieldCore,

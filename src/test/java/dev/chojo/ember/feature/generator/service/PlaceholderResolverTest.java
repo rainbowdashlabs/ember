@@ -160,6 +160,38 @@ class PlaceholderResolverTest extends RepositoryTestBase {
         assertEquals("Nora Fülling", values.get("generatedBy.fullName"));
     }
 
+    /**
+     * The mail address is the one of the member's account; a member without an account, or whose account
+     * only stands in for an address, has none and the value is missing.
+     */
+    @Test
+    void theMailAddressIsTheAccountsWhereMailReachesIt() {
+        var withoutAccount = stationMemberRepo.createWithoutAccount(station.id(), "Ohne Konto");
+        var standIn = member("kind.resolver@schmidt.local", "Kind", "Schmidt");
+
+        assertEquals("lena.resolver@test.com", values(lena, "member.email").get("member.email"));
+        for (var member : List.of(withoutAccount, standIn)) {
+            var resolved = resolver.resolve(
+                    station.id(),
+                    member.id(),
+                    Set.of("member.email"),
+                    DocumentLanguage.DE,
+                    GenerationContext.by(manager.id(), DocumentIssuer.NONE));
+            assertEquals(List.of("member.email"), resolved.missing(), member.displayName());
+        }
+        var batch = resolver.batch(List.of(lena.id(), max.id()));
+        assertEquals(
+                "max.resolver@test.com",
+                batch.resolve(
+                                station.id(),
+                                max.id(),
+                                Set.of("member.email"),
+                                DocumentLanguage.DE,
+                                GenerationContext.by(manager.id(), DocumentIssuer.NONE))
+                        .values()
+                        .get("member.email"));
+    }
+
     /** A ready-made format prints the date in the template's language. */
     @Test
     void aFormatPrintsInTheTemplatesLanguage() {

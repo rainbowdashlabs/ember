@@ -5,6 +5,8 @@
  */
 package dev.chojo.ember.feature.generator.service;
 
+import dev.chojo.ember.feature.account.entity.Account;
+import dev.chojo.ember.feature.account.repository.AccountRepository;
 import dev.chojo.ember.feature.cluster.entity.Cluster;
 import dev.chojo.ember.feature.cluster.service.ClusterService;
 import dev.chojo.ember.feature.generator.entity.BuiltInPlaceholder;
@@ -94,6 +96,7 @@ import java.util.stream.Stream;
 public class PlaceholderResolver {
     private final StationRepository stations;
     private final StationMemberRepository members;
+    private final AccountRepository accounts;
     private final MemberNameResolver names;
     private final ProfileFieldRepository profileFields;
     private final ProfileFieldCore fieldOwners;
@@ -105,12 +108,13 @@ public class PlaceholderResolver {
     public PlaceholderResolver(
             StationRepository stations,
             StationMemberRepository members,
+            AccountRepository accounts,
             MemberNameResolver names,
             ProfileFieldRepository profileFields,
             ProfileFieldCore fieldOwners,
             GenderFields genders,
             ClusterService clusters) {
-        this(stations, members, names, profileFields, fieldOwners, genders, clusters, Clock.systemUTC());
+        this(stations, members, accounts, names, profileFields, fieldOwners, genders, clusters, Clock.systemUTC());
     }
 
     /**
@@ -119,6 +123,7 @@ public class PlaceholderResolver {
     public PlaceholderResolver(
             StationRepository stations,
             StationMemberRepository members,
+            AccountRepository accounts,
             MemberNameResolver names,
             ProfileFieldRepository profileFields,
             ProfileFieldCore fieldOwners,
@@ -127,6 +132,7 @@ public class PlaceholderResolver {
             Clock clock) {
         this.stations = stations;
         this.members = members;
+        this.accounts = accounts;
         this.names = names;
         this.profileFields = profileFields;
         this.fieldOwners = fieldOwners;
@@ -257,6 +263,7 @@ public class PlaceholderResolver {
         private final Map<FieldOrigin, Map<Integer, List<ProfileFieldValue>>> answers =
                 new EnumMap<>(FieldOrigin.class);
         private final Map<Integer, StationFacts> places = new HashMap<>();
+        private final Map<Integer, Optional<String>> emails = new HashMap<>();
         private boolean membershipsRead;
         private boolean guardiansRead;
 
@@ -351,6 +358,28 @@ public class PlaceholderResolver {
                         .forEach(member -> memberships.put(member.id(), Optional.of(member)));
             }
             return memberships.computeIfAbsent(id, members::findById);
+        }
+
+        /**
+         * The mail address of a member's account, where mail can reach it; all members' accounts are read at
+         * once the first time one of them is needed.
+         */
+        private Optional<String> emailOf(int memberId) {
+            if (!emails.containsKey(memberId) && memberIds.contains(memberId)) {
+                var accountIds = new HashMap<Integer, Integer>();
+                memberIds.forEach(member -> membership(member)
+                        .map(StationMember::accountId)
+                        .ifPresent(accountId -> accountIds.put(accountId, member)));
+                memberIds.forEach(member -> emails.put(member, Optional.empty()));
+                accounts.findByIds(accountIds.keySet()).stream()
+                        .filter(Account::hasRealEmail)
+                        .forEach(account -> emails.put(accountIds.get(account.id()), Optional.of(account.email())));
+            }
+            return emails.computeIfAbsent(memberId, id -> membership(id)
+                    .map(StationMember::accountId)
+                    .flatMap(accounts::findById)
+                    .filter(Account::hasRealEmail)
+                    .map(Account::email));
         }
 
         private List<StationMember> guardiansOf(int memberId) {
@@ -561,6 +590,7 @@ public class PlaceholderResolver {
                             .map(born ->
                                     String.valueOf(Period.between(born, today()).getYears()))
                             .orElse(null);
+                case MEMBER_EMAIL -> batch.emailOf(memberId).orElse(null);
                 case MEMBER_USER_TYPE ->
                     membership(memberId)
                             .map(member ->

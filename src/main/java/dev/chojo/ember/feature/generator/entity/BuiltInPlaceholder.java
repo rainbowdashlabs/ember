@@ -28,6 +28,10 @@ import java.util.Optional;
  * shortly there, and its label puts the guardian in front; so does the label of a value of the issuer
  * ({@link DocumentIssuer}), "Ausstellende Person: Name".
  *
+ * <p>The member's mail address is the address of their account, where it is one mail can reach; a member
+ * without an account, or whose account only stands in for one, has none. Like the birth date and the profile
+ * answers, it prints for whoever may create the member's documents, even where the member list hides it from them.
+ *
  * <p>A value that holds a date has one key, whatever it prints like: the format is written after a bar
  * ({@link PlaceholderKey}), so the join date as month and year is {@code member.joinDate|monthYear}.
  */
@@ -40,6 +44,7 @@ public enum BuiltInPlaceholder {
     MEMBER_AGE("member.age", PlaceholderCategory.MEMBER, "Alter", "Age"),
     MEMBER_JOIN_DATE("member.joinDate", PlaceholderCategory.MEMBER, "Mitglied seit", "Member since"),
     MEMBER_USER_TYPE("member.userType", PlaceholderCategory.MEMBER, "Mitgliedsart", "Member type"),
+    MEMBER_EMAIL("member.email", PlaceholderCategory.MEMBER, "E-Mail-Adresse", "Email address"),
     GUARDIAN1_FULL_NAME("guardian1.fullName", PlaceholderCategory.GUARDIAN1, "Name", "Name"),
     GUARDIAN1_FIRST_NAME("guardian1.firstName", PlaceholderCategory.GUARDIAN1, "Vorname", "First name"),
     GUARDIAN1_LAST_NAME("guardian1.lastName", PlaceholderCategory.GUARDIAN1, "Nachname", "Last name"),
