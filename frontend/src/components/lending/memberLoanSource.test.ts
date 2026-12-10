@@ -4,7 +4,8 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {describe, expect, it} from 'vitest'
-import {draftCatalogCart, memberLoanLines, memberLoanSource, MEMBER_LOAN_KEY} from './memberLoanSource'
+import {draftCatalogCart} from './draftCart'
+import {memberLoanLines, memberLoanSource, MEMBER_LOAN_KEY} from './memberLoanSource'
 
 /** The list a manager puts together for a member, which lives only in the dialog. */
 describe('draftCatalogCart', () => {
@@ -31,6 +32,23 @@ describe('draftCatalogCart', () => {
         expect((await cart.remove(lineId)).lines).toEqual([])
         expect((await cart.read()).dateFrom).toBe('2030-06-12')
         await expect(cart.checkout()).rejects.toThrow()
+    })
+
+    it('starts from a kept list and hands every change on', async () => {
+        const kept: number[] = []
+        const cart = draftCatalogCart('own', {
+            initial: {dateFrom: '2030-06-12', dateTo: null, occasion: '', note: '', estimateCents: null, lines: [
+                {id: 4, stationId: 'own', stationName: '', inventoryId: 1, inventoryName: '', artId: null, itemId: null, setId: null,
+                    lineName: '', pictureKey: null, quantity: 1, priceCents: null, priceUnit: null, priceNote: null},
+            ]},
+            saved: list => kept.push(list.lines.length),
+        })
+
+        const added = await cart.add({lendingStationUid: 'own', inventoryId: 2, quantity: 1})
+        expect(added.lines.map(line => line.id)).toEqual([4, 5])
+        expect(added.dateFrom).toBe('2030-06-12')
+        await cart.remove(4)
+        expect(kept).toEqual([2, 1])
     })
 
     it('starts empty for every dialog', async () => {

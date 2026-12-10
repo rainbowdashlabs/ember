@@ -1,0 +1,173 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+import type {CartLineCheck, CartView} from '@/api/generated/schema'
+import {catalogEndpoints, type CatalogBases} from '@/api/lendingCatalogEndpoints'
+import {RENTAL_AVAILABILITY_MAX_DAYS, rentalAvailability, rentalTarget, type RentalAvailability} from '@/api/publicRental'
+import {createDraftStore} from '@/util/browserDrafts'
+import {shiftIsoDate, todayIsoDate} from '@/util/format'
+import type {CatalogCart, CatalogListLabels, CatalogSource} from './catalogSource'
+import {draftCatalogCart} from './draftCart'
+
+/** Where the browser keeps the guest's lists, one per station, under the station's uid. */
+export const RENTAL_LISTS_KEY = 'rental_lists'
+
+/** The pages of a station's public rental. */
+export const PUBLIC_RENTAL_ROUTES = {
+    catalog: 'public-station-rental',
+    product: 'public-station-rental-product',
+    list: 'public-station-rental-list',
+} as const
+
+/** A guest's list of gear to rent. */
+const PUBLIC_LIST_LABELS: CatalogListLabels = {
+    add: 'publicRentalList.add',
+    addPiece: 'publicRentalList.addPiece',
+    inCart: 'publicRentalList.inCart',
+    pieceInCart: 'publicRentalList.pieceInCart',
+    setsInCartOne: 'publicRentalList.setsInCartOne',
+    setsInCart: 'publicRentalList.setsInCart',
+    stationInCart: 'publicRentalList.stationInCart',
+    empty: 'publicRentalList.empty',
+    remove: 'publicRentalList.remove',
+    groupTitle: 'publicRentalList.groupTitle',
+}
+
+function publicBases(stationUid: string): CatalogBases {
+    const base = `/public/station/${stationUid}/rental`
+    return {
+        products: `${base}/products`,
+        product: (_stationId, inventoryId) => `${base}/products/${inventoryId}`,
+        picture: (_stationId, pictureKey) => `${base}/pictures/${encodeURIComponent(pictureKey)}`,
+    }
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/** How long the browser keeps a list nobody touches. */
+const LIST_LIFETIME_DAYS = 28
+
+/** How long the browser keeps a list after its last day. */
+const DAYS_KEPT_AFTER_LAST_DAY = 14
+
+/** The browser keeps a list per station, at most this many, the ones touched last. */
+const MAX_LISTS = 10
+
+const lists = createDraftStore<{list: CartView}>({
+    storageKey: RENTAL_LISTS_KEY,
+    lifetimeMs: LIST_LIFETIME_DAYS * DAY_MS,
+    maxDrafts: MAX_LISTS,
+})
+
+/**
+ * The list the browser keeps for a station, or none where it keeps nothing, cannot read it, or the list's last day
+ * lies more than two weeks back; such a list is forgotten.
+ */
+function keptList(stationUid: string, today: string): CartView | undefined {
+    const list = lists.read(stationUid)?.list
+    if (!list || !Array.isArray(list.lines)) return undefined
+    const lastDay = list.dateTo ?? list.dateFrom
+    if (lastDay && lastDay < shiftIsoDate(today, -DAYS_KEPT_AFTER_LAST_DAY)) {
+        lists.clear(stationUid)
+        return undefined
+    }
+    return list
+}
+
+function keepList(stationUid: string, list: CartView) {
+    if (list.lines.length === 0 && !list.dateFrom) lists.clear(stationUid)
+    else lists.save(stationUid, {list})
+}
+
+/** Whether a list's days are more than the availability can be asked for at once, which no rental may span. */
+export function windowTooLong(list: Pick<CartView, 'dateFrom' | 'dateTo'>): boolean {
+    if (!list.dateFrom || !list.dateTo) return false
+    return list.dateTo > shiftIsoDate(list.dateFrom, RENTAL_AVAILABILITY_MAX_DAYS - 1)
+}
+
+/**
+ * How each line of a list stands over its days, from the public availability: free where its number fits every day,
+ * otherwise short with the fewest any day allows. A day the station does not rent on allows none.
+ */
+export function checksOf(list: CartView, availability: RentalAvailability, from: string, to: string): CartLineCheck[] {
+    const days: string[] = []
+    for (let day = from; day <= to; day = shiftIsoDate(day, 1)) days.push(day)
+    const byDay = new Map(availability.days.map(entry => [entry.day, entry]))
+    return list.lines.map(line => {
+        const target = rentalTarget(line)
+        let free = line.quantity
+        for (const day of days) {
+            const entry = byDay.get(day)
+            const fit = entry && !entry.closed ? entry.lines.find(candidate => candidate.target === target) : undefined
+            free = Math.min(free, fit ? (fit.fits ? line.quantity : fit.upTo) : 0)
+        }
+        return {lineId: line.id, free, state: free >= line.quantity ? 'FREE' : 'SHORT'}
+    })
+}
+
+/**
+ * A guest's list, kept in the browser per station so it outlives a reload, and working without it where the
+ * browser keeps nothing. Its check asks the public availability over the list's days, and checks nothing over days
+ * too many to ask about at once, which the list page shows as too long instead.
+ */
+function browserCart(stationUid: string): CatalogCart {
+    const cart = draftCatalogCart(stationUid, {initial: keptList(stationUid, todayIsoDate()), saved: list => keepList(stationUid, list)})
+    const fetchAvailability = rentalAvailability(stationUid)
+    return {
+        ...cart,
+        check: async () => {
+            const list = await cart.read()
+            if (!list.dateFrom || list.lines.length === 0 || windowTooLong(list)) return []
+            const to = list.dateTo ?? list.dateFrom
+            const asked = list.lines.map(line => ({target: rentalTarget(line), quantity: line.quantity}))
+            return checksOf(list, await fetchAvailability(list.dateFrom, to, asked), list.dateFrom, to)
+        },
+        // TODO: send the list as a guest request once the public request route exists.
+        checkout: () => Promise.reject(new Error('A guest request cannot be sent yet.')),
+    }
+}
+
+/**
+ * What a station rents out to the public: its public catalog with the public prices and capped numbers, and a
+ * guest's list kept in the browser. Sets are left out, since a guest cannot ask for a set.
+ *
+ * @param stationUid the station
+ * @param address    how the station's public pages name it, its slug or its uid
+ */
+export function publicCatalogSource(stationUid: string, address: string): CatalogSource {
+    const endpoints = catalogEndpoints(publicBases(stationUid))
+    return {
+        ...endpoints,
+        listProducts: async filter => {
+            const list = await endpoints.listProducts(filter)
+            return {...list, products: list.products.map(entry => ({...entry, product: {...entry.product, sets: []}}))}
+        },
+        getProduct: async (stationId, inventoryId, window) => {
+            const detail = await endpoints.getProduct(stationId, inventoryId, window)
+            return {...detail, product: {...detail.product, sets: []}}
+        },
+        key: `public-${stationUid}`,
+        stationUid,
+        cart: browserCart(stationUid),
+        routes: {
+            catalog: query => ({name: PUBLIC_RENTAL_ROUTES.catalog, params: {stationUid: address}, query}),
+            product: (_stationId, inventoryId, query) => ({name: PUBLIC_RENTAL_ROUTES.product, params: {stationUid: address, inventoryId}, query}),
+            cart: query => ({name: PUBLIC_RENTAL_ROUTES.list, params: {stationUid: address}, query}),
+        },
+        labels: {
+            title: 'publicRental.title',
+            subtitle: 'publicRental.subtitle',
+            productSubtitle: 'publicRental.productSubtitle',
+            cartTitle: 'publicRental.listTitle',
+            cartSubtitle: 'publicRental.listSubtitle',
+            cartButton: 'publicRental.listButton',
+            nothingShared: 'publicRental.nothingOffered',
+            list: PUBLIC_LIST_LABELS,
+        },
+        showsStations: false,
+        showsDistance: false,
+        showsPrices: true,
+    }
+}

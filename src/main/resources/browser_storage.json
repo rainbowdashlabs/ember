@@ -413,6 +413,15 @@
       }
     },
     {
+      "key": "rental_lists",
+      "necessity": "FUNCTIONAL",
+      "retention": "UNTIL_CLEARED",
+      "purpose": {
+        "de": "Die Ausrüstung und die Tage, die Sie auf der öffentlichen Seite einer Organisation zum Mieten vorgemerkt haben, damit die Liste beim nächsten Besuch noch da ist. Die Liste bleibt nur auf diesem Gerät. Ausrüstung und Tage werden nur gesendet, um zu prüfen, was frei ist, und mit der Anfrage. Eine Liste wird zwei Wochen nach ihrem letzten Tag gelöscht oder wenn sie vier Wochen nicht geändert wurde; es werden höchstens zehn behalten.",
+        "en": "The gear and the days you noted for rent on an organisation's public page, so the list is still there on your next visit. The list is kept only on this device. The gear and the days are sent only to check what is free, and with the request. A list is deleted two weeks after its last day or when it has not been changed for four weeks; at most ten are kept."
+      }
+    },
+    {
       "key": "creation_wizard_drafts",
       "necessity": "FUNCTIONAL",
       "retention": "UNTIL_CLEARED",

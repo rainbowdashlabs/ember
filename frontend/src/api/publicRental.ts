@@ -4,18 +4,15 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import client from './client'
-
-// TODO: switch these three types to the generated ones once the public availability route exists.
+import type {AvailabilityDay, LineFit} from './generated/schema'
 
 /** How one line of a list stands on one day: whether its number fits, and how many would at most. */
-export interface RentalLineAvailability {
-    target: string
-    fits: boolean
-    /** The most of the line free that day, never above the number asked for nor the maximum per request. */
-    upTo: number
-}
+export type RentalLineAvailability = LineFit
 
-/** One day of the public availability: closed, or how each line asked for stands. */
+/**
+ * One day of the public availability: closed, or how each line asked for stands. The route answers only the days
+ * that can be rented; a day it leaves out is closed.
+ */
 export interface RentalDayAvailability {
     day: string
     /** Whether nothing can be rented that day: too short a notice, a block, or past the booking horizon. */
@@ -68,7 +65,7 @@ export function rentalTarget(gear: RentalLineGear): string {
 export function rentalAvailability(stationUid: string): RentalAvailabilityFetch {
     return async (from, to, lines) => {
         const params = {from, to, lines: lines.map(line => `${line.target}:${line.quantity}`).join(',')}
-        const res = await client.get<RentalAvailability>(`/public/station/${stationUid}/rental/availability`, {params})
-        return res.data
+        const res = await client.get<AvailabilityDay[]>(`/public/station/${stationUid}/rental/availability`, {params})
+        return {days: res.data.map(day => ({day: day.day, closed: false, lines: day.lines}))}
     }
 }
