@@ -26,6 +26,7 @@ Each guide lists every place a change touches, with one real example from the co
 | [Modules](guides/modules.md) | Station modules and their parts: switches, gating, what turns off with it |
 | [Attachments](guides/attachments.md) | Files from the media library hung on an entry: table, registry, rights, federation, shared frontend parts |
 | [Files and images](guides/files-and-images.md) | Storage scopes and categories, quotas, the media library, picture sizes, serving uploads safely, `AuthImage` and downloads |
+| [Sharing with partners](guides/sharing.md) | Contract surfaces and versions, the transport, share targets with partners and federation groups, the reach rule, group badges and filter |
 
 ## Ground rules
 

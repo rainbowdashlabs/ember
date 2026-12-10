@@ -1,6 +1,6 @@
 # Signed requests between instances
 
-Instances talk to each other without sessions or cookies. Every such request carries a signature, a timestamp and a nonce, and the receiver checks all three before anything runs. This page explains the shared module and its uses: federation between stations, requests to federate from a station of another instance, traffic between instances (discovery, beacons), and the federation group calls that carry their signatures in the body.
+Instances talk to each other without sessions or cookies. Every such request carries a signature, a timestamp and a nonce, and the receiver checks all three before anything runs. What travels over these requests for each feature is on [Sharing a feature with partners](../guides/sharing.md). This page explains the shared module and its uses: federation between stations, requests to federate from a station of another instance, traffic between instances (discovery, beacons), and the federation group calls that carry their signatures in the body.
 
 ## The shared module (`auth/signing`)
 
