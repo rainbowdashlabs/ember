@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.finance.service.FinanceInvoicePositions;
 import dev.chojo.ember.feature.lending.entity.BorrowerKind;
 import dev.chojo.ember.feature.lending.entity.LinePrice;
 import dev.chojo.ember.feature.lending.entity.LoanCharge;
+import dev.chojo.ember.feature.lending.entity.PriceCover;
 import dev.chojo.ember.feature.lending.entity.PriceUnit;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lending.repository.LoanChargeRepository;
@@ -153,9 +154,9 @@ public class LoanChargeService {
 
     /**
      * Turns the prices copied onto the lines of a loan into its first charges, once: a loan that has charges keeps
-     * them. Each line is charged in the unit that prices it cheapest over the loan's days: a price per day for every
-     * day, a price per weekend for every weekend touched, a price per week for every week begun, a price per rental
-     * once for each piece. Lines without a price or at nothing are left out, and no more lines than an invoice holds.
+     * them. Each line is charged by the cheapest cover of the loan's days ({@link LendingTermsService#cheapest}), one
+     * charge per unit it uses: so many weeks, weekends and days, or the flat price once for each piece. Lines without a
+     * price or at nothing are left out, and no more charges than an invoice holds.
      *
      * @param loan  the loan, just approved
      * @param lines its lines with their names and prices
@@ -164,35 +165,47 @@ public class LoanChargeService {
         if (loan.borrowerKind() == BorrowerKind.STATION) return;
         LocalDate from = loan.requestedDateFrom();
         LocalDate to = loan.requestedDateTo();
-        var priced = lines.stream()
-                .filter(line -> line.price() != null
-                        && LendingTermsService.priceOf(Objects.requireNonNull(line.price()), from, to) > 0)
-                .filter(line -> !Texts.strip(line.name()).isEmpty() && line.quantity() > 0)
-                .limit(FinanceInvoicePositions.POSITION_LIMIT)
-                .toList();
-        if (priced.isEmpty()) return;
+        var covered = new ArrayList<LineCover>();
+        for (var line : lines) {
+            LinePrice price = line.price();
+            if (price == null || Texts.strip(line.name()).isEmpty() || line.quantity() < 1) continue;
+            LendingTermsService.cheapest(price, from, to)
+                    .filter(cover -> cover.cents() > 0)
+                    .ifPresent(cover -> covered.add(new LineCover(line, cover)));
+        }
+        if (covered.isEmpty()) return;
         int stationId = borrowerLoans.stationOf(loan);
         var station = stations.findById(stationId).orElse(null);
         var texts = LOCALIZER.get("lending", StationFormat.languageOf(station), "charge");
         int vatRate = vatLiable(stationId) ? STANDARD_VAT : 0;
         var seeded = new ArrayList<LoanCharge>();
-        for (var line : priced) {
-            LinePrice price = Objects.requireNonNull(line.price());
-            PriceUnit unit = LendingTermsService.cheapestUnit(price, from, to).orElseThrow();
-            int cents = Objects.requireNonNull(price.cents(unit));
+        for (var entry : covered) {
+            var line = entry.line();
+            var cover = entry.cover();
             String name = Texts.strip(line.name());
-            var charge = unit == PriceUnit.PER_RENTAL
-                    ? new LoanCharge(name, BigDecimal.valueOf(line.quantity()), texts.get("PER_RENTAL"), cents, vatRate)
-                    : new LoanCharge(
-                            timesText(texts, line.quantity(), name),
-                            BigDecimal.valueOf(LendingTermsService.unitsOf(unit, from, to)),
-                            texts.get(unit.name()),
-                            (long) cents * line.quantity(),
-                            vatRate);
-            seeded.add(fitted(charge));
+            for (var part : cover.parts()) {
+                if (seeded.size() == FinanceInvoicePositions.POSITION_LIMIT || part.cents() == 0) continue;
+                var charge = part.unit() == PriceUnit.PER_RENTAL
+                        ? new LoanCharge(
+                                name,
+                                BigDecimal.valueOf(line.quantity()),
+                                texts.get("PER_RENTAL"),
+                                part.cents(),
+                                vatRate)
+                        : new LoanCharge(
+                                timesText(texts, line.quantity(), name),
+                                BigDecimal.valueOf(part.count()),
+                                texts.get(part.unit().name()),
+                                (long) part.cents() * line.quantity(),
+                                vatRate);
+                seeded.add(fitted(charge));
+            }
         }
         charges.seed(loan.id(), seeded);
     }
+
+    /** A line of a loan with the cheapest cover of its days. */
+    private record LineCover(PricedLine line, PriceCover cover) {}
 
     private static String timesText(Map<String, String> texts, int quantity, String name) {
         if (quantity == 1) return name;

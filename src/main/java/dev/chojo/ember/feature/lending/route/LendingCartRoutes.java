@@ -12,12 +12,14 @@ import dev.chojo.ember.feature.federation.entity.LendingCart;
 import dev.chojo.ember.feature.federation.entity.LendingCartLine;
 import dev.chojo.ember.feature.lending.entity.LinePrice;
 import dev.chojo.ember.feature.lending.entity.ListPrices;
+import dev.chojo.ember.feature.lending.entity.PriceCover;
 import dev.chojo.ember.feature.lending.service.LendingCartService;
 import dev.chojo.ember.feature.lending.service.LendingCartService.BorrowAgainResult;
 import dev.chojo.ember.feature.lending.service.LendingCartService.CartLineCheck;
 import dev.chojo.ember.feature.lending.service.LendingCartService.NewCartLine;
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService;
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService.LendingRequestResponse;
+import dev.chojo.ember.feature.lending.service.LendingTermsService;
 import dev.chojo.ember.feature.members.entity.NameParts;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
@@ -266,7 +268,10 @@ public class LendingCartRoutes implements Routes {
             var names = new HashMap<UUID, String>();
             var views = lines.stream()
                     .map(line -> CartLineView.of(
-                            line, names.computeIfAbsent(line.lendingStationUid(), stationName), prices.of(line.id())))
+                            line,
+                            names.computeIfAbsent(line.lendingStationUid(), stationName),
+                            prices.of(line.id()),
+                            cart))
                     .toList();
             return new CartView(
                     cart.dateFrom(), cart.dateTo(), cart.occasion(), cart.note(), views, prices.estimateCents());
@@ -280,6 +285,8 @@ public class LendingCartRoutes implements Routes {
      * @param stationName what this station calls it
      * @param price       the members' prices on a member's own list with their note, or {@code null} for none and on a
      *                    station's cart
+     * @param cover       the cheapest cover of the list's days for one piece, or {@code null} without a price or a
+     *                    first day
      */
     public record CartLineView(
             int id,
@@ -293,9 +300,10 @@ public class LendingCartRoutes implements Routes {
             String lineName,
             @Nullable String pictureKey,
             @Nullable Integer setId,
-            @Nullable LinePrice price) {
+            @Nullable LinePrice price,
+            @Nullable PriceCover cover) {
 
-        static CartLineView of(LendingCartLine line, String stationName, @Nullable LinePrice price) {
+        static CartLineView of(LendingCartLine line, String stationName, @Nullable LinePrice price, LendingCart cart) {
             return new CartLineView(
                     line.id(),
                     line.lendingStationUid(),
@@ -308,7 +316,8 @@ public class LendingCartRoutes implements Routes {
                     line.lineName(),
                     line.pictureKey(),
                     line.setId(),
-                    price);
+                    price,
+                    LendingTermsService.coverOf(price, cart.dateFrom(), cart.dateTo()));
         }
     }
 

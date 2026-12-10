@@ -28,6 +28,7 @@ import dev.chojo.ember.feature.lending.entity.BorrowerKind;
 import dev.chojo.ember.feature.lending.entity.LendingAudience;
 import dev.chojo.ember.feature.lending.entity.LendingInvoicing;
 import dev.chojo.ember.feature.lending.entity.LinePrice;
+import dev.chojo.ember.feature.lending.entity.PriceCover;
 import dev.chojo.ember.feature.lending.entity.PriceUnit;
 import dev.chojo.ember.feature.lending.entity.RentalSettings;
 import dev.chojo.ember.feature.lending.entity.SenderKind;
@@ -84,6 +85,7 @@ class PublicRentalServiceTest extends RepositoryTestBase {
 
     private static PublicRentalService requests;
     private static GuestRentalService links;
+    private static LendingTermsService prices;
     private static LoanService loanService;
     private static LendingGuestRepository guests;
     private static RentalSettingsRepository settings;
@@ -112,6 +114,7 @@ class PublicRentalServiceTest extends RepositoryTestBase {
                 artRepo,
                 new ShareGroupTargets());
         var terms = new LendingTermsService(new LendingTermsRepository(), shares);
+        prices = terms;
         var guestLoans = new GuestLoanService(
                 loans, loanRepository, guests, shares, terms, inventoryRepo, stationRepo, mail, new Api());
         var rental = new RentalSettingsService(settings, stationMemberRepo, mail, new Lending());
@@ -377,12 +380,52 @@ class PublicRentalServiceTest extends RepositoryTestBase {
                         lender.id(), today.plusDays(1), today.plusDays(1), "art-" + tentKind + ":99999"));
     }
 
+    /**
+     * The estimate of a row priced per day, weekend and week shows the cheapest cover of the days for one piece, and
+     * its total is that cover for every piece asked for.
+     */
+    @Test
+    void theEstimateShowsTheCheapestCover() {
+        var mixed = new LinePrice(300, 700, 1500, null, null);
+        prices.set(
+                lender.id(),
+                LendingAudience.PUBLIC,
+                ShareLevel.ART,
+                tentKind,
+                new TermsChange(300, 700, 1500, null, null, null, null));
+        try {
+            LocalDate from = today.plusDays(1);
+            LocalDate to = today.plusDays(3);
+            var estimate = requests.estimate(lender.id(), from, to, "art-" + tentKind + ":2");
+
+            var cover = LendingTermsService.cheapest(mixed, from, to).orElseThrow();
+            assertEquals(mixed, estimate.lines().getFirst().price());
+            assertEquals(cover, estimate.lines().getFirst().cover());
+            assertEquals((int) cover.cents() * 2, estimate.estimateCents());
+            assertEquals(
+                    cover.cents(),
+                    cover.parts().stream()
+                            .mapToLong(part -> (long) part.count() * part.cents())
+                            .sum());
+        } finally {
+            prices.set(
+                    lender.id(),
+                    LendingAudience.PUBLIC,
+                    ShareLevel.ART,
+                    tentKind,
+                    new TermsChange(null, null, null, 2500, null, null, null));
+        }
+    }
+
     @Test
     void theLinkReadsChangesWritesWithdrawsAndDeletes() {
         requests.request(lender.id(), ask("link@example.test", 1, 2, 2, true, ""), "198.51.100.13");
         String token = mailedToken();
         var waiting = links.view(token);
         assertEquals(GuestRentalService.GuestRentalState.WAITING, waiting.state());
+        assertEquals(
+                new PriceCover(2500, List.of(new PriceCover.CoverPart(PriceUnit.PER_RENTAL, 1, 2500))),
+                waiting.lines().getFirst().cover());
         assertTrue(waiting.canConfirm());
         refused(FederationRefusal.LENDING_RENTAL_NOT_CONFIRMED, () -> links.sendMessage(token, "Hallo"));
 
@@ -391,6 +434,9 @@ class PublicRentalServiceTest extends RepositoryTestBase {
         assertEquals(GuestRentalService.GuestRentalState.REQUESTED, asked.state());
         assertEquals("art-" + tentKind, asked.lines().getFirst().target());
         assertEquals(2, asked.lines().getFirst().quantity());
+        assertEquals(
+                new PriceCover(2500, List.of(new PriceCover.CoverPart(PriceUnit.PER_RENTAL, 1, 2500))),
+                asked.lines().getFirst().cover());
         assertTrue(asked.canChange());
         refused(FederationRefusal.LENDING_GUEST_DATA_IN_USE, () -> links.deleteData(token));
 

@@ -38,6 +38,7 @@ import java.util.UUID;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -149,6 +150,27 @@ class OwnLendingRoutesTest {
         var priced = view.get("lines").get(0);
         assertEquals(250, priced.get("price").get("dayCents").asInt());
         assertEquals("Kaution", priced.get("price").get("note").asString());
+        assertEquals(250, priced.get("cover").get("cents").asInt());
+        assertEquals(
+                "PER_DAY", priced.get("cover").get("parts").get(0).get("unit").asString());
+    }
+
+    /** A list without a first day shows its prices but no cover, since there are no days to cover. */
+    @Test
+    void aListWithoutDaysShowsNoCover() {
+        var line = new LendingCartLine(5, OWN, 7, 3, null, 2, "Bänke", "Bank", null, null);
+        when(carts.cart(mine)).thenReturn(new LendingCart(STATION, null, null, "", ""));
+        when(carts.lines(mine)).thenReturn(List.of(line));
+        when(loans.listPrices(STATION, List.of(line), null, null))
+                .thenReturn(new ListPrices(Map.of(5, LinePrice.of(PriceUnit.PER_DAY, 250, null)), null));
+
+        var view = RouteHarness.json(harness.request(client -> client.get(
+                PREFIX + "/lending/own/cart",
+                harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_LENDING_MEMBER)))));
+
+        var priced = view.get("lines").get(0);
+        assertEquals(250, priced.get("price").get("dayCents").asInt());
+        assertTrue(priced.get("cover").isNull());
     }
 
     @Test

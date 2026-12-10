@@ -77629,9 +77629,16 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "cover" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PriceCover"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "id", "stationId", "stationName", "inventoryId", "artId", "itemId", "quantity", "inventoryName", "lineName", "pictureKey", "setId", "price" ]
+        "required" : [ "id", "stationId", "stationName", "inventoryId", "artId", "itemId", "quantity", "inventoryName", "lineName", "pictureKey", "setId", "price", "cover" ]
       },
       "CartView" : {
         "type" : "object",
@@ -81027,6 +81034,23 @@
             "type" : [ "string", "null" ]
           }
         }
+      },
+      "CoverPart" : {
+        "type" : "object",
+        "properties" : {
+          "unit" : {
+            "$ref" : "#/components/schemas/PriceUnit"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cents" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "unit", "count", "cents" ]
       },
       "CreateAndAssignRequest" : {
         "type" : "object",
@@ -94260,9 +94284,16 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "cover" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PriceCover"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "target", "name", "quantity", "price" ]
+        "required" : [ "target", "name", "quantity", "price", "cover" ]
       },
       "GuestRentalState" : {
         "type" : "string",
@@ -98793,9 +98824,16 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "cover" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PriceCover"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "target", "price" ]
+        "required" : [ "target", "price", "cover" ]
       },
       "LinkFileRequest" : {
         "type" : "object",
@@ -104753,9 +104791,16 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "cover" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PriceCover"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "label", "quantity", "price" ]
+        "required" : [ "label", "quantity", "price", "cover" ]
       },
       "OwnLoanMessage" : {
         "type" : "object",
@@ -106913,6 +106958,26 @@
           }
         },
         "required" : [ "members", "warnings" ]
+      },
+      "PriceCover" : {
+        "type" : "object",
+        "properties" : {
+          "cents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "parts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CoverPart"
+            }
+          }
+        },
+        "required" : [ "cents", "parts" ]
+      },
+      "PriceUnit" : {
+        "type" : "string",
+        "enum" : [ "PER_RENTAL", "PER_DAY", "PER_WEEKEND", "PER_WEEK" ]
       },
       "PrintSheetsRequest" : {
         "type" : "object",

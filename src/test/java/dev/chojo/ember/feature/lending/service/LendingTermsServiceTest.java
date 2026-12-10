@@ -243,6 +243,10 @@ class LendingTermsServiceTest extends RepositoryTestBase {
         assertTrue(service.list(owner.id(), LendingAudience.PUBLIC).isEmpty());
     }
 
+    /**
+     * The estimate prices every line by its cheapest cover: a flat price once, a day price for every day, and a weekend
+     * price alone for every weekend touched.
+     */
     @Test
     void theEstimateCountsEachUnit() {
         service.set(owner.id(), LendingAudience.PUBLIC, ShareLevel.ITEM, itemId, price(1000, PriceUnit.PER_RENTAL));
@@ -269,18 +273,6 @@ class LendingTermsServiceTest extends RepositoryTestBase {
         assertEquals(1000 + 200 * 11 * 2 + 50 * 2 * 3, estimate);
     }
 
-    /** A price per week counts every week begun in full, at least one, so a single day and a full week cost the same. */
-    @Test
-    void weeksBegunCountInFull() {
-        LocalDate monday = LocalDate.of(2030, 6, 10);
-        assertEquals(1, LendingTermsService.unitsOf(PriceUnit.PER_WEEK, monday, monday));
-        assertEquals(1, LendingTermsService.unitsOf(PriceUnit.PER_WEEK, monday, monday.plusDays(6)));
-        assertEquals(2, LendingTermsService.unitsOf(PriceUnit.PER_WEEK, monday, monday.plusDays(7)));
-        assertEquals(2, LendingTermsService.unitsOf(PriceUnit.PER_WEEK, monday, monday.plusDays(13)));
-        assertEquals(3, LendingTermsService.unitsOf(PriceUnit.PER_WEEK, monday, monday.plusDays(14)));
-        assertEquals(1, LendingTermsService.unitsOf(PriceUnit.PER_WEEK, monday.plusDays(4), monday.plusDays(9)));
-    }
-
     /** A price per week is stored and charged like the other units. */
     @Test
     void aPricePerWeekIsKeptAndEstimated() {
@@ -301,14 +293,6 @@ class LendingTermsServiceTest extends RepositoryTestBase {
                         .price()
                         .weekCents());
         service.remove(owner.id(), LendingAudience.PUBLIC, ShareLevel.ITEM, itemId);
-    }
-
-    @Test
-    void weekendsAreCountedOnceEach() {
-        assertEquals(0, LendingTermsService.weekendsTouched(LocalDate.of(2030, 6, 10), LocalDate.of(2030, 6, 14)));
-        assertEquals(1, LendingTermsService.weekendsTouched(LocalDate.of(2030, 6, 15), LocalDate.of(2030, 6, 16)));
-        assertEquals(1, LendingTermsService.weekendsTouched(LocalDate.of(2030, 6, 16), LocalDate.of(2030, 6, 16)));
-        assertEquals(2, LendingTermsService.weekendsTouched(LocalDate.of(2030, 6, 14), LocalDate.of(2030, 6, 24)));
     }
 
     @Test

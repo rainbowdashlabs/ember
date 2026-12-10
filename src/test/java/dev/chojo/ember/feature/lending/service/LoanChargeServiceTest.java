@@ -116,6 +116,45 @@ class LoanChargeServiceTest extends RepositoryTestBase {
         assertTrue(view.editable());
     }
 
+    /**
+     * A line priced per day, weekend and week is charged by its cheapest cover, one charge per unit it uses: eleven
+     * days from a Friday to the Monday after next are a week and a long weekend rather than eleven days.
+     */
+    @Test
+    void aLineIsChargedOnceForEachUnitItsCoverUses() {
+        var loan = loans.createBorrowerLoan(
+                lender.uid(),
+                new LoanBorrower.Member(borrower.id(), "Bert Borrower"),
+                FRIDAY,
+                FRIDAY.plusDays(10),
+                null,
+                "Zeltlager",
+                null);
+
+        service.seed(loan, List.of(new PricedLine("Bierbank", 4, new LinePrice(300, 700, 1500, null, null))));
+
+        assertEquals(
+                List.of(
+                        new LoanCharge("4 × Bierbank", BigDecimal.ONE, "Wochen", 6000, 0),
+                        new LoanCharge("4 × Bierbank", BigDecimal.ONE, "Wochenenden", 2800, 0)),
+                service.view(lender.id(), loan.id()).charges());
+    }
+
+    /** Two lines named and priced alike are two lines, and both are charged. */
+    @Test
+    void linesAlikeAreEachCharged() {
+        var loan = memberLoan(null);
+        var bench = new PricedLine("Bierbank", 1, LinePrice.of(PriceUnit.PER_DAY, 200, null));
+
+        service.seed(loan, List.of(bench, bench));
+
+        assertEquals(
+                List.of(
+                        new LoanCharge("Bierbank", BigDecimal.valueOf(3), "Tage", 200, 0),
+                        new LoanCharge("Bierbank", BigDecimal.valueOf(3), "Tage", 200, 0)),
+                service.view(lender.id(), loan.id()).charges());
+    }
+
     /** A holder charging VAT seeds the standard rate and lets charges carry it; one charging none refuses any rate. */
     @Test
     void vatFollowsTheIssuingHolder() {

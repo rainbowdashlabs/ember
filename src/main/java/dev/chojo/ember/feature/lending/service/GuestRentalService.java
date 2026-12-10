@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.lending.entity.DocumentFile;
 import dev.chojo.ember.feature.lending.entity.LinePrice;
 import dev.chojo.ember.feature.lending.entity.LoanLine;
 import dev.chojo.ember.feature.lending.entity.PendingRental;
+import dev.chojo.ember.feature.lending.entity.PriceCover;
 import dev.chojo.ember.feature.lending.entity.SenderKind;
 import dev.chojo.ember.feature.lending.repository.LendingGuestRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
@@ -113,7 +114,7 @@ public class GuestRentalService {
             var lines =
                     Objects.requireNonNullElse(Json.MAPPER.readValue(pending.lines(), LINES), List.<LoanLine>of())
                             .stream()
-                            .map(this::waitingLine)
+                            .map(line -> waitingLine(line, pending.dateFrom(), pending.dateTo()))
                             .toList();
             return new GuestRentalView(
                     GuestRentalState.WAITING,
@@ -143,7 +144,8 @@ public class GuestRentalService {
                             targetOf(line.inventoryId(), line.artId(), line.itemId()),
                             loans.lineLabel(line),
                             line.quantity(),
-                            price);
+                            price,
+                            LendingTermsService.coverOf(price, loan.requestedDateFrom(), loan.requestedDateTo()));
                 })
                 .toList();
         LendingStatus status = loan.status();
@@ -295,12 +297,14 @@ public class GuestRentalService {
         log.info("A guest had their data deleted");
     }
 
-    private GuestRentalLine waitingLine(LoanLine line) {
+    private GuestRentalLine waitingLine(LoanLine line, LocalDate from, LocalDate to) {
+        var price = LinePrice.orNull(line.price());
         return new GuestRentalLine(
                 targetOf(line.inventoryId(), line.artId(), line.itemId()),
                 requests.nameOf(line),
                 line.quantity(),
-                LinePrice.orNull(line.price()));
+                price,
+                LendingTermsService.coverOf(price, from, to));
     }
 
     /**
@@ -414,12 +418,14 @@ public class GuestRentalService {
      * @param name     what it is
      * @param quantity how many
      * @param price    the prices copied onto it with their note, or {@code null} for none
+     * @param cover    the cheapest cover of its days for one piece, or {@code null} without a price
      */
     public record GuestRentalLine(
             String target,
             String name,
             int quantity,
-            @Nullable LinePrice price) {}
+            @Nullable LinePrice price,
+            @Nullable PriceCover cover) {}
 
     /**
      * One message on a guest's loan, as the guest reads it: who wrote it is the guest or the station, never a

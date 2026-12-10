@@ -23,6 +23,7 @@ import dev.chojo.ember.feature.lending.entity.ListPrices;
 import dev.chojo.ember.feature.lending.entity.LoanBorrower;
 import dev.chojo.ember.feature.lending.entity.LoanLine;
 import dev.chojo.ember.feature.lending.entity.LoanMessage;
+import dev.chojo.ember.feature.lending.entity.PriceCover;
 import dev.chojo.ember.feature.lending.repository.LendingCartRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lending.service.LendingCartService.CartLineState;
@@ -395,7 +396,7 @@ public class MemberLoanService {
         var loan = ownLoan(stationId, memberId, loanId);
         var prices = requests.findLinePrices(loan.id());
         return requests.findItemsByRequest(loan.id()).stream()
-                .map(line -> OwnLoanLine.of(line, prices.get(line.id())))
+                .map(line -> OwnLoanLine.of(line, prices.get(line.id()), loan))
                 .toList();
     }
 
@@ -479,12 +480,20 @@ public class MemberLoanService {
      * @param label    what the line names
      * @param quantity how many
      * @param price    the prices copied onto the line with their note, or {@code null} for none
+     * @param cover    the cheapest cover of the loan's days for one piece, or {@code null} without a price
      */
     public record OwnLoanLine(
-            String label, int quantity, @Nullable LinePrice price) {
+            String label,
+            int quantity,
+            @Nullable LinePrice price,
+            @Nullable PriceCover cover) {
 
-        static OwnLoanLine of(LendingRequestItem line, @Nullable LinePrice price) {
-            return new OwnLoanLine(line.label(), line.quantity(), price);
+        static OwnLoanLine of(LendingRequestItem line, @Nullable LinePrice price, LendingRequest loan) {
+            return new OwnLoanLine(
+                    line.label(),
+                    line.quantity(),
+                    price,
+                    LendingTermsService.coverOf(price, loan.requestedDateFrom(), loan.requestedDateTo()));
         }
     }
 }

@@ -18,6 +18,7 @@ import dev.chojo.ember.feature.lending.entity.LinePrice;
 import dev.chojo.ember.feature.lending.entity.LoanBorrower;
 import dev.chojo.ember.feature.lending.entity.LoanLine;
 import dev.chojo.ember.feature.lending.entity.PendingRental;
+import dev.chojo.ember.feature.lending.entity.PriceCover;
 import dev.chojo.ember.feature.lending.entity.RentalField;
 import dev.chojo.ember.feature.lending.entity.RentalSettings;
 import dev.chojo.ember.feature.lending.entity.RentalTarget;
@@ -295,8 +296,9 @@ public class PublicRentalService {
         var prices = new ArrayList<LinePriceView>();
         int index = 0;
         for (var target : asked.keySet()) {
+            var price = priced.lines().get(index++).price();
             prices.add(new LinePriceView(
-                    target.toString(), priced.lines().get(index++).price()));
+                    target.toString(), price, LendingTermsService.coverOf(price, window.first(), window.last())));
         }
         return new PublicEstimate(prices, priced.estimateCents());
     }
@@ -443,8 +445,12 @@ public class PublicRentalService {
      *
      * @param target the row as the catalog writes it
      * @param price  the public prices of the row with their note, or {@code null} for none
+     * @param cover  the cheapest cover of the days for one piece, or {@code null} without a price
      */
-    public record LinePriceView(String target, @Nullable LinePrice price) {}
+    public record LinePriceView(
+            String target,
+            @Nullable LinePrice price,
+            @Nullable PriceCover cover) {}
 
     /**
      * A guest's request as the rental page sends it.

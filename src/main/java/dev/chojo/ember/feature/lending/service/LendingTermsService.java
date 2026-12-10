@@ -11,6 +11,7 @@ import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.lending.entity.LendingAudience;
 import dev.chojo.ember.feature.lending.entity.LendingTerms;
 import dev.chojo.ember.feature.lending.entity.LinePrice;
+import dev.chojo.ember.feature.lending.entity.PriceCover;
 import dev.chojo.ember.feature.lending.entity.PriceUnit;
 import dev.chojo.ember.feature.lending.repository.LendingTermsRepository;
 import dev.chojo.ember.util.sql.Transactions;
@@ -20,10 +21,9 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
-import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -188,8 +188,7 @@ public class LendingTermsService {
     }
 
     /**
-     * What one piece costs over the days of a loan: the cheapest of the units its prices are set for, each counted
-     * as often as the days need it, or nothing where no price is set.
+     * What one piece costs over the days of a loan: the cheapest cover, or nothing where no price is set.
      *
      * @param price the prices
      * @param from  the first day
@@ -197,53 +196,133 @@ public class LendingTermsService {
      * @return the price in cents
      */
     public static long priceOf(LinePrice price, LocalDate from, LocalDate to) {
-        return cheapestUnit(price, from, to)
-                .map(unit -> (long) Objects.requireNonNull(price.cents(unit)) * unitsOf(unit, from, to))
-                .orElse(0L);
+        return cheapest(price, from, to).map(PriceCover::cents).orElse(0L);
     }
 
     /**
-     * The unit that prices one piece cheapest over the days of a loan.
+     * The cheapest way to cover the days of a loan with the prices of one piece.
+     *
+     * <p>Days, weekends and weeks combine: a day covers one day, a weekend the days of one Friday to Monday that fall
+     * into the loan, at its full price however few they are, and a week any seven days in a row, a week cut short by
+     * the loan's end counting in full. The days are walked once, and for each the cheapest cover of everything up to
+     * it is kept: one more day, the weekend it closes, or the week it closes. The flat price of a whole loan replaces
+     * that cover where it is cheaper. On a tie the smaller unit wins, and the combination wins over the flat price. Where
+     * days, weekends and weeks cannot cover the loan, as with only a weekend price over days of no weekend, every
+     * weekend the loan touches is charged, at least one, and the flat price replaces that where it is cheaper.
      *
      * @param price the prices
      * @param from  the first day
-     * @param to    the last day
-     * @return the unit, empty where no price is set
+     * @param to    the last day, not before the first
+     * @return the cover, empty where no price is set
      */
-    public static Optional<PriceUnit> cheapestUnit(LinePrice price, LocalDate from, LocalDate to) {
-        return price.units().stream()
-                .min(Comparator.comparingLong(
-                        unit -> (long) Objects.requireNonNull(price.cents(unit)) * unitsOf(unit, from, to)));
+    public static Optional<PriceCover> cheapest(LinePrice price, LocalDate from, LocalDate to) {
+        int days = (int) Math.max(1, ChronoUnit.DAYS.between(from, to) + 1);
+        long[] cost = new long[days + 1];
+        int[] start = new int[days + 1];
+        PriceUnit[] unit = new PriceUnit[days + 1];
+        for (int end = 1; end <= days; end++) {
+            cost[end] = Long.MAX_VALUE;
+            consider(cost, start, unit, end, end - 1, price.dayCents(), PriceUnit.PER_DAY);
+            int weekendStart = weekendStart(from.plusDays(end - 1L), end - 1);
+            if (weekendStart >= 0) {
+                consider(cost, start, unit, end, weekendStart, price.weekendCents(), PriceUnit.PER_WEEKEND);
+            }
+            consider(cost, start, unit, end, Math.max(0, end - 7), price.weekCents(), PriceUnit.PER_WEEK);
+        }
+        var combination = cost[days] == Long.MAX_VALUE
+                ? weekendsOnly(price, from, to)
+                : Optional.of(traced(price, cost[days], start, unit));
+        Integer rental = price.rentalCents();
+        if (rental != null && combination.map(found -> rental < found.cents()).orElse(true)) {
+            return Optional.of(
+                    new PriceCover(rental, List.of(new PriceCover.CoverPart(PriceUnit.PER_RENTAL, 1, rental))));
+        }
+        return combination;
+    }
+
+    /** The cover the walk over the days found, its units counted from the last day back, weeks first. */
+    private static PriceCover traced(LinePrice price, long cents, int[] start, PriceUnit[] unit) {
+        var counts = new EnumMap<PriceUnit, Integer>(PriceUnit.class);
+        for (int end = start.length - 1; end > 0; end = start[end]) counts.merge(unit[end], 1, Integer::sum);
+        var parts = Stream.of(PriceUnit.PER_WEEK, PriceUnit.PER_WEEKEND, PriceUnit.PER_DAY)
+                .filter(counts::containsKey)
+                .map(each ->
+                        new PriceCover.CoverPart(each, counts.get(each), Objects.requireNonNull(price.cents(each))))
+                .toList();
+        return new PriceCover(cents, parts);
+    }
+
+    /** Every weekend the days touch at the weekend price, for prices that cover nothing else. */
+    private static Optional<PriceCover> weekendsOnly(LinePrice price, LocalDate from, LocalDate to) {
+        Integer weekend = price.weekendCents();
+        if (weekend == null) return Optional.empty();
+        int count = 0;
+        int lastWindow = -1;
+        for (var day = from; !day.isAfter(to); day = day.plusDays(1)) {
+            int window = weekendStart(day, 0) >= 0 ? weekendOf(day) : -1;
+            if (window >= 0 && window != lastWindow) count++;
+            if (window >= 0) lastWindow = window;
+        }
+        int weekends = Math.max(1, count);
+        return Optional.of(new PriceCover(
+                (long) weekend * weekends,
+                List.of(new PriceCover.CoverPart(PriceUnit.PER_WEEKEND, weekends, weekend))));
+    }
+
+    /** The Friday a day of a weekend belongs to, as a day number. */
+    private static int weekendOf(LocalDate day) {
+        int sinceFriday =
+                switch (day.getDayOfWeek()) {
+                    case SATURDAY -> 1;
+                    case SUNDAY -> 2;
+                    case MONDAY -> 3;
+                    default -> 0;
+                };
+        return (int) day.minusDays(sinceFriday).toEpochDay();
     }
 
     /**
-     * How many times a price is charged over the days of a loan: once for the rental, for every day, for every
-     * weekend the days touch, or for every week the days run, a week begun counting in full; at least one.
+     * The cheapest cover of a line's prices over a loan's days, for the views that show it.
      *
-     * @param unit what the price is for
-     * @param from the first day
-     * @param to   the last day
-     * @return how many units
+     * @param price the prices, or {@code null}
+     * @param from  the first day, or {@code null} while none is chosen
+     * @param to    the last day, the first when {@code null}
+     * @return the cover, or {@code null} without a price or a first day
      */
-    public static long unitsOf(PriceUnit unit, LocalDate from, LocalDate to) {
-        return switch (unit) {
-            case PER_RENTAL -> 1;
-            case PER_DAY -> Math.max(1, ChronoUnit.DAYS.between(from, to) + 1);
-            case PER_WEEKEND -> Math.max(1, weekendsTouched(from, to));
-            case PER_WEEK -> Math.max(1, Math.ceilDiv(ChronoUnit.DAYS.between(from, to) + 1, 7));
-        };
+    public static @Nullable PriceCover coverOf(
+            @Nullable LinePrice price, @Nullable LocalDate from, @Nullable LocalDate to) {
+        if (price == null || from == null) return null;
+        LocalDate last = Objects.requireNonNullElse(to, from);
+        if (last.isBefore(from)) return null;
+        return cheapest(price, from, last).orElse(null);
     }
 
-    /** How many weekends the window touches: every Saturday or Sunday in it starts or continues one. */
-    static long weekendsTouched(LocalDate from, LocalDate to) {
-        long count = 0;
-        boolean inWeekend = false;
-        for (var day = from; !day.isAfter(to); day = day.plusDays(1)) {
-            boolean weekend = day.getDayOfWeek() == DayOfWeek.SATURDAY || day.getDayOfWeek() == DayOfWeek.SUNDAY;
-            if (weekend && !inWeekend) count++;
-            inWeekend = weekend;
+    /** Takes a unit covering the days from {@code from} up to {@code end} where it is set and cheaper. */
+    private static void consider(
+            long[] cost, int[] start, PriceUnit[] unit, int end, int from, @Nullable Integer cents, PriceUnit kind) {
+        if (cents == null || cost[from] == Long.MAX_VALUE) return;
+        long total = cost[from] + cents;
+        if (total < cost[end]) {
+            cost[end] = total;
+            start[end] = from;
+            unit[end] = kind;
         }
-        return count;
+    }
+
+    /**
+     * Where the weekend a day belongs to begins among the days of the loan: the index of its Friday, or the first day
+     * where the Friday lies before the loan; {@code -1} for a day of no weekend, Tuesday to Thursday.
+     */
+    private static int weekendStart(LocalDate day, int index) {
+        int sinceFriday =
+                switch (day.getDayOfWeek()) {
+                    case FRIDAY -> 0;
+                    case SATURDAY -> 1;
+                    case SUNDAY -> 2;
+                    case MONDAY -> 3;
+                    default -> -1;
+                };
+        return sinceFriday < 0 ? -1 : Math.max(0, index - sinceFriday);
     }
 
     private static void requireTermsLevel(LendingAudience audience) {

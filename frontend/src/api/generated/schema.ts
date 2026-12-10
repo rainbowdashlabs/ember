@@ -92971,6 +92971,7 @@ export interface components {
         CartLineView: {
             /** Format: int32 */
             artId: number | null;
+            cover: components["schemas"]["PriceCover"] | null;
             /** Format: int32 */
             id: number;
             /** Format: int32 */
@@ -94120,6 +94121,13 @@ export interface components {
         };
         /** @enum {string} */
         CountUnit: "DAYS" | "HOURS" | "YEARS" | "LINE";
+        CoverPart: {
+            /** Format: int32 */
+            cents: number;
+            /** Format: int32 */
+            count: number;
+            unit: components["schemas"]["PriceUnit"];
+        };
         CreateAndAssignRequest: {
             /** Format: int32 */
             inventoryId?: number;
@@ -98632,6 +98640,7 @@ export interface components {
             text?: string | null;
         };
         GuestRentalLine: {
+            cover: components["schemas"]["PriceCover"] | null;
             name: string;
             price: components["schemas"]["LinePrice"] | null;
             /** Format: int32 */
@@ -100281,6 +100290,7 @@ export interface components {
             weekendCents: number | null;
         };
         LinePriceView: {
+            cover: components["schemas"]["PriceCover"] | null;
             price: components["schemas"]["LinePrice"] | null;
             target: string;
         };
@@ -102327,6 +102337,7 @@ export interface components {
             loan: components["schemas"]["OwnLoanView"];
         };
         OwnLoanLine: {
+            cover: components["schemas"]["PriceCover"] | null;
             label: string;
             price: components["schemas"]["LinePrice"] | null;
             /** Format: int32 */
@@ -103072,6 +103083,13 @@ export interface components {
             members: components["schemas"]["MemberPreview"][];
             warnings: string[];
         };
+        PriceCover: {
+            /** Format: int64 */
+            cents: number;
+            parts: components["schemas"]["CoverPart"][];
+        };
+        /** @enum {string} */
+        PriceUnit: "PER_RENTAL" | "PER_DAY" | "PER_WEEKEND" | "PER_WEEK";
         PrintSheetsRequest: {
             /** Format: int32 */
             count?: number | null;
@@ -109474,6 +109492,7 @@ export type Counterparty = components['schemas']['Counterparty'];
 export type CounterpartyDraft = components['schemas']['CounterpartyDraft'];
 export type CountResponse = components['schemas']['CountResponse'];
 export type CountUnit = components['schemas']['CountUnit'];
+export type CoverPart = components['schemas']['CoverPart'];
 export type CreateAndAssignRequest = components['schemas']['CreateAndAssignRequest'];
 export type CreateBlockRequest = components['schemas']['CreateBlockRequest'];
 export type CreateBoardRequest = components['schemas']['CreateBoardRequest'];
@@ -110641,6 +110660,8 @@ export type PresetRequest = components['schemas']['PresetRequest'];
 export type PreviewIssuer = components['schemas']['PreviewIssuer'];
 export type PreviewResponse = components['schemas']['PreviewResponse'];
 export type PreviewResult = components['schemas']['PreviewResult'];
+export type PriceCover = components['schemas']['PriceCover'];
+export type PriceUnit = components['schemas']['PriceUnit'];
 export type PrintSheetsRequest = components['schemas']['PrintSheetsRequest'];
 export type ProbeRequest = components['schemas']['ProbeRequest'];
 export type ProbeResult = components['schemas']['ProbeResult'];
@@ -112895,6 +112916,13 @@ export const PollStatus = {
     PENDING: "PENDING",
     REJECTED: "REJECTED",
     UNKNOWN: "UNKNOWN",
+} as const;
+
+export const PriceUnit = {
+    PER_DAY: "PER_DAY",
+    PER_RENTAL: "PER_RENTAL",
+    PER_WEEK: "PER_WEEK",
+    PER_WEEKEND: "PER_WEEKEND",
 } as const;
 
 export const ProblemContextState = {
