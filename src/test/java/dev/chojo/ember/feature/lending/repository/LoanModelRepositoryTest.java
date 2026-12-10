@@ -106,7 +106,7 @@ class LoanModelRepositoryTest extends RepositoryTestBase {
     @Test
     void aGuestLoanNamesItsGuest() {
         int guestId = new LendingGuestRepository()
-                .saveConfirmed(lender.id(), "Gast", "gast@example.test", null, "{}")
+                .saveConfirmed(lender.id(), "Gast", "gast@example.test", null, "[]")
                 .id();
         var loan = lendingRepo.createBorrowerLoan(
                 lender.uid(), new LoanBorrower.Guest(guestId, "Gast"), FIRST, LAST, member.id(), "Sommerfest", null);

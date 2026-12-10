@@ -36,6 +36,7 @@ class StationModuleTest {
                         StationModule.INVENTORY_CHECKS),
                 parts);
         assertEquals(Optional.empty(), StationModule.INVENTORY.parent());
+        assertEquals(Optional.of(StationModule.INVENTORY_LENDING), StationModule.INVENTORY_RENTAL.parent());
         assertEquals(Optional.of(StationModule.INVENTORY_CHECKS), StationModule.INVENTORY_MEMBER_CHECKS.parent());
         assertEquals(Optional.of(StationModule.INVENTORY_CHECKS), StationModule.INVENTORY_CONTAINER_CHECKS.parent());
         assertEquals(Optional.of(StationModule.INVENTORY_MEMBER_CHECKS), StationModule.INVENTORY_SELF_CHECKS.parent());
@@ -48,7 +49,8 @@ class StationModuleTest {
         assertTrue(expanded.contains(StationModule.INVENTORY_LENDING));
         assertTrue(expanded.contains(StationModule.NEWS));
         assertTrue(expanded.contains(StationModule.INVENTORY_CONTAINER_CHECKS));
-        assertEquals(9, expanded.size());
+        assertTrue(expanded.contains(StationModule.INVENTORY_RENTAL));
+        assertEquals(10, expanded.size());
 
         assertEquals(
                 Set.of(

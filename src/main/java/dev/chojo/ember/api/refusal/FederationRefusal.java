@@ -670,7 +670,32 @@ public enum FederationRefusal implements Refusal {
     LENDING_GUEST_CANNOT_BE_WRITTEN(
             182,
             HttpStatus.CONFLICT,
-            "This station cannot send mail, so the guest would never get the link to the loan; set up outgoing mail first");
+            "This station cannot send mail, so the guest would never get the link to the loan; set up outgoing mail first"),
+
+    /** Opening the public rental at a station that cannot send mail. */
+    LENDING_RENTAL_CANNOT_SEND(
+            183,
+            HttpStatus.CONFLICT,
+            "Guests confirm and follow their requests by mail, so set up outgoing mail before opening the rental"),
+
+    /** A rental setting or question out of range or of the wrong shape. */
+    LENDING_RENTAL_SETTING_INVALID(
+            184,
+            HttpStatus.BAD_REQUEST,
+            "A rental setting is out of range or not of the right shape, so nothing was saved"),
+
+    /** A question for guests that is not one of the station's. */
+    LENDING_RENTAL_FIELD_NOT_HERE(185, HttpStatus.NOT_FOUND, "This question for guests does not exist here"),
+
+    /** A question for guests of a kind the rental does not ask. */
+    LENDING_RENTAL_FIELD_TYPE_NOT_OFFERED(
+            186,
+            HttpStatus.BAD_REQUEST,
+            "Guests can be asked for a text, a number, a yes or no, or a choice, so nothing was saved"),
+
+    /** A guest's answer that is missing or does not fit its question. */
+    LENDING_RENTAL_ANSWER_INVALID(
+            187, HttpStatus.BAD_REQUEST, "An answer is missing or does not fit its question, so nothing was sent");
 
     private static final Map<String, FederationRefusal> BY_CODE =
             Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(FederationRefusal::code, Function.identity()));

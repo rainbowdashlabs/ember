@@ -177,4 +177,9 @@ export default {
     'X-180': 'Gib den Namen und die Mail-Adresse des Gastes an, es wurde nichts gespeichert',
     'X-181': 'Ein Name hat höchstens 200 Zeichen, eine Adresse 320, eine Telefonnummer 50 und ein Anlass 500, es wurde nichts gespeichert',
     'X-182': 'Diese Organisation kann keine Mails senden, der Gast bekäme den Link zur Ausleihe nie. Richte zuerst den Mailversand ein',
+    'X-183': 'Gäste bestätigen und verfolgen ihre Anfragen per Mail. Richte den Mailversand ein, bevor du die Vermietung öffnest',
+    'X-184': 'Eine Einstellung der Vermietung liegt außerhalb des Erlaubten oder hat nicht die richtige Form, es wurde nichts gespeichert',
+    'X-185': 'Diese Frage an Gäste gibt es hier nicht',
+    'X-186': 'Gäste lassen sich nach einem Text, einer Zahl, Ja oder Nein oder einer Auswahl fragen, es wurde nichts gespeichert',
+    'X-187': 'Eine Antwort fehlt oder passt nicht zur Frage, es wurde nichts gesendet',
 }

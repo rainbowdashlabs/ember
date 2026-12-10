@@ -128,7 +128,7 @@ public class GuestLoanService {
         long cents = LendingTermsService.estimate(resolved, estimate, from, to);
         String token = RandomTokens.urlSafe(TOKEN_BYTES);
         var loan = Transactions.call(() -> {
-            LendingGuest guest = guests.saveConfirmed(stationId, name, address, blankToNull(ask.phone()), "{}");
+            LendingGuest guest = guests.saveConfirmed(stationId, name, address, blankToNull(ask.phone()), "[]");
             var opened = loans.openBorrowerLoan(
                     stationId,
                     new LoanBorrower.Guest(guest.id(), guest.name()),

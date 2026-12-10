@@ -56,13 +56,13 @@ public class LendingGuestRepository {
 
     /**
      * Writes a guest whose address is confirmed, the same guest when the address is known: a guest asking again
-     * keeps their row, with the name given now. A phone number or answers left out keep what the guest gave before.
+     * keeps their row, with the name given now. A phone number or answers left out (an empty list) keep what the guest gave before.
      *
      * @param stationId the station
      * @param name      the name given
      * @param mail      the address
      * @param phone     a phone number, or {@code null}
-     * @param answers   the answers as JSON
+     * @param answers   the answers as a JSON list, empty to keep the earlier ones
      * @return the guest as written
      */
     public LendingGuest saveConfirmed(int stationId, String name, String mail, @Nullable String phone, String answers) {
@@ -72,7 +72,7 @@ public class LendingGuestRepository {
                 VALUES (:station_id, :name, :mail, :phone, CAST(:answers AS JSONB), now())
                 ON CONFLICT (station_id, lower(mail))
                 DO UPDATE SET name = :name, phone = COALESCE(:phone, lending_guest.phone),
-                              answers = CASE WHEN CAST(:answers AS JSONB) = '{}'::JSONB THEN lending_guest.answers
+                              answers = CASE WHEN CAST(:answers AS JSONB) = '[]'::JSONB THEN lending_guest.answers
                                              ELSE CAST(:answers AS JSONB) END,
                               last_used_at = now(),
                               mail_confirmed_at = COALESCE(lending_guest.mail_confirmed_at, now())
@@ -93,8 +93,8 @@ public class LendingGuestRepository {
      * counts from the guest's last activity or the last change to any of their loans, which after a loan ended is
      * its end.
      *
-     * @param defaultDays how many days after the last loan ended a guest is kept where the station sets nothing
-     *                    shorter
+     * @param defaultDays how many days after the last loan ended a guest is kept; a station's own shorter setting
+     *                    wins
      * @return how many guests were deleted
      */
     public int deleteExpired(int defaultDays) {
@@ -107,7 +107,9 @@ public class LendingGuestRepository {
                               AND greatest(g.last_used_at,
                                            coalesce((SELECT max(r.updated_at) FROM lending_request r
                                                      WHERE r.borrower_guest_id = g.id), g.last_used_at))
-                                  < now() - make_interval(days => :days)
+                                  < now() - make_interval(days => LEAST(:days, COALESCE(
+                                        (SELECT s.guest_retention_days FROM lending_rental_settings s
+                                         WHERE s.station_id = g.station_id), :days)))
                             FOR UPDATE;""", OPEN)
                     .single(call().bind("days", defaultDays))
                     .map(row -> row.getInt("id"))

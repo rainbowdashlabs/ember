@@ -173,7 +173,7 @@ class LoanServiceBorrowerTest extends RepositoryTestBase {
 
     private static int guestId(String mail) {
         return new LendingGuestRepository()
-                .saveConfirmed(lender.id(), "Gast", mail, null, "{}")
+                .saveConfirmed(lender.id(), "Gast", mail, null, "[]")
                 .id();
     }
 
