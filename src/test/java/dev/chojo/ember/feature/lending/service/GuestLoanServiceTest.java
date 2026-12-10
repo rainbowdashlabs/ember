@@ -26,6 +26,7 @@ import dev.chojo.ember.feature.lending.entity.LendingAudience;
 import dev.chojo.ember.feature.lending.repository.InventoryShareRepository;
 import dev.chojo.ember.feature.lending.repository.LendingGuestRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
+import dev.chojo.ember.feature.lending.repository.LendingSettingsRepository;
 import dev.chojo.ember.feature.lending.repository.LendingTermsRepository;
 import dev.chojo.ember.feature.lending.service.GuestLoanService.GuestLine;
 import dev.chojo.ember.feature.lending.service.GuestLoanService.GuestLoanAsk;
@@ -67,6 +68,7 @@ import static org.mockito.Mockito.when;
 class GuestLoanServiceTest extends RepositoryTestBase {
 
     private static GuestLoanService guestLoans;
+    private static LendingTermsService prices;
     private static GuestLoanMails mails;
     private static LoanService loans;
     private static LendingRepository loanRepository;
@@ -93,8 +95,18 @@ class GuestLoanServiceTest extends RepositoryTestBase {
                 artRepo,
                 new ShareGroupTargets());
         var terms = new LendingTermsService(new LendingTermsRepository(), shares);
+        prices = terms;
         guestLoans = new GuestLoanService(
-                loans, loanRepository, guests, shares, terms, inventoryRepo, stationRepo, mail, new Api());
+                loans,
+                loanRepository,
+                guests,
+                shares,
+                terms,
+                inventoryRepo,
+                stationRepo,
+                mail,
+                new Api(),
+                new LendingPeriods(new LendingSettingsRepository()));
         mails = new GuestLoanMails(loanRepository, guests, stationRepo, mail);
 
         lender = stationRepo.create("GuestLender");
@@ -117,7 +129,7 @@ class GuestLoanServiceTest extends RepositoryTestBase {
                 LendingAudience.PUBLIC,
                 ShareLevel.ART,
                 tentKind,
-                new TermsChange(null, null, null, 2500, "Pfand 50 EUR", null, null));
+                new TermsChange(null, null, null, 2500, "Pfand 50 EUR", null, null, null));
     }
 
     @BeforeEach
@@ -223,6 +235,44 @@ class GuestLoanServiceTest extends RepositoryTestBase {
         assertEquals(
                 "Verein Alt",
                 guests.findById(second.borrowerGuestId()).orElseThrow().name());
+    }
+
+    /**
+     * A loan lasts no longer than the station lets one last, fourteen days while it set nothing, and an offer setting
+     * a longer bound of its own lets its gear go for longer.
+     */
+    @Test
+    void aLoanLastsNoLongerThanTheStationOrItsOfferLets() {
+        LocalDate first = LocalDate.now().plusDays(40);
+        var fifteenDays = new GuestLoanAsk(
+                "Lange Miete",
+                "lang@example.test",
+                null,
+                first,
+                first.plusDays(14),
+                "Zeltlager",
+                List.of(new GuestLine(tents, tentKind, null, 1)));
+        var refused = assertThrows(RefusalResponse.class, () -> guestLoans.lendToGuest(lender.id(), null, fifteenDays));
+        assertEquals(FederationRefusal.LENDING_PERIOD_TOO_LONG, refused.refusal());
+
+        prices.set(
+                lender.id(),
+                LendingAudience.PUBLIC,
+                ShareLevel.ART,
+                tentKind,
+                new TermsChange(null, null, null, 2500, "Pfand 50 EUR", null, 21, null));
+        try {
+            assertEquals(
+                    first,
+                    guestLoans.lendToGuest(lender.id(), null, fifteenDays).requestedDateFrom());
+        } finally {
+            prices.set(
+                    lender.id(),
+                    LendingAudience.PUBLIC,
+                    ShareLevel.ART,
+                    tentKind,
+                    new TermsChange(null, null, null, 2500, "Pfand 50 EUR", null, null, null));
+        }
     }
 
     @Test

@@ -57,6 +57,7 @@ public abstract class LevelCatalog {
     private final LendingCatalogDocuments catalogDocuments;
     private final MediaLibraryService media;
     private final InventoryRepository inventory;
+    private final LendingPeriods periods;
 
     /** Takes what every level's catalog reads. */
     protected LevelCatalog(
@@ -67,8 +68,10 @@ public abstract class LevelCatalog {
             InventoryPictureService pictures,
             LendingCatalogDocuments catalogDocuments,
             MediaLibraryService media,
-            InventoryRepository inventory) {
+            InventoryRepository inventory,
+            LendingPeriods periods) {
         this.catalog = catalog;
+        this.periods = periods;
         this.shares = shares;
         this.terms = terms;
         this.stations = stations;
@@ -147,7 +150,13 @@ public abstract class LevelCatalog {
             int stationId, int inventoryId, @Nullable LocalDate dateFrom, @Nullable LocalDate dateTo) {
         var product = catalog.product(stationId, policy(stationId), inventoryId, dateFrom, dateTo);
         Station station = stations.findById(stationId).orElseThrow();
-        return new ProductDetail(station.uid(), station.name(), null, product, termsOf(levelTerms(stationId), product));
+        return new ProductDetail(
+                station.uid(),
+                station.name(),
+                null,
+                product,
+                termsOf(levelTerms(stationId), product),
+                periods.stationDays(stationId));
     }
 
     /**

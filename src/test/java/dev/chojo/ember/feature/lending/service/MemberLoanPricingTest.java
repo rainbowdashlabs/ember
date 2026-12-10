@@ -15,6 +15,8 @@ import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteKind;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemotePiece;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduct;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSet;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSetPart;
 import dev.chojo.ember.feature.lending.entity.BorrowerKind;
 import dev.chojo.ember.feature.lending.entity.CartOwner;
 import dev.chojo.ember.feature.lending.entity.LendingAudience;
@@ -25,6 +27,7 @@ import dev.chojo.ember.feature.lending.entity.LoanLine;
 import dev.chojo.ember.feature.lending.entity.PriceUnit;
 import dev.chojo.ember.feature.lending.repository.LendingCartRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
+import dev.chojo.ember.feature.lending.repository.LendingSettingsRepository;
 import dev.chojo.ember.feature.lending.service.LendingTermsService.Resolved;
 import dev.chojo.ember.feature.lending.service.MemberLoanService.MemberLoanDraft;
 import dev.chojo.ember.feature.lending.service.MemberLoanService.MemberLoanLine;
@@ -127,7 +130,8 @@ class MemberLoanPricingTest {
                 stations,
                 members,
                 mock(LoanDocuments.class),
-                mock(MediaLibraryService.class));
+                mock(MediaLibraryService.class),
+                new LendingPeriods(mock(LendingSettingsRepository.class)));
     }
 
     private static LendingTerms terms(
@@ -141,6 +145,7 @@ class MemberLoanPricingTest {
                 null,
                 cents == null ? LinePrice.NONE : LinePrice.of(unit, cents, null),
                 maxPerRequest,
+                null,
                 0);
     }
 
@@ -286,5 +291,74 @@ class MemberLoanPricingTest {
 
         assertEquals(Map.of(), prices.byLine());
         assertNull(prices.estimateCents());
+    }
+
+    @Test
+    void theOwnListLastsNoLongerThanTheStationOrItsTightestOfferLets() {
+        var lines = List.of(line(1, TENT_KIND, null, 1));
+
+        assertEquals(
+                LendingPeriods.DEFAULT_DAYS,
+                service.listPrices(STATION, lines, null, null).longestDays());
+
+        var shortKind = new LendingTerms(
+                1,
+                STATION,
+                LendingAudience.MEMBERS,
+                null,
+                TENT_KIND,
+                null,
+                LinePrice.of(PriceUnit.PER_DAY, 1500, null),
+                null,
+                5,
+                0);
+        when(catalog.membersTermsOf(STATION))
+                .thenReturn(new Resolved(Map.of(), Map.of(TENT_KIND, shortKind), Map.of()));
+
+        assertEquals(5, service.listPrices(STATION, lines, DAY, null).longestDays());
+    }
+
+    /**
+     * A set on the list is bounded by its parts the way sending the list bounds it, so a part without terms of its own
+     * holds the list to the station's bound even next to a kind that allows longer.
+     */
+    @Test
+    void aSetOnTheListHoldsItToItsPartsBound() {
+        var longKind = new LendingTerms(
+                1,
+                STATION,
+                LendingAudience.MEMBERS,
+                null,
+                TENT_KIND,
+                null,
+                LinePrice.of(PriceUnit.PER_DAY, 1500, null),
+                null,
+                30,
+                0);
+        when(catalog.membersTermsOf(STATION)).thenReturn(new Resolved(Map.of(), Map.of(TENT_KIND, longKind), Map.of()));
+        var poles = new RemoteProduct(
+                TENTS,
+                "Zelte",
+                "",
+                null,
+                null,
+                null,
+                null,
+                List.of(),
+                List.of(),
+                List.of(new RemoteSet(5, "Zeltset", "", null, 1, List.of(new RemoteSetPart(99, null, 2, "Stange")))),
+                null,
+                null);
+        when(catalog.productsOf(eq(STATION), anyList(), any(), any())).thenReturn(Map.of(TENTS, poles));
+        var kind = line(1, TENT_KIND, null, 1);
+        var set = new LendingCartLine(2, OWN, TENTS, null, null, 1, "Zelte", "Zeltset", null, 5);
+
+        assertEquals(30, service.listPrices(STATION, List.of(kind), DAY, null).longestDays());
+        assertEquals(
+                LendingPeriods.DEFAULT_DAYS,
+                service.listPrices(STATION, List.of(kind, set), DAY, null).longestDays());
+        assertEquals(
+                LendingPeriods.DEFAULT_DAYS,
+                service.listPrices(STATION, List.of(kind, set), null, null).longestDays());
     }
 }

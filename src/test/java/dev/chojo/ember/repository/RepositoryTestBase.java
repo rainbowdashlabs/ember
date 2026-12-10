@@ -217,8 +217,10 @@ import dev.chojo.ember.feature.legal.service.GdprDeletionService;
 import dev.chojo.ember.feature.lending.TestLending;
 import dev.chojo.ember.feature.lending.repository.InventoryShareRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
+import dev.chojo.ember.feature.lending.repository.LendingSettingsRepository;
 import dev.chojo.ember.feature.lending.service.InventoryShareService;
 import dev.chojo.ember.feature.lending.service.LendingCatalog;
+import dev.chojo.ember.feature.lending.service.LendingPeriods;
 import dev.chojo.ember.feature.lending.service.LoanBorrowers;
 import dev.chojo.ember.feature.lending.service.LoanService;
 import dev.chojo.ember.feature.lostandfound.repository.LostAndFoundRepository;
@@ -1683,7 +1685,8 @@ public abstract class RepositoryTestBase {
                 stationRepo,
                 federation,
                 transport.transport(),
-                new FederationFanout(new TaskScheduler()));
+                new FederationFanout(new TaskScheduler()),
+                new LendingPeriods(new LendingSettingsRepository()));
         transport.serve(lendingFederated, catalog);
         return new LendingWithCatalog(lending, lendingFederated, catalog);
     }

@@ -712,8 +712,7 @@ public enum FederationRefusal implements Refusal {
     LENDING_RENTAL_WINDOW_OUTSIDE(
             192,
             HttpStatus.BAD_REQUEST,
-            "The days lie before the shortest notice, beyond how far ahead the organisation takes requests, or are"
-                    + " longer than one rental may last"),
+            "The days lie before the shortest notice or beyond how far ahead the organisation takes requests"),
 
     /** A link of the public rental that belongs to no request or loan, or one that waited too long. */
     LENDING_RENTAL_LINK_UNKNOWN(
@@ -844,7 +843,14 @@ public enum FederationRefusal implements Refusal {
 
     /** Signing a rental agreement that was drawn again since it was read. */
     LENDING_AGREEMENT_REPLACED(
-            225, HttpStatus.CONFLICT, "The rental agreement was drawn again; read the new one and sign that");
+            225, HttpStatus.CONFLICT, "The rental agreement was drawn again; read the new one and sign that"),
+
+    /** A loan longer than the station or its offer lets one last, the detail holding the most days. */
+    LENDING_PERIOD_TOO_LONG(238, HttpStatus.BAD_REQUEST, "A loan here lasts this long at most"),
+
+    /** A longest period below one day or above a year. */
+    LENDING_LONGEST_PERIOD_INVALID(
+            239, HttpStatus.BAD_REQUEST, "The longest period is one day at least and a year at most");
 
     private static final Map<String, FederationRefusal> BY_CODE =
             Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(FederationRefusal::code, Function.identity()));

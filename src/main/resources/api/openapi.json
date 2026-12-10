@@ -47843,6 +47843,47 @@
         } ]
       }
     },
+    "/api/v1/lending/settings" : {
+      "get" : {
+        "summary" : "How the station lends in general: the longest one of its loans may last",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LendingSettingsView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "summary" : "Sets the longest one of the station's loans may last",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LendingSettingsView"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LendingSettingsChange"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/lending/shares" : {
       "get" : {
         "responses" : {
@@ -77161,6 +77202,10 @@
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
+          "longestDays" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
           "remove" : {
             "type" : "boolean"
           }
@@ -77672,9 +77717,13 @@
           "estimateCents" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "longestDays" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "dateFrom", "dateTo", "occasion", "note", "lines", "estimateCents" ]
+        "required" : [ "dateFrom", "dateTo", "occasion", "note", "lines", "estimateCents", "longestDays" ]
       },
       "CatalogImportRejected" : {
         "type" : "object",
@@ -77827,9 +77876,13 @@
           "maxPerRequest" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "longestDays" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "artId", "itemId", "price", "maxPerRequest" ]
+        "required" : [ "artId", "itemId", "price", "maxPerRequest", "longestDays" ]
       },
       "CatalogTransfer" : {
         "type" : "object",
@@ -98432,6 +98485,25 @@
         },
         "required" : [ "request", "requestingStationName", "owningStationName", "isOwner", "itemSummary", "overdue", "allowedSteps" ]
       },
+      "LendingSettingsChange" : {
+        "type" : "object",
+        "properties" : {
+          "longestDays" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }
+      },
+      "LendingSettingsView" : {
+        "type" : "object",
+        "properties" : {
+          "longestDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "longestDays" ]
+      },
       "LendingStatus" : {
         "type" : "string",
         "enum" : [ "REQUESTED", "APPROVED", "DECLINED", "LENT", "RETURNED", "CLOSED" ]
@@ -98469,12 +98541,16 @@
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
+          "longestDays" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
           "position" : {
             "type" : "integer",
             "format" : "int32"
           }
         },
-        "required" : [ "id", "stationId", "audience", "inventoryId", "artId", "itemId", "price", "maxPerRequest", "position" ]
+        "required" : [ "id", "stationId", "audience", "inventoryId", "artId", "itemId", "price", "maxPerRequest", "longestDays", "position" ]
       },
       "LentOutItem" : {
         "type" : "object",
@@ -107803,9 +107879,13 @@
             "items" : {
               "$ref" : "#/components/schemas/CatalogTerms"
             }
+          },
+          "longestDays" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "stationId", "stationName", "distanceKm", "product", "terms" ]
+        "required" : [ "stationId", "stationName", "distanceKm", "product", "terms", "longestDays" ]
       },
       "ProductList" : {
         "type" : "object",
@@ -112647,9 +112727,13 @@
               "type" : "string",
               "format" : "uuid"
             }
+          },
+          "longestDays" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "inventoryId", "name", "description", "pictureKey", "icon", "color", "address", "kinds", "pieces", "sets", "viaGroups" ]
+        "required" : [ "inventoryId", "name", "description", "pictureKey", "icon", "color", "address", "kinds", "pieces", "sets", "viaGroups", "longestDays" ]
       },
       "RemoteProductDays" : {
         "type" : "object",
@@ -121180,6 +121264,10 @@
             "type" : [ "string", "null" ]
           },
           "maxPerRequest" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "longestDays" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },

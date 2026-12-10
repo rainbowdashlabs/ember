@@ -183,8 +183,7 @@ public class GuestRentalService {
         var loan = requireLoan(token);
         if (loan.status() != LendingStatus.REQUESTED) throw FederationRefusal.LENDING_STEP_NOT_ALLOWED.raise();
         int stationId = stationOf(loan);
-        var window =
-                requests.requireBookable(stationId, rental.settings(stationId), change.dateFrom(), change.dateTo());
+        var window = requests.requireBookable(stationId, change.dateFrom(), change.dateTo());
         var asked = PublicRentalService.askedRows(change.lines());
         var rows = catalog.requireFits(stationId, asked, window);
         var lines = new ArrayList<GuestLine>();

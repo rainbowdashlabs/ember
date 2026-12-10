@@ -44,8 +44,10 @@ import dev.chojo.ember.feature.inventory.service.InventorySearchService;
 import dev.chojo.ember.feature.lending.TestLending;
 import dev.chojo.ember.feature.lending.repository.InventoryShareRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
+import dev.chojo.ember.feature.lending.repository.LendingSettingsRepository;
 import dev.chojo.ember.feature.lending.service.InventoryShareService;
 import dev.chojo.ember.feature.lending.service.LendingCatalog;
+import dev.chojo.ember.feature.lending.service.LendingPeriods;
 import dev.chojo.ember.feature.lending.service.LoanService;
 import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -151,7 +153,14 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
                 new InventorySetRepository(),
                 fieldDefinitionService);
         catalog = new LendingCatalogService(
-                lendingCatalog, lendingFederated, shares, stationRepo, federation, transport.transport(), fanout);
+                lendingCatalog,
+                lendingFederated,
+                shares,
+                stationRepo,
+                federation,
+                transport.transport(),
+                fanout,
+                new LendingPeriods(new LendingSettingsRepository()));
         transport.serve(lendingFederated, catalog);
 
         lender = stationRepo.create("Catalog Lender " + UUID.randomUUID());
@@ -532,6 +541,28 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
                 catalog.serveProduct(asking, radios, DAY, DAY), batch.products().get(1));
     }
 
+    /** A partner reads the lender's longest period on each product it is served and on the product page. */
+    @Test
+    void aProductCarriesTheLendersLongestPeriod() {
+        var settings = new LendingSettingsRepository();
+        settings.saveLongestDays(lender.id(), 9);
+        try {
+            assertEquals(9, catalog.serveProduct(asking, radios, DAY, DAY).longestDays());
+            assertEquals(
+                    9,
+                    catalog.serveProductBatch(asking, new RemoteProductQuery(List.of(radios), DAY, DAY))
+                            .products()
+                            .getFirst()
+                            .longestDays());
+            assertEquals(
+                    9,
+                    catalog.findProduct(borrower.id(), lender.uid(), radios, null, null)
+                            .longestDays());
+        } finally {
+            settings.saveLongestDays(lender.id(), LendingPeriods.DEFAULT_DAYS);
+        }
+    }
+
     /** A question without a list, or with holes in it, asks about what it names and nothing else. */
     @Test
     void aBatchWithoutIdsAsksAboutNothing() {
@@ -683,6 +714,21 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
         artRepo.setArt(dome, pieces);
         shares.setInventoryShare(lender.id(), tents, ShareScope.ALL_PARTNERS, ShareGrant.GRANT, List.of());
         LocalDate later = DAY.plusDays(5);
+        var tooLong = assertThrows(
+                RefusalResponse.class,
+                () -> lendingFederated.createRequest(
+                        borrower.id(),
+                        lender.id(),
+                        later,
+                        later.plusDays(14),
+                        borrowerMember,
+                        null,
+                        null,
+                        "Zeltlager"));
+        assertEquals(
+                FederationRefusal.LENDING_PERIOD_TOO_LONG,
+                tooLong.refusal(),
+                "a lending station on this instance refuses before anything is written");
         var request = lendingFederated.createRequest(
                 borrower.id(), lender.id(), later, later, borrowerMember, null, null, "Zeltlager");
         lending.addRequestItem(request.id(), tents, null, dome, 2, null);

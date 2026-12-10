@@ -58011,6 +58011,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lending/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How the station lends in general: the longest one of its loans may last */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LendingSettingsView"];
+                    };
+                };
+            };
+        };
+        /** Sets the longest one of the station's loans may last */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["LendingSettingsChange"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LendingSettingsView"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lending/shares": {
         parameters: {
             query?: never;
@@ -92815,6 +92875,8 @@ export interface components {
             id?: number;
             level?: components["schemas"]["ShareLevel"] | null;
             /** Format: int32 */
+            longestDays?: number | null;
+            /** Format: int32 */
             maxPerRequest?: number | null;
             priceNote?: string | null;
             remove?: boolean;
@@ -92996,6 +93058,8 @@ export interface components {
             /** Format: int32 */
             estimateCents: number | null;
             lines: components["schemas"]["CartLineView"][];
+            /** Format: int32 */
+            longestDays: number | null;
             note: string;
             occasion: string;
         };
@@ -93038,6 +93102,8 @@ export interface components {
             artId: number | null;
             /** Format: int32 */
             itemId: number | null;
+            /** Format: int32 */
+            longestDays: number | null;
             /** Format: int32 */
             maxPerRequest: number | null;
             price: components["schemas"]["LinePrice"];
@@ -100139,6 +100205,14 @@ export interface components {
             request: components["schemas"]["LendingRequest"];
             requestingStationName: string;
         };
+        LendingSettingsChange: {
+            /** Format: int32 */
+            longestDays?: number | null;
+        };
+        LendingSettingsView: {
+            /** Format: int32 */
+            longestDays: number;
+        };
         /** @enum {string} */
         LendingStatus: "REQUESTED" | "APPROVED" | "DECLINED" | "LENT" | "RETURNED" | "CLOSED";
         LendingTerms: {
@@ -100151,6 +100225,8 @@ export interface components {
             inventoryId: number | null;
             /** Format: int32 */
             itemId: number | null;
+            /** Format: int32 */
+            longestDays: number | null;
             /** Format: int32 */
             maxPerRequest: number | null;
             /** Format: int32 */
@@ -103357,6 +103433,8 @@ export interface components {
         ProcurementStage: "PLANNED" | "ORDERED";
         ProductDetail: {
             distanceKm: number | null;
+            /** Format: int32 */
+            longestDays: number | null;
             product: components["schemas"]["RemoteProduct"];
             /** Format: uuid */
             stationId: string;
@@ -104978,6 +105056,8 @@ export interface components {
             /** Format: int32 */
             inventoryId: number;
             kinds: components["schemas"]["RemoteKind"][];
+            /** Format: int32 */
+            longestDays: number | null;
             name: string;
             pictureKey: string | null;
             pieces: components["schemas"]["RemotePiece"][];
@@ -107869,6 +107949,8 @@ export interface components {
             /** Format: int32 */
             dayCents?: number | null;
             /** Format: int32 */
+            longestDays?: number | null;
+            /** Format: int32 */
             maxPerRequest?: number | null;
             /** Format: int32 */
             position?: number | null;
@@ -110241,6 +110323,8 @@ export type LendingRequest = components['schemas']['LendingRequest'];
 export type LendingRequestDetail = components['schemas']['LendingRequestDetail'];
 export type LendingRequestItem = components['schemas']['LendingRequestItem'];
 export type LendingRequestResponse = components['schemas']['LendingRequestResponse'];
+export type LendingSettingsChange = components['schemas']['LendingSettingsChange'];
+export type LendingSettingsView = components['schemas']['LendingSettingsView'];
 export type LendingStatus = components['schemas']['LendingStatus'];
 export type LendingTerms = components['schemas']['LendingTerms'];
 export type LentOutItem = components['schemas']['LentOutItem'];

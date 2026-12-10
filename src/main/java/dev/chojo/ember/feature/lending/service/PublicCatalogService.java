@@ -77,8 +77,9 @@ public class PublicCatalogService extends LevelCatalog {
             MediaLibraryService media,
             InventoryRepository inventory,
             RentalSettingsService rental,
-            RentalOpenness openness) {
-        super(catalog, shares, terms, stations, pictures, catalogDocuments, media, inventory);
+            RentalOpenness openness,
+            LendingPeriods periods) {
+        super(catalog, shares, terms, stations, pictures, catalogDocuments, media, inventory, periods);
         this.rental = rental;
         this.openness = openness;
     }
@@ -141,7 +142,8 @@ public class PublicCatalogService extends LevelCatalog {
                 detail.stationName(),
                 null,
                 caps.product(detail.product()),
-                caps.terms(inventoryId, detail.terms()));
+                caps.terms(inventoryId, detail.terms()),
+                detail.longestDays());
     }
 
     @Override
@@ -423,9 +425,12 @@ public class PublicCatalogService extends LevelCatalog {
                         row.artId(),
                         row.itemId(),
                         row.price(),
-                        Objects.requireNonNullElse(row.maxPerRequest(), defaultCap)));
+                        Objects.requireNonNullElse(row.maxPerRequest(), defaultCap),
+                        row.longestDays()));
             }
-            if (!productRow) shown.addFirst(new CatalogTerms(null, null, LinePrice.NONE, cap(inventoryId, null, null)));
+            if (!productRow) {
+                shown.addFirst(new CatalogTerms(null, null, LinePrice.NONE, cap(inventoryId, null, null), null));
+            }
             return List.copyOf(shown);
         }
     }

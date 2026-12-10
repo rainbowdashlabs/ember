@@ -33,8 +33,9 @@ public class OwnCatalogService extends LevelCatalog {
             InventoryPictureService pictures,
             LendingCatalogDocuments catalogDocuments,
             MediaLibraryService media,
-            InventoryRepository inventory) {
-        super(catalog, shares, terms, stations, pictures, catalogDocuments, media, inventory);
+            InventoryRepository inventory,
+            LendingPeriods periods) {
+        super(catalog, shares, terms, stations, pictures, catalogDocuments, media, inventory, periods);
     }
 
     @Override

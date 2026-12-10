@@ -40,9 +40,11 @@ import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
 import dev.chojo.ember.feature.inventory.service.InventoryFieldDefinitionService;
 import dev.chojo.ember.feature.inventory.service.InventoryPictureService;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
+import dev.chojo.ember.feature.lending.repository.LendingSettingsRepository;
 import dev.chojo.ember.feature.lending.service.InventoryShareService;
 import dev.chojo.ember.feature.lending.service.LendingCatalog;
 import dev.chojo.ember.feature.lending.service.LendingCatalogDocuments;
+import dev.chojo.ember.feature.lending.service.LendingPeriods;
 import dev.chojo.ember.feature.lending.service.LoanService;
 import dev.chojo.ember.feature.media.service.ImageVariants;
 import dev.chojo.ember.feature.media.service.MediaLibraryService;
@@ -294,7 +296,8 @@ class LendingAcrossAStationMoveTest extends RepositoryTestBase {
                                 mock(StationRepository.class),
                                 mock(FederationService.class),
                                 mock(FederationTransport.class),
-                                mock(FederationFanout.class)),
+                                mock(FederationFanout.class),
+                                new LendingPeriods(new LendingSettingsRepository())),
                         new LendingDocumentService(
                                 mock(LendingCatalogService.class),
                                 mock(LendingCatalogDocuments.class),

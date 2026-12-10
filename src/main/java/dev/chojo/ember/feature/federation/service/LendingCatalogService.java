@@ -26,6 +26,7 @@ import dev.chojo.ember.feature.lending.entity.CatalogTerms;
 import dev.chojo.ember.feature.lending.entity.SharePolicy;
 import dev.chojo.ember.feature.lending.service.InventoryShareService;
 import dev.chojo.ember.feature.lending.service.LendingCatalog;
+import dev.chojo.ember.feature.lending.service.LendingPeriods;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import jakarta.inject.Inject;
@@ -61,6 +62,8 @@ public class LendingCatalogService implements FederationServer {
     private final FederationTransport transport;
     private final FederationFanout fanout;
 
+    private final LendingPeriods periods;
+
     @Inject
     public LendingCatalogService(
             LendingCatalog catalog,
@@ -69,8 +72,10 @@ public class LendingCatalogService implements FederationServer {
             StationRepository stationRepository,
             FederationService federationService,
             FederationTransport transport,
-            FederationFanout fanout) {
+            FederationFanout fanout,
+            LendingPeriods periods) {
         this.catalog = catalog;
+        this.periods = periods;
         this.federatedLending = federatedLending;
         this.shareService = shareService;
         this.stationRepository = stationRepository;
@@ -114,11 +119,16 @@ public class LendingCatalogService implements FederationServer {
 
     public RemoteProduct serveProduct(
             ServingPartner partner, int inventoryId, @Nullable LocalDate dateFrom, @Nullable LocalDate dateTo) {
-        return catalog.product(partner.servingStationId(), policyOf(partner), inventoryId, dateFrom, dateTo);
+        return catalog.product(partner.servingStationId(), policyOf(partner), inventoryId, dateFrom, dateTo)
+                .withLongestDays(periods.stationDays(partner.servingStationId()));
     }
 
     public RemoteProductBatch serveProductBatch(ServingPartner partner, RemoteProductQuery query) {
-        return catalog.productBatch(partner.servingStationId(), policyOf(partner), query);
+        int days = periods.stationDays(partner.servingStationId());
+        return new RemoteProductBatch(
+                catalog.productBatch(partner.servingStationId(), policyOf(partner), query).products().stream()
+                        .map(product -> product.withLongestDays(days))
+                        .toList());
     }
 
     public RemoteProductDays serveProductDays(
@@ -320,7 +330,8 @@ public class LendingCatalogService implements FederationServer {
                 FederationDisplayNames.partnerName(stationRepository, partner, "?"),
                 federatedLending.distanceKm(local, partnerStationUid),
                 product,
-                List.of());
+                List.of(),
+                product.longestDays());
     }
 
     /**
@@ -529,13 +540,16 @@ public class LendingCatalogService implements FederationServer {
      * @param product     the product
      * @param terms       the terms of the product, of each kind and of each single piece that has any; empty for a
      *                    partner station, which borrows without
+     * @param longestDays how many days one loan of the station may last at most, where a row's terms set no bound of
+     *                    their own; {@code null} from a partner that does not send it yet
      */
     public record ProductDetail(
             UUID stationId,
             String stationName,
             @Nullable Double distanceKm,
             RemoteProduct product,
-            List<CatalogTerms> terms) {}
+            List<CatalogTerms> terms,
+            @Nullable Integer longestDays) {}
 
     /**
      * The two situations an empty catalog answer can mean. It shows nothing finer on purpose: which

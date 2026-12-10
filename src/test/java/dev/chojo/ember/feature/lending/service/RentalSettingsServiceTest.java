@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.lending.service;
 import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.conf.file.elements.Lending;
+import dev.chojo.ember.feature.lending.repository.LendingSettingsRepository;
 import dev.chojo.ember.feature.lending.repository.RentalSettingsRepository;
 import dev.chojo.ember.feature.lending.service.RentalSettingsService.FieldChange;
 import dev.chojo.ember.feature.lending.service.RentalSettingsService.SettingsChange;
@@ -45,7 +46,12 @@ class RentalSettingsServiceTest extends RepositoryTestBase {
     @BeforeAll
     static void setup() {
         mail = mock(EmailService.class);
-        service = new RentalSettingsService(new RentalSettingsRepository(), stationMemberRepo, mail, new Lending());
+        service = new RentalSettingsService(
+                new RentalSettingsRepository(),
+                stationMemberRepo,
+                mail,
+                new Lending(),
+                new LendingPeriods(new LendingSettingsRepository()));
         station = stationRepo.create("RentalStation");
         other = stationRepo.create("RentalOther");
         ownMember = stationMemberRepo
@@ -89,6 +95,7 @@ class RentalSettingsServiceTest extends RepositoryTestBase {
         assertFalse(settings.enabled());
         assertEquals(12, settings.horizonMonths());
         assertEquals(10, settings.defaultMaxPerRequest());
+        assertEquals(LendingPeriods.DEFAULT_DAYS, settings.longestDays());
     }
 
     @Test
@@ -108,6 +115,11 @@ class RentalSettingsServiceTest extends RepositoryTestBase {
         assertEquals(
                 List.of("https://verein.example.test", "https://*.feuerwehr.example.test:8443"), saved.embedOrigins());
         assertEquals(30, saved.guestRetentionDays());
+        assertEquals(7, saved.longestDays());
+        assertEquals(
+                7,
+                new LendingPeriods(new LendingSettingsRepository()).stationDays(station.id()),
+                "the rental's longest period is the station's for all lending");
         assertEquals(saved, service.settings(station.id()));
     }
 

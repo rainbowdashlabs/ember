@@ -3011,3 +3011,34 @@ SET lines = (SELECT jsonb_agg(
              FROM jsonb_array_elements(pending.lines) WITH ORDINALITY AS each(line, position))
 WHERE jsonb_typeof(pending.lines) = 'array'
   AND jsonb_array_length(pending.lines) > 0;
+
+-- Lending: the longest a loan of a station may last, for members, guests and partner organisations alike, with an optional shorter or longer bound per offer. The public rental's longest period becomes the station's.
+
+CREATE TABLE ember_schema.lending_settings
+(
+    station_id   INTEGER   NOT NULL PRIMARY KEY REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    longest_days INTEGER   NOT NULL DEFAULT 14,
+    updated_at   TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT lending_settings_longest CHECK (longest_days BETWEEN 1 AND 365)
+);
+
+COMMENT ON TABLE ember_schema.lending_settings IS
+    'How a station lends in general, whoever borrows. A station without a row lends by the defaults.';
+COMMENT ON COLUMN ember_schema.lending_settings.station_id IS 'References the station.';
+COMMENT ON COLUMN ember_schema.lending_settings.longest_days IS 'How many days one loan of the station may last at most, unless an offer sets its own bound.';
+COMMENT ON COLUMN ember_schema.lending_settings.updated_at IS 'When the settings last changed.';
+
+INSERT INTO ember_schema.lending_settings(station_id, longest_days)
+SELECT station_id, longest_days
+FROM ember_schema.lending_rental_settings;
+
+ALTER TABLE ember_schema.lending_rental_settings
+    DROP CONSTRAINT lending_rental_settings_longest,
+    DROP COLUMN longest_days;
+
+ALTER TABLE ember_schema.lending_terms
+    ADD COLUMN longest_days INTEGER NULL,
+    ADD CONSTRAINT lending_terms_longest CHECK (longest_days IS NULL OR longest_days BETWEEN 1 AND 365);
+
+COMMENT ON COLUMN ember_schema.lending_terms.longest_days IS
+    'How many days one loan of this gear may last at most for this audience, replacing the station''s bound, or NULL for the station''s.';

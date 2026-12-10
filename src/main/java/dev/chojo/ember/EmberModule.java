@@ -361,6 +361,7 @@ import dev.chojo.ember.feature.lending.route.LendingInvoicingRoutes;
 import dev.chojo.ember.feature.lending.route.LendingRentalRoutes;
 import dev.chojo.ember.feature.lending.route.LendingReturnRoutes;
 import dev.chojo.ember.feature.lending.route.LendingRoutes;
+import dev.chojo.ember.feature.lending.route.LendingSettingsRoutes;
 import dev.chojo.ember.feature.lending.route.LendingTermsRoutes;
 import dev.chojo.ember.feature.lending.route.LoanChargeRoutes;
 import dev.chojo.ember.feature.lending.route.LoanInvoiceRoutes;
@@ -931,6 +932,7 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(OwnLoanInvoiceRoutes.class);
         routesBinder.addBinding().to(LendingRentalRoutes.class);
         routesBinder.addBinding().to(LendingInvoicingRoutes.class);
+        routesBinder.addBinding().to(LendingSettingsRoutes.class);
         routesBinder.addBinding().to(LoanChargeRoutes.class);
         routesBinder.addBinding().to(LoanInvoiceRoutes.class);
         routesBinder.addBinding().to(PublicRentalInvoiceRoutes.class);

@@ -53,7 +53,6 @@ import tools.jackson.core.type.TypeReference;
 import java.net.InetAddress;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -150,7 +149,7 @@ public class PublicRentalService {
         var contact = GuestLoanService.contact(ask.name(), ask.mail(), ask.phone(), ask.occasion());
         if (!Boolean.TRUE.equals(ask.consent())) throw FederationRefusal.LENDING_RENTAL_CONSENT_MISSING.raise();
         RentalSettings settings = rental.settings(stationId);
-        var window = requireBookable(stationId, settings, ask.dateFrom(), ask.dateTo());
+        var window = requireBookable(stationId, ask.dateFrom(), ask.dateTo());
         var asked = askedRows(ask.lines());
         var rows = catalog.requireFits(stationId, asked, window);
         String answers = rental.checkedAnswers(stationId, ask.answers());
@@ -285,7 +284,7 @@ public class PublicRentalService {
      */
     public PublicEstimate estimate(
             int stationId, @Nullable LocalDate from, @Nullable LocalDate to, @Nullable String lines) {
-        var window = requireBookable(stationId, rental.settings(stationId), from, to);
+        var window = requireBookable(stationId, from, to);
         var asked = PublicCatalogService.askedLines(lines);
         var rows = catalog.rows(stationId, asked.keySet(), new LendingCatalog.Window(window.first(), window.first()));
         catalog.requireWithinCaps(stationId, asked, rows);
@@ -349,15 +348,11 @@ public class PublicRentalService {
         return "";
     }
 
-    LendingCatalog.Window requireBookable(
-            int stationId, RentalSettings settings, @Nullable LocalDate from, @Nullable LocalDate to) {
+    LendingCatalog.Window requireBookable(int stationId, @Nullable LocalDate from, @Nullable LocalDate to) {
         if (from == null) throw FederationRefusal.LENDING_FIRST_DAY_MISSING.raise();
         LocalDate last = Objects.requireNonNullElse(to, from);
         var bookable = catalog.bookableDays(stationId);
-        if (last.isBefore(from)
-                || from.isBefore(bookable.first())
-                || last.isAfter(bookable.last())
-                || ChronoUnit.DAYS.between(from, last) >= settings.longestDays()) {
+        if (last.isBefore(from) || from.isBefore(bookable.first()) || last.isAfter(bookable.last())) {
             throw FederationRefusal.LENDING_RENTAL_WINDOW_OUTSIDE.raise();
         }
         return new LendingCatalog.Window(from, last);
@@ -400,7 +395,7 @@ public class PublicRentalService {
      * @param privacyLink          the privacy notice, or {@code null} for the instance's
      * @param questions            the station's questions, in their order
      * @param noticeDays           days of notice at least
-     * @param longestDays          days one rental lasts at most
+     * @param longestDays          days a loan of the station lasts at most, unless an offer sets its own
      * @param horizonMonths        months ahead a guest may ask
      * @param defaultMaxPerRequest the most of a row one request may ask for where its terms set no maximum
      * @param firstDay             the first day a guest may ask for today

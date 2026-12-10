@@ -49,10 +49,17 @@ public class RentalSettingsService {
     private final EmailService mail;
     private final Lending config;
 
+    private final LendingPeriods periods;
+
     @Inject
     public RentalSettingsService(
-            RentalSettingsRepository repository, StationMemberRepository members, EmailService mail, Lending config) {
+            RentalSettingsRepository repository,
+            StationMemberRepository members,
+            EmailService mail,
+            Lending config,
+            LendingPeriods periods) {
         this.repository = repository;
+        this.periods = periods;
         this.members = members;
         this.mail = mail;
         this.config = config;
@@ -65,7 +72,8 @@ public class RentalSettingsService {
      * @return the settings
      */
     public RentalSettings settings(int stationId) {
-        return repository.find(stationId).orElseGet(() -> RentalSettings.defaults(stationId));
+        return repository.find(stationId).orElseGet(() -> RentalSettings.defaults(stationId)
+                .withLongestDays(periods.stationDays(stationId)));
     }
 
     /**
@@ -86,7 +94,7 @@ public class RentalSettingsService {
             throw FederationRefusal.LENDING_RENTAL_SETTING_INVALID.raise();
         }
         int notice = within(change.noticeDays(), 2, 0, 365);
-        int longest = within(change.longestDays(), 14, 1, 365);
+        int longest = within(change.longestDays(), periods.stationDays(stationId), 1, LendingPeriods.MAX_DAYS);
         int horizon = within(change.horizonMonths(), 12, 1, 36);
         int defaultMax = within(change.defaultMaxPerRequest(), 10, 1, 10_000);
         Integer retention = change.guestRetentionDays();
@@ -114,7 +122,7 @@ public class RentalSettingsService {
         if (origins.size() > MAX_ORIGINS) throw FederationRefusal.LENDING_RENTAL_SETTING_INVALID.raise();
         boolean enabled = Boolean.TRUE.equals(change.enabled());
         if (enabled && !mail.canStationSend(stationId)) throw FederationRefusal.LENDING_RENTAL_CANNOT_SEND.raise();
-        return repository.save(new RentalSettings(
+        var written = new RentalSettings(
                 stationId,
                 enabled,
                 terms,
@@ -125,7 +133,11 @@ public class RentalSettingsService {
                 defaultMax,
                 List.copyOf(notify),
                 List.copyOf(origins),
-                retention));
+                retention);
+        return Transactions.call(() -> {
+            periods.setStationDays(stationId, longest);
+            return repository.save(written);
+        });
     }
 
     /**
@@ -270,7 +282,7 @@ public class RentalSettingsService {
      * @param termsText            the rental terms
      * @param privacyLink          a privacy notice, or {@code null} for the instance's
      * @param noticeDays           days of notice at least
-     * @param longestDays          days one rental lasts at most
+     * @param longestDays          days one loan of the station lasts at most, for all lending
      * @param horizonMonths        months ahead guests may ask
      * @param defaultMaxPerRequest the maximum per request without a public maximum
      * @param notifyMemberIds      the members told of new requests, empty for the lending managers

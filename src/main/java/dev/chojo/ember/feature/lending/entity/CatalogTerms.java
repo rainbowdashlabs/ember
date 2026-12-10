@@ -16,12 +16,15 @@ import org.jspecify.annotations.Nullable;
  * @param price         the prices per day, weekend, week and rental and the note shown with them, each part
  *                      {@code null} where it is not set
  * @param maxPerRequest how many one request may ask for at most, or {@code null} for no limit
+ * @param longestDays   how many days one loan of the row may last at most, or {@code null} where the catalog shows
+ *                      no bound
  */
 public record CatalogTerms(
         @Nullable Integer artId,
         @Nullable Integer itemId,
         LinePrice price,
-        @Nullable Integer maxPerRequest) {
+        @Nullable Integer maxPerRequest,
+        @Nullable Integer longestDays) {
 
     /**
      * The terms of a row as they are kept.
@@ -32,6 +35,6 @@ public record CatalogTerms(
      * @return the row's terms
      */
     public static CatalogTerms of(@Nullable Integer artId, @Nullable Integer itemId, LendingTerms terms) {
-        return new CatalogTerms(artId, itemId, terms.price(), terms.maxPerRequest());
+        return new CatalogTerms(artId, itemId, terms.price(), terms.maxPerRequest(), terms.longestDays());
     }
 }

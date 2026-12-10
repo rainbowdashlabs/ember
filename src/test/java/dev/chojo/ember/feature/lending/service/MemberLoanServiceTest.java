@@ -30,6 +30,7 @@ import dev.chojo.ember.feature.lending.entity.SenderKind;
 import dev.chojo.ember.feature.lending.repository.InventoryShareRepository;
 import dev.chojo.ember.feature.lending.repository.LendingCartRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
+import dev.chojo.ember.feature.lending.repository.LendingSettingsRepository;
 import dev.chojo.ember.feature.lending.repository.LendingTermsRepository;
 import dev.chojo.ember.feature.lending.service.LendingTermsService.TermsChange;
 import dev.chojo.ember.feature.lending.service.MemberLoanService.MemberLoanDraft;
@@ -100,7 +101,8 @@ class MemberLoanServiceTest extends RepositoryTestBase {
                 mock(InventoryPictureService.class),
                 mock(LendingCatalogDocuments.class),
                 mock(MediaLibraryService.class),
-                inventoryRepo);
+                inventoryRepo,
+                new LendingPeriods(new LendingSettingsRepository()));
         lists = new LendingCartRepository();
         requests = new LendingRepository();
         service = new MemberLoanService(
@@ -111,7 +113,8 @@ class MemberLoanServiceTest extends RepositoryTestBase {
                 stationRepo,
                 stationMemberRepo,
                 mock(LoanDocuments.class),
-                mock(MediaLibraryService.class));
+                mock(MediaLibraryService.class),
+                new LendingPeriods(new LendingSettingsRepository()));
 
         lender = stationRepo.create("MemberLoanLender");
         elsewhere = stationRepo.create("MemberLoanElsewhere");
@@ -144,7 +147,7 @@ class MemberLoanServiceTest extends RepositoryTestBase {
                 LendingAudience.MEMBERS,
                 ShareLevel.INVENTORY,
                 benches,
-                new TermsChange(null, null, null, 200, "Abholung am Gerätehaus", 2, null));
+                new TermsChange(null, null, null, 200, "Abholung am Gerätehaus", 2, null, null));
     }
 
     @AfterAll
@@ -240,6 +243,17 @@ class MemberLoanServiceTest extends RepositoryTestBase {
                                 stranger.id(),
                                 DAY.plusDays(10),
                                 null,
+                                null,
+                                List.of(new MemberLoanLine(benches, null, null, 1)))));
+        refusedWith(
+                FederationRefusal.LENDING_PERIOD_TOO_LONG,
+                () -> service.lendToMember(
+                        lender.id(),
+                        ben.id(),
+                        new MemberLoanDraft(
+                                ward.id(),
+                                DAY.plusDays(40),
+                                DAY.plusDays(54),
                                 null,
                                 List.of(new MemberLoanLine(benches, null, null, 1)))));
         refusedWith(

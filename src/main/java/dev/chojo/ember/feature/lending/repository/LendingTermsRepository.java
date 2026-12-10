@@ -54,6 +54,7 @@ public class LendingTermsRepository {
             int targetId,
             LinePrice price,
             @Nullable Integer maxPerRequest,
+            @Nullable Integer longestDays,
             @Nullable Integer position,
             boolean keepMissing) {
         String column = column(level);
@@ -66,6 +67,7 @@ public class LendingTermsRepository {
                                 price_rental_cents = COALESCE(CAST(:price_rental_cents AS INTEGER), price_rental_cents),
                                 price_note = COALESCE(CAST(:price_note AS TEXT), price_note),
                                 max_per_request = COALESCE(CAST(:max_per_request AS INTEGER), max_per_request),
+                                longest_days = COALESCE(CAST(:longest_days AS INTEGER), longest_days),
                                 position = COALESCE(CAST(:position AS INTEGER), position)
                             WHERE station_id = :station_id AND audience = :audience AND %s = :target_id
                             RETURNING %s;""", column, LendingTerms.COLUMNS)
@@ -78,6 +80,7 @@ public class LendingTermsRepository {
                             .bind("price_rental_cents", price.rentalCents())
                             .bind("price_note", price.note())
                             .bind("max_per_request", maxPerRequest)
+                            .bind("longest_days", longestDays)
                             .bind("position", position))
                     .map(LendingTerms::map)
                     .first();
@@ -86,14 +89,15 @@ public class LendingTermsRepository {
         return insertReturning(
                 """
                 INSERT INTO lending_terms(station_id, audience, %1$s, price_day_cents, price_weekend_cents, price_week_cents,
-                                          price_rental_cents, price_note, max_per_request, position)
+                                          price_rental_cents, price_note, max_per_request, longest_days, position)
                 VALUES (:station_id, :audience, :target_id, :price_day_cents, :price_weekend_cents, :price_week_cents,
-                        :price_rental_cents, :price_note, :max_per_request, COALESCE(CAST(:position AS INTEGER), 0))
+                        :price_rental_cents, :price_note, :max_per_request, :longest_days,
+                        COALESCE(CAST(:position AS INTEGER), 0))
                 ON CONFLICT (station_id, audience, %1$s) WHERE %1$s IS NOT NULL
                 DO UPDATE SET price_day_cents = :price_day_cents, price_weekend_cents = :price_weekend_cents,
                               price_week_cents = :price_week_cents, price_rental_cents = :price_rental_cents,
                               price_note = :price_note,
-                              max_per_request = :max_per_request,
+                              max_per_request = :max_per_request, longest_days = :longest_days,
                               position = COALESCE(CAST(:position AS INTEGER), lending_terms.position)
                 RETURNING %%s;""".formatted(column),
                 call().bind("station_id", stationId)
@@ -105,6 +109,7 @@ public class LendingTermsRepository {
                         .bind("price_rental_cents", price.rentalCents())
                         .bind("price_note", price.note())
                         .bind("max_per_request", maxPerRequest)
+                        .bind("longest_days", longestDays)
                         .bind("position", position),
                 LendingTerms::map,
                 LendingTerms.COLUMNS);

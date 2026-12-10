@@ -78,6 +78,8 @@ public class MemberLoanService {
     private final LoanDocuments documents;
     private final MediaLibraryService media;
 
+    private final LendingPeriods periods;
+
     @Inject
     public MemberLoanService(
             LendingCartRepository lists,
@@ -87,7 +89,9 @@ public class MemberLoanService {
             StationRepository stations,
             StationMemberRepository members,
             LoanDocuments documents,
-            MediaLibraryService media) {
+            MediaLibraryService media,
+            LendingPeriods periods) {
+        this.periods = periods;
         this.lists = lists;
         this.requests = requests;
         this.loans = loans;
@@ -230,7 +234,8 @@ public class MemberLoanService {
 
     /**
      * Opens a loan to a member from request lines: each line given the members' price, the whole loan given the
-     * estimate of those prices, and a member's own request held to the most one request may ask for. A line naming
+     * estimate of those prices, a member's own request held to the most one request may ask for, and the days held
+     * to the longest a loan of the lines may last. A line naming
      * one piece takes the terms of the piece's own kind where the piece has none.
      */
     private LendingRequest open(
@@ -253,6 +258,7 @@ public class MemberLoanService {
             loanLines.add(
                     new LoanLine(line.inventoryId(), line.itemId(), line.artId(), line.quantity(), priceOf(found)));
         }
+        LendingPeriods.require(longestOf(stationId, resolved, lines), dateFrom, dateTo);
         Integer estimate = estimateOf(resolved, lines, dateFrom, dateTo);
         return loans.openBorrowerLoan(
                 stationId,
@@ -283,19 +289,36 @@ public class MemberLoanService {
         if (lines.isEmpty()) return ListPrices.none();
         Resolved resolved = catalog.membersTermsOf(stationId);
         var byLine = new HashMap<Integer, LinePrice>();
+        var lineTerms = new ArrayList<Optional<LendingTerms>>();
         for (var line : lines) {
-            if (line.setId() != null) continue;
-            LinePrice price = priceOf(catalog.termsOf(resolved, line.inventoryId(), line.artId(), line.itemId()));
+            if (line.setId() != null) {
+                lineTerms.add(Optional.empty());
+                continue;
+            }
+            var found = catalog.termsOf(resolved, line.inventoryId(), line.artId(), line.itemId());
+            lineTerms.add(found);
+            LinePrice price = priceOf(found);
             if (price != null) byLine.put(line.id(), price);
         }
-        if (dateFrom == null) return new ListPrices(byLine, null);
+        if (dateFrom == null) return new ListPrices(byLine, null, periods.daysFor(stationId, lineTerms));
         UUID own = stations.requireUid(stationId);
         Map<ProductKey, ProductAnswer> products = lines.stream().anyMatch(line -> line.setId() != null)
                 ? offeredFor(stationId, own, lines, dateFrom, dateTo)
                 : Map.of();
         var asked = LendingCartService.requestLines(own, lines, products);
         return new ListPrices(
-                byLine, estimateOf(resolved, asked, dateFrom, Objects.requireNonNullElse(dateTo, dateFrom)));
+                byLine,
+                estimateOf(resolved, asked, dateFrom, Objects.requireNonNullElse(dateTo, dateFrom)),
+                longestOf(stationId, resolved, asked));
+    }
+
+    /** The days request lines may last at most, each bounded by its own terms or the station's bound. */
+    private int longestOf(int stationId, Resolved resolved, List<RequestLine> lines) {
+        return periods.daysFor(
+                stationId,
+                lines.stream()
+                        .map(line -> catalog.termsOf(resolved, line.inventoryId(), line.artId(), line.itemId()))
+                        .toList());
     }
 
     /** The members' price of terms that carry one, or {@code null}. */

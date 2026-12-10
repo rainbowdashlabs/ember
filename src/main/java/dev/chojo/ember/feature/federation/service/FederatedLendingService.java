@@ -34,6 +34,7 @@ import dev.chojo.ember.feature.inventory.service.BorrowedGearService;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository.OfferedIds;
 import dev.chojo.ember.feature.lending.service.InventoryShareService;
+import dev.chojo.ember.feature.lending.service.LendingPeriods;
 import dev.chojo.ember.feature.lending.service.LoanRelay;
 import dev.chojo.ember.feature.lending.service.LoanService;
 import dev.chojo.ember.feature.lending.service.LoanService.RequestLine;
@@ -72,6 +73,7 @@ public class FederatedLendingService implements FederationServer, LoanRelay {
     private final BorrowedGearService borrowedGearService;
     private final DomainEventBus eventBus;
     private final LoanService loans;
+    private final LendingPeriods periods;
 
     @Inject
     public FederatedLendingService(
@@ -84,7 +86,8 @@ public class FederatedLendingService implements FederationServer, LoanRelay {
             InventoryShareService shareService,
             BorrowedGearService borrowedGearService,
             DomainEventBus eventBus,
-            LoanService loans) {
+            LoanService loans,
+            LendingPeriods periods) {
         this.repository = repository;
         this.transport = transport;
         this.federationService = federationService;
@@ -95,6 +98,7 @@ public class FederatedLendingService implements FederationServer, LoanRelay {
         this.borrowedGearService = borrowedGearService;
         this.eventBus = eventBus;
         this.loans = loans;
+        this.periods = periods;
     }
 
     /**
@@ -152,11 +156,12 @@ public class FederatedLendingService implements FederationServer, LoanRelay {
      * it. Adding a field to an appointment must never quietly add it to a request.
      *
      * <p>The request is written down here and then handed to the lending station, which writes down
-     * its own copy under the same identity. A lending station on this instance finds the request
-     * already written and has nothing to add. One on another instance names the lines in its own
-     * words, since its inventories are not here to name them; when it cannot be reached, the request
-     * written here goes again and the refusal is passed on, so nobody is left holding a request the
-     * other side never heard of.
+     * its own copy under the same identity and refuses days longer than its loans may last; a lending
+     * station on this instance is asked that before anything is written. A lending station on this
+     * instance finds the request already written and has nothing to add. One on another instance names
+     * the lines in its own words, since its inventories are not here to name them; when it cannot be
+     * reached, the request written here goes again and the refusal is passed on, so nobody is left
+     * holding a request the other side never heard of.
      *
      * @param owningUid the station asked for the gear
      * @param eventId   the appointment the request was collected for, or {@code null}
@@ -179,6 +184,7 @@ public class FederatedLendingService implements FederationServer, LoanRelay {
         var partner = requireLendingPartner(requestingStationId, owningUid);
         Integer lendingStationHere = loans.stationHere(owningUid);
         if (lendingStationHere != null) {
+            LendingPeriods.require(periods.stationDays(lendingStationHere), dateFrom, dateTo);
             requireOffered(
                     lendingStationHere,
                     requestingUid,
@@ -271,8 +277,9 @@ public class FederatedLendingService implements FederationServer, LoanRelay {
      * Writes down a partner's request for this station's gear.
      *
      * <p>A request this instance already holds is the one row two stations of this instance share,
-     * and nothing is added to it. Otherwise every line has to name gear of this station, and the
-     * request is kept as this station's copy of the partner's request.
+     * and nothing is added to it. Otherwise every line has to name gear of this station, the days may last
+     * no longer than a loan of this station ({@link LendingPeriods}), and the request is kept as this
+     * station's copy of the partner's request.
      *
      * @param partner the partnership the request arrived on
      * @param body    the request
@@ -294,6 +301,7 @@ public class FederatedLendingService implements FederationServer, LoanRelay {
         if (dateFrom == null) throw FederationRefusal.LENDING_FIRST_DAY_MISSING.raise();
         LocalDate dateTo = Objects.requireNonNullElse(body.dateTo(), dateFrom);
         if (dateTo.isBefore(dateFrom)) throw FederationRefusal.LENDING_WINDOW_BACKWARDS.raise();
+        LendingPeriods.require(periods.stationDays(partner.servingStationId()), dateFrom, dateTo);
         var lines = body.lines() == null ? List.<RemoteLendingLine>of() : body.lines();
         requireOffered(
                 partner.servingStationId(),

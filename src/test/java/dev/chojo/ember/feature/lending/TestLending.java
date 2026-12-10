@@ -18,7 +18,9 @@ import dev.chojo.ember.feature.inventory.service.InventorySearchService;
 import dev.chojo.ember.feature.inventory.service.ItemCustodyService;
 import dev.chojo.ember.feature.inventory.service.LineTargetService;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
+import dev.chojo.ember.feature.lending.repository.LendingSettingsRepository;
 import dev.chojo.ember.feature.lending.service.InventoryShareService;
+import dev.chojo.ember.feature.lending.service.LendingPeriods;
 import dev.chojo.ember.feature.lending.service.LoanRelay;
 import dev.chojo.ember.feature.lending.service.LoanService;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
@@ -68,7 +70,17 @@ public record TestLending(LoanService loans, FederatedLendingService federated) 
                 new StationMemberRepository(),
                 relay::get);
         var federated = new FederatedLendingService(
-                repository, transport, federation, stations, inventory, arts, shares, borrowedGear, eventBus, loans);
+                repository,
+                transport,
+                federation,
+                stations,
+                inventory,
+                arts,
+                shares,
+                borrowedGear,
+                eventBus,
+                loans,
+                new LendingPeriods(new LendingSettingsRepository()));
         relay.set(federated);
         return new TestLending(loans, federated);
     }

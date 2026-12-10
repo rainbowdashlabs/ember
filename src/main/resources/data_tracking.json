@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:0b4201477ddc09bd9d53916741ee5737c16273d2de29ceeda02769165e190ae0",
-  "generatedAt": "2026-12-11T01:43:48Z",
+  "schemaHash": "sha256:f29a448463e9c74c04d45191dde80eca76b0019b36861bef9a7f393116363b19",
+  "generatedAt": "2026-12-11T01:46:41Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -29576,7 +29576,7 @@
     "lending_rental_settings": {
       "feature": "lending",
       "scope": "STATION",
-      "tableHash": "sha256:e54979bc19bd282f7c069c900d046a91b7f7dea890044a2a95abf7d45f2fb6d5",
+      "tableHash": "sha256:3d1aae754567e569025c30d48cb24ac8d1de14cc852ed2a77e8506950b74163e",
       "columns": [
         {
           "name": "station_id",
@@ -29612,13 +29612,6 @@
           "nullable": false,
           "verified": true,
           "description": "How many days before the first day a guest has to ask at least."
-        },
-        {
-          "name": "longest_days",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "How many days one rental may last at most."
         },
         {
           "name": "horizon_months",
@@ -30266,10 +30259,62 @@
       },
       "description": "Which pieces are set aside for one line of a lending request. A table rather than a column, because a line asking for four blue radios is answered with four of them."
     },
+    "lending_settings": {
+      "feature": "lending",
+      "scope": "STATION",
+      "tableHash": "sha256:c7a89785e33e5ffc068b2be65a5ed641158abf34f1a8e6c4fad7ee46b817bda3",
+      "columns": [
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station."
+        },
+        {
+          "name": "longest_days",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "How many days one loan of the station may last at most, unless an offer sets its own bound."
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp",
+          "nullable": false,
+          "verified": true,
+          "description": "When the settings last changed."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ],
+        "rationale": "How a station lends in general moves with it."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Station configuration; names no member or account"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Station configuration; names no member or account"
+      },
+      "description": "How a station lends in general, whoever borrows. A station without a row lends by the defaults."
+    },
     "lending_terms": {
       "feature": "lending",
       "scope": "STATION",
-      "tableHash": "sha256:0516d97454e3bd11b680e8557089eb00e45380507e08dcc4a3acb124f2f366a2",
+      "tableHash": "sha256:fe06591c63e67426a8eb6af8638c9088cc9a585209ff0832ef51d8242d39dfdd",
       "columns": [
         {
           "name": "id",
@@ -30361,6 +30406,13 @@
           "nullable": true,
           "verified": true,
           "description": "The flat price of a whole loan in cents, taken where it is cheaper than the days, weekends and weeks, or NULL for none."
+        },
+        {
+          "name": "longest_days",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "How many days one loan of this gear may last at most for this audience, replacing the station's bound, or NULL for the station's."
         }
       ],
       "foreignKeys": [

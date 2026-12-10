@@ -245,6 +245,8 @@ public class RemoteLendingRoutes implements Routes {
      * @param sets        the sets on offer, each with how many whole sets are free
      * @param viaGroups   the uids of the federation groups some piece of it is offered through, as for
      *                    {@link RemoteProductSummary#viaGroups()}; null from a partner that does not send it yet
+     * @param longestDays how many days one loan of the lending station may last at most; null from a partner that
+     *                    does not send it yet
      */
     public record RemoteProduct(
             int inventoryId,
@@ -257,7 +259,36 @@ public class RemoteLendingRoutes implements Routes {
             List<RemoteKind> kinds,
             List<RemotePiece> pieces,
             List<RemoteSet> sets,
-            @Nullable List<UUID> viaGroups) {
+            @Nullable List<UUID> viaGroups,
+            @Nullable Integer longestDays) {
+
+        /** A product without the lending station's longest period, as a partner that does not send it yet. */
+        public RemoteProduct(
+                int inventoryId,
+                String name,
+                String description,
+                @Nullable String pictureKey,
+                @Nullable String icon,
+                @Nullable String color,
+                @Nullable RemoteAddress address,
+                List<RemoteKind> kinds,
+                List<RemotePiece> pieces,
+                List<RemoteSet> sets,
+                @Nullable List<UUID> viaGroups) {
+            this(
+                    inventoryId,
+                    name,
+                    description,
+                    pictureKey,
+                    icon,
+                    color,
+                    address,
+                    kinds,
+                    pieces,
+                    sets,
+                    viaGroups,
+                    null);
+        }
 
         /** A product whose rules are aimed at no federation group holding the pair. */
         public RemoteProduct(
@@ -282,7 +313,40 @@ public class RemoteLendingRoutes implements Routes {
          */
         public RemoteProduct withViaGroups(List<UUID> groups) {
             return new RemoteProduct(
-                    inventoryId, name, description, pictureKey, icon, color, address, kinds, pieces, sets, groups);
+                    inventoryId,
+                    name,
+                    description,
+                    pictureKey,
+                    icon,
+                    color,
+                    address,
+                    kinds,
+                    pieces,
+                    sets,
+                    groups,
+                    longestDays);
+        }
+
+        /**
+         * This product with the longest a loan of its lending station may last.
+         *
+         * @param days the days
+         * @return the product carrying them
+         */
+        public RemoteProduct withLongestDays(int days) {
+            return new RemoteProduct(
+                    inventoryId,
+                    name,
+                    description,
+                    pictureKey,
+                    icon,
+                    color,
+                    address,
+                    kinds,
+                    pieces,
+                    sets,
+                    viaGroups,
+                    days);
         }
 
         /** The piece of this product with that id, where it lists one: on its own or under its kind. */

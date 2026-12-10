@@ -16,13 +16,18 @@ import java.util.Map;
  * @param byLine        the price of each priced line, by the line's id; a line without a price is left out
  * @param estimateCents the non-binding price of the whole list over its days, or {@code null} where the list has no
  *                      first day or nothing on it carries a price
+ * @param longestDays   the days the list may last at most by the station's bound and the terms of what it asks
+ *                      for, a set by its parts; without a first day a set counts as the station's bound. {@code null}
+ *                      where no bound is read, as for an empty list
  */
 public record ListPrices(
-        Map<Integer, LinePrice> byLine, @Nullable Integer estimateCents) {
+        Map<Integer, LinePrice> byLine,
+        @Nullable Integer estimateCents,
+        @Nullable Integer longestDays) {
 
     /** No prices at all, for a list nothing prices. */
     public static ListPrices none() {
-        return new ListPrices(Map.of(), null);
+        return new ListPrices(Map.of(), null, null);
     }
 
     /**

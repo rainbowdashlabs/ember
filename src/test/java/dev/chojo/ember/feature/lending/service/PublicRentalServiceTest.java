@@ -35,6 +35,7 @@ import dev.chojo.ember.feature.lending.entity.SenderKind;
 import dev.chojo.ember.feature.lending.repository.InventoryShareRepository;
 import dev.chojo.ember.feature.lending.repository.LendingGuestRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
+import dev.chojo.ember.feature.lending.repository.LendingSettingsRepository;
 import dev.chojo.ember.feature.lending.repository.LendingTermsRepository;
 import dev.chojo.ember.feature.lending.repository.RentalSettingsRepository;
 import dev.chojo.ember.feature.lending.service.LendingTermsService.TermsChange;
@@ -116,8 +117,18 @@ class PublicRentalServiceTest extends RepositoryTestBase {
         var terms = new LendingTermsService(new LendingTermsRepository(), shares);
         prices = terms;
         var guestLoans = new GuestLoanService(
-                loans, loanRepository, guests, shares, terms, inventoryRepo, stationRepo, mail, new Api());
-        var rental = new RentalSettingsService(settings, stationMemberRepo, mail, new Lending());
+                loans,
+                loanRepository,
+                guests,
+                shares,
+                terms,
+                inventoryRepo,
+                stationRepo,
+                mail,
+                new Api(),
+                new LendingPeriods(new LendingSettingsRepository()));
+        var rental = new RentalSettingsService(
+                settings, stationMemberRepo, mail, new Lending(), new LendingPeriods(new LendingSettingsRepository()));
         var modules = mock(ModuleAvailability.class);
         when(modules.disabledAt(anyInt())).thenReturn(Set.of());
         var catalog = new PublicCatalogService(
@@ -137,7 +148,8 @@ class PublicRentalServiceTest extends RepositoryTestBase {
                 mock(MediaLibraryService.class),
                 inventoryRepo,
                 rental,
-                new RentalOpenness(settings, modules));
+                new RentalOpenness(settings, modules),
+                new LendingPeriods(new LendingSettingsRepository()));
         var submitters = mock(SubmitterHashService.class);
         when(submitters.hash(any(), anyInt())).thenReturn(new byte[] {1, 2, 3});
         requests = new PublicRentalService(
@@ -184,7 +196,7 @@ class PublicRentalServiceTest extends RepositoryTestBase {
                 LendingAudience.PUBLIC,
                 ShareLevel.ART,
                 tentKind,
-                new TermsChange(null, null, null, 2500, null, null, null));
+                new TermsChange(null, null, null, 2500, null, null, null, null));
     }
 
     @BeforeEach
@@ -193,6 +205,7 @@ class PublicRentalServiceTest extends RepositoryTestBase {
         when(mail.canStationSend(anyInt())).thenReturn(true);
         when(invoicing.invoicing(anyInt())).thenReturn(Optional.empty());
         settings.save(settingsWith(0, 10));
+        new LendingSettingsRepository().saveLongestDays(lender.id(), 3);
     }
 
     @AfterAll
@@ -378,6 +391,9 @@ class PublicRentalServiceTest extends RepositoryTestBase {
                 FederationRefusal.LENDING_OVER_MAXIMUM_PER_REQUEST,
                 () -> requests.estimate(
                         lender.id(), today.plusDays(1), today.plusDays(1), "art-" + tentKind + ":99999"));
+        refused(
+                FederationRefusal.LENDING_PERIOD_TOO_LONG,
+                () -> requests.estimate(lender.id(), today.plusDays(1), today.plusDays(4), "art-" + tentKind + ":1"));
     }
 
     /**
@@ -392,7 +408,7 @@ class PublicRentalServiceTest extends RepositoryTestBase {
                 LendingAudience.PUBLIC,
                 ShareLevel.ART,
                 tentKind,
-                new TermsChange(300, 700, 1500, null, null, null, null));
+                new TermsChange(300, 700, 1500, null, null, null, null, null));
         try {
             LocalDate from = today.plusDays(1);
             LocalDate to = today.plusDays(3);
@@ -413,7 +429,7 @@ class PublicRentalServiceTest extends RepositoryTestBase {
                     LendingAudience.PUBLIC,
                     ShareLevel.ART,
                     tentKind,
-                    new TermsChange(null, null, null, 2500, null, null, null));
+                    new TermsChange(null, null, null, 2500, null, null, null, null));
         }
     }
 
@@ -446,6 +462,12 @@ class PublicRentalServiceTest extends RepositoryTestBase {
                         token,
                         new GuestRentalService.GuestChange(
                                 today.plusDays(2), today.plusDays(2), List.of(new RentalLine("art-" + tentKind, 4)))));
+        refused(
+                FederationRefusal.LENDING_PERIOD_TOO_LONG,
+                () -> links.change(
+                        token,
+                        new GuestRentalService.GuestChange(
+                                today.plusDays(2), today.plusDays(5), List.of(new RentalLine("art-" + tentKind, 1)))));
         links.change(
                 token,
                 new GuestRentalService.GuestChange(
@@ -537,7 +559,7 @@ class PublicRentalServiceTest extends RepositoryTestBase {
                 FederationRefusal.LENDING_RENTAL_CONSENT_MISSING,
                 () -> requests.request(lender.id(), ask("a@example.test", 1, 1, 1, null, ""), "198.51.100.10"));
         refused(
-                FederationRefusal.LENDING_RENTAL_WINDOW_OUTSIDE,
+                FederationRefusal.LENDING_PERIOD_TOO_LONG,
                 () -> requests.request(lender.id(), ask("a@example.test", 1, 4, 1, true, ""), "198.51.100.10"));
         refused(
                 FederationRefusal.LENDING_LOAN_NOT_FREE,

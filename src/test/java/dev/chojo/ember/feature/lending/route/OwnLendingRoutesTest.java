@@ -77,7 +77,8 @@ class OwnLendingRoutesTest {
                         "FF Nord",
                         null,
                         new RemoteProduct(7, "Bänke", "", null, null, null, null, List.of(), List.of(), List.of()),
-                        List.of()));
+                        List.of(),
+                        null));
         when(catalog.days(anyInt(), anyInt(), any(), any())).thenReturn(new RemoteProductDays(List.of()));
         when(catalog.documents(anyInt(), anyInt())).thenReturn(List.of());
         when(carts.cart(any())).thenReturn(LendingCart.empty(STATION));
@@ -140,7 +141,7 @@ class OwnLendingRoutesTest {
         when(carts.cart(mine)).thenReturn(days);
         when(carts.lines(mine)).thenReturn(List.of(line));
         when(loans.listPrices(STATION, List.of(line), days.dateFrom(), null))
-                .thenReturn(new ListPrices(Map.of(5, LinePrice.of(PriceUnit.PER_DAY, 250, "Kaution")), 500));
+                .thenReturn(new ListPrices(Map.of(5, LinePrice.of(PriceUnit.PER_DAY, 250, "Kaution")), 500, 14));
 
         var view = RouteHarness.json(harness.request(client -> client.get(
                 PREFIX + "/lending/own/cart",
@@ -162,7 +163,7 @@ class OwnLendingRoutesTest {
         when(carts.cart(mine)).thenReturn(new LendingCart(STATION, null, null, "", ""));
         when(carts.lines(mine)).thenReturn(List.of(line));
         when(loans.listPrices(STATION, List.of(line), null, null))
-                .thenReturn(new ListPrices(Map.of(5, LinePrice.of(PriceUnit.PER_DAY, 250, null)), null));
+                .thenReturn(new ListPrices(Map.of(5, LinePrice.of(PriceUnit.PER_DAY, 250, null)), null, 14));
 
         var view = RouteHarness.json(harness.request(client -> client.get(
                 PREFIX + "/lending/own/cart",

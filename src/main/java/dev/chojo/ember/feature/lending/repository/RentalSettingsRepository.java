@@ -36,7 +36,8 @@ public class RentalSettingsRepository {
     }
 
     /**
-     * Writes a station's rental settings, replacing what was there.
+     * Writes a station's rental settings, replacing what was there. The longest period is not among them: it is the
+     * station's for all lending and written with the lending settings.
      *
      * @param settings the settings
      * @return the settings as written
@@ -45,12 +46,11 @@ public class RentalSettingsRepository {
         return insertReturning(
                 """
                 INSERT INTO lending_rental_settings(station_id, enabled, terms_text, privacy_link, notice_days,
-                    longest_days, horizon_months, default_max_per_request, notify_member_ids, embed_origins,
-                    guest_retention_days)
-                VALUES (:station_id, :enabled, :terms_text, :privacy_link, :notice_days, :longest_days, :horizon_months,
+                    horizon_months, default_max_per_request, notify_member_ids, embed_origins, guest_retention_days)
+                VALUES (:station_id, :enabled, :terms_text, :privacy_link, :notice_days, :horizon_months,
                     :default_max, :notify, :origins, :retention)
                 ON CONFLICT (station_id) DO UPDATE SET enabled = :enabled, terms_text = :terms_text,
-                    privacy_link = :privacy_link, notice_days = :notice_days, longest_days = :longest_days,
+                    privacy_link = :privacy_link, notice_days = :notice_days,
                     horizon_months = :horizon_months, default_max_per_request = :default_max,
                     notify_member_ids = :notify, embed_origins = :origins, guest_retention_days = :retention,
                     updated_at = now()
@@ -60,7 +60,6 @@ public class RentalSettingsRepository {
                         .bind("terms_text", settings.termsText())
                         .bind("privacy_link", settings.privacyLink())
                         .bind("notice_days", settings.noticeDays())
-                        .bind("longest_days", settings.longestDays())
                         .bind("horizon_months", settings.horizonMonths())
                         .bind("default_max", settings.defaultMaxPerRequest())
                         .bind("notify", settings.notifyMemberIds(), PostgreSqlTypes.INTEGER)

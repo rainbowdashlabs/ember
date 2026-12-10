@@ -124,6 +124,7 @@ public class LendingTermsService {
                         change.rentalCents(),
                         blankToNull(change.priceNote())),
                 change.maxPerRequest(),
+                change.longestDays(),
                 change.position(),
                 keepMissing);
         log.info("Station {} set {} lending terms on {} {}", stationId, audience, level, targetId);
@@ -333,7 +334,10 @@ public class LendingTermsService {
         boolean negative = Stream.of(change.dayCents(), change.weekendCents(), change.weekCents(), change.rentalCents())
                 .anyMatch(cents -> cents != null && cents < 0);
         Integer max = change.maxPerRequest();
-        if (negative || (max != null && max < 1)) throw FederationRefusal.LENDING_TERMS_OUT_OF_RANGE.raise();
+        Integer longest = change.longestDays();
+        boolean outOfRange =
+                (max != null && max < 1) || (longest != null && (longest < 1 || longest > LendingPeriods.MAX_DAYS));
+        if (negative || outOfRange) throw FederationRefusal.LENDING_TERMS_OUT_OF_RANGE.raise();
     }
 
     private void requireOwnGear(int stationId, ShareLevel level, int targetId) {
@@ -394,6 +398,7 @@ public class LendingTermsService {
      * @param rentalCents   the flat price of a whole loan in cents, or {@code null} for none
      * @param priceNote     a note shown with the prices, or {@code null}
      * @param maxPerRequest how many one request may ask for at most, or {@code null}
+     * @param longestDays   how many days one loan of the gear may last at most, or {@code null} for the station's
      * @param position      where the gear stands in the list, {@code null} for the start
      */
     public record TermsChange(
@@ -403,6 +408,7 @@ public class LendingTermsService {
             @Nullable Integer rentalCents,
             @Nullable String priceNote,
             @Nullable Integer maxPerRequest,
+            @Nullable Integer longestDays,
             @Nullable Integer position) {
 
         /** Whether the change holds nothing to keep. */
@@ -412,7 +418,8 @@ public class LendingTermsService {
                     && weekCents == null
                     && rentalCents == null
                     && (priceNote == null || priceNote.isBlank())
-                    && maxPerRequest == null;
+                    && maxPerRequest == null
+                    && longestDays == null;
         }
     }
 
@@ -428,6 +435,7 @@ public class LendingTermsService {
      * @param rentalCents   the flat price of a whole loan in cents, or {@code null} to keep it
      * @param priceNote     a note shown with the prices, or {@code null} to keep it
      * @param maxPerRequest how many one request may ask for at most, or {@code null} to keep it
+     * @param longestDays   how many days one loan of the gear may last at most, or {@code null} to keep it
      * @param remove        whether the change removes the row instead
      */
     public record BulkTermsChange(
@@ -439,11 +447,13 @@ public class LendingTermsService {
             @Nullable Integer rentalCents,
             @Nullable String priceNote,
             @Nullable Integer maxPerRequest,
+            @Nullable Integer longestDays,
             boolean remove) {
 
         /** The fields the change sets; those left out keep their stored value. */
         public TermsChange terms() {
-            return new TermsChange(dayCents, weekendCents, weekCents, rentalCents, priceNote, maxPerRequest, null);
+            return new TermsChange(
+                    dayCents, weekendCents, weekCents, rentalCents, priceNote, maxPerRequest, longestDays, null);
         }
     }
 

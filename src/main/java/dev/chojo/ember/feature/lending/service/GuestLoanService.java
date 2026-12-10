@@ -37,6 +37,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
@@ -61,6 +62,7 @@ public class GuestLoanService {
     private final StationRepository stations;
     private final EmailService mail;
     private final Api api;
+    private final LendingPeriods periods;
 
     @Inject
     public GuestLoanService(
@@ -72,8 +74,10 @@ public class GuestLoanService {
             InventoryRepository inventory,
             StationRepository stations,
             EmailService mail,
-            Api api) {
+            Api api,
+            LendingPeriods periods) {
         this.loans = loans;
+        this.periods = periods;
         this.loanRepository = loanRepository;
         this.guests = guests;
         this.shares = shares;
@@ -160,7 +164,8 @@ public class GuestLoanService {
 
     /**
      * The lines of a guest's loan with the public prices copied onto them and the price expected for the days,
-     * refused where a line names gear the station does not offer the public.
+     * refused where a line names gear the station does not offer the public or the days are longer than a loan of
+     * the lines may last ({@link LendingPeriods}).
      *
      * @param stationId the lending station
      * @param lines     what is asked for
@@ -173,15 +178,16 @@ public class GuestLoanService {
         var resolved = terms.termsFor(stationId, LendingAudience.PUBLIC);
         var loanLines = new ArrayList<LoanLine>();
         var estimate = new ArrayList<EstimateLine>();
+        var lineTerms = new ArrayList<Optional<LendingTerms>>();
         for (var line : lines) {
             Integer artId = kindOf(line);
-            var price = resolved.of(line.inventoryId(), artId, line.itemId())
-                    .map(LendingTerms::price)
-                    .map(LinePrice::orNull)
-                    .orElse(null);
+            var found = resolved.of(line.inventoryId(), artId, line.itemId());
+            lineTerms.add(found);
+            var price = found.map(LendingTerms::price).map(LinePrice::orNull).orElse(null);
             loanLines.add(new LoanLine(line.inventoryId(), line.itemId(), line.artId(), line.quantity(), price));
             estimate.add(new EstimateLine(line.inventoryId(), artId, line.itemId(), line.quantity()));
         }
+        LendingPeriods.require(periods.daysFor(stationId, lineTerms), from, to);
         long cents = LendingTermsService.estimate(resolved, estimate, from, to);
         return new Priced(List.copyOf(loanLines), cents > 0 ? (int) Math.min(cents, Integer.MAX_VALUE) : null);
     }

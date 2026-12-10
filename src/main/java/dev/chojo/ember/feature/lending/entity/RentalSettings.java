@@ -21,7 +21,7 @@ import java.util.List;
  * @param termsText            the rental terms a guest agrees to
  * @param privacyLink          the privacy notice shown, or {@code null} for the instance's
  * @param noticeDays           how many days before the first day a guest asks at least
- * @param longestDays          how many days one rental lasts at most
+ * @param longestDays          how many days one loan of the station lasts at most, for all lending
  * @param horizonMonths        how many months ahead guests may ask
  * @param defaultMaxPerRequest how many of one thing a request asks for at most without a public maximum, and
  *                             the highest count the public is shown
@@ -42,13 +42,44 @@ public record RentalSettings(
         List<String> embedOrigins,
         @Nullable Integer guestRetentionDays) {
 
-    /** The columns {@link #map()} reads. */
-    public static final String COLUMNS = "station_id, enabled, terms_text, privacy_link, notice_days, longest_days, "
-            + "horizon_months, default_max_per_request, notify_member_ids, embed_origins, guest_retention_days";
+    /** How many days a loan of a station may last while it set nothing, for all lending. */
+    public static final int DEFAULT_LONGEST_DAYS = 14;
+
+    /**
+     * The columns {@link #map()} reads from a row of the rental settings. The longest period is the station's for all
+     * lending, kept in the lending settings and read beside them as {@code longest_days}.
+     */
+    public static final String COLUMNS = "station_id, enabled, terms_text, privacy_link, notice_days, "
+            + "horizon_months, default_max_per_request, notify_member_ids, embed_origins, guest_retention_days, "
+            + "COALESCE((SELECT s.longest_days FROM lending_settings s "
+            + "WHERE s.station_id = lending_rental_settings.station_id), "
+            + DEFAULT_LONGEST_DAYS + ") AS longest_days";
 
     /** What a station without settings rents out: nothing, with the defaults ready to be opened. */
     public static RentalSettings defaults(int stationId) {
-        return new RentalSettings(stationId, false, "", null, 2, 14, 12, 10, List.of(), List.of(), null);
+        return new RentalSettings(
+                stationId, false, "", null, 2, DEFAULT_LONGEST_DAYS, 12, 10, List.of(), List.of(), null);
+    }
+
+    /**
+     * These settings with another longest period, the station's for all lending.
+     *
+     * @param days the days
+     * @return the settings
+     */
+    public RentalSettings withLongestDays(int days) {
+        return new RentalSettings(
+                stationId,
+                enabled,
+                termsText,
+                privacyLink,
+                noticeDays,
+                days,
+                horizonMonths,
+                defaultMaxPerRequest,
+                notifyMemberIds,
+                embedOrigins,
+                guestRetentionDays);
     }
 
     /** Reads one row. */

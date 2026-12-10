@@ -1399,6 +1399,18 @@ class LoanServiceTest extends RepositoryTestBase {
                 LocalDate.now().plusDays(1),
                 "Übung",
                 List.of(new RemoteLendingRoutes.RemoteLendingLine(inventoryIdA, null, null, 1)));
+        var tooLong = assertThrows(
+                RefusalResponse.class,
+                () -> federated.serveRequest(
+                        asking,
+                        new RemoteLendingRoutes.RemoteLendingRequest(
+                                UUID.randomUUID(),
+                                LocalDate.now(),
+                                LocalDate.now().plusDays(14),
+                                "Zeltlager",
+                                List.of(new RemoteLendingRoutes.RemoteLendingLine(inventoryIdA, null, null, 1)))));
+        assertEquals(FederationRefusal.LENDING_PERIOD_TOO_LONG, tooLong.refusal(), "fifteen days are one too many");
+
         var accepted = federated.serveRequest(asking, sent);
         assertEquals(List.of("LendSvcInventory"), accepted.labels());
         assertEquals(accepted, federated.serveRequest(asking, sent), "a request sent twice is written down once");

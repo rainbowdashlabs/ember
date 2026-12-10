@@ -26,6 +26,7 @@ import dev.chojo.ember.feature.lending.entity.LendingAudience;
 import dev.chojo.ember.feature.lending.entity.LinePrice;
 import dev.chojo.ember.feature.lending.entity.RentalSettings;
 import dev.chojo.ember.feature.lending.repository.InventoryShareRepository;
+import dev.chojo.ember.feature.lending.repository.LendingSettingsRepository;
 import dev.chojo.ember.feature.lending.repository.LendingTermsRepository;
 import dev.chojo.ember.feature.lending.repository.RentalSettingsRepository;
 import dev.chojo.ember.feature.lending.service.LendingTermsService.TermsChange;
@@ -104,8 +105,14 @@ class PublicCatalogServiceTest extends RepositoryTestBase {
                 mock(LendingCatalogDocuments.class),
                 mock(MediaLibraryService.class),
                 inventoryRepo,
-                new RentalSettingsService(settings, stationMemberRepo, mail, new Lending()),
-                new RentalOpenness(settings, modules));
+                new RentalSettingsService(
+                        settings,
+                        stationMemberRepo,
+                        mail,
+                        new Lending(),
+                        new LendingPeriods(new LendingSettingsRepository())),
+                new RentalOpenness(settings, modules),
+                new LendingPeriods(new LendingSettingsRepository()));
 
         lender = stationRepo.create("PublicRentalLender");
         benches = inventoryRepo
@@ -189,7 +196,7 @@ class PublicCatalogServiceTest extends RepositoryTestBase {
         var summary = list.products().getFirst().product();
         assertEquals(10, summary.free(), "twelve free benches show as the default maximum");
         assertEquals(
-                List.of(new CatalogTerms(null, null, LinePrice.NONE, 10)),
+                List.of(new CatalogTerms(null, null, LinePrice.NONE, 10, null)),
                 list.products().getFirst().terms());
         refused(FederationRefusal.LENDING_PRODUCT_NOT_OFFERED, () -> rental.product(lender.id(), tents, null, null));
     }
@@ -201,7 +208,7 @@ class PublicCatalogServiceTest extends RepositoryTestBase {
                 LendingAudience.PUBLIC,
                 ShareLevel.ART,
                 bench,
-                new TermsChange(null, null, null, null, null, 3, null));
+                new TermsChange(null, null, null, null, null, 3, null, null));
         try {
             var product = rental.product(lender.id(), benches, null, null).product();
             var kind = product.kinds().getFirst();
@@ -224,7 +231,7 @@ class PublicCatalogServiceTest extends RepositoryTestBase {
                     LendingAudience.PUBLIC,
                     ShareLevel.ART,
                     bench,
-                    new TermsChange(null, null, null, null, null, null, null));
+                    new TermsChange(null, null, null, null, null, null, null, null));
         }
     }
 

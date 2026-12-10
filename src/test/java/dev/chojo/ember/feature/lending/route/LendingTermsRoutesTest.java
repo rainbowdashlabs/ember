@@ -37,7 +37,7 @@ import static org.mockito.Mockito.when;
 class LendingTermsRoutesTest {
 
     private static final LendingTerms ROW = new LendingTerms(
-            1, 3, LendingAudience.PUBLIC, null, 5, null, LinePrice.of(PriceUnit.PER_DAY, 700, null), 10, 0);
+            1, 3, LendingAudience.PUBLIC, null, 5, null, LinePrice.of(PriceUnit.PER_DAY, 700, null), 10, null, 0);
 
     /** Terms are the lending manager's; each call reaches the service with its level and its gear. */
     @Test
@@ -65,7 +65,7 @@ class LendingTermsRoutesTest {
                         LendingAudience.PUBLIC,
                         ShareLevel.ART,
                         5,
-                        new TermsChange(700, null, 3000, null, null, 10, null));
+                        new TermsChange(700, null, 3000, null, null, 10, null, null));
 
         var listed =
                 harness.request(client -> client.get(PREFIX + "/lending/terms?audience=PUBLIC", harness.as(manager)));
@@ -95,7 +95,7 @@ class LendingTermsRoutesTest {
                         eq(3),
                         eq(LendingAudience.MEMBERS),
                         eq(List.of(new BulkTermsChange(
-                                ShareLevel.INVENTORY, 4, null, null, null, 100, null, null, false))));
+                                ShareLevel.INVENTORY, 4, null, null, null, 100, null, null, null, false))));
     }
 
     /** A level has to be named, and terms holding nothing remove their row. */

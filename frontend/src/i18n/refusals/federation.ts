@@ -185,7 +185,7 @@ export default {
     'X-189': 'Gib einen ersten und einen letzten Tag an, höchstens 62 Tage auseinander, den ersten zuerst',
     'X-190': 'Gib zwischen einer und 50 Zeilen an, jede mit der gewünschten Anzahl',
     'X-191': 'Stimme den Mietbedingungen und dem Datenschutzhinweis zu, damit die Anfrage gesendet werden kann',
-    'X-192': 'Die Tage liegen vor der kürzesten Vorlaufzeit, weiter voraus, als die Organisation Anfragen annimmt, oder länger, als eine Miete dauern darf',
+    'X-192': 'Die Tage liegen vor der kürzesten Vorlaufzeit oder weiter voraus, als die Organisation Anfragen annimmt',
     'X-193': 'Zu diesem Link gibt es keine Anfrage. Eine Anfrage, die nicht innerhalb von 48 Stunden bestätigt wird, verfällt',
     'X-194': 'Eine Ausleihe dieses Gastes läuft noch, deshalb bleiben die Daten, bis sie zurück oder zurückgezogen ist',
     'X-195': 'Bestätige die Anfrage zuerst. Erst danach lässt sie sich ändern und Nachrichten schreiben',
@@ -217,4 +217,6 @@ export default {
     'X-223': 'Bestätige die Erklärung und gib den Namen an, unter dem du unterschreibst',
     'X-224': 'Die Ausleihe ist nicht mehr zugesagt oder ausgegeben, deshalb wird ihr Mietvertrag nicht mehr unterschrieben',
     'X-225': 'Der Mietvertrag wurde neu erstellt. Lies den neuen und unterschreibe diesen',
+    'X-238': 'Eine Ausleihe dauert hier höchstens so lange',
+    'X-239': 'Die längste Dauer ist mindestens ein Tag und höchstens ein Jahr',
 }
