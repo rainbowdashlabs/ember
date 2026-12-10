@@ -113,4 +113,32 @@ class ReservedNeedClaimsTest {
 
         assertEquals(List.of(4, 1, 1, 1), quantities(claims));
     }
+
+    /**
+     * A reservation picked for a line lessens exactly that line, up to its amount, even where it sets aside
+     * another kind; the line written first gets nothing of it.
+     */
+    @Test
+    void aReservationPickedForALineLessensThatLineOnly() {
+        var first = need(1, 1, BENCHES, 2, FROM, TO);
+        var picked = need(2, 1, TENTS, 3, FROM, TO);
+        var substitute = new EquipmentClaim(ClaimOrigin.BLOCK_COUNT, BENCHES, "", 1, DAY, 2, FROM, TO, false, 2);
+
+        var shared = EquipmentAvailabilityService.shareReservations(List.of(first, picked, substitute));
+
+        assertEquals(List.of(2, 1, 2), quantities(shared.claims()));
+        assertEquals(2, shared.taken().get(2).getFirst().amount());
+        assertEquals(null, shared.taken().get(1), "the earlier line of benches takes nothing of it");
+    }
+
+    /** A reservation picked for a line but holding only the date does not stand in for the line's lead day. */
+    @Test
+    void aReservationPickedForALineButShorterThanItLeavesTheLineCounted() {
+        var loadedTheDayBefore = need(3, 1, TENTS, 4, FROM.minusSeconds(24 * 3600), TO);
+        var onTheDateOnly = new EquipmentClaim(ClaimOrigin.BLOCK_COUNT, TENTS, "", 1, DAY, 4, FROM, TO, false, 3);
+
+        var shared = EquipmentAvailabilityService.shareReservations(List.of(loadedTheDayBefore, onTheDateOnly));
+
+        assertEquals(List.of(4, 4), quantities(shared.claims()));
+    }
 }

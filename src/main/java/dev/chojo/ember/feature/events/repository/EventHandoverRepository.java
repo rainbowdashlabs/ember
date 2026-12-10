@@ -227,8 +227,20 @@ public class EventHandoverRepository {
     }
 
     private static void moveHandoversOfSeriesNeeds(int source, int target, DateSpan span) {
+        repointToCopiedNeeds("event_equipment_handover", source, target, span);
+        repointToCopiedNeeds("inventory_block", source, target, span);
+    }
+
+    /**
+     * Points the rows of one table filed against a moved date of a series at the copy of the line of
+     * equipment they were filed for, which the appointment taking the date over carries now: a handover, or
+     * own gear reserved for the line.
+     *
+     * @param table a table with {@code need_id} and {@code event_date}
+     */
+    private static void repointToCopiedNeeds(String table, int source, int target, DateSpan span) {
         query("""
-                UPDATE event_equipment_handover h
+                UPDATE %s h
                 SET need_id = copy.id
                 FROM event_equipment_need original
                          JOIN event_equipment_need copy
@@ -241,7 +253,7 @@ public class EventHandoverRepository {
                 WHERE original.id = h.need_id
                   AND original.event_id = :source
                   AND original.event_date IS NULL
-                  AND %s;""", within("h.event_date", span))
+                  AND %s;""", table, within("h.event_date", span))
                 .single(bound(call().bind("source", source).bind("target", target), span))
                 .update();
     }

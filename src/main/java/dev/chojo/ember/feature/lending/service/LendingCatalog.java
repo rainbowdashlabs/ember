@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.lending.service;
 
 import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.feature.equipment.entity.ClaimSnapshot;
+import dev.chojo.ember.feature.equipment.entity.EquipmentClaim;
 import dev.chojo.ember.feature.equipment.service.EquipmentAvailabilityService;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteAddress;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteDay;
@@ -66,6 +67,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -238,6 +240,18 @@ public class LendingCatalog {
      * @return the products on offer, in the order asked
      */
     public RemoteProductBatch productBatch(int stationId, SharePolicy policy, RemoteProductQuery query) {
+        return productBatch(stationId, policy, query, claim -> false);
+    }
+
+    /**
+     * Several products at once as {@link #productBatch(int, SharePolicy, RemoteProductQuery)} counts them,
+     * leaving out the claims given: what the station sets aside for one of its appointments is counted
+     * without that appointment's own lines, which the reservation answers.
+     *
+     * @param aside the claims not to count
+     */
+    public RemoteProductBatch productBatch(
+            int stationId, SharePolicy policy, RemoteProductQuery query, Predicate<EquipmentClaim> aside) {
         Window window = Window.of(query.from(), query.to());
         List<Integer> ids = query.inventoryIds();
         var asked = ids == null
@@ -248,7 +262,7 @@ public class LendingCatalog {
                 .filter(stock -> asked.contains(stock.inventory().id()))
                 .collect(Collectors.toMap(stock -> stock.inventory().id(), Function.identity(), (a, b) -> a));
         var kinds = artRepository.findByStation(stationId);
-        Counter counter = counter(stationId, window).asking(offered.values(), kinds);
+        Counter counter = counter(stationId, window, aside).asking(offered.values(), kinds);
         var kindsByInventory = kinds.stream().collect(Collectors.groupingBy(InventoryArt::inventoryId));
         Map<Integer, ItemPresentation> presentations =
                 offered.isEmpty() ? Map.of() : inventoryRepository.findItemPresentationsByStation(stationId);
@@ -454,10 +468,15 @@ public class LendingCatalog {
      * whatever the days, answered from the claims (loans, the station's own needs, blocks) read once.
      */
     private Counter counter(int stationId, @Nullable Window window) {
+        return counter(stationId, window, claim -> false);
+    }
+
+    private Counter counter(int stationId, @Nullable Window window, Predicate<EquipmentClaim> aside) {
         Station station = stationRepository.findById(stationId).orElse(null);
         ZoneId zone = StationFormat.timezoneOf(station);
         Window days = window != null ? window : Window.today(StationFormat.today(station));
-        return new Counter(stationId, zone, days, availability.snapshot(stationId, days.from(zone), days.to(zone)));
+        return new Counter(
+                stationId, zone, days, availability.snapshotBeside(stationId, days.from(zone), days.to(zone), aside));
     }
 
     private static LineTarget target(int inventoryId, @Nullable Integer artId) {

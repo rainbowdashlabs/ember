@@ -5,11 +5,13 @@
  */
 package dev.chojo.ember.feature.lending.repository;
 
+import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.equipment.EquipmentTestSupport;
 import dev.chojo.ember.feature.equipment.repository.EquipmentAvailabilityRepository;
 import dev.chojo.ember.feature.events.entity.DateSpan;
 import dev.chojo.ember.feature.events.repository.EventHandoverRepository;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
+import dev.chojo.ember.feature.inventory.entity.LineTarget;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import org.junit.jupiter.api.AfterAll;
@@ -19,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
@@ -118,6 +121,46 @@ class AppointmentBlockRepositoryTest extends RepositoryTestBase {
 
         assertEquals(target.id(), eventOf(moved));
         assertEquals(source.id(), eventOf(stays));
+    }
+
+    /**
+     * A reservation picked for a line of a series follows its date to the appointment taking the date over,
+     * and names the copy of the line there.
+     */
+    @Test
+    void aReservationOfASeriesLineFollowsItsDateToTheCopiedLine() {
+        var needs = newEventServices(new DomainEventBus(Set.of())).equipmentNeeds();
+        var series = EquipmentTestSupport.weekly(eventRepo, station.id(), "BlocksReihe", DAY);
+        var taking = EquipmentTestSupport.oneOff(eventRepo, station.id(), "BlocksEinzeln", DAY);
+        var line = needs.add(series.id(), station.id(), null, LineTarget.inventory(inventoryId), 2, 0, 0);
+        int block = lendingRepo
+                .createBlock(
+                        station.id(),
+                        inventoryId,
+                        null,
+                        List.of(),
+                        2,
+                        DAY,
+                        DAY,
+                        "Reserviert",
+                        series.id(),
+                        DAY,
+                        line.id())
+                .id();
+        var handover = new EventHandoverRepository();
+        handover.copyConfiguration(series.id(), taking.id());
+
+        handover.moveDates(series.id(), taking.id(), DateSpan.only(DAY));
+
+        var copied = equipmentNeedRepo.findByEvent(taking.id()).getFirst();
+        assertEquals(taking.id(), eventOf(block));
+        assertEquals(
+                copied.id(),
+                query("SELECT need_id FROM inventory_block WHERE id = :id;")
+                        .single(call().bind("id", block))
+                        .map(row -> row.getInt("need_id"))
+                        .first()
+                        .orElseThrow());
     }
 
     @Test

@@ -105,6 +105,7 @@ class RouteConventionsTest {
 
     /** Route classes that serve one part of a module, wherever their feature puts them. */
     private static final Map<String, StationModule> MODULE_ROUTE_CLASSES = Map.ofEntries(
+            Map.entry("EquipmentReservationRoutes", StationModule.INVENTORY_LENDING),
             Map.entry("FederatedInventoryTagRoutes", StationModule.INVENTORY_LENDING),
             Map.entry("FederatedLendingRoutes", StationModule.INVENTORY_LENDING),
             Map.entry("InventoryCheckRoutes", StationModule.INVENTORY_CHECKS),

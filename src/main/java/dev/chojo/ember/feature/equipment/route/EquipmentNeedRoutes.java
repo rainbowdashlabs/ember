@@ -396,7 +396,12 @@ public class EquipmentNeedRoutes implements Routes {
         ctx.status(HttpStatus.NO_CONTENT);
     }
 
-    private static LocalDate requiredDate(Context ctx) {
+    /**
+     * The date a request names in its query.
+     *
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when it names none or something that is no date
+     */
+    static LocalDate requiredDate(Context ctx) {
         String raw = ctx.queryParam("date");
         if (raw == null || raw.isBlank()) throw EquipmentRefusal.EQUIPMENT_DATE_MISSING.raise();
         try {

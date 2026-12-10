@@ -118,6 +118,7 @@ import dev.chojo.ember.feature.discovery.service.FederationPartnerSeeder;
 import dev.chojo.ember.feature.documents.route.DocumentRoutes;
 import dev.chojo.ember.feature.equipment.route.EquipmentBrowseRoutes;
 import dev.chojo.ember.feature.equipment.route.EquipmentNeedRoutes;
+import dev.chojo.ember.feature.equipment.route.EquipmentReservationRoutes;
 import dev.chojo.ember.feature.events.handler.EventCancelledHandler;
 import dev.chojo.ember.feature.events.handler.EventChangedHandler;
 import dev.chojo.ember.feature.events.handler.EventCreatedHandler;
@@ -722,6 +723,7 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(StationLocationLookupRoutes.class);
         routesBinder.addBinding().to(SetupRoutes.class);
         routesBinder.addBinding().to(EquipmentNeedRoutes.class);
+        routesBinder.addBinding().to(EquipmentReservationRoutes.class);
         routesBinder.addBinding().to(EquipmentBrowseRoutes.class);
         routesBinder.addBinding().to(EventStructureRoutes.class);
         routesBinder.addBinding().to(EventPlaceRoutes.class);

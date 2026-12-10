@@ -230,7 +230,7 @@ public class EquipmentAvailabilityRepository {
     public List<BlockClaim> blockClaims(int stationId, LocalDate from, LocalDate to) {
         return query("""
                 SELECT b.id, b.inventory_id, b.art_id, b.quantity, b.block_from, b.block_to,
-                       coalesce(b.reason, '') AS reason, b.event_id, b.event_date,
+                       coalesce(b.reason, '') AS reason, b.event_id, b.event_date, b.need_id,
                        coalesce((SELECT array_agg(bi.item_id ORDER BY bi.item_id)
                                  FROM inventory_block_item bi
                                  WHERE bi.block_id = b.id), '{}') AS item_ids
@@ -252,7 +252,8 @@ public class EquipmentAvailabilityRepository {
                         row.getObject("block_to", LocalDate.class),
                         row.getString("reason"),
                         row.getObject("event_id", Integer.class),
-                        row.getObject("event_date", LocalDate.class)))
+                        row.getObject("event_date", LocalDate.class),
+                        row.getObject("need_id", Integer.class)))
                 .all();
     }
 
@@ -330,5 +331,6 @@ public class EquipmentAvailabilityRepository {
             LocalDate blockTo,
             String reason,
             @Nullable Integer eventId,
-            @Nullable LocalDate eventDate) {}
+            @Nullable LocalDate eventDate,
+            @Nullable Integer needId) {}
 }

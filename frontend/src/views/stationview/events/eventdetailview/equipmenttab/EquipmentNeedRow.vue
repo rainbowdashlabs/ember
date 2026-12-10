@@ -33,6 +33,7 @@ const {t} = useI18n()
 const split = computed(() =>
     t('eventEquipment.split', {
       own: props.coverage.own,
+      reserved: props.coverage.reserved,
       borrowed: props.coverage.borrowed,
       outstanding: props.coverage.outstanding,
     }))

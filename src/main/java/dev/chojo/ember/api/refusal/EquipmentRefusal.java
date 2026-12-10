@@ -61,7 +61,19 @@ public enum EquipmentRefusal implements Refusal {
     RECOMMENDATION_PIECE_NOT_A_NUMBER(12, HttpStatus.BAD_REQUEST, Sentences.EQUIPMENT_PIECE_MISSING),
 
     /** A collected list counted again without the span it is wanted for. */
-    COLLECTED_LIST_WINDOW_MISSING(13, HttpStatus.BAD_REQUEST, "Give the first day the collected list is wanted for");
+    COLLECTED_LIST_WINDOW_MISSING(13, HttpStatus.BAD_REQUEST, "Give the first day the collected list is wanted for"),
+
+    /** Own gear to reserve for an appointment that is not free over its date, or not that many of it. */
+    RESERVATION_MORE_THAN_FREE(
+            14,
+            HttpStatus.CONFLICT,
+            "Not that much of the station's own gear is free on that date, so nothing was reserved"),
+
+    /** A reservation of an appointment that is not here, or belongs to another appointment. */
+    RESERVATION_NOT_HERE(15, HttpStatus.NOT_FOUND, "This reservation is not one of this appointment"),
+
+    /** A reservation naming neither a number nor chosen pieces. */
+    RESERVATION_EMPTY(16, HttpStatus.BAD_REQUEST, "Give how many to reserve or which pieces, so nothing was reserved");
 
     private final Definition definition;
 

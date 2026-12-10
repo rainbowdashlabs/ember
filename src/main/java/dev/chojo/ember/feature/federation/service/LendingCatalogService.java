@@ -224,53 +224,71 @@ public class LendingCatalogService implements FederationServer {
             RemoteProduct product = answered.get(
                     new ProductRef(summary.stationId(), summary.product().inventoryId()));
             if (product == null) continue;
-            for (var kind : product.kinds()) {
-                if (kind.free() <= 0) continue;
-                offers.add(new KindOffer(
-                        product.inventoryId(),
-                        product.name(),
-                        kind.artId(),
-                        kind.artId() == null ? null : kind.name(),
-                        summary.stationId(),
-                        summary.stationName(),
-                        kind.free(),
-                        kind.pictureKey(),
-                        kind.icon(),
-                        kind.color(),
-                        kind.artId() == null && product.pieces().isEmpty()));
-            }
-            int singles =
-                    (int) product.pieces().stream().filter(RemotePiece::free).count();
-            if (singles > 0) {
-                offers.add(new KindOffer(
-                        product.inventoryId(),
-                        product.name(),
-                        null,
-                        null,
-                        summary.stationId(),
-                        summary.stationName(),
-                        singles,
-                        product.pictureKey(),
-                        product.icon(),
-                        product.color(),
-                        false));
-            }
-            for (var set : product.sets()) {
-                if (set.free() <= 0) continue;
-                setOffers.add(new SetOffer(
-                        product.inventoryId(),
-                        product.name(),
-                        set.setId(),
-                        set.name(),
-                        summary.stationId(),
-                        summary.stationName(),
-                        set.free(),
-                        set.pictureKey() != null ? set.pictureKey() : product.pictureKey(),
-                        set.parts()));
-            }
+            collectOffers(summary.stationId(), summary.stationName(), product, offers, setOffers);
         }
         if (!offers.isEmpty() || !products.products().isEmpty()) return new KindOffers(offers, setOffers, null);
         return new KindOffers(offers, setOffers, products.emptyReason());
+    }
+
+    /**
+     * The rows one product of a station adds to the kind offers: one per kind with something free, one
+     * for the free single pieces, and one per set with a whole set free.
+     *
+     * @param stationUid  the station the product is of
+     * @param stationName what that station is called
+     * @param product     the product, counted for the days asked about
+     * @param offers      where the kind rows go
+     * @param setOffers   where the set rows go
+     */
+    public static void collectOffers(
+            UUID stationUid,
+            String stationName,
+            RemoteProduct product,
+            List<KindOffer> offers,
+            List<SetOffer> setOffers) {
+        for (var kind : product.kinds()) {
+            if (kind.free() <= 0) continue;
+            offers.add(new KindOffer(
+                    product.inventoryId(),
+                    product.name(),
+                    kind.artId(),
+                    kind.artId() == null ? null : kind.name(),
+                    stationUid,
+                    stationName,
+                    kind.free(),
+                    kind.pictureKey(),
+                    kind.icon(),
+                    kind.color(),
+                    kind.artId() == null && product.pieces().isEmpty()));
+        }
+        int singles = (int) product.pieces().stream().filter(RemotePiece::free).count();
+        if (singles > 0) {
+            offers.add(new KindOffer(
+                    product.inventoryId(),
+                    product.name(),
+                    null,
+                    null,
+                    stationUid,
+                    stationName,
+                    singles,
+                    product.pictureKey(),
+                    product.icon(),
+                    product.color(),
+                    false));
+        }
+        for (var set : product.sets()) {
+            if (set.free() <= 0) continue;
+            setOffers.add(new SetOffer(
+                    product.inventoryId(),
+                    product.name(),
+                    set.setId(),
+                    set.name(),
+                    stationUid,
+                    stationName,
+                    set.free(),
+                    set.pictureKey() != null ? set.pictureKey() : product.pictureKey(),
+                    set.parts()));
+        }
     }
 
     /**

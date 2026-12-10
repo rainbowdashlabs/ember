@@ -41,6 +41,7 @@ import dev.chojo.ember.feature.lending.entity.BorrowerKind;
 import dev.chojo.ember.feature.lending.entity.LoanBorrower;
 import dev.chojo.ember.feature.lending.entity.LoanLine;
 import dev.chojo.ember.feature.lending.entity.LoanMessage;
+import dev.chojo.ember.feature.lending.entity.ReservedBlock;
 import dev.chojo.ember.feature.lending.entity.SenderKind;
 import dev.chojo.ember.feature.lending.entity.SharePolicy;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
@@ -281,6 +282,29 @@ public class LoanService {
      */
     public int releaseBlocksOfEvent(int eventId) {
         return repository.deleteBlocksOfEvent(eventId);
+    }
+
+    /**
+     * The blocks reserving own gear for one date of an appointment, that date's and the whole
+     * appointment's.
+     *
+     * @param eventId the appointment
+     * @param date    the date
+     * @return the blocks
+     */
+    public List<ReservedBlock> blocksOfEvent(int eventId, LocalDate date) {
+        return repository.findBlocksOfEvent(eventId, date);
+    }
+
+    /**
+     * Gives back one block reserving own gear, only through the appointment it reserves for.
+     *
+     * @param blockId the block
+     * @param eventId the appointment
+     * @return whether a block went
+     */
+    public boolean releaseBlockOfEvent(int blockId, int eventId) {
+        return repository.deleteBlockOfEvent(blockId, eventId);
     }
 
     /**
@@ -862,6 +886,28 @@ public class LoanService {
      *                         pieces of two inventories, or gives a number where none fits
      */
     public InventoryBlock createBlock(int stationId, BlockTarget scope, LocalDate from, LocalDate to, String reason) {
+        return createBlock(stationId, scope, from, to, reason, null, null, null);
+    }
+
+    /**
+     * Holds gear back as {@link #createBlock(int, BlockTarget, LocalDate, LocalDate, String)} does, reserving
+     * it for an appointment of the station, which gives it back when it is called off.
+     *
+     * @param eventId   the appointment the gear is reserved for, or {@code null} for a block set by hand
+     * @param eventDate the date of a series the gear is reserved for, or {@code null} for the whole appointment
+     * @param needId    the line of the appointment the reservation answers, or {@code null}
+     * @return the block as written
+     * @throws RefusalResponse as the block set by hand does
+     */
+    public InventoryBlock createBlock(
+            int stationId,
+            BlockTarget scope,
+            LocalDate from,
+            LocalDate to,
+            String reason,
+            @Nullable Integer eventId,
+            @Nullable LocalDate eventDate,
+            @Nullable Integer needId) {
         var resolved = resolveBlock(stationId, scope);
         var block = repository.createBlock(
                 stationId,
@@ -871,7 +917,10 @@ public class LoanService {
                 resolved.quantity(),
                 from,
                 to,
-                reason);
+                reason,
+                eventId,
+                eventDate,
+                needId);
         log.info("Created inventory block {} for station {}", block.id(), stationId);
         return block;
     }

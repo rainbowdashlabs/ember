@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.lending.repository;
 
+import de.chojo.sadu.mapper.rowmapper.RowMapping;
 import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
 import de.chojo.sadu.queries.api.call.Call;
 import de.chojo.sadu.queries.converter.StandardValueConverter;
@@ -19,6 +20,7 @@ import dev.chojo.ember.feature.inventory.repository.ItemCustodySql;
 import dev.chojo.ember.feature.lending.entity.LinePrice;
 import dev.chojo.ember.feature.lending.entity.LoanBorrower;
 import dev.chojo.ember.feature.lending.entity.LoanMessage;
+import dev.chojo.ember.feature.lending.entity.ReservedBlock;
 import dev.chojo.ember.feature.lending.entity.SenderKind;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Singleton;
@@ -60,7 +62,7 @@ public class LendingRepository {
             "id, request_id, sender_kind, sender_station_uid, sender_member_id, message, is_system, created_at";
     /** A block with its chosen pieces as an array, read from {@code inventory_block b}. */
     private static final String INVENTORY_BLOCK_SELECT = """
-            SELECT b.id, b.station_id, b.inventory_id, b.art_id, b.quantity, b.block_from, b.block_to, b.reason,
+            SELECT b.id, b.station_id, b.inventory_id, b.art_id, b.quantity, b.block_from, b.block_to, b.reason, b.event_date, b.need_id,
                    coalesce((SELECT array_agg(bi.item_id ORDER BY bi.item_id)
                              FROM inventory_block_item bi
                              WHERE bi.block_id = b.id), '{}') AS item_ids
@@ -766,17 +768,12 @@ public class LendingRepository {
             LocalDate blockFrom,
             LocalDate blockTo,
             String reason) {
-        return createBlock(stationId, inventoryId, artId, itemIds, quantity, blockFrom, blockTo, reason, null, null);
+        return createBlock(
+                stationId, inventoryId, artId, itemIds, quantity, blockFrom, blockTo, reason, null, null, null);
     }
 
     /**
-     * Writes a block as {@link #createBlock(int, Integer, Integer, List, Integer, LocalDate, LocalDate, String)}
-     * does, reserving the gear for an appointment of the station, which takes the block away again when
-     * it is cancelled or deleted.
-     *
-     * <p>A reservation for an appointment of a series carries the date it is for, so calling off that one
-     * date gives it back; a block without a date reserves for the appointment as a whole and stays when one
-     * date is called off.
+     * Writes a block reserving gear for an appointment of the station, picked for none of its lines.
      *
      * @param eventId   the appointment the gear is reserved for, or {@code null} for a block set by hand
      * @param eventDate the date of that appointment, or {@code null} for the appointment as a whole
@@ -793,12 +790,42 @@ public class LendingRepository {
             String reason,
             @Nullable Integer eventId,
             @Nullable LocalDate eventDate) {
+        return createBlock(
+                stationId, inventoryId, artId, itemIds, quantity, blockFrom, blockTo, reason, eventId, eventDate, null);
+    }
+
+    /**
+     * Writes a block as {@link #createBlock(int, Integer, Integer, List, Integer, LocalDate, LocalDate, String)}
+     * does, reserving the gear for an appointment of the station, which takes the block away again when
+     * it is cancelled or deleted.
+     *
+     * <p>A reservation for an appointment of a series carries the date it is for, so calling off that one
+     * date gives it back; a block without a date reserves for the appointment as a whole and stays when one
+     * date is called off.
+     *
+     * @param eventId   the appointment the gear is reserved for, or {@code null} for a block set by hand
+     * @param eventDate the date of that appointment, or {@code null} for the appointment as a whole
+     * @param needId    the line of the appointment the reservation answers, or {@code null}
+     * @return the block as written
+     */
+    public InventoryBlock createBlock(
+            int stationId,
+            @Nullable Integer inventoryId,
+            @Nullable Integer artId,
+            List<Integer> itemIds,
+            @Nullable Integer quantity,
+            LocalDate blockFrom,
+            LocalDate blockTo,
+            String reason,
+            @Nullable Integer eventId,
+            @Nullable LocalDate eventDate,
+            @Nullable Integer needId) {
         return Transactions.call(() -> {
             int id = query("""
                             INSERT INTO inventory_block(station_id, inventory_id, art_id, quantity, block_from, block_to, reason,
-                                                        event_id, event_date)
+                                                        event_id, event_date, need_id)
                             VALUES (:station_id, :inventory_id, :art_id, :quantity, :block_from, :block_to, :reason,
-                                    :event_id, :event_date)
+                                    :event_id, :event_date, :need_id)
                             RETURNING id;""")
                     .single(call().bind("station_id", stationId)
                             .bind("inventory_id", inventoryId)
@@ -808,7 +835,8 @@ public class LendingRepository {
                             .bind("block_to", blockTo)
                             .bind("reason", reason)
                             .bind("event_id", eventId)
-                            .bind("event_date", eventDate))
+                            .bind("event_date", eventDate)
+                            .bind("need_id", needId))
                     .map(row -> row.getInt("id"))
                     .first()
                     .orElseThrow();
@@ -868,6 +896,42 @@ public class LendingRepository {
                 .single(call().bind("station_id", stationId))
                 .map(InventoryBlock.map())
                 .all();
+    }
+
+    /**
+     * The blocks reserving gear for one date of an appointment: those for that date and those for the
+     * appointment as a whole.
+     *
+     * @param eventId the appointment
+     * @param date    the date
+     * @return the blocks, oldest first
+     */
+    public List<ReservedBlock> findBlocksOfEvent(int eventId, LocalDate date) {
+        RowMapping<InventoryBlock> block = InventoryBlock.map();
+        return query(INVENTORY_BLOCK_SELECT + " " + """
+                 WHERE b.event_id = :event_id
+                   AND (b.event_date IS NULL OR b.event_date = :event_date)
+                 ORDER BY b.id;""")
+                .single(call().bind("event_id", eventId).bind("event_date", date))
+                .map(row -> new ReservedBlock(
+                        block.map(row),
+                        row.getObject("event_date", LocalDate.class),
+                        row.getObject("need_id", Integer.class)))
+                .all();
+    }
+
+    /**
+     * Takes away one block reserving gear for an appointment, only through that appointment.
+     *
+     * @param blockId the block
+     * @param eventId the appointment it has to reserve for
+     * @return whether a block went
+     */
+    public boolean deleteBlockOfEvent(int blockId, int eventId) {
+        return query("DELETE FROM inventory_block WHERE id = :id AND event_id = :event_id;")
+                .single(call().bind("id", blockId).bind("event_id", eventId))
+                .delete()
+                .changed();
     }
 
     /**

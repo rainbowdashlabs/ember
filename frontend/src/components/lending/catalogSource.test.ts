@@ -8,7 +8,7 @@ import {AxiosError, type AxiosResponse} from 'axios'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import type {CartLineView, CartView, ProductSummary} from '@/api/generated/schema'
 import {emptyCartView, stubCatalogSource} from '@/test/catalogSource'
-import {mergedCatalogSource, partnerCatalogSource, type CatalogSource} from './catalogSource'
+import {mergedCatalogSource, ownStockForAppointment, partnerCatalogSource, type CatalogSource} from './catalogSource'
 
 const carts = vi.hoisted(() => ({
     getCart: vi.fn(),
@@ -20,6 +20,9 @@ const carts = vi.hoisted(() => ({
     checkoutCart: vi.fn(),
 }))
 vi.mock('@/api/lendingCart', () => carts)
+
+const ownOffers = vi.hoisted(() => vi.fn())
+vi.mock('@/api/equipment', () => ({ownOffers}))
 
 function summary(stationId: string, name: string): ProductSummary {
     return {
@@ -202,5 +205,20 @@ describe('mergedCatalogSource', () => {
         vi.mocked(own.cart.checkout).mockResolvedValue({sent: [], failed: [], notesMissing: ['own']})
 
         expect(await merged.cart.checkout()).toEqual({sent: [], failed: ['p1'], notesMissing: ['own']})
+    })
+})
+
+/** The own gear of a station offered on the page that collects an appointment's equipment. */
+describe('ownStockForAppointment', () => {
+    it('lists the own offers of the appointment\'s date and shows the station\'s own photos', async () => {
+        ownOffers.mockResolvedValue({offers: [], sets: [], emptyReason: null})
+        const source = ownStockForAppointment(3, '2030-06-12')
+
+        await source.listKindOffers!()
+
+        expect(ownOffers).toHaveBeenCalledWith(3, '2030-06-12')
+        expect(source.pictureUrl('any', 'k-1', 64)).toBe('/inventory-pictures/k-1?size=64')
+        expect(source.showsStations).toBe(false)
+        expect(source.key).toBe('own-appointment-3-2030-06-12')
     })
 })

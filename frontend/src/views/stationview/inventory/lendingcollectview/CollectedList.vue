@@ -10,7 +10,7 @@ import SubHeader from '@/components/typography/SubHeader.vue'
 import ErrorBadge from '@/components/badge/ErrorBadge.vue'
 import DeleteButton from '@/components/button/DeleteButton.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
-import type {LineCheck} from '@/api/generated/schema'
+import type {LineCheck, Reservation} from '@/api/generated/schema'
 
 /** One line as the screen holds it, before anything has been asked of anybody. */
 export interface CollectedEntry {
@@ -33,12 +33,17 @@ const props = defineProps<{
   sending: boolean
   /** Whether anything can be asked for at all, which needs the appointment the list is being built for. */
   canSend: boolean
+  /** The own gear already set aside for the appointment, which needs no request. */
+  reservations?: Reservation[]
 }>()
 
 const emit = defineEmits<{
   remove: [key: string]
   send: []
+  release: [reservationId: number]
 }>()
+
+const reserved = computed(() => props.reservations ?? [])
 
 const {t} = useI18n()
 
@@ -78,9 +83,26 @@ function availableFor(entry: CollectedEntry): number | null {
   <div class="space-y-4" data-testid="collected-list">
     <SubHeader>{{ t('lendingCollect.listTitle') }}</SubHeader>
 
-    <p v-if="entries.length === 0" class="text-sm text-(--text-muted)" data-testid="collected-empty">
+    <p v-if="entries.length === 0 && reserved.length === 0" class="text-sm text-(--text-muted)" data-testid="collected-empty">
       {{ t('lendingCollect.listEmpty') }}
     </p>
+
+    <div v-if="reserved.length > 0" class="space-y-1" data-testid="collected-reserved">
+      <span class="text-sm font-medium">{{ t('lendingCollect.reservedTitle') }}</span>
+      <div
+          v-for="reservation in reserved"
+          :key="reservation.id"
+          class="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-bg-light-accent/50 dark:border-bg-dark-accent/50"
+          data-testid="collected-reservation"
+      >
+        <span class="text-sm">{{ reservation.quantity }}x {{ reservation.artName ?? reservation.inventoryName }}</span>
+        <DeleteButton
+            :label="t('lendingCollect.release')"
+            data-testid="collected-release"
+            @click="emit('release', reservation.id)"
+        />
+      </div>
+    </div>
 
     <div v-for="group in groups" :key="group.stationId" class="space-y-1" data-testid="collected-group">
       <span class="text-sm font-medium">{{ group.stationName }}</span>
