@@ -1,0 +1,92 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+/** @vitest-environment happy-dom */
+import {enableAutoUnmount, flushPromises, shallowMount} from '@vue/test-utils'
+import {createI18n} from 'vue-i18n'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
+import type {OwnLoanDetail, OwnLoanView as OwnLoan} from '@/api/generated/schema'
+import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
+import ErrorButton from '@/components/button/ErrorButton.vue'
+import RemoteAttachmentsCard from '@/components/attachments/RemoteAttachmentsCard.vue'
+import type {RemoteAttachmentReader} from '@/components/attachments/attachment'
+import OwnLoanLines from './ownloanview/OwnLoanLines.vue'
+import OwnLoanMessages from './ownloanview/OwnLoanMessages.vue'
+import OwnLoanView from './OwnLoanView.vue'
+
+enableAutoUnmount(afterEach)
+
+const api = vi.hoisted(() => ({
+    getOwnLoan: vi.fn(),
+    withdrawOwnLoan: vi.fn(),
+    listOwnLoanDocuments: vi.fn(),
+    ownLoanDocumentUrl: (loanId: number, documentId: number) => `/lending/own/loans/${loanId}/documents/${documentId}/file`,
+}))
+vi.mock('@/api/lendingOwn', () => api)
+
+vi.mock('vue-router', async original => ({
+    ...(await original<typeof import('vue-router')>()),
+    useRoute: () => ({params: {id: '9'}}),
+}))
+
+const i18n = createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': {}, en: {}}, missingWarn: false, fallbackWarn: false})
+
+function loan(overrides: Partial<OwnLoan> = {}): OwnLoan {
+    return {
+        id: 9, status: 'REQUESTED', dateFrom: '2030-06-12', dateTo: '2030-06-13', occasion: 'Zeltlager', borrowerMemberId: 11,
+        borrowerName: 'Mia', estimateCents: 500, createdAt: '2030-06-01T00:00:00Z', canWithdraw: true, ...overrides,
+    }
+}
+
+function detail(overrides: Partial<OwnLoan> = {}): OwnLoanDetail {
+    return {loan: loan(overrides), lines: [{label: 'Zelt', quantity: 2, priceCents: 250, priceUnit: 'PER_DAY', priceNote: null}]}
+}
+
+async function page() {
+    const wrapper = shallowMount(OwnLoanView, {global: {plugins: [i18n], renderStubDefaultSlot: true}})
+    await flushPromises()
+    return wrapper
+}
+
+/** One of the member's own loans. */
+describe('OwnLoanView', () => {
+    beforeEach(() => {
+        vi.clearAllMocks()
+    })
+
+    it('shows the loan with its lines and messages, and no documents before it is handed over', async () => {
+        api.getOwnLoan.mockResolvedValue(detail())
+        const wrapper = await page()
+
+        expect(api.getOwnLoan).toHaveBeenCalledWith(9)
+        expect(wrapper.findComponent(OwnLoanLines).props('lines')).toHaveLength(1)
+        expect(wrapper.findComponent(OwnLoanMessages).props('loanId')).toBe(9)
+        expect(wrapper.findComponent(RemoteAttachmentsCard).exists()).toBe(false)
+    })
+
+    it('reads the gear\'s documents of a loan that is handed over', async () => {
+        api.getOwnLoan.mockResolvedValue(detail({status: 'LENT', canWithdraw: false}))
+        const wrapper = await page()
+        const card = wrapper.findComponent(RemoteAttachmentsCard).props() as unknown as {reader: RemoteAttachmentReader}
+
+        expect(card.reader.fileUrl(4)).toBe('/lending/own/loans/9/documents/4/file')
+        expect(wrapper.find('[data-testid="own-loan-withdraw"]').exists()).toBe(false)
+    })
+
+    it('withdraws an unanswered loan after asking, and reads it again', async () => {
+        api.getOwnLoan.mockResolvedValueOnce(detail()).mockResolvedValueOnce(detail({status: 'CLOSED', canWithdraw: false}))
+        api.withdrawOwnLoan.mockResolvedValue(loan({status: 'CLOSED'}))
+        const wrapper = await page()
+
+        await wrapper.findComponent(ErrorButton).vm.$emit('click')
+        expect(wrapper.findComponent(ConfirmDeleteModal).props('modelValue')).toBe(true)
+        await wrapper.findComponent(ConfirmDeleteModal).vm.$emit('confirm')
+        await flushPromises()
+
+        expect(api.withdrawOwnLoan).toHaveBeenCalledWith(9)
+        expect(api.getOwnLoan).toHaveBeenCalledTimes(2)
+        expect(wrapper.find('[data-testid="own-loan-withdraw"]').exists()).toBe(false)
+    })
+})

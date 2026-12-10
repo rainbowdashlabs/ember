@@ -20,7 +20,7 @@ const PRODUCT = {
 
 function line(values: Partial<CartLineView>): CartLineView {
     return {id: 1, stationId: 'b1', stationName: 'Nord', inventoryId: 7, artId: null, itemId: null, quantity: 1,
-        inventoryName: 'Fest', lineName: '', pictureKey: null, setId: null, ...values}
+        inventoryName: 'Fest', lineName: '', pictureKey: null, setId: null, priceCents: null, priceUnit: null, priceNote: null, ...values}
 }
 
 /** A set in the cart holds its parts, so a set and its kinds together never ask for more than is free. */

@@ -80,6 +80,7 @@ const {t} = useI18n()
                        @click="emit('markReplaced')">
         {{ t('itemDetail.markReplaced') }}
       </SecondaryButton>
+      <slot/>
     </ButtonRow>
     <MutedText v-if="missing && props.item.assignedTo" size="sm" tag="p" data-testid="item-missing-hint">
       {{ t('itemDetail.missingHint') }}

@@ -9,6 +9,7 @@ import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.feature.federation.entity.LendingCart;
+import dev.chojo.ember.feature.federation.entity.LendingCartLine;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduct;
@@ -17,6 +18,9 @@ import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductD
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductList;
 import dev.chojo.ember.feature.lending.entity.BorrowerKind;
 import dev.chojo.ember.feature.lending.entity.CartOwner;
+import dev.chojo.ember.feature.lending.entity.LinePrice;
+import dev.chojo.ember.feature.lending.entity.ListPrices;
+import dev.chojo.ember.feature.lending.entity.PriceUnit;
 import dev.chojo.ember.feature.lending.service.LendingCartService;
 import dev.chojo.ember.feature.lending.service.LendingCartService.NewCartLine;
 import dev.chojo.ember.feature.lending.service.MemberCartService;
@@ -28,12 +32,14 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -71,6 +77,7 @@ class OwnLendingRoutesTest {
         when(carts.cart(any())).thenReturn(LendingCart.empty(STATION));
         when(carts.lines(any())).thenReturn(List.of());
         when(carts.check(any())).thenReturn(List.of());
+        when(loans.listPrices(anyInt(), anyList(), any(), any())).thenReturn(ListPrices.none());
         harness = RouteHarness.serving(
                 new OwnLendingRoutes(catalog), new OwnLendingCartRoutes(carts, mock(LendingCartService.class), loans));
         mine = CartOwner.member(STATION, TestSessions.MEMBER_ID);
@@ -99,6 +106,26 @@ class OwnLendingRoutesTest {
             assertEquals(403, call("GET", path, null, StationPermission.INVENTORY_LENDING_REQUEST), path);
             assertEquals(200, call("GET", path, null, StationPermission.INVENTORY_LENDING_MEMBER), path);
         }
+    }
+
+    @Test
+    void theListCarriesTheMembersPricesAndTheEstimate() {
+        var line = new LendingCartLine(5, OWN, 7, 3, null, 2, "Bänke", "Bank", null, null);
+        var days = new LendingCart(STATION, LocalDate.of(2030, 6, 12), null, "", "");
+        when(carts.cart(mine)).thenReturn(days);
+        when(carts.lines(mine)).thenReturn(List.of(line));
+        when(loans.listPrices(STATION, List.of(line), days.dateFrom(), null))
+                .thenReturn(new ListPrices(Map.of(5, new LinePrice(250, PriceUnit.PER_DAY, "Kaution")), 500));
+
+        var view = RouteHarness.json(harness.request(client -> client.get(
+                PREFIX + "/lending/own/cart",
+                harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_LENDING_MEMBER)))));
+
+        assertEquals(500, view.get("estimateCents").asInt());
+        var priced = view.get("lines").get(0);
+        assertEquals(250, priced.get("priceCents").asInt());
+        assertEquals("PER_DAY", priced.get("priceUnit").asText());
+        assertEquals("Kaution", priced.get("priceNote").asText());
     }
 
     @Test

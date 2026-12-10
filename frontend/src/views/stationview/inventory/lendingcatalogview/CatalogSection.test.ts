@@ -32,7 +32,7 @@ vi.mock('@/api/federationGroups', () => ({
 function holding(lines: Partial<CartLineView>[]) {
     vi.mocked(source.cart.read).mockResolvedValue({...emptyCartView(), lines: lines.map(line => ({
         id: 1, stationId: 'b', stationName: 'FF Süd', inventoryId: 4, artId: null, itemId: null, quantity: 1,
-        inventoryName: 'Zelt', lineName: '', pictureKey: null, setId: null, ...line,
+        inventoryName: 'Zelt', lineName: '', pictureKey: null, setId: null, priceCents: null, priceUnit: null, priceNote: null, ...line,
     }))})
 }
 

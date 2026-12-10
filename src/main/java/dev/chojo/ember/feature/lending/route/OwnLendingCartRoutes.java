@@ -184,7 +184,12 @@ public class OwnLendingCartRoutes implements Routes {
 
     private CartView view(StationSession session) {
         CartOwner owner = owner(session);
+        var cart = service.cart(owner);
+        var lines = service.lines(owner);
         return CartView.of(
-                service.cart(owner), service.lines(owner), uid -> carts.stationName(uid, session.stationId()));
+                cart,
+                lines,
+                uid -> carts.stationName(uid, session.stationId()),
+                loans.listPrices(session.stationId(), lines, cart.dateFrom(), cart.dateTo()));
     }
 }

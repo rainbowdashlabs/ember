@@ -11,7 +11,8 @@ import PieceThumb from '@/components/inventory/PieceThumb.vue'
 import SearchInput from '@/components/input/text/SearchInput.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import MutedText from '@/components/typography/MutedText.vue'
-import type {RemotePiece} from '@/api/generated/schema'
+import type {CatalogTerms, RemotePiece} from '@/api/generated/schema'
+import PriceTag from '@/components/lending/PriceTag.vue'
 import {offerLook} from '@/util/offerLook'
 import {useCatalogSource} from '@/composables/useCatalogSource'
 import SharedValues from './SharedValues.vue'
@@ -25,6 +26,8 @@ const props = defineProps<{
   stationUid: string
   /** Whether days were chosen, which decides whether "free" means today or those days. */
   windowed: boolean
+  /** The terms of the product's rows, shown where the catalog carries prices. */
+  terms?: CatalogTerms[]
 }>()
 
 const emit = defineEmits<{
@@ -45,6 +48,11 @@ const shown = computed(() => {
   if (!words) return props.pieces
   return props.pieces.filter(piece => `${piece.name} ${piece.description}`.toLowerCase().includes(words))
 })
+
+/** The terms of a single piece. */
+function termsOf(piece: RemotePiece): CatalogTerms | undefined {
+  return props.terms?.find(terms => terms.itemId === piece.itemId)
+}
 
 function freeLabel(piece: RemotePiece): string {
   if (props.windowed) return piece.free ? t('lendingProduct.freeInWindow') : t('lendingProduct.notFreeInWindow')
@@ -71,6 +79,7 @@ function freeLabel(piece: RemotePiece): string {
           </span>
         </BareButton>
         <SharedValues :fields="piece.fields" class="basis-full"/>
+        <PriceTag v-if="source.showsPrices" :terms="termsOf(piece)" class="basis-full"/>
         <slot name="action" :piece="piece"/>
       </li>
     </ul>

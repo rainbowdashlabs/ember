@@ -32,7 +32,7 @@ export function useCatalogCart(source: MaybeRefOrGetter<CatalogSource>) {
     const cart = computed(() => mergedCartView(parts().map(part => carts.value[part.key])))
 
     function current(): CartView {
-        return cart.value ?? {dateFrom: null, dateTo: null, occasion: '', note: '', lines: []}
+        return cart.value ?? {dateFrom: null, dateTo: null, occasion: '', note: '', estimateCents: null, lines: []}
     }
 
     async function applyTo(part: CatalogSource, change: (list: CatalogCart) => Promise<CartView>): Promise<void> {

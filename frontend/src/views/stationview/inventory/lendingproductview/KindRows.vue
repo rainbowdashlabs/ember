@@ -6,7 +6,8 @@
 <script lang="ts" setup>
 import {useI18n} from 'vue-i18n'
 import PieceThumb from '@/components/inventory/PieceThumb.vue'
-import type {RemoteKind, RemotePiece} from '@/api/generated/schema'
+import type {CatalogTerms, RemoteKind, RemotePiece} from '@/api/generated/schema'
+import PriceTag from '@/components/lending/PriceTag.vue'
 import {offerLook} from '@/util/offerLook'
 import {useCatalogSource} from '@/composables/useCatalogSource'
 import ProductDescription from './ProductDescription.vue'
@@ -18,12 +19,14 @@ import SharedValues from './SharedValues.vue'
  * is done with it, such as putting some in the cart; where the pieces of a kind differ in a value the
  * station shows, they follow the row one by one, each to be put in the cart on its own.
  */
-defineProps<{
+const props = withDefaults(defineProps<{
   kinds: RemoteKind[]
   stationUid: string
   /** The name of the one row of an inventory of copies, which has no kind of its own. */
   productName: string
-}>()
+  /** The terms of the product's rows, shown where the catalog carries prices. */
+  terms?: CatalogTerms[]
+}>(), {terms: () => []})
 
 defineSlots<{
   action(props: {kind: RemoteKind}): unknown
@@ -33,6 +36,11 @@ defineSlots<{
 
 const {t} = useI18n()
 const source = useCatalogSource()
+
+/** The terms of a count row: its kind's, or for an inventory of copies the product's. */
+function termsOf(kind: RemoteKind): CatalogTerms | undefined {
+  return props.terms.find(terms => terms.itemId == null && terms.artId === kind.artId)
+}
 </script>
 
 <template>
@@ -44,6 +52,7 @@ const source = useCatalogSource()
         <p class="font-medium">{{ kind.name || productName }}</p>
         <ProductDescription :text="kind.description" folded/>
         <SharedValues :fields="kind.fields"/>
+        <PriceTag v-if="source.showsPrices" :terms="termsOf(kind)"/>
         <p class="text-sm font-medium" :class="kind.free > 0 ? 'text-success' : 'text-(--text-muted)'">
           {{ t('lendingCatalog.free', {count: kind.free}) }}
         </p>

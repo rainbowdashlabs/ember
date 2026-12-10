@@ -6,10 +6,19 @@
 /** @vitest-environment happy-dom */
 import {mount} from '@vue/test-utils'
 import {defineComponent, h, type PropType} from 'vue'
-import {describe, expect, it} from 'vitest'
+import {computed} from 'vue'
+import {describe, expect, it, vi} from 'vitest'
 import type {CatalogSource} from '@/components/lending/catalogSource'
 import {stubCatalogSource} from '@/test/catalogSource'
-import {useCatalogSource} from './useCatalogSource'
+import {provideCatalogSource, useCatalogSource} from './useCatalogSource'
+
+const session = vi.hoisted(() => ({permissions: [] as string[]}))
+vi.mock('@/composables/useSession', () => ({
+    useSession: () => ({
+        sessionInfo: computed(() => ({stationId: 'own-uid'})),
+        hasPermission: (permission: string) => session.permissions.includes(permission),
+    }),
+}))
 
 /** The key of the source each part reads, in the order they were set up. */
 function partsReading() {
@@ -44,5 +53,37 @@ describe('useCatalogSource', () => {
         ]))
 
         expect(read).toEqual(['page', 'page', 'dialog', 'dialog'])
+    })
+})
+
+/** A page names its catalog, and a lending manager's partner pages carry the station's own gear as well. */
+describe('provideCatalogSource', () => {
+    function pageReading(page: 'partners' | 'own') {
+        const {Part, read} = partsReading()
+        mount(defineComponent({
+            setup() {
+                provideCatalogSource(page)
+                return () => h(Part)
+            },
+        }))
+        return read
+    }
+
+    it('reads the station\'s own gear on the members\' pages', () => {
+        session.permissions = []
+
+        expect(pageReading('own')).toEqual(['own'])
+    })
+
+    it('reads the partner catalog alone for somebody who only asks partners', () => {
+        session.permissions = ['INVENTORY_LENDING_REQUEST']
+
+        expect(pageReading('partners')).toEqual(['partners'])
+    })
+
+    it('adds the station\'s own gear to the partner catalog of a lending manager', () => {
+        session.permissions = ['INVENTORY_LENDING_MANAGER']
+
+        expect(pageReading('partners')).toEqual(['partners+own'])
     })
 })

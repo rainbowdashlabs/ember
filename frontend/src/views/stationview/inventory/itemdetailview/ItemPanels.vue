@@ -12,6 +12,7 @@ import NoteEditor from '@/components/comment/NoteEditor.vue'
 import ItemMetadataPanel from './ItemMetadataPanel.vue'
 import DefectPanel from './DefectPanel.vue'
 import ItemActionsPanel from './ItemActionsPanel.vue'
+import LendToMemberButton from '../lendtomember/LendToMemberButton.vue'
 import OwnedElsewherePanel from './OwnedElsewherePanel.vue'
 import ReportLossPanel from './ReportLossPanel.vue'
 import ItemHistoryPanel from './ItemHistoryPanel.vue'
@@ -64,6 +65,8 @@ const emit = defineEmits<{
   markLost: []
   markFound: []
   markReplaced: []
+  /** The piece was lent to a member, so it stands elsewhere now. */
+  lent: []
 }>()
 
 /** The piece's own photo, which the header shows before its kind's and its inventory's. */
@@ -119,7 +122,10 @@ watch(() => props.itemId, async id => {
       @mark-lost="emit('markLost')"
       @mark-found="emit('markFound')"
       @mark-replaced="emit('markReplaced')"
-  />
+  >
+    <LendToMemberButton v-if="!props.item.assignedTo && !props.heldByLoan && !props.onMovement" :inventory-id="props.item.inventoryId"
+                        @lent="emit('lent')"/>
+  </ItemActionsPanel>
 
   <ItemDocumentsPanel :item-id="props.itemId" :editable="props.canEditItem && !props.ownedElsewhere"/>
 

@@ -31,7 +31,8 @@ const props = defineProps<{
 }>()
 
 const {t} = useI18n()
-const cart = useCatalogCart(useCatalogSource(() => props.source))
+const source = useCatalogSource(() => props.source)
+const cart = useCatalogCart(source)
 const quantity = ref(1)
 watch(() => props.left, value => { quantity.value = Math.min(Math.max(1, quantity.value), Math.max(1, value)) })
 
@@ -44,7 +45,7 @@ const {run, running, failure} = useAsyncAction(() => cart.add({...props.line, qu
       <QuantityStepper v-model="quantity" :max="Math.max(1, left)" :disabled="left < 1"
                        :label="t('lendingCart.quantityOf', {name})"/>
       <PrimaryButton :icon="['fas', 'cart-shopping']" :disabled="left < 1 || running" data-testid="lending-cart-add" @click="run()">
-        {{ t('lendingCart.add') }}
+        {{ t(source.labels.list.add) }}
       </PrimaryButton>
     </div>
     <MutedText v-if="heldText" data-testid="lending-row-in-cart">{{ heldText }}</MutedText>

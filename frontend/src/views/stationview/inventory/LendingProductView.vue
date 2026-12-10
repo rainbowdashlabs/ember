@@ -120,12 +120,13 @@ const initialRow = computed(() => {
         </section>
         <section v-if="detail.product.kinds.length > 0" class="space-y-2">
           <SubHeader>{{ t('lendingProduct.kinds') }}</SubHeader>
-          <KindRows :kinds="detail.product.kinds" :station-uid="detail.stationId" :product-name="detail.product.name">
+          <KindRows :kinds="detail.product.kinds" :station-uid="detail.stationId" :product-name="detail.product.name"
+                    :terms="detail.terms">
             <template #action="{kind}">
               <AddCountToCart :station-id="detail.stationId" :product="detail.product" :kind="kind"/>
             </template>
             <template #pieces="{pieces}">
-              <PieceList :pieces="pieces" :station-uid="detail.stationId" :windowed="!!dateFrom" @open="opened = $event">
+              <PieceList :pieces="pieces" :station-uid="detail.stationId" :windowed="!!dateFrom" :terms="detail.terms" @open="opened = $event">
                 <template #action="{piece}">
                   <AddPieceToCart :station-id="detail.stationId" :product="detail.product" :piece="piece"/>
                 </template>
@@ -135,7 +136,7 @@ const initialRow = computed(() => {
         </section>
         <section v-if="detail.product.pieces.length > 0" class="space-y-2">
           <SubHeader>{{ t('lendingProduct.pieces') }}</SubHeader>
-          <PieceList :pieces="detail.product.pieces" :station-uid="detail.stationId" :windowed="!!dateFrom" @open="opened = $event">
+          <PieceList :pieces="detail.product.pieces" :station-uid="detail.stationId" :windowed="!!dateFrom" :terms="detail.terms" @open="opened = $event">
             <template #action="{piece}">
               <AddPieceToCart :station-id="detail.stationId" :product="detail.product" :piece="piece"/>
             </template>
