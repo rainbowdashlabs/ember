@@ -613,3 +613,55 @@ test.describe('Quiz by link', () => {
     })
 })
 
+
+/**
+ * A live quiz from start to podium: the host starts it from a catalog and shows it on the projector page, a phone
+ * without a login joins by the code, answers the open question on a tile and sees its result, the projector reveals
+ * and ends on the podium, and the phone shows that the quiz is over once the host ends it.
+ */
+test.describe('Live quiz', () => {
+    test('a phone joins by the code, answers on a tile and the quiz ends on the podium', async ({managerPage: page, browser}) => {
+        const catalog = await api<{id: number}>(page, 'post', '/quiz/catalogs', {name: unique('Livekatalog')})
+        await api(page, 'post', `/quiz/catalogs/${catalog.id}/questions`, {
+            title: unique('Livefrage'),
+            quizQuestionType: 'TRUE_FALSE',
+            points: 1,
+            config: {correctAnswer: true},
+        })
+
+        await page.goto(`/station/quiz/catalogs/${catalog.id}`)
+        await page.getByTestId('live-start-open').click()
+        await expect(page.getByTestId('live-start-count')).toBeVisible()
+        await page.getByTestId('live-start-go').click()
+        await page.waitForURL(/\/station\/quiz\/live\/[0-9a-f-]+/)
+        const code = (await page.getByTestId('live-lobby-code').textContent())!.trim()
+
+        const phone = await (await browser.newContext()).newPage()
+        try {
+            await phone.goto(`/live/${code}`)
+            await phone.getByTestId('live-join-name').first().click()
+            await phone.getByTestId('live-join-confirm-yes').click()
+            await expect(phone.getByTestId('live-join-waiting')).toBeVisible()
+
+            await expect(page.getByTestId('live-lobby-names').locator('li')).toHaveCount(1)
+            await page.getByTestId('live-host-go-on').click()
+            await expect(page.getByTestId('live-question')).toBeVisible()
+
+            await phone.getByTestId('live-phone-tile').first().click()
+            await expect(phone.getByTestId('live-phone-outcome')).toHaveAttribute('data-outcome', 'right')
+            await expect(page.getByTestId('live-reveal')).toBeVisible()
+            await expect(page.getByTestId('live-ranking-row')).toHaveCount(1)
+
+            await page.getByTestId('live-host-go-on').click()
+            await expect(page.getByTestId('live-podium')).toBeVisible()
+            await expect(phone.getByTestId('live-phone-place')).toBeVisible()
+
+            await page.getByTestId('live-host-end').click()
+            await page.getByTestId('live-host-end-yes').click()
+            await page.waitForURL(/\/station\/quiz\/catalogs/)
+            await expect(phone.getByTestId('live-phone-ended')).toBeVisible()
+        } finally {
+            await phone.context().close()
+        }
+    })
+})

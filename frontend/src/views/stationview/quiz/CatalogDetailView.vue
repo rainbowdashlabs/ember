@@ -10,10 +10,11 @@ import { useRoute, useRouter } from 'vue-router'
 import ViewContent from '@/components/layout/ViewContent.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
-import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import CatalogHeader from './catalogdetailview/CatalogHeader.vue'
 import CategorySection from './catalogdetailview/CategorySection.vue'
 import QuestionSection from './catalogdetailview/QuestionSection.vue'
+import LiveQuizStartDialog from './catalogdetailview/LiveQuizStartDialog.vue'
+import CatalogDetailActions from './catalogdetailview/CatalogDetailActions.vue'
 import { StationPermission, type QuizCatalogDetail, type QuizCatalogRequest, type QuizQuestion, type QuizQuestionReport, type QuestionStatistics } from '@/api/generated/schema'
 import { quiz } from '@/api'
 import { tabStationId } from '@/util/tabPlace'
@@ -45,6 +46,16 @@ const isFederated = computed(() => {
 })
 
 const readonly = computed(() => isFederated.value || !canEdit.value)
+const canHostLive = computed(() => !isFederated.value && hasPermission(StationPermission.QUIZ_LIVE_HOST))
+
+const showLiveStart = ref(false)
+const liveSelection = ref<QuizQuestion[]>([])
+
+/** Opens the start of a live quiz, from the questions selected in the list or from the whole catalog. */
+function startLive(selection: QuizQuestion[]) {
+  liveSelection.value = selection
+  showLiveStart.value = true
+}
 
 const catalog = ref<QuizCatalogDetail | null>(null)
 const questions = ref<QuizQuestion[]>([])
@@ -115,9 +126,7 @@ watch(loaded, (v) => { if (v) loadData() }, { immediate: true })
 <template>
   <ViewContent :title="pageTitle" :subtitle="t('pages.quiz-catalog-detail.subtitle')">
     <div class="space-y-6">
-      <SecondaryButton :icon="['fas', 'chevron-left']" @click="router.push({ name: 'quiz-catalogs' })">
-        {{ t('common.back') }}
-      </SecondaryButton>
+      <CatalogDetailActions :can-start-live="canHostLive && questions.length > 0" @back="router.push({ name: 'quiz-catalogs' })" @start-live="startLive([])" />
 
       <Spinner v-if="loading && !catalog" size="lg" />
       <FailureAlert :failure="failure"/>
@@ -147,6 +156,14 @@ watch(loaded, (v) => { if (v) loadData() }, { immediate: true })
           :readonly="readonly"
           @updated="loadData"
           @error="onError"
+          @start-live="startLive"
+        />
+        <LiveQuizStartDialog
+          v-model:show="showLiveStart"
+          :catalog-id="catalogId"
+          :questions="questions"
+          :categories="catalog.categories"
+          :selected="liveSelection"
         />
       </template>
     </div>

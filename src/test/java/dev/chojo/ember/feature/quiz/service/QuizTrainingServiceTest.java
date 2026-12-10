@@ -34,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -172,6 +173,21 @@ class QuizTrainingServiceTest {
 
         assertEquals(verdict.boxBefore(), verdict.boxAfter());
         verify(progress, never()).save(any());
+    }
+
+    @Test
+    void aLiveAnswerMovesTheQuestionThroughTheBoxesLikeATrainingAnswer() {
+        when(progress.find(MEMBER, 7)).thenReturn(Optional.empty());
+        var saved = ArgumentCaptor.forClass(TrainingProgress.class);
+
+        service.takeLiveAnswer(MEMBER, 7, 1);
+        service.takeLiveAnswer(MEMBER, 8, 0);
+
+        verify(progress, times(2)).save(saved.capture());
+        assertEquals(
+                TrainingProgress.FIRST_BOX + 1, saved.getAllValues().getFirst().box());
+        assertEquals(1, saved.getAllValues().getFirst().rightCount());
+        assertEquals(1, saved.getAllValues().get(1).wrongCount());
     }
 
     @Test

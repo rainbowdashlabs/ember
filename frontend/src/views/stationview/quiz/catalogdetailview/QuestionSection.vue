@@ -59,6 +59,7 @@ function reportsFor(questionId: number): QuizQuestionReport[] {
 const emit = defineEmits<{
   updated: []
   error: [failure: Failure]
+  startLive: [questions: QuizQuestion[]]
 }>()
 
 const { t } = useI18n()
@@ -383,6 +384,7 @@ function onBatchDone() {
       :selected-count="selectedIds.size"
       :has-multiple-choice="selectedHasMc"
       :has-unchecked-ai="selectedHasUncheckedAi"
+      @start-live="emit('startLive', selectedQuestions)"
       @select-all="selectAll"
       @deselect-all="deselectAll"
       @action="openBatchAction"

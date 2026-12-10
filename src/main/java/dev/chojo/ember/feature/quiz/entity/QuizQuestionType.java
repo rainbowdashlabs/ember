@@ -45,6 +45,11 @@ public enum QuizQuestionType {
         return this != FREE_ANSWER && this != IMAGE_TEXT && this != TRUE_FALSE;
     }
 
+    /** Whether the grader scores an answer to this type without a person looking at it. */
+    public boolean gradedOnItsOwn() {
+        return this != FREE_ANSWER && this != IMAGE_TEXT;
+    }
+
     /**
      * Whether an AI provider can write questions of this type. A type built around a picture cannot be
      * written from text alone.

@@ -423,9 +423,14 @@ public enum StationPermission implements RouteRole {
      */
     TEST_CATALOG_EDIT(StationModule.QUIZ, TEST_CATALOG_VIEW),
     /**
+     * Allows hosting a live quiz from a catalog: showing its questions on a projector while members answer on
+     * their phones
+     */
+    QUIZ_LIVE_HOST(StationModule.QUIZ, TEST_CATALOG_VIEW),
+    /**
      * Allows configuring new quizzes
      */
-    TEST_CONFIGURE(StationModule.QUIZ, TEST_CATALOG_EDIT),
+    TEST_CONFIGURE(StationModule.QUIZ, TEST_CATALOG_EDIT, QUIZ_LIVE_HOST),
 
     /**
      * Allows reading the test results of users

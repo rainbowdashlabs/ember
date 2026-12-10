@@ -2,12 +2,13 @@
 
 ## v26.29.0
 
-Organisationen schließen sich zu Föderationsgruppen zusammen und teilen mit der ganzen Gruppe statt mit jedem Partner einzeln.
+Organisationen schließen sich zu Föderationsgruppen zusammen und teilen mit der ganzen Gruppe statt mit jedem Partner einzeln. Ein Fragenkatalog lässt sich live auf dem Beamer spielen, und alle antworten auf dem eigenen Handy.
 
 ### Neue Funktionen
 
 - **Föderationsgruppen.** Eine Organisation tritt einer Föderationsgruppe bei, statt sich mit jedem Mitglied einzeln zu föderieren, und ist mit dem Beitritt Partner aller Mitglieder. Gruppen stehen im Verzeichnis oder sind über einen Gruppencode erreichbar, und sie nehmen Organisationen auf Anfrage oder mit einer Einladung auf. Verwaltende Organisationen nehmen Anfragen an oder lehnen sie ab, entfernen Mitglieder, ernennen weitere Verwaltende und können die Gruppe an eine andere verwaltende Organisation übergeben, auch auf einer anderen Instanz. Jede Organisation kann eine Partnerschaft aus der Gruppe pausieren, ihre Funktionen schalten und einzelne Mitglieder von ihren Partnerschaften ausnehmen. Beim Verlassen einer Gruppe enden die Partnerschaften, die nur die Gruppe gestiftet hat, und eine Organisation, die auf eine andere Instanz umzieht, nimmt ihre Gruppen mit.
 - **Teilen mit einer Föderationsgruppe.** Termine, Terminvorlagen, Terminreihen, Neuigkeiten, Wiki-Einträge, Leihangebote, Quizkataloge, Prüfprotokolle und Boards lassen sich mit einer Föderationsgruppe teilen, zusätzlich zu einzelnen Partnern. Eine solche Freigabe erreicht die Mitglieder der Gruppe, wie sie gerade sind: Wer später beitritt, sieht sie, und wer austritt, sieht sie nicht mehr. Die Partneransichten kennzeichnen, was über eine Gruppe kam, und lassen sich nach Gruppe filtern. Im Verleih geht eine Regel für einen einzelnen Partner der Regel für seine Gruppe vor, sodass sich ein Stück einem einzelnen Mitglied vorenthalten lässt. Zugriff auf ein Board über mehrere Gruppen addiert sich für jede Person.
+- **Live-Quiz für den Übungsabend.** Ein Live-Quiz startet aus einem Fragenkatalog, mit allen Fragen, einer Kategorie oder einer Auswahl, einer Zeit pro Frage und der Wahl, ob Schnelligkeit zählt. Der Beamer zeigt einen Code und einen QR-Code, und die Mitglieder machen ohne Anmeldung auf dem Handy mit, indem sie ihren Namen wählen. Jede Frage erscheint mit einem Countdown auf dem Beamer und wird auf den Handys beantwortet, Auswahl- und Wahr-oder-falsch-Fragen als große farbige Felder. Nach jeder Frage zeigt der Beamer die richtige Antwort, wie oft jede Antwort gewählt wurde, die Erklärung und die besten Fünf, und jedes Handy zeigt die eigenen Punkte und den eigenen Platz. Am Ende steht ein Siegertreppchen mit der ganzen Rangliste, und jede Antwort zählt im Quiz-Training der Mitglieder und in der Statistik der Frage. Leiten lässt es sich mit dem neuen Recht „Live-Quiz leiten“, das mit dem Einrichten von Tests kommt.
 
 ### Verbesserungen
 
