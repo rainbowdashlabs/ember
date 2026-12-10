@@ -34,6 +34,7 @@ import dev.chojo.ember.feature.media.entity.MediaContent;
 import dev.chojo.ember.feature.media.service.MediaLibraryService;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
+import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -294,6 +295,16 @@ public class MemberLoanService {
         var answer = products.get(new ProductKey(line.lendingStationUid(), line.inventoryId()));
         return LendingCartService.checkLine(line, answer == null ? null : answer.product(), lines)
                 .state();
+    }
+
+    /**
+     * The day it is at the station, which decides whether a loan is overdue.
+     *
+     * @param stationId the station
+     * @return its day
+     */
+    public LocalDate today(int stationId) {
+        return StationFormat.today(stations.findById(stationId).orElse(null));
     }
 
     /**

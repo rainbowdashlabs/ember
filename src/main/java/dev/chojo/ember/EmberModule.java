@@ -355,6 +355,7 @@ import dev.chojo.ember.feature.lending.route.OwnLendingRoutes;
 import dev.chojo.ember.feature.lending.route.OwnLoanRoutes;
 import dev.chojo.ember.feature.lending.service.LendingReturnService;
 import dev.chojo.ember.feature.lending.service.LoanRelay;
+import dev.chojo.ember.feature.lending.service.MemberLoanOverdueService;
 import dev.chojo.ember.feature.lostandfound.route.LostAndFoundRoutes;
 import dev.chojo.ember.feature.lostandfound.service.LostAndFoundFeedDetails;
 import dev.chojo.ember.feature.mail.route.FailedMailRoutes;
@@ -1205,6 +1206,7 @@ public class EmberModule extends AbstractModule {
         taskSources.addBinding().to(FinanceFeeRequests.class);
         taskSources.addBinding().to(FinanceLeavers.class);
         taskSources.addBinding().to(LendingReturnService.class);
+        taskSources.addBinding().to(MemberLoanOverdueService.class);
         taskSources.addBinding().to(MailImportPoller.class);
         taskSources.addBinding().to(AuthCleanupSweeper.class);
         taskSources.addBinding().to(ProblemReportSweeper.class);

@@ -2539,3 +2539,13 @@ COMMENT ON COLUMN ember_schema.lending_cart_line.lending_station_uid IS
 INSERT INTO ember_schema.station_permission (name)
 VALUES ('INVENTORY_LENDING_MEMBER')
 ON CONFLICT (name) DO NOTHING;
+
+-- Lending: members, overdue
+-- A member's loan past its last day is announced once, to the member and to the station's lending managers. The
+-- return reminders a station sends its partners keep their own mark.
+
+ALTER TABLE ember_schema.lending_request
+    ADD COLUMN overdue_notified_at TIMESTAMPTZ NULL;
+
+COMMENT ON COLUMN ember_schema.lending_request.overdue_notified_at IS
+    'When the member borrowing the gear and the station''s lending managers were notified that it is out past its last day, NULL while they were not. Only loans to members are notified, once, the day after the last day.';

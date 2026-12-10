@@ -347,6 +347,46 @@ public class LendingRepository {
     }
 
     /**
+     * The loans to members of stations on this instance whose last day was before today at that station
+     * and that nobody was notified of as overdue yet.
+     *
+     * @return the loans, the longest overdue first
+     */
+    public List<LendingRequest> findMemberLoansOverdueUnnotified() {
+        return query("""
+                SELECT %s
+                FROM lending_request r
+                WHERE r.status = 'LENT'
+                  AND r.borrower_kind = 'MEMBER'
+                  AND r.borrower_member_id IS NOT NULL
+                  AND r.overdue_notified_at IS NULL
+                  AND EXISTS (SELECT 1 FROM station s
+                              WHERE s.uid = r.owning_station_uid
+                                AND s.moved_away_at IS NULL
+                                AND r.requested_date_to < station_day(s.timezone))
+                ORDER BY r.requested_date_to, r.id;""", LENDING_REQUEST_COLUMNS)
+                .single(call())
+                .map(LendingRequest.map())
+                .all();
+    }
+
+    /**
+     * Marks a member's loan as notified of being overdue, unless that was done already or the gear came back in
+     * the meantime.
+     *
+     * @param requestId the loan
+     * @return {@code true} when this call marked it, so exactly one caller sends the notification
+     */
+    public boolean markOverdueNotified(int requestId) {
+        return query("""
+                UPDATE lending_request
+                SET overdue_notified_at = now()
+                WHERE id = :id
+                  AND status = 'LENT'
+                  AND overdue_notified_at IS NULL;""").single(call().bind("id", requestId)).update().changed();
+    }
+
+    /**
      * Moves a request on only from a status the step is allowed from, so a step the table refuses, or one
      * another move got to first, changes nothing.
      *

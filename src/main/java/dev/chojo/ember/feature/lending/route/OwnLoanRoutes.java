@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteLendingDocument;
 import dev.chojo.ember.feature.lending.entity.LoanMessage;
 import dev.chojo.ember.feature.lending.entity.SenderKind;
+import dev.chojo.ember.feature.lending.service.LendingReturnService;
 import dev.chojo.ember.feature.lending.service.MemberLoanService;
 import dev.chojo.ember.feature.lending.service.MemberLoanService.OwnLoanLine;
 import dev.chojo.ember.feature.media.route.MediaResponses;
@@ -98,8 +99,9 @@ public class OwnLoanRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = OwnLoanView[].class)))
     private void list(Context ctx) {
         var session = StationSession.from(ctx);
+        LocalDate today = loans.today(session.stationId());
         ctx.json(loans.ownLoans(session.stationId(), session.member().id()).stream()
-                .map(OwnLoanView::of)
+                .map(loan -> OwnLoanView.of(loan, today))
                 .toList());
     }
 
@@ -117,7 +119,7 @@ public class OwnLoanRoutes implements Routes {
         int loanId = pathInt(ctx, "id");
         var loan = loans.ownLoan(session.stationId(), session.member().id(), loanId);
         ctx.json(new OwnLoanDetail(
-                OwnLoanView.of(loan),
+                OwnLoanView.of(loan, loans.today(session.stationId())),
                 loans.lines(session.stationId(), session.member().id(), loanId)));
     }
 
@@ -133,7 +135,8 @@ public class OwnLoanRoutes implements Routes {
     private void withdraw(Context ctx) {
         var session = StationSession.from(ctx);
         ctx.json(OwnLoanView.of(
-                loans.withdraw(session.stationId(), session.member().id(), pathInt(ctx, "id"))));
+                loans.withdraw(session.stationId(), session.member().id(), pathInt(ctx, "id")),
+                loans.today(session.stationId())));
     }
 
     @OpenApi(
@@ -211,6 +214,7 @@ public class OwnLoanRoutes implements Routes {
      * @param borrowerName     the name the loan was made under
      * @param estimateCents    the non-binding price of the whole loan, or {@code null} where none applies
      * @param canWithdraw      whether the member may still withdraw it, while the station has not answered
+     * @param overdue          whether the gear is out past its last day, on the station's day
      */
     public record OwnLoanView(
             int id,
@@ -222,9 +226,10 @@ public class OwnLoanRoutes implements Routes {
             String borrowerName,
             @Nullable Integer estimateCents,
             Instant createdAt,
-            boolean canWithdraw) {
+            boolean canWithdraw,
+            boolean overdue) {
 
-        static OwnLoanView of(LendingRequest loan) {
+        static OwnLoanView of(LendingRequest loan, LocalDate today) {
             String name = loan.borrowerName();
             return new OwnLoanView(
                     loan.id(),
@@ -236,7 +241,8 @@ public class OwnLoanRoutes implements Routes {
                     name == null ? "" : name,
                     loan.estimateCents(),
                     loan.createdAt(),
-                    loan.status() == LendingStatus.REQUESTED);
+                    loan.status() == LendingStatus.REQUESTED,
+                    LendingReturnService.isOverdue(loan, today));
         }
     }
 

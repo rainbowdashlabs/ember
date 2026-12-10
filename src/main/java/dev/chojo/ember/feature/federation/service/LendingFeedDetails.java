@@ -15,6 +15,8 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
+import java.time.LocalDate;
+
 /**
  * What a feed entry shows about a lending between stations: the other station, the request, its
  * status or who wrote, and from the request itself when the items are needed.
@@ -45,6 +47,10 @@ public class LendingFeedDetails implements FeedDetailsContributor {
                 details.putIfPresent(details.label("by"), senderName);
                 details.putIfPresent(details.label("station", "Station"), stationName);
                 addNeeded(details);
+            }
+            case NotificationParams.LendingMemberLoanOverdue(String memberName, LocalDate until) -> {
+                details.putIfPresent(details.label("member"), memberName);
+                details.put(details.label("dueBack"), details.date(until));
             }
             default -> {}
         }
