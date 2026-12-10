@@ -23,7 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * The open streams of every running live quiz: the projector's and each phone's.
  *
  * <p>Whenever a session changes, every stream of it is sent a {@code state} event with what its page shows: the
- * projector the {@link LiveQuizViews.HostState}, a phone the {@link LiveQuizViews.PhoneState} of its participant.
+ * projector the {@link LiveQuizViews.LiveQuizHostState}, a phone the {@link LiveQuizViews.LiveQuizPhoneState} of its participant.
  * Two changes made at once build their states in either order, so a stream is never sent a state older than the
  * last one it received. A session that ended is sent {@code ended} once and its streams are closed and dropped.
  * Every stream is sent a {@code ping} every 20 seconds, which keeps proxies from closing a quiet connection and lets

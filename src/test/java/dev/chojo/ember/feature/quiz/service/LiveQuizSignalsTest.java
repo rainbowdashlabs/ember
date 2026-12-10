@@ -36,8 +36,8 @@ class LiveQuizSignalsTest {
         signals.publish(session);
 
         assertEquals(List.of("state", "state"), projector.events);
-        assertInstanceOf(LiveQuizViews.HostState.class, projector.data.getLast());
-        assertInstanceOf(LiveQuizViews.PhoneState.class, phone.data.getLast());
+        assertInstanceOf(LiveQuizViews.LiveQuizHostState.class, projector.data.getLast());
+        assertInstanceOf(LiveQuizViews.LiveQuizPhoneState.class, phone.data.getLast());
         assertEquals(2, signals.openFor(session.id()));
     }
 

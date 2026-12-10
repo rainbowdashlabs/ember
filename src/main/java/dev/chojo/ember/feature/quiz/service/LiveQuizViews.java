@@ -14,6 +14,8 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
 
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -31,18 +33,35 @@ import java.util.List;
 @Singleton
 public class LiveQuizViews {
     private final QuizQuestionSanitizer sanitizer;
+    private final Clock clock;
 
     @Inject
     public LiveQuizViews(QuizQuestionSanitizer sanitizer) {
+        this(sanitizer, Clock.systemUTC());
+    }
+
+    public LiveQuizViews(QuizQuestionSanitizer sanitizer, Clock clock) {
         this.sanitizer = sanitizer;
+        this.clock = clock;
+    }
+
+    /**
+     * How long the open question stays open from now, so a page counts down from what it received rather than from
+     * its own clock, which may run ahead or behind; null unless a question is open.
+     */
+    private @Nullable Long remainingOf(LiveQuizSession.LiveQuizSnapshot now) {
+        var deadline = now.deadline();
+        if (deadline == null) return null;
+        return Math.max(0, Duration.between(clock.instant(), deadline).toMillis());
     }
 
     /** The session as the projector shows it. */
-    public HostState host(LiveQuizSession session) {
+    public LiveQuizHostState host(LiveQuizSession session) {
         var now = session.snapshot();
         var question = now.question();
-        var revealed = now.phase() == LiveQuizSession.Phase.REVEAL || now.phase() == LiveQuizSession.Phase.FINISHED;
-        return new HostState(
+        var revealed = now.phase() == LiveQuizSession.LiveQuizPhase.REVEAL
+                || now.phase() == LiveQuizSession.LiveQuizPhase.FINISHED;
+        return new LiveQuizHostState(
                 now.version(),
                 now.phase(),
                 now.index(),
@@ -51,6 +70,7 @@ public class LiveQuizViews {
                 question,
                 orderOf(session, now),
                 now.deadline(),
+                remainingOf(now),
                 now.answers().size(),
                 now.participants(),
                 revealed && question != null ? reveal(question, now) : null,
@@ -58,12 +78,13 @@ public class LiveQuizViews {
     }
 
     /** The session as one participant's phone shows it. */
-    public PhoneState phone(LiveQuizSession session, int memberId) {
+    public LiveQuizPhoneState phone(LiveQuizSession session, int memberId) {
         var now = session.snapshot();
         var question = now.question();
         var own = now.answers().get(memberId);
-        var revealed = now.phase() == LiveQuizSession.Phase.REVEAL || now.phase() == LiveQuizSession.Phase.FINISHED;
-        return new PhoneState(
+        var revealed = now.phase() == LiveQuizSession.LiveQuizPhase.REVEAL
+                || now.phase() == LiveQuizSession.LiveQuizPhase.FINISHED;
+        return new LiveQuizPhoneState(
                 now.version(),
                 now.phase(),
                 now.index(),
@@ -71,29 +92,32 @@ public class LiveQuizViews {
                 question == null ? null : sanitizer.sanitize(question),
                 orderOf(session, now),
                 now.deadline(),
+                remainingOf(now),
                 own != null,
                 revealed ? resultOf(memberId, own, now) : null);
     }
 
-    private QuizAttemptOrder.@Nullable QuestionOrder orderOf(LiveQuizSession session, LiveQuizSession.Snapshot now) {
+    private QuizAttemptOrder.@Nullable QuestionOrder orderOf(
+            LiveQuizSession session, LiveQuizSession.LiveQuizSnapshot now) {
         var question = now.question();
         return question == null ? null : QuizAttemptOrder.orderOf(session.seed(), now.index() + 1, question);
     }
 
-    private Result resultOf(int memberId, LiveQuizSession.@Nullable Answer own, LiveQuizSession.Snapshot now) {
+    private LiveQuizResult resultOf(
+            int memberId, LiveQuizSession.@Nullable LiveQuizAnswer own, LiveQuizSession.LiveQuizSnapshot now) {
         var standing = now.ranking().stream()
                 .filter(entry -> entry.memberId() == memberId)
                 .findFirst();
-        return new Result(
+        return new LiveQuizResult(
                 own == null ? null : own.share(),
                 own == null ? 0 : own.points(),
-                standing.map(LiveQuizSession.Standing::total).orElse(0),
-                standing.map(LiveQuizSession.Standing::place)
+                standing.map(LiveQuizSession.LiveQuizStanding::total).orElse(0),
+                standing.map(LiveQuizSession.LiveQuizStanding::place)
                         .orElse(now.ranking().size()),
                 now.ranking().size());
     }
 
-    private Reveal reveal(QuizQuestion question, LiveQuizSession.Snapshot now) {
+    private LiveQuizReveal reveal(QuizQuestion question, LiveQuizSession.LiveQuizSnapshot now) {
         var answers = now.answers().values();
         int right = 0;
         int partly = 0;
@@ -101,7 +125,7 @@ public class LiveQuizViews {
             if (answer.share() >= 1) right++;
             else if (answer.share() > 0) partly++;
         }
-        return new Reveal(
+        return new LiveQuizReveal(
                 choices(question, answers),
                 right,
                 partly,
@@ -113,7 +137,7 @@ public class LiveQuizViews {
      * How many picked each answer of a multiple choice question, by its place in the question, or true and false
      * for a true or false question. Other types have no answers to count and give an empty list.
      */
-    static List<Integer> choices(QuizQuestion question, Collection<LiveQuizSession.Answer> answers) {
+    static List<Integer> choices(QuizQuestion question, Collection<LiveQuizSession.LiveQuizAnswer> answers) {
         var type = question.quizQuestionType();
         if (type == QuizQuestionType.TRUE_FALSE) {
             int yes = 0;
@@ -143,7 +167,7 @@ public class LiveQuizViews {
         return counts;
     }
 
-    private static JsonNode read(LiveQuizSession.Answer answer) {
+    private static JsonNode read(LiveQuizSession.LiveQuizAnswer answer) {
         try {
             return Json.MAPPER.readTree(answer.answerJson());
         } catch (RuntimeException e) {
@@ -162,24 +186,26 @@ public class LiveQuizViews {
      * @param question           the current question in full, null in the lobby
      * @param order              the order its answers are shown in, null in the lobby
      * @param deadline           when the open question closes, null unless one is open
+     * @param remainingMillis    how long the open question stays open from the moment this state was built
      * @param answered           how many answered the current question
      * @param participants       everybody who joined, in the order they did
      * @param reveal             how the current question was answered, once it is revealed
      * @param ranking            everybody by points, once a question is revealed
      */
-    public record HostState(
+    public record LiveQuizHostState(
             long version,
-            LiveQuizSession.Phase phase,
+            LiveQuizSession.LiveQuizPhase phase,
             int index,
             int count,
             int secondsPerQuestion,
             @Nullable QuizQuestion question,
             QuizAttemptOrder.@Nullable QuestionOrder order,
             @Nullable Instant deadline,
+            @Nullable Long remainingMillis,
             int answered,
-            List<LiveQuizSession.Participant> participants,
-            @Nullable Reveal reveal,
-            List<LiveQuizSession.Standing> ranking) {}
+            List<LiveQuizSession.LiveQuizParticipant> participants,
+            @Nullable LiveQuizReveal reveal,
+            List<LiveQuizSession.LiveQuizStanding> ranking) {}
 
     /**
      * How a revealed question was answered.
@@ -191,7 +217,7 @@ public class LiveQuizViews {
      * @param wrong   how many were wrong
      * @param silent  how many did not answer
      */
-    public record Reveal(List<Integer> choices, int right, int partly, int wrong, int silent) {}
+    public record LiveQuizReveal(List<Integer> choices, int right, int partly, int wrong, int silent) {}
 
     /**
      * The session as one phone shows it.
@@ -203,19 +229,21 @@ public class LiveQuizViews {
      * @param question the current question without its solution, null in the lobby
      * @param order    the order its answers are shown in, null in the lobby
      * @param deadline when the open question closes, null unless one is open
+     * @param remainingMillis how long the open question stays open from the moment this state was built
      * @param answered whether this phone answered the current question
      * @param result   this participant's result, once the question is revealed
      */
-    public record PhoneState(
+    public record LiveQuizPhoneState(
             long version,
-            LiveQuizSession.Phase phase,
+            LiveQuizSession.LiveQuizPhase phase,
             int index,
             int count,
             @Nullable QuizQuestionView question,
             QuizAttemptOrder.@Nullable QuestionOrder order,
             @Nullable Instant deadline,
+            @Nullable Long remainingMillis,
             boolean answered,
-            @Nullable Result result) {}
+            @Nullable LiveQuizResult result) {}
 
     /**
      * One participant's result.
@@ -226,5 +254,5 @@ public class LiveQuizViews {
      * @param place  their place in the ranking
      * @param of     how many take part
      */
-    public record Result(@Nullable Double share, int gained, int total, int place, int of) {}
+    public record LiveQuizResult(@Nullable Double share, int gained, int total, int place, int of) {}
 }

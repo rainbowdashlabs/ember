@@ -171,7 +171,10 @@ public class PublicLiveQuizRoutes implements Routes {
             responses = {
                 @OpenApiResponse(
                         status = "200",
-                        content = @OpenApiContent(from = LiveQuizViews.PhoneState.class, type = "text/event-stream")),
+                        content =
+                                @OpenApiContent(
+                                        from = LiveQuizViews.LiveQuizPhoneState.class,
+                                        type = "text/event-stream")),
                 @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class))
             })
     @StationFree("the participant token is the authorisation, and the stream carries only that participant's view")
@@ -192,7 +195,9 @@ public class PublicLiveQuizRoutes implements Routes {
             },
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = LiveQuizAnswerRequest.class)),
             responses = {
-                @OpenApiResponse(status = "200", content = @OpenApiContent(from = LiveQuizViews.PhoneState.class)),
+                @OpenApiResponse(
+                        status = "200",
+                        content = @OpenApiContent(from = LiveQuizViews.LiveQuizPhoneState.class)),
                 @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
                 @OpenApiResponse(status = "409", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
                 @OpenApiResponse(status = "429", content = @OpenApiContent(from = ErrorResponseWrapper.class))
@@ -296,7 +301,7 @@ public class PublicLiveQuizRoutes implements Routes {
     }
 
     /** A session and who a phone takes part in it as. */
-    private record Held(LiveQuizSession session, LiveQuizSession.Participant participant) {}
+    private record Held(LiveQuizSession session, LiveQuizSession.LiveQuizParticipant participant) {}
 
     /**
      * A running live quiz as the join page shows it.
@@ -319,7 +324,7 @@ public class PublicLiveQuizRoutes implements Routes {
      * @param name  the participant's name as the join page shows it
      * @param state what the phone shows at this moment
      */
-    public record LiveQuizParticipantView(String title, String name, LiveQuizViews.PhoneState state) {}
+    public record LiveQuizParticipantView(String title, String name, LiveQuizViews.LiveQuizPhoneState state) {}
 
     /**
      * An answer to the open question.

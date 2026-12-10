@@ -69,7 +69,7 @@ class PublicLiveQuizRoutesTest {
     @Test
     void theCodeShowsTheNamesAndAPickHandsBackTheToken() {
         when(live.join(session, 7)).thenReturn(TOKEN);
-        when(live.participant(session, TOKEN)).thenReturn(new LiveQuizSession.Participant(7, "Lena M."));
+        when(live.participant(session, TOKEN)).thenReturn(new LiveQuizSession.LiveQuizParticipant(7, "Lena M."));
         var base = PREFIX + "/public/live/" + session.code();
 
         harness.run((server, client) -> {
@@ -107,7 +107,7 @@ class PublicLiveQuizRoutesTest {
 
     @Test
     void tryingTokensCountsAgainstTheNetworkWhileAJoinedPhoneIsCountedOnItsOwn() {
-        when(live.participant(session, TOKEN)).thenReturn(new LiveQuizSession.Participant(7, "Lena M."));
+        when(live.participant(session, TOKEN)).thenReturn(new LiveQuizSession.LiveQuizParticipant(7, "Lena M."));
         when(live.participant(session, "guess")).thenThrow(QuizRefusal.QUIZ_LIVE_PARTICIPANT_NOT_HERE.raise());
         var base = PREFIX + "/public/live/" + session.code() + "/participant/";
 
@@ -124,7 +124,7 @@ class PublicLiveQuizRoutesTest {
 
     @Test
     void aJoinedPhoneAnswersAndSeesItsStateButNoPictureOfAnotherQuestion() {
-        var participant = new LiveQuizSession.Participant(7, "Lena M.");
+        var participant = new LiveQuizSession.LiveQuizParticipant(7, "Lena M.");
         when(live.participant(session, TOKEN)).thenReturn(participant);
         var base = PREFIX + "/public/live/" + session.code() + "/participant/" + TOKEN;
 

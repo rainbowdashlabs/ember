@@ -93,7 +93,7 @@ class LiveQuizSessionsTest {
         assertTrue(session.hasJoined(5));
         assertEquals(5, session.participant("hash-a").orElseThrow().memberId());
         assertTrue(session.participant("hash-b").isEmpty());
-        assertEquals(List.of(new LiveQuizSession.Participant(5, "Lena M.")), session.participants());
+        assertEquals(List.of(new LiveQuizSession.LiveQuizParticipant(5, "Lena M.")), session.participants());
     }
 
     private static final class MutableClock extends Clock {

@@ -26,9 +26,9 @@ class LiveQuizViewsTest {
         when(question.configNode())
                 .thenReturn(Json.MAPPER.readTree("{\"options\":[{\"text\":\"A\"},{\"text\":\"B\"}]}"));
         var answers = List.of(
-                new LiveQuizSession.Answer("{\"selected\":[0,0]}", 1, 1000),
-                new LiveQuizSession.Answer("{\"selected\":[1,7,-1]}", 0, 0),
-                new LiveQuizSession.Answer("not json", 0, 0));
+                new LiveQuizSession.LiveQuizAnswer("{\"selected\":[0,0]}", 1, 1000),
+                new LiveQuizSession.LiveQuizAnswer("{\"selected\":[1,7,-1]}", 0, 0),
+                new LiveQuizSession.LiveQuizAnswer("not json", 0, 0));
 
         assertEquals(List.of(1, 1), LiveQuizViews.choices(question, answers));
     }
@@ -40,9 +40,9 @@ class LiveQuizViewsTest {
         var ordering = mock(QuizQuestion.class);
         when(ordering.quizQuestionType()).thenReturn(QuizQuestionType.ORDERING);
         var answers = List.of(
-                new LiveQuizSession.Answer("{\"value\":true}", 1, 1000),
-                new LiveQuizSession.Answer("{\"value\":false}", 0, 0),
-                new LiveQuizSession.Answer("{}", 0, 0));
+                new LiveQuizSession.LiveQuizAnswer("{\"value\":true}", 1, 1000),
+                new LiveQuizSession.LiveQuizAnswer("{\"value\":false}", 0, 0),
+                new LiveQuizSession.LiveQuizAnswer("{}", 0, 0));
 
         assertEquals(List.of(1, 1), LiveQuizViews.choices(trueFalse, answers));
         assertEquals(List.of(), LiveQuizViews.choices(ordering, answers));

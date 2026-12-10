@@ -197,7 +197,7 @@ public class LiveQuizService {
      * @throws dev.chojo.ember.api.refusal.RefusalResponse when the question is not open or was answered already
      */
     public void answer(
-            LiveQuizSession session, LiveQuizSession.Participant participant, int questionId, String answer) {
+            LiveQuizSession session, LiveQuizSession.LiveQuizParticipant participant, int questionId, String answer) {
         var question = session.snapshot().question();
         if (question == null || question.id() != questionId || answer.length() > MAX_ANSWER_LENGTH) {
             throw QuizRefusal.QUIZ_LIVE_ANSWER_NOT_TAKEN.raise();
@@ -268,7 +268,7 @@ public class LiveQuizService {
      *
      * @throws dev.chojo.ember.api.refusal.RefusalResponse when the token belongs to nobody in this session
      */
-    public LiveQuizSession.Participant participant(LiveQuizSession session, String token) {
+    public LiveQuizSession.LiveQuizParticipant participant(LiveQuizSession session, String token) {
         return session.participant(Sha256.hex(token)).orElseThrow(QuizRefusal.QUIZ_LIVE_PARTICIPANT_NOT_HERE::raise);
     }
 

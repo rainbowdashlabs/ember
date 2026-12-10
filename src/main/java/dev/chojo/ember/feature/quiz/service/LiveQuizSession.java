@@ -26,7 +26,7 @@ import java.util.UUID;
  * <p>A participant is known by the hash of the token their phone keeps, never by the token itself. Every member
  * joins once; a second phone picking the same name is refused.
  *
- * <p>The quiz runs through its {@link Phase phases}: the lobby, then per question the question while it is open and
+ * <p>The quiz runs through its {@link LiveQuizPhase phases}: the lobby, then per question the question while it is open and
  * its reveal, and at the end the finish. Each question asked opens a round; the timer that closes it names the round,
  * so a timer that fires after the host revealed by hand, or after the next question opened, changes nothing.
  *
@@ -46,12 +46,12 @@ public final class LiveQuizSession {
     private final List<Integer> questionIds;
     private final int secondsPerQuestion;
     private final boolean speedCounts;
-    private final Map<String, Participant> participantsByToken = new LinkedHashMap<>();
+    private final Map<String, LiveQuizParticipant> participantsByToken = new LinkedHashMap<>();
     private final Map<Integer, String> tokenByMember = new HashMap<>();
-    private final Map<Integer, Answer> answers = new HashMap<>();
+    private final Map<Integer, LiveQuizAnswer> answers = new HashMap<>();
     private final Map<Integer, Integer> totals = new HashMap<>();
     private Instant touchedAt;
-    private Phase phase = Phase.LOBBY;
+    private LiveQuizPhase phase = LiveQuizPhase.LOBBY;
     private int index = -1;
     private int round;
     private long version;
@@ -128,13 +128,13 @@ public final class LiveQuizSession {
     public synchronized boolean join(int memberId, String name, String tokenHash) {
         if (tokenByMember.containsKey(memberId)) return false;
         tokenByMember.put(memberId, tokenHash);
-        participantsByToken.put(tokenHash, new Participant(memberId, name));
+        participantsByToken.put(tokenHash, new LiveQuizParticipant(memberId, name));
         version++;
         return true;
     }
 
     /** The participant whose phone holds the token with this hash. */
-    synchronized Optional<Participant> participant(String tokenHash) {
+    synchronized Optional<LiveQuizParticipant> participant(String tokenHash) {
         return Optional.ofNullable(participantsByToken.get(tokenHash));
     }
 
@@ -144,13 +144,13 @@ public final class LiveQuizSession {
     }
 
     /** Everybody who joined, in the order they did. */
-    public synchronized List<Participant> participants() {
+    public synchronized List<LiveQuizParticipant> participants() {
         return new ArrayList<>(participantsByToken.values());
     }
 
     /** Whether the host can go on: from the lobby to the first question, or from a reveal to the next one. */
     synchronized boolean canGoOn() {
-        return phase == Phase.LOBBY || phase == Phase.REVEAL;
+        return phase == LiveQuizPhase.LOBBY || phase == LiveQuizPhase.REVEAL;
     }
 
     /** The position of the question after the current one, which is the count of questions once all are asked. */
@@ -164,7 +164,7 @@ public final class LiveQuizSession {
      * @return the round the question opens, which the timer closing it names
      */
     synchronized int ask(int position, QuizQuestion asked, Instant now) {
-        phase = Phase.QUESTION;
+        phase = LiveQuizPhase.QUESTION;
         index = position;
         question = asked;
         openedAt = now;
@@ -180,10 +180,10 @@ public final class LiveQuizSession {
      * @return false where no question is open, it is another question, or the member answered it already
      */
     synchronized boolean answer(int memberId, int questionId, String answerJson, double share, Instant now) {
-        if (phase != Phase.QUESTION || question == null || question.id() != questionId) return false;
+        if (phase != LiveQuizPhase.QUESTION || question == null || question.id() != questionId) return false;
         if (answers.containsKey(memberId)) return false;
         var clamped = Math.max(0, Math.min(1, share));
-        answers.put(memberId, new Answer(answerJson, clamped, pointsFor(clamped, now)));
+        answers.put(memberId, new LiveQuizAnswer(answerJson, clamped, pointsFor(clamped, now)));
         version++;
         if (answers.size() >= participantsByToken.size()) reveal(round);
         return true;
@@ -206,8 +206,8 @@ public final class LiveQuizSession {
      * @return false where no question is open or another round is open than the one named
      */
     synchronized boolean reveal(Integer closing) {
-        if (phase != Phase.QUESTION || (closing != null && closing != round)) return false;
-        phase = Phase.REVEAL;
+        if (phase != LiveQuizPhase.QUESTION || (closing != null && closing != round)) return false;
+        phase = LiveQuizPhase.REVEAL;
         answers.forEach((memberId, answer) -> totals.merge(memberId, answer.points(), Integer::sum));
         version++;
         return true;
@@ -215,46 +215,49 @@ public final class LiveQuizSession {
 
     /** Ends the quiz after its last question, which shows the final ranking. */
     synchronized void finish() {
-        phase = Phase.FINISHED;
+        phase = LiveQuizPhase.FINISHED;
         version++;
     }
 
     /** Everything the views show of the session at this moment, read under one lock. */
-    public synchronized Snapshot snapshot() {
+    public synchronized LiveQuizSnapshot snapshot() {
         var deadline = openedAt == null ? null : openedAt.plusSeconds(secondsPerQuestion);
-        return new Snapshot(
+        return new LiveQuizSnapshot(
                 version,
                 phase,
                 index,
                 questionIds.size(),
                 question,
-                phase == Phase.QUESTION ? deadline : null,
+                phase == LiveQuizPhase.QUESTION ? deadline : null,
                 participants(),
                 Map.copyOf(answers),
                 ranking());
     }
 
-    private List<Standing> ranking() {
+    private List<LiveQuizStanding> ranking() {
         var ordered = participantsByToken.values().stream()
-                .map(participant -> new Standing(
+                .map(participant -> new LiveQuizStanding(
                         participant.memberId(),
                         participant.name(),
                         totals.getOrDefault(participant.memberId(), 0),
-                        phase == Phase.REVEAL || phase == Phase.FINISHED
+                        phase == LiveQuizPhase.REVEAL || phase == LiveQuizPhase.FINISHED
                                 ? Optional.ofNullable(answers.get(participant.memberId()))
-                                        .map(Answer::points)
+                                        .map(LiveQuizAnswer::points)
                                         .orElse(0)
                                 : 0,
                         0))
-                .sorted(Comparator.comparingInt(Standing::total).reversed().thenComparing(Standing::name))
+                .sorted(Comparator.comparingInt(LiveQuizStanding::total)
+                        .reversed()
+                        .thenComparing(LiveQuizStanding::name))
                 .toList();
-        var ranked = new ArrayList<Standing>();
+        var ranked = new ArrayList<LiveQuizStanding>();
         for (int i = 0; i < ordered.size(); i++) {
             var standing = ordered.get(i);
             var place = i > 0 && ordered.get(i - 1).total() == standing.total()
                     ? ranked.get(i - 1).place()
                     : i + 1;
-            ranked.add(new Standing(standing.memberId(), standing.name(), standing.total(), standing.gained(), place));
+            ranked.add(new LiveQuizStanding(
+                    standing.memberId(), standing.name(), standing.total(), standing.gained(), place));
         }
         return ranked;
     }
@@ -283,10 +286,10 @@ public final class LiveQuizSession {
      * @param memberId the member
      * @param name     their name as the join page shows it
      */
-    public record Participant(int memberId, String name) {}
+    public record LiveQuizParticipant(int memberId, String name) {}
 
     /** Where a live quiz stands. */
-    public enum Phase {
+    public enum LiveQuizPhase {
         /** Waiting for people to join. */
         LOBBY,
         /** A question is open for answers. */
@@ -304,7 +307,7 @@ public final class LiveQuizSession {
      * @param share      the part of it that is right, from 0 to 1
      * @param points     the points it gives, speed included
      */
-    public record Answer(String answerJson, double share, int points) {}
+    public record LiveQuizAnswer(String answerJson, double share, int points) {}
 
     /**
      * A participant's place in the ranking.
@@ -316,7 +319,7 @@ public final class LiveQuizSession {
      *                 a question is open or before the first reveal
      * @param place    their place, shared with whoever has as many points
      */
-    public record Standing(int memberId, String name, int total, int gained, int place) {}
+    public record LiveQuizStanding(int memberId, String name, int total, int gained, int place) {}
 
     /**
      * The session at one moment.
@@ -331,14 +334,14 @@ public final class LiveQuizSession {
      * @param answers      the answers to the current question by member
      * @param ranking      everybody by points, highest first
      */
-    public record Snapshot(
+    public record LiveQuizSnapshot(
             long version,
-            Phase phase,
+            LiveQuizPhase phase,
             int index,
             int count,
             @Nullable QuizQuestion question,
             @Nullable Instant deadline,
-            List<Participant> participants,
-            Map<Integer, Answer> answers,
-            List<Standing> ranking) {}
+            List<LiveQuizParticipant> participants,
+            Map<Integer, LiveQuizAnswer> answers,
+            List<LiveQuizStanding> ranking) {}
 }

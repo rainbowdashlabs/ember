@@ -10,7 +10,7 @@ import PageHeader from '@/components/typography/PageHeader.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import { liveQuizQrUrl } from '@/api/liveQuiz'
-import type { LiveQuizHostView } from '@/api/generated/schema'
+import type { LiveQuizHostView, LiveQuizParticipant } from '@/api/generated/schema'
 
 /**
  * The waiting room of a live quiz as the projector shows it: the address to type the code in and the code itself,
@@ -19,6 +19,7 @@ import type { LiveQuizHostView } from '@/api/generated/schema'
  */
 defineProps<{
   session: LiveQuizHostView
+  participants: LiveQuizParticipant[]
 }>()
 
 const { t } = useI18n()
@@ -38,10 +39,10 @@ const { t } = useI18n()
       </div>
     </div>
     <div class="flex flex-col gap-3">
-      <SubHeader>{{ t('quiz.live.host.joined', { count: session.state.participants.length }) }}</SubHeader>
-      <MutedText v-if="session.state.participants.length === 0">{{ t('quiz.live.host.nobody') }}</MutedText>
+      <SubHeader>{{ t('quiz.live.host.joined', { count: participants.length }) }}</SubHeader>
+      <MutedText v-if="participants.length === 0">{{ t('quiz.live.host.nobody') }}</MutedText>
       <ul class="flex flex-wrap gap-2" data-testid="live-lobby-names">
-        <li v-for="participant in session.state.participants" :key="participant.memberId"
+        <li v-for="participant in participants" :key="participant.memberId"
             class="px-4 py-2 rounded-full bg-primary/15 text-xl font-medium">{{ participant.name }}</li>
       </ul>
     </div>

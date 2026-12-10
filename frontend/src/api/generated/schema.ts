@@ -63119,7 +63119,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["PhoneState"];
+                        "application/json": components["schemas"]["LiveQuizPhoneState"];
                     };
                 };
                 /** @description Not Found */
@@ -63183,7 +63183,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["PhoneState"];
+                        "application/json": components["schemas"]["LiveQuizPhoneState"];
                     };
                 };
                 /** @description Not Found */
@@ -67657,7 +67657,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["HostState"];
+                        "application/json": components["schemas"]["LiveQuizHostState"];
                     };
                 };
             };
@@ -67697,7 +67697,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["HostState"];
+                        "application/json": components["schemas"]["LiveQuizHostState"];
                     };
                 };
             };
@@ -67773,7 +67773,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["HostState"];
+                        "application/json": components["schemas"]["LiveQuizHostState"];
                     };
                 };
             };
@@ -85287,25 +85287,6 @@ export interface components {
             /** Format: int64 */
             rosterVersion?: number;
         };
-        HostState: {
-            /** Format: int32 */
-            answered: number;
-            /** Format: int32 */
-            count: number;
-            deadline: components["schemas"]["Instant"] | null;
-            /** Format: int32 */
-            index: number;
-            order: components["schemas"]["QuestionOrder"] | null;
-            participants: components["schemas"]["Participant"][];
-            phase: components["schemas"]["Phase"];
-            question: components["schemas"]["QuizQuestion"] | null;
-            ranking: components["schemas"]["Standing"][];
-            reveal: components["schemas"]["Reveal"] | null;
-            /** Format: int32 */
-            secondsPerQuestion: number;
-            /** Format: int64 */
-            version: number;
-        };
         HourlyStats: {
             avgDurationMs: number;
             /** Format: int64 */
@@ -86647,6 +86628,27 @@ export interface components {
             /** Format: int32 */
             questionId?: number | null;
         };
+        LiveQuizHostState: {
+            /** Format: int32 */
+            answered: number;
+            /** Format: int32 */
+            count: number;
+            deadline: components["schemas"]["Instant"] | null;
+            /** Format: int32 */
+            index: number;
+            order: components["schemas"]["QuestionOrder"] | null;
+            participants: components["schemas"]["LiveQuizParticipant"][];
+            phase: components["schemas"]["LiveQuizPhase"];
+            question: components["schemas"]["QuizQuestion"] | null;
+            ranking: components["schemas"]["LiveQuizStanding"][];
+            /** Format: int64 */
+            remainingMillis: number | null;
+            reveal: components["schemas"]["LiveQuizReveal"] | null;
+            /** Format: int32 */
+            secondsPerQuestion: number;
+            /** Format: int64 */
+            version: number;
+        };
         LiveQuizHostView: {
             code: string;
             /** Format: uuid */
@@ -86658,7 +86660,7 @@ export interface components {
             /** Format: int32 */
             secondsPerQuestion: number;
             speedCounts: boolean;
-            state: components["schemas"]["HostState"];
+            state: components["schemas"]["LiveQuizHostState"];
             title: string;
         };
         LiveQuizJoined: {
@@ -86672,10 +86674,66 @@ export interface components {
             names: components["schemas"]["JoinName"][];
             title: string;
         };
+        LiveQuizParticipant: {
+            /** Format: int32 */
+            memberId: number;
+            name: string;
+        };
         LiveQuizParticipantView: {
             name: string;
-            state: components["schemas"]["PhoneState"];
+            state: components["schemas"]["LiveQuizPhoneState"];
             title: string;
+        };
+        /** @enum {string} */
+        LiveQuizPhase: "LOBBY" | "QUESTION" | "REVEAL" | "FINISHED";
+        LiveQuizPhoneState: {
+            answered: boolean;
+            /** Format: int32 */
+            count: number;
+            deadline: components["schemas"]["Instant"] | null;
+            /** Format: int32 */
+            index: number;
+            order: components["schemas"]["QuestionOrder"] | null;
+            phase: components["schemas"]["LiveQuizPhase"];
+            question: components["schemas"]["QuizQuestionView"] | null;
+            /** Format: int64 */
+            remainingMillis: number | null;
+            result: components["schemas"]["LiveQuizResult"] | null;
+            /** Format: int64 */
+            version: number;
+        };
+        LiveQuizResult: {
+            /** Format: int32 */
+            gained: number;
+            /** Format: int32 */
+            of: number;
+            /** Format: int32 */
+            place: number;
+            share: number | null;
+            /** Format: int32 */
+            total: number;
+        };
+        LiveQuizReveal: {
+            choices: number[];
+            /** Format: int32 */
+            partly: number;
+            /** Format: int32 */
+            right: number;
+            /** Format: int32 */
+            silent: number;
+            /** Format: int32 */
+            wrong: number;
+        };
+        LiveQuizStanding: {
+            /** Format: int32 */
+            gained: number;
+            /** Format: int32 */
+            memberId: number;
+            name: string;
+            /** Format: int32 */
+            place: number;
+            /** Format: int32 */
+            total: number;
         };
         LiveQuizStartRequest: {
             /** Format: int32 */
@@ -88659,11 +88717,6 @@ export interface components {
             headers: string[];
             rows: string[][];
         };
-        Participant: {
-            /** Format: int32 */
-            memberId: number;
-            name: string;
-        };
         ParticipantDocuments: {
             agreementWithdrawnAt: components["schemas"]["Instant"] | null;
             documents: components["schemas"]["RequiredDocumentStatus"][];
@@ -88930,22 +88983,6 @@ export interface components {
         };
         PermissionsByMember: {
             [key: string]: components["schemas"]["Permission"][];
-        };
-        /** @enum {string} */
-        Phase: "LOBBY" | "QUESTION" | "REVEAL" | "FINISHED";
-        PhoneState: {
-            answered: boolean;
-            /** Format: int32 */
-            count: number;
-            deadline: components["schemas"]["Instant"] | null;
-            /** Format: int32 */
-            index: number;
-            order: components["schemas"]["QuestionOrder"] | null;
-            phase: components["schemas"]["Phase"];
-            question: components["schemas"]["QuizQuestionView"] | null;
-            result: components["schemas"]["Result"] | null;
-            /** Format: int64 */
-            version: number;
         };
         PickerEvent: {
             categoryName: string | null;
@@ -91290,17 +91327,6 @@ export interface components {
         };
         /** @enum {string} */
         RestrictionType: "EVENT" | "EVENT_VIEW" | "EVENT_TEMPLATE" | "EVENT_TEMPLATE_VIEW" | "EVENT_GROUP" | "EVENT_GROUP_VIEW" | "QUIZ_TEST" | "FORM" | "NEWS" | "KB_FOLDER" | "KB_FILE" | "DOCUMENT_TEMPLATE" | "DOCUMENT_TEMPLATE_STATION_USE" | "WITNESS_REACH" | "ATTENDANCE_TEMPLATE_TIME_RULE" | "ATTENDANCE_SESSION_TIME_RULE" | "PROCEDURE" | "PROCEDURE_TEMPLATE" | "STATION_CHAT" | "EVENT_CATEGORY";
-        Result: {
-            /** Format: int32 */
-            gained: number;
-            /** Format: int32 */
-            of: number;
-            /** Format: int32 */
-            place: number;
-            share: number | null;
-            /** Format: int32 */
-            total: number;
-        };
         ResultFieldCondition: {
             /** Format: int32 */
             fieldId?: number;
@@ -91336,17 +91362,6 @@ export interface components {
         };
         /** @enum {string} */
         ReturnState: "OK" | "DAMAGED" | "MISSING";
-        Reveal: {
-            choices: number[];
-            /** Format: int32 */
-            partly: number;
-            /** Format: int32 */
-            right: number;
-            /** Format: int32 */
-            silent: number;
-            /** Format: int32 */
-            wrong: number;
-        };
         /** @enum {string} */
         RevocationReason: "KEY_COMPROMISE" | "SUPERSEDED" | "CESSATION_OF_OPERATION";
         /** @enum {string} */
@@ -92769,17 +92784,6 @@ export interface components {
             pictures: string[];
             /** Format: uuid */
             stagingId: string | null;
-        };
-        Standing: {
-            /** Format: int32 */
-            gained: number;
-            /** Format: int32 */
-            memberId: number;
-            name: string;
-            /** Format: int32 */
-            place: number;
-            /** Format: int32 */
-            total: number;
         };
         StartConversationRequest: {
             kind?: components["schemas"]["ConversationKind"];
@@ -95600,7 +95604,6 @@ export type HibpConfigResponse = components['schemas']['HibpConfigResponse'];
 export type HiddenCategories = components['schemas']['HiddenCategories'];
 export type HistoryResponse = components['schemas']['HistoryResponse'];
 export type HostedGroupState = components['schemas']['HostedGroupState'];
-export type HostState = components['schemas']['HostState'];
 export type HourlyStats = components['schemas']['HourlyStats'];
 export type HourlyTotal = components['schemas']['HourlyTotal'];
 export type HourlyTrafficResponse = components['schemas']['HourlyTrafficResponse'];
@@ -95772,11 +95775,18 @@ export type LinkStatus = components['schemas']['LinkStatus'];
 export type LinkType = components['schemas']['LinkType'];
 export type ListKeysResponse = components['schemas']['ListKeysResponse'];
 export type LiveQuizAnswerRequest = components['schemas']['LiveQuizAnswerRequest'];
+export type LiveQuizHostState = components['schemas']['LiveQuizHostState'];
 export type LiveQuizHostView = components['schemas']['LiveQuizHostView'];
 export type LiveQuizJoined = components['schemas']['LiveQuizJoined'];
 export type LiveQuizJoinRequest = components['schemas']['LiveQuizJoinRequest'];
 export type LiveQuizJoinView = components['schemas']['LiveQuizJoinView'];
+export type LiveQuizParticipant = components['schemas']['LiveQuizParticipant'];
 export type LiveQuizParticipantView = components['schemas']['LiveQuizParticipantView'];
+export type LiveQuizPhase = components['schemas']['LiveQuizPhase'];
+export type LiveQuizPhoneState = components['schemas']['LiveQuizPhoneState'];
+export type LiveQuizResult = components['schemas']['LiveQuizResult'];
+export type LiveQuizReveal = components['schemas']['LiveQuizReveal'];
+export type LiveQuizStanding = components['schemas']['LiveQuizStanding'];
 export type LiveQuizStartRequest = components['schemas']['LiveQuizStartRequest'];
 export type LoanPiece = components['schemas']['LoanPiece'];
 export type Local = components['schemas']['Local'];
@@ -96057,7 +96067,6 @@ export type PaperSheetSummary = components['schemas']['PaperSheetSummary'];
 export type PaperState = components['schemas']['PaperState'];
 export type PaperSubmission = components['schemas']['PaperSubmission'];
 export type ParseResult = components['schemas']['ParseResult'];
-export type Participant = components['schemas']['Participant'];
 export type ParticipantDocuments = components['schemas']['ParticipantDocuments'];
 export type PartLimitRequest = components['schemas']['PartLimitRequest'];
 export type PartnerAgreementOffer = components['schemas']['PartnerAgreementOffer'];
@@ -96098,8 +96107,6 @@ export type PeopleFigures = components['schemas']['PeopleFigures'];
 export type Permission = components['schemas']['Permission'];
 export type PermissionNode = components['schemas']['PermissionNode'];
 export type PermissionsByMember = components['schemas']['PermissionsByMember'];
-export type Phase = components['schemas']['Phase'];
-export type PhoneState = components['schemas']['PhoneState'];
 export type PickerEvent = components['schemas']['PickerEvent'];
 export type PickerPage = components['schemas']['PickerPage'];
 export type PictureResponse = components['schemas']['PictureResponse'];
@@ -96413,14 +96420,12 @@ export type RestrictionRequest = components['schemas']['RestrictionRequest'];
 export type RestrictionResponse = components['schemas']['RestrictionResponse'];
 export type RestrictionSelection = components['schemas']['RestrictionSelection'];
 export type RestrictionType = components['schemas']['RestrictionType'];
-export type Result = components['schemas']['Result'];
 export type ResultFieldCondition = components['schemas']['ResultFieldCondition'];
 export type ResultFilter = components['schemas']['ResultFilter'];
 export type ResultGrouping = components['schemas']['ResultGrouping'];
 export type ReturnCheckBody = components['schemas']['ReturnCheckBody'];
 export type ReturnEverythingRequest = components['schemas']['ReturnEverythingRequest'];
 export type ReturnState = components['schemas']['ReturnState'];
-export type Reveal = components['schemas']['Reveal'];
 export type RevocationReason = components['schemas']['RevocationReason'];
 export type RevocationStatus = components['schemas']['RevocationStatus'];
 export type RichMember = components['schemas']['RichMember'];
@@ -96617,7 +96622,6 @@ export type SourceOccurrenceRequest = components['schemas']['SourceOccurrenceReq
 export type SourceOccurrenceResponse = components['schemas']['SourceOccurrenceResponse'];
 export type SpacerConfig = components['schemas']['SpacerConfig'];
 export type StagedCatalog = components['schemas']['StagedCatalog'];
-export type Standing = components['schemas']['Standing'];
 export type StartConversationRequest = components['schemas']['StartConversationRequest'];
 export type StationAiProvider = components['schemas']['StationAiProvider'];
 export type StationApplication = components['schemas']['StationApplication'];
@@ -97670,6 +97674,13 @@ export const LinkType = {
     RELATES_TO: "RELATES_TO",
 } as const;
 
+export const LiveQuizPhase = {
+    FINISHED: "FINISHED",
+    LOBBY: "LOBBY",
+    QUESTION: "QUESTION",
+    REVEAL: "REVEAL",
+} as const;
+
 export const LossReportRequirement = {
     DOCUMENT: "DOCUMENT",
     NOTE: "NOTE",
@@ -98015,13 +98026,6 @@ export const PeerSource = {
     BOOTSTRAP: "BOOTSTRAP",
     GOSSIP: "GOSSIP",
     MANUAL: "MANUAL",
-} as const;
-
-export const Phase = {
-    FINISHED: "FINISHED",
-    LOBBY: "LOBBY",
-    QUESTION: "QUESTION",
-    REVEAL: "REVEAL",
 } as const;
 
 export const PlaceholderCategory = {

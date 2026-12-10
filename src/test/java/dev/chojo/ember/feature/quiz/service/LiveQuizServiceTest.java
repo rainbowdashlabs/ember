@@ -53,7 +53,7 @@ class LiveQuizServiceTest extends RepositoryTestBase {
     private static final ModuleAvailability modules = mock(ModuleAvailability.class);
     private static final TaskScheduler scheduler = mock(TaskScheduler.class);
     private static final MutableClock clock = new MutableClock();
-    private static final LiveQuizViews views = new LiveQuizViews(new QuizQuestionSanitizer());
+    private static final LiveQuizViews views = new LiveQuizViews(new QuizQuestionSanitizer(), clock);
     private static LiveQuizService live;
     private static Station station;
     private static Station otherStation;
@@ -245,43 +245,45 @@ class LiveQuizServiceTest extends RepositoryTestBase {
         return session;
     }
 
-    private static LiveQuizSession.Participant as(StationMember member) {
-        return new LiveQuizSession.Participant(member.id(), "");
+    private static LiveQuizSession.LiveQuizParticipant as(StationMember member) {
+        return new LiveQuizSession.LiveQuizParticipant(member.id(), "");
     }
 
     @Test
     void theHostGoesOnQuestionByQuestionAndFinishesAfterTheLast() {
         var session = twoQuestionsForTwo(false);
-        assertEquals(LiveQuizSession.Phase.LOBBY, session.snapshot().phase());
+        assertEquals(LiveQuizSession.LiveQuizPhase.LOBBY, session.snapshot().phase());
 
         live.goOn(station.id(), session.id());
-        assertEquals(LiveQuizSession.Phase.QUESTION, session.snapshot().phase());
+        assertEquals(LiveQuizSession.LiveQuizPhase.QUESTION, session.snapshot().phase());
         assertEquals(trueFalse, session.snapshot().question().id());
         live.goOn(station.id(), session.id());
         assertEquals(0, session.snapshot().index());
 
         live.reveal(station.id(), session.id());
-        assertEquals(LiveQuizSession.Phase.REVEAL, session.snapshot().phase());
+        assertEquals(LiveQuizSession.LiveQuizPhase.REVEAL, session.snapshot().phase());
         live.goOn(station.id(), session.id());
         assertEquals(multipleChoice, session.snapshot().question().id());
         live.reveal(station.id(), session.id());
         live.goOn(station.id(), session.id());
 
-        assertEquals(LiveQuizSession.Phase.FINISHED, session.snapshot().phase());
+        assertEquals(LiveQuizSession.LiveQuizPhase.FINISHED, session.snapshot().phase());
     }
 
     @Test
     void anAnswerScoresByWhatIsRightAndHowFastAndEverybodyAnsweringRevealsIt() {
         var session = twoQuestionsForTwo(true);
         live.goOn(station.id(), session.id());
+        assertEquals(20_000L, views.host(session).remainingMillis());
         clock.advance(Duration.ofSeconds(10));
+        assertEquals(10_000L, views.phone(session, maier.id()).remainingMillis());
 
         live.answer(session, as(maier), trueFalse, "{\"value\":true}");
-        assertEquals(LiveQuizSession.Phase.QUESTION, session.snapshot().phase());
+        assertEquals(LiveQuizSession.LiveQuizPhase.QUESTION, session.snapshot().phase());
         live.answer(session, as(mueller), trueFalse, "{\"value\":false}");
 
         var now = session.snapshot();
-        assertEquals(LiveQuizSession.Phase.REVEAL, now.phase());
+        assertEquals(LiveQuizSession.LiveQuizPhase.REVEAL, now.phase());
         assertEquals(maier.id(), now.ranking().getFirst().memberId());
         assertEquals(1250, now.ranking().getFirst().total());
         assertEquals(1250, now.ranking().getFirst().gained());
@@ -318,10 +320,10 @@ class LiveQuizServiceTest extends RepositoryTestBase {
         var all = timers.getAllValues();
 
         all.get(all.size() - 2).run();
-        assertEquals(LiveQuizSession.Phase.QUESTION, session.snapshot().phase());
+        assertEquals(LiveQuizSession.LiveQuizPhase.QUESTION, session.snapshot().phase());
         all.getLast().run();
 
-        assertEquals(LiveQuizSession.Phase.REVEAL, session.snapshot().phase());
+        assertEquals(LiveQuizSession.LiveQuizPhase.REVEAL, session.snapshot().phase());
         assertEquals(1, session.snapshot().index());
     }
 

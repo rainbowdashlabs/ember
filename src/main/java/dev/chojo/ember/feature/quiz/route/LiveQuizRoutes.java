@@ -86,7 +86,9 @@ public class LiveQuizRoutes implements Routes {
             tags = {"Live Quiz"},
             pathParams = @OpenApiParam(name = "id", type = UUID.class, required = true),
             responses =
-                    @OpenApiResponse(status = "200", content = @OpenApiContent(from = LiveQuizViews.HostState.class)))
+                    @OpenApiResponse(
+                            status = "200",
+                            content = @OpenApiContent(from = LiveQuizViews.LiveQuizHostState.class)))
     private void goOn(Context ctx) {
         int stationId = StationSession.from(ctx).stationId();
         var id = pathUuid(ctx, "id");
@@ -101,7 +103,9 @@ public class LiveQuizRoutes implements Routes {
             tags = {"Live Quiz"},
             pathParams = @OpenApiParam(name = "id", type = UUID.class, required = true),
             responses =
-                    @OpenApiResponse(status = "200", content = @OpenApiContent(from = LiveQuizViews.HostState.class)))
+                    @OpenApiResponse(
+                            status = "200",
+                            content = @OpenApiContent(from = LiveQuizViews.LiveQuizHostState.class)))
     private void reveal(Context ctx) {
         int stationId = StationSession.from(ctx).stationId();
         var id = pathUuid(ctx, "id");
@@ -121,7 +125,9 @@ public class LiveQuizRoutes implements Routes {
                     @OpenApiResponse(
                             status = "200",
                             content =
-                                    @OpenApiContent(from = LiveQuizViews.HostState.class, type = "text/event-stream")))
+                                    @OpenApiContent(
+                                            from = LiveQuizViews.LiveQuizHostState.class,
+                                            type = "text/event-stream")))
     private void events(Context ctx) {
         var session = live.hosted(StationSession.from(ctx).stationId(), pathUuid(ctx, "id"));
         new SseHandler(0, client -> SseLiveQuizStream.attach(signals, session, null, client)).handle(ctx);
@@ -239,5 +245,5 @@ public class LiveQuizRoutes implements Routes {
             int questionCount,
             int secondsPerQuestion,
             boolean speedCounts,
-            LiveQuizViews.HostState state) {}
+            LiveQuizViews.LiveQuizHostState state) {}
 }

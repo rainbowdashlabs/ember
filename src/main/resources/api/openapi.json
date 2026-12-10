@@ -50641,7 +50641,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PhoneState"
+                  "$ref" : "#/components/schemas/LiveQuizPhoneState"
                 }
               }
             }
@@ -50713,7 +50713,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PhoneState"
+                  "$ref" : "#/components/schemas/LiveQuizPhoneState"
                 }
               }
             }
@@ -53805,7 +53805,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/HostState"
+                  "$ref" : "#/components/schemas/LiveQuizHostState"
                 }
               }
             }
@@ -53832,7 +53832,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/HostState"
+                  "$ref" : "#/components/schemas/LiveQuizHostState"
                 }
               }
             }
@@ -53886,7 +53886,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/HostState"
+                  "$ref" : "#/components/schemas/LiveQuizHostState"
                 }
               }
             }
@@ -79657,75 +79657,6 @@
         },
         "required" : [ "id", "itemId", "memberId", "memberName", "memberIdentity", "givenOut", "returned", "corrected" ]
       },
-      "HostState" : {
-        "type" : "object",
-        "properties" : {
-          "version" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "phase" : {
-            "$ref" : "#/components/schemas/Phase"
-          },
-          "index" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "count" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "secondsPerQuestion" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "question" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/QuizQuestion"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "order" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/QuestionOrder"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "deadline" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/Instant"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "answered" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "participants" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/Participant"
-            }
-          },
-          "reveal" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/Reveal"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "ranking" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/Standing"
-            }
-          }
-        },
-        "required" : [ "version", "phase", "index", "count", "secondsPerQuestion", "question", "order", "deadline", "answered", "participants", "reveal", "ranking" ]
-      },
       "HostedGroupState" : {
         "type" : "object",
         "properties" : {
@@ -83441,6 +83372,79 @@
           }
         }
       },
+      "LiveQuizHostState" : {
+        "type" : "object",
+        "properties" : {
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "phase" : {
+            "$ref" : "#/components/schemas/LiveQuizPhase"
+          },
+          "index" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "secondsPerQuestion" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "question" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/QuizQuestion"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "order" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/QuestionOrder"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "deadline" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "remainingMillis" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "answered" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "participants" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LiveQuizParticipant"
+            }
+          },
+          "reveal" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LiveQuizReveal"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "ranking" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LiveQuizStanding"
+            }
+          }
+        },
+        "required" : [ "version", "phase", "index", "count", "secondsPerQuestion", "question", "order", "deadline", "remainingMillis", "answered", "participants", "reveal", "ranking" ]
+      },
       "LiveQuizHostView" : {
         "type" : "object",
         "properties" : {
@@ -83472,7 +83476,7 @@
             "type" : "boolean"
           },
           "state" : {
-            "$ref" : "#/components/schemas/HostState"
+            "$ref" : "#/components/schemas/LiveQuizHostState"
           }
         },
         "required" : [ "id", "code", "joinUrl", "joinAddress", "title", "questionCount", "secondsPerQuestion", "speedCounts", "state" ]
@@ -83510,6 +83514,19 @@
         },
         "required" : [ "participantToken" ]
       },
+      "LiveQuizParticipant" : {
+        "type" : "object",
+        "properties" : {
+          "memberId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "memberId", "name" ]
+      },
       "LiveQuizParticipantView" : {
         "type" : "object",
         "properties" : {
@@ -83520,10 +83537,149 @@
             "type" : "string"
           },
           "state" : {
-            "$ref" : "#/components/schemas/PhoneState"
+            "$ref" : "#/components/schemas/LiveQuizPhoneState"
           }
         },
         "required" : [ "title", "name", "state" ]
+      },
+      "LiveQuizPhase" : {
+        "type" : "string",
+        "enum" : [ "LOBBY", "QUESTION", "REVEAL", "FINISHED" ]
+      },
+      "LiveQuizPhoneState" : {
+        "type" : "object",
+        "properties" : {
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "phase" : {
+            "$ref" : "#/components/schemas/LiveQuizPhase"
+          },
+          "index" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "question" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/QuizQuestionView"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "order" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/QuestionOrder"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "deadline" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "remainingMillis" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "answered" : {
+            "type" : "boolean"
+          },
+          "result" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LiveQuizResult"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "version", "phase", "index", "count", "question", "order", "deadline", "remainingMillis", "answered", "result" ]
+      },
+      "LiveQuizResult" : {
+        "type" : "object",
+        "properties" : {
+          "share" : {
+            "type" : [ "number", "null" ]
+          },
+          "gained" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "place" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "of" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "share", "gained", "total", "place", "of" ]
+      },
+      "LiveQuizReveal" : {
+        "type" : "object",
+        "properties" : {
+          "choices" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "right" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "partly" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "wrong" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "silent" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "choices", "right", "partly", "wrong", "silent" ]
+      },
+      "LiveQuizStanding" : {
+        "type" : "object",
+        "properties" : {
+          "memberId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "gained" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "place" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "memberId", "name", "total", "gained", "place" ]
       },
       "LiveQuizStartRequest" : {
         "type" : "object",
@@ -89303,19 +89459,6 @@
           }
         }
       },
-      "Participant" : {
-        "type" : "object",
-        "properties" : {
-          "memberId" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "name" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "memberId", "name" ]
-      },
       "ParticipantDocuments" : {
         "type" : "object",
         "properties" : {
@@ -90097,62 +90240,6 @@
             "$ref" : "#/components/schemas/Permission"
           }
         }
-      },
-      "Phase" : {
-        "type" : "string",
-        "enum" : [ "LOBBY", "QUESTION", "REVEAL", "FINISHED" ]
-      },
-      "PhoneState" : {
-        "type" : "object",
-        "properties" : {
-          "version" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "phase" : {
-            "$ref" : "#/components/schemas/Phase"
-          },
-          "index" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "count" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "question" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/QuizQuestionView"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "order" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/QuestionOrder"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "deadline" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/Instant"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "answered" : {
-            "type" : "boolean"
-          },
-          "result" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/Result"
-            }, {
-              "type" : "null"
-            } ]
-          }
-        },
-        "required" : [ "version", "phase", "index", "count", "question", "order", "deadline", "answered", "result" ]
       },
       "PickerEvent" : {
         "type" : "object",
@@ -97238,31 +97325,6 @@
         "type" : "string",
         "enum" : [ "EVENT", "EVENT_VIEW", "EVENT_TEMPLATE", "EVENT_TEMPLATE_VIEW", "EVENT_GROUP", "EVENT_GROUP_VIEW", "QUIZ_TEST", "FORM", "NEWS", "KB_FOLDER", "KB_FILE", "DOCUMENT_TEMPLATE", "DOCUMENT_TEMPLATE_STATION_USE", "WITNESS_REACH", "ATTENDANCE_TEMPLATE_TIME_RULE", "ATTENDANCE_SESSION_TIME_RULE", "PROCEDURE", "PROCEDURE_TEMPLATE", "STATION_CHAT", "EVENT_CATEGORY" ]
       },
-      "Result" : {
-        "type" : "object",
-        "properties" : {
-          "share" : {
-            "type" : [ "number", "null" ]
-          },
-          "gained" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "total" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "place" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "of" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        },
-        "required" : [ "share", "gained", "total", "place", "of" ]
-      },
       "ResultFieldCondition" : {
         "type" : "object",
         "properties" : {
@@ -97377,35 +97439,6 @@
       "ReturnState" : {
         "type" : "string",
         "enum" : [ "OK", "DAMAGED", "MISSING" ]
-      },
-      "Reveal" : {
-        "type" : "object",
-        "properties" : {
-          "choices" : {
-            "type" : "array",
-            "items" : {
-              "type" : "integer",
-              "format" : "int32"
-            }
-          },
-          "right" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "partly" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "wrong" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "silent" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        },
-        "required" : [ "choices", "right", "partly", "wrong", "silent" ]
       },
       "RevocationReason" : {
         "type" : "string",
@@ -101618,31 +101651,6 @@
           }
         },
         "required" : [ "stagingId", "catalog", "pictures" ]
-      },
-      "Standing" : {
-        "type" : "object",
-        "properties" : {
-          "memberId" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "total" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "gained" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "place" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        },
-        "required" : [ "memberId", "name", "total", "gained", "place" ]
       },
       "StartConversationRequest" : {
         "type" : "object",
