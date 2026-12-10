@@ -17,9 +17,12 @@ import dev.chojo.ember.event.events.DuesPaid;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.checklist.entity.ChecklistCell;
 import dev.chojo.ember.feature.checklist.service.ChecklistService;
+import dev.chojo.ember.feature.events.entity.EventGroupDetails;
 import dev.chojo.ember.feature.events.entity.RegistrationDeadline;
 import dev.chojo.ember.feature.events.entity.RegistrationStatus;
 import dev.chojo.ember.feature.events.entity.StationEvent;
+import dev.chojo.ember.feature.events.repository.EventGroupRegistrationRepository;
+import dev.chojo.ember.feature.events.repository.EventGroupRepository;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
@@ -938,8 +941,8 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 eventRegistrationRepo,
                 stationMemberRepo,
                 occurrenceCalendar,
-                new dev.chojo.ember.feature.events.repository.EventGroupRepository(),
-                new dev.chojo.ember.feature.events.repository.EventGroupRegistrationRepository());
+                new EventGroupRepository(),
+                new EventGroupRegistrationRepository());
         var signUps = newEventServices(new DomainEventBus(Set.of(new EventDuesAnswerHandler(() -> eventDues))))
                 .registration();
         var date = LocalDate.of(2046, 7, 10);
@@ -1067,8 +1070,8 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 eventRegistrationRepo,
                 stationMemberRepo,
                 occurrenceCalendar,
-                new dev.chojo.ember.feature.events.repository.EventGroupRepository(),
-                new dev.chojo.ember.feature.events.repository.EventGroupRegistrationRepository());
+                new EventGroupRepository(),
+                new EventGroupRegistrationRepository());
         var date = LocalDate.of(2047, 9, 18);
         var start = date.atTime(10, 0).atZone(ZoneId.of("Europe/Berlin")).toInstant();
         var trip = eventRepo.create(
@@ -1126,8 +1129,8 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 eventRegistrationRepo,
                 stationMemberRepo,
                 occurrenceCalendar,
-                new dev.chojo.ember.feature.events.repository.EventGroupRepository(),
-                new dev.chojo.ember.feature.events.repository.EventGroupRegistrationRepository());
+                new EventGroupRepository(),
+                new EventGroupRegistrationRepository());
         var date = LocalDate.of(2048, 5, 20);
         var start = date.atTime(10, 0).atZone(ZoneId.of("Europe/Berlin")).toInstant();
         var course = eventRepo.create(
@@ -1178,6 +1181,200 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
     }
 
     /**
+     * An event group's fee follows the group sign-up, whichever appointments a member chose: a member accepted for the
+     * group owes it even without the first appointment, one still waiting owes it once accepted, and a withdrawal lets
+     * it go. A fee of a single appointment of the group is owed only by those accepted on that appointment. The
+     * organisers see the group fee per accepted group sign-up, and on each appointment beside its own fee.
+     */
+    @Test
+    void aGroupFeeFollowsTheGroupSignUpWhicheverAppointmentsAreChosen() {
+        var eventDues = groupEventDues();
+        var camp = campWithTwoDays(LocalDate.of(2049, 7, 10));
+        var groupSignUps = new EventGroupRegistrationRepository();
+        groupSignUps.signUp(camp.groupId(), adult.id(), RegistrationStatus.ACCEPTED, null);
+        groupSignUps.signUp(camp.groupId(), youth.id(), RegistrationStatus.PENDING, null);
+        eventRegistrationRepo.create(
+                camp.secondDay(), adult.id(), camp.secondDate(), RegistrationStatus.ACCEPTED, null);
+        eventRegistrationRepo.create(camp.firstDay(), youth.id(), camp.firstDate(), RegistrationStatus.PENDING, null);
+        var runner = stationSession(keeper, StationPermission.EVENT_EDIT);
+
+        var groupFee = eventDues.createForGroup(
+                runner,
+                FinanceDuesService.DuesTarget.own(account.id()),
+                new DuesPlanDraft(fees.id(), "Zeltlager 2049", 2049, 9500L, DUE, List.of()),
+                camp.groupId(),
+                null);
+        assertEquals(camp.groupId(), groupFee.sourceGroupId());
+        assertNull(groupFee.sourceEventId());
+        assertTrue(groupFee.followsSignUps());
+        assertEquals(
+                List.of(adult.id()),
+                dues.entries(session(keeper), groupFee).stream()
+                        .map(FinanceDuesEntry::memberId)
+                        .toList(),
+                "accepted for the group without the first appointment");
+        assertEquals(
+                List.of(groupFee.id()),
+                dues.plansFollowingGroup(session(keeper), camp.groupId()).stream()
+                        .map(FinanceDuesPlan::id)
+                        .toList());
+
+        groupSignUps.signUp(camp.groupId(), youth.id(), RegistrationStatus.ACCEPTED, null);
+        eventDues.followGroup(station.id(), camp.groupId(), youth.id());
+        assertEquals(
+                DuesStatus.OPEN,
+                entryOf(dues.entries(session(keeper), groupFee), youth).status());
+
+        var food = eventDues.createFor(
+                runner,
+                FinanceDuesService.DuesTarget.own(account.id()),
+                new DuesPlanDraft(fees.id(), "Verpflegung Tag 1", 2049, 1500L, DUE, List.of()),
+                camp.firstDay(),
+                camp.firstDate());
+        assertEquals(List.of(), dues.entries(session(keeper), food), "nobody is accepted on the first day yet");
+        var youthOnFirstDay = eventRegistrationRepo
+                .findOne(camp.firstDay(), youth.id(), camp.firstDate())
+                .orElseThrow();
+        eventRegistrationRepo.updateStatus(youthOnFirstDay.id(), RegistrationStatus.ACCEPTED);
+        eventDues.follow(station.id(), camp.firstDay(), youth.id(), camp.firstDate());
+        assertEquals(
+                List.of(youth.id()),
+                dues.entries(session(keeper), food).stream()
+                        .map(FinanceDuesEntry::memberId)
+                        .toList(),
+                "a single day's fee only for those accepted on it");
+
+        assertEquals(
+                Map.of(adult.id(), SignUpPaymentState.OPEN, youth.id(), SignUpPaymentState.OPEN),
+                statesOf(eventDues.groupPaymentsOf(station.id(), camp.groupId())));
+        assertEquals(
+                Map.of(adult.id(), SignUpPaymentState.OPEN),
+                statesOf(eventDues.paymentsOf(station.id(), camp.secondDay(), camp.secondDate())),
+                "the second day shows the group fee of whoever is accepted there");
+
+        groupSignUps.signUp(camp.groupId(), adult.id(), RegistrationStatus.WITHDRAWN, null);
+        eventDues.followGroup(station.id(), camp.groupId(), adult.id());
+        var released = entryOf(dues.entries(session(keeper), groupFee), adult);
+        assertEquals(DuesStatus.WAIVED, released.status());
+        assertTrue(released.unregistered());
+        assertEquals(
+                Map.of(youth.id(), SignUpPaymentState.OPEN),
+                statesOf(eventDues.groupPaymentsOf(station.id(), camp.groupId())));
+    }
+
+    /**
+     * Whoever handles an event group's sign-ups turns a member down and keeps the group fee owed, also for a member who
+     * chose none of the appointments the request could name. A member who withdrew themselves owes nothing more. A
+     * group fee is asked only by someone who edits appointments, and only of a group of their own station.
+     */
+    @Test
+    void theOrganisersKeepTheGroupFeeOfAGroupSignUpTheyTurnedDownOwed() {
+        var eventDues = groupEventDues();
+        var camp = campWithTwoDays(LocalDate.of(2050, 7, 10));
+        var groupSignUps = new EventGroupRegistrationRepository();
+        groupSignUps.signUp(camp.groupId(), adult.id(), RegistrationStatus.ACCEPTED, null);
+        groupSignUps.signUp(camp.groupId(), youth.id(), RegistrationStatus.ACCEPTED, null);
+        var runner = stationSession(keeper, StationPermission.EVENT_EDIT);
+        var draft = new DuesPlanDraft(fees.id(), "Zeltlager 2050", 2050, 9500L, DUE, List.of());
+        assertRefused(
+                FinanceRefusal.DUES_EVENT_NOT_RUN,
+                () -> eventDues.createForGroup(
+                        session(keeper), FinanceDuesService.DuesTarget.own(account.id()), draft, camp.groupId(), null));
+        var foreign = new EventGroupRepository()
+                .create(elsewhere.id(), new EventGroupDetails("Fremdes Lager", null, null, null, false, null));
+        assertRefused(
+                FinanceRefusal.DUES_EVENT_NOT_HERE,
+                () -> eventDues.createForGroup(
+                        runner, FinanceDuesService.DuesTarget.own(account.id()), draft, foreign.id(), null));
+        var groupFee = eventDues.createForGroup(
+                runner, FinanceDuesService.DuesTarget.own(account.id()), draft, camp.groupId(), null);
+
+        groupSignUps.signUp(camp.groupId(), adult.id(), RegistrationStatus.DENIED, null);
+        eventDues.followGroup(station.id(), camp.groupId(), adult.id());
+        assertEquals(
+                DuesStatus.WAIVED,
+                entryOf(dues.entries(session(keeper), groupFee), adult).status());
+        eventDues.keepGroupAfterSignOff(runner, camp.groupId(), adult.id());
+        var kept = entryOf(dues.entries(session(keeper), groupFee), adult);
+        assertEquals(DuesStatus.OPEN, kept.status());
+        assertFalse(kept.unregistered());
+
+        groupSignUps.signUp(camp.groupId(), youth.id(), RegistrationStatus.WITHDRAWN, null);
+        eventDues.followGroup(station.id(), camp.groupId(), youth.id());
+        assertRefused(
+                FinanceRefusal.FEE_KEPT_ONLY_AFTER_DENIAL,
+                () -> eventDues.keepGroupAfterSignOff(runner, camp.groupId(), youth.id()));
+        assertEquals(
+                DuesStatus.WAIVED,
+                entryOf(dues.entries(session(keeper), groupFee), youth).status());
+    }
+
+    private EventDuesService groupEventDues() {
+        return new EventDuesService(
+                dues,
+                new FinanceDuesRepository(),
+                eventRepo,
+                eventRegistrationRepo,
+                stationMemberRepo,
+                occurrenceCalendar,
+                new EventGroupRepository(),
+                new EventGroupRegistrationRepository());
+    }
+
+    /**
+     * An event group of the station with two one-off appointments on consecutive days, both optional.
+     *
+     * @param firstDate the day of the first appointment
+     */
+    private Camp campWithTwoDays(LocalDate firstDate) {
+        var groups = new EventGroupRepository();
+        var group = groups.create(station.id(), new EventGroupDetails("Zeltlager", null, null, null, false, null));
+        var set = groups.createSet(group.id(), "Tage", 0, 0);
+        var first = oneOffOn(firstDate, "Tag 1");
+        var second = oneOffOn(firstDate.plusDays(1), "Tag 2");
+        groups.claimPart(first.id(), set.id());
+        groups.claimPart(second.id(), set.id());
+        return new Camp(group.id(), first.id(), firstDate, second.id(), firstDate.plusDays(1));
+    }
+
+    private StationEvent oneOffOn(LocalDate date, String name) {
+        var start = date.atTime(10, 0).atZone(ZoneId.of("Europe/Berlin")).toInstant();
+        return eventRepo.create(
+                station.id(),
+                name,
+                "",
+                StationEvent.EventType.ONE_TIME,
+                null,
+                start,
+                start.plusSeconds(3600),
+                null,
+                true,
+                RegistrationDeadline.none(),
+                false,
+                null,
+                null,
+                null,
+                null);
+    }
+
+    private static Map<Integer, SignUpPaymentState> statesOf(List<SignUpPayment> payments) {
+        var states = new HashMap<Integer, SignUpPaymentState>();
+        for (var payment : payments) states.put(payment.memberId(), payment.state());
+        return states;
+    }
+
+    /**
+     * An event group with two appointments on consecutive days.
+     *
+     * @param groupId    the event group
+     * @param firstDay   the first appointment
+     * @param firstDate  its day
+     * @param secondDay  the second appointment
+     * @param secondDate its day
+     */
+    private record Camp(int groupId, int firstDay, LocalDate firstDate, int secondDay, LocalDate secondDate) {}
+
+    /**
      * A fee asked from a day on shows before it without the way to pay it: no bank details or purpose, no payment code,
      * no notice that it is owed, and the sign-up shows it as not asked rather than open. Once the day has come its
      * payers are told once, and it is paid as any fee. A day after the due date is refused.
@@ -1191,8 +1388,8 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 eventRegistrationRepo,
                 stationMemberRepo,
                 occurrenceCalendar,
-                new dev.chojo.ember.feature.events.repository.EventGroupRepository(),
-                new dev.chojo.ember.feature.events.repository.EventGroupRegistrationRepository());
+                new EventGroupRepository(),
+                new EventGroupRegistrationRepository());
         var date = LocalDate.of(2049, 6, 10);
         var start = date.atTime(10, 0).atZone(ZoneId.of("Europe/Berlin")).toInstant();
         var camp = eventRepo.create(
@@ -1266,8 +1463,8 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 eventRegistrationRepo,
                 stationMemberRepo,
                 occurrenceCalendar,
-                new dev.chojo.ember.feature.events.repository.EventGroupRepository(),
-                new dev.chojo.ember.feature.events.repository.EventGroupRegistrationRepository());
+                new EventGroupRepository(),
+                new EventGroupRegistrationRepository());
         var date = LocalDate.of(2050, 6, 10);
         var start = date.atTime(10, 0).atZone(ZoneId.of("Europe/Berlin")).toInstant();
         var trip = eventRepo.create(
@@ -1376,8 +1573,8 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 eventRegistrationRepo,
                 stationMemberRepo,
                 occurrenceCalendar,
-                new dev.chojo.ember.feature.events.repository.EventGroupRepository(),
-                new dev.chojo.ember.feature.events.repository.EventGroupRegistrationRepository());
+                new EventGroupRepository(),
+                new EventGroupRegistrationRepository());
         var date = LocalDate.of(2047, 8, 14);
         var course = oneTimeEvent("Lehrgang", date);
         var withdrawn = stationMemberRepo.create(
