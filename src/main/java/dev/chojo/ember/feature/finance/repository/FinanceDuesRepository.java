@@ -509,33 +509,8 @@ public class FinanceDuesRepository {
     }
 
     /**
-     * The open entries of every plan of a station paid into the given accounts: neither let go nor paid in full,
-     * the latest year first.
-     *
-     * @param stationId  the station
-     * @param accountIds the accounts
-     * @return the entries
-     */
-    public List<FinanceDuesEntry> findOpenOn(int stationId, Collection<Integer> accountIds) {
-        return findOpenOn(stationId, accountIds, List.of());
-    }
-
-    /**
-     * Like {@link #findOpenOn(int, Collection)}, also taking in what is kept for some funds on accounts not named.
-     *
-     * @param stationId  the station
-     * @param accountIds the accounts reached as a whole
-     * @param fundIds    the funds reached on their own
-     * @return the records
-     */
-    public List<FinanceDuesEntry> findOpenOn(
-            int stationId, Collection<Integer> accountIds, Collection<Integer> fundIds) {
-        return findOpenOn(stationId, accountIds, fundIds, List.of(), false);
-    }
-
-    /**
-     * Like {@link #findOpenOn(int, Collection, Collection)}, also taking in the dues collected on some accounts of
-     * partner stations.
+     * The open entries of every plan of a station paid into the given accounts, funds or partner accounts: neither
+     * let go nor paid in full, the latest year first.
      *
      * @param stationId         the station
      * @param accountIds        the own accounts reached as a whole
@@ -635,25 +610,6 @@ public class FinanceDuesRepository {
                         .bind("reference", freshReference()))
                 .map(row -> row.getInt("id"))
                 .first();
-    }
-
-    /**
-     * The dues of a station whose references a statement line carries, whatever their state.
-     *
-     * @param stationId  the station
-     * @param references the references found in the line's purpose
-     * @return the dues carrying one of them, none for no reference
-     */
-    public List<FinanceDuesEntry> findByReferences(int stationId, Collection<String> references) {
-        if (references.isEmpty()) return List.of();
-        return query(ENTRY_SELECT + """
-
-                WHERE p.station_id = :station_id
-                  AND e.reference = ANY(:references::TEXT[]);""")
-                .single(call().bind("station_id", stationId)
-                        .bind("references", List.copyOf(references), PostgreSqlTypes.TEXT))
-                .map(FinanceDuesEntry.map())
-                .all();
     }
 
     /** A reference no dues carry yet, drawn again on the rare clash. */
@@ -862,26 +818,6 @@ public class FinanceDuesRepository {
                 .single(call().bind("entry_id", entryId))
                 .map(FinanceDuesPayment.map())
                 .all();
-    }
-
-    /**
-     * The dues several bookings paid, read at once.
-     *
-     * @param bookingIds the bookings
-     * @return the entry each booking paid, by booking; bookings that paid no dues are left out
-     */
-    public Map<Integer, Integer> entriesPaidBy(Collection<Integer> bookingIds) {
-        if (bookingIds.isEmpty()) return Map.of();
-        var paid = new HashMap<Integer, Integer>();
-        query("""
-                SELECT cp.booking_id, c.dues_entry_id AS entry_id
-                FROM finance_claim_payment cp JOIN finance_claim c ON c.id = cp.claim_id
-                WHERE cp.booking_id = ANY(:ids::INT[]) AND c.dues_entry_id IS NOT NULL;""")
-                .single(call().bind("ids", List.copyOf(bookingIds), PostgreSqlTypes.INTEGER))
-                .map(row -> Map.entry(row.getInt("booking_id"), row.getInt("entry_id")))
-                .all()
-                .forEach(entry -> paid.put(entry.getKey(), entry.getValue()));
-        return paid;
     }
 
     /**
