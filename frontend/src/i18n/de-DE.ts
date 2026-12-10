@@ -3654,6 +3654,10 @@ export default {
                 toEvent: 'Termin am {date}',
                 empty: 'Für diesen Termin wird noch kein Beitrag verlangt.',
                 partTitle: 'Teilnahmebeitrag für {part}',
+                pending: 'Wird mit dem Termin angelegt.',
+                pendingGroup: 'Wird mit der Terminreihe angelegt.',
+                groupHint: 'Wer sich für die Terminreihe anmeldet, zahlt den Beitrag einmal. Er hängt am ersten Termin der Terminreihe.',
+                seriesHint: 'Bei einem wiederkehrenden Termin verlangst du den Beitrag auf der Seite des jeweiligen Datums.',
             },
             signUp: {
                 column: 'Beitrag',
@@ -16760,6 +16764,11 @@ export default {
                 explanation: 'Plätze, Anmeldeschluss, Bestätigung und eine Mindestzahl gelten für die ganze Reihe. '
                     + 'Mit Plätzen kommt, wer zu spät ist, auf die Nachrückliste.',
             },
+            fee: {
+                label: 'Beitrag',
+                title: 'Teilnahmebeitrag verlangen?',
+                explanation: 'Wer sich für die Terminreihe anmeldet, zahlt den Beitrag einmal. Er hängt am ersten Termin und wird angelegt, sobald die Terminreihe erstellt ist.',
+            },
             who: {
                 label: 'Wer',
                 title: 'Wer darf die Terminreihe sehen und sich anmelden?',
@@ -16832,6 +16841,11 @@ export default {
                 explanation: 'Die Anwesenheitsvorlage legt fest, mit welchem Bogen die Anwesenheit erfasst wird. '
                     + 'Ihre Felder für Ort und Treffpunkt lassen sich im nächsten Schritt übernehmen, weitere Felder '
                     + 'stehen beim Termin.',
+            },
+            fee: {
+                label: 'Beitrag',
+                title: 'Teilnahmebeitrag verlangen?',
+                explanation: 'Wer sich für den Termin anmeldet, zahlt den Beitrag. Er wird angelegt, sobald der Termin erstellt ist.',
             },
             partners: {
                 label: 'Partner',

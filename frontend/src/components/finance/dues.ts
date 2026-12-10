@@ -10,9 +10,11 @@ import {
     type FinanceDuesPlanChange,
     type FinanceDuesPlanRequest,
     type FinanceDuesRate,
+    type FinanceEventDuesRequest,
 } from '@/api/generated/schema'
 import type {RestrictionSelection} from '@/api/types'
 import {emptyRestriction} from '@/components/input/restriction'
+import {formatCents} from '@/components/finance/money'
 
 /** The order dues are filtered by: the open ones first. */
 export const DUES_STATUS_ORDER: readonly DuesStatus[] = [DuesStatus.OPEN, DuesStatus.PAID, DuesStatus.WAIVED]
@@ -204,6 +206,26 @@ export function duesPlanChange(draft: DuesPlanDraft): FinanceDuesPlanChange {
         rates: duesRates(draft.rates),
         membersRaise: draft.membersRaise,
     }
+}
+
+/**
+ * The request asking a fee on an appointment date from a drafted plan, whose payers are whoever is signed up for it.
+ *
+ * @param draft     the plan as the dialog drafted it
+ * @param eventId   the appointment
+ * @param eventDate the date of it the fee is asked on
+ */
+export function eventFeeRequest(draft: DuesPlanDraft, eventId: number, eventDate: string): FinanceEventDuesRequest {
+    return {...duesPlanChange(draft), ...duesTargetOf(draft), eventId, eventDate}
+}
+
+/**
+ * A drafted fee in one line, as a wizard's summary shows it: its name and amount.
+ *
+ * @param draft the drafted fee
+ */
+export function draftedFeeSummary(draft: DuesPlanDraft): string {
+    return `${draft.name}: ${formatCents(draft.amountCents ?? 0)}`
 }
 
 /**

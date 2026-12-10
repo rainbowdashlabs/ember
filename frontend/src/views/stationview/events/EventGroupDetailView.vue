@@ -147,7 +147,7 @@ async function cancelEventGroup(reason: string | null) {
           <EventGroupHouseholdPanel :detail="detail" :on-changed="refresh"/>
           <EventGroupMaterialsPanel :event-group-id="detail.eventGroup.id"/>
           <EventBudgetPanel v-if="isModuleEnabled(StationModule.FINANCE)" :owner="{kind: 'group', id: detail.eventGroup.id}"/>
-          <EventGroupFeesPanel :detail="detail" :can-edit-event="canEdit"/>
+          <EventGroupFeesPanel :detail="detail"/>
           <NeutralContainer v-if="canEdit">
             <NoteEditor :entity-type="NoteEntityType.EVENT_GROUP" :entity-id="eventGroupId"/>
           </NeutralContainer>

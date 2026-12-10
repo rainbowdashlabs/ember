@@ -24,7 +24,7 @@ describe('EventGroupFeesPanel', () => {
             part(12, 'Abschluss', '2026-07-05T08:00:00Z'),
             part(13, 'Ausflug', '2026-07-04T08:00:00Z', true),
         ]} as unknown as EventGroupDetail
-        const panel = await mountSuspended(EventGroupFeesPanel, {props: {detail, canEditEvent: true}, global: {stubs: {EventFeePanel: true}}})
+        const panel = await mountSuspended(EventGroupFeesPanel, {props: {detail}, global: {stubs: {EventFeePanel: true}}})
 
         const fees = panel.findAllComponents(EventFeePanel)
         expect(fees.map(fee => [fee.props('eventId'), fee.props('date')])).toEqual([[11, '2026-07-04'], [12, '2026-07-05']])

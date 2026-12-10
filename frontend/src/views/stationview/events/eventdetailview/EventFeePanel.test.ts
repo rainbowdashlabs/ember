@@ -41,9 +41,9 @@ function own(eventId: number | null, date: string | null, id: number): FinanceOw
     }
 }
 
-async function panel(canEditEvent: boolean): Promise<VueWrapper> {
+async function panel(canAsk: boolean): Promise<VueWrapper> {
     view = await mountSuspended(EventFeePanel, {
-        props: {eventId: 17, date: '2027-07-10', eventName: 'Zeltlager', canEditEvent},
+        props: {eventId: 17, date: '2027-07-10', eventName: 'Zeltlager', canAsk},
         global: {stubs: {Modal: {template: '<div><slot/></div>'}}},
     })
     await flushPromises()

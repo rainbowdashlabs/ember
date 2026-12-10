@@ -62,6 +62,12 @@ const api = vi.hoisted(() => ({
 vi.mock('@/api', () => api)
 
 const held = ref<string[]>([])
+vi.mock('@/composables/usePermissions', () => ({usePermissions: () => ({isModuleEnabled: () => false})}))
+const fee = vi.hoisted(() => ({askOn: vi.fn()}))
+vi.mock('./eventshared/usePendingEventFee', async () => {
+    const {ref: pendingRef} = await import('vue')
+    return {usePendingEventFee: () => ({pending: pendingRef(null), askOn: fee.askOn})}
+})
 vi.mock('@/composables/useSession', () => ({
     useSession: () => ({
         loaded: ref(true),
@@ -203,6 +209,35 @@ describe('EventEditView creating from a template', () => {
         expect(api.events.createEvent).toHaveBeenCalledOnce()
         expect(api.events.updateEvent).toHaveBeenCalledWith(55, expect.objectContaining({scope: null}))
         expect(api.events.attachEventFile.mock.calls).toEqual([[55, 70, null, false]])
+    })
+
+    it('asks a fee drafted for a new one-off appointment on the day it starts, once it exists', async () => {
+        api.events.createEvent.mockResolvedValue({id: 55, eventType: EventType.ONE_TIME})
+        const wrapper = await applyTemplateInEditor()
+        const body = wrapper.findComponent(EventEditBody)
+        body.vm.$emit('update:startTime', '2030-06-01T19:00')
+        await flushPromises()
+
+        body.vm.$emit('submit')
+        await flushPromises()
+
+        expect(fee.askOn).toHaveBeenCalledWith(55, '2030-06-01')
+        expect(fee.askOn.mock.invocationCallOrder[0]).toBeGreaterThan(api.events.createEvent.mock.invocationCallOrder[0]!)
+    })
+
+    it('asks no fee for a new repeating appointment', async () => {
+        api.events.createEvent.mockResolvedValue({id: 55, eventType: EventType.RECURRING})
+        const wrapper = await applyTemplateInEditor()
+        const body = wrapper.findComponent(EventEditBody)
+        body.vm.$emit('update:startTime', '2030-06-01T19:00')
+        body.vm.$emit('update:eventType', EventType.RECURRING)
+        await flushPromises()
+
+        body.vm.$emit('submit')
+        await flushPromises()
+
+        expect(api.events.createEvent).toHaveBeenCalled()
+        expect(fee.askOn).not.toHaveBeenCalled()
     })
 
     it('takes the field starting values into the form', async () => {

@@ -19,11 +19,25 @@ const calls = vi.hoisted(() => ({
     fillSettings: vi.fn(),
     takeRequirements: vi.fn(),
     readTemplate: vi.fn(),
+    askOn: vi.fn(),
     order: [] as string[],
+    finance: false,
 }))
 
 vi.mock('@/api', () => ({eventGroups: {createPart: calls.createPart, setPartRequired: calls.setPartRequired}}))
 vi.mock('@/composables/useStations', () => ({useStations: () => ({currentStationId: ref('st-1')})}))
+vi.mock('@/composables/usePermissions', () => ({usePermissions: () => ({isModuleEnabled: () => calls.finance})}))
+vi.mock('./eventshared/useEventFeeSetup', async original => {
+    const {computed: feeComputed} = await import('vue')
+    return {
+        ...await original<typeof import('./eventshared/useEventFeeSetup')>(),
+        useEventFeeSetup: () => ({mayAsk: feeComputed(() => calls.finance), load: vi.fn(() => Promise.resolve())}),
+    }
+})
+vi.mock('./eventshared/usePendingEventFee', async () => {
+    const {ref: pendingRef} = await import('vue')
+    return {usePendingEventFee: () => ({pending: pendingRef({name: 'Lehrgang', amountCents: 2000}), askOn: calls.askOn})}
+})
 vi.mock('@/composables/useSession', () => ({
     useSession: () => ({loaded: ref(true), hasPermission: () => false, stationTimezone: ref('Europe/Berlin')}),
 }))
@@ -97,7 +111,7 @@ async function walkToSummary(wrapper: View) {
         await moments.at(3)?.setValue('16:00')
     }
     await wrapper.get('[data-testid="event-group-wizard-part-1"]').find('[role="switch"], input[type="checkbox"], button').trigger('click')
-    for (let step = 0; step < 4; step++) await next(wrapper)
+    for (let step = 0; step < (calls.finance ? 5 : 4); step++) await next(wrapper)
     expect(title(wrapper)).toBe('Alles richtig?')
 }
 
@@ -112,6 +126,7 @@ describe('EventGroupWizardView', () => {
         })
         calls.createEventGroup.mockResolvedValue({eventGroup: {id: 5}, sets: [{id: 31}]})
         calls.order = []
+        calls.finance = false
         calls.createPart.mockImplementation((_: number, request: {name: string}) => {
             calls.order.push(`part ${request.name}`)
             return Promise.resolve({eventId: request.name === 'Tag 1' ? 101 : 102})
@@ -139,7 +154,35 @@ describe('EventGroupWizardView', () => {
         expect(calls.writeSettings).toHaveBeenCalledWith(5, false)
         expect(calls.order).toEqual(['settings', 'part Tag 1', 'part Tag 2'])
         expect(calls.attachFiles).toHaveBeenCalledWith(5)
+        expect(calls.askOn, 'no fee where the station keeps no finances').not.toHaveBeenCalled()
         expect(calls.push).toHaveBeenCalledWith({name: 'event-group-edit', params: {eventGroupId: 5}, query: {created: '1'}})
+    })
+
+    it('asks the fee drafted on the way on the earliest appointment created', async () => {
+        calls.finance = true
+        const wrapper = mountView()
+        await flushPromises()
+        await walkToSummary(wrapper)
+
+        expect(wrapper.get('[data-testid="wizard-summary-fee"]').text()).toContain('Lehrgang')
+        await wrapper.get('[data-testid="wizard-finish"]').trigger('click')
+        await flushPromises()
+
+        expect(calls.askOn).toHaveBeenCalledWith(101, '2027-03-06')
+    })
+
+    it('asks the fee on the earliest appointment that was created when an earlier one failed', async () => {
+        calls.finance = true
+        calls.createPart.mockImplementation((_: number, request: {name: string}) =>
+            (request.name === 'Tag 1' ? Promise.reject(new Error('refused')) : Promise.resolve({eventId: 102})))
+        const wrapper = mountView()
+        await flushPromises()
+        await walkToSummary(wrapper)
+
+        await wrapper.get('[data-testid="wizard-finish"]').trigger('click')
+        await flushPromises()
+
+        expect(calls.askOn).toHaveBeenCalledWith(102, '2027-03-07')
     })
 
     it('creates the other appointments when one fails, names it and leads to the editor', async () => {

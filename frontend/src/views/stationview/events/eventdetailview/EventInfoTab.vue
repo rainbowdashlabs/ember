@@ -105,7 +105,7 @@ const readsAbsences = computed(() => props.hasPermission(StationPermission.EVENT
 
     <EventBudgetPanel v-if="keepsFinances" :owner="{kind: 'event', id: eventId}" :on-loaded="budgetLoaded"/>
     <EventFeePanel v-if="keepsFinances && effectiveDate" :event-id="eventId" :date="effectiveDate" :event-name="event.name"
-                   :can-edit-event="canEditEvent" :budget="eventBudget"/>
+                   :can-ask="canEditEvent && isRecurringEvent(event.eventType)" :budget="eventBudget"/>
 
     <NeutralContainer v-if="isRecurringEvent(event.eventType) && readsAbsences" class="space-y-3">
       <SubHeader>{{ t('eventDetail.absentMembers') }}</SubHeader>

@@ -3444,9 +3444,11 @@ volumes:
             tip: 'Hat das Konto der Beiträge eine IBAN, können die Mitglieder mit dem Zahlcode überweisen, ohne etwas '
                 + 'abzutippen.',
             eventTitle: 'Teilnahmebeiträge',
-            eventText: 'Auf der Seite eines Termins verlangt, wer den Termin bearbeiten darf und die Bücher eines Kontos '
-                + 'führt, mit „Teilnahmebeitrag verlangen“ einen Beitrag für dieses Datum. Die Zahlungsaufforderung erscheint '
-                + 'hier als Teilnahmebeitrag mit einem Knopf zum Termin.',
+            eventText: 'Wer einen Termin bearbeiten darf und die Bücher eines Kontos führt, verlangt den Beitrag beim '
+                + 'Erstellen oder Bearbeiten des Termins unter „Teilnahmebeitrag“, im Assistenten im Schritt „Beitrag“. Bei '
+                + 'einer Terminreihe hängt der Beitrag am ersten Termin, und wer sich für die Terminreihe anmeldet, zahlt ihn '
+                + 'einmal. Bei einem wiederkehrenden Termin verlangst du ihn auf der Seite des jeweiligen Datums. Die '
+                + 'Zahlungsaufforderung erscheint hier als Teilnahmebeitrag mit einem Knopf zum Termin.',
             eventFollowText: 'Wer für das Datum zusagt, schuldet den Beitrag. Wer sich abmeldet und noch nichts bezahlt hat, '
                 + 'steht auf „Abgemeldet“ und zahlt nichts mehr; Bezahltes bleibt stehen. Wer einen Beitrag von Hand erlässt '
                 + 'oder wieder verlangt, behält die Entscheidung, bis das Mitglied seine Zusage ändert.',
@@ -4786,7 +4788,8 @@ volumes:
             feeTitle: 'Teilnahmebeitrag',
             feeText: 'Wird für den Termin ein Beitrag verlangt, siehst du hier deinen Beitrag und die deiner Kinder, mit '
                 + 'Stand und Zahlcode. Wer die Bücher des Kontos liest, sieht jede Zahlungsaufforderung mit der Zahl der '
-                + 'Bezahlten; wer den Termin bearbeiten darf und die Bücher eines Kontos führt, verlangt hier einen Beitrag. '
+                + 'Bezahlten. Verlangt wird ein Beitrag beim Erstellen oder Bearbeiten des Termins, bei einem wiederkehrenden '
+                + 'Termin hier für das jeweilige Datum. '
                 + 'Wer die Anmeldungen bearbeitet, sieht bei jeder Zusage ein Zeichen: bezahlt, teilweise bezahlt, offen oder '
                 + 'erlassen, ohne Beträge. In der Tabellenansicht steht es in der Spalte „Beitrag“. Gehört der Termin zu einer '
                 + 'Terminreihe, steht der Beitrag jedes Termins auch auf der Seite der Terminreihe.',
@@ -4910,6 +4913,8 @@ volumes:
             exampleLeftOut: 'Fahrer',
         },
         eventGroupEdit: {
+            feeTitle: 'Teilnahmebeitrag',
+            feeText: 'Unter den Terminen der Terminreihe verlangst du einen Teilnahmebeitrag, wenn du die Bücher eines Kontos führst. Er hängt am ersten Termin, und wer sich für die Terminreihe anmeldet, zahlt ihn einmal. Hier änderst du ihn später auch.',
             title: 'Terminreihe bearbeiten',
             subtitle: 'Anmeldung, Blöcke, wer sich anmelden darf und Termine festlegen.',
             whatIs: 'Was stelle ich ein?',
@@ -7580,6 +7585,8 @@ volumes:
             tip: 'Mitglieder mit aktivierten E-Mail-Benachrichtigungen werden automatisch informiert.',
         },
         eventEdit: {
+            feeTitle: 'Teilnahmebeitrag',
+            feeText: 'Führst du die Bücher eines Kontos, verlangst du unter „Teilnahmebeitrag“ einen Beitrag für einen einmaligen Termin: Betrag, Konto, Kategorie und Fälligkeit, auf Wunsch andere Beträge für einzelne Gruppen. Wer für den Termin zusagt, zahlt ihn. Bei einem neuen Termin wird der Beitrag mit dem Speichern angelegt, bei einem gespeicherten sofort; dort änderst du ihn auch. Bei einem wiederkehrenden Termin verlangst du ihn auf der Seite des jeweiligen Datums.',
             categoryManagersTitle: 'Termine deiner Kategorie',
             categoryManagersText: 'Verwaltest du eine Kategorie, darfst du ihre Termine anlegen, ändern, löschen, absagen und einzelne Tage wieder aufnehmen. Dazu gehören Fragen, Anmeldelisten, Dateien, benötigtes Material, Erinnerungen, wer sich anmelden darf und Dokumente zum Mitbringen. Die Berechtigung „Termine erstellen“ brauchst du dafür nicht.',
             categoryManagersFilingText: 'Ein Termin, den du anlegst oder änderst, gehört immer zu einer deiner Kategorien. Du kannst ihn nur zwischen Kategorien verschieben, die du verwaltest. Interne Dateien siehst du nur mit der Berechtigung „Interne Termindaten“.',
@@ -7693,6 +7700,8 @@ volumes:
             tip: 'Ein neues Formular ist ein Entwurf, bis es im Editor veröffentlicht wird.',
         },
         eventGroupWizard: {
+            feeTitle: 'Teilnahmebeitrag',
+            feeText: 'Führst du die Bücher eines Kontos, legst du im Schritt „Beitrag“ einen Teilnahmebeitrag fest. Er hängt am ersten Termin der Terminreihe und wird angelegt, sobald die Terminreihe erstellt ist.',
             title: 'Terminreihe mit Assistent erstellen',
             subtitle: 'Eine Terminreihe mit ihren Terminen und Blöcken Frage für Frage anlegen.',
             permissionText: 'Zum Anlegen brauchst du das Recht, Termine zu bearbeiten.',
@@ -7716,6 +7725,8 @@ volumes:
             tip: 'Dateien einer Vorlage kommen nach dem Anlegen mit. Eigene Dateien und Dokumente fügst du im Editor hinzu.',
         },
         eventWizard: {
+            feeTitle: 'Teilnahmebeitrag',
+            feeText: 'Führst du die Bücher eines Kontos, legst du bei einem einmaligen Termin im Schritt „Beitrag“ einen Teilnahmebeitrag fest. Er wird angelegt, sobald der Termin erstellt ist.',
             title: 'Termin mit Assistent erstellen',
             subtitle: 'Einen einzelnen Termin Frage für Frage anlegen, mit denselben Feldern wie der Termin-Editor.',
             permissionText: 'Zum Anlegen brauchst du das Recht, Termine zu bearbeiten.',

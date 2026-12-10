@@ -34,19 +34,26 @@ import EventGroupFilesSection from './eventgroupeditview/EventGroupFilesSection.
 import EventGroupTemplateStart from './eventgroupeditview/EventGroupTemplateStart.vue'
 import {toRestriction} from '@/components/input/restriction'
 import type {EventGroupSet, StationEvent} from '@/api/generated/schema'
-import {EventType, StationPermission} from '@/api/generated/schema'
+import {EventType, StationModule, StationPermission} from '@/api/generated/schema'
 import {eventGroups, events} from '@/api'
 import {useSession} from '@/composables/useSession'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {describeFailure, type Failure} from '@/util/failure'
 import {showToast} from '@/util/toast'
+import {stationDayOf} from '@/util/format'
+import {usePermissions} from '@/composables/usePermissions'
+import EventFeeSection from './eventshared/EventFeeSection.vue'
+import {usePendingEventFee} from './eventshared/usePendingEventFee'
+import {feeDatesOfParts, type EventFeeDate} from './eventshared/feeDates'
 
 /**
  * Creates or edits an event group: its name, description and sign-up (places, deadline, confirmation),
  * its sets with their minimums, who may see and sign up, how it is shared with partners, and, once it
  * exists, its parts. Saving stores the event group itself in one request, so a refusal leaves nothing
  * half saved, and hands the sign-up and the audiences down to every part. Changing parts reads only the
- * parts again and leaves unsaved edits in the form alone.
+ * parts again and leaves unsaved edits in the form alone. The group's fee hangs on its earliest part and is set
+ * below the parts, where the fees of its other parts show too; a new group started from an appointment drafts it and
+ * asks it once the group exists, again on a save tried again after it failed.
  */
 const {t} = useI18n()
 const route = useRoute()
@@ -60,6 +67,26 @@ const {
   dateSettings, requirements, fromTemplate, applyTemplate,
 } = editor
 const startingAppointment = ref<StationEvent | null>(null)
+const {isModuleEnabled} = usePermissions()
+const keepsFinances = computed(() => isModuleEnabled(StationModule.FINANCE))
+const fee = usePendingEventFee()
+
+/** The appointment a new group started from, kept for its fee until a save asked it, after the group took it in. */
+const startedFrom = ref<EventFeeDate | null>(null)
+
+/**
+ * The appointment dates the group's fee may hang on, earliest first: its parts, or for a new group the appointment it
+ * starts from, which becomes its first part.
+ */
+const feeDates = computed((): EventFeeDate[] => {
+  if (eventGroupId.value != null) return feeDatesOfParts(detail.value?.parts ?? [], stationTimezone.value)
+  const start = startingAppointment.value
+  if (start?.startTime) return [{eventId: start.id, name: start.name ?? '', date: stationDayOf(new Date(start.startTime), stationTimezone.value)}]
+  return startedFrom.value ? [startedFrom.value] : []
+})
+const feePart = computed(() => feeDates.value[0] ?? null)
+/** The dates whose fees the section lists besides its own: the group's other parts, or the starting appointment. */
+const otherFeeDates = computed(() => eventGroupId.value == null ? feeDates.value : feeDates.value.slice(1))
 const saving = ref(false)
 const cancelTarget = computed(() =>
     eventGroupId.value == null ? {name: 'events'} : {name: 'event-group', params: {eventGroupId: eventGroupId.value}})
@@ -186,6 +213,7 @@ async function save() {
     const storedId = eventGroupId.value ?? createdEventGroupId.value
     let savedId: number
     if (storedId == null) {
+      startedFrom.value = feePart.value
       savedId = (await editor.createEventGroup(startingAppointment.value?.id ?? null)).eventGroup.id
       createdEventGroupId.value = savedId
       startingAppointment.value = null
@@ -193,6 +221,7 @@ async function save() {
       await editor.updateEventGroup(storedId)
       savedId = storedId
     }
+    if (startedFrom.value) await fee.askOn(startedFrom.value.eventId, startedFrom.value.date)
     await editor.writeSettings(savedId, storedId != null)
     if (eventGroupId.value != null) return
     const fromTemplateFiles = new Set(fromTemplate.files.value.map(file => file.fileId))
@@ -255,6 +284,10 @@ async function save() {
           <MutedText v-if="!detail" tag="p" size="sm">{{ t('eventGroups.saveFirst') }}</MutedText>
           <EventGroupPartsEditor v-else :detail="detail" :on-changed="refreshParts"/>
         </NeutralContainer>
+
+        <EventFeeSection v-if="keepsFinances && feePart" v-model:pending="fee.pending.value" :event-id="eventGroupId == null ? null : feePart.eventId"
+                         :date="feePart.date" :event-name="details.name ?? ''" :owner="eventGroupId == null ? null : {kind: 'group', id: eventGroupId}" group
+                         :others="otherFeeDates"/>
       </div>
     </AsyncSection>
   </ViewContent>

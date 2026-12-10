@@ -285,6 +285,10 @@ const groupTemplates = computed(() => [{id: 4, name: t('helpCenter.eventEdit.exa
       />
     </GroupSharePickerHelp>
 
+    <HelpSection :title="t('helpCenter.eventEdit.feeTitle')">
+      <p>{{ t('helpCenter.eventEdit.feeText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.eventEdit.saveTitle')">
       <p>{{ t('helpCenter.eventEdit.saveText') }}</p>
       <p>{{ t('helpCenter.eventEdit.saveScopeText') }}</p>

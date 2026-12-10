@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed, ref} from 'vue'
+import {computed, ref, toRaw} from 'vue'
 import {useI18n} from 'vue-i18n'
 import type {FinanceAccount, FinanceCategory, FinanceDuesPlan, FinanceReachedPartnerAccount} from '@/api/generated/schema'
 import {createDuesPlan, createEventFee, updateDuesPlan} from '@/api/finance'
@@ -19,7 +19,7 @@ import TextInput from '@/components/input/text/TextInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import MoneyInput from '@/components/finance/MoneyInput.vue'
 import type {AudienceChoices} from '@/components/finance/audienceChoices'
-import {duesKindOf, duesPlanChange, duesPlanDraft, duesPlanProblem, duesPlanRequest, duesTargetOf, type DuesPlanDraft, type DuesTargetDraft} from '@/components/finance/dues'
+import {duesKindOf, duesPlanChange, duesPlanDraft, duesPlanProblem, duesPlanRequest, eventFeeRequest, type DuesPlanDraft, type DuesTargetDraft} from '@/components/finance/dues'
 import {useDialogForm} from '@/composables/useDialogForm'
 import {formatDate} from '@/util/format'
 import DuesRatesField from './DuesRatesField.vue'
@@ -53,7 +53,14 @@ const props = defineProps<{
   event?: {eventId: number; date: string; name: string}
   /** Where a new plan starts, such as the account, fund and category of the budget its appointment spends. */
   defaults?: Partial<DuesTargetDraft>
-  onSaved: (plan: FinanceDuesPlan) => Promise<void> | void
+  /**
+   * Takes the drafted fee instead of asking it, for an appointment not saved yet, which asks it once it is. Saving
+   * then hands the draft over and stores nothing.
+   */
+  collect?: (draft: DuesPlanDraft) => void
+  /** A fee drafted before and not asked yet, which the dialog opens with to change it. */
+  pending?: DuesPlanDraft | null
+  onSaved?: (plan: FinanceDuesPlan) => Promise<void> | void
 }>()
 
 const {t} = useI18n()
@@ -63,18 +70,29 @@ const problem = computed(() => duesPlanProblem(draft.value))
 const period = computed(() => props.plan !== null && props.plan.feeId !== null)
 
 
-const {running, failure, run: save} = useDialogForm(open, reset, async () => props.plan
-  ? updateDuesPlan(props.plan.id, duesPlanChange(draft.value))
-  : createNew(), saved => props.onSaved(saved))
+const {running, failure, run: save} = useDialogForm(open, reset, async (): Promise<FinanceDuesPlan | null> => {
+  if (props.collect) {
+    props.collect(structuredClone(toRaw(draft.value)))
+    return null
+  }
+  return props.plan ? updateDuesPlan(props.plan.id, duesPlanChange(draft.value)) : createNew()
+}, saved => saved && props.onSaved?.(saved))
 
 function createNew(): Promise<FinanceDuesPlan> {
   const event = props.event
   if (!event) return createDuesPlan(duesPlanRequest(draft.value))
-  return createEventFee({...duesPlanChange(draft.value), ...duesTargetOf(draft.value), eventId: event.eventId, eventDate: event.date})
+  return createEventFee(eventFeeRequest(draft.value, event.eventId, event.date))
 }
 
-/** Fills the plan afresh: the one to change, or a new one named after the appointment it asks a fee on. */
+/**
+ * Fills the plan afresh: a fee drafted before and not asked yet, the plan to change, or a new one named after the
+ * appointment it asks a fee on.
+ */
 function reset() {
+  if (props.pending) {
+    draft.value = structuredClone(toRaw(props.pending))
+    return
+  }
   draft.value = duesPlanDraft(props.plan, props.today)
   if (!props.plan && props.event) {
     draft.value.name = props.event.name
