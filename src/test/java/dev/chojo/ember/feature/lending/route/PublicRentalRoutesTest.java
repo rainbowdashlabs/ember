@@ -1,0 +1,77 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.lending.route;
+
+import dev.chojo.ember.api.RouteHarness;
+import dev.chojo.ember.api.refusal.FederationRefusal;
+import dev.chojo.ember.api.refusal.GeneralRefusal;
+import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductList;
+import dev.chojo.ember.feature.lending.service.PublicCatalogService;
+import dev.chojo.ember.feature.lending.service.PublicRentalRateLimiter;
+import org.junit.jupiter.api.Test;
+
+import java.time.Clock;
+import java.util.List;
+import java.util.Optional;
+
+import static dev.chojo.ember.api.RouteHarness.PREFIX;
+import static dev.chojo.ember.api.RouteHarness.refusalOf;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class PublicRentalRoutesTest {
+
+    /**
+     * The rental answers anyone without a login, for an open station only, and holds back a caller who asks for
+     * availability too often.
+     */
+    @Test
+    void theRentalAnswersWithoutALoginForAnOpenStationOnly() {
+        var catalog = mock(PublicCatalogService.class);
+        when(catalog.openStation("verein")).thenReturn(3);
+        when(catalog.openStation("closed")).thenThrow(FederationRefusal.LENDING_RENTAL_NOT_OPEN.raise());
+        when(catalog.products(eq(3), any(), any(), any())).thenReturn(new ProductList(List.of(), null));
+        when(catalog.availability(eq(3), any(), any(), anyString())).thenReturn(List.of());
+        var limiter = mock(PublicRentalRateLimiter.class);
+        when(limiter.tryAvailability(anyString())).thenReturn(Optional.empty(), Optional.of(30L));
+        var harness = RouteHarness.serving(new PublicRentalRoutes(catalog, limiter));
+
+        harness.run((server, client) -> {
+            assertEquals(
+                    200,
+                    client.get(PREFIX + "/public/station/verein/rental/products")
+                            .code());
+            var closed = client.get(PREFIX + "/public/station/closed/rental/products");
+            assertEquals(404, closed.code());
+            assertEquals(FederationRefusal.LENDING_RENTAL_NOT_OPEN, refusalOf(closed));
+            assertEquals(
+                    FederationRefusal.LENDING_RENTAL_NOT_OPEN,
+                    refusalOf(client.get(PREFIX + "/public/station/closed/rental/products/4")));
+
+            String availability =
+                    PREFIX + "/public/station/verein/rental/availability?from=2030-06-01&to=2030-06-02&lines=art-1:1";
+            assertEquals(200, client.get(availability).code());
+            var limited = client.get(availability);
+            assertEquals(429, limited.code());
+            assertEquals(GeneralRefusal.REQUESTS_TOO_OFTEN, refusalOf(limited));
+        });
+        verify(catalog, never()).products(eq(4), any(), any(), any());
+    }
+
+    /** The real limiter admits a first availability read, so the route does not refuse by default. */
+    @Test
+    void theLimiterAdmitsAFirstRead() {
+        assertEquals(
+                Optional.empty(),
+                new PublicRentalRateLimiter(Clock.systemUTC(), false).tryAvailability("198.51.100.7"));
+    }
+}

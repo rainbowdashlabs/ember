@@ -34,6 +34,7 @@ class LendingRentalRoutesTest {
         var service = mock(RentalSettingsService.class);
         when(service.settings(3)).thenReturn(RentalSettings.defaults(3));
         when(service.canOpen(3)).thenReturn(true);
+        when(service.longestRetentionDays()).thenReturn(180);
         var harness = RouteHarness.serving(new LendingRentalRoutes(service));
 
         var forbidden = harness.request(client -> client.get(
@@ -46,6 +47,7 @@ class LendingRentalRoutesTest {
         var read = harness.request(client -> client.get(PREFIX + "/lending/rental/settings", harness.as(manager)));
         assertTrue(json(read).path("canOpen").asBoolean());
         assertEquals(12, json(read).path("settings").path("horizonMonths").asInt());
+        assertEquals(180, json(read).path("longestRetentionDays").asInt());
 
         var ordered = harness.request(client -> client.put(
                 PREFIX + "/lending/rental/fields/order", body("{\"fieldIds\": [5, 4]}"), harness.as(manager)));

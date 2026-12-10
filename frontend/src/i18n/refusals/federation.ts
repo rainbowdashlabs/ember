@@ -182,4 +182,7 @@ export default {
     'X-185': 'Diese Frage an Gäste gibt es hier nicht',
     'X-186': 'Gäste lassen sich nach einem Text, einer Zahl, Ja oder Nein oder einer Auswahl fragen, es wurde nichts gespeichert',
     'X-187': 'Eine Antwort fehlt oder passt nicht zur Frage, es wurde nichts gesendet',
+    'X-188': 'Unter dieser Adresse vermietet keine Organisation Ausrüstung',
+    'X-189': 'Gib einen ersten und einen letzten Tag an, höchstens 62 Tage auseinander, den ersten zuerst',
+    'X-190': 'Gib zwischen einer und 50 Zeilen an, jede mit der gewünschten Anzahl',
 }

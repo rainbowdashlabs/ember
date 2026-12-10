@@ -138,6 +138,15 @@ public class RentalSettingsService {
         return mail.canStationSend(stationId);
     }
 
+    /**
+     * The most days a station may keep its guests: the instance's setting.
+     *
+     * @return the days
+     */
+    public int longestRetentionDays() {
+        return config.guestRetentionDays();
+    }
+
     /** The questions a station asks its guests, in their order. */
     public List<RentalField> fields(int stationId) {
         return repository.fields(stationId);
