@@ -12,7 +12,7 @@ import AsyncSection from '@/components/feedback/AsyncSection.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import PaymentCodeDialog from '@/components/finance/PaymentCodeDialog.vue'
 import type {FinanceOwnDues} from '@/api/generated/schema'
-import {getOwnDocumentFile, listOwnDues, ownDuesPaymentCodePath, setOwnDuesAmount} from '@/api/finance'
+import {getOwnDocumentFile, listOwnDues, ownDuesPaymentCodePath, reportDuesPaid, setOwnDuesAmount} from '@/api/finance'
 import DuesAmountDialog from '../duesview/DuesAmountDialog.vue'
 import {duesLeft} from '@/components/finance/dues'
 import {useAsyncAction} from '@/composables/useAsyncAction'
@@ -62,6 +62,12 @@ function setAmount(own: FinanceOwnDues) {
   amountOpen.value = true
 }
 
+/** Takes back a report that dues are paid, so they show among the open payments again. */
+const takeBack = useAsyncAction(async (own: FinanceOwnDues) => {
+  await reportDuesPaid(own.entry.id, false)
+  await reload()
+})
+
 const download = useAsyncAction(async (own: FinanceOwnDues) => {
   if (own.invoice) await saveBlob(await getOwnDocumentFile(own.invoice.documentId), `${own.invoice.reference}.pdf`)
 })
@@ -79,8 +85,8 @@ function pay(own: FinanceOwnDues) {
       <HintIcon :text="t('finance.dues.ownHint')"/>
     </div>
     <AsyncSection :loading="loading" :failure="failure" :empty="dues.length === 0" :empty-message="t('finance.dues.ownEmpty')" spinner-size="md">
-      <FailureAlert :failure="download.failure.value"/>
-      <OwnDuesList :dues="dues" :today="today" @pay="pay" @set-amount="setAmount" @download="download.run"/>
+      <FailureAlert :failure="download.failure.value ?? takeBack.failure.value"/>
+      <OwnDuesList :dues="dues" :today="today" @pay="pay" @set-amount="setAmount" @download="download.run" @take-back="takeBack.run"/>
     </AsyncSection>
     <DuesAmountDialog v-model="amountOpen" :entry="setting?.entry ?? null" :minimum-cents="setting?.minimumCents ?? 1" :save="setOwnDuesAmount" own
                       :on-changed="reload"/>

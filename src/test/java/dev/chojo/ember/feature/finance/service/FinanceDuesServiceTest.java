@@ -82,6 +82,7 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -250,6 +251,50 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 .anyMatch(own ->
                         own.entry().planId() == plan.id() && "Förderverein".equals(own.payee()) && own.iban() != null));
         assertTrue(dues.ownCode(session(youth), entryOf(entries, youth), null, null).length > 0);
+    }
+
+    /**
+     * A member reports their open dues as paid and takes the report back; somebody else's dues are refused. Booking a
+     * payment, also a part of it, or undoing one clears the report, so what is still open shows again. Paid dues and a
+     * fee not asked yet cannot be reported.
+     */
+    @Test
+    void reportedPaymentsLastUntilTheBooksAnswerThem() {
+        var plan = plan("Beitrag 2029", only(adult));
+        var entry = entryOf(dues.entries(session(keeper), plan), adult);
+        assertNull(entry.reportedPaidAt());
+
+        assertRefused(FinanceRefusal.DUES_ENTRY_NOT_HERE, () -> dues.reportPaid(session(youth), entry, true));
+        assertNotNull(dues.reportPaid(session(adult), entry, true).reportedPaidAt());
+        assertNotNull(reread(entry).reportedPaidAt(), "the books read the report");
+        assertTrue(dues.own(session(adult)).stream()
+                .anyMatch(own -> own.entry().id() == entry.id() && own.entry().reportedPaidAt() != null));
+        assertNull(dues.reportPaid(session(adult), entry, false).reportedPaidAt());
+
+        dues.reportPaid(session(adult), entry, true);
+        var part = dues.pay(session(keeper), entry, DUE, 2000L, null);
+        assertNull(reread(entry).reportedPaidAt(), "a part payment answers the report");
+
+        dues.reportPaid(session(adult), reread(entry), true);
+        dues.undoPayment(session(keeper), reread(entry), part.id());
+        assertNull(reread(entry).reportedPaidAt(), "an undone payment answers the report");
+
+        dues.pay(session(keeper), reread(entry), DUE, null, null);
+        assertRefused(FinanceRefusal.DUES_NOT_OPEN, () -> dues.reportPaid(session(adult), reread(entry), true));
+
+        var eventDues = groupEventDues();
+        var date = LocalDate.of(2051, 6, 1);
+        var course = oneOffOn(date, "Lehrgang");
+        eventRegistrationRepo.create(course.id(), adult.id(), date, RegistrationStatus.ACCEPTED, null);
+        var later = eventDues.createFor(
+                stationSession(keeper, StationPermission.EVENT_EDIT),
+                FinanceDuesService.DuesTarget.own(account.id()),
+                new DuesPlanDraft(fees.id(), "Lehrgang 2051", 2051, 2500L, LocalDate.of(2051, 5, 1), List.of()),
+                course.id(),
+                date,
+                LocalDate.of(2051, 4, 1));
+        var notAsked = entryOf(dues.entries(session(keeper), later), adult);
+        assertRefused(FinanceRefusal.DUES_NOT_ASKED_YET, () -> dues.reportPaid(session(adult), notAsked, true));
     }
 
     /** Payments add up to paid, only what is left can be paid, and undoing a payment opens the dues again. */
@@ -1218,6 +1263,11 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 dues.plansFollowingGroup(session(keeper), camp.groupId()).stream()
                         .map(FinanceDuesPlan::id)
                         .toList());
+        assertEquals(
+                List.of(groupFee.id()),
+                planIdsOf(dues.plansFollowingWithGroup(session(keeper), camp.firstDay(), camp.firstDate())),
+                "a checklist of a part may follow the group's fee");
+        assertEquals(List.of(), planIdsOf(dues.plansFollowing(session(keeper), camp.firstDay(), camp.firstDate())));
 
         groupSignUps.signUp(camp.groupId(), youth.id(), RegistrationStatus.ACCEPTED, null);
         eventDues.followGroup(station.id(), camp.groupId(), youth.id());

@@ -151,7 +151,7 @@ class ChecklistRoutesTest {
         when(checklists.findColumn(9)).thenReturn(Optional.of(tied));
         when(checklists.findEntry(1)).thenReturn(Optional.of(new ChecklistEntry(1, 5, 11, null, null)));
         when(checklists.tieColumn(tied, 41)).thenReturn(new ChecklistColumn(9, 5, 1, "Bezahlt", null, 41, false));
-        when(dues.plansFollowing(any(), eq(17), eq(date))).thenReturn(List.of(plan(41)));
+        when(dues.plansFollowingWithGroup(any(), eq(17), eq(date))).thenReturn(List.of(plan(41)));
         when(modules.isOn(3, StationModule.FINANCE)).thenReturn(true);
         var harness = RouteHarness.serving(new ChecklistRoutes(
                 checklists,

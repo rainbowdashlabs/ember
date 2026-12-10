@@ -484,9 +484,10 @@ export async function listDuesPlans(): Promise<FinanceDuesPlan[]> {
     return res.data
 }
 
-/** The payment requests of one date of an appointment, paid into accounts the reader reads. */
-export async function listEventFees(eventId: number, date: string): Promise<FinanceDuesPlan[]> {
-    const res = await client.get<FinanceDuesPlan[]>('/finance/dues/plans/event', {params: {eventId, date}})
+/** The payment requests of one date of an appointment, paid into accounts the reader reads; with the group's own fee for a part of an event group where asked. */
+export async function listEventFees(eventId: number, date: string, withGroup = false): Promise<FinanceDuesPlan[]> {
+    const params = withGroup ? {eventId, date, withGroup} : {eventId, date}
+    const res = await client.get<FinanceDuesPlan[]>('/finance/dues/plans/event', {params})
     return res.data
 }
 
@@ -663,7 +664,6 @@ export async function setOwnDuesAmount(entryId: number, amountCents: number): Pr
     return res.data
 }
 
-/** Where the payment code for dues the reader owes is drawn, for the payment code dialog. */
 /** Reports a member's own open dues as paid, or takes the report back; the dues stay open until the payment is booked. */
 export async function reportDuesPaid(entryId: number, reported: boolean): Promise<FinanceDuesEntry> {
     const res = reported
@@ -672,6 +672,7 @@ export async function reportDuesPaid(entryId: number, reported: boolean): Promis
     return res.data
 }
 
+/** Where the payment code for dues the reader owes is drawn, for the payment code dialog. */
 export function ownDuesPaymentCodePath(entryId: number): string {
     return `/finance/dues/entries/${entryId}/payment-code`
 }

@@ -1246,7 +1246,7 @@ volumes:
             paymentsText: 'Zahlungen - Offene Beiträge, die schon verlangt werden, stehen hier mit Betrag und Fälligkeit. Empfänger, '
                 + 'IBAN und Verwendungszweck kopierst du einzeln, oder du scannst den Zahlcode mit deiner Banking-App. Hast du '
                 + 'überwiesen, markierst du die Zahlung mit „Erledigt“: Sie verschwindet hier, und der Kassenwart sieht deine '
-                + 'Meldung. Bezahlt ist der Beitrag, sobald er den Eingang verbucht hat.',
+                + 'Meldung. Bezahlt ist der Beitrag, sobald er den Eingang verbucht hat. Hast du dich vertan, nimmst du die Meldung unter „Meine Finanzen“ zurück; kommt nur ein Teil an, erscheint der Rest hier wieder.',
         },
         signing: {
             title: 'Unterschreiben',

@@ -42090,6 +42090,7 @@ export interface paths {
                     date?: components["schemas"]["LocalDate"];
                     eventGroupId?: number;
                     eventId?: number;
+                    withGroup?: boolean;
                 };
                 header?: never;
                 path?: never;

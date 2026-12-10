@@ -3646,6 +3646,7 @@ export default {
             paidOf: '{paid} von {amount} bezahlt',
             payCode: 'Zahlcode',
             reportedPaid: 'Als bezahlt gemeldet',
+            takeBackReport: 'Meldung „bezahlt“ zurücknehmen',
             ownInvoice: 'Rechnung {reference} herunterladen',
             noIban: 'Für das Konto dieses Beitrags ist keine IBAN hinterlegt. Frag beim Kassenwart nach, wohin du zahlst.',
             waivedBecause: 'Erlassen: {reason}',

@@ -14,6 +14,7 @@ import OwnDuesCard from './OwnDuesCard.vue'
 const api = vi.hoisted(() => ({
     listOwnDues: vi.fn(async (): Promise<FinanceOwnDues[]> => []),
     setOwnDuesAmount: vi.fn(async () => ({})),
+    reportDuesPaid: vi.fn(async () => ({})),
     changeDuesAmount: vi.fn(async () => ({})),
     ownDuesPaymentCodePath: (id: number) => `/finance/dues/entries/${id}/payment-code`,
     getPaymentCode: vi.fn(),
@@ -46,6 +47,20 @@ beforeEach(() => vi.clearAllMocks())
 
 /** A member's dues on their own finances: where each stands, where to pay open ones, and why one was let go. */
 describe('the dues of a member', () => {
+    it('marks dues reported as paid and takes the report back, reading the dues again', async () => {
+        api.listOwnDues.mockResolvedValue([own({id: 5, reportedPaidAt: '2026-12-01T10:00:00Z'}), own({id: 6})])
+        const wrapper = await card()
+
+        expect(wrapper.find('[data-testid="finance-own-dues-reported-5"]').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="finance-own-dues-take-back-6"]').exists()).toBe(false)
+        const reads = api.listOwnDues.mock.calls.length
+        await wrapper.get('[data-testid="finance-own-dues-take-back-5"]').trigger('click')
+        await flushPromises()
+
+        expect(api.reportDuesPaid).toHaveBeenCalledWith(5, false)
+        expect(api.listOwnDues.mock.calls.length).toBeGreaterThan(reads)
+    })
+
     it('opens the payment code with what is left and the purpose', async () => {
         api.listOwnDues.mockResolvedValue([own({id: 1, paidCents: 2000})])
         const wrapper = await card()

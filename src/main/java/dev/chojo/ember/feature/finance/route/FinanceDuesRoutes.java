@@ -305,7 +305,11 @@ public class FinanceDuesRoutes implements Routes {
                         name = "date",
                         type = LocalDate.class,
                         description = "An ISO date, left out for an event group"),
-                @OpenApiParam(name = "eventGroupId", type = Integer.class, description = "The event group instead")
+                @OpenApiParam(name = "eventGroupId", type = Integer.class, description = "The event group instead"),
+                @OpenApiParam(
+                        name = "withGroup",
+                        type = Boolean.class,
+                        description = "With an appointment date, also the fee of the event group it is a part of")
             },
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceDuesPlan[].class)))
     private void plansForEvent(Context ctx) {
@@ -321,7 +325,12 @@ public class FinanceDuesRoutes implements Routes {
         } catch (DateTimeParseException e) {
             throw FinanceRefusal.DUES_EVENT_DATE_INVALID.raise();
         }
-        ctx.json(dues.plansFollowing(StationSession.from(ctx), eventId, date));
+        var session = StationSession.from(ctx);
+        boolean withGroup = Boolean.parseBoolean(ctx.queryParam("withGroup"));
+        ctx.json(
+                withGroup
+                        ? dues.plansFollowingWithGroup(session, eventId, date)
+                        : dues.plansFollowing(session, eventId, date));
     }
 
     @OpenApi(

@@ -2190,3 +2190,33 @@ CREATE INDEX IF NOT EXISTS idx_finance_dues_plan_source_group
 
 COMMENT ON COLUMN ember_schema.finance_dues_plan.source_group_id IS
     'References the event group whose accepted sign-ups the plan follows as a payment request, whichever of its appointments each member chose; NULL for a plan following an appointment or none. NULL again once the event group is removed; the entries stay.';
+
+CREATE OR REPLACE FUNCTION ember_schema.finance_dues_report_settle() RETURNS TRIGGER AS
+$$
+DECLARE
+    changed_claim INTEGER := CASE WHEN TG_OP = 'DELETE' THEN OLD.claim_id ELSE NEW.claim_id END;
+BEGIN
+    UPDATE ember_schema.finance_dues_entry d
+    SET reported_paid_at = NULL
+    FROM ember_schema.finance_claim c
+    WHERE c.id = changed_claim
+      AND c.dues_entry_id = d.id
+      AND d.reported_paid_at IS NOT NULL;
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+COMMENT ON FUNCTION ember_schema.finance_dues_report_settle() IS
+    'Clears a member''s report that dues are paid once a payment on them is booked or undone, so the member sees what is still open again and the treasurer no longer sees a report the books have answered.';
+
+CREATE TRIGGER finance_dues_report_settle_payment
+    AFTER INSERT OR DELETE
+    ON ember_schema.finance_claim_payment
+    FOR EACH ROW
+EXECUTE FUNCTION ember_schema.finance_dues_report_settle();
+
+CREATE TRIGGER finance_dues_report_settle_reported_payment
+    AFTER INSERT OR DELETE
+    ON ember_schema.finance_claim_reported_payment
+    FOR EACH ROW
+EXECUTE FUNCTION ember_schema.finance_dues_report_settle();

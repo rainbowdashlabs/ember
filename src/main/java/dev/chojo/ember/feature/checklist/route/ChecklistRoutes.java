@@ -315,7 +315,8 @@ public class ChecklistRoutes implements Routes {
 
     /**
      * Whether a column of the checklist may follow a payment request: finances run at the station, the checklist
-     * follows an appointment date, and the plan asks a fee for that very date on an account the caller reads. A plan
+     * follows an appointment date, and the plan asks a fee for that very date, or the fee of the event group the
+     * appointment is a part of, on an account the caller reads. A plan
      * out of reach is refused like one that does not exist, so its existence is not given away.
      */
     private boolean mayFollow(StationSession session, Checklist checklist, int planId) {
@@ -323,7 +324,8 @@ public class ChecklistRoutes implements Routes {
         LocalDate date = checklist.sourceEventDate();
         if (eventId == null || date == null) return false;
         if (!modules.isOn(session.stationId(), StationModule.FINANCE)) return false;
-        return duesService.plansFollowing(session, eventId, date).stream().anyMatch(plan -> plan.id() == planId);
+        return duesService.plansFollowingWithGroup(session, eventId, date).stream()
+                .anyMatch(plan -> plan.id() == planId);
     }
 
     @OpenApi(

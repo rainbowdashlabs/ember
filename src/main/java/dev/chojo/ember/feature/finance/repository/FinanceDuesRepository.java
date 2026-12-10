@@ -740,6 +740,28 @@ public class FinanceDuesRepository {
     }
 
     /**
+     * The plans that follow the sign-ups of an appointment on one of its dates, with those of the event group the
+     * appointment is a part of.
+     *
+     * @param eventId the appointment
+     * @param date    the date
+     * @return the plans with their rates
+     */
+    public List<FinanceDuesPlan> findFollowingWithGroup(int eventId, LocalDate date) {
+        return withRates(query(PLAN_SELECT + """
+
+                WHERE (p.source_event_id = :event_id AND p.source_event_date = :event_date)
+                   OR p.source_group_id = (SELECT s.event_group_id
+                                           FROM station_event se JOIN event_group_set s ON s.id = se.event_group_set_id
+                                           WHERE se.id = :event_id)
+                GROUP BY p.id
+                ORDER BY p.id;""")
+                .single(call().bind("event_id", eventId).bind("event_date", date))
+                .map(FinanceDuesPlan.map())
+                .all());
+    }
+
+    /**
      * The plans that follow the sign-ups of an event group.
      *
      * @param groupId the event group

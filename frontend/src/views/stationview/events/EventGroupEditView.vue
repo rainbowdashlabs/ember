@@ -71,8 +71,6 @@ const {isModuleEnabled} = usePermissions()
 const keepsFinances = computed(() => isModuleEnabled(StationModule.FINANCE))
 const fee = usePendingEventFee()
 
-/** The appointment a new group started from, kept for its fee until a save asked it, after the group took it in. */
-
 /**
  * The appointment dates whose own fees the fee section lists, earliest first: the group's parts, or for a new group
  * the appointment it starts from, which becomes its first part.

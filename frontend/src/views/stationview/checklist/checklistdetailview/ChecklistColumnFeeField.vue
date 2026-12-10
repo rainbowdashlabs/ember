@@ -15,7 +15,7 @@ import {usePermissions} from '@/composables/usePermissions'
 
 /**
  * The payment request a checklist column follows, chosen among the fees of the appointment date the checklist
- * follows. Shown only while finances run and such a fee exists, the column already follows one, or it lost its fee
+ * follows and, for a part of an event group, the group's own fee. Shown only while finances run and such a fee exists, the column already follows one, or it lost its fee
  * as the checklist moved to another date, which it then shows.
  */
 const duesPlanId = defineModel<number | null>({required: true})
@@ -32,7 +32,7 @@ const fees = ref<FinanceDuesPlan[]>([])
 const runsFinances = computed(() => isModuleEnabled(StationModule.FINANCE))
 
 useAsyncLoader(async () => {
-  fees.value = runsFinances.value ? await listEventFees(props.source.eventId, props.source.eventDate).catch(() => []) : []
+  fees.value = runsFinances.value ? await listEventFees(props.source.eventId, props.source.eventDate, true).catch(() => []) : []
 })
 </script>
 

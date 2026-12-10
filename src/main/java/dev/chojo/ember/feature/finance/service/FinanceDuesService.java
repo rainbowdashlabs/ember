@@ -267,6 +267,23 @@ public class FinanceDuesService {
     }
 
     /**
+     * The fees a sign-up for one date of an appointment of the caller's station owes, paid into accounts the caller
+     * reads: those of the date and, for a part of an event group, the group's own.
+     *
+     * @param session the caller
+     * @param eventId the appointment
+     * @param date    its date
+     * @return the plans
+     */
+    public List<FinanceDuesPlan> plansFollowingWithGroup(StationSession session, int eventId, LocalDate date) {
+        var reach = reachOf(session);
+        return dues.findFollowingWithGroup(eventId, date).stream()
+                .filter(plan -> plan.stationId() == session.stationId())
+                .filter(reach::reads)
+                .toList();
+    }
+
+    /**
      * The fees following the sign-ups of an event group of the caller's station, paid into accounts the caller reads.
      *
      * @param session the caller

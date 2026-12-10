@@ -12,9 +12,10 @@ import Spinner from '@/components/feedback/Spinner.vue'
 import RequirementCard from './requirementsview/RequirementCard.vue'
 import SignatureRequirementCards from './requirementsview/SignatureRequirementCards.vue'
 import PaymentRequirementCards from './requirementsview/PaymentRequirementCards.vue'
+import {openPayments} from './requirementsview/openPayments'
 import SelfCheckRequirementCards from './requirementsview/SelfCheckRequirementCards.vue'
 import {listOwnDues} from '@/api/finance'
-import {DuesStatus, StationModule, type FinanceOwnDues, type RegistrationUpdateItem, type RequirementsResponse} from '@/api/generated/schema'
+import {StationModule, type FinanceOwnDues, type RegistrationUpdateItem, type RequirementsResponse} from '@/api/generated/schema'
 import {usePermissions} from '@/composables/usePermissions'
 import {useSession} from '@/composables/useSession'
 import {getRequirements} from '@/api/requirements'
@@ -60,8 +61,7 @@ async function loadPayments() {
   if (!isModuleEnabled(StationModule.FINANCE)) return
   const today = stationToday(stationTimezone.value)
   const own = await listOwnDues().catch(() => [])
-  payments.value = own.filter(item => item.entry.status === DuesStatus.OPEN && item.entry.reportedPaidAt === null
-      && (item.entry.requestedFrom === null || item.entry.requestedFrom <= today))
+  payments.value = openPayments(own, today)
 }
 
 const hasAnything = computed(() => blocking.value || selfChecks.value.length > 0 || registrationUpdates.value.length > 0

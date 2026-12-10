@@ -22,6 +22,8 @@ import {formatDate} from '@/util/format'
  * why. Where the plan lets members choose, open dues offer to set what the member pays. Dues of a member the
  * reader looks after carry that member's name. Dues with an invoice offer it as a PDF beside the amount. The fee of
  * an appointment not asked yet shows when it will be, with neither the way to pay it nor a mark as open or overdue.
+ * <p>Dues the member reported as paid carry that mark until the payment is booked, and the report can be taken
+ * back.
  */
 const props = defineProps<{
   dues: readonly FinanceOwnDues[]
@@ -32,6 +34,7 @@ const emit = defineEmits<{
   pay: [own: FinanceOwnDues]
   setAmount: [own: FinanceOwnDues]
   download: [own: FinanceOwnDues]
+  takeBack: [own: FinanceOwnDues]
 }>()
 
 const {t} = useI18n()
@@ -67,6 +70,9 @@ function notAsked(own: FinanceOwnDues): boolean {
           <span class="font-mono">{{ formatCents(own.entry.amountCents) }}</span>
           <IconButton v-if="own.invoice" :icon="['fas', 'file-pdf']" :label="t('finance.dues.ownInvoice', {reference: own.invoice.reference})"
                       :data-testid="`finance-own-dues-invoice-${own.entry.id}`" @click="emit('download', own)"/>
+          <IconButton v-if="own.entry.status === DuesStatus.OPEN && own.entry.reportedPaidAt" :icon="['fas', 'rotate-left']"
+                      :label="t('finance.dues.takeBackReport')" :data-testid="`finance-own-dues-take-back-${own.entry.id}`"
+                      @click="emit('takeBack', own)"/>
           <IconButton v-if="own.mayRaise" :icon="['fas', 'pen']" :label="t('finance.dues.setOwnAmount')"
                       :data-testid="`finance-own-dues-amount-${own.entry.id}`" @click="emit('setAmount', own)"/>
           <SecondaryButton v-if="own.entry.status === DuesStatus.OPEN && own.iban && !notAsked(own)" :icon="['fas', 'qrcode']"

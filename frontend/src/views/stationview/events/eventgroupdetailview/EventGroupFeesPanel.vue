@@ -11,6 +11,7 @@ import {usePermissions} from '@/composables/usePermissions'
 import {useSession} from '@/composables/useSession'
 import EventFeePanel from '../eventdetailview/EventFeePanel.vue'
 import {feeDatesOfParts} from '../eventshared/feeDates'
+import {stationToday} from '@/util/format'
 
 /**
  * The fees of an event group as an appointment's page shows its fee: first the group's own fee, which follows its
@@ -26,12 +27,15 @@ const {t} = useI18n()
 const {isModuleEnabled} = usePermissions()
 const {stationTimezone} = useSession()
 
-const parts = computed(() => isModuleEnabled(StationModule.FINANCE) ? feeDatesOfParts(props.detail.parts, stationTimezone.value) : [])
+const runsFinances = computed(() => isModuleEnabled(StationModule.FINANCE))
+const parts = computed(() => runsFinances.value ? feeDatesOfParts(props.detail.parts, stationTimezone.value) : [])
+/** The day the group starts, which the group's own panel shows its fee for; today while it has no appointment. */
+const groupDay = computed(() => parts.value[0]?.date ?? stationToday(stationTimezone.value))
 </script>
 
 <template>
-  <div v-if="parts.length > 0" class="space-y-4" data-testid="event-group-fees">
-    <EventFeePanel :event-id="0" :date="parts[0]!.date" :event-name="detail.eventGroup.details.name" :event-group-id="detail.eventGroup.id"
+  <div v-if="runsFinances" class="space-y-4" data-testid="event-group-fees">
+    <EventFeePanel :event-id="0" :date="groupDay" :event-name="detail.eventGroup.details.name" :event-group-id="detail.eventGroup.id"
                    :can-ask="false" :heading="t('finance.dues.event.groupTitle')"/>
     <EventFeePanel v-for="part in parts" :key="`${part.eventId}-${part.date}`" :event-id="part.eventId" :date="part.date" :event-name="part.name"
                    :can-ask="false" :heading="t('finance.dues.event.partTitle', {part: part.name})"/>
