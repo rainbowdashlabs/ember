@@ -12,13 +12,13 @@ import dev.chojo.ember.feature.federation.entity.FederationPartner;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteLendingDocument;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteLendingDocumentContent;
-import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduct;
 import dev.chojo.ember.feature.federation.transport.FederationEndpoints;
 import dev.chojo.ember.feature.federation.transport.FederationServer;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
 import dev.chojo.ember.feature.federation.transport.ServingPartner;
 import dev.chojo.ember.feature.inventory.entity.InventoryAttachment;
-import dev.chojo.ember.feature.inventory.service.InventoryAttachmentService;
+import dev.chojo.ember.feature.lending.entity.LendingAudience;
+import dev.chojo.ember.feature.lending.service.LendingCatalogDocuments;
 import dev.chojo.ember.feature.media.service.MediaLibraryService;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -39,8 +39,8 @@ import java.util.UUID;
 @Singleton
 public class LendingDocumentService implements FederationServer {
     private final LendingCatalogService catalog;
+    private final LendingCatalogDocuments catalogDocuments;
     private final FederatedLendingService federatedLending;
-    private final InventoryAttachmentService documents;
     private final MediaLibraryService media;
     private final FederationTransport transport;
     private final Api apiConfig;
@@ -48,14 +48,14 @@ public class LendingDocumentService implements FederationServer {
     @Inject
     public LendingDocumentService(
             LendingCatalogService catalog,
+            LendingCatalogDocuments catalogDocuments,
             FederatedLendingService federatedLending,
-            InventoryAttachmentService documents,
             MediaLibraryService media,
             FederationTransport transport,
             Api apiConfig) {
         this.catalog = catalog;
+        this.catalogDocuments = catalogDocuments;
         this.federatedLending = federatedLending;
-        this.documents = documents;
         this.media = media;
         this.transport = transport;
         this.apiConfig = apiConfig;
@@ -152,8 +152,8 @@ public class LendingDocumentService implements FederationServer {
     }
 
     private List<InventoryAttachment> lendable(ServingPartner partner, int inventoryId) {
-        RemoteProduct product = catalog.serveProduct(partner, inventoryId, null, null);
-        return documents.lendable(product.kindIds(), product.pieceIds());
+        return catalogDocuments.documents(
+                partner.servingStationId(), catalog.policyOf(partner), LendingAudience.PARTNERS, inventoryId);
     }
 
     private FederationPartner lendingPartner(int stationId, UUID partnerStationUid) {

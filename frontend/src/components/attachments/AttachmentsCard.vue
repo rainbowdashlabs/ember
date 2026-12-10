@@ -89,7 +89,10 @@ const compactHint = computed(() => [
  */
 function keepBack(attachment: Attachment, internal: boolean) {
   attachment.internal = internal
-  if (internal && attachment.sharedInLending) attachment.sharedInLending = false
+  if (internal) {
+    attachment.sharedInLending = false
+    attachment.sharedPublicly = false
+  }
   emit('save', attachment)
 }
 
@@ -108,6 +111,12 @@ function download(attachment: Attachment) {
 /** Writes the lending switch and only then hands the row on to be saved, for the same reason as {@link keepBack}. */
 function showInLending(attachment: Attachment, shown: boolean) {
   attachment.sharedInLending = shown
+  emit('save', attachment)
+}
+
+/** Writes the public switch and only then hands the row on to be saved, for the same reason as {@link keepBack}. */
+function showPublicly(attachment: Attachment, shown: boolean) {
+  attachment.sharedPublicly = shown
   emit('save', attachment)
 }
 </script>
@@ -195,6 +204,15 @@ function showInLending(attachment: Attachment, shown: boolean) {
                   @update:model-value="value => showInLending(attachment, value)"
               />
               <FieldLabel inline>{{ t('attachments.sharedInLending') }}</FieldLabel>
+            </label>
+            <label v-if="lendingHint" class="flex items-center gap-2 whitespace-nowrap">
+              <ToggleInput
+                  :model-value="attachment.sharedPublicly === true"
+                  :disabled="attachment.internal"
+                  data-testid="attachment-public"
+                  @update:model-value="value => showPublicly(attachment, value)"
+              />
+              <FieldLabel inline>{{ t('attachments.sharedPublicly') }}</FieldLabel>
             </label>
             <IconButton
                 :icon="['fas', 'trash']"

@@ -90915,6 +90915,7 @@ export interface components {
             internal?: boolean | null;
             label?: string | null;
             sharedInLending?: boolean | null;
+            sharedPublicly?: boolean | null;
         };
         DocumentResponse: {
             html: string;
@@ -94873,6 +94874,7 @@ export interface components {
             /** Format: int32 */
             ownerId: number;
             sharedInLending: boolean;
+            sharedPublicly: boolean;
             /** Format: int32 */
             sortOrder: number;
         };
