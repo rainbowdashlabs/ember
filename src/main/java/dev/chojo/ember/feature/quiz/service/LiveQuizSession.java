@@ -206,7 +206,7 @@ public final class LiveQuizSession {
      * @param closing the round to close, or null for whichever is open
      * @return false where no question is open or another round is open than the one named
      */
-    synchronized boolean reveal(Integer closing) {
+    synchronized boolean reveal(@Nullable Integer closing) {
         if (phase != LiveQuizPhase.QUESTION || (closing != null && closing != round)) return false;
         phase = LiveQuizPhase.REVEAL;
         answers.forEach((memberId, answer) -> totals.merge(memberId, answer.points(), Integer::sum));

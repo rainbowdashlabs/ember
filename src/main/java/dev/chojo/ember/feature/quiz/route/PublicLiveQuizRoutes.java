@@ -206,10 +206,10 @@ public class PublicLiveQuizRoutes implements Routes {
     private void answer(Context ctx) {
         var held = heldParticipant(ctx);
         var request = ctx.bodyAsClass(LiveQuizAnswerRequest.class);
-        if (request.questionId() == null || request.answer() == null) {
-            throw QuizRefusal.QUIZ_LIVE_ANSWER_NOT_TAKEN.raise();
-        }
-        live.answer(held.session(), held.participant(), request.questionId(), request.answer());
+        var questionId = request.questionId();
+        var answer = request.answer();
+        if (questionId == null || answer == null) throw QuizRefusal.QUIZ_LIVE_ANSWER_NOT_TAKEN.raise();
+        live.answer(held.session(), held.participant(), questionId, answer);
         ctx.json(views.phone(held.session(), held.participant().memberId()));
     }
 

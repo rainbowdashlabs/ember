@@ -143,12 +143,14 @@ public class LiveQuizRoutes implements Routes {
     private void start(Context ctx) {
         var request = ctx.bodyAsClass(LiveQuizStartRequest.class);
         var catalog = guards.requireOwnedCatalog(ctx, request.catalogId());
-        if (request.categoryId() != null) guards.requireOwnedCategory(ctx, request.categoryId());
+        var categoryId = request.categoryId();
+        if (categoryId != null) guards.requireOwnedCategory(ctx, categoryId);
+        var seconds = request.secondsPerQuestion();
         var session = live.start(
                 catalog,
-                request.categoryId(),
+                categoryId,
                 request.questionIds(),
-                request.secondsPerQuestion() == null ? DEFAULT_SECONDS : request.secondsPerQuestion(),
+                seconds == null ? DEFAULT_SECONDS : seconds,
                 Boolean.TRUE.equals(request.speedCounts()));
         ctx.status(HttpStatus.CREATED).json(viewOf(session));
     }
