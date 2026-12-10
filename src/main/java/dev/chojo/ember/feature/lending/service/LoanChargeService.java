@@ -29,6 +29,7 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -152,18 +153,20 @@ public class LoanChargeService {
 
     /**
      * Turns the prices copied onto the lines of a loan into its first charges, once: a loan that has charges keeps
-     * them. A price per day is charged for every day of the loan, a price per weekend for every weekend it touches,
-     * a price per rental once for each piece. Lines without a price or at nothing are left out, and no more lines
-     * than an invoice holds.
+     * them. Each line is charged in the unit that prices it cheapest over the loan's days: a price per day for every
+     * day, a price per weekend for every weekend touched, a price per week for every week begun, a price per rental
+     * once for each piece. Lines without a price or at nothing are left out, and no more lines than an invoice holds.
      *
      * @param loan  the loan, just approved
      * @param lines its lines with their names and prices
      */
     public void seed(LendingRequest loan, List<PricedLine> lines) {
         if (loan.borrowerKind() == BorrowerKind.STATION) return;
+        LocalDate from = loan.requestedDateFrom();
+        LocalDate to = loan.requestedDateTo();
         var priced = lines.stream()
                 .filter(line -> line.price() != null
-                        && Objects.requireNonNull(line.price()).cents() > 0)
+                        && LendingTermsService.priceOf(Objects.requireNonNull(line.price()), from, to) > 0)
                 .filter(line -> !Texts.strip(line.name()).isEmpty() && line.quantity() > 0)
                 .limit(FinanceInvoicePositions.POSITION_LIMIT)
                 .toList();
@@ -175,16 +178,16 @@ public class LoanChargeService {
         var seeded = new ArrayList<LoanCharge>();
         for (var line : priced) {
             LinePrice price = Objects.requireNonNull(line.price());
+            PriceUnit unit = LendingTermsService.cheapestUnit(price, from, to).orElseThrow();
+            int cents = Objects.requireNonNull(price.cents(unit));
             String name = Texts.strip(line.name());
-            long units = LendingTermsService.unitsOf(price.unit(), loan.requestedDateFrom(), loan.requestedDateTo());
-            var charge = price.unit() == PriceUnit.PER_RENTAL
-                    ? new LoanCharge(
-                            name, BigDecimal.valueOf(line.quantity()), texts.get("PER_RENTAL"), price.cents(), vatRate)
+            var charge = unit == PriceUnit.PER_RENTAL
+                    ? new LoanCharge(name, BigDecimal.valueOf(line.quantity()), texts.get("PER_RENTAL"), cents, vatRate)
                     : new LoanCharge(
                             timesText(texts, line.quantity(), name),
-                            BigDecimal.valueOf(units),
-                            texts.get(price.unit().name()),
-                            (long) price.cents() * line.quantity(),
+                            BigDecimal.valueOf(LendingTermsService.unitsOf(unit, from, to)),
+                            texts.get(unit.name()),
+                            (long) cents * line.quantity(),
                             vatRate);
             seeded.add(fitted(charge));
         }

@@ -20,9 +20,8 @@ import java.sql.SQLException;
  * @param inventoryId   the inventory the terms cover, or {@code null}
  * @param artId         the kind the terms cover, or {@code null}
  * @param itemId        the piece the terms cover, or {@code null}
- * @param priceCents    the price in cents, or {@code null} for none
- * @param priceUnit     what the price is for, {@code null} exactly when there is no price
- * @param priceNote     a note shown with the price, or {@code null}
+ * @param price         the prices per day, weekend, week and rental and the note shown with them, each part
+ *                      {@code null} where it is not set
  * @param maxPerRequest how many one request may ask for at most, or {@code null} for no limit
  * @param position      where the gear stands in the list of this level
  */
@@ -33,19 +32,17 @@ public record LendingTerms(
         @Nullable Integer inventoryId,
         @Nullable Integer artId,
         @Nullable Integer itemId,
-        @Nullable Integer priceCents,
-        @Nullable PriceUnit priceUnit,
-        @Nullable String priceNote,
+        LinePrice price,
         @Nullable Integer maxPerRequest,
         int position) {
 
     /** The columns {@link #map(Row)} reads. */
     public static final String COLUMNS =
-            "id, station_id, audience, inventory_id, art_id, item_id, price_cents, price_unit, price_note, max_per_request, position";
+            "id, station_id, audience, inventory_id, art_id, item_id, price_day_cents, price_weekend_cents, price_week_cents, "
+                    + "price_rental_cents, price_note, max_per_request, position";
 
     /** Reads one row. */
     public static LendingTerms map(Row row) throws SQLException {
-        String unit = row.getString("price_unit");
         return new LendingTerms(
                 row.getInt("id"),
                 row.getInt("station_id"),
@@ -53,9 +50,12 @@ public record LendingTerms(
                 row.getObject("inventory_id", Integer.class),
                 row.getObject("art_id", Integer.class),
                 row.getObject("item_id", Integer.class),
-                row.getObject("price_cents", Integer.class),
-                unit == null ? null : PriceUnit.valueOf(unit),
-                row.getString("price_note"),
+                new LinePrice(
+                        row.getObject("price_day_cents", Integer.class),
+                        row.getObject("price_weekend_cents", Integer.class),
+                        row.getObject("price_week_cents", Integer.class),
+                        row.getObject("price_rental_cents", Integer.class),
+                        row.getString("price_note")),
                 row.getObject("max_per_request", Integer.class),
                 row.getInt("position"));
     }

@@ -8493,6 +8493,7 @@ export default {
             PER_RENTAL: 'pro Ausleihe',
             PER_DAY: 'pro Tag',
             PER_WEEKEND: 'pro Wochenende',
+            PER_WEEK: 'pro Woche',
         },
         terms: {
             price: 'Preis in Euro',

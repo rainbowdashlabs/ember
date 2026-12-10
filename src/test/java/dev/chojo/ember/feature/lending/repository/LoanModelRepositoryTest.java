@@ -14,7 +14,6 @@ import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.lending.entity.BorrowerKind;
 import dev.chojo.ember.feature.lending.entity.LinePrice;
 import dev.chojo.ember.feature.lending.entity.LoanBorrower;
-import dev.chojo.ember.feature.lending.entity.PriceUnit;
 import dev.chojo.ember.feature.lending.entity.SenderKind;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -146,7 +145,7 @@ class LoanModelRepositoryTest extends RepositoryTestBase {
     }
 
     @Test
-    void aLineKeepsItsPriceAndAPriceHasAUnit() {
+    void aLineKeepsItsPricesAndNoPriceIsBelowZero() {
         var loan = memberLoan(member);
 
         var line = lendingRepo.addRequestItem(
@@ -157,12 +156,16 @@ class LoanModelRepositoryTest extends RepositoryTestBase {
                 2,
                 null,
                 new LendingRepository.OfferedIds(inventoryId, null, null),
-                new LinePrice(800, PriceUnit.PER_WEEKEND, null));
+                new LinePrice(250, 800, 1500, null, "Kaution"));
 
         assertEquals(loan.id(), line.requestId());
+        assertEquals(
+                new LinePrice(250, 800, 1500, null, "Kaution"),
+                lendingRepo.findLinePrices(loan.id()).get(line.id()));
         assertThrows(
                 SQLException.class,
-                () -> execute("UPDATE lending_request_item SET price_unit = NULL WHERE id = %d;".formatted(line.id())));
+                () -> execute(
+                        "UPDATE lending_request_item SET price_week_cents = -1 WHERE id = %d;".formatted(line.id())));
     }
 
     @Test

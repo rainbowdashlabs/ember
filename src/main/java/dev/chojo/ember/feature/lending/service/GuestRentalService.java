@@ -14,7 +14,6 @@ import dev.chojo.ember.feature.lending.entity.DocumentFile;
 import dev.chojo.ember.feature.lending.entity.LinePrice;
 import dev.chojo.ember.feature.lending.entity.LoanLine;
 import dev.chojo.ember.feature.lending.entity.PendingRental;
-import dev.chojo.ember.feature.lending.entity.PriceUnit;
 import dev.chojo.ember.feature.lending.entity.SenderKind;
 import dev.chojo.ember.feature.lending.repository.LendingGuestRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
@@ -144,9 +143,7 @@ public class GuestRentalService {
                             targetOf(line.inventoryId(), line.artId(), line.itemId()),
                             loans.lineLabel(line),
                             line.quantity(),
-                            price == null ? null : price.cents(),
-                            price == null ? null : price.unit(),
-                            price == null ? null : price.note());
+                            price);
                 })
                 .toList();
         LendingStatus status = loan.status();
@@ -299,14 +296,11 @@ public class GuestRentalService {
     }
 
     private GuestRentalLine waitingLine(LoanLine line) {
-        LinePrice price = line.price();
         return new GuestRentalLine(
                 targetOf(line.inventoryId(), line.artId(), line.itemId()),
                 requests.nameOf(line),
                 line.quantity(),
-                price == null ? null : price.cents(),
-                price == null ? null : price.unit(),
-                price == null ? null : price.note());
+                LinePrice.orNull(line.price()));
     }
 
     /**
@@ -416,20 +410,16 @@ public class GuestRentalService {
     /**
      * One line of a guest's request or loan.
      *
-     * @param target     the row as the catalog writes it
-     * @param name       what it is
-     * @param quantity   how many
-     * @param priceCents the price copied onto it, or {@code null}
-     * @param priceUnit  what the price is for, or {@code null}
-     * @param priceNote  a note with the price, or {@code null}
+     * @param target   the row as the catalog writes it
+     * @param name     what it is
+     * @param quantity how many
+     * @param price    the prices copied onto it with their note, or {@code null} for none
      */
     public record GuestRentalLine(
             String target,
             String name,
             int quantity,
-            @Nullable Integer priceCents,
-            @Nullable PriceUnit priceUnit,
-            @Nullable String priceNote) {}
+            @Nullable LinePrice price) {}
 
     /**
      * One message on a guest's loan, as the guest reads it: who wrote it is the guest or the station, never a

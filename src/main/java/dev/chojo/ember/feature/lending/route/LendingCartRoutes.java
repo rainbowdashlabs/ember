@@ -12,7 +12,6 @@ import dev.chojo.ember.feature.federation.entity.LendingCart;
 import dev.chojo.ember.feature.federation.entity.LendingCartLine;
 import dev.chojo.ember.feature.lending.entity.LinePrice;
 import dev.chojo.ember.feature.lending.entity.ListPrices;
-import dev.chojo.ember.feature.lending.entity.PriceUnit;
 import dev.chojo.ember.feature.lending.service.LendingCartService;
 import dev.chojo.ember.feature.lending.service.LendingCartService.BorrowAgainResult;
 import dev.chojo.ember.feature.lending.service.LendingCartService.CartLineCheck;
@@ -279,9 +278,8 @@ public class LendingCartRoutes implements Routes {
      *
      * @param stationId   the lending station
      * @param stationName what this station calls it
-     * @param priceCents  the members' price on a member's own list, or {@code null} for none and on a station's cart
-     * @param priceUnit   what that price is for, or {@code null}
-     * @param priceNote   what is shown with that price, or {@code null}
+     * @param price       the members' prices on a member's own list with their note, or {@code null} for none and on a
+     *                    station's cart
      */
     public record CartLineView(
             int id,
@@ -295,9 +293,7 @@ public class LendingCartRoutes implements Routes {
             String lineName,
             @Nullable String pictureKey,
             @Nullable Integer setId,
-            @Nullable Integer priceCents,
-            @Nullable PriceUnit priceUnit,
-            @Nullable String priceNote) {
+            @Nullable LinePrice price) {
 
         static CartLineView of(LendingCartLine line, String stationName, @Nullable LinePrice price) {
             return new CartLineView(
@@ -312,9 +308,7 @@ public class LendingCartRoutes implements Routes {
                     line.lineName(),
                     line.pictureKey(),
                     line.setId(),
-                    price == null ? null : price.cents(),
-                    price == null ? null : price.unit(),
-                    price == null ? null : price.note());
+                    price);
         }
     }
 

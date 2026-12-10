@@ -12,6 +12,7 @@ import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.feature.federation.entity.ShareLevel;
 import dev.chojo.ember.feature.lending.entity.LendingAudience;
 import dev.chojo.ember.feature.lending.entity.LendingTerms;
+import dev.chojo.ember.feature.lending.entity.LinePrice;
 import dev.chojo.ember.feature.lending.entity.PriceUnit;
 import dev.chojo.ember.feature.lending.service.LendingTermsService;
 import dev.chojo.ember.feature.lending.service.LendingTermsService.BulkTermsChange;
@@ -35,8 +36,8 @@ import static org.mockito.Mockito.when;
 
 class LendingTermsRoutesTest {
 
-    private static final LendingTerms ROW =
-            new LendingTerms(1, 3, LendingAudience.PUBLIC, null, 5, null, 700, PriceUnit.PER_DAY, null, 10, 0);
+    private static final LendingTerms ROW = new LendingTerms(
+            1, 3, LendingAudience.PUBLIC, null, 5, null, LinePrice.of(PriceUnit.PER_DAY, 700, null), 10, 0);
 
     /** Terms are the lending manager's; each call reaches the service with its level and its gear. */
     @Test
@@ -46,7 +47,7 @@ class LendingTermsRoutesTest {
         when(service.list(3, LendingAudience.PUBLIC)).thenReturn(List.of(ROW));
         var harness = RouteHarness.serving(new LendingTermsRoutes(service));
         var manager = TestSessions.member(3, StationPermission.INVENTORY_LENDING_MANAGER);
-        String terms = "{\"priceCents\": 700, \"priceUnit\": \"PER_DAY\", \"maxPerRequest\": 10}";
+        String terms = "{\"dayCents\": 700, \"weekCents\": 3000, \"maxPerRequest\": 10}";
 
         var forbidden = harness.request(client -> client.put(
                 PREFIX + "/lending/terms/art/5?audience=PUBLIC",
@@ -57,14 +58,14 @@ class LendingTermsRoutesTest {
 
         var set = harness.request(client ->
                 client.put(PREFIX + "/lending/terms/art/5?audience=PUBLIC", body(terms), harness.as(manager)));
-        assertEquals(700, json(set).path("priceCents").asInt());
+        assertEquals(700, json(set).path("price").path("dayCents").asInt());
         verify(service)
                 .set(
                         3,
                         LendingAudience.PUBLIC,
                         ShareLevel.ART,
                         5,
-                        new TermsChange(700, PriceUnit.PER_DAY, null, 10, null));
+                        new TermsChange(700, null, 3000, null, null, 10, null));
 
         var listed =
                 harness.request(client -> client.get(PREFIX + "/lending/terms?audience=PUBLIC", harness.as(manager)));
@@ -81,8 +82,7 @@ class LendingTermsRoutesTest {
     void bulkChangesAreOneCall() {
         var service = mock(LendingTermsService.class);
         var harness = RouteHarness.serving(new LendingTermsRoutes(service));
-        String changes = "{\"changes\": [{\"level\": \"INVENTORY\", \"id\": 4, \"priceCents\": 100, \"priceUnit\":"
-                + " \"PER_RENTAL\"}]}";
+        String changes = "{\"changes\": [{\"level\": \"INVENTORY\", \"id\": 4, \"rentalCents\": 100}]}";
 
         var done = harness.request(client -> client.put(
                 PREFIX + "/lending/terms/bulk?audience=MEMBERS",
@@ -95,7 +95,7 @@ class LendingTermsRoutesTest {
                         eq(3),
                         eq(LendingAudience.MEMBERS),
                         eq(List.of(new BulkTermsChange(
-                                ShareLevel.INVENTORY, 4, 100, PriceUnit.PER_RENTAL, null, null, false))));
+                                ShareLevel.INVENTORY, 4, null, null, null, 100, null, null, false))));
     }
 
     /** A level has to be named, and terms holding nothing remove their row. */

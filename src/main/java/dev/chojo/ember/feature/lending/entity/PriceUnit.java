@@ -12,5 +12,7 @@ public enum PriceUnit {
     /** For every day of the loan. */
     PER_DAY,
     /** For every weekend the loan touches. */
-    PER_WEEKEND
+    PER_WEEKEND,
+    /** For every week the loan runs, a week begun counting in full. */
+    PER_WEEK
 }

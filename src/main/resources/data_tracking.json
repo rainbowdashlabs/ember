@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:011fd5900dd12de7427acdde6f2443d8484e51c12e194eddc47274f9c5f00c5e",
-  "generatedAt": "2026-12-11T01:07:48Z",
+  "schemaHash": "sha256:0b4201477ddc09bd9d53916741ee5737c16273d2de29ceeda02769165e190ae0",
+  "generatedAt": "2026-12-11T01:43:48Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -21322,6 +21322,8 @@
       "description": "An invoice kept with a station's finances: the document it is, its number, dates and VAT. What is owed, by whom, on which account and what was paid are kept on the claim the invoice owns, or, for an invoice issued for dues, on the dues' claim it bills. It arrives in the inbox as a draft and is checked into an open invoice once its account, amount and category are known."
     },
     "finance_invoice_feature_link": {
+      "feature": "finance",
+      "scope": "STATION",
       "tableHash": "sha256:22a737eb85bec43275ae6975f34c074620ae616bb2055248295992f54d4db32f",
       "columns": [
         {
@@ -21365,9 +21367,7 @@
         "status": "IGNORED",
         "reason": "Holds no member or account; kept under the bookkeeping duty with its invoice"
       },
-      "description": "The feature an outgoing invoice was issued by, such as the rental of gear. The station's own list of outgoing invoices shows the label with a link the feature provides; a partner station never sees it. Kept with its invoice.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "The feature an outgoing invoice was issued by, such as the rental of gear. The station's own list of outgoing invoices shows the label with a link the feature provides; a partner station never sees it. Kept with its invoice."
     },
     "finance_member_bank": {
       "feature": "finance",
@@ -24248,6 +24248,8 @@
       "description": "A file of the media library hung on an inventory, a kind of it or a single piece, with the label, the order and the visibility the owner gives it. Exactly one owner is set. The file lives in the library of the station that keeps the inventory."
     },
     "inventory_block": {
+      "feature": "lending",
+      "scope": "STATION",
       "tableHash": "sha256:7bec3f1628ee618062341f37d7a0d268f467536f9b37b1b4ffee448373beb6ff",
       "columns": [
         {
@@ -24375,11 +24377,11 @@
         "status": "IGNORED",
         "reason": "Federation metadata, no personal data"
       },
-      "description": "Days on which gear is held back from lending.",
-      "feature": "lending",
-      "scope": "STATION"
+      "description": "Days on which gear is held back from lending."
     },
     "inventory_block_item": {
+      "feature": "lending",
+      "scope": "STATION",
       "tableHash": "sha256:0ca4ce34adca3364bd4590cdcf4eed68bebbab9571c57ab0734846f095b33603",
       "columns": [
         {
@@ -24423,9 +24425,7 @@
         "status": "IGNORED",
         "reason": "Federation metadata, no personal data"
       },
-      "description": "A piece a lending block holds back by name; a block with pieces covers exactly these.",
-      "feature": "lending",
-      "scope": "STATION"
+      "description": "A piece a lending block holds back by name; a block with pieces covers exactly these."
     },
     "inventory_check": {
       "feature": "inventory",
@@ -26448,6 +26448,8 @@
       "description": "One part of a set: a kind in a number, or one single piece."
     },
     "inventory_share": {
+      "feature": "lending",
+      "scope": "STATION",
       "tableHash": "sha256:c602c6fd60544aff741afa40cea7688996daeaab21ce88640af82d4771d44526",
       "columns": [
         {
@@ -26548,11 +26550,11 @@
         "status": "IGNORED",
         "reason": "Federation metadata, no personal data"
       },
-      "description": "A rule of what a station lends: an inventory, a kind or a piece, granted or withheld.",
-      "feature": "lending",
-      "scope": "STATION"
+      "description": "A rule of what a station lends: an inventory, a kind or a piece, granted or withheld."
     },
     "inventory_share_target": {
+      "feature": "lending",
+      "scope": "STATION",
       "tableHash": "sha256:feb6b279528408810c1321ef84403137bd274e8a5ba54915e30c5ed140d39420",
       "columns": [
         {
@@ -26596,11 +26598,11 @@
         "status": "IGNORED",
         "reason": "Federation metadata, no personal data"
       },
-      "description": "A partner station a share rule names.",
-      "feature": "lending",
-      "scope": "STATION"
+      "description": "A partner station a share rule names."
     },
     "inventory_share_target_group": {
+      "feature": "lending",
+      "scope": "STATION",
       "tableHash": "sha256:b5666577f8856a78d30583b4ebe895a18d5c03df124f222dfa9dc3f53f9747ee",
       "columns": [
         {
@@ -26651,9 +26653,7 @@
         "status": "IGNORED",
         "reason": "Federation metadata, no personal data"
       },
-      "description": "The federation groups a lending rule is aimed at, each offering or holding back the gear of the rule's level on its own. A partner the rule targets directly follows the rule's own grant instead; between two groups the offer wins.",
-      "feature": "lending",
-      "scope": "STATION"
+      "description": "The federation groups a lending rule is aimed at, each offering or holding back the gear of the rule's level on its own. A partner the rule targets directly follows the rule's own grant instead; between two groups the offer wins."
     },
     "inventory_size": {
       "feature": "inventory",
@@ -28451,6 +28451,8 @@
       "description": "Tags for organizing KB files and folders."
     },
     "lending_agreement_settings": {
+      "feature": "lending",
+      "scope": "STATION",
       "tableHash": "sha256:7d376b22cce2818a1cac86124a3e28203937e78fd9b6dccdd7d168de29922474",
       "columns": [
         {
@@ -28514,11 +28516,11 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "Whether a station has its guests sign a rental agreement, one row per station that set it up.",
-      "feature": "lending",
-      "scope": "STATION"
+      "description": "Whether a station has its guests sign a rental agreement, one row per station that set it up."
     },
     "lending_agreement_signature": {
+      "feature": "lending",
+      "scope": "STATION",
       "tableHash": "sha256:c9001dd15059fe22406dfc4c638ff9a13a65052ca7064ca149ebdee66d8a0f8c",
       "columns": [
         {
@@ -28626,6 +28628,12 @@
           "onDelete": "SET NULL"
         }
       ],
+      "customScope": {
+        "viaTable": "lending_request",
+        "viaColumn": "id",
+        "refColumn": "request_id",
+        "distinct": false
+      },
       "stationTransfer": {
         "status": "TRACKED",
         "optionalReferences": [
@@ -28652,15 +28660,7 @@
           }
         ]
       },
-      "description": "The borrower's signature on the rental agreement of a guest loan: how and when it was given, what the borrower confirmed and the picture drawn. The agreement is sealed with the station's key once signed; this row is the evidence beside it.",
-      "feature": "lending",
-      "scope": "STATION",
-      "customScope": {
-        "viaTable": "lending_request",
-        "viaColumn": "id",
-        "refColumn": "request_id",
-        "distinct": false
-      }
+      "description": "The borrower's signature on the rental agreement of a guest loan: how and when it was given, what the borrower confirmed and the picture drawn. The agreement is sealed with the station's key once signed; this row is the evidence beside it."
     },
     "lending_cart": {
       "feature": "lending",
@@ -28878,6 +28878,8 @@
       "description": "One thing in a list: a count of an inventory or of one of its kinds, a whole set, or one single piece. The ids are the lending station's own and are not references here, since that station may run on another instance; on a member's list it is the member's own station."
     },
     "lending_charge": {
+      "feature": "lending",
+      "scope": "STATION",
       "tableHash": "sha256:0ca711af48dd5b0db966a4c6650864844f56a91c9983b1fc3108aa9b891f8fa4",
       "columns": [
         {
@@ -28944,6 +28946,12 @@
           "onDelete": "CASCADE"
         }
       ],
+      "customScope": {
+        "viaTable": "lending_request",
+        "viaColumn": "id",
+        "refColumn": "request_id",
+        "distinct": false
+      },
       "stationTransfer": {
         "status": "TRACKED",
         "rationale": "The charges of a loan move with it, as its lines do."
@@ -28956,17 +28964,11 @@
         "status": "IGNORED",
         "reason": "Names no member or account; the loan it belongs to is kept"
       },
-      "description": "What a loan to a guest or a member charges, in the shape of the positions of an invoice, so the loan shows what its invoice will state. Seeded from the prices copied onto the lines when the loan is approved, then edited by the lending managers until an invoice is issued.",
-      "feature": "lending",
-      "scope": "STATION",
-      "customScope": {
-        "viaTable": "lending_request",
-        "viaColumn": "id",
-        "refColumn": "request_id",
-        "distinct": false
-      }
+      "description": "What a loan to a guest or a member charges, in the shape of the positions of an invoice, so the loan shows what its invoice will state. Seeded from the prices copied onto the lines when the loan is approved, then edited by the lending managers until an invoice is issued."
     },
     "lending_guest": {
+      "feature": "lending",
+      "scope": "STATION",
       "tableHash": "sha256:e58e3c3f6aade1b31a4dd89b6e22bac6219d15454c2964a0a15d2cf707124e43",
       "columns": [
         {
@@ -29056,11 +29058,11 @@
         "status": "IGNORED",
         "reason": "Guests are no members and hold no account. What is kept of a guest is shown to them on their loan's page, and it is deleted there on request or after the retention period, never through a member's request"
       },
-      "description": "Somebody outside the station who borrows from it: one row per station and mail address. Never a member. Deleted with their answers a while after their last loan ended.",
-      "feature": "lending",
-      "scope": "STATION"
+      "description": "Somebody outside the station who borrows from it: one row per station and mail address. Never a member. Deleted with their answers a while after their last loan ended."
     },
     "lending_guest_pending": {
+      "feature": "lending",
+      "scope": "STATION",
       "tableHash": "sha256:a3a06c2d32931cd44d990de62c8947f8b16012fd76456374bfc09f589ec100e5",
       "columns": [
         {
@@ -29210,11 +29212,11 @@
         "status": "IGNORED",
         "reason": "Guests are no members and hold no account. What is kept of a guest is shown to them on their loan's page, and it is deleted there on request or after the retention period, never through a member's request"
       },
-      "description": "A guest's request waiting for the guest to confirm the mail address. It becomes the guest and a requested loan when confirmed, and is deleted after 48 hours otherwise.",
-      "feature": "lending",
-      "scope": "STATION"
+      "description": "A guest's request waiting for the guest to confirm the mail address. It becomes the guest and a requested loan when confirmed, and is deleted after 48 hours otherwise."
     },
     "lending_invoice": {
+      "feature": "lending",
+      "scope": "STATION",
       "tableHash": "sha256:44843a0513763ede05f9f54b49f0c4c9245d1fca3c26e07cd96b3033af1ee8a4",
       "columns": [
         {
@@ -29279,6 +29281,12 @@
           "onDelete": "CASCADE"
         }
       ],
+      "customScope": {
+        "viaTable": "lending_request",
+        "viaColumn": "id",
+        "refColumn": "request_id",
+        "distinct": false
+      },
       "stationTransfer": {
         "status": "TRACKED",
         "optionalReferences": [
@@ -29295,17 +29303,11 @@
         "status": "IGNORED",
         "reason": "Names no member or account; the invoice falls under the bookkeeping duty of the finances"
       },
-      "description": "The invoices issued through the finances for a loan to a guest or a member, one row per issued invoice. The current one is the last that is not cancelled; whether it is paid is read from the finances, never kept here.",
-      "feature": "lending",
-      "scope": "STATION",
-      "customScope": {
-        "viaTable": "lending_request",
-        "viaColumn": "id",
-        "refColumn": "request_id",
-        "distinct": false
-      }
+      "description": "The invoices issued through the finances for a loan to a guest or a member, one row per issued invoice. The current one is the last that is not cancelled; whether it is paid is read from the finances, never kept here."
     },
     "lending_invoicing": {
+      "feature": "lending",
+      "scope": "STATION",
       "tableHash": "sha256:ac2ef65ae42ce069a72eaa70cf5f6681845da9349e6dd8dbce2f5377f96e900c",
       "columns": [
         {
@@ -29385,11 +29387,11 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "Where a station books the invoices of its loans to guests and members. No row means loans are not invoiced; removing the account, fund or category removes the row.",
-      "feature": "lending",
-      "scope": "STATION"
+      "description": "Where a station books the invoices of its loans to guests and members. No row means loans are not invoiced; removing the account, fund or category removes the row."
     },
     "lending_message": {
+      "feature": "lending",
+      "scope": "STATION",
       "tableHash": "sha256:4bb43c491b0b900007da7823dbba1e13ee6f1526242fd28ca567251e6e90f4b3",
       "columns": [
         {
@@ -29463,6 +29465,12 @@
           "onDelete": "SET NULL"
         }
       ],
+      "customScope": {
+        "viaTable": "lending_request",
+        "viaColumn": "id",
+        "refColumn": "request_id",
+        "distinct": false
+      },
       "stationTransfer": {
         "status": "TRACKED",
         "optionalReferences": [
@@ -29483,17 +29491,11 @@
         "status": "IGNORED",
         "reason": "Federation metadata, no personal data"
       },
-      "description": "A message written on a loan.",
-      "feature": "lending",
-      "scope": "STATION",
-      "customScope": {
-        "viaTable": "lending_request",
-        "viaColumn": "id",
-        "refColumn": "request_id",
-        "distinct": false
-      }
+      "description": "A message written on a loan."
     },
     "lending_rental_field": {
+      "feature": "lending",
+      "scope": "STATION",
       "tableHash": "sha256:cca521e36f93d49463d9c3c85af296901c7e1d82c972c8a44e1046d786bc79b0",
       "columns": [
         {
@@ -29569,11 +29571,11 @@
         "status": "IGNORED",
         "reason": "Station configuration, no personal data"
       },
-      "description": "A question the station asks every guest who requests gear.",
-      "feature": "lending",
-      "scope": "STATION"
+      "description": "A question the station asks every guest who requests gear."
     },
     "lending_rental_settings": {
+      "feature": "lending",
+      "scope": "STATION",
       "tableHash": "sha256:e54979bc19bd282f7c069c900d046a91b7f7dea890044a2a95abf7d45f2fb6d5",
       "columns": [
         {
@@ -29690,11 +29692,11 @@
         "status": "IGNORED",
         "reason": "Station configuration; the member ids it lists name who is notified and are no data about them"
       },
-      "description": "How a station rents gear out to the public on its public pages. A station without a row rents nothing out.",
-      "feature": "lending",
-      "scope": "STATION"
+      "description": "How a station rents gear out to the public on its public pages. A station without a row rents nothing out."
     },
     "lending_request": {
+      "feature": "lending",
+      "scope": "STATION",
       "tableHash": "sha256:c39d5d0113d51938b6cb663c9c935e407fb22733afd4f7a348715830de1558e3",
       "columns": [
         {
@@ -29905,6 +29907,13 @@
           "onDelete": "SET NULL"
         }
       ],
+      "customScope": {
+        "viaTable": "station",
+        "viaColumn": "uid",
+        "refColumn": "requesting_station_uid",
+        "distinct": false,
+        "orRefColumn": "owning_station_uid"
+      },
       "stationTransfer": {
         "status": "TRACKED",
         "optionalReferences": [
@@ -29943,18 +29952,11 @@
           }
         ]
       },
-      "description": "A loan of the station that lends, from the request through handing over to the return.",
-      "feature": "lending",
-      "scope": "STATION",
-      "customScope": {
-        "viaTable": "station",
-        "viaColumn": "uid",
-        "refColumn": "requesting_station_uid",
-        "distinct": false,
-        "orRefColumn": "owning_station_uid"
-      }
+      "description": "A loan of the station that lends, from the request through handing over to the return."
     },
     "lending_request_document": {
+      "feature": "lending",
+      "scope": "STATION",
       "tableHash": "sha256:1d1e3f631d3ed98d681cce6dccd0f82966f388ce0f5cb61a34e27575436a7383",
       "columns": [
         {
@@ -30007,6 +30009,12 @@
           "onDelete": "CASCADE"
         }
       ],
+      "customScope": {
+        "viaTable": "lending_request",
+        "viaColumn": "id",
+        "refColumn": "request_id",
+        "distinct": false
+      },
       "stationTransfer": {
         "status": "TRACKED",
         "rationale": "The paperwork of a loan moves with the loan, the document it links with it."
@@ -30019,18 +30027,12 @@
         "status": "IGNORED",
         "reason": "Names no member or account; a rental agreement is drawn for guests only and stays with its loan as the station's record of the contract when the guest is deleted, as the loan keeps the guest's name"
       },
-      "description": "A document filed with a loan to a member or a guest, such as its rental agreement. The document is bound to no member and kept apart from every document list; the lending managers read it through the loan.",
-      "feature": "lending",
-      "scope": "STATION",
-      "customScope": {
-        "viaTable": "lending_request",
-        "viaColumn": "id",
-        "refColumn": "request_id",
-        "distinct": false
-      }
+      "description": "A document filed with a loan to a member or a guest, such as its rental agreement. The document is bound to no member and kept apart from every document list; the lending managers read it through the loan."
     },
     "lending_request_item": {
-      "tableHash": "sha256:cbdb08e43a81ca240a195283084525b21f2efa4dd02ed74a204acf7a9925b7a3",
+      "feature": "lending",
+      "scope": "STATION",
+      "tableHash": "sha256:093340fbe982864a524291d7b3e5db7769f37672094d2273097e760d3613a02f",
       "columns": [
         {
           "name": "id",
@@ -30110,25 +30112,39 @@
           "description": "The single piece the borrowing station asked for, by the lending station's id; NULL for none or on lines written before it was kept."
         },
         {
-          "name": "price_cents",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "The price of the line in cents, copied from the terms when the loan was made, so a later change of the terms leaves it alone. NULL for no price."
-        },
-        {
-          "name": "price_unit",
-          "type": "text",
-          "nullable": true,
-          "verified": true,
-          "description": "What the price is for: PER_RENTAL, PER_DAY or PER_WEEKEND. NULL exactly when there is no price."
-        },
-        {
           "name": "price_note",
           "type": "text",
           "nullable": true,
           "verified": true,
-          "description": "The note shown with the price, copied with it, or NULL."
+          "description": "The note shown with the prices, copied with them, or NULL."
+        },
+        {
+          "name": "price_day_cents",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The price of one day in cents, copied from the terms when the loan was made, or NULL for none."
+        },
+        {
+          "name": "price_weekend_cents",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The price of one weekend, Friday to Monday, in cents, copied from the terms when the loan was made, or NULL for none."
+        },
+        {
+          "name": "price_week_cents",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The price of one week in cents, copied from the terms when the loan was made, or NULL for none."
+        },
+        {
+          "name": "price_rental_cents",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The flat price of the whole loan in cents, copied from the terms when the loan was made, or NULL for none."
         }
       ],
       "foreignKeys": [
@@ -30163,6 +30179,12 @@
           "onDelete": "CASCADE"
         }
       ],
+      "customScope": {
+        "viaTable": "lending_request",
+        "viaColumn": "id",
+        "refColumn": "request_id",
+        "distinct": false
+      },
       "stationTransfer": {
         "status": "TRACKED",
         "optionalReferences": [
@@ -30181,17 +30203,11 @@
         "status": "IGNORED",
         "reason": "Federation metadata, no personal data"
       },
-      "description": "One line of a loan: a piece, a number of a kind or a number out of an inventory.",
-      "feature": "lending",
-      "scope": "STATION",
-      "customScope": {
-        "viaTable": "lending_request",
-        "viaColumn": "id",
-        "refColumn": "request_id",
-        "distinct": false
-      }
+      "description": "One line of a loan: a piece, a number of a kind or a number out of an inventory."
     },
     "lending_request_item_assignment": {
+      "feature": "lending",
+      "scope": "STATION",
       "tableHash": "sha256:e9ba465a828fb5c01493720ed6e843c02eb3a1d0d7463e91e3a31d188fcf1afa",
       "columns": [
         {
@@ -30230,6 +30246,12 @@
           "onDelete": "CASCADE"
         }
       ],
+      "customScope": {
+        "viaTable": "lending_request_item",
+        "viaColumn": "id",
+        "refColumn": "request_item_id",
+        "distinct": false
+      },
       "stationTransfer": {
         "status": "TRACKED",
         "rationale": "The assignments inherit the request line's scope so a request moves whole."
@@ -30242,18 +30264,12 @@
         "status": "IGNORED",
         "reason": "Federation metadata, no personal data"
       },
-      "description": "Which pieces are set aside for one line of a lending request. A table rather than a column, because a line asking for four blue radios is answered with four of them.",
-      "feature": "lending",
-      "scope": "STATION",
-      "customScope": {
-        "viaTable": "lending_request_item",
-        "viaColumn": "id",
-        "refColumn": "request_item_id",
-        "distinct": false
-      }
+      "description": "Which pieces are set aside for one line of a lending request. A table rather than a column, because a line asking for four blue radios is answered with four of them."
     },
     "lending_terms": {
-      "tableHash": "sha256:5c828ed4c99b5d9f1b5486cdf6af0ca0fe7a425c126c18a61b6780b517b7d05c",
+      "feature": "lending",
+      "scope": "STATION",
+      "tableHash": "sha256:0516d97454e3bd11b680e8557089eb00e45380507e08dcc4a3acb124f2f366a2",
       "columns": [
         {
           "name": "id",
@@ -30298,25 +30314,11 @@
           "description": "References the single piece the terms cover, or NULL."
         },
         {
-          "name": "price_cents",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "The price in cents, informational only. NULL for no price."
-        },
-        {
-          "name": "price_unit",
-          "type": "text",
-          "nullable": true,
-          "verified": true,
-          "description": "What the price is for: PER_RENTAL, PER_DAY or PER_WEEKEND. NULL exactly when there is no price."
-        },
-        {
           "name": "price_note",
           "type": "text",
           "nullable": true,
           "verified": true,
-          "description": "A note shown with the price, such as a deposit to bring in cash, or NULL."
+          "description": "A note shown with the prices, such as a deposit to bring, or NULL."
         },
         {
           "name": "max_per_request",
@@ -30331,6 +30333,34 @@
           "nullable": false,
           "verified": true,
           "description": "Where the gear stands in the list shown to this level, lowest first."
+        },
+        {
+          "name": "price_day_cents",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The price of one day in cents, or NULL for none."
+        },
+        {
+          "name": "price_weekend_cents",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The price of one weekend, Friday to Monday, in cents, or NULL for none."
+        },
+        {
+          "name": "price_week_cents",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The price of one week, any seven days in a row, a week begun counting in full, in cents, or NULL for none."
+        },
+        {
+          "name": "price_rental_cents",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The flat price of a whole loan in cents, taken where it is cheaper than the days, weekends and weeks, or NULL for none."
         }
       ],
       "foreignKeys": [
@@ -30374,9 +30404,7 @@
         "status": "IGNORED",
         "reason": "Prices and limits of gear, no personal data"
       },
-      "description": "What members or guests pay and may ask for at most, for an inventory, a kind or a piece. The most specific row of a level wins. No row means no price is shown. Partner stations get no terms.",
-      "feature": "lending",
-      "scope": "STATION"
+      "description": "What members or guests pay and may ask for at most, for an inventory, a kind or a piece. The most specific row of a level wins. No row means no price is shown. Partner stations get no terms."
     },
     "letter_edge": {
       "tableHash": "sha256:724bdbaacff8570d53ed05651b52537e3e418c7a852b3e2209813f24dcb1d517",

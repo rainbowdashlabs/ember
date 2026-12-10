@@ -13,17 +13,14 @@ import org.jspecify.annotations.Nullable;
  *
  * @param artId         the kind the row counts, or {@code null} for the product or a piece
  * @param itemId        the piece the row names, or {@code null} for the product or a kind
- * @param priceCents    the price in cents, or {@code null} for none
- * @param priceUnit     what the price is for, {@code null} exactly when there is no price
- * @param priceNote     a note shown with the price, or {@code null}
+ * @param price         the prices per day, weekend, week and rental and the note shown with them, each part
+ *                      {@code null} where it is not set
  * @param maxPerRequest how many one request may ask for at most, or {@code null} for no limit
  */
 public record CatalogTerms(
         @Nullable Integer artId,
         @Nullable Integer itemId,
-        @Nullable Integer priceCents,
-        @Nullable PriceUnit priceUnit,
-        @Nullable String priceNote,
+        LinePrice price,
         @Nullable Integer maxPerRequest) {
 
     /**
@@ -35,7 +32,6 @@ public record CatalogTerms(
      * @return the row's terms
      */
     public static CatalogTerms of(@Nullable Integer artId, @Nullable Integer itemId, LendingTerms terms) {
-        return new CatalogTerms(
-                artId, itemId, terms.priceCents(), terms.priceUnit(), terms.priceNote(), terms.maxPerRequest());
+        return new CatalogTerms(artId, itemId, terms.price(), terms.maxPerRequest());
     }
 }

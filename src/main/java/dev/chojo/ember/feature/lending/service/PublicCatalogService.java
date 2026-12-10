@@ -23,6 +23,7 @@ import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.inventory.service.InventoryPictureService;
 import dev.chojo.ember.feature.lending.entity.CatalogTerms;
 import dev.chojo.ember.feature.lending.entity.LendingAudience;
+import dev.chojo.ember.feature.lending.entity.LinePrice;
 import dev.chojo.ember.feature.lending.entity.RentalSettings;
 import dev.chojo.ember.feature.lending.entity.RentalTarget;
 import dev.chojo.ember.feature.lending.service.LendingTermsService.Resolved;
@@ -421,13 +422,10 @@ public class PublicCatalogService extends LevelCatalog {
                 shown.add(new CatalogTerms(
                         row.artId(),
                         row.itemId(),
-                        row.priceCents(),
-                        row.priceUnit(),
-                        row.priceNote(),
+                        row.price(),
                         Objects.requireNonNullElse(row.maxPerRequest(), defaultCap)));
             }
-            if (!productRow)
-                shown.addFirst(new CatalogTerms(null, null, null, null, null, cap(inventoryId, null, null)));
+            if (!productRow) shown.addFirst(new CatalogTerms(null, null, LinePrice.NONE, cap(inventoryId, null, null)));
             return List.copyOf(shown);
         }
     }

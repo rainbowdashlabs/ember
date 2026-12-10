@@ -23,6 +23,7 @@ import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
 import dev.chojo.ember.feature.inventory.service.InventoryPictureService;
 import dev.chojo.ember.feature.lending.entity.CatalogTerms;
 import dev.chojo.ember.feature.lending.entity.LendingAudience;
+import dev.chojo.ember.feature.lending.entity.LinePrice;
 import dev.chojo.ember.feature.lending.entity.RentalSettings;
 import dev.chojo.ember.feature.lending.repository.InventoryShareRepository;
 import dev.chojo.ember.feature.lending.repository.LendingTermsRepository;
@@ -188,7 +189,7 @@ class PublicCatalogServiceTest extends RepositoryTestBase {
         var summary = list.products().getFirst().product();
         assertEquals(10, summary.free(), "twelve free benches show as the default maximum");
         assertEquals(
-                List.of(new CatalogTerms(null, null, null, null, null, 10)),
+                List.of(new CatalogTerms(null, null, LinePrice.NONE, 10)),
                 list.products().getFirst().terms());
         refused(FederationRefusal.LENDING_PRODUCT_NOT_OFFERED, () -> rental.product(lender.id(), tents, null, null));
     }
@@ -196,7 +197,11 @@ class PublicCatalogServiceTest extends RepositoryTestBase {
     @Test
     void aMaximumOfTheTermsCapsTheRowItCovers() {
         terms.set(
-                lender.id(), LendingAudience.PUBLIC, ShareLevel.ART, bench, new TermsChange(null, null, null, 3, null));
+                lender.id(),
+                LendingAudience.PUBLIC,
+                ShareLevel.ART,
+                bench,
+                new TermsChange(null, null, null, null, null, 3, null));
         try {
             var product = rental.product(lender.id(), benches, null, null).product();
             var kind = product.kinds().getFirst();
@@ -219,7 +224,7 @@ class PublicCatalogServiceTest extends RepositoryTestBase {
                     LendingAudience.PUBLIC,
                     ShareLevel.ART,
                     bench,
-                    new TermsChange(null, null, null, null, null));
+                    new TermsChange(null, null, null, null, null, null, null));
         }
     }
 

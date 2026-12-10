@@ -49,7 +49,7 @@ class LoanChargeSeedHandlerTest {
         when(loans.findRequestById(9)).thenReturn(Optional.of(loan));
         when(loanService.findRequestItems(9)).thenReturn(List.of(line));
         when(loanService.lineNamer(anyList(), anyList())).thenReturn(namer);
-        var price = new LinePrice(1500, PriceUnit.PER_DAY, null);
+        var price = LinePrice.of(PriceUnit.PER_DAY, 1500, null);
         when(loans.findLinePrices(9)).thenReturn(Map.of(5, price));
         var handler = new LoanChargeSeedHandler(loans, () -> loanService, charges);
 

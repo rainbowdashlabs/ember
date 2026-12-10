@@ -8,7 +8,7 @@ package dev.chojo.ember.feature.lending.repository;
 import dev.chojo.ember.feature.federation.entity.ShareLevel;
 import dev.chojo.ember.feature.lending.entity.LendingAudience;
 import dev.chojo.ember.feature.lending.entity.LendingTerms;
-import dev.chojo.ember.feature.lending.entity.PriceUnit;
+import dev.chojo.ember.feature.lending.entity.LinePrice;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
@@ -52,9 +52,7 @@ public class LendingTermsRepository {
             LendingAudience audience,
             ShareLevel level,
             int targetId,
-            @Nullable Integer priceCents,
-            @Nullable PriceUnit priceUnit,
-            @Nullable String priceNote,
+            LinePrice price,
             @Nullable Integer maxPerRequest,
             @Nullable Integer position,
             boolean keepMissing) {
@@ -62,8 +60,10 @@ public class LendingTermsRepository {
         if (keepMissing) {
             var kept = query("""
                             UPDATE lending_terms
-                            SET price_cents = COALESCE(CAST(:price_cents AS INTEGER), price_cents),
-                                price_unit = COALESCE(CAST(:price_unit AS TEXT), price_unit),
+                            SET price_day_cents = COALESCE(CAST(:price_day_cents AS INTEGER), price_day_cents),
+                                price_weekend_cents = COALESCE(CAST(:price_weekend_cents AS INTEGER), price_weekend_cents),
+                                price_week_cents = COALESCE(CAST(:price_week_cents AS INTEGER), price_week_cents),
+                                price_rental_cents = COALESCE(CAST(:price_rental_cents AS INTEGER), price_rental_cents),
                                 price_note = COALESCE(CAST(:price_note AS TEXT), price_note),
                                 max_per_request = COALESCE(CAST(:max_per_request AS INTEGER), max_per_request),
                                 position = COALESCE(CAST(:position AS INTEGER), position)
@@ -72,9 +72,11 @@ public class LendingTermsRepository {
                     .single(call().bind("station_id", stationId)
                             .bind("audience", audience)
                             .bind("target_id", targetId)
-                            .bind("price_cents", priceCents)
-                            .bind("price_unit", priceUnit == null ? null : priceUnit.name())
-                            .bind("price_note", priceNote)
+                            .bind("price_day_cents", price.dayCents())
+                            .bind("price_weekend_cents", price.weekendCents())
+                            .bind("price_week_cents", price.weekCents())
+                            .bind("price_rental_cents", price.rentalCents())
+                            .bind("price_note", price.note())
                             .bind("max_per_request", maxPerRequest)
                             .bind("position", position))
                     .map(LendingTerms::map)
@@ -83,20 +85,25 @@ public class LendingTermsRepository {
         }
         return insertReturning(
                 """
-                INSERT INTO lending_terms(station_id, audience, %1$s, price_cents, price_unit, price_note, max_per_request, position)
-                VALUES (:station_id, :audience, :target_id, :price_cents, :price_unit, :price_note, :max_per_request,
-                        COALESCE(CAST(:position AS INTEGER), 0))
+                INSERT INTO lending_terms(station_id, audience, %1$s, price_day_cents, price_weekend_cents, price_week_cents,
+                                          price_rental_cents, price_note, max_per_request, position)
+                VALUES (:station_id, :audience, :target_id, :price_day_cents, :price_weekend_cents, :price_week_cents,
+                        :price_rental_cents, :price_note, :max_per_request, COALESCE(CAST(:position AS INTEGER), 0))
                 ON CONFLICT (station_id, audience, %1$s) WHERE %1$s IS NOT NULL
-                DO UPDATE SET price_cents = :price_cents, price_unit = :price_unit, price_note = :price_note,
+                DO UPDATE SET price_day_cents = :price_day_cents, price_weekend_cents = :price_weekend_cents,
+                              price_week_cents = :price_week_cents, price_rental_cents = :price_rental_cents,
+                              price_note = :price_note,
                               max_per_request = :max_per_request,
                               position = COALESCE(CAST(:position AS INTEGER), lending_terms.position)
                 RETURNING %%s;""".formatted(column),
                 call().bind("station_id", stationId)
                         .bind("audience", audience)
                         .bind("target_id", targetId)
-                        .bind("price_cents", priceCents)
-                        .bind("price_unit", priceUnit == null ? null : priceUnit.name())
-                        .bind("price_note", priceNote)
+                        .bind("price_day_cents", price.dayCents())
+                        .bind("price_weekend_cents", price.weekendCents())
+                        .bind("price_week_cents", price.weekCents())
+                        .bind("price_rental_cents", price.rentalCents())
+                        .bind("price_note", price.note())
                         .bind("max_per_request", maxPerRequest)
                         .bind("position", position),
                 LendingTerms::map,

@@ -26,6 +26,7 @@ import dev.chojo.ember.feature.inventory.service.InventoryPictureService;
 import dev.chojo.ember.feature.lending.entity.CatalogTerms;
 import dev.chojo.ember.feature.lending.entity.LendingAudience;
 import dev.chojo.ember.feature.lending.entity.LendingTerms;
+import dev.chojo.ember.feature.lending.entity.LinePrice;
 import dev.chojo.ember.feature.lending.entity.PriceUnit;
 import dev.chojo.ember.feature.lending.repository.InventoryShareRepository;
 import dev.chojo.ember.feature.lending.repository.LendingTermsRepository;
@@ -119,19 +120,19 @@ class OwnCatalogServiceTest extends RepositoryTestBase {
                 LendingAudience.MEMBERS,
                 ShareLevel.INVENTORY,
                 benches,
-                new TermsChange(500, PriceUnit.PER_RENTAL, "Abholung am Gerätehaus", null, null));
+                new TermsChange(null, null, null, 500, "Abholung am Gerätehaus", null, null));
         terms.set(
                 lender.id(),
                 LendingAudience.MEMBERS,
                 ShareLevel.ART,
                 bench,
-                new TermsChange(null, null, null, 1, null));
+                new TermsChange(null, null, null, null, null, 1, null));
         terms.set(
                 lender.id(),
                 LendingAudience.PUBLIC,
                 ShareLevel.INVENTORY,
                 benches,
-                new TermsChange(5000, PriceUnit.PER_DAY, null, null, null));
+                new TermsChange(5000, null, null, null, null, null, null));
     }
 
     @AfterAll
@@ -151,7 +152,8 @@ class OwnCatalogServiceTest extends RepositoryTestBase {
         assertEquals(lender.name(), summary.stationName());
         assertNull(summary.distanceKm());
         assertEquals(
-                List.of(new CatalogTerms(null, null, 500, PriceUnit.PER_RENTAL, "Abholung am Gerätehaus", null)),
+                List.of(new CatalogTerms(
+                        null, null, LinePrice.of(PriceUnit.PER_RENTAL, 500, "Abholung am Gerätehaus"), null)),
                 summary.terms());
     }
 
@@ -174,7 +176,8 @@ class OwnCatalogServiceTest extends RepositoryTestBase {
         var detail = own.product(lender.id(), benches, null, null);
 
         assertEquals(
-                List.of(new CatalogTerms(null, null, 500, PriceUnit.PER_RENTAL, "Abholung am Gerätehaus", null)),
+                List.of(new CatalogTerms(
+                        null, null, LinePrice.of(PriceUnit.PER_RENTAL, 500, "Abholung am Gerätehaus"), null)),
                 detail.terms());
         assertEquals(1, own.maxPerRequest(lender.id(), benches, bench, null));
         assertEquals(bench, own.kindOf(null, firstBench));
@@ -237,9 +240,7 @@ class OwnCatalogServiceTest extends RepositoryTestBase {
                 inventoryId,
                 artId,
                 itemId,
-                priceCents,
-                priceCents == null ? null : PriceUnit.PER_DAY,
-                null,
+                priceCents == null ? LinePrice.NONE : LinePrice.of(PriceUnit.PER_DAY, priceCents, null),
                 maxPerRequest,
                 0);
     }

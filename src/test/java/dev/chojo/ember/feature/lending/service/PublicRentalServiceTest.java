@@ -27,6 +27,7 @@ import dev.chojo.ember.feature.inventory.service.InventoryPictureService;
 import dev.chojo.ember.feature.lending.entity.BorrowerKind;
 import dev.chojo.ember.feature.lending.entity.LendingAudience;
 import dev.chojo.ember.feature.lending.entity.LendingInvoicing;
+import dev.chojo.ember.feature.lending.entity.LinePrice;
 import dev.chojo.ember.feature.lending.entity.PriceUnit;
 import dev.chojo.ember.feature.lending.entity.RentalSettings;
 import dev.chojo.ember.feature.lending.entity.SenderKind;
@@ -180,7 +181,7 @@ class PublicRentalServiceTest extends RepositoryTestBase {
                 LendingAudience.PUBLIC,
                 ShareLevel.ART,
                 tentKind,
-                new TermsChange(2500, PriceUnit.PER_RENTAL, null, null, null));
+                new TermsChange(null, null, null, 2500, null, null, null));
     }
 
     @BeforeEach
@@ -364,8 +365,9 @@ class PublicRentalServiceTest extends RepositoryTestBase {
         var estimate = requests.estimate(lender.id(), today.plusDays(1), today.plusDays(2), "art-" + tentKind + ":2");
         assertEquals(5000, estimate.estimateCents());
         assertEquals("art-" + tentKind, estimate.lines().getFirst().target());
-        assertEquals(2500, estimate.lines().getFirst().priceCents());
-        assertEquals(PriceUnit.PER_RENTAL, estimate.lines().getFirst().priceUnit());
+        assertEquals(
+                LinePrice.of(PriceUnit.PER_RENTAL, 2500, null),
+                estimate.lines().getFirst().price());
         refused(
                 FederationRefusal.LENDING_RENTAL_WINDOW_OUTSIDE,
                 () -> requests.estimate(lender.id(), today.plusDays(1), today.plusYears(5), "art-" + tentKind + ":1"));

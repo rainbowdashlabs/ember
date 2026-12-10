@@ -23,7 +23,6 @@ import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.ItemOwner;
 import dev.chojo.ember.feature.lending.entity.BorrowerKind;
 import dev.chojo.ember.feature.lending.entity.LendingAudience;
-import dev.chojo.ember.feature.lending.entity.PriceUnit;
 import dev.chojo.ember.feature.lending.repository.InventoryShareRepository;
 import dev.chojo.ember.feature.lending.repository.LendingGuestRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
@@ -118,7 +117,7 @@ class GuestLoanServiceTest extends RepositoryTestBase {
                 LendingAudience.PUBLIC,
                 ShareLevel.ART,
                 tentKind,
-                new TermsChange(2500, PriceUnit.PER_RENTAL, "Pfand 50 EUR", null, null));
+                new TermsChange(null, null, null, 2500, "Pfand 50 EUR", null, null));
     }
 
     @BeforeEach
@@ -154,9 +153,9 @@ class GuestLoanServiceTest extends RepositoryTestBase {
         assertEquals(2, loanRepository.findAssignedItems(line.id()).size());
         assertEquals(
                 2500,
-                query("SELECT price_cents FROM lending_request_item WHERE id = :id;")
+                query("SELECT price_rental_cents FROM lending_request_item WHERE id = :id;")
                         .single(call().bind("id", line.id()))
-                        .map(row -> row.getInt("price_cents"))
+                        .map(row -> row.getInt("price_rental_cents"))
                         .first()
                         .orElseThrow());
         var guest = guests.findById(loan.borrowerGuestId()).orElseThrow();

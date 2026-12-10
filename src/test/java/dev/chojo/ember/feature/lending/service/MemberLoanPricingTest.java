@@ -133,7 +133,15 @@ class MemberLoanPricingTest {
     private static LendingTerms terms(
             Integer inventoryId, Integer artId, Integer cents, PriceUnit unit, Integer maxPerRequest) {
         return new LendingTerms(
-                1, STATION, LendingAudience.MEMBERS, inventoryId, artId, null, cents, unit, null, maxPerRequest, 0);
+                1,
+                STATION,
+                LendingAudience.MEMBERS,
+                inventoryId,
+                artId,
+                null,
+                cents == null ? LinePrice.NONE : LinePrice.of(unit, cents, null),
+                maxPerRequest,
+                0);
     }
 
     private static LendingRequest loan() {
@@ -176,7 +184,7 @@ class MemberLoanPricingTest {
                         DAY,
                         "",
                         MEMBER,
-                        List.of(new LoanLine(TENTS, TENT, null, 1, new LinePrice(1500, PriceUnit.PER_DAY, null))),
+                        List.of(new LoanLine(TENTS, TENT, null, 1, LinePrice.of(PriceUnit.PER_DAY, 1500, null))),
                         1500,
                         false);
     }
@@ -197,7 +205,7 @@ class MemberLoanPricingTest {
                         DAY.plusDays(1),
                         "",
                         2,
-                        List.of(new LoanLine(TENTS, TENT, null, 1, new LinePrice(1500, PriceUnit.PER_DAY, null))),
+                        List.of(new LoanLine(TENTS, TENT, null, 1, LinePrice.of(PriceUnit.PER_DAY, 1500, null))),
                         3000,
                         true);
     }
@@ -256,8 +264,8 @@ class MemberLoanPricingTest {
 
         assertEquals(
                 Map.of(
-                        1, new LinePrice(1500, PriceUnit.PER_DAY, null),
-                        2, new LinePrice(1500, PriceUnit.PER_DAY, null)),
+                        1, LinePrice.of(PriceUnit.PER_DAY, 1500, null),
+                        2, LinePrice.of(PriceUnit.PER_DAY, 1500, null)),
                 prices.byLine());
         assertEquals(9000, prices.estimateCents());
     }
@@ -266,7 +274,7 @@ class MemberLoanPricingTest {
     void theOwnListWithoutDaysShowsPricesButNoEstimate() {
         var prices = service.listPrices(STATION, List.of(line(1, TENT_KIND, null, 1)), null, null);
 
-        assertEquals(new LinePrice(1500, PriceUnit.PER_DAY, null), prices.of(1));
+        assertEquals(LinePrice.of(PriceUnit.PER_DAY, 1500, null), prices.of(1));
         assertNull(prices.estimateCents());
     }
 

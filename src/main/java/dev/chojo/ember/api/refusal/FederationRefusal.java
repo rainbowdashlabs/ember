@@ -616,12 +616,6 @@ public enum FederationRefusal implements Refusal {
     LENDING_TERMS_NOT_FOR_PARTNERS(
             152, HttpStatus.BAD_REQUEST, "Partner stations borrow without prices, so nothing was saved"),
 
-    /** A price written without what it is for, or a unit without a price. */
-    LENDING_TERMS_PRICE_INCOMPLETE(
-            153,
-            HttpStatus.BAD_REQUEST,
-            "Give a price together with what it is for, per rental, per day or per weekend, so nothing was saved"),
-
     /** A price below zero or a maximum per request below one. */
     LENDING_TERMS_OUT_OF_RANGE(
             154,

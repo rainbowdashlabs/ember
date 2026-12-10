@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.lending.entity.LendingAudience;
+import dev.chojo.ember.feature.lending.entity.LinePrice;
 import dev.chojo.ember.feature.lending.entity.PriceUnit;
 import dev.chojo.ember.feature.lending.repository.InventoryShareRepository;
 import dev.chojo.ember.feature.lending.repository.LendingTermsRepository;
@@ -86,7 +87,9 @@ class LendingTermsServiceTest extends RepositoryTestBase {
     }
 
     private static TermsChange price(int cents, PriceUnit unit) {
-        return new TermsChange(cents, unit, null, null, null);
+        var price = LinePrice.of(unit, cents, null);
+        return new TermsChange(
+                price.dayCents(), price.weekendCents(), price.weekCents(), price.rentalCents(), null, null, null);
     }
 
     @Test
@@ -98,10 +101,15 @@ class LendingTermsServiceTest extends RepositoryTestBase {
 
         var terms = service.termsFor(owner.id(), LendingAudience.PUBLIC);
 
-        assertEquals(100, terms.of(inventoryId, artId, itemId).orElseThrow().priceCents());
         assertEquals(
-                300, terms.of(inventoryId, artId, otherItemId).orElseThrow().priceCents());
-        assertEquals(500, terms.of(inventoryId, null, null).orElseThrow().priceCents());
+                LinePrice.of(PriceUnit.PER_RENTAL, 100, null),
+                terms.of(inventoryId, artId, itemId).orElseThrow().price());
+        assertEquals(
+                LinePrice.of(PriceUnit.PER_DAY, 300, null),
+                terms.of(inventoryId, artId, otherItemId).orElseThrow().price());
+        assertEquals(
+                LinePrice.of(PriceUnit.PER_DAY, 500, null),
+                terms.of(inventoryId, null, null).orElseThrow().price());
     }
 
     @Test
@@ -114,13 +122,15 @@ class LendingTermsServiceTest extends RepositoryTestBase {
                 service.termsFor(owner.id(), LendingAudience.PUBLIC)
                         .of(inventoryId, artId, itemId)
                         .orElseThrow()
-                        .priceCents());
+                        .price()
+                        .rentalCents());
         assertEquals(
                 1000,
                 service.termsFor(owner.id(), LendingAudience.MEMBERS)
                         .of(inventoryId, artId, itemId)
                         .orElseThrow()
-                        .priceCents());
+                        .price()
+                        .rentalCents());
     }
 
     @Test
@@ -131,12 +141,13 @@ class LendingTermsServiceTest extends RepositoryTestBase {
                 LendingAudience.MEMBERS,
                 ShareLevel.ITEM,
                 itemId,
-                new TermsChange(null, null, "  Pfand 50 EUR bar  ", 2, 3));
+                new TermsChange(null, null, null, null, "  Pfand 50 EUR bar  ", 2, 3));
 
         var rows = service.list(owner.id(), LendingAudience.MEMBERS);
         assertEquals(1, rows.size());
-        assertEquals(null, rows.getFirst().priceCents());
-        assertEquals("Pfand 50 EUR bar", rows.getFirst().priceNote());
+        assertEquals(
+                new LinePrice(null, null, null, null, "Pfand 50 EUR bar"),
+                rows.getFirst().price());
         assertEquals(2, rows.getFirst().maxPerRequest());
         assertEquals(3, rows.getFirst().position());
     }
@@ -151,26 +162,19 @@ class LendingTermsServiceTest extends RepositoryTestBase {
         assertThrows(RefusalResponse.class, () -> service.list(owner.id(), LendingAudience.PARTNERS));
     }
 
+    /** Every unit keeps its own price, so one row offers a day, a weekend, a week and a whole loan at once. */
     @Test
-    void aPriceNeedsItsUnitAndTheOtherWayRound() {
-        var noUnit = assertThrows(
-                RefusalResponse.class,
-                () -> service.set(
-                        owner.id(),
-                        LendingAudience.PUBLIC,
-                        ShareLevel.ITEM,
-                        itemId,
-                        new TermsChange(100, null, null, null, null)));
-        assertEquals(FederationRefusal.LENDING_TERMS_PRICE_INCOMPLETE, noUnit.refusal());
-        var noPrice = assertThrows(
-                RefusalResponse.class,
-                () -> service.set(
-                        owner.id(),
-                        LendingAudience.PUBLIC,
-                        ShareLevel.ITEM,
-                        itemId,
-                        new TermsChange(null, PriceUnit.PER_DAY, null, null, null)));
-        assertEquals(FederationRefusal.LENDING_TERMS_PRICE_INCOMPLETE, noPrice.refusal());
+    void aRowKeepsAPricePerUnit() {
+        service.set(
+                owner.id(),
+                LendingAudience.PUBLIC,
+                ShareLevel.ITEM,
+                itemId,
+                new TermsChange(300, 700, 1500, 4000, "Kaution", null, null));
+
+        assertEquals(
+                new LinePrice(300, 700, 1500, 4000, "Kaution"),
+                service.list(owner.id(), LendingAudience.PUBLIC).getFirst().price());
     }
 
     @Test
@@ -180,6 +184,11 @@ class LendingTermsServiceTest extends RepositoryTestBase {
                 () -> service.set(
                         owner.id(), LendingAudience.PUBLIC, ShareLevel.ITEM, itemId, price(-1, PriceUnit.PER_DAY)));
         assertEquals(FederationRefusal.LENDING_TERMS_OUT_OF_RANGE, negative.refusal());
+        var negativeWeek = assertThrows(
+                RefusalResponse.class,
+                () -> service.set(
+                        owner.id(), LendingAudience.PUBLIC, ShareLevel.ITEM, itemId, price(-1, PriceUnit.PER_WEEK)));
+        assertEquals(FederationRefusal.LENDING_TERMS_OUT_OF_RANGE, negativeWeek.refusal());
         var zero = assertThrows(
                 RefusalResponse.class,
                 () -> service.set(
@@ -187,7 +196,7 @@ class LendingTermsServiceTest extends RepositoryTestBase {
                         LendingAudience.PUBLIC,
                         ShareLevel.ITEM,
                         itemId,
-                        new TermsChange(null, null, null, 0, null)));
+                        new TermsChange(null, null, null, null, null, 0, null)));
         assertEquals(FederationRefusal.LENDING_TERMS_OUT_OF_RANGE, zero.refusal());
     }
 
@@ -211,8 +220,8 @@ class LendingTermsServiceTest extends RepositoryTestBase {
                 owner.id(),
                 LendingAudience.PUBLIC,
                 List.of(
-                        new BulkTermsChange(ShareLevel.ART, artId, 700, PriceUnit.PER_WEEKEND, null, 10, false),
-                        new BulkTermsChange(ShareLevel.ITEM, itemId, null, null, null, null, true)));
+                        new BulkTermsChange(ShareLevel.ART, artId, null, 700, null, null, null, 10, false),
+                        new BulkTermsChange(ShareLevel.ITEM, itemId, null, null, null, null, null, null, true)));
 
         var rows = service.list(owner.id(), LendingAudience.PUBLIC);
         assertEquals(1, rows.size());
@@ -228,9 +237,9 @@ class LendingTermsServiceTest extends RepositoryTestBase {
                         owner.id(),
                         LendingAudience.PUBLIC,
                         List.of(
+                                new BulkTermsChange(ShareLevel.ART, artId, null, 700, null, null, null, null, false),
                                 new BulkTermsChange(
-                                        ShareLevel.ART, artId, 700, PriceUnit.PER_WEEKEND, null, null, false),
-                                new BulkTermsChange(ShareLevel.ITEM, itemId, 100, null, null, null, false))));
+                                        ShareLevel.ITEM, itemId, -1, null, null, null, null, null, false))));
         assertTrue(service.list(owner.id(), LendingAudience.PUBLIC).isEmpty());
     }
 
@@ -260,6 +269,40 @@ class LendingTermsServiceTest extends RepositoryTestBase {
         assertEquals(1000 + 200 * 11 * 2 + 50 * 2 * 3, estimate);
     }
 
+    /** A price per week counts every week begun in full, at least one, so a single day and a full week cost the same. */
+    @Test
+    void weeksBegunCountInFull() {
+        LocalDate monday = LocalDate.of(2030, 6, 10);
+        assertEquals(1, LendingTermsService.unitsOf(PriceUnit.PER_WEEK, monday, monday));
+        assertEquals(1, LendingTermsService.unitsOf(PriceUnit.PER_WEEK, monday, monday.plusDays(6)));
+        assertEquals(2, LendingTermsService.unitsOf(PriceUnit.PER_WEEK, monday, monday.plusDays(7)));
+        assertEquals(2, LendingTermsService.unitsOf(PriceUnit.PER_WEEK, monday, monday.plusDays(13)));
+        assertEquals(3, LendingTermsService.unitsOf(PriceUnit.PER_WEEK, monday, monday.plusDays(14)));
+        assertEquals(1, LendingTermsService.unitsOf(PriceUnit.PER_WEEK, monday.plusDays(4), monday.plusDays(9)));
+    }
+
+    /** A price per week is stored and charged like the other units. */
+    @Test
+    void aPricePerWeekIsKeptAndEstimated() {
+        service.set(owner.id(), LendingAudience.PUBLIC, ShareLevel.ITEM, itemId, price(500, PriceUnit.PER_WEEK));
+        var terms = service.termsFor(owner.id(), LendingAudience.PUBLIC);
+        LocalDate monday = LocalDate.of(2030, 6, 10);
+
+        long estimate = LendingTermsService.estimate(
+                terms, List.of(new EstimateLine(inventoryId, artId, itemId, 4)), monday, monday.plusDays(9));
+
+        assertEquals(500 * 2 * 4, estimate);
+        assertEquals(
+                500,
+                service.list(owner.id(), LendingAudience.PUBLIC).stream()
+                        .filter(row -> row.itemId() != null && row.itemId() == itemId)
+                        .findFirst()
+                        .orElseThrow()
+                        .price()
+                        .weekCents());
+        service.remove(owner.id(), LendingAudience.PUBLIC, ShareLevel.ITEM, itemId);
+    }
+
     @Test
     void weekendsAreCountedOnceEach() {
         assertEquals(0, LendingTermsService.weekendsTouched(LocalDate.of(2030, 6, 10), LocalDate.of(2030, 6, 14)));
@@ -275,17 +318,15 @@ class LendingTermsServiceTest extends RepositoryTestBase {
                 LendingAudience.MEMBERS,
                 ShareLevel.ITEM,
                 itemId,
-                new TermsChange(100, PriceUnit.PER_DAY, "Pfand", 4, 7));
+                new TermsChange(100, null, null, null, "Pfand", 4, 7));
 
         service.applyAll(
                 owner.id(),
                 LendingAudience.MEMBERS,
-                List.of(new BulkTermsChange(ShareLevel.ITEM, itemId, 250, PriceUnit.PER_RENTAL, null, null, false)));
+                List.of(new BulkTermsChange(ShareLevel.ITEM, itemId, null, null, null, 250, null, null, false)));
 
         var row = service.list(owner.id(), LendingAudience.MEMBERS).getFirst();
-        assertEquals(250, row.priceCents());
-        assertEquals(PriceUnit.PER_RENTAL, row.priceUnit());
-        assertEquals("Pfand", row.priceNote());
+        assertEquals(new LinePrice(100, null, null, 250, "Pfand"), row.price());
         assertEquals(4, row.maxPerRequest());
         assertEquals(7, row.position());
     }
@@ -297,7 +338,7 @@ class LendingTermsServiceTest extends RepositoryTestBase {
                 LendingAudience.PUBLIC,
                 ShareLevel.ART,
                 artId,
-                new TermsChange(100, PriceUnit.PER_DAY, null, null, 5));
+                new TermsChange(100, null, null, null, null, null, 5));
         service.set(owner.id(), LendingAudience.PUBLIC, ShareLevel.ART, artId, price(200, PriceUnit.PER_DAY));
 
         assertEquals(
@@ -315,7 +356,7 @@ class LendingTermsServiceTest extends RepositoryTestBase {
                 LendingAudience.PUBLIC,
                 ShareLevel.ITEM,
                 itemId,
-                new TermsChange(null, null, " ", null, null));
+                new TermsChange(null, null, null, null, " ", null, null));
 
         assertEquals(null, removed);
         assertEquals(
@@ -323,42 +364,23 @@ class LendingTermsServiceTest extends RepositoryTestBase {
                 service.termsFor(owner.id(), LendingAudience.PUBLIC)
                         .of(inventoryId, artId, itemId)
                         .orElseThrow()
-                        .priceCents());
+                        .price()
+                        .dayCents());
     }
 
     @Test
-    void aBulkChangeCannotLeaveAPriceWithoutItsUnit() {
-        service.set(
-                owner.id(),
-                LendingAudience.PUBLIC,
-                ShareLevel.ITEM,
-                itemId,
-                new TermsChange(null, null, "Pfand", null, null));
-
-        var refused = assertThrows(
-                RefusalResponse.class,
-                () -> service.applyAll(
-                        owner.id(),
-                        LendingAudience.PUBLIC,
-                        List.of(new BulkTermsChange(
-                                ShareLevel.ITEM, itemId, null, PriceUnit.PER_DAY, null, null, false))));
-        assertEquals(FederationRefusal.LENDING_TERMS_PRICE_INCOMPLETE, refused.refusal());
-    }
-
-    @Test
-    void aBulkChangeMayChangeTheUnitAloneAndSkipsChangesHoldingNothing() {
+    void aBulkChangeAddsOnePriceAndSkipsChangesHoldingNothing() {
         service.set(owner.id(), LendingAudience.PUBLIC, ShareLevel.ITEM, itemId, price(300, PriceUnit.PER_DAY));
 
         service.applyAll(
                 owner.id(),
                 LendingAudience.PUBLIC,
                 List.of(
-                        new BulkTermsChange(ShareLevel.ITEM, itemId, null, PriceUnit.PER_WEEKEND, null, null, false),
-                        new BulkTermsChange(ShareLevel.ART, artId, null, null, null, null, false)));
+                        new BulkTermsChange(ShareLevel.ITEM, itemId, null, 800, null, null, null, null, false),
+                        new BulkTermsChange(ShareLevel.ART, artId, null, null, null, null, null, null, false)));
 
         var rows = service.list(owner.id(), LendingAudience.PUBLIC);
         assertEquals(1, rows.size());
-        assertEquals(300, rows.getFirst().priceCents());
-        assertEquals(PriceUnit.PER_WEEKEND, rows.getFirst().priceUnit());
+        assertEquals(new LinePrice(300, 800, null, null, null), rows.getFirst().price());
     }
 }

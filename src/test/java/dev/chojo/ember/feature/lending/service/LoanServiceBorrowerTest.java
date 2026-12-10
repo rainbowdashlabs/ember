@@ -158,7 +158,7 @@ class LoanServiceBorrowerTest extends RepositoryTestBase {
                 first.plusDays(2),
                 "Zeltlager",
                 manager.id(),
-                List.of(tent(new LinePrice(1500, PriceUnit.PER_DAY, "Kaution 50 EUR"))),
+                List.of(tent(LinePrice.of(PriceUnit.PER_DAY, 1500, "Kaution 50 EUR"))),
                 4500,
                 approved);
     }
@@ -205,16 +205,19 @@ class LoanServiceBorrowerTest extends RepositoryTestBase {
         var loan = openForMember(false);
 
         var price = query("""
-                        SELECT price_cents, price_unit, price_note FROM lending_request_item
+                        SELECT price_day_cents, price_weekend_cents, price_week_cents, price_rental_cents, price_note
+                        FROM lending_request_item
                         WHERE request_id = :id;""")
                 .single(call().bind("id", loan.id()))
                 .map(row -> new LinePrice(
-                        row.getInt("price_cents"),
-                        row.getEnum("price_unit", PriceUnit.class),
+                        row.getObject("price_day_cents", Integer.class),
+                        row.getObject("price_weekend_cents", Integer.class),
+                        row.getObject("price_week_cents", Integer.class),
+                        row.getObject("price_rental_cents", Integer.class),
                         row.getString("price_note")))
                 .first()
                 .orElseThrow();
-        assertEquals(new LinePrice(1500, PriceUnit.PER_DAY, "Kaution 50 EUR"), price);
+        assertEquals(LinePrice.of(PriceUnit.PER_DAY, 1500, "Kaution 50 EUR"), price);
     }
 
     @Test

@@ -14,10 +14,10 @@ import dev.chojo.ember.feature.inventory.entity.InventoryArt;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.repository.InventoryArtRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
+import dev.chojo.ember.feature.lending.entity.LinePrice;
 import dev.chojo.ember.feature.lending.entity.LoanBorrower;
 import dev.chojo.ember.feature.lending.entity.LoanLine;
 import dev.chojo.ember.feature.lending.entity.PendingRental;
-import dev.chojo.ember.feature.lending.entity.PriceUnit;
 import dev.chojo.ember.feature.lending.entity.RentalField;
 import dev.chojo.ember.feature.lending.entity.RentalSettings;
 import dev.chojo.ember.feature.lending.entity.RentalTarget;
@@ -295,12 +295,8 @@ public class PublicRentalService {
         var prices = new ArrayList<LinePriceView>();
         int index = 0;
         for (var target : asked.keySet()) {
-            var price = priced.lines().get(index++).price();
             prices.add(new LinePriceView(
-                    target.toString(),
-                    price == null ? null : price.cents(),
-                    price == null ? null : price.unit(),
-                    price == null ? null : price.note()));
+                    target.toString(), priced.lines().get(index++).price()));
         }
         return new PublicEstimate(prices, priced.estimateCents());
     }
@@ -445,16 +441,10 @@ public class PublicRentalService {
     /**
      * The public price of one row.
      *
-     * @param target     the row as the catalog writes it
-     * @param priceCents the price in cents, or {@code null} for none
-     * @param priceUnit  what the price is for, or {@code null}
-     * @param priceNote  a note shown with the price, or {@code null}
+     * @param target the row as the catalog writes it
+     * @param price  the public prices of the row with their note, or {@code null} for none
      */
-    public record LinePriceView(
-            String target,
-            @Nullable Integer priceCents,
-            @Nullable PriceUnit priceUnit,
-            @Nullable String priceNote) {}
+    public record LinePriceView(String target, @Nullable LinePrice price) {}
 
     /**
      * A guest's request as the rental page sends it.

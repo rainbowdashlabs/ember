@@ -86,8 +86,8 @@ class LoanChargeServiceTest extends RepositoryTestBase {
     }
 
     /**
-     * A price per day counts every day, one per weekend every weekend touched, one per rental each piece once; the
-     * charges are seeded only once, and their totals are the invoice's.
+     * A price per day counts every day, one per weekend every weekend touched, one per week every week begun, one per
+     * rental each piece once; the charges are seeded only once, and their totals are the invoice's.
      */
     @Test
     void thePricesOnTheLinesBecomeTheFirstChargesOnce() {
@@ -96,20 +96,22 @@ class LoanChargeServiceTest extends RepositoryTestBase {
         service.seed(
                 loan,
                 List.of(
-                        new PricedLine("Zelt", 2, new LinePrice(1500, PriceUnit.PER_DAY, null)),
-                        new PricedLine("Bänke", 3, new LinePrice(800, PriceUnit.PER_WEEKEND, null)),
-                        new PricedLine("Grill", 1, new LinePrice(2000, PriceUnit.PER_RENTAL, null)),
+                        new PricedLine("Zelt", 2, LinePrice.of(PriceUnit.PER_DAY, 1500, null)),
+                        new PricedLine("Bänke", 3, LinePrice.of(PriceUnit.PER_WEEKEND, 800, null)),
+                        new PricedLine("Grill", 1, LinePrice.of(PriceUnit.PER_RENTAL, 2000, null)),
+                        new PricedLine("Bierbank", 10, LinePrice.of(PriceUnit.PER_WEEK, 500, null)),
                         new PricedLine("Kabeltrommel", 1, null)));
-        service.seed(loan, List.of(new PricedLine("Anderes", 1, new LinePrice(1, PriceUnit.PER_RENTAL, null))));
+        service.seed(loan, List.of(new PricedLine("Anderes", 1, LinePrice.of(PriceUnit.PER_RENTAL, 1, null))));
 
         var view = service.view(lender.id(), loan.id());
         assertEquals(
                 List.of(
                         new LoanCharge("2 × Zelt", BigDecimal.valueOf(3), "Tage", 3000, 0),
                         new LoanCharge("3 × Bänke", BigDecimal.ONE, "Wochenenden", 2400, 0),
-                        new LoanCharge("Grill", BigDecimal.ONE, "Stück", 2000, 0)),
+                        new LoanCharge("Grill", BigDecimal.ONE, "Stück", 2000, 0),
+                        new LoanCharge("10 × Bierbank", BigDecimal.ONE, "Wochen", 5000, 0)),
                 view.charges());
-        assertEquals(9000 + 2400 + 2000, view.grossCents());
+        assertEquals(9000 + 2400 + 2000 + 5000, view.grossCents());
         assertEquals(4200, view.estimateCents());
         assertTrue(view.editable());
     }
@@ -208,8 +210,8 @@ class LoanChargeServiceTest extends RepositoryTestBase {
         service.seed(
                 loan,
                 List.of(
-                        new PricedLine("Zelt", 1, new LinePrice(1000, PriceUnit.PER_RENTAL, null)),
-                        new PricedLine("Gratis", 1, new LinePrice(0, PriceUnit.PER_RENTAL, null))));
+                        new PricedLine("Zelt", 1, LinePrice.of(PriceUnit.PER_RENTAL, 1000, null)),
+                        new PricedLine("Gratis", 1, LinePrice.of(PriceUnit.PER_RENTAL, 0, null))));
 
         var view = service.view(lender.id(), loan.id());
         assertEquals(List.of(new LoanCharge("Zelt", BigDecimal.ONE, "Stück", 1000, 19)), view.charges());
@@ -229,7 +231,7 @@ class LoanChargeServiceTest extends RepositoryTestBase {
                 UUID.randomUUID(), other.uid(), lender.uid(), FRIDAY, SUNDAY, null, null, null, "Übung");
         assertRefused(
                 FederationRefusal.LENDING_CHARGES_ONLY_FOR_BORROWERS, () -> service.view(lender.id(), between.id()));
-        service.seed(between, List.of(new PricedLine("Zelt", 1, new LinePrice(100, PriceUnit.PER_RENTAL, null))));
+        service.seed(between, List.of(new PricedLine("Zelt", 1, LinePrice.of(PriceUnit.PER_RENTAL, 100, null))));
         assertFalse(chargeRepo.find(between.id()).iterator().hasNext());
     }
 

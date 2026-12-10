@@ -92810,15 +92810,20 @@ export interface components {
         };
         BulkTermsChange: {
             /** Format: int32 */
+            dayCents?: number | null;
+            /** Format: int32 */
             id?: number;
             level?: components["schemas"]["ShareLevel"] | null;
             /** Format: int32 */
             maxPerRequest?: number | null;
-            /** Format: int32 */
-            priceCents?: number | null;
             priceNote?: string | null;
-            priceUnit?: components["schemas"]["PriceUnit"] | null;
             remove?: boolean;
+            /** Format: int32 */
+            rentalCents?: number | null;
+            /** Format: int32 */
+            weekCents?: number | null;
+            /** Format: int32 */
+            weekendCents?: number | null;
         };
         BulkTermsRequest: {
             changes?: components["schemas"]["BulkTermsChange"][] | null;
@@ -92975,10 +92980,7 @@ export interface components {
             itemId: number | null;
             lineName: string;
             pictureKey: string | null;
-            /** Format: int32 */
-            priceCents: number | null;
-            priceNote: string | null;
-            priceUnit: components["schemas"]["PriceUnit"] | null;
+            price: components["schemas"]["LinePrice"] | null;
             /** Format: int32 */
             quantity: number;
             /** Format: int32 */
@@ -93037,10 +93039,7 @@ export interface components {
             itemId: number | null;
             /** Format: int32 */
             maxPerRequest: number | null;
-            /** Format: int32 */
-            priceCents: number | null;
-            priceNote: string | null;
-            priceUnit: components["schemas"]["PriceUnit"] | null;
+            price: components["schemas"]["LinePrice"];
         };
         CatalogTransfer: {
             catalog: components["schemas"]["CatalogTransferInfo"];
@@ -98634,10 +98633,7 @@ export interface components {
         };
         GuestRentalLine: {
             name: string;
-            /** Format: int32 */
-            priceCents: number | null;
-            priceNote: string | null;
-            priceUnit: components["schemas"]["PriceUnit"] | null;
+            price: components["schemas"]["LinePrice"] | null;
             /** Format: int32 */
             quantity: number;
             target: string;
@@ -100150,10 +100146,7 @@ export interface components {
             maxPerRequest: number | null;
             /** Format: int32 */
             position: number;
-            /** Format: int32 */
-            priceCents: number | null;
-            priceNote: string | null;
-            priceUnit: components["schemas"]["PriceUnit"] | null;
+            price: components["schemas"]["LinePrice"];
             /** Format: uuid */
             stationId: string;
         };
@@ -100276,11 +100269,19 @@ export interface components {
             /** Format: int32 */
             upTo: number;
         };
-        LinePriceView: {
+        LinePrice: {
             /** Format: int32 */
-            priceCents: number | null;
-            priceNote: string | null;
-            priceUnit: components["schemas"]["PriceUnit"] | null;
+            dayCents: number | null;
+            note: string | null;
+            /** Format: int32 */
+            rentalCents: number | null;
+            /** Format: int32 */
+            weekCents: number | null;
+            /** Format: int32 */
+            weekendCents: number | null;
+        };
+        LinePriceView: {
+            price: components["schemas"]["LinePrice"] | null;
             target: string;
         };
         LinkFileRequest: {
@@ -102327,10 +102328,7 @@ export interface components {
         };
         OwnLoanLine: {
             label: string;
-            /** Format: int32 */
-            priceCents: number | null;
-            priceNote: string | null;
-            priceUnit: components["schemas"]["PriceUnit"] | null;
+            price: components["schemas"]["LinePrice"] | null;
             /** Format: int32 */
             quantity: number;
         };
@@ -103074,8 +103072,6 @@ export interface components {
             members: components["schemas"]["MemberPreview"][];
             warnings: string[];
         };
-        /** @enum {string} */
-        PriceUnit: "PER_RENTAL" | "PER_DAY" | "PER_WEEKEND";
         PrintSheetsRequest: {
             /** Format: int32 */
             count?: number | null;
@@ -107853,13 +107849,18 @@ export interface components {
         };
         TermsChange: {
             /** Format: int32 */
+            dayCents?: number | null;
+            /** Format: int32 */
             maxPerRequest?: number | null;
             /** Format: int32 */
             position?: number | null;
-            /** Format: int32 */
-            priceCents?: number | null;
             priceNote?: string | null;
-            priceUnit?: components["schemas"]["PriceUnit"] | null;
+            /** Format: int32 */
+            rentalCents?: number | null;
+            /** Format: int32 */
+            weekCents?: number | null;
+            /** Format: int32 */
+            weekendCents?: number | null;
         };
         TermView: {
             id: string;
@@ -110236,6 +110237,7 @@ export type Likert = components['schemas']['Likert'];
 export type LikertAnswer = components['schemas']['LikertAnswer'];
 export type LineCheck = components['schemas']['LineCheck'];
 export type LineFit = components['schemas']['LineFit'];
+export type LinePrice = components['schemas']['LinePrice'];
 export type LinePriceView = components['schemas']['LinePriceView'];
 export type LinkFileRequest = components['schemas']['LinkFileRequest'];
 export type LinkName = components['schemas']['LinkName'];
@@ -110639,7 +110641,6 @@ export type PresetRequest = components['schemas']['PresetRequest'];
 export type PreviewIssuer = components['schemas']['PreviewIssuer'];
 export type PreviewResponse = components['schemas']['PreviewResponse'];
 export type PreviewResult = components['schemas']['PreviewResult'];
-export type PriceUnit = components['schemas']['PriceUnit'];
 export type PrintSheetsRequest = components['schemas']['PrintSheetsRequest'];
 export type ProbeRequest = components['schemas']['ProbeRequest'];
 export type ProbeResult = components['schemas']['ProbeResult'];
@@ -112894,12 +112895,6 @@ export const PollStatus = {
     PENDING: "PENDING",
     REJECTED: "REJECTED",
     UNKNOWN: "UNKNOWN",
-} as const;
-
-export const PriceUnit = {
-    PER_DAY: "PER_DAY",
-    PER_RENTAL: "PER_RENTAL",
-    PER_WEEKEND: "PER_WEEKEND",
 } as const;
 
 export const ProblemContextState = {

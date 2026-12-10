@@ -77138,16 +77138,21 @@
             "type" : "integer",
             "format" : "int32"
           },
-          "priceCents" : {
+          "dayCents" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
-          "priceUnit" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/PriceUnit"
-            }, {
-              "type" : "null"
-            } ]
+          "weekendCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "weekCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "rentalCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           },
           "priceNote" : {
             "type" : [ "string", "null" ]
@@ -77618,22 +77623,15 @@
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
-          "priceCents" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
-          },
-          "priceUnit" : {
+          "price" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/PriceUnit"
+              "$ref" : "#/components/schemas/LinePrice"
             }, {
               "type" : "null"
             } ]
-          },
-          "priceNote" : {
-            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "id", "stationId", "stationName", "inventoryId", "artId", "itemId", "quantity", "inventoryName", "lineName", "pictureKey", "setId", "priceCents", "priceUnit", "priceNote" ]
+        "required" : [ "id", "stationId", "stationName", "inventoryId", "artId", "itemId", "quantity", "inventoryName", "lineName", "pictureKey", "setId", "price" ]
       },
       "CartView" : {
         "type" : "object",
@@ -77816,26 +77814,15 @@
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
-          "priceCents" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
-          },
-          "priceUnit" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/PriceUnit"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "priceNote" : {
-            "type" : [ "string", "null" ]
+          "price" : {
+            "$ref" : "#/components/schemas/LinePrice"
           },
           "maxPerRequest" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
           }
         },
-        "required" : [ "artId", "itemId", "priceCents", "priceUnit", "priceNote", "maxPerRequest" ]
+        "required" : [ "artId", "itemId", "price", "maxPerRequest" ]
       },
       "CatalogTransfer" : {
         "type" : "object",
@@ -94267,22 +94254,15 @@
             "type" : "integer",
             "format" : "int32"
           },
-          "priceCents" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
-          },
-          "priceUnit" : {
+          "price" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/PriceUnit"
+              "$ref" : "#/components/schemas/LinePrice"
             }, {
               "type" : "null"
             } ]
-          },
-          "priceNote" : {
-            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "target", "name", "quantity", "priceCents", "priceUnit", "priceNote" ]
+        "required" : [ "target", "name", "quantity", "price" ]
       },
       "GuestRentalState" : {
         "type" : "string",
@@ -98451,19 +98431,8 @@
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
-          "priceCents" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
-          },
-          "priceUnit" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/PriceUnit"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "priceNote" : {
-            "type" : [ "string", "null" ]
+          "price" : {
+            "$ref" : "#/components/schemas/LinePrice"
           },
           "maxPerRequest" : {
             "type" : [ "integer", "null" ],
@@ -98474,7 +98443,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "id", "stationId", "audience", "inventoryId", "artId", "itemId", "priceCents", "priceUnit", "priceNote", "maxPerRequest", "position" ]
+        "required" : [ "id", "stationId", "audience", "inventoryId", "artId", "itemId", "price", "maxPerRequest", "position" ]
       },
       "LentOutItem" : {
         "type" : "object",
@@ -98787,28 +98756,46 @@
         },
         "required" : [ "target", "fits", "upTo" ]
       },
+      "LinePrice" : {
+        "type" : "object",
+        "properties" : {
+          "dayCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "weekendCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "weekCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "rentalCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "dayCents", "weekendCents", "weekCents", "rentalCents", "note" ]
+      },
       "LinePriceView" : {
         "type" : "object",
         "properties" : {
           "target" : {
             "type" : "string"
           },
-          "priceCents" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
-          },
-          "priceUnit" : {
+          "price" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/PriceUnit"
+              "$ref" : "#/components/schemas/LinePrice"
             }, {
               "type" : "null"
             } ]
-          },
-          "priceNote" : {
-            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "target", "priceCents", "priceUnit", "priceNote" ]
+        "required" : [ "target", "price" ]
       },
       "LinkFileRequest" : {
         "type" : "object",
@@ -104760,22 +104747,15 @@
             "type" : "integer",
             "format" : "int32"
           },
-          "priceCents" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
-          },
-          "priceUnit" : {
+          "price" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/PriceUnit"
+              "$ref" : "#/components/schemas/LinePrice"
             }, {
               "type" : "null"
             } ]
-          },
-          "priceNote" : {
-            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "label", "quantity", "priceCents", "priceUnit", "priceNote" ]
+        "required" : [ "label", "quantity", "price" ]
       },
       "OwnLoanMessage" : {
         "type" : "object",
@@ -106933,10 +106913,6 @@
           }
         },
         "required" : [ "members", "warnings" ]
-      },
-      "PriceUnit" : {
-        "type" : "string",
-        "enum" : [ "PER_RENTAL", "PER_DAY", "PER_WEEKEND" ]
       },
       "PrintSheetsRequest" : {
         "type" : "object",
@@ -121119,16 +121095,21 @@
       "TermsChange" : {
         "type" : "object",
         "properties" : {
-          "priceCents" : {
+          "dayCents" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
-          "priceUnit" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/PriceUnit"
-            }, {
-              "type" : "null"
-            } ]
+          "weekendCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "weekCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "rentalCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           },
           "priceNote" : {
             "type" : [ "string", "null" ]

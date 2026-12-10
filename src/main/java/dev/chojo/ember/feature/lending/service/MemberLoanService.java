@@ -23,7 +23,6 @@ import dev.chojo.ember.feature.lending.entity.ListPrices;
 import dev.chojo.ember.feature.lending.entity.LoanBorrower;
 import dev.chojo.ember.feature.lending.entity.LoanLine;
 import dev.chojo.ember.feature.lending.entity.LoanMessage;
-import dev.chojo.ember.feature.lending.entity.PriceUnit;
 import dev.chojo.ember.feature.lending.repository.LendingCartRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lending.service.LendingCartService.CartLineState;
@@ -300,12 +299,7 @@ public class MemberLoanService {
 
     /** The members' price of terms that carry one, or {@code null}. */
     private static @Nullable LinePrice priceOf(Optional<LendingTerms> terms) {
-        return terms.filter(applies -> applies.priceCents() != null && applies.priceUnit() != null)
-                .map(applies -> new LinePrice(
-                        Objects.requireNonNull(applies.priceCents(), "checked above"),
-                        Objects.requireNonNull(applies.priceUnit(), "checked above"),
-                        applies.priceNote()))
-                .orElse(null);
+        return terms.map(LendingTerms::price).map(LinePrice::orNull).orElse(null);
     }
 
     /**
@@ -482,26 +476,15 @@ public class MemberLoanService {
     /**
      * One line of a member's loan as the member reads it.
      *
-     * @param label      what the line names
-     * @param quantity   how many
-     * @param priceCents the price copied onto the line, or {@code null} for none
-     * @param priceUnit  what the price is for, or {@code null}
-     * @param priceNote  the note shown with the price, or {@code null}
+     * @param label    what the line names
+     * @param quantity how many
+     * @param price    the prices copied onto the line with their note, or {@code null} for none
      */
     public record OwnLoanLine(
-            String label,
-            int quantity,
-            @Nullable Integer priceCents,
-            @Nullable PriceUnit priceUnit,
-            @Nullable String priceNote) {
+            String label, int quantity, @Nullable LinePrice price) {
 
         static OwnLoanLine of(LendingRequestItem line, @Nullable LinePrice price) {
-            return new OwnLoanLine(
-                    line.label(),
-                    line.quantity(),
-                    price == null ? null : price.cents(),
-                    price == null ? null : price.unit(),
-                    price == null ? null : price.note());
+            return new OwnLoanLine(line.label(), line.quantity(), price);
         }
     }
 }

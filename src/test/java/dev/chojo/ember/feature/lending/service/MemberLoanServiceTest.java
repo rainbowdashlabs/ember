@@ -23,6 +23,7 @@ import dev.chojo.ember.feature.inventory.service.InventoryPictureService;
 import dev.chojo.ember.feature.lending.entity.BorrowerKind;
 import dev.chojo.ember.feature.lending.entity.CartOwner;
 import dev.chojo.ember.feature.lending.entity.LendingAudience;
+import dev.chojo.ember.feature.lending.entity.LinePrice;
 import dev.chojo.ember.feature.lending.entity.PriceUnit;
 import dev.chojo.ember.feature.lending.entity.SenderKind;
 import dev.chojo.ember.feature.lending.repository.InventoryShareRepository;
@@ -142,7 +143,7 @@ class MemberLoanServiceTest extends RepositoryTestBase {
                 LendingAudience.MEMBERS,
                 ShareLevel.INVENTORY,
                 benches,
-                new TermsChange(200, PriceUnit.PER_RENTAL, "Abholung am Gerätehaus", 2, null));
+                new TermsChange(null, null, null, 200, "Abholung am Gerätehaus", 2, null));
     }
 
     @AfterAll
@@ -184,7 +185,8 @@ class MemberLoanServiceTest extends RepositoryTestBase {
         assertEquals("Mia Muster", loan.borrowerName());
         assertEquals(400, loan.estimateCents());
         assertEquals(
-                List.of(new OwnLoanLine("Bierbänke", 2, 200, PriceUnit.PER_RENTAL, "Abholung am Gerätehaus")),
+                List.of(new OwnLoanLine(
+                        "Bierbänke", 2, LinePrice.of(PriceUnit.PER_RENTAL, 200, "Abholung am Gerätehaus"))),
                 service.lines(lender.id(), mia.id(), loan.id()));
         assertTrue(service.messages(lender.id(), mia.id(), loan.id()).stream()
                 .anyMatch(message ->

@@ -2942,3 +2942,72 @@ COMMENT ON COLUMN ember_schema.lending_invoice.finance_document_id IS 'Reference
 COMMENT ON COLUMN ember_schema.lending_invoice.invoice_id IS 'References the outgoing invoice, NULL once the finances deleted it after its retention.';
 COMMENT ON COLUMN ember_schema.lending_invoice.reference IS 'The invoice number, copied so the loan names its invoice after the finances deleted it.';
 COMMENT ON COLUMN ember_schema.lending_invoice.issued_at IS 'When the invoice was issued.';
+
+-- Lending: an offer and a loan line carry a price per day, per weekend (Friday to Monday), per week and per rental, each optional. The single price of each row is carried over to the column of its unit.
+
+ALTER TABLE ember_schema.lending_terms
+    ADD COLUMN price_day_cents     INTEGER NULL CHECK (price_day_cents >= 0),
+    ADD COLUMN price_weekend_cents INTEGER NULL CHECK (price_weekend_cents >= 0),
+    ADD COLUMN price_week_cents    INTEGER NULL CHECK (price_week_cents >= 0),
+    ADD COLUMN price_rental_cents  INTEGER NULL CHECK (price_rental_cents >= 0);
+
+UPDATE ember_schema.lending_terms
+SET price_day_cents     = CASE WHEN price_unit = 'PER_DAY' THEN price_cents END,
+    price_weekend_cents = CASE WHEN price_unit = 'PER_WEEKEND' THEN price_cents END,
+    price_rental_cents  = CASE WHEN price_unit = 'PER_RENTAL' THEN price_cents END
+WHERE price_cents IS NOT NULL;
+
+ALTER TABLE ember_schema.lending_terms
+    DROP CONSTRAINT lending_terms_price,
+    DROP CONSTRAINT lending_terms_unit,
+    DROP CONSTRAINT lending_terms_priced,
+    DROP COLUMN price_cents,
+    DROP COLUMN price_unit;
+
+COMMENT ON COLUMN ember_schema.lending_terms.price_day_cents IS 'The price of one day in cents, or NULL for none.';
+COMMENT ON COLUMN ember_schema.lending_terms.price_weekend_cents IS 'The price of one weekend, Friday to Monday, in cents, or NULL for none.';
+COMMENT ON COLUMN ember_schema.lending_terms.price_week_cents IS 'The price of one week, any seven days in a row, a week begun counting in full, in cents, or NULL for none.';
+COMMENT ON COLUMN ember_schema.lending_terms.price_rental_cents IS 'The flat price of a whole loan in cents, taken where it is cheaper than the days, weekends and weeks, or NULL for none.';
+COMMENT ON COLUMN ember_schema.lending_terms.price_note IS 'A note shown with the prices, such as a deposit to bring, or NULL.';
+
+ALTER TABLE ember_schema.lending_request_item
+    ADD COLUMN price_day_cents     INTEGER NULL CHECK (price_day_cents >= 0),
+    ADD COLUMN price_weekend_cents INTEGER NULL CHECK (price_weekend_cents >= 0),
+    ADD COLUMN price_week_cents    INTEGER NULL CHECK (price_week_cents >= 0),
+    ADD COLUMN price_rental_cents  INTEGER NULL CHECK (price_rental_cents >= 0);
+
+UPDATE ember_schema.lending_request_item
+SET price_day_cents     = CASE WHEN price_unit = 'PER_DAY' THEN price_cents END,
+    price_weekend_cents = CASE WHEN price_unit = 'PER_WEEKEND' THEN price_cents END,
+    price_rental_cents  = CASE WHEN price_unit = 'PER_RENTAL' THEN price_cents END
+WHERE price_cents IS NOT NULL;
+
+ALTER TABLE ember_schema.lending_request_item
+    DROP CONSTRAINT lending_request_item_price,
+    DROP CONSTRAINT lending_request_item_unit,
+    DROP CONSTRAINT lending_request_item_priced,
+    DROP COLUMN price_cents,
+    DROP COLUMN price_unit;
+
+COMMENT ON COLUMN ember_schema.lending_request_item.price_day_cents IS 'The price of one day in cents, copied from the terms when the loan was made, or NULL for none.';
+COMMENT ON COLUMN ember_schema.lending_request_item.price_weekend_cents IS 'The price of one weekend, Friday to Monday, in cents, copied from the terms when the loan was made, or NULL for none.';
+COMMENT ON COLUMN ember_schema.lending_request_item.price_week_cents IS 'The price of one week in cents, copied from the terms when the loan was made, or NULL for none.';
+COMMENT ON COLUMN ember_schema.lending_request_item.price_rental_cents IS 'The flat price of the whole loan in cents, copied from the terms when the loan was made, or NULL for none.';
+COMMENT ON COLUMN ember_schema.lending_request_item.price_note IS 'The note shown with the prices, copied with them, or NULL.';
+
+UPDATE ember_schema.lending_guest_pending pending
+SET lines = (SELECT jsonb_agg(
+                        CASE
+                            WHEN jsonb_typeof(line -> 'price') = 'object' THEN jsonb_set(
+                                    line,
+                                    '{price}',
+                                    jsonb_strip_nulls(jsonb_build_object(
+                                            'dayCents', CASE WHEN line #>> '{price,unit}' = 'PER_DAY' THEN line #> '{price,cents}' END,
+                                            'weekendCents', CASE WHEN line #>> '{price,unit}' = 'PER_WEEKEND' THEN line #> '{price,cents}' END,
+                                            'rentalCents', CASE WHEN line #>> '{price,unit}' = 'PER_RENTAL' THEN line #> '{price,cents}' END,
+                                            'note', line #> '{price,note}')))
+                            ELSE line
+                            END ORDER BY position)
+             FROM jsonb_array_elements(pending.lines) WITH ORDINALITY AS each(line, position))
+WHERE jsonb_typeof(pending.lines) = 'array'
+  AND jsonb_array_length(pending.lines) > 0;

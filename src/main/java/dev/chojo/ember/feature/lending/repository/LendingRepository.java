@@ -22,7 +22,6 @@ import dev.chojo.ember.feature.lending.entity.LoanBorrower;
 import dev.chojo.ember.feature.lending.entity.LoanLine;
 import dev.chojo.ember.feature.lending.entity.LoanMessage;
 import dev.chojo.ember.feature.lending.entity.PendingRental;
-import dev.chojo.ember.feature.lending.entity.PriceUnit;
 import dev.chojo.ember.feature.lending.entity.ReservedBlock;
 import dev.chojo.ember.feature.lending.entity.SenderKind;
 import dev.chojo.ember.util.sql.Transactions;
@@ -376,14 +375,18 @@ public class LendingRepository {
      */
     public Map<Integer, LinePrice> findLinePrices(int requestId) {
         return query("""
-                SELECT id, price_cents, price_unit, price_note FROM lending_request_item
-                WHERE request_id = :request_id AND price_cents IS NOT NULL;""")
+                SELECT id, price_day_cents, price_weekend_cents, price_week_cents, price_rental_cents, price_note
+                FROM lending_request_item
+                WHERE request_id = :request_id
+                  AND num_nonnulls(price_day_cents, price_weekend_cents, price_week_cents, price_rental_cents) > 0;""")
                 .single(call().bind("request_id", requestId))
                 .map(row -> Map.entry(
                         row.getInt("id"),
                         new LinePrice(
-                                row.getInt("price_cents"),
-                                row.getEnum("price_unit", PriceUnit.class),
+                                row.getObject("price_day_cents", Integer.class),
+                                row.getObject("price_weekend_cents", Integer.class),
+                                row.getObject("price_week_cents", Integer.class),
+                                row.getObject("price_rental_cents", Integer.class),
                                 row.getString("price_note"))))
                 .all()
                 .stream()
@@ -608,14 +611,15 @@ public class LendingRepository {
                 """
                 INSERT INTO lending_request_item(request_id, inventory_id, item_id, art_id, quantity, need_id, label,
                                                             offered_inventory_id, offered_art_id, offered_item_id,
-                                                            price_cents, price_unit, price_note)
+                                                            price_day_cents, price_weekend_cents, price_week_cents,
+                                                            price_rental_cents, price_note)
                 VALUES (:request_id, :inventory_id, :item_id, :art_id, :quantity, :need_id,
                         coalesce((SELECT name FROM inventory_art WHERE id = :art_id),
                                  (SELECT name FROM inventory_item WHERE id = :item_id),
                                  (SELECT name FROM inventory WHERE id = :inventory_id),
                                  ''),
                         :offered_inventory_id, :offered_art_id, :offered_item_id,
-                        :price_cents, :price_unit, :price_note)
+                        :price_day_cents, :price_weekend_cents, :price_week_cents, :price_rental_cents, :price_note)
                 RETURNING %s;""",
                 call().bind("request_id", requestId)
                         .bind("inventory_id", inventoryId)
@@ -626,8 +630,10 @@ public class LendingRepository {
                         .bind("offered_inventory_id", offered.inventoryId())
                         .bind("offered_art_id", offered.artId())
                         .bind("offered_item_id", offered.itemId())
-                        .bind("price_cents", price == null ? null : price.cents())
-                        .bind("price_unit", price == null ? null : price.unit())
+                        .bind("price_day_cents", price == null ? null : price.dayCents())
+                        .bind("price_weekend_cents", price == null ? null : price.weekendCents())
+                        .bind("price_week_cents", price == null ? null : price.weekCents())
+                        .bind("price_rental_cents", price == null ? null : price.rentalCents())
                         .bind("price_note", price == null ? null : price.note()),
                 LendingRequestItem.map(),
                 LENDING_REQUEST_ITEM_COLUMNS);

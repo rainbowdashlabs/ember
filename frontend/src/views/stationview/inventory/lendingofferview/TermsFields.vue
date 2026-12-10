@@ -27,7 +27,7 @@ const priceId = useId()
 const unitId = useId()
 const noteId = useId()
 const maxId = useId()
-const UNITS = [PriceUnit.PER_RENTAL, PriceUnit.PER_DAY, PriceUnit.PER_WEEKEND] as const
+const UNITS = [PriceUnit.PER_RENTAL, PriceUnit.PER_DAY, PriceUnit.PER_WEEKEND, PriceUnit.PER_WEEK] as const
 
 const euros = computed(() => draft.value.euros as number | undefined)
 const maxPerRequest = computed(() => draft.value.maxPerRequest as number | undefined)

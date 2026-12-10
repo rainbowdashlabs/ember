@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.lending.entity.LendingAudience;
 import dev.chojo.ember.feature.lending.entity.LendingGuest;
+import dev.chojo.ember.feature.lending.entity.LendingTerms;
 import dev.chojo.ember.feature.lending.entity.LinePrice;
 import dev.chojo.ember.feature.lending.entity.LoanBorrower;
 import dev.chojo.ember.feature.lending.entity.LoanLine;
@@ -175,11 +176,8 @@ public class GuestLoanService {
         for (var line : lines) {
             Integer artId = kindOf(line);
             var price = resolved.of(line.inventoryId(), artId, line.itemId())
-                    .filter(found -> found.priceCents() != null && found.priceUnit() != null)
-                    .map(found -> new LinePrice(
-                            Objects.requireNonNull(found.priceCents()),
-                            Objects.requireNonNull(found.priceUnit()),
-                            found.priceNote()))
+                    .map(LendingTerms::price)
+                    .map(LinePrice::orNull)
                     .orElse(null);
             loanLines.add(new LoanLine(line.inventoryId(), line.itemId(), line.artId(), line.quantity(), price));
             estimate.add(new EstimateLine(line.inventoryId(), artId, line.itemId(), line.quantity()));

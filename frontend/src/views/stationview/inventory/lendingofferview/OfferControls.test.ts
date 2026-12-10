@@ -150,12 +150,14 @@ describe('offer page controls', () => {
         await editor.get('[data-testid="lending-terms-edit"]').trigger('click')
         await editor.get('[data-testid="lending-terms-unit"]').setValue('')
         expect(editor.find('[data-testid="lending-terms-incomplete"]').exists()).toBe(true)
-        await editor.get('[data-testid="lending-terms-unit"]').setValue('PER_WEEKEND')
+        const units = editor.get('[data-testid="lending-terms-unit"]').findAll('option').map(option => option.attributes('value'))
+        expect(units).toEqual(expect.arrayContaining(['PER_RENTAL', 'PER_DAY', 'PER_WEEKEND', 'PER_WEEK']))
+        await editor.get('[data-testid="lending-terms-unit"]').setValue('PER_WEEK')
         await editor.get('[data-testid="lending-terms-price"]').setValue('12.5')
         await editor.get('[data-testid="lending-terms-save"]').trigger('click')
         await flushPromises()
         expect(setTerms).toHaveBeenCalledWith('inventory', 1, 'PUBLIC',
-            {priceCents: 1250, priceUnit: 'PER_WEEKEND', priceNote: 'Kaution 50 €', maxPerRequest: 4})
+            {priceCents: 1250, priceUnit: 'PER_WEEK', priceNote: 'Kaution 50 €', maxPerRequest: 4})
         expect(editor.emitted('changed')).toHaveLength(1)
 
         await editor.get('[data-testid="lending-terms-edit"]').trigger('click')

@@ -1730,7 +1730,7 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
                 1,
                 null,
                 new LendingRepository.OfferedIds(tents, null, tent),
-                new LinePrice(1500, PriceUnit.PER_DAY, null));
+                LinePrice.of(PriceUnit.PER_DAY, 1500, null));
         lending.createMessage(loan.id(), source.uid(), null, "Anfrage genehmigt", true);
         lending.createLoanMessage(loan.id(), SenderKind.MEMBER, null, borrower.id(), "Ich hole es ab", false);
         int tentLine = lending.findItemsByRequest(loan.id()).getFirst().id();

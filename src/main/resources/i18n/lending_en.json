@@ -3,6 +3,7 @@
     "PER_RENTAL": "pieces",
     "PER_DAY": "days",
     "PER_WEEKEND": "weekends",
+    "PER_WEEK": "weeks",
     "times": "{quantity} × {name}"
   },
   "invoice": {
