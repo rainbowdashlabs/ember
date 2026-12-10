@@ -17,6 +17,7 @@ Organisationen schließen sich zu Föderationsgruppen zusammen und teilen mit de
 ### Fehlerbehebungen
 
 - **Neue Termine galten als eingeschränkt.** In manchen Fällen galt ein neu angelegter Termin als nur für einen Teil der Organisation bestimmt und ließ sich deshalb nicht sofort mit Partnern teilen. Ein neuer Termin gilt jetzt für alle, solange keine Zielgruppe festgelegt ist.
+- **Vorbelegung bei Terminreihen bot verknüpfte Felder an.** Die Feld-Vorbelegung einer Terminreihe listete auch Felder der Anwesenheitsliste, die schon ein Feld der Terminreihe ausfüllt. Diese Felder erscheinen dort nicht mehr, wie schon im Terminformular.
 
 ## v26.28.2
 
