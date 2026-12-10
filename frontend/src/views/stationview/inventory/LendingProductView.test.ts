@@ -47,6 +47,7 @@ const DETAIL: ProductDetail = {
     stationId: 'b1',
     stationName: 'FF Nord',
     distanceKm: 4.2,
+    terms: [],
     product: {
         inventoryId: 7, name: 'Spiele', description: '', pictureKey: null, icon: null, color: null, address: null,
         kinds: [

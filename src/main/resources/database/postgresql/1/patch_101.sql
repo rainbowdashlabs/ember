@@ -2482,3 +2482,60 @@ ALTER TABLE ember_schema.inventory_attachment
 
 COMMENT ON COLUMN ember_schema.inventory_attachment.shared_publicly IS
     'Whether members and the public see the document in the lending catalog, on a kind or piece offered to them. Never on an internal document.';
+
+-- Lending: members
+-- A member collects what they want to borrow from their own station in a list of their own, beside the one list
+-- the station keeps for its partners. Every list gets an id of its own, and its lines name the list rather than the
+-- station.
+
+ALTER TABLE ember_schema.lending_cart
+    ADD COLUMN id        SERIAL,
+    ADD COLUMN member_id INTEGER NULL REFERENCES ember_schema.station_member (id) ON DELETE CASCADE;
+
+ALTER TABLE ember_schema.lending_cart_line
+    ADD COLUMN cart_id INTEGER NULL;
+
+UPDATE ember_schema.lending_cart_line line
+SET cart_id = cart.id
+FROM ember_schema.lending_cart cart
+WHERE cart.station_id = line.station_id
+  AND cart.member_id IS NULL;
+
+ALTER TABLE ember_schema.lending_cart_line
+    DROP COLUMN station_id;
+
+ALTER TABLE ember_schema.lending_cart
+    DROP CONSTRAINT lending_cart_pkey,
+    ADD PRIMARY KEY (id);
+
+CREATE UNIQUE INDEX uq_lending_cart_station
+    ON ember_schema.lending_cart (station_id)
+    WHERE member_id IS NULL;
+
+CREATE UNIQUE INDEX uq_lending_cart_member
+    ON ember_schema.lending_cart (station_id, member_id)
+    WHERE member_id IS NOT NULL;
+
+ALTER TABLE ember_schema.lending_cart_line
+    ALTER COLUMN cart_id SET NOT NULL,
+    ADD CONSTRAINT lending_cart_line_cart_id_fkey FOREIGN KEY (cart_id)
+        REFERENCES ember_schema.lending_cart (id) ON DELETE CASCADE,
+    ADD CONSTRAINT lending_cart_line_unique
+        UNIQUE NULLS NOT DISTINCT (cart_id, lending_station_uid, inventory_id, art_id, item_id, set_id);
+
+COMMENT ON TABLE ember_schema.lending_cart IS
+    'A list of gear somebody wants to borrow. A station keeps one for what it asks of its partner stations, which every member who may ask for gear works on; each member keeps one of their own for what they borrow from their station. Sending a list opens the requests and empties it.';
+COMMENT ON COLUMN ember_schema.lending_cart.id IS 'Identifies the list.';
+COMMENT ON COLUMN ember_schema.lending_cart.station_id IS
+    'References the station the list belongs to: the borrowing station for its list of partner gear, the member''s own station for a member''s list.';
+COMMENT ON COLUMN ember_schema.lending_cart.member_id IS
+    'References the member whose own list it is, NULL for the station''s list of partner gear. The list goes with the member.';
+COMMENT ON TABLE ember_schema.lending_cart_line IS
+    'One thing in a list: a count of an inventory or of one of its kinds, a whole set, or one single piece. The ids are the lending station''s own and are not references here, since that station may run on another instance; on a member''s list it is the member''s own station.';
+COMMENT ON COLUMN ember_schema.lending_cart_line.cart_id IS 'References the list the line belongs to.';
+COMMENT ON COLUMN ember_schema.lending_cart_line.lending_station_uid IS
+    'The identity of the station the gear is borrowed from: a partner station, or on a member''s list the member''s own station.';
+
+INSERT INTO ember_schema.station_permission (name)
+VALUES ('INVENTORY_LENDING_MEMBER')
+ON CONFLICT (name) DO NOTHING;

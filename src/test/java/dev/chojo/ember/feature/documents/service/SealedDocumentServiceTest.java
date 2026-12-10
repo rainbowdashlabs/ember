@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.documents.service.SealedDocumentService.SealedFil
 import dev.chojo.ember.feature.finance.service.FinanceMemberFiles;
 import dev.chojo.ember.feature.knowledgebase.service.KbFileStorageService;
 import dev.chojo.ember.feature.legal.service.GdprExportService;
+import dev.chojo.ember.feature.lending.repository.LendingCartRepository;
 import dev.chojo.ember.feature.signing.entity.SealLevel;
 import dev.chojo.ember.feature.signing.entity.SealedDocument;
 import dev.chojo.ember.feature.signing.repository.SignatureRequestRepository;
@@ -370,7 +371,8 @@ class SealedDocumentServiceTest extends RepositoryTestBase {
                 memberDocumentRepo,
                 documents,
                 mock(SignatureImageService.class),
-                mock(FinanceMemberFiles.class));
+                mock(FinanceMemberFiles.class),
+                new LendingCartRepository());
 
         @SuppressWarnings("unchecked")
         var listed =

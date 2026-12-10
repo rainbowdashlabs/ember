@@ -639,7 +639,16 @@ public enum FederationRefusal implements Refusal {
             161, HttpStatus.BAD_REQUEST, "Every line asks for at least one piece, so nothing was saved"),
     /** A loan opened for somebody who is no member of the lending station. */
     LENDING_BORROWER_NOT_A_MEMBER_HERE(
-            162, HttpStatus.BAD_REQUEST, "The borrower is no member of this station, so nothing was saved");
+            162, HttpStatus.BAD_REQUEST, "The borrower is no member of this station, so nothing was saved"),
+
+    /** A member's own list naming gear of another station than their own. */
+    LENDING_OWN_STATION_ONLY(
+            170, HttpStatus.BAD_REQUEST, "A member borrows only from their own station, so nothing was saved"),
+    /** A member's own list asking for more of something than one request may, the detail holding the most. */
+    LENDING_OVER_MAXIMUM_PER_REQUEST(
+            171,
+            HttpStatus.BAD_REQUEST,
+            "One request asks for no more of this than the station allows, so nothing was saved");
 
     private static final Map<String, FederationRefusal> BY_CODE =
             Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(FederationRefusal::code, Function.identity()));

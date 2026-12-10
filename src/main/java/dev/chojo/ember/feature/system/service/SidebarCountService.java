@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.finance.service.FinanceTodos;
 import dev.chojo.ember.feature.generator.service.SelfServiceDocumentService;
 import dev.chojo.ember.feature.inventory.service.InventoryService;
 import dev.chojo.ember.feature.inventory.service.ItemMovementService;
+import dev.chojo.ember.feature.lending.entity.CartOwner;
 import dev.chojo.ember.feature.lending.repository.LendingCartRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lostandfound.repository.LostAndFoundRepository;
@@ -116,7 +117,7 @@ public class SidebarCountService {
 
         int lendingCart = 0;
         if (roles.contains(StationPermission.INVENTORY_LENDING_REQUEST)) {
-            lendingCart = lendingCartRepository.countLines(stationId);
+            lendingCart = lendingCartRepository.countLines(CartOwner.station(stationId));
         }
 
         int federationRequests = 0;

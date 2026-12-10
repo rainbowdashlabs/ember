@@ -1,0 +1,141 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.lending.route;
+
+import dev.chojo.ember.api.RouteHarness;
+import dev.chojo.ember.api.TestSessions;
+import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.feature.federation.entity.LendingCart;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduct;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductDays;
+import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductDetail;
+import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductList;
+import dev.chojo.ember.feature.lending.entity.CartOwner;
+import dev.chojo.ember.feature.lending.service.LendingCartService;
+import dev.chojo.ember.feature.lending.service.LendingCartService.NewCartLine;
+import dev.chojo.ember.feature.lending.service.MemberCartService;
+import dev.chojo.ember.feature.lending.service.OwnCatalogService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import static dev.chojo.ember.api.RouteHarness.PREFIX;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * The station's own catalog and a member's own list as the browser reaches them: only whoever may borrow from the
+ * station, and every list call reaches the list of the member signed in.
+ */
+class OwnLendingRoutesTest {
+    private static final int STATION = 3;
+    private static final UUID OWN = UUID.fromString("00000000-0000-0000-0000-000000000003");
+
+    private OwnCatalogService catalog;
+    private MemberCartService carts;
+    private RouteHarness harness;
+    private CartOwner mine;
+
+    @BeforeEach
+    void setUp() {
+        catalog = mock(OwnCatalogService.class);
+        carts = mock(MemberCartService.class);
+        when(catalog.products(anyInt(), any(), any(), any())).thenReturn(new ProductList(List.of(), null));
+        when(catalog.product(anyInt(), anyInt(), any(), any()))
+                .thenReturn(new ProductDetail(
+                        OWN,
+                        "FF Nord",
+                        null,
+                        new RemoteProduct(7, "Bänke", "", null, null, null, null, List.of(), List.of(), List.of()),
+                        List.of()));
+        when(catalog.days(anyInt(), anyInt(), any(), any())).thenReturn(new RemoteProductDays(List.of()));
+        when(carts.cart(any())).thenReturn(LendingCart.empty(STATION));
+        when(carts.lines(any())).thenReturn(List.of());
+        when(carts.check(any())).thenReturn(List.of());
+        harness = RouteHarness.serving(
+                new OwnLendingRoutes(catalog), new OwnLendingCartRoutes(carts, mock(LendingCartService.class)));
+        mine = CartOwner.member(STATION, TestSessions.MEMBER_ID);
+    }
+
+    private int call(String method, String path, String body, StationPermission... permissions) {
+        var session = harness.as(TestSessions.member(STATION, permissions));
+        return harness.request(client -> switch (method) {
+                    case "GET" -> client.get(PREFIX + path, session);
+                    case "PUT" -> client.put(PREFIX + path, body, session);
+                    case "DELETE" -> client.delete(PREFIX + path, null, session);
+                    default -> client.post(PREFIX + path, body, session);
+                })
+                .code();
+    }
+
+    @Test
+    void borrowingFromTheStationNeedsItsOwnRight() {
+        for (String path : List.of(
+                "/lending/own/products",
+                "/lending/own/products/7",
+                "/lending/own/products/7/days?month=2030-06",
+                "/lending/own/cart",
+                "/lending/own/cart/check")) {
+            assertEquals(403, call("GET", path, null), path);
+            assertEquals(403, call("GET", path, null, StationPermission.INVENTORY_LENDING_REQUEST), path);
+            assertEquals(200, call("GET", path, null, StationPermission.INVENTORY_LENDING_MEMBER), path);
+        }
+    }
+
+    @Test
+    void theCatalogIsAskedWithTheDaysAndTheSearch() {
+        assertEquals(
+                200,
+                call(
+                        "GET",
+                        "/lending/own/products?q=bank&from=2030-06-12&to=2030-06-14",
+                        null,
+                        StationPermission.INVENTORY_LENDING_MEMBER));
+        verify(catalog).products(STATION, "bank", LocalDate.of(2030, 6, 12), LocalDate.of(2030, 6, 14));
+
+        assertEquals(
+                200,
+                call(
+                        "GET",
+                        "/lending/own/products/7/days?month=2030-06&itemId=14",
+                        null,
+                        StationPermission.INVENTORY_LENDING_MEMBER));
+        verify(catalog).days(STATION, 7, "2030-06", 14);
+    }
+
+    @Test
+    void everyListCallReachesTheListOfTheMemberSignedIn() {
+        String line = """
+                {"lendingStationUid":"%s","inventoryId":7,"artId":3,"itemId":null,"quantity":2,
+                 "inventoryName":"Bänke","lineName":"Bank","pictureKey":null}""".formatted(OWN);
+        assertEquals(201, call("POST", "/lending/own/cart/lines", line, StationPermission.INVENTORY_LENDING_MEMBER));
+        verify(carts).add(mine, new NewCartLine(OWN, 7, 3, null, 2, "Bänke", "Bank", null, null));
+
+        assertEquals(
+                200,
+                call(
+                        "PUT",
+                        "/lending/own/cart/lines/5",
+                        "{\"quantity\":3}",
+                        StationPermission.INVENTORY_LENDING_MEMBER));
+        verify(carts).setQuantity(mine, 5, 3);
+        assertEquals(
+                200, call("DELETE", "/lending/own/cart/lines/5", null, StationPermission.INVENTORY_LENDING_MEMBER));
+        verify(carts).remove(mine, 5);
+
+        String details = """
+                {"dateFrom":"2030-06-12","dateTo":null,"occasion":"Zeltlager","note":""}""";
+        assertEquals(200, call("PUT", "/lending/own/cart", details, StationPermission.INVENTORY_LENDING_MEMBER));
+        verify(carts).setDetails(mine, LocalDate.of(2030, 6, 12), null, "Zeltlager", "");
+    }
+}

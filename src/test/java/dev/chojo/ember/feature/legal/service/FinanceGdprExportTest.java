@@ -44,6 +44,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceYearRepository;
 import dev.chojo.ember.feature.finance.service.FinanceMemberFiles;
 import dev.chojo.ember.feature.finance.service.FinanceStatementService;
 import dev.chojo.ember.feature.knowledgebase.service.KbFileStorageService;
+import dev.chojo.ember.feature.lending.repository.LendingCartRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
@@ -106,7 +107,8 @@ class FinanceGdprExportTest extends RepositoryTestBase {
                 memberDocumentRepo,
                 documents,
                 mock(SignatureImageService.class),
-                new FinanceMemberFiles(new FinanceDocumentRepository(), memberDocumentRepo, documents));
+                new FinanceMemberFiles(new FinanceDocumentRepository(), memberDocumentRepo, documents),
+                new LendingCartRepository());
         station = stationRepo.create("Finance Export Station");
         account = accountRepo.create("finance-export@test.com", "Erna", "Export", true);
         member = stationMemberRepo.create(station.id(), account.id());

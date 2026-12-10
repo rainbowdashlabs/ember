@@ -14,7 +14,9 @@ import dev.chojo.ember.feature.events.entity.RegistrationStatus;
 import dev.chojo.ember.feature.events.entity.StationEvent;
 import dev.chojo.ember.feature.finance.service.FinanceMemberFiles;
 import dev.chojo.ember.feature.knowledgebase.service.KbFileStorageService;
+import dev.chojo.ember.feature.lending.entity.CartOwner;
 import dev.chojo.ember.feature.lending.entity.LoanBorrower;
+import dev.chojo.ember.feature.lending.repository.LendingCartRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.members.entity.ProfileFieldConfig;
 import dev.chojo.ember.feature.members.entity.StationMember;
@@ -61,7 +63,8 @@ class GdprExportServiceTest extends RepositoryTestBase {
                 memberDocumentRepo,
                 mock(DocumentService.class),
                 mock(SignatureImageService.class),
-                mock(FinanceMemberFiles.class));
+                mock(FinanceMemberFiles.class),
+                new LendingCartRepository());
 
         account = accountRepo.create("gdpr-test@example.com", "Max", "Mustermann", true);
         assertNotNull(account);
@@ -260,6 +263,37 @@ class GdprExportServiceTest extends RepositoryTestBase {
         assertTrue(loans.stream().anyMatch(row -> Integer.valueOf(loan.id()).equals(row.get("id"))));
     }
 
+    /**
+     * A member's own list of gear to borrow holds what they are about to ask for, so it is theirs to see: the list
+     * with its days, occasion and note among their tables, and its lines beside it. The station's list for its
+     * partners is no member's and stays out.
+     */
+    @Test
+    @Order(24)
+    void exportMemberDataContainsTheMembersOwnListOfGearToBorrow() {
+        var lists = new LendingCartRepository();
+        var own = CartOwner.member(stationId, member.id());
+        var stationUid = stationRepo.findById(stationId).orElseThrow().uid();
+        lists.setDetails(own, LocalDate.of(2030, 6, 12), null, "Zeltlager", "Abholung Freitag");
+        lists.addLine(own, stationUid, 7, 3, null, null, 4, "Bierbänke", "Bank", null);
+        lists.addLine(CartOwner.station(stationId), stationUid, 9, null, null, null, 1, "Zelte", "", null);
+
+        var data = gdprService.exportMemberData(member.id());
+        @SuppressWarnings("unchecked")
+        var tables = (Map<String, List<Map<String, Object>>>) data.get("memberTables");
+        var list = tables.get("lending_cart");
+        assertNotNull(list, "lending_cart should be in memberTables");
+        assertEquals(1, list.size());
+        assertEquals("Zeltlager", list.getFirst().get("occasion"));
+        assertEquals("Abholung Freitag", list.getFirst().get("note"));
+        @SuppressWarnings("unchecked")
+        var lines = (List<Map<String, Object>>) data.get("lendingListLines");
+        assertEquals(1, lines.size());
+        assertEquals("Bierbänke", lines.getFirst().get("inventoryName"));
+        assertEquals("Bank", lines.getFirst().get("lineName"));
+        assertEquals(4, lines.getFirst().get("quantity"));
+    }
+
     @Test
     @Order(30)
     void exportMemberDataReturnsEmptyForNonexistentMember() {
@@ -345,7 +379,8 @@ class GdprExportServiceTest extends RepositoryTestBase {
                 memberDocumentRepo,
                 mock(DocumentService.class),
                 signatureImages,
-                mock(FinanceMemberFiles.class));
+                mock(FinanceMemberFiles.class),
+                new LendingCartRepository());
 
         var entries = new HashMap<String, byte[]>();
         try (var zip =

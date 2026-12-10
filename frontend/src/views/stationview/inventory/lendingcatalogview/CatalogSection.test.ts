@@ -64,7 +64,7 @@ const i18n = createI18n({
 
 function product(stationId: string, stationName: string, name: string): ProductSummary {
     return {
-        stationId, stationName, distanceKm: null,
+        stationId, stationName, distanceKm: null, terms: [],
         product: {inventoryId: name.length, name, teaser: '', pictureKey: null, icon: null, color: null, kinds: 1, pieces: 0, free: 1, matched: [], rank: 0, sets: [], viaGroups: []},
     }
 }
