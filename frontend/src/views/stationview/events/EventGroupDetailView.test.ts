@@ -29,6 +29,7 @@ vi.mock('@/composables/useSession', () => {
       canHandleGroupSignUps: (group: {categoryId?: number | null}) =>
         permissions.granted.includes('EVENT_REGISTRATION') || manages(group),
       sessionInfo: ref(null),
+      isModuleEnabled: () => false,
     }),
   }
 })

@@ -74,7 +74,7 @@ class MovedStationFederationTest {
         when(ctx.header("X-Federation-Target-Station-Id")).thenReturn(LOCAL_UID.toString());
         when(ctx.method()).thenReturn(HandlerType.GET);
         when(ctx.path()).thenReturn("/api/v1/remote/ping");
-        when(ctx.body()).thenReturn("");
+        when(ctx.bodyInputStream()).thenReturn(new java.io.ByteArrayInputStream(new byte[0]));
         var partner = new FederationPartner(
                 1,
                 STATION_ID,

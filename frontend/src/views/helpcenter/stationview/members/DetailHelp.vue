@@ -158,6 +158,10 @@ const tabs = [
       <p>{{ t('helpCenter.membersDetail.movementsText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.membersDetail.financeTitle')">
+      <p>{{ t('helpCenter.membersDetail.financeText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.membersDetail.changesTitle')">
       <p>{{ t('helpCenter.membersDetail.changesText') }}</p>
     </HelpSection>

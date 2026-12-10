@@ -15,6 +15,7 @@ import PermissionsTab from './PermissionsTab.vue'
 import MemberRelationsPanel from '../relations/MemberRelationsPanel.vue'
 import InventoryTab from './InventoryTab.vue'
 import DocumentsTab from './DocumentsTab.vue'
+import PartyFinancePanel from '@/components/finance/PartyFinancePanel.vue'
 import type { ChangeEntry } from '@/api/profileFieldChanges'
 import type { ProfileQuestion } from '@/api/profileFields'
 import type {
@@ -139,6 +140,8 @@ const activeTab = ref(props.tabs[0]?.key ?? '')
     :member-id="memberId"
     :all-members="allMembers"
   />
+
+  <PartyFinancePanel v-if="activeTab === 'finance'" :party="{kind: 'member', id: memberId}"/>
 
   <NeutralContainer v-if="activeTab === 'notes'">
     <NoteEditor :entity-type="'MEMBER'" :entity-id="memberId"/>

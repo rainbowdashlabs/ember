@@ -46,10 +46,10 @@ public class DocumentTemplateRepository {
      *
      * @param owner    the station or the association that keeps it
      * @param draft    what it contains
-     * @param authorId the account that creates it
+     * @param authorId the account that creates it, or null for a template the product sets up itself
      * @return the template as written
      */
-    public DocumentTemplate create(Owner owner, DocumentTemplateDraft draft, int authorId) {
+    public DocumentTemplate create(Owner owner, DocumentTemplateDraft draft, @Nullable Integer authorId) {
         return SqlSupport.insertReturning(
                 """
                         INSERT INTO document_template(station_id, cluster_id, kind, name, title_pattern,
@@ -57,12 +57,12 @@ public class DocumentTemplateRepository {
                                                       for_appointments, self_service, self_service_cooldown_days,
                                                       restriction_mode, language, issuer_id, issuer_function,
                                                       signature_retention_months, signed_copy_attached,
-                                                      created_by, updated_by)
+                                                      finance_kind, created_by, updated_by)
                         VALUES (:station_id, :cluster_id, :kind, :name, :title_pattern,
                                 :file_name_pattern, :tags, :hidden, :keep_on_archive, :legal,
                                 :for_appointments, :self_service, :cooldown_days, :restriction_mode,
                                 :language, :issuer_id, :issuer_function, :retention_months, :copy_attached,
-                                :author, :author)
+                                :finance_kind, :author, :author)
                         RETURNING %s;""",
                 bindDraft(OwnerColumns.bind(owner).bind("kind", draft.kind()), draft)
                         .bind("author", authorId),
@@ -97,6 +97,7 @@ public class DocumentTemplateRepository {
                             issuer_function            = :issuer_function,
                             signature_retention_months = :retention_months,
                             signed_copy_attached       = :copy_attached,
+                            finance_kind               = :finance_kind,
                             version                  = version + 1,
                             updated_at                 = now(),
                             updated_by                 = :author
@@ -166,6 +167,7 @@ public class DocumentTemplateRepository {
                 .bind("language", draft.language())
                 .bind("issuer_id", draft.issuerId())
                 .bind("issuer_function", draft.issuerFunction())
+                .bind("finance_kind", draft.financeKind().stored())
                 .bind("retention_months", draft.signing().retentionMonths())
                 .bind("copy_attached", draft.signing().copyAttached());
     }

@@ -9,6 +9,7 @@ import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.feature.checklist.entity.ChecklistEntry;
 import dev.chojo.ember.feature.checklist.repository.ChecklistRepository;
 import dev.chojo.ember.feature.events.repository.EventRegistrationRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.repository.MemberGroupRepository;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
@@ -35,7 +36,8 @@ class ChecklistSelectionTest {
             mock(MemberGroupRepository.class),
             mock(UserTagRepository.class),
             mock(EventRegistrationRepository.class),
-            mock(PrivateTags.class));
+            mock(PrivateTags.class),
+            mock(FinanceDuesRepository.class));
 
     private static StationMember member(int id) {
         return new StationMember(id, 3, null, null, false, null, "M" + id, StationUserType.MEMBER, LocalDate.EPOCH);

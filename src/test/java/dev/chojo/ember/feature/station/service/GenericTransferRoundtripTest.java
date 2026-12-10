@@ -208,6 +208,30 @@ class GenericTransferRoundtripTest extends RepositoryTestBase {
     }
 
     /**
+     * A station's modules arrive as they were: a source station keeps a FINANCE row while finance is off there, so a
+     * bundle without one comes from a station using finance and leaves it on, and a bundle with one leaves it off.
+     */
+    @Test
+    void financeArrivesAsTheSourceHadIt() {
+        var on = stationRepo.create("Finance On Source");
+        stationRepo.setDisabledModules(on.id(), Set.of(StationModule.QUIZ));
+        var off = stationRepo.create("Finance Off Source");
+        stationRepo.switchOffForNewStation(off.id());
+        Map<String, Object> onBundle = collectBundle(on.id());
+        Map<String, Object> offBundle = collectBundle(off.id());
+        stationRepo.delete(on.id());
+        stationRepo.delete(off.id());
+
+        var keptOn = importService.importStation(onBundle);
+        var keptOff = importService.importStation(offBundle);
+
+        assertEquals(Set.of(StationModule.QUIZ), stationRepo.findDisabledModules(keptOn.stationId()));
+        assertEquals(Set.of(StationModule.FINANCE), stationRepo.findDisabledModules(keptOff.stationId()));
+        stationRepo.delete(keptOn.stationId());
+        stationRepo.delete(keptOff.stationId());
+    }
+
+    /**
      * Shares its first name with an account already in the shared test database. The flattened foreign
      * key lookup matches by UID first; the name fallback once linked the wrong same-named account and lost
      * the row to the unique station and account constraint.

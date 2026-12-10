@@ -140,6 +140,28 @@ class GenericTableImporterTest extends RepositoryTestBase {
         assertEquals(List.of(arrived), preset.groupIds(), "the group that arrived is named by its new id");
     }
 
+    /**
+     * A smallint value is bound as a number rather than as text, and a bigint value above the range of an int
+     * keeps every digit.
+     */
+    @Test
+    void smallAndBigIntegersAreBoundAsNumbers() {
+        var small = query("SELECT pg_typeof(:v)::text AS type, :v::text AS value;")
+                .single(GenericTableImporter.bindOne(call(), "v", new GenericTableImporter.BoundValue(7, "int2")))
+                .map(row -> row.getString("type") + "=" + row.getString("value"))
+                .first()
+                .orElseThrow();
+        var big = query("SELECT pg_typeof(:v)::text AS type, :v::text AS value;")
+                .single(GenericTableImporter.bindOne(
+                        call(), "v", new GenericTableImporter.BoundValue(5_000_000_000L, "int8")))
+                .map(row -> row.getString("type") + "=" + row.getString("value"))
+                .first()
+                .orElseThrow();
+
+        assertEquals("integer=7", small);
+        assertEquals("bigint=5000000000", big);
+    }
+
     @Test
     void arrayElementsAreBoundAsTheColumnsElementType() {
         String joined = query("SELECT array_to_string(:times, ',') AS joined;")

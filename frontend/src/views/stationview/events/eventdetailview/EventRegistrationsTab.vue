@@ -42,6 +42,7 @@ import RegistrationStatusBadge from '../eventshared/RegistrationStatusBadge.vue'
 import QueueDialogs from '../eventshared/QueueDialogs.vue'
 import {appointmentStatuses, useQueueActions} from '../eventshared/useQueueActions'
 import {appointmentQueueRoutes} from '../eventshared/queueRoutes'
+import {useSignUpPayments} from '@/composables/useSignUpPayments'
 
 const props = defineProps<{
   /** Whether the appointment is a part of an event group, whose sign-up goes through the event group. */
@@ -71,6 +72,7 @@ const {canHandleSignUps, canSignUpOthers, managesCategory} = useSession()
 
 const {loadedRegistrations, loadedFederatedRegs, registrations, federatedRegs} =
     useRegistrationsInView(() => props.event, () => props.effectiveDate)
+const {partnerPayments, failure: partnerPaymentsFailure} = useSignUpPayments(() => props.event, () => props.effectiveDate, () => federatedRegs.value.length)
 const registrationStats = ref<RegistrationStatsResponse[]>([])
 
 /**
@@ -383,7 +385,7 @@ onMounted(loadRegistrations)
 
 <template>
   <div class="space-y-6">
-    <FailureAlert :failure="failure ?? registrationFailure"/>
+    <FailureAlert :failure="failure ?? registrationFailure ?? partnerPaymentsFailure"/>
 
     <NeutralContainer v-if="event.requiresRegistration && !signsUpOthers && !eventGroupPart" class="space-y-3">
       <SubHeader>{{ t('eventDetail.myRegistration') }}</SubHeader>
@@ -486,10 +488,8 @@ onMounted(loadRegistrations)
         v-if="decidesSignUps"
         :event-group-part="eventGroupPart"
         :registrations="federatedRegs" :fields="registrationFields"
-        :partner-places="partnerPlaces"
-        :queue="datePlaces.queue.value"
-        :queue-open="!!places"
-        :busy="queueActions.busy.value"
+        :partner-places="partnerPlaces" :queue="datePlaces.queue.value" :queue-open="!!places"
+        :busy="queueActions.busy.value" :payments="partnerPayments"
         @accept="queueActions.acceptPartner"
         @deny="id => queueActions.deny(id, true)"
         @queue="id => queueActions.queuePartners([id])"

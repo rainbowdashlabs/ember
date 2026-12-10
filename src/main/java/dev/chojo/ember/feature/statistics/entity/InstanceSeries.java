@@ -148,6 +148,8 @@ public record InstanceSeries(
         QUIZ,
         PROTOCOL,
         EVENT,
-        INVENTORY
+        INVENTORY,
+        /** Finance accounts and funds shared with a partner, to read or to keep the books. */
+        FINANCE
     }
 }

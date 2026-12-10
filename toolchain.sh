@@ -181,9 +181,9 @@ Backend
                         testServices suite. A --tests filter must target a single suite: Gradle
                         fails any suite the pattern matches nothing in. The service tests of
                         accounts, members, appointments, documents and signing are in
-                        testPeopleServices.
-                        Suites: testServices, testPeopleServices, testRepositories, testOther,
-                        testTracking
+                        testPeopleServices, those of finance in testFinanceServices.
+                        Suites: testServices, testPeopleServices, testFinanceServices,
+                        testRepositories, testOther, testTracking
   be-compile            Compile main and test sources
   be-spotless           Apply Java formatting
   be-coverage           The coverage gates on what the last test run recorded, without running the

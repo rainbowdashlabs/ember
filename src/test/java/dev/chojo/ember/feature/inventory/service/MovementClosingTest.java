@@ -145,7 +145,8 @@ class MovementClosingTest extends RepositoryTestBase {
                 profileFieldCore,
                 mock(DocumentService.class),
                 selfCheckService,
-                new DomainEventBus(Set.of()));
+                new DomainEventBus(Set.of()),
+                Set.of());
 
         former.markFormer(member.id());
 

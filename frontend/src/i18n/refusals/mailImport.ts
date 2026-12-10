@@ -34,4 +34,9 @@ export default {
     'MI-021': 'Der Servername ist zu lang, es wurde nichts gespeichert',
     'MI-022': 'Ein Postfach braucht einen Benutzernamen, es wurde nichts gespeichert',
     'MI-023': 'Der Benutzername ist zu lang, es wurde nichts gespeichert',
+    'MI-024': 'Das für die Regel gewählte Konto gibt es hier nicht, es wurde nichts gespeichert',
+    'MI-025': 'Die für die Regel gewählte Kategorie gibt es hier nicht, es wurde nichts gespeichert',
+    'MI-026': 'Die für die Regel gewählte Kategorie passt nicht zur Richtung der Regel, es wurde nichts gespeichert',
+    'MI-027': 'Das für die Regel gewählte Konto oder die Kategorie ist archiviert, es wurde nichts gespeichert',
+    'MI-028': 'Der Bereich, in den die Regel ablegen soll, ist bei der Wache abgeschaltet, es wurde nichts gespeichert',
 }

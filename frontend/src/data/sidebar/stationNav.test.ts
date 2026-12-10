@@ -5,10 +5,12 @@
  */
 /** @vitest-environment happy-dom */
 import {describe, expect, it} from 'vitest'
-import {StationModule, StationPermission, type SidebarCounts} from '@/api/generated/schema'
+import {StationModule, StationPermission, type FinanceRoles, type SidebarCounts} from '@/api/generated/schema'
 import {STATION_NAV, type StationNavContext} from '@/data/sidebar/stationNav'
 import type {NavNode} from '@/data/sidebar/navTypes'
 import {navPages, resolveNav} from '@/util/navTree'
+
+const NO_FINANCE_ROLES: FinanceRoles = {readsAccount: false, readsStationAccount: false, keepsBooks: false, ownsBudget: false, readsBudgetPlan: false, keepsFundBooks: false, sortsInbox: false, worksReimbursements: false}
 
 /**
  * The station sidebar for one reader: what they may reach is there, and nothing else.
@@ -20,6 +22,7 @@ describe('STATION_NAV', () => {
         messagesEnabled = true,
         managedCategories: number[] = [],
         counts: Partial<SidebarCounts> = {},
+        finance: Partial<FinanceRoles> = {},
     ): StationNavContext {
         const session = {
             hasPermission: (permission: string) => permissions.includes(permission),
@@ -29,7 +32,7 @@ describe('STATION_NAV', () => {
             canTestProtocol: () => permissions.includes(StationPermission.PROTOCOL_TESTER),
             isManager: () => permissions.includes(StationPermission.STATION_ADMINISTRATOR),
             hasAnyMemberPermission: () => permissions.some(permission => permission.startsWith('MEMBER_')),
-            sessionInfo: {value: {setupCompletedAt: '2026-01-01T00:00:00Z', messagesEnabled}},
+            sessionInfo: {value: {setupCompletedAt: '2026-01-01T00:00:00Z', messagesEnabled, finance: {...NO_FINANCE_ROLES, ...finance}}},
         }
         const everythingElse = new Proxy(session, {get: (target, name) => name in target ? target[name as keyof typeof target] : () => false})
         return {
@@ -101,6 +104,76 @@ describe('STATION_NAV', () => {
                 '/station/documents', '/station/documents/templates', '/station/documents/letterheads', '/station/documents/fonts',
                 '/station/documents/page-defaults',
             ])
+        })
+    })
+
+    describe('finance', () => {
+        function financePages(permissions: string[], finance: Partial<FinanceRoles> = {}, modules?: string[]) {
+            const found = section(resolveNav(STATION_NAV, readerWith(permissions, modules, true, [], {}, finance), key => key), 'finance')
+            return found ? navPages([found]).map(page => page.to) : []
+        }
+
+        it('counts what waits in the finances on the overview, the invoices and the reimbursements', () => {
+            const counts = {financeOwn: 1, financeInvoices: 2, financeReimbursements: 3}
+            const finance = section(resolveNav(STATION_NAV, readerWith([], undefined, true, [], counts, {sortsInbox: true, worksReimbursements: true}), key => key), 'finance')
+            const badges = (nodes: NavNode[]): [string, number][] => nodes.flatMap(node =>
+                [[node.key, node.badge] as [string, number], ...badges(node.kind === 'group' ? node.children : [])])
+
+            expect(finance?.badge).toBe(6)
+            expect(Object.fromEntries(badges(finance?.kind === 'group' ? finance.children : []))).toMatchObject({
+                'finance-overview': 1, 'finance-bookkeeping': 5, 'finance-invoices': 2, 'finance-reimbursements': 3,
+            })
+        })
+
+        it('leads a member without a role in the finances to their own finances only', () => {
+            expect(financePages([])).toEqual(['/station/finance'])
+        })
+
+        it('adds the budget plan for whoever it shows anything', () => {
+            expect(financePages([], {readsBudgetPlan: true})).toEqual(['/station/finance', '/station/finance/budgets'])
+        })
+
+        it('adds the accounts for a reader of a shared account, and not the dues of the station', () => {
+            expect(financePages([], {readsAccount: true, readsBudgetPlan: true})).toEqual(['/station/finance', '/station/finance/budgets', '/station/finance/accounts'])
+        })
+
+        it('adds the dues for a reader of an account of the station', () => {
+            expect(financePages([], {readsAccount: true, readsStationAccount: true, readsBudgetPlan: true})).toEqual([
+                '/station/finance', '/station/finance/budgets', '/station/finance/accounts', '/station/finance/dues',
+            ])
+        })
+
+        it('leads whoever keeps the books of an account of the station everywhere but the setup', () => {
+            expect(financePages([], {readsAccount: true, readsStationAccount: true, keepsBooks: true, readsBudgetPlan: true, sortsInbox: true, worksReimbursements: true})).toEqual([
+                '/station/finance', '/station/finance/budgets', '/station/finance/accounts', '/station/finance/invoices', '/station/finance/reimbursements',
+                '/station/finance/dues', '/station/finance/documents', '/station/finance/address-book',
+            ])
+        })
+
+        it('leads whoever keeps the books of one fund only to its invoices, reimbursements and dues, not the pages of whole accounts', () => {
+            expect(financePages([], {readsAccount: true, readsStationAccount: true, keepsFundBooks: true, readsBudgetPlan: true, worksReimbursements: true})).toEqual([
+                '/station/finance', '/station/finance/budgets', '/station/finance/accounts', '/station/finance/invoices', '/station/finance/reimbursements',
+                '/station/finance/dues',
+            ])
+        })
+
+        it('leads whoever sets up the finances to the plan, the accounts, the inbox, the reimbursements to sort and the setup', () => {
+            expect(financePages([StationPermission.FINANCE_MANAGER], {readsBudgetPlan: true, sortsInbox: true, worksReimbursements: true})).toEqual([
+                '/station/finance', '/station/finance/budgets', '/station/finance/accounts', '/station/finance/invoices', '/station/finance/reimbursements',
+                '/station/finance/setup',
+            ])
+        })
+
+        it('leaves the subgroups out where none of their pages is left', () => {
+            const finance = section(resolveNav(STATION_NAV, readerWith([], undefined, true, [], {}, {readsBudgetPlan: true}), key => key), 'finance')
+
+            expect(finance?.kind === 'group' && finance.children.map(child => child.key)).toEqual(['finance-overview', 'finance-budgets'])
+        })
+
+        it('is gone while the station runs no finances', () => {
+            const others = Object.values(StationModule).filter(module => module !== StationModule.FINANCE)
+
+            expect(financePages([StationPermission.FINANCE_MANAGER], {readsBudgetPlan: true}, others)).toEqual([])
         })
     })
 
@@ -288,6 +361,26 @@ describe('STATION_NAV', () => {
                 .filter(module => module !== StationModule.EVENTS && module !== StationModule.ATTENDANCE)
 
             expect(absencesShown(neither)).toBe(false)
+        })
+    })
+    describe('mail import', () => {
+        function mailImportShown(modules: string[]) {
+            const manage = section(nav([StationPermission.STATION_ADMINISTRATOR, StationPermission.STATION_MAIL], modules), 'manage')
+            return manage !== undefined && navPages([manage]).some(page => page.to === '/station/manage/mail-import')
+        }
+
+        function without(...off: string[]) {
+            return Object.values(StationModule).filter(module => !off.includes(module))
+        }
+
+        it('is there while the documents or the finances run, since a rule files into either', () => {
+            expect(mailImportShown(Object.values(StationModule))).toBe(true)
+            expect(mailImportShown(without(StationModule.DOCUMENTS))).toBe(true)
+            expect(mailImportShown(without(StationModule.FINANCE))).toBe(true)
+        })
+
+        it('is gone once neither the documents nor the finances run', () => {
+            expect(mailImportShown(without(StationModule.DOCUMENTS, StationModule.FINANCE))).toBe(false)
         })
     })
 })

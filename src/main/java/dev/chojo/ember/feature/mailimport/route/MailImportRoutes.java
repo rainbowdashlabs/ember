@@ -8,21 +8,24 @@ package dev.chojo.ember.feature.mailimport.route;
 import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.UserSession;
+import dev.chojo.ember.api.auth.ModuleFree;
 import dev.chojo.ember.api.auth.StationPermission;
-import dev.chojo.ember.api.refusal.DocumentRefusal;
 import dev.chojo.ember.api.refusal.MailImportRefusal;
 import dev.chojo.ember.conf.file.elements.MailImport;
 import dev.chojo.ember.feature.documents.service.ContentSniffer;
+import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.mailimport.entity.MailImportEntry;
 import dev.chojo.ember.feature.mailimport.entity.MailImportOutcome;
+import dev.chojo.ember.feature.mailimport.entity.MailLogTarget;
 import dev.chojo.ember.feature.mailimport.entity.MailMailbox;
 import dev.chojo.ember.feature.mailimport.entity.MailRule;
 import dev.chojo.ember.feature.mailimport.entity.MailRuleAction;
+import dev.chojo.ember.feature.mailimport.entity.MailRuleTarget;
 import dev.chojo.ember.feature.mailimport.entity.MailSecurity;
 import dev.chojo.ember.feature.mailimport.entity.MailTitleSource;
+import dev.chojo.ember.feature.mailimport.service.MailImportGuards;
 import dev.chojo.ember.feature.mailimport.service.MailboxService;
 import dev.chojo.ember.feature.mailimport.service.MailboxService.TestResult;
-import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.openapi.HttpMethod;
@@ -38,105 +41,64 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * The mailboxes a station reads for paperwork, the rules under them, and what actually happened.
  *
  * <p>Two permissions, because they are two different rights. Connecting a mailbox is a mail setting and
- * takes the station's mail permission, the same as the sending side. Writing a rule puts files into the
- * document store and decides which member they land on, so it takes the permission for member paperwork as
- * well: the right to connect a mailbox is not the right to file documents with it. The log is readable
- * with document read, since it shows what arrived and from whom rather than what is in it.
+ * takes the station's mail permission, the same as the sending side. Writing a rule that files into the
+ * document store decides which member its files land on, so it takes the permission for member paperwork as
+ * well: the right to connect a mailbox is not the right to file documents with it. A rule filing into the
+ * finance inbox binds nobody and takes the mail permission alone. The log shows what arrived and from whom
+ * rather than what is in it: entries of document rules to document readers, entries of finance rules to those
+ * who sort the finance inbox.
  *
- * <p>The whole feature rides on the documents module. Module off, no import and no page.
+ * <p>Mailboxes, rules and the log serve the documents and the finances, so they are there while the station has
+ * either module. {@link MailImportGuards} decides both that and which log entries a reader gets.
  */
 @Singleton
+@ModuleFree("Mailboxes, rules and the log serve the documents and the finance inbox, so they stay while either module"
+        + " is on; the guards refuse them once both are off")
 public class MailImportRoutes implements Routes {
     private static final int PAGE_SIZE = 50;
 
     private final MailboxService mailboxService;
+    private final MailImportGuards guards;
     private final MailImport settings;
 
     @Inject
-    public MailImportRoutes(MailboxService mailboxService, MailImport settings) {
+    public MailImportRoutes(MailboxService mailboxService, MailImportGuards guards, MailImport settings) {
         this.mailboxService = mailboxService;
+        this.guards = guards;
         this.settings = settings;
     }
 
     @Override
     public void register(JavalinDefaultRoutingApi routes, String prefix) {
-        routes.get(
-                prefix + "/station/mail-import/settings",
-                this::instanceSettings,
-                StationPermission.STATION_MAIL,
-                StationModule.DOCUMENTS);
-        routes.get(
-                prefix + "/station/mail-import/mailboxes",
-                this::listMailboxes,
-                StationPermission.STATION_MAIL,
-                StationModule.DOCUMENTS);
-        routes.post(
-                prefix + "/station/mail-import/mailboxes",
-                this::createMailbox,
-                StationPermission.STATION_MAIL,
-                StationModule.DOCUMENTS);
-        routes.put(
-                prefix + "/station/mail-import/mailboxes/{id}",
-                this::updateMailbox,
-                StationPermission.STATION_MAIL,
-                StationModule.DOCUMENTS);
+        routes.get(prefix + "/station/mail-import/settings", this::instanceSettings, StationPermission.STATION_MAIL);
+        routes.get(prefix + "/station/mail-import/mailboxes", this::listMailboxes, StationPermission.STATION_MAIL);
+        routes.post(prefix + "/station/mail-import/mailboxes", this::createMailbox, StationPermission.STATION_MAIL);
+        routes.put(prefix + "/station/mail-import/mailboxes/{id}", this::updateMailbox, StationPermission.STATION_MAIL);
         routes.put(
                 prefix + "/station/mail-import/mailboxes/{id}/password",
                 this::updatePassword,
-                StationPermission.STATION_MAIL,
-                StationModule.DOCUMENTS);
+                StationPermission.STATION_MAIL);
         routes.delete(
-                prefix + "/station/mail-import/mailboxes/{id}",
-                this::deleteMailbox,
-                StationPermission.STATION_MAIL,
-                StationModule.DOCUMENTS);
+                prefix + "/station/mail-import/mailboxes/{id}", this::deleteMailbox, StationPermission.STATION_MAIL);
+        routes.post(prefix + "/station/mail-import/mailboxes/{id}/test", this::test, StationPermission.STATION_MAIL);
+        routes.post(prefix + "/station/mail-import/mailboxes/{id}/run", this::runNow, StationPermission.STATION_MAIL);
         routes.post(
-                prefix + "/station/mail-import/mailboxes/{id}/test",
-                this::test,
-                StationPermission.STATION_MAIL,
-                StationModule.DOCUMENTS);
-        routes.post(
-                prefix + "/station/mail-import/mailboxes/{id}/run",
-                this::runNow,
-                StationPermission.STATION_MAIL,
-                StationModule.DOCUMENTS);
-        routes.post(
-                prefix + "/station/mail-import/mailboxes/{id}/resume",
-                this::resume,
-                StationPermission.STATION_MAIL,
-                StationModule.DOCUMENTS);
+                prefix + "/station/mail-import/mailboxes/{id}/resume", this::resume, StationPermission.STATION_MAIL);
 
         routes.get(
-                prefix + "/station/mail-import/mailboxes/{id}/rules",
-                this::listRules,
-                StationPermission.STATION_MAIL,
-                StationModule.DOCUMENTS);
+                prefix + "/station/mail-import/mailboxes/{id}/rules", this::listRules, StationPermission.STATION_MAIL);
         routes.post(
-                prefix + "/station/mail-import/mailboxes/{id}/rules",
-                this::createRule,
-                StationPermission.STATION_MAIL,
-                StationModule.DOCUMENTS);
-        routes.put(
-                prefix + "/station/mail-import/rules/{ruleId}",
-                this::updateRule,
-                StationPermission.STATION_MAIL,
-                StationModule.DOCUMENTS);
-        routes.delete(
-                prefix + "/station/mail-import/rules/{ruleId}",
-                this::deleteRule,
-                StationPermission.STATION_MAIL,
-                StationModule.DOCUMENTS);
+                prefix + "/station/mail-import/mailboxes/{id}/rules", this::createRule, StationPermission.STATION_MAIL);
+        routes.put(prefix + "/station/mail-import/rules/{ruleId}", this::updateRule, StationPermission.STATION_MAIL);
+        routes.delete(prefix + "/station/mail-import/rules/{ruleId}", this::deleteRule, StationPermission.STATION_MAIL);
 
-        routes.get(
-                prefix + "/station/mail-import/log",
-                this::log,
-                StationPermission.DOCUMENT_READ,
-                StationModule.DOCUMENTS);
+        routes.get(prefix + "/station/mail-import/log", this::log, StationPermission.LOGIN);
     }
 
     /**
@@ -153,6 +115,7 @@ public class MailImportRoutes implements Routes {
             responses =
                     @OpenApiResponse(status = "200", content = @OpenApiContent(from = InstanceSettingsResponse.class)))
     private void instanceSettings(Context ctx) {
+        guards.requireOffered(stationOf(ctx));
         ctx.json(new InstanceSettingsResponse(
                 settings.enabled(),
                 settings.minimumIntervalMinutes(),
@@ -170,6 +133,7 @@ public class MailImportRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = MailboxResponse[].class)))
     private void listMailboxes(Context ctx) {
         int stationId = stationOf(ctx);
+        guards.requireOffered(stationId);
         ctx.json(mailboxService.findByStation(stationId).stream()
                 .map(MailImportRoutes::toResponse)
                 .toList());
@@ -184,6 +148,7 @@ public class MailImportRoutes implements Routes {
             responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = MailboxResponse.class)))
     private void createMailbox(Context ctx) {
         int stationId = stationOf(ctx);
+        guards.requireOffered(stationId);
         var request = ctx.bodyValidator(MailboxRequest.class).get();
         var mailbox = mailboxService.create(
                 stationId,
@@ -323,9 +288,10 @@ public class MailImportRoutes implements Routes {
             responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = RuleResponse.class)))
     private void createRule(Context ctx) {
         var mailbox = requireOwned(ctx);
-        requireMayFile(UserSession.from(ctx));
         var request = ctx.bodyValidator(RuleRequest.class).get();
-        ctx.status(HttpStatus.CREATED).json(toResponse(mailboxService.createRule(mailbox, request)));
+        guards.requireMayWrite(UserSession.from(ctx), List.of(targetOf(request)));
+        ctx.status(HttpStatus.CREATED)
+                .json(toResponse(mailboxService.createRule(StationSession.from(ctx), mailbox, request)));
     }
 
     @OpenApi(
@@ -338,9 +304,9 @@ public class MailImportRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = RuleResponse.class)))
     private void updateRule(Context ctx) {
         var rule = requireOwnedRule(ctx);
-        requireMayFile(UserSession.from(ctx));
         var request = ctx.bodyValidator(RuleRequest.class).get();
-        mailboxService.updateRule(rule.id(), request);
+        guards.requireMayWrite(UserSession.from(ctx), List.of(rule.target(), targetOf(request)));
+        mailboxService.updateRule(StationSession.from(ctx), rule, request);
         ctx.json(toResponse(mailboxService.requireRule(rule.id())));
     }
 
@@ -353,7 +319,7 @@ public class MailImportRoutes implements Routes {
             responses = @OpenApiResponse(status = "204"))
     private void deleteRule(Context ctx) {
         var rule = requireOwnedRule(ctx);
-        requireMayFile(UserSession.from(ctx));
+        guards.requireMayWrite(UserSession.from(ctx), List.of(rule.target()));
         mailboxService.deleteRule(rule.id());
         ctx.status(HttpStatus.NO_CONTENT);
     }
@@ -369,33 +335,34 @@ public class MailImportRoutes implements Routes {
             },
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = LogPageResponse.class)))
     private void log(Context ctx) {
-        int stationId = stationOf(ctx);
+        var session = StationSession.from(ctx);
+        int stationId = session.stationId();
+        var targets = guards.logTargets(session);
         int size = Math.clamp(ctx.queryParamAsClass("size", Integer.class).getOrDefault(PAGE_SIZE), 1, 200);
         int page = Math.max(ctx.queryParamAsClass("page", Integer.class).getOrDefault(0), 0);
         ctx.json(new LogPageResponse(
-                mailboxService.log(stationId, size, page * size).stream()
+                mailboxService.log(stationId, targets, size, page * size).stream()
                         .map(MailImportRoutes::toResponse)
                         .toList(),
-                mailboxService.countLog(stationId)));
+                mailboxService.countLog(stationId, targets)));
     }
 
     private int stationOf(Context ctx) {
         return StationSession.from(ctx).stationId();
     }
 
-    /**
-     * A rule decides which member an attachment lands on, so writing one takes the right to manage the
-     * documents that name a member and not only the right to connect a mailbox.
-     */
-    private void requireMayFile(UserSession session) {
-        if (!session.hasPermission(StationPermission.DOCUMENT_EDIT_MEMBER)) {
-            throw DocumentRefusal.DOCUMENT_NOT_YOURS_TO_FILE.raise();
-        }
+    /** Where a rule as it was entered files: the documents, unless the request sets another target. */
+    private static MailRuleTarget targetOf(RuleRequest request) {
+        return Objects.requireNonNullElse(request.target(), MailRuleTarget.DOCUMENTS);
     }
 
-    /** A mailbox of another station does not exist as far as this station is concerned. */
+    /**
+     * A mailbox of another station does not exist as far as this station is concerned, and none exists at a
+     * station that has no module a rule could file into.
+     */
     private MailMailbox requireOwned(Context ctx) {
         int stationId = stationOf(ctx);
+        guards.requireOffered(stationId);
         var mailbox =
                 mailboxService.find(ctx.pathParamAsClass("id", Integer.class).get());
         if (mailbox.isEmpty() || mailbox.get().stationId() != stationId)
@@ -405,6 +372,7 @@ public class MailImportRoutes implements Routes {
 
     private MailRule requireOwnedRule(Context ctx) {
         int stationId = stationOf(ctx);
+        guards.requireOffered(stationId);
         var rule = mailboxService.findRule(
                 ctx.pathParamAsClass("ruleId", Integer.class).get());
         if (rule.isEmpty()) throw MailImportRefusal.MAILBOX_RULE_NOT_HERE.raise();
@@ -438,6 +406,7 @@ public class MailImportRoutes implements Routes {
     }
 
     private static RuleResponse toResponse(MailRule rule) {
+        var finance = rule.finance();
         return new RuleResponse(
                 rule.id(),
                 rule.mailboxId(),
@@ -456,9 +425,17 @@ public class MailImportRoutes implements Routes {
                 rule.action(),
                 rule.moveToFolder(),
                 rule.senderPatterns(),
-                rule.tags());
+                rule.tags(),
+                rule.target(),
+                finance == null ? null : finance.direction(),
+                finance == null ? null : finance.accountId(),
+                finance == null ? null : finance.categoryId());
     }
 
+    /**
+     * An entry as the page reads it. An attachment that became an invoice carries the invoice rather than its
+     * document, since the documents routes refuse invoices.
+     */
     private static LogEntryResponse toResponse(MailImportEntry entry) {
         return new LogEntryResponse(
                 entry.id(),
@@ -470,7 +447,9 @@ public class MailImportRoutes implements Routes {
                 entry.attachmentName(),
                 entry.outcome(),
                 entry.reason(),
-                entry.documentId(),
+                entry.invoiceId() == null ? entry.documentId() : null,
+                entry.invoiceId(),
+                entry.target(),
                 entry.pruned(),
                 entry.createdAt());
     }
@@ -549,8 +528,21 @@ public class MailImportRoutes implements Routes {
             MailRuleAction action,
             @Nullable String moveToFolder,
             List<String> senderPatterns,
-            List<String> tags) {}
+            List<String> tags,
+            MailRuleTarget target,
+            @Nullable InvoiceDirection financeDirection,
+            @Nullable Integer financeAccountId,
+            @Nullable Integer financeCategoryId) {}
 
+    /**
+     * A rule as it arrives over the wire.
+     *
+     * @param target            where the rule files, the documents when left out
+     * @param financeDirection  the direction of the invoices a finance rule files, incoming when left out;
+     *                          ignored for a rule filing into the documents
+     * @param financeAccountId  the account a finance rule puts its invoices on, or null for none
+     * @param financeCategoryId the category a finance rule gives its invoices, or null for none
+     */
     public record RuleRequest(
             String name,
             int position,
@@ -567,7 +559,11 @@ public class MailImportRoutes implements Routes {
             MailRuleAction action,
             @Nullable String moveToFolder,
             List<String> senderPatterns,
-            List<String> tags) {}
+            List<String> tags,
+            @Nullable MailRuleTarget target,
+            @Nullable InvoiceDirection financeDirection,
+            @Nullable Integer financeAccountId,
+            @Nullable Integer financeCategoryId) {}
 
     public record LogEntryResponse(
             int id,
@@ -580,6 +576,8 @@ public class MailImportRoutes implements Routes {
             MailImportOutcome outcome,
             @Nullable String reason,
             @Nullable Integer documentId,
+            @Nullable Integer invoiceId,
+            MailLogTarget target,
             boolean pruned,
             Instant createdAt) {}
 

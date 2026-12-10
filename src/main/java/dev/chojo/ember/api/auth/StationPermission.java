@@ -506,6 +506,28 @@ public enum StationPermission implements RouteRole {
     PAGE_MANAGER(PAGE_EDIT, PAGE_FORMS_VIEW, PAGE_POLLS_VIEW),
 
     /**
+     * Allows filing a reimbursement: asking back money the member laid out for the station. Reimbursements the
+     * member filed stay theirs to read, change and withdraw after the permission is taken away.
+     */
+    FINANCE_REIMBURSE(StationModule.FINANCE),
+
+    /**
+     * Allows reading the budget plan where the station opens it to its members. Owners of a budget and readers
+     * of an account see what that role shows them without it.
+     */
+    FINANCE_BUDGET_READ(StationModule.FINANCE),
+
+    /**
+     * Allows setting up the station's finances: the holders money belongs to, the accounts, who keeps
+     * the books of each account and who reads it.
+     *
+     * <p>It deliberately shows no balance and no booking. Reading an account takes being named among its
+     * bookkeepers or viewers, which the holder of this permission can do for themselves, so a station
+     * administrator is not handed every account of the station by holding it.
+     */
+    FINANCE_MANAGER(StationModule.FINANCE, FINANCE_REIMBURSE, FINANCE_BUDGET_READ),
+
+    /**
      * Allows reading procedures assigned to the member.
      */
     PROCEDURE_READ(StationModule.PROCEDURES),
@@ -605,6 +627,7 @@ public enum StationPermission implements RouteRole {
             CHECKLIST_MANAGER,
             DOCUMENT_MANAGER,
             EVENT_MANAGER,
+            FINANCE_MANAGER,
             INVENTORY_MANAGER,
             KNOWLEDGE_MANAGER,
             LOGIN,

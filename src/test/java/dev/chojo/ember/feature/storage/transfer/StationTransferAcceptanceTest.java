@@ -31,6 +31,7 @@ import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.equipment.repository.EquipmentAvailabilityRepository;
 import dev.chojo.ember.feature.equipment.repository.EquipmentNeedRepository;
 import dev.chojo.ember.feature.equipment.service.EquipmentAvailabilityService;
+import dev.chojo.ember.feature.events.repository.EventGroupRepository;
 import dev.chojo.ember.feature.federation.contract.FederationContractVersions;
 import dev.chojo.ember.feature.federation.entity.LendingMessage;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
@@ -44,7 +45,42 @@ import dev.chojo.ember.feature.federation.service.LendingUidClashes;
 import dev.chojo.ember.feature.federation.service.MovedStationSwitchover;
 import dev.chojo.ember.feature.federation.service.PartnersLeftBehind;
 import dev.chojo.ember.feature.federation.transport.ServingPartner;
+import dev.chojo.ember.feature.finance.entity.ChangeActorKind;
+import dev.chojo.ember.feature.finance.entity.DuesJoinRule;
+import dev.chojo.ember.feature.finance.entity.DuesStatus;
+import dev.chojo.ember.feature.finance.entity.ExemptionKind;
+import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
+import dev.chojo.ember.feature.finance.entity.FinanceDuesRate;
+import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
+import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
+import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
+import dev.chojo.ember.feature.finance.entity.TransferDraft;
+import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceEventBudgetRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.finance.repository.FinancePartnerRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceShareRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceYearRepository;
+import dev.chojo.ember.feature.finance.service.FinanceAccessService;
+import dev.chojo.ember.feature.finance.service.FinanceBookingService;
+import dev.chojo.ember.feature.finance.service.FinanceReceiptTemplates;
+import dev.chojo.ember.feature.finance.service.FinanceStatementService;
+import dev.chojo.ember.feature.finance.service.PayeeNames;
 import dev.chojo.ember.feature.generator.entity.FontStyle;
+import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.repository.DocumentFontRepository;
 import dev.chojo.ember.feature.generator.repository.DocumentTemplateRepository;
 import dev.chojo.ember.feature.generator.repository.LetterEdgeRepository;
@@ -71,6 +107,7 @@ import dev.chojo.ember.feature.knowledgebase.service.KbFilePictureService;
 import dev.chojo.ember.feature.knowledgebase.service.KbFileStorageService;
 import dev.chojo.ember.feature.knowledgebase.service.KbIconService;
 import dev.chojo.ember.feature.knowledgebase.service.TextCompressionPolicy;
+import dev.chojo.ember.feature.mailimport.repository.MailMailboxRepository;
 import dev.chojo.ember.feature.media.entity.MediaContent;
 import dev.chojo.ember.feature.media.image.ImageProfile;
 import dev.chojo.ember.feature.media.service.ImageVariants;
@@ -92,6 +129,7 @@ import dev.chojo.ember.feature.quiz.repository.AiProviderRepository;
 import dev.chojo.ember.feature.quiz.service.AiCredentialService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionImageService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionPictureService;
+import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.signing.entity.SealLevel;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.repository.StationOverviewRepository;
@@ -155,6 +193,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -812,6 +851,470 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
                 firstSeal,
                 documents.read(sealedContract, contractVersions.getLast()).orElseThrow());
         assertArrayEquals(secondSeal, documents.read(arrived.get("Abschrift")).orElseThrow());
+    }
+
+    /**
+     * A station's finances arrive whole: holders, accounts, categories with their donation switch, the address book and
+     * a member's bank details, bookings with their numbers, a paid invoice with its file, its stamped copy and what was
+     * read from it, a reimbursement on that invoice with the account and fund it is assigned to, dues paid at an amount
+     * set by hand with their invoice, an issued donation receipt with its file, the donation it confirms and its mail
+     * log, a closed year with the record of its reopening, and a confirmed bank statement with the layout kept for the
+     * account. The counters arrive too, so the next booking and the next receipt number go on where the source stopped
+     * and no number is handed out twice. The statement's lines are known there, so the same file read again leaves them
+     * out, and removing the booking a line was matched to opens the line and its statement again. The mail rule that
+     * files invoices stays behind with its mailbox.
+     */
+    @Test
+    void financesArriveWithTheirFilesAndNumbers() throws Exception {
+        Station source = stationRepo.create("Source FINANCE");
+        Account account = accountRepo.create("finance@xfer.test", "Dora", "Donor", true);
+        int memberId = stationMemberRepo.create(source.id(), account.id()).id();
+        var seeded = FinanceTransferData.seed(
+                source, memberId, account.id(), documents, templates, restrictionService, memberGroupRepo, userTagRepo);
+
+        String token = rawToken(exportService.createTransferToken(source.id()));
+        var importResult = importService.startRemoteImport(baseUrl, token);
+        waitForImport(importResult.stationId());
+
+        int destination = importResult.stationId();
+        int member = stationMemberRepo.findByStation(destination).getFirst().id();
+        var accounts = new FinanceAccountRepository().findByStation(destination);
+        var giro = accounts.stream()
+                .filter(found -> found.name().equals("Girokonto"))
+                .findFirst()
+                .orElseThrow();
+        var holder = new FinanceHolderRepository().findByStation(destination).getFirst();
+        assertEquals(ExemptionKind.EXEMPTION_NOTICE, holder.exemptionKind());
+        assertEquals(FinanceTransferData.PERIOD_FROM, holder.exemptionPeriodFrom());
+        assertTrue(holder.vatLiable());
+        assertEquals(FinanceTransferData.PERIOD_TO, holder.exemptionPeriodTo());
+        var arrivedTemplates = templates.financeTemplates(new Owner.Station(destination));
+        assertEquals(
+                List.of(TemplateFinanceKind.DONATION_RECEIPT, TemplateFinanceKind.COLLECTIVE_RECEIPT),
+                arrivedTemplates.stream().map(template -> template.kind()).toList(),
+                "one template in use per kind arrives");
+        assertEquals(
+                FinanceReceiptTemplates.STARTER_NAME,
+                templates
+                        .financeTemplate(new Owner.Station(destination), TemplateFinanceKind.COLLECTIVE_RECEIPT)
+                        .orElseThrow()
+                        .name());
+        var arrivedFields = profileFieldRepo.findByStation(destination);
+        var addressFields = new FinanceCategoryRepository()
+                .settings(destination).addressFieldIds().stream()
+                        .map(fieldId -> arrivedFields.stream()
+                                .filter(field -> field.id() == fieldId)
+                                .findFirst()
+                                .orElseThrow()
+                                .name())
+                        .toList();
+        assertEquals(
+                FinanceTransferData.ADDRESS_FIELDS, addressFields, "the address fields point at the arrived fields");
+        assertEquals(2, accounts.size());
+        assertTrue(new FinanceCategoryRepository()
+                .findByStation(destination).stream()
+                        .anyMatch(category -> category.name().equals("Spenden") && category.donation()));
+        assertTrue(new FinanceAddressBookRepository().bankOf(member).isPresent(), "the member's bank details arrived");
+
+        var bookings = new FinanceBookingRepository();
+        var giroBookings = bookings.findByAccountAndYear(giro.id(), FinanceTransferData.YEAR, null);
+        assertEquals(5, giroBookings.size(), "each booking arrives once, the transfer joined with its own half only");
+        assertEquals(seeded.lastBooking() + 1, bookings.nextNumber(giro.id(), FinanceTransferData.YEAR));
+        var cash = accounts.stream()
+                .filter(found -> found.name().equals("Kasse"))
+                .findFirst()
+                .orElseThrow();
+        var cashFunds = new FinanceFundRepository().findByAccount(cash.id());
+        assertEquals(2, cashFunds.size(), "both funds of the cash box arrived");
+        var youthFund = cashFunds.getLast();
+        assertEquals(FinanceTransferData.YOUTH_FUND, youthFund.name());
+        assertEquals(FinanceTransferData.YOUTH_SHARE, youthFund.openingBalanceCents());
+        assertFalse(restrictionService
+                .audienceOf(RestrictionType.FINANCE_FUND_VIEWERS, youthFund.id())
+                .tagIds()
+                .isEmpty());
+        assertEquals(
+                1,
+                bookings.findByAccountAndYear(cash.id(), FinanceTransferData.YEAR, youthFund.id())
+                        .size());
+        assertEquals(
+                1,
+                bookings.findByAccountAndYear(
+                                cash.id(),
+                                FinanceTransferData.YEAR,
+                                cashFunds.getFirst().id())
+                        .size(),
+                "the transfer stays on the first fund");
+
+        var arrivedInvoices = new FinanceInvoiceRepository().findByStation(destination);
+        var view = arrivedInvoices.stream()
+                .filter(found -> found.invoice().direction() == InvoiceDirection.INCOMING)
+                .findFirst()
+                .orElseThrow();
+        var invoice = view.invoice();
+        assertEquals(InvoiceStatus.PAID, invoice.status());
+        assertEquals("DE02120300000000202051", view.reading().iban());
+        assertTrue(invoice.paidCopy());
+        assertEquals(
+                -4590L, bookings.findById(invoice.bookingId()).orElseThrow().amountCents());
+        var invoiceDocument = memberDocumentRepo.findById(invoice.documentId()).orElseThrow();
+        assertArrayEquals(seeded.invoiceFile(), documents.read(invoiceDocument).orElseThrow());
+        assertArrayEquals(
+                seeded.paidCopy(), documents.readPaidCopy(invoiceDocument).orElseThrow());
+
+        var orders = procurementRepo.findByStation(destination);
+        var bootsOrder = orders.stream()
+                .filter(order -> order.invoiceId() != null)
+                .findFirst()
+                .orElseThrow();
+        assertEquals(invoice.id(), bootsOrder.invoiceId(), "the procurement names the invoice as it arrived");
+        assertEquals(4590L, bootsOrder.priceCents());
+
+        var reimbursement =
+                new FinanceReimbursementRepository().findByStation(destination).getFirst();
+        assertEquals(invoice.id(), reimbursement.invoiceId());
+        assertEquals(
+                reimbursement.id(),
+                orders.stream()
+                        .filter(order -> order.invoiceId() == null)
+                        .findFirst()
+                        .orElseThrow()
+                        .reimbursementId(),
+                "the second pair names the arrived reimbursement");
+        assertEquals(member, reimbursement.memberId());
+        assertEquals(giro.id(), reimbursement.accountId());
+        assertNotNull(reimbursement.fundId(), "the fund it is assigned to comes along");
+        assertEquals(FinanceTransferData.CAMP_EVENT, reimbursement.eventName(), "the appointment it names comes along");
+
+        var dues = new FinanceDuesRepository();
+        var plan = dues.findPlans(destination, List.of(giro.id())).stream()
+                .filter(found -> found.feeId() == null)
+                .findFirst()
+                .orElseThrow();
+        var entry = dues.findEntries(plan.id()).getFirst();
+        assertEquals(DuesStatus.PAID, entry.status());
+        assertEquals(member, entry.memberId());
+        assertTrue(entry.amountSet());
+
+        var financeDocuments = new FinanceDocumentRepository();
+        var duesInvoice = financeDocuments
+                .findById(destination, Objects.requireNonNull(entry.documentId()))
+                .orElseThrow();
+        assertEquals(FinanceTransferData.DUES_INVOICE, duesInvoice.reference());
+        assertEquals(List.of(FinanceTransferData.DUES_POSITION), financeDocuments.positionsOf(duesInvoice.id()));
+        var billed = new FinanceInvoiceRepository()
+                .findById(Objects.requireNonNull(duesInvoice.invoiceId()))
+                .orElseThrow();
+        assertEquals(InvoiceStatus.PAID, billed.status());
+        assertEquals(dues.findPayments(entry.id()).getFirst().bookingId(), billed.bookingId());
+        assertEquals(2, arrivedInvoices.size());
+        var receipt = financeDocuments.findByStation(destination).stream()
+                .filter(found -> found.kind() == FinanceDocumentKind.DONATION_RECEIPT)
+                .findFirst()
+                .orElseThrow();
+        assertEquals("SP-2026-0001", receipt.reference());
+        assertEquals("korn@example.org", receipt.lastSentTo());
+        assertArrayEquals(
+                seeded.receiptFile(),
+                documents
+                        .read(memberDocumentRepo.findById(receipt.documentId()).orElseThrow())
+                        .orElseThrow());
+        var confirmed = bookings.findById(
+                        financeDocuments.bookingsOf(receipt.id()).getFirst())
+                .orElseThrow();
+        assertEquals(giro.id(), confirmed.accountId());
+        assertEquals(12050L, confirmed.amountCents());
+        assertEquals(
+                seeded.lastReceipt() + 1,
+                financeDocuments.nextNumber(
+                        holder.id(), FinanceDocumentKind.DONATION_RECEIPT, FinanceTransferData.YEAR));
+
+        var years = new FinanceYearRepository();
+        var closing =
+                years.findClosing(giro.id(), FinanceTransferData.CLOSED_YEAR).orElseThrow();
+        assertEquals(member, closing.closedBy());
+        assertEquals(FinanceTransferData.COUNTED, closing.countedCents());
+        var reopening =
+                years.reopenings(giro.id(), FinanceTransferData.CLOSED_YEAR).getFirst();
+        assertEquals(FinanceTransferData.REOPEN_REASON, reopening.reason());
+        assertEquals(member, reopening.closedBy());
+        assertEquals(member, reopening.reopenedBy());
+
+        var statements = new FinanceStatementRepository();
+        assertEquals(
+                FinanceTransferData.STATEMENT_PRESET,
+                statements.formatOf(giro.id()).orElseThrow().preset());
+        var fingerprints = FinanceStatementService.fingerprinted(seeded.statementEntries()).stream()
+                .map(FinanceStatementRepository.FingerprintedEntry::fingerprint)
+                .toList();
+        assertEquals(Set.copyOf(fingerprints), statements.knownFingerprints(giro.id(), fingerprints));
+        var line = giroBookings.stream()
+                .filter(found -> found.booking().purpose().equals(FinanceTransferData.FEE_PURPOSE))
+                .findFirst()
+                .orElseThrow();
+        assertTrue(statements.bookingTaken(line.booking().id()));
+        var statement = statements.findOpen(giro.id());
+        assertTrue(statement.isEmpty(), "the confirmed statement arrives done");
+        bookings.delete(line.booking().id(), destination);
+        var reopened = statements.findOpen(giro.id());
+        assertEquals(1, reopened.size());
+        assertNull(statements.lines(reopened.getFirst().id()).getFirst().outcome());
+
+        assertTrue(new MailMailboxRepository().findByStation(destination).isEmpty());
+
+        assertSetupArrived(destination, member, giro.id(), accounts, seeded.partnerUid());
+        assertTransferChangesStayAtTheDestination(source.id(), destination, member, seeded.transferId());
+    }
+
+    /**
+     * Who reaches the accounts arrives named by the arrived member, group and tag, so the member still keeps their
+     * books; the nested budget keeps its frame, its account and its owner, the dues rate keeps its group, the
+     * standing fee keeps its account, its tag rate and its paying group and its period points at it, the sub-category its
+     * parent, and the settings arrive. The shares with the partner station name the partner as it
+     * arrived, found by its uid, and so do the accounts and budgets the partner shares, with their people, and the
+     * record of what the partner's people changed.
+     */
+    private static void assertSetupArrived(
+            int destination, int member, int giroId, List<FinanceAccount> accounts, UUID partnerUid) {
+        int group = memberGroupRepo.findByStation(destination).stream()
+                .filter(found -> found.name().equals(FinanceTransferData.GROUP))
+                .findFirst()
+                .orElseThrow()
+                .id();
+        int tag = userTagRepo.findByStation(destination).stream()
+                .filter(found -> found.name().equals(FinanceTransferData.TAG))
+                .findFirst()
+                .orElseThrow()
+                .id();
+        for (var arrived : accounts) {
+            var keepers = restrictionService.audienceOf(RestrictionType.FINANCE_ACCOUNT_BOOKKEEPERS, arrived.id());
+            assertEquals(List.of(member), keepers.memberIds(), arrived.name());
+            assertEquals(List.of(group), keepers.groupIds(), arrived.name());
+        }
+        assertEquals(
+                List.of(tag),
+                restrictionService
+                        .audienceOf(RestrictionType.FINANCE_ACCOUNT_VIEWERS, giroId)
+                        .tagIds());
+        var readable = new FinanceAccessService(
+                        new FinanceAccountRepository(),
+                        new FinanceFundRepository(),
+                        restrictionService,
+                        new FinanceBudgetRepository())
+                .readable(stationSession(stationMemberRepo.findById(member).orElseThrow()));
+        assertEquals(accounts.size(), readable.size());
+        assertTrue(readable.stream().allMatch(found -> found.access().books()));
+
+        var budgets = new FinanceBudgetRepository().findByStation(destination);
+        var frame = budgets.stream()
+                .filter(found -> found.name().equals(FinanceTransferData.FRAME))
+                .findFirst()
+                .orElseThrow();
+        var part = budgets.stream()
+                .filter(found -> found.name().equals(FinanceTransferData.PART))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(frame.id(), part.parentId());
+        assertEquals(
+                part.id(),
+                procurementRepo.findByStation(destination).stream()
+                        .filter(order -> order.invoiceId() != null)
+                        .findFirst()
+                        .orElseThrow()
+                        .budgetId(),
+                "the boots are ordered against the arrived part");
+        var eventBudgets = new FinanceEventBudgetRepository();
+        var camp =
+                new FinanceReimbursementRepository().findByStation(destination).getFirst();
+        assertEquals(
+                frame.id(),
+                eventBudgets
+                        .ofEvent(Objects.requireNonNull(camp.eventId()))
+                        .orElseThrow()
+                        .budgetId(),
+                "the appointment spends the arrived budget");
+        var course = new EventGroupRepository()
+                .findByStation(destination).stream()
+                        .filter(eventGroup -> eventGroup.details().name().equals(FinanceTransferData.COURSE_GROUP))
+                        .findFirst()
+                        .orElseThrow();
+        assertEquals(
+                part.id(),
+                eventBudgets.ofGroup(course.id()).orElseThrow().budgetId(),
+                "the event group spends the arrived part");
+        assertEquals(giroId, part.accountId());
+        assertEquals(giroId, frame.accountId());
+        assertEquals(
+                FinanceTransferData.BIG_BUDGET_CENTS,
+                budgets.stream()
+                        .filter(found -> found.name().equals(FinanceTransferData.BIG_BUDGET))
+                        .findFirst()
+                        .orElseThrow()
+                        .spendingCents());
+        assertEquals(
+                List.of(member),
+                restrictionService
+                        .audienceOf(RestrictionType.FINANCE_BUDGET_OWNERS, frame.id())
+                        .memberIds());
+
+        var arrivedPlans = new FinanceDuesRepository().findPlans(destination, List.of(giroId));
+        var plan = arrivedPlans.stream()
+                .filter(found -> found.feeId() == null)
+                .findFirst()
+                .orElseThrow();
+        assertEquals(List.of(FinanceDuesRate.group(group, FinanceTransferData.GROUP_RATE)), plan.rates());
+        var fee = new FinanceDuesFeeRepository().findFees(destination).getFirst();
+        assertEquals(FinanceTransferData.STANDING_FEE, fee.name());
+        assertEquals(giroId, fee.accountId());
+        assertEquals(DuesJoinRule.JOINING_YEAR, fee.joinRule());
+        assertEquals(List.of(FinanceDuesRate.tag(tag, FinanceTransferData.TAG_RATE)), fee.rates());
+        assertEquals(
+                List.of(group),
+                restrictionService
+                        .audienceOf(RestrictionType.FINANCE_DUES_FEE_PAYERS, fee.id())
+                        .groupIds());
+        var period = arrivedPlans.stream()
+                .filter(found -> found.feeId() != null)
+                .findFirst()
+                .orElseThrow();
+        assertEquals(fee.id(), period.feeId(), "the period points at the fee as it arrived");
+        assertEquals(FinanceTransferData.YEAR, period.year());
+
+        var categories = new FinanceCategoryRepository().findByStation(destination);
+        var fees = categories.stream()
+                .filter(found -> found.name().equals("Beiträge"))
+                .findFirst()
+                .orElseThrow();
+        assertTrue(categories.stream()
+                .anyMatch(found -> found.name().equals(FinanceTransferData.SUB_CATEGORY)
+                        && Integer.valueOf(fees.id()).equals(found.parentId())));
+        var arrivedSettings = new FinanceCategoryRepository().settings(destination);
+        assertEquals(FinanceTransferData.SETTINGS.yearStartMonth(), arrivedSettings.yearStartMonth());
+        assertEquals(FinanceTransferData.SETTINGS.budgetVisibility(), arrivedSettings.budgetVisibility());
+        assertEquals(7, new FinanceCategoryRepository().settings(destination).yearStartMonth());
+        var partner = new FederationRepository()
+                .findPartners(destination).stream()
+                        .filter(found -> found.partnerStationId().equals(partnerUid))
+                        .findFirst()
+                        .orElseThrow();
+        var shares = new FinanceShareRepository();
+        var share = shares.sharesOf(giroId).getFirst();
+        assertEquals(partner.id(), share.partnerId(), "the share names the partner as it arrived, found by its uid");
+        assertEquals(FinanceShareLevel.MANAGER, share.level());
+        assertEquals(List.of(partner.id()), shares.givenTo(frame.id()));
+        var mirrors = new FinancePartnerRepository();
+        var mirror = mirrors.accountsOf(destination).getFirst();
+        assertEquals(FinanceTransferData.PARTNER_ACCOUNT, mirror.remoteUid());
+        assertEquals(partner.id(), mirror.partnerId());
+        assertEquals(
+                List.of(member),
+                restrictionService
+                        .audienceOf(RestrictionType.FINANCE_PARTNER_ACCOUNT_BOOKKEEPERS, mirror.id())
+                        .memberIds());
+        assertEquals(
+                List.of(group),
+                restrictionService
+                        .audienceOf(RestrictionType.FINANCE_PARTNER_ACCOUNT_VIEWERS, mirror.id())
+                        .groupIds());
+        var givenToUs = mirrors.budgetsOf(destination).getFirst();
+        assertEquals(FinanceTransferData.PARTNER_BUDGET, givenToUs.remoteBudgetId());
+        assertEquals(
+                List.of(member),
+                restrictionService
+                        .audienceOf(RestrictionType.FINANCE_PARTNER_BUDGET_OWNERS, givenToUs.id())
+                        .memberIds());
+        var activity =
+                new FinanceChangeRepository().ofAccount(giroId, List.of(), 10).getFirst();
+        assertEquals(ChangeActorKind.PARTNER, activity.actorKind());
+        assertEquals("Partnerwache", activity.partnerName());
+        assertEquals(FinanceTransferData.PARTNER_ACTOR, activity.actorName());
+    }
+
+    /**
+     * The arrived transfer shares its id with the one left at the source, since both stations live on this
+     * instance. Changing it and then removing it at the destination leaves the source's two bookings as they were.
+     */
+    private static void assertTransferChangesStayAtTheDestination(
+            int source, int destination, int member, UUID transferId) {
+        var bookings = new FinanceBookingRepository();
+        var before = bookings.findTransfer(source, transferId);
+        assertEquals(2, before.size());
+        var arrived = bookings.findTransfer(destination, transferId);
+        assertEquals(2, arrived.size());
+        var accounts = new FinanceAccountRepository();
+        var access = new FinanceAccessService(
+                accounts, new FinanceFundRepository(), restrictionService, new FinanceBudgetRepository());
+        var service = new FinanceBookingService(
+                bookings,
+                accounts,
+                new FinanceCategoryRepository(),
+                new FinanceInvoiceRepository(),
+                new FinanceDuesRepository(),
+                access,
+                new PayeeNames(new FinanceAddressBookRepository(), stationMemberRepo, memberNameResolver),
+                new FinanceFundRepository(),
+                stationRepo);
+        var session = stationSession(stationMemberRepo.findById(member).orElseThrow());
+        var out = arrived.getFirst();
+        var in = arrived.getLast();
+
+        var changed = service.updateTransfer(
+                session,
+                out,
+                new TransferDraft(
+                        out.accountId(),
+                        in.accountId(),
+                        LocalDate.of(FinanceTransferData.YEAR, 8, 1),
+                        7_000,
+                        "Kasse neu"));
+        assertTrue(changed.stream().allMatch(booking -> booking.stationId() == destination));
+        assertEquals(before, bookings.findTransfer(source, transferId));
+
+        service.delete(session, bookings.findTransfer(destination, transferId).getFirst());
+        assertTrue(bookings.findTransfer(destination, transferId).isEmpty());
+        assertEquals(before, bookings.findTransfer(source, transferId));
+    }
+
+    /**
+     * A station full of finances is deleted whole: no row of a finance table that names the station is left, and
+     * the deferred checks on the issued documents and the donations they confirm let the deletion through.
+     */
+    @Test
+    void aStationFullOfFinancesIsDeletedWhole() {
+        Station station = stationRepo.create("Deleted FINANCE");
+        Account account = accountRepo.create("finance-delete@xfer.test", "Dora", "Donor", true);
+        int memberId = stationMemberRepo.create(station.id(), account.id()).id();
+        FinanceTransferData.seed(
+                station,
+                memberId,
+                account.id(),
+                documents,
+                templates,
+                restrictionService,
+                memberGroupRepo,
+                userTagRepo);
+        var tables = query("""
+                SELECT table_name
+                FROM information_schema.columns
+                WHERE table_schema = current_schema()
+                  AND column_name = 'station_id'
+                  AND table_name LIKE 'finance%'
+                ORDER BY table_name;""").single().map(row -> row.getString("table_name")).all();
+        assertTrue(tables.size() > 5, () -> "finance tables naming a station: " + tables);
+        assertTrue(tables.stream().anyMatch(table -> rowsOf(table, station.id()) > 0));
+
+        assertTrue(stationRepo.delete(station.id()));
+
+        for (var table : tables) assertEquals(0, rowsOf(table, station.id()), table);
+        assertTrue(new FinanceAccountRepository().findByStation(station.id()).isEmpty());
+    }
+
+    private static long rowsOf(String table, int stationId) {
+        return query("SELECT count(*) AS rows FROM " + table + " WHERE station_id = :station_id;")
+                .single(call().bind("station_id", stationId))
+                .map(row -> row.getLong("rows"))
+                .first()
+                .orElseThrow();
     }
 
     /**

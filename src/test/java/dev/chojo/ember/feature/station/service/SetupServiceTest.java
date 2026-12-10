@@ -78,7 +78,8 @@ class SetupServiceTest extends RepositoryTestBase {
                         TestAccountLinks.service(accountRepo, stationRepo, stationMemberRepo),
                         new DomainEventBus(Set.of())),
                 clusterRepo,
-                new ModuleAvailability(stationRepo, clusterRepo));
+                new ModuleAvailability(stationRepo, clusterRepo),
+                new DomainEventBus(Set.of()));
         logoService = newStationLogoService();
         setupService = new SetupService(
                 stationRepo,

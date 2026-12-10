@@ -14,9 +14,10 @@ import MutedText from '@/components/typography/MutedText.vue'
 import MemberName from '@/components/avatar/MemberName.vue'
 import TableColumnPicker from '@/components/table/TableColumnPicker.vue'
 import RecordTable from '@/components/table/RecordTable.vue'
-import type {ColumnOption, TableColumn} from '@/components/table/tableColumn'
+import {ColumnTypes, type ColumnOption, type TableColumn} from '@/components/table/tableColumn'
+import SignUpPaymentBadge from '@/components/finance/SignUpPaymentBadge.vue'
 import {memberTable as api} from '@/api'
-import {RegistrationStatus, type MemberTable, type MemberTableHeader, type RegistrationResponse} from '@/api/generated/schema'
+import {RegistrationStatus, SignUpPaymentState, type MemberTable, type MemberTableHeader, type RegistrationResponse} from '@/api/generated/schema'
 import type {ColumnChoice} from '@/api/memberTable'
 import {userTypeOptions} from '@/views/stationview/members/listview/memberColumns'
 import {emptyTableState, useDataTable} from '@/composables/useDataTable'
@@ -40,6 +41,8 @@ const props = defineProps<{
   entries: RegistrationResponse[]
   /** Whether the reader handles the sign-ups of this appointment, every sign-up or those of its category. */
   handlesSignUps: boolean
+  /** How far each sign-up paid the fees of the date, by member id; a column of its own where any is known. */
+  payments?: ReadonlyMap<number, SignUpPaymentState>
 }>()
 
 /**
@@ -66,6 +69,7 @@ const canDecide = computed(() => props.handlesSignUps)
 
 const NAME_KEY = 'b:name'
 const STATUS_KEY = 'b:registrationStatus'
+const PAYMENT_KEY = 'x:payment'
 
 const STATUS_LABEL_KEYS: Record<string, string> = {
   [RegistrationStatus.ACCEPTED]: 'eventsUpcoming.statusAccepted',
@@ -91,10 +95,25 @@ const exporting = ref(false)
  * Every column the table may show. The name and the status are always drawn and never offered as
  * columns to tick: a list of people with the names left off is not a thing anybody wants.
  */
-const columns = computed<TableColumn<Row>[]>(() => offered.value.map(header => {
-  const column = tableColumnOf<RegistrationResponse | null>(header, OPTIONS_BY_KEY.value[keyOf(header)])
-  const fixed = column.key === NAME_KEY || column.key === STATUS_KEY
-  return fixed ? {...column, pinned: true} : column
+const columns = computed<TableColumn<Row>[]>(() => [
+  ...offered.value.map(header => {
+    const column = tableColumnOf<RegistrationResponse | null>(header, OPTIONS_BY_KEY.value[keyOf(header)])
+    const fixed = column.key === NAME_KEY || column.key === STATUS_KEY
+    return fixed ? {...column, pinned: true} : column
+  }),
+  ...(props.payments && props.payments.size > 0 ? [paymentColumn.value] : []),
+])
+
+/**
+ * The fee of the date as a column of the sign-ups, drawn here from what the organisers may see rather than by the
+ * server, so it never goes into the file a download carries.
+ */
+const paymentColumn = computed<TableColumn<Row>>(() => ({
+  key: PAYMENT_KEY,
+  label: t('finance.dues.signUp.column'),
+  type: ColumnTypes.ENUM,
+  value: row => props.payments?.get(row.memberId) ?? '',
+  options: Object.values(SignUpPaymentState).map(state => ({value: state, label: t(`finance.dues.signUp.${state}`)})),
 }))
 
 const byMember = computed(() => new Map(props.entries.map(entry => [entry.memberId, entry])))
@@ -124,7 +143,7 @@ const day = computed(() => props.effectiveDate ?? stationToday(stationTimezone.v
 const drawnColumns = computed<ColumnChoice[]>(() => [
   NAME_KEY,
   STATUS_KEY,
-  ...table.visibleColumns.map(column => column.key).filter(key => key !== NAME_KEY && key !== STATUS_KEY),
+  ...table.visibleColumns.map(column => column.key).filter(key => key !== NAME_KEY && key !== STATUS_KEY && key !== PAYMENT_KEY),
 ].map(columnOf).filter((column): column is ColumnChoice => column !== null))
 
 /** What may go on the table, asked for once, from the station holding the appointment. */
@@ -203,6 +222,9 @@ async function download(format: 'csv' | 'pdf', separator: ExportSeparator) {
       <template #[`cell-${NAME_KEY}`]="{row, text}">
         <MemberName v-if="row.extra?.memberIdentity" :identity="row.extra.memberIdentity">{{ text }}</MemberName>
         <template v-else>{{ text }}</template>
+      </template>
+      <template #[`cell-${PAYMENT_KEY}`]="{row}">
+        <SignUpPaymentBadge v-if="payments?.get(row.memberId)" :state="payments.get(row.memberId)!"/>
       </template>
       <template v-if="canDecide" #actions="{row}">
         <PrimaryButton

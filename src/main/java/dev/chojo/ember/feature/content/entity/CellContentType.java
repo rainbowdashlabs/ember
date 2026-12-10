@@ -53,7 +53,9 @@ public enum CellContentType {
     CODE_BLOCK(CellConfig.CodeBlockConfig.class),
     NESTED_ROWS(CellConfig.NestedRowsConfig.class),
     SIGNATURE(CellConfig.SignatureConfig.class),
-    FILL_IN(CellConfig.FillInConfig.class);
+    FILL_IN(CellConfig.FillInConfig.class),
+    FINANCE_BUDGETS(CellConfig.FinanceBudgetsConfig.class),
+    FINANCE_POSITIONS(CellConfig.FinancePositionsConfig.class);
 
     /**
      * The blocks a page may have and an article may not.
@@ -73,10 +75,11 @@ public enum CellContentType {
             QUIZ_TEASER,
             FORMS_CTA,
             UPCOMING_EVENTS,
-            PAST_EVENT_RECAP);
+            PAST_EVENT_RECAP,
+            FINANCE_BUDGETS);
 
     /** The blocks only a printed letter has, which mean nothing on a screen. */
-    private static final Set<CellContentType> LETTER_ONLY = EnumSet.of(SIGNATURE, FILL_IN);
+    private static final Set<CellContentType> LETTER_ONLY = EnumSet.of(SIGNATURE, FILL_IN, FINANCE_POSITIONS);
 
     private final Class<? extends CellConfig> configClass;
     private final CellConfig emptyConfig;

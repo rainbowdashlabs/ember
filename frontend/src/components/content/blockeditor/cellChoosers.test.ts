@@ -9,11 +9,12 @@ import {CellContentType} from '@/api/generated/schema'
 import {CHOOSER_CATEGORIES, chooserCategories} from './cellChoosers'
 
 describe('chooser categories', () => {
-    it('offer every kind but the signature line and the box to fill in of a letter where the editor names none', () => {
+    it('offer every kind but those only a letter holds where the editor names none', () => {
         const offered = chooserCategories().flatMap(category => category.items.map(item => item.type))
         const all = CHOOSER_CATEGORIES.flatMap(category => category.items.map(item => item.type))
 
-        expect(offered).toEqual(all.filter(type => type !== CellContentType.SIGNATURE && type !== CellContentType.FILL_IN))
+        const letterOnly: string[] = [CellContentType.SIGNATURE, CellContentType.FILL_IN, CellContentType.FINANCE_POSITIONS]
+        expect(offered).toEqual(all.filter(type => !letterOnly.includes(type)))
     })
 
     it('offer the signature line and the box to fill in where the editor names them', () => {
