@@ -51,8 +51,8 @@ import {feeDatesOfParts, type EventFeeDate} from './eventshared/feeDates'
  * its sets with their minimums, who may see and sign up, how it is shared with partners, and, once it
  * exists, its parts. Saving stores the event group itself in one request, so a refusal leaves nothing
  * half saved, and hands the sign-up and the audiences down to every part. Changing parts reads only the
- * parts again and leaves unsaved edits in the form alone. The group's fee hangs on its earliest part and is set
- * below the parts, where the fees of its other parts show too; a new group started from an appointment drafts it and
+ * parts again and leaves unsaved edits in the form alone. The group's fee hangs on its earliest part and is set in a
+ * section of the form after the questions, where the fees of its other parts show too; a new group started from an appointment drafts it and
  * asks it once the group exists, again on a save tried again after it failed.
  */
 const {t} = useI18n()
@@ -268,6 +268,11 @@ async function save() {
           </FormSection>
 
           <EventGroupQuestionsCard v-model="questions" compact/>
+          <FormSection v-if="keepsFinances && feePart" :title="t('formSections.fee')" data-testid="form-section-fee">
+            <EventFeeSection v-model:pending="fee.pending.value" :event-id="eventGroupId == null ? null : feePart.eventId"
+                             :date="feePart.date" :event-name="details.name ?? ''" embedded group :others="otherFeeDates"
+                             :owner="eventGroupId == null ? null : {kind: 'group', id: eventGroupId}"/>
+          </FormSection>
           <EventGroupFilesSection ref="filesSection" :event-group-id="eventGroupId" :requirements="requirements" compact/>
           <EventGroupShareCard :federation-share="federationShare" :can-federate="canFederate" :attention="!!saveFailure" compact/>
 
@@ -285,10 +290,6 @@ async function save() {
           <MutedText v-if="!detail" tag="p" size="sm">{{ t('eventGroups.saveFirst') }}</MutedText>
           <EventGroupPartsEditor v-else :detail="detail" :on-changed="refreshParts"/>
         </NeutralContainer>
-
-        <EventFeeSection v-if="keepsFinances && feePart" v-model:pending="fee.pending.value" :event-id="eventGroupId == null ? null : feePart.eventId"
-                         :date="feePart.date" :event-name="details.name ?? ''" :owner="eventGroupId == null ? null : {kind: 'group', id: eventGroupId}" group
-                         :others="otherFeeDates"/>
       </div>
     </AsyncSection>
   </ViewContent>
