@@ -16,6 +16,7 @@ import ErrorButton from '@/components/button/ErrorButton.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import RemoteAttachmentsCard from '@/components/attachments/RemoteAttachmentsCard.vue'
+import BorrowerInvoiceCard from '@/components/lending/BorrowerInvoiceCard.vue'
 import LoanMessageThread from '@/components/lending/LoanMessageThread.vue'
 import type {ThreadChannel} from '@/components/lending/loanThread'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
@@ -26,14 +27,17 @@ import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useConfirmAction} from '@/composables/useConfirmAction'
 import OwnLoanLines from '@/views/stationview/inventory/ownloanview/OwnLoanLines.vue'
+import {GuestRentalState} from '@/api/generated/schema'
+import RentalManageAgreement from './RentalManageAgreement.vue'
 import RentalManageChange from './RentalManageChange.vue'
 import RentalManageSummary from './RentalManageSummary.vue'
 
 /**
  * A guest's request as the mailed link opens it, on the public page or inside a station's frame: where it stands,
  * the days and the gear with their prices, confirming it while it waits for that, changing it while the station has
- * not answered, the messages with the station, the gear's documents while the guest has it, withdrawing it, and
- * deleting the guest's data once nothing is running. Opening it changes nothing.
+ * not answered, the rental agreement to sign once the request is confirmed, the messages with the station, the gear's
+ * documents while the guest has it, withdrawing it, and deleting the guest's data once nothing is running. Opening it
+ * changes nothing.
  */
 const props = defineProps<{
   token: string
@@ -68,6 +72,10 @@ const channel = computed<ThreadChannel>(() => ({
   })),
   send: text => manage.sendGuestRentalMessage(props.token, text),
 }))
+
+const loadInvoice = () => manage.getGuestRentalInvoice(props.token)
+const invoiceFileUrl = computed(() => manage.guestRentalInvoiceFileUrl(props.token))
+const paymentCodeUrl = computed(() => manage.guestRentalPaymentCodeUrl(props.token))
 
 const documents = computed(() => ({
   list: () => manage.listGuestRentalDocuments(props.token),
@@ -108,7 +116,10 @@ function changed() {
           </ButtonRow>
         </NeutralContainer>
         <OwnLoanLines :lines="lines"/>
+        <BorrowerInvoiceCard v-if="rental.state !== 'WAITING'" :load="loadInvoice" :file-url="invoiceFileUrl"
+                             :code-url="paymentCodeUrl"/>
         <RentalManageChange v-if="rental.canChange && changing" :token="token" :rental="rental" @changed="changed"/>
+        <RentalManageAgreement v-if="rental.state !== GuestRentalState.WAITING" :token="token"/>
         <RemoteAttachmentsCard v-if="rental.hasDocuments" :reader="documents" :title="t('inventory.documents.title')"
                                data-testid="rental-manage-documents"/>
         <LoanMessageThread v-if="rental.state !== 'WAITING'" :channel="channel" :mine-label="t('publicRentalManage.fromGuest')"

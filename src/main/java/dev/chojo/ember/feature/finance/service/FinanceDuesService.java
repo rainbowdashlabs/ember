@@ -231,7 +231,8 @@ public class FinanceDuesService {
                         new FinanceClaimRepository(),
                         bookings,
                         new FinanceChangeLog(new FinanceChangeRepository(), categories, new FinanceFundRepository()),
-                        new StationRepository()));
+                        new StationRepository(),
+                        invoices));
     }
 
     /**

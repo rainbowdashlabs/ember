@@ -1,0 +1,15 @@
+{
+  "charge": {
+    "PER_RENTAL": "pieces",
+    "PER_DAY": "days",
+    "PER_WEEKEND": "weekends",
+    "times": "{quantity} × {name}"
+  },
+  "invoice": {
+    "purposeGuest": "Rental {period}",
+    "purposeMember": "Loan {period}",
+    "labelGuest": "Rental",
+    "labelMember": "Loan",
+    "periodJoin": " to "
+  }
+}

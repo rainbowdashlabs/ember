@@ -12,6 +12,7 @@ import ButtonRow from '@/components/button/ButtonRow.vue'
 import HoneypotField from '@/components/input/HoneypotField.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
+import TextAreaInput from '@/components/input/text/TextAreaInput.vue'
 import CheckboxInput from '@/components/input/toggle/CheckboxInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
@@ -20,9 +21,9 @@ import type {PublicTerms} from '@/api/generated/schema'
 import type {GuestDetails} from './rentalRequest'
 
 /**
- * The guest's part of a request: name, mail, phone and occasion, the station's questions answered with the
- * waiting list's renderer, the station's rental terms and privacy notice to agree to, and a field only scripts fill
- * in. The list's lines and days are added by the page that sends it.
+ * The guest's part of a request: name, mail, phone and occasion, the billing address where the station invoices its
+ * rentals, the station's questions answered with the waiting list's renderer, the station's rental terms and privacy
+ * notice to agree to, and a field only scripts fill in. The list's lines and days are added by the page that sends it.
  */
 const props = defineProps<{
   terms: PublicTerms
@@ -42,6 +43,7 @@ const name = ref('')
 const mail = ref('')
 const phone = ref('')
 const occasion = ref('')
+const billingAddress = ref('')
 const answers = ref<Record<number, string>>({})
 const consent = ref(false)
 const website = ref('')
@@ -52,6 +54,7 @@ const answered = computed(() => props.terms.questions.every(question => !questio
 const missing = computed(() => [
   name.value.trim() === '' ? t('publicRentalRequest.missingName') : null,
   mail.value.includes('@') ? null : t('publicRentalRequest.missingMail'),
+  props.terms.asksBillingAddress && billingAddress.value.trim() === '' ? t('publicRentalRequest.missingBillingAddress') : null,
   answered.value ? null : t('publicRentalRequest.missingAnswers'),
   consent.value ? null : t('publicRentalRequest.missingConsent'),
 ].filter((item): item is string => item != null))
@@ -68,6 +71,7 @@ function send() {
     mail: mail.value.trim(),
     phone: phone.value.trim(),
     occasion: occasion.value.trim(),
+    billingAddress: props.terms.asksBillingAddress ? billingAddress.value.trim() : null,
     answers: Object.fromEntries(Object.entries(answers.value).filter(([, value]) => value.trim() !== '')),
     consent: consent.value,
     website: website.value,
@@ -90,6 +94,11 @@ function send() {
       </LabelledField>
       <LabelledField :label="t('publicRentalRequest.occasion')" hint>
         <TextInput v-model="occasion" :placeholder="t('publicRentalRequest.occasionPlaceholder')" data-testid="rental-request-occasion"/>
+      </LabelledField>
+      <LabelledField v-if="terms.asksBillingAddress" class="sm:col-span-2" :label="`${t('publicRentalRequest.billingAddress')} *`"
+                     :help="t('publicRentalRequest.billingAddressHelp')">
+        <TextAreaInput v-model="billingAddress" :rows="3" autocomplete="street-address" required aria-required="true"
+                       :maxlength="500" data-testid="rental-request-billing-address"/>
       </LabelledField>
     </div>
     <div v-if="terms.questions.length > 0" class="space-y-3">

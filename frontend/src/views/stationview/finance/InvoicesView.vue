@@ -18,10 +18,11 @@ import {
   InvoiceDirection,
   type Counterparty,
   type FinanceCategory,
+  type InvoiceFeatureMark,
   type InvoiceView,
   type MemberCompletion,
 } from '@/api/generated/schema'
-import {listCategories, listCounterparties} from '@/api/finance'
+import {listCategories, listCounterparties, listInvoiceFeatureMarks} from '@/api/finance'
 import {listCompletions} from '@/api/stationMembers'
 import {ownLedger} from '@/api/ledger'
 import {accountNameIn} from '@/components/finance/reach'
@@ -41,7 +42,8 @@ import IssueInvoiceDialog from './invoicesview/IssueInvoiceDialog.vue'
  * receipts of reimbursements, and the invoices sent, uploaded or issued here. Each tab keeps its own filters. The inbox
  * is there for whoever sorts it, who also puts new files into it, and for anybody with something waiting there. A new
  * invoice to send is issued by whoever keeps the books of an account or fund, or uploaded as a file by whoever sorts
- * the inbox; a reader who may do both chooses.
+ * the inbox; a reader who may do both chooses. Invoices sent that another feature issued, such as a rental, show
+ * that feature's label with a link to its page.
  */
 const {t} = useI18n()
 const route = useRoute()
@@ -52,6 +54,7 @@ const invoices = ref<InvoiceView[]>([])
 const categories = ref<FinanceCategory[]>([])
 const members = ref<MemberCompletion[]>([])
 const counterparties = ref<Counterparty[]>([])
+const featureMarks = ref<Record<number, InvoiceFeatureMark>>({})
 const tab = ref<InvoiceTab>('INCOMING')
 const uploadDirection = ref<InvoiceDirection>(InvoiceDirection.INCOMING)
 const issueOpen = ref(false)
@@ -83,9 +86,12 @@ function addressNamesTab(): boolean {
 }
 
 const {loading, failure, reload} = useAsyncLoader(async () => {
-  const [loadedInvoices, , loadedCategories] = await Promise.all([ownLedger.invoices(), loadReach(), listCategories().catch(() => [])])
+  const [loadedInvoices, , loadedCategories, loadedMarks] = await Promise.all([
+    ownLedger.invoices(), loadReach(), listCategories().catch(() => []), listInvoiceFeatureMarks().catch(() => []),
+  ])
   invoices.value = loadedInvoices
   categories.value = loadedCategories
+  featureMarks.value = Object.fromEntries(loadedMarks.map(mark => [mark.invoiceId, mark]))
   if (!opened && !addressNamesTab()) tab.value = openingInvoiceTab(loadedInvoices, offered.value)
   opened = true
 })
@@ -153,7 +159,7 @@ const table = useDataTable<InvoiceView>({
           <span v-else/>
           <TableColumnPicker :table="table"/>
         </div>
-        <InvoiceTable :table="table" :today="today"/>
+        <InvoiceTable :table="table" :today="today" :feature-marks="tab === 'OUTGOING' ? featureMarks : {}"/>
       </div>
     </AsyncSection>
     <IssueInvoiceDialog v-model="issueOpen" :reach="reach" :accounts="bookkeeping" :categories="categories" :members="members"

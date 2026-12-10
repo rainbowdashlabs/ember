@@ -22,7 +22,7 @@ const i18n = createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': {},
 
 const RENTAL: GuestRentalView = {
     state: 'REQUESTED', stationUid: 'uid-1', stationSlug: null, stationName: 'FF Nord', guestName: 'Mia',
-    dateFrom: '2030-06-12', dateTo: '2030-06-14', occasion: '', estimateCents: null,
+    dateFrom: '2030-06-12', dateTo: '2030-06-14', occasion: '', billingAddress: null, estimateCents: null,
     lines: [{target: 'art-4', name: 'Bänke', quantity: 20, priceCents: null, priceUnit: null, priceNote: null}],
     canConfirm: false, canChange: true, canWithdraw: true, hasDocuments: false, canDeleteData: false,
 }

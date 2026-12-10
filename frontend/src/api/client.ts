@@ -52,6 +52,7 @@ const STEP_UP_CATEGORIES: readonly StepUpCategory[] = [
     'FEDERATION',
     'INSTANCE_CONFIG',
     'ROLE_CHANGE',
+    'WITNESS_SIGNING',
 ]
 
 /**

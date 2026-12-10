@@ -7,7 +7,8 @@
 import {enableAutoUnmount, flushPromises, mount, shallowMount} from '@vue/test-utils'
 import {createI18n} from 'vue-i18n'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
-import type {OwnLoanDetail, OwnLoanView as OwnLoan} from '@/api/generated/schema'
+import type {BorrowerInvoice, OwnLoanDetail, OwnLoanView as OwnLoan} from '@/api/generated/schema'
+import BorrowerInvoiceCard from '@/components/lending/BorrowerInvoiceCard.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import ErrorButton from '@/components/button/ErrorButton.vue'
 import RemoteAttachmentsCard from '@/components/attachments/RemoteAttachmentsCard.vue'
@@ -25,6 +26,9 @@ const api = vi.hoisted(() => ({
     withdrawOwnLoan: vi.fn(),
     listOwnLoanDocuments: vi.fn(),
     ownLoanDocumentUrl: (loanId: number, documentId: number) => `/lending/own/loans/${loanId}/documents/${documentId}/file`,
+    getOwnLoanInvoice: vi.fn(),
+    ownLoanInvoiceFileUrl: (loanId: number) => `/lending/own/loans/${loanId}/invoice/file`,
+    ownLoanPaymentCodeUrl: (loanId: number) => `/lending/own/loans/${loanId}/invoice/payment-code`,
 }))
 vi.mock('@/api/lendingOwn', () => api)
 
@@ -66,6 +70,20 @@ describe('OwnLoanView', () => {
         expect(wrapper.findComponent(OwnLoanLines).props('lines')).toHaveLength(1)
         expect(wrapper.findComponent(OwnLoanMessages).props('loanId')).toBe(9)
         expect(wrapper.findComponent(RemoteAttachmentsCard).exists()).toBe(false)
+    })
+
+    it('shows the invoice of the loan, its payment code read with the session', async () => {
+        const invoice: BorrowerInvoice = {reference: 'RE-2030-0001', amountCents: 5000, openCents: 5000, state: 'OPEN', payable: true}
+        api.getOwnLoan.mockResolvedValue(detail({status: 'LENT', canWithdraw: false}))
+        api.getOwnLoanInvoice.mockResolvedValue(invoice)
+        const wrapper = await page()
+        const card = wrapper.findComponent(BorrowerInvoiceCard)
+
+        expect(await card.props('load')()).toEqual(invoice)
+        expect(api.getOwnLoanInvoice).toHaveBeenCalledWith(9)
+        expect(card.props('fileUrl')).toBe('/lending/own/loans/9/invoice/file')
+        expect(card.props('codeUrl')).toBe('/lending/own/loans/9/invoice/payment-code')
+        expect(card.props('codeAuthed')).toBe(true)
     })
 
     it('reads the gear\'s documents of a loan that is handed over', async () => {

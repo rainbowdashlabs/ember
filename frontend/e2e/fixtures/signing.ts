@@ -7,7 +7,7 @@ import {expect, type Page} from '@playwright/test'
 import {DEMO_PASSWORD} from './auth'
 
 /** A few strokes on the drawing pad, which is all a signature picture needs. */
-async function drawSignature(page: Page) {
+export async function drawSignature(page: Page) {
     const box = await page.getByTestId('signature-canvas').boundingBox()
     if (!box) throw new Error('The drawing pad has no size')
     await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.6)

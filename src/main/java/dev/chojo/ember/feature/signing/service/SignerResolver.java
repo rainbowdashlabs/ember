@@ -87,6 +87,8 @@ public class SignerResolver {
             }
             case ANY_GUARDIAN -> named(field, null, SignerCapacity.GUARDIAN, statement);
             case ISSUER -> named(field, issuerId, SignerCapacity.ACCOUNT_HOLDER, statement);
+            case BORROWER ->
+                throw new IllegalArgumentException("A member's document has no borrower to sign: " + field.name());
         };
     }
 

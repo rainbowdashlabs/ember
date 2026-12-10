@@ -5,6 +5,7 @@
  */
 import client from './client'
 import type {
+    BorrowerInvoice,
     CartDetails,
     CartLineCheck,
     CartView,
@@ -78,6 +79,22 @@ export async function listOwnLoanDocuments(loanId: number): Promise<RemoteLendin
 }
 
 /** Where one of those documents is downloaded from. */
+/** The invoice of the member's own loan and what is still open of it; null while none is issued. */
+export async function getOwnLoanInvoice(loanId: number): Promise<BorrowerInvoice | null> {
+    const response = await client.get<BorrowerInvoice | ''>(`/lending/own/loans/${loanId}/invoice`)
+    return response.status === 204 || !response.data ? null : response.data
+}
+
+/** Where the invoice's PDF of the member's own loan is read, relative to the API. */
+export function ownLoanInvoiceFileUrl(loanId: number): string {
+    return `/lending/own/loans/${loanId}/invoice/file`
+}
+
+/** Where the payment code of the member's own loan is read, relative to the API and behind the session. */
+export function ownLoanPaymentCodeUrl(loanId: number): string {
+    return `/lending/own/loans/${loanId}/invoice/payment-code`
+}
+
 export function ownLoanDocumentUrl(loanId: number, documentId: number): string {
     return `/lending/own/loans/${loanId}/documents/${documentId}/file`
 }

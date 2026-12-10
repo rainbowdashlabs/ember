@@ -33,6 +33,8 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param consentPrivacyLink the privacy notice shown, or {@code null} for the instance's
  * @param submitterHash      the hashed network address the request came from, or {@code null}
  * @param createdAt          when the request was sent
+ * @param billingAddress     the address the invoice goes to, asked while the station invoices its loans, or
+ *                           {@code null}
  */
 public record PendingRental(
         int id,
@@ -50,13 +52,14 @@ public record PendingRental(
         @Nullable String consentTermsHash,
         @Nullable String consentPrivacyLink,
         @Nullable String submitterHash,
-        Instant createdAt) {
+        Instant createdAt,
+        @Nullable String billingAddress) {
 
     /** The columns {@link #map()} reads. */
     public static final String COLUMNS =
             "id, station_id, name, mail, phone, answers::TEXT AS answers, lines::TEXT AS lines, date_from, date_to,"
                     + " occasion, estimate_cents, consent_at, consent_terms_hash, consent_privacy_link, submitter_hash,"
-                    + " created_at";
+                    + " created_at, billing_address";
 
     /** Reads one row. */
     public static RowMapping<PendingRental> map() {
@@ -76,6 +79,7 @@ public record PendingRental(
                 row.getString("consent_terms_hash"),
                 row.getString("consent_privacy_link"),
                 row.getString("submitter_hash"),
-                row.get("created_at", INSTANT_TIMESTAMP));
+                row.get("created_at", INSTANT_TIMESTAMP),
+                row.getString("billing_address"));
     }
 }

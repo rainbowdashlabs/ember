@@ -17,6 +17,7 @@ import {financeTemplatesInUse} from '@/api/documentTemplates'
 import {usePermissions} from '@/composables/usePermissions'
 import {showToast} from '@/util/toast'
 import {useTemplateEditor} from './templateeditview/useTemplateEditor'
+import {drawsFinance} from './templateeditview/templateDraft'
 import GeneralPanel from './templateeditview/GeneralPanel.vue'
 import IssuerPanel from './templateeditview/IssuerPanel.vue'
 import LetterPanel from './templateeditview/LetterPanel.vue'
@@ -67,7 +68,7 @@ const duplication = useTemplateDuplication(props.screens)
 
 const {hasPermission, isModuleEnabled} = usePermissions()
 const managesFinances = computed(() => isModuleEnabled(StationModule.FINANCE) && hasPermission(StationPermission.FINANCE_MANAGER))
-const locked = computed(() => (saved.value?.financeKind ?? TemplateFinanceKind.NONE) !== TemplateFinanceKind.NONE && !managesFinances.value)
+const locked = computed(() => drawsFinance(saved.value?.financeKind ?? TemplateFinanceKind.NONE) && !managesFinances.value)
 
 const isPdf = computed(() => draft.value.kind === DocumentTemplateKind.PDF)
 const forMembers = computed(() => draft.value.financeKind === TemplateFinanceKind.NONE)

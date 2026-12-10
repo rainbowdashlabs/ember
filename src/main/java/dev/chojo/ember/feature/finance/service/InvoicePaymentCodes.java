@@ -8,13 +8,19 @@ package dev.chojo.ember.feature.finance.service;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.ChangeActor;
+import dev.chojo.ember.feature.finance.entity.ClaimDirection;
+import dev.chojo.ember.feature.finance.entity.ClaimState;
+import dev.chojo.ember.feature.finance.entity.FinanceClaim;
+import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.Iban;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.entity.PaymentOrder;
+import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -25,7 +31,8 @@ import java.util.Objects;
 /**
  * The payment code a banking app scans to pay an incoming invoice: the payee's IBAN from the address book entry or
  * the bank details of the member set as its payee, or else from the e-invoice or payment code read from its file, the
- * open amount and the invoice number as purpose.
+ * open amount and the invoice number as purpose. It also draws the code a payer scans for what they owe the station
+ * on a claim.
  */
 @Singleton
 public class InvoicePaymentCodes {
@@ -34,6 +41,8 @@ public class InvoicePaymentCodes {
     private final PaymentCodeService codes;
     private final FinanceBankReads reads;
     private final FinanceReimbursementRepository reimbursements;
+    private final FinanceAccountRepository accounts;
+    private final FinanceHolderRepository holders;
 
     @Inject
     public InvoicePaymentCodes(
@@ -41,12 +50,48 @@ public class InvoicePaymentCodes {
             FinanceAddressBookRepository book,
             PaymentCodeService codes,
             FinanceBankReads reads,
-            FinanceReimbursementRepository reimbursements) {
+            FinanceReimbursementRepository reimbursements,
+            FinanceAccountRepository accounts,
+            FinanceHolderRepository holders) {
         this.access = access;
         this.book = book;
         this.codes = codes;
         this.reads = reads;
         this.reimbursements = reimbursements;
+        this.accounts = accounts;
+        this.holders = holders;
+    }
+
+    /**
+     * The payment code for what somebody still owes the station on a claim, such as an invoice another feature
+     * issued: the holder of the claim's fund or account as payee, the account's IBAN and BIC, the open rest, and the
+     * claim's reference as purpose, or its own purpose (the invoice number) where it has none, so the bank import
+     * matches the payment to the claim. It checks no right; the caller decides who draws it, and nothing it reads is
+     * the payer's own data.
+     *
+     * @param claim the claim, owed to the station and open
+     * @return the PNG image
+     */
+    public byte[] codeForReceivable(FinanceClaim claim) {
+        Integer accountId = claim.accountId();
+        if (claim.direction() != ClaimDirection.RECEIVABLE
+                || claim.state() != ClaimState.OPEN
+                || accountId == null
+                || claim.openCents() <= 0) {
+            throw FinanceRefusal.INVOICE_NOT_PAYABLE.raise();
+        }
+        var account = accounts.findById(accountId)
+                .filter(found -> found.stationId() == claim.stationId())
+                .orElseThrow(FinanceRefusal.INVOICE_NOT_PAYABLE::raise);
+        String iban = account.iban();
+        if (iban == null) throw FinanceRefusal.PAYEE_WITHOUT_IBAN.raise();
+        String payee = holders.findById(access.holderOf(account, claim.fundId()))
+                .map(FinanceHolder::name)
+                .filter(name -> !name.isBlank())
+                .orElse(account.name());
+        String reference = claim.reference();
+        String purpose = reference == null || reference.isBlank() ? claim.purpose() : reference;
+        return codes.png(new PaymentOrder(payee, new Iban(iban), account.bic(), claim.openCents(), purpose));
     }
 
     /**

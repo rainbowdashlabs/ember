@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.generator.service;
 
 import dev.chojo.ember.api.refusal.DocumentRefusal;
+import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.api.refusal.RefusalDetail;
 import dev.chojo.ember.feature.cluster.service.ClusterProfileFieldService;
@@ -101,7 +102,8 @@ public class PlaceholderCatalogue {
     /**
      * Every placeholder a template of the owner can name, in the order the picker shows them: by
      * category, and within the member and each guardian the values every member has before the profile
-     * answers in the order of the form, the station's before the association's.
+     * answers in the order of the form, the station's before the association's. The values of a loan are a
+     * station's only, since only a station's template draws rental agreements and invoices.
      *
      * @param owner the station or the association that keeps the template
      * @return the placeholders
@@ -114,6 +116,8 @@ public class PlaceholderCatalogue {
                 .map(value -> value.in(language))
                 .filter(placeholder ->
                         asked.hasAssociation() || placeholder.category() != PlaceholderCategory.ASSOCIATION)
+                .filter(placeholder ->
+                        owner instanceof Owner.Station || placeholder.category() != PlaceholderCategory.LOAN)
                 .forEach(out::add);
         PronounKey.all().stream().map(pronoun -> pronoun.in(language)).forEach(out::add);
         addAnswers(out, asked.station(), PROFILE, PlaceholderSubgroup.PROFILE, language);
@@ -264,9 +268,9 @@ public class PlaceholderCatalogue {
      * Refuses a template naming a placeholder its owner does not have, a legal one naming the name a
      * member is called by, one naming the values of an appointment without being meant for
      * appointments, where they would never be filled, one using the values of a finance document without
-     * drawing one, and one giving a format that cannot print its
-     * value: a format to a value that holds no date, or one that is no ready-made format and no valid own
-     * one, or one with a time of day for a date without.
+     * drawing one, one using the values of a loan without drawing a rental agreement or an invoice, and one
+     * giving a format that cannot print its value: a format to a value that holds no date, or one that is no
+     * ready-made format and no valid own one, or one with a time of day for a date without.
      *
      * @param owner the station or the association that keeps the template
      * @param draft the template
@@ -292,6 +296,10 @@ public class PlaceholderCatalogue {
                     && !draft.financeKind().drawsFinance()) {
                 throw FinanceRefusal.FINANCE_VALUES_OUTSIDE.raise(RefusalDetail.text(placeholder.label()));
             }
+            if (placeholder.category() == PlaceholderCategory.LOAN
+                    && !draft.financeKind().printsLoan()) {
+                throw FederationRefusal.LENDING_LOAN_VALUES_OUTSIDE.raise(RefusalDetail.text(placeholder.label()));
+            }
             String format = written.format();
             if (format != null) requirePrintable(placeholder, format);
         }
@@ -301,7 +309,8 @@ public class PlaceholderCatalogue {
     /**
      * Refuses a shared header or footer containing a placeholder its owner does not have or a format that cannot
      * print its value, and refuses it for the templates in use that print it: the values of an appointment
-     * where one of them is not meant for appointments, and the name a member is called by where one of
+     * where one of them is not meant for appointments, the values of a loan where one of them draws neither rental
+     * agreements nor invoices, and the name a member is called by where one of
      * them is legal.
      *
      * @param owner    the station or the association that keeps the variant
@@ -321,6 +330,11 @@ public class PlaceholderCatalogue {
             if (placeholder.eventOnly() && printing.stream().anyMatch(template -> !template.forAppointments())) {
                 throw DocumentRefusal.DOCUMENT_TEMPLATE_APPOINTMENT_VALUES_OUTSIDE.raise(
                         RefusalDetail.text(placeholder.label()));
+            }
+            if (placeholder.category() == PlaceholderCategory.LOAN
+                    && printing.stream()
+                            .anyMatch(template -> !template.financeKind().printsLoan())) {
+                throw FederationRefusal.LENDING_LOAN_VALUES_OUTSIDE.raise(RefusalDetail.text(placeholder.label()));
             }
             String format = written.format();
             if (format != null) requirePrintable(placeholder, format);

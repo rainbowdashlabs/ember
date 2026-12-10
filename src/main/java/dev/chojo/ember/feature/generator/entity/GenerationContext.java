@@ -20,13 +20,15 @@ import java.util.stream.Collectors;
  * @param answers     what the person generating answered the template's questions with, by the key of the
  *                    question; a question left out takes its suggestion
  * @param finance     the invoice or donation receipt a finance template draws, or null for any other document
+ * @param loan        the loan a rental agreement or an invoice is drawn for, or null for any other document
  */
 public record GenerationContext(
         @Nullable Integer generatedBy,
         @Nullable EventFacts event,
         DocumentIssuer issuer,
         Map<String, String> answers,
-        @Nullable FinanceFacts finance) {
+        @Nullable FinanceFacts finance,
+        @Nullable LoanFacts loan) {
 
     public GenerationContext {
         answers = answers == null
@@ -36,13 +38,13 @@ public record GenerationContext(
                         .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
-    /** A context of a document that is no finance document. */
+    /** A context of a document that is neither a finance document nor drawn for a loan. */
     public GenerationContext(
             @Nullable Integer generatedBy,
             @Nullable EventFacts event,
             DocumentIssuer issuer,
             Map<String, String> answers) {
-        this(generatedBy, event, issuer, answers, null);
+        this(generatedBy, event, issuer, answers, null, null);
     }
 
     /** A context in which nobody answers the template's questions, so every one takes its suggestion. */
@@ -55,7 +57,15 @@ public record GenerationContext(
      * @return this context with those answers
      */
     public GenerationContext answering(Map<String, String> given) {
-        return new GenerationContext(generatedBy, event, issuer, given, finance);
+        return new GenerationContext(generatedBy, event, issuer, given, finance, loan);
+    }
+
+    /**
+     * @param facts the loan the document is drawn for
+     * @return this context with the loan's values, as an invoice issued for a loan prints them
+     */
+    public GenerationContext withLoan(LoanFacts facts) {
+        return new GenerationContext(generatedBy, event, issuer, answers, finance, facts);
     }
 
     /**
@@ -67,7 +77,19 @@ public record GenerationContext(
      * @return the context
      */
     public static GenerationContext forFinance(int memberId, DocumentIssuer issuer, FinanceFacts facts) {
-        return new GenerationContext(memberId, null, issuer, Map.of(), facts);
+        return new GenerationContext(memberId, null, issuer, Map.of(), facts, null);
+    }
+
+    /**
+     * A rental agreement or another document about no member drawn for a loan of the station.
+     *
+     * @param generatedBy the member who draws it, or null where nobody does, as when the guest confirms a request
+     * @param issuer      who issues it for the station
+     * @param facts       what it states about the loan
+     * @return the context
+     */
+    public static GenerationContext forLoan(@Nullable Integer generatedBy, DocumentIssuer issuer, LoanFacts facts) {
+        return new GenerationContext(generatedBy, null, issuer, Map.of(), null, facts);
     }
 
     /** A document nobody generates, for no appointment and without an issuer, as a preview without a member. */

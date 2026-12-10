@@ -17,6 +17,7 @@ import type {LetterEdgeSource} from '@/api/letterEdges'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import type {Failure} from '@/util/failure'
 import {provideBlockEditorOptions} from '@/composables/useBlockEditorOptions'
+import {signersOf} from '@/components/documents/signers'
 import {useEditorFontArea} from '@/composables/useEditorFonts'
 import {useSession} from '@/composables/useSession'
 import {toEditRows} from '@/util/blockSwitch'
@@ -46,7 +47,7 @@ import type {TemplateDraft} from './templateDraft'
 const draft = defineModel<TemplateDraft>({required: true})
 
 const props = defineProps<{
-  catalogue: Omit<LetterCatalogue, 'legal' | 'invoice'>
+  catalogue: Omit<LetterCatalogue, 'legal' | 'invoice' | 'signers'>
   defaultFamily: string
   source: TemplateSource
   /** The shared headers and footers the template may print. */
@@ -71,6 +72,7 @@ const catalogue = computed<LetterCatalogue>(() => ({
   ...props.catalogue,
   legal: draft.value.legal,
   invoice: draft.value.financeKind === TemplateFinanceKind.INVOICE,
+  signers: signersOf(draft.value.financeKind),
 }))
 
 provideBlockEditorOptions(() => letterBlockOptions(catalogue.value, LetterPart.BODY))

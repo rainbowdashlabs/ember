@@ -14,7 +14,9 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import {describeFailure, type Failure} from '@/util/failure'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import {
+  BorrowerKind,
   LendingStatus,
+  StationModule,
   StationPermission,
   type AvailableItemDetail,
   type EnrichedMessage,
@@ -28,6 +30,9 @@ import {useAsyncAction} from '@/composables/useAsyncAction'
 import LendingRequestHeader from './lendingrequestview/LendingRequestHeader.vue'
 import LendingRequestInfo from './lendingrequestview/LendingRequestInfo.vue'
 import LendingGuestCard from './lendingrequestview/LendingGuestCard.vue'
+import LoanChargesPanel from './lendingrequestview/LoanChargesPanel.vue'
+import LendingAgreementCard from './lendingrequestview/LendingAgreementCard.vue'
+import LoanInvoiceCard from './lendingrequestview/LoanInvoiceCard.vue'
 import LendingItemsTable from './lendingrequestview/LendingItemsTable.vue'
 import LendingActionsBar from './lendingrequestview/LendingActionsBar.vue'
 import LendingItemAssignment from './lendingrequestview/LendingItemAssignment.vue'
@@ -41,12 +46,20 @@ const routes = useInventoryRoutes()
 const {t} = useI18n()
 const route = useRoute()
 const router = useRouter()
-const {loaded, hasPermission} = useSession()
+const {loaded, hasPermission, isModuleEnabled} = useSession()
 
 const detail = ref<LendingRequestDetail | null>(null)
 const canBorrowAgain = computed(() => !!detail.value && !detail.value.request.isOwner
     && detail.value.request.request.status !== LendingStatus.REQUESTED
     && hasPermission(StationPermission.INVENTORY_LENDING_REQUEST))
+/** Loans to members and guests carry charges, which the people who manage lending keep. */
+const showsCharges = computed(() => !!detail.value && detail.value.request.isOwner
+    && detail.value.request.request.borrowerKind !== BorrowerKind.STATION
+    && hasPermission(StationPermission.INVENTORY_LENDING_MANAGER))
+/** Changes once an invoice is issued, so the charges show as fixed. */
+const chargesKey = ref(0)
+/** Changes once the charges or the billing address are saved, so the invoice shows what still keeps it back. */
+const invoiceKey = ref(0)
 const messages = ref<EnrichedMessage[]>([])
 const newMessage = ref('')
 const showDeclineModal = ref(false)
@@ -123,7 +136,7 @@ function toggleItem(itemId: number) {
   selectedItemIds.value = s
 }
 
-const {running: assigning, run: handleAssignAndLend} = useAsyncAction(async () => {
+const {running: assigning, run: handleAssignAndLend, failure: assignFailure} = useAsyncAction(async () => {
   const items = availableItems.value
       .filter(i => selectedItemIds.value.has(i.itemId))
       .map(i => ({requestItemId: i.requestItemId, itemId: i.itemId}))
@@ -204,7 +217,7 @@ function handleClose() {
       {{ t('lending.backToList') }}
     </SecondaryButton>
 
-    <Spinner v-if="loading"/>
+    <Spinner v-if="loading && !detail"/>
     <FailureAlert v-else-if="failure" :failure="failure"/>
 
     <template v-else-if="detail">
@@ -212,6 +225,13 @@ function handleClose() {
       <LendingRequestHeader :detail="detail"/>
       <LendingRequestInfo :detail="detail"/>
       <LendingGuestCard v-if="detail.guest" :guest="detail.guest"/>
+      <LoanChargesPanel v-if="showsCharges" :key="`charges-${chargesKey}-${detail.request.request.status}`" :request-id="detail.request.request.id"
+                        @changed="invoiceKey++"/>
+      <LendingAgreementCard v-if="detail.guest && hasPermission(StationPermission.INVENTORY_LENDING_MANAGER)"
+                            :key="detail.request.request.status" :request-id="detail.request.request.id"
+                            :status="detail.request.request.status"/>
+      <LoanInvoiceCard v-if="showsCharges && isModuleEnabled(StationModule.FINANCE)" :key="`invoice-${invoiceKey}-${detail.request.request.status}`"
+                       :request-id="detail.request.request.id" @issued="chargesKey++"/>
       <LendingItemsTable :detail="detail"/>
       <LendingActionsBar
           :detail="detail"
@@ -222,6 +242,7 @@ function handleClose() {
           @close="handleClose"/>
       <ReturnCheckPanel v-if="checkingReturn" :request-id="detail.request.request.id" @done="returnChecked" @cancel="checkingReturn = false"/>
       <BorrowAgainPanel v-if="canBorrowAgain" :request-id="detail.request.request.id"/>
+      <FailureAlert :failure="assignFailure" class="mb-4"/>
       <LendingItemAssignment
           v-if="detail.request.allowedSteps.includes(LendingStatus.LENT)"
           :loading="loadingItems"

@@ -46,14 +46,14 @@ public class ProcedureDocumentTemplates implements DocumentStepTemplates {
 
     /**
      * Whether a template may be the document of a step at all: one meant for appointments is not, since it
-     * is drawn for an appointment a procedure does not have, and neither is one for invoices or donation
-     * receipts, which only the finances draw. Choosing a step's document and generating it both ask this.
+     * is drawn for an appointment a procedure does not have, and neither is one for invoices, donation
+     * receipts or rental agreements, which are about no member. Choosing a step's document and generating it both ask this.
      *
      * @param template the template
      * @return whether a step may name it
      */
     static boolean mayBeAStep(DocumentTemplate template) {
-        return !template.forAppointments() && !template.financeKind().drawsFinance();
+        return !template.forAppointments() && !template.financeKind().aboutNoMember();
     }
 
     @Override

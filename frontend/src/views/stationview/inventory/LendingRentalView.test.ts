@@ -18,6 +18,7 @@ import RentalNotifySection from './lendingrentalview/RentalNotifySection.vue'
 import RentalOpenSection from './lendingrentalview/RentalOpenSection.vue'
 import RentalQuestionsSection from './lendingrentalview/RentalQuestionsSection.vue'
 import {blankRentalField} from './lendingrentalview/rentalFieldDraft'
+import RentalInvoicingSection from './lendingrentalview/RentalInvoicingSection.vue'
 
 enableAutoUnmount(afterEach)
 
@@ -34,8 +35,9 @@ vi.mock('@/api/lendingRental', () => api)
 vi.mock('@/api/stationMembers', () => ({
     listCompletions: vi.fn(async () => [{id: 4, name: 'Mia', email: null, userType: 'MEMBER'}]),
 }))
+let financeOn = false
 vi.mock('@/composables/useSession', () => ({
-    useSession: () => ({sessionInfo: computed(() => ({stationId: 'uid-1'}))}),
+    useSession: () => ({sessionInfo: computed(() => ({stationId: 'uid-1'})), isModuleEnabled: () => financeOn}),
 }))
 
 const i18n = createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': {}, en: {}}, missingWarn: false, fallbackWarn: false})
@@ -63,8 +65,15 @@ function settingsSave(wrapper: Awaited<ReturnType<typeof page>>) {
 describe('LendingRentalView', () => {
     beforeEach(() => {
         vi.clearAllMocks()
+        financeOn = false
         api.getRentalSettings.mockResolvedValue({settings: SETTINGS, canOpen: true, longestRetentionDays: 180})
         api.listRentalFields.mockResolvedValue([field(2, 1, 'Anlass'), field(1, 0, 'Anschrift')])
+    })
+
+    it('shows where loans are invoiced only while the organisation keeps its finances here', async () => {
+        expect((await page()).findComponent(RentalInvoicingSection).exists()).toBe(false)
+        financeOn = true
+        expect((await page()).findComponent(RentalInvoicingSection).exists()).toBe(true)
     })
 
     it('shows the settings, the members to notify and the questions in their order', async () => {

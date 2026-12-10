@@ -18,7 +18,7 @@ import OwnDuesList from '@/views/stationview/finance/overviewview/OwnDuesList.vu
 import {SAMPLE_BANK, SAMPLE_OWN_DUES, SAMPLE_REIMBURSEMENTS, SAMPLE_TODAY} from '../sampleFinance'
 
 /**
- * The part "Für mich" the overview opens with: the reader's dues with the payment code, the reimbursements they ask
+ * The part "Für mich" the overview opens with: the reader's dues with the payment code, their other invoices, the reimbursements they ask
  * for, the bank details they are paid back to, who sees them, and how to change or remove them. The samples sit in
  * inert blocks.
  */
@@ -31,6 +31,7 @@ const {t} = useI18n()
     <p>{{ t('helpCenter.financeOverview.duesText') }}</p>
     <p>{{ t('helpCenter.financeOverview.raiseOwnText') }}</p>
     <p>{{ t('helpCenter.financeOverview.ownInvoiceText') }}</p>
+    <p>{{ t('helpCenter.financeOverview.ownInvoicesText') }}</p>
     <p>{{ t('helpCenter.financeOverview.wardsDuesText') }}</p>
     <NeutralContainer inert class="space-y-3">
       <SubHeader>{{ t('finance.dues.ownTitle') }}</SubHeader>

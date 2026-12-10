@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.documents.service;
 
 import dev.chojo.ember.api.refusal.DocumentRefusal;
 import dev.chojo.ember.feature.documents.entity.Document;
+import dev.chojo.ember.feature.documents.entity.DocumentKind;
 import dev.chojo.ember.feature.documents.entity.SealedVersion;
 import dev.chojo.ember.feature.documents.entity.Uploader;
 import dev.chojo.ember.feature.documents.repository.DocumentRepository;
@@ -147,7 +148,17 @@ public class DocumentService {
             Uploader uploader,
             List<String> tags) {
         return store(
-                stationId, memberIds, title, fileName, mimeType, data, hidden, keepOnArchive, uploader, tags, false);
+                stationId,
+                memberIds,
+                title,
+                fileName,
+                mimeType,
+                data,
+                hidden,
+                keepOnArchive,
+                uploader,
+                tags,
+                DocumentKind.GENERAL);
     }
 
     /**
@@ -158,7 +169,27 @@ public class DocumentService {
      */
     public Document storeInvoice(
             int stationId, String title, String fileName, @Nullable String mimeType, byte[] data, Uploader uploader) {
-        return store(stationId, List.of(), title, fileName, mimeType, data, false, true, uploader, List.of(), true);
+        return storeKeptApart(stationId, DocumentKind.INVOICE, title, fileName, mimeType, data, uploader);
+    }
+
+    /**
+     * Takes a document of a feature in, such as an invoice or the rental agreement of a loan: of its kind from its
+     * first moment, which no document list shows, bound to nobody and kept when members leave. The feature that
+     * files it links it and serves it to whoever may read it there.
+     *
+     * @param kind     what it is, never {@link DocumentKind#GENERAL}
+     * @param mimeType the type the intake settled on, or {@code null} where there is none
+     */
+    public Document storeKeptApart(
+            int stationId,
+            DocumentKind kind,
+            String title,
+            String fileName,
+            @Nullable String mimeType,
+            byte[] data,
+            Uploader uploader) {
+        if (!kind.keptApart()) throw new IllegalArgumentException("The station's paperwork is not kept apart");
+        return store(stationId, List.of(), title, fileName, mimeType, data, false, true, uploader, List.of(), kind);
     }
 
     private Document store(
@@ -172,10 +203,10 @@ public class DocumentService {
             boolean keepOnArchive,
             Uploader uploader,
             List<String> tags,
-            boolean invoice) {
+            DocumentKind kind) {
         String type = Objects.requireNonNullElse(mimeType, MediaTypes.UNTYPED);
         var document = repository.create(
-                stationId, title, fileName, type, data.length, hidden, keepOnArchive, uploader, memberIds, invoice);
+                stationId, title, fileName, type, data.length, hidden, keepOnArchive, uploader, memberIds, kind);
         storage.store(
                 scope(stationId), StorageCategory.MEMBER_DOCUMENTS, contentKey(document.id()), CONTENT, data, type);
         repository.setTags(document.id(), stationId, tags);

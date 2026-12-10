@@ -147,6 +147,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
 import dev.chojo.ember.feature.finance.service.FinanceAccessService;
@@ -1489,7 +1490,9 @@ public abstract class RepositoryTestBase {
                 new FinanceAddressBookRepository(),
                 new PaymentCodeService(),
                 financeBankReads(),
-                new FinanceReimbursementRepository());
+                new FinanceReimbursementRepository(),
+                new FinanceAccountRepository(),
+                new FinanceHolderRepository());
     }
 
     /**
@@ -1527,7 +1530,11 @@ public abstract class RepositoryTestBase {
      */
     protected static FinanceClaimService claimService(FinanceBookingService bookings) {
         return new FinanceClaimService(
-                new FinanceClaimRepository(), bookings, financeChanges(), new StationRepository());
+                new FinanceClaimRepository(),
+                bookings,
+                financeChanges(),
+                new StationRepository(),
+                new FinanceInvoiceRepository());
     }
 
     /** The system as the finance change log records it, for finance calls a test makes without a member. */

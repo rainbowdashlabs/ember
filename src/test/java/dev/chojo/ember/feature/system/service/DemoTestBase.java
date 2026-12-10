@@ -25,6 +25,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceInvoiceFeatureLinkRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceOnboardingRepository;
 import dev.chojo.ember.feature.finance.repository.FinancePartnerRepository;
@@ -273,7 +274,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 mock(MailTemplateRenderer.class),
                 stationRepo,
                 claimService(bookingService),
-                new GuardianPolicy(stationMemberRepo));
+                new GuardianPolicy(stationMemberRepo),
+                new FinanceInvoiceFeatureLinkRepository());
         var setup = new FinanceSetupService(
                 holders,
                 accounts,

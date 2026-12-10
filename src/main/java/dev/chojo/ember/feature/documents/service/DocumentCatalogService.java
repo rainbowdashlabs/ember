@@ -44,12 +44,13 @@ public class DocumentCatalogService {
     }
 
     /**
-     * A document of the station's paperwork. An invoice is kept with the finances and is not one of them.
+     * A document of the station's paperwork. An invoice is kept with the finances and a rental agreement with its
+     * loan, and neither is one of them.
      *
-     * @return the document, or empty when there is none by that id or it is an invoice
+     * @return the document, or empty when there is none by that id or it is kept apart
      */
     public Optional<Document> find(int id) {
-        return documents.findById(id).filter(document -> !document.invoice());
+        return documents.findById(id).filter(document -> !document.keptApart());
     }
 
     /**

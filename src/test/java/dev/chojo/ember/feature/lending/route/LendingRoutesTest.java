@@ -26,6 +26,7 @@ import dev.chojo.ember.feature.lending.service.LendingRequestViewService.Availab
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService.EnrichedMessage;
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService.LendingRequestResponse;
 import dev.chojo.ember.feature.lending.service.LoanService;
+import dev.chojo.ember.feature.lending.service.RentalAgreements;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import io.javalin.testtools.Request;
@@ -49,6 +50,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -68,6 +70,7 @@ class LendingRoutesTest {
     private LoanService lending;
     private FederatedLendingService federated;
     private LendingRequestViewService views;
+    private RentalAgreements agreements;
     private RouteHarness harness;
 
     private static LendingRequest request(LendingStatus status) {
@@ -91,12 +94,14 @@ class LendingRoutesTest {
         lending = mock(LoanService.class);
         federated = mock(FederatedLendingService.class);
         views = mock(LendingRequestViewService.class);
+        agreements = mock(RentalAgreements.class);
         when(views.describe(any(LendingRequest.class), eq(STATION), anyBoolean()))
                 .thenReturn(VIEW);
         when(views.requireParty(eq(5), eq(STATION), anyBoolean())).thenReturn(REQUEST);
         when(views.requireOwner(5, STATION)).thenReturn(REQUEST);
         when(lending.findRequest(5)).thenReturn(Optional.of(REQUEST));
-        harness = RouteHarness.serving(new LendingRoutes(lending, federated, views, mock(GuestDetails.class)));
+        harness = RouteHarness.serving(
+                new LendingRoutes(lending, federated, views, mock(GuestDetails.class), agreements));
     }
 
     private Consumer<Request.Builder> manager() {
@@ -207,6 +212,20 @@ class LendingRoutesTest {
         verify(lending).assignItem(5, 1, 9, STATION);
     }
 
+    /** A guest loan whose rental agreement the station waits for is not handed out while it is unsigned. */
+    @Test
+    void anUnsignedAgreementHoldsTheHandoutBack() {
+        doThrow(FederationRefusal.LENDING_AGREEMENT_UNSIGNED.raise())
+                .when(agreements)
+                .requireSignedBeforeHandout(STATION, 5);
+
+        var answer = harness.request(client -> client.post(PREFIX + "/lending/requests/5/lent", null, manager()));
+
+        assertEquals(409, answer.code());
+        assertEquals(FederationRefusal.LENDING_AGREEMENT_UNSIGNED, refusalOf(answer));
+        verify(lending, never()).markLent(anyInt(), anyInt());
+    }
+
     @Test
     void itemsAreAssignedOnlyToAnApprovedRequest() {
         when(views.requireOwner(5, STATION)).thenReturn(request(LendingStatus.REQUESTED));
@@ -282,7 +301,8 @@ class LendingRoutesTest {
                 "Mia",
                 null);
         when(lending.findRequest(7)).thenReturn(Optional.of(memberLoan));
-        var routes = RouteHarness.serving(new LendingRoutes(lending, federated, realViews, mock(GuestDetails.class)));
+        var routes = RouteHarness.serving(
+                new LendingRoutes(lending, federated, realViews, mock(GuestDetails.class), agreements));
         var asker = routes.as(TestSessions.member(STATION, StationPermission.INVENTORY_LENDING_REQUEST));
         var lendingManager = routes.as(TestSessions.member(
                 STATION, StationPermission.INVENTORY_LENDING_MANAGER, StationPermission.INVENTORY_READ));

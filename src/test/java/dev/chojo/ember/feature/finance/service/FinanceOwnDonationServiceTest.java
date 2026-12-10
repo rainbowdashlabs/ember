@@ -33,6 +33,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceInvoiceFeatureLinkRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplate;
 import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
@@ -145,7 +146,8 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                 mock(MailTemplateRenderer.class),
                 stationRepo,
                 claimService(bookings),
-                new GuardianPolicy(stationMemberRepo));
+                new GuardianPolicy(stationMemberRepo),
+                new FinanceInvoiceFeatureLinkRepository());
         setup = new FinanceSetupService(
                 holders,
                 accounts,

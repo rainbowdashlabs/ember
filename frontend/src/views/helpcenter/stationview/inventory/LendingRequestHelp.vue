@@ -57,6 +57,16 @@ const sampleComments = new Map<number, string>([[2, t('helpCenter.inventoryLendi
       <LendingGuestCard :guest="sampleGuest"/>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.inventoryLendingRequest.chargesTitle')">
+      <p>{{ t('helpCenter.inventoryLendingRequest.chargesText') }}</p>
+      <p>{{ t('helpCenter.inventoryLendingRequest.billingAddressText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.inventoryLendingRequest.invoiceTitle')">
+      <p>{{ t('helpCenter.inventoryLendingRequest.invoiceText') }}</p>
+      <p>{{ t('helpCenter.inventoryLendingRequest.invoiceSendText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.inventoryLendingRequest.chatTitle')">
       <p>{{ t('helpCenter.inventoryLendingRequest.chatText') }}</p>
     </HelpSection>

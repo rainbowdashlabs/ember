@@ -193,8 +193,8 @@ public class LendingRepository {
     }
 
     /**
-     * Replaces the name a deleted member left on the loans they borrowed with a placeholder and lets go
-     * of the member, so the loans stay in the station's history without naming the person.
+     * Replaces the name a deleted member left on the loans they borrowed with a placeholder, forgets their billing
+     * address and lets go of the member, so the loans stay in the station's history without naming the person.
      *
      * @param memberId    the member being deleted
      * @param placeholder what the loans show instead of the name
@@ -203,7 +203,7 @@ public class LendingRepository {
     public int forgetBorrowingMember(int memberId, String placeholder) {
         return query("""
                 UPDATE lending_request
-                SET borrower_name = :placeholder, borrower_member_id = NULL
+                SET borrower_name = :placeholder, borrower_member_id = NULL, billing_address = NULL
                 WHERE borrower_member_id = :member_id;""")
                 .single(call().bind("member_id", memberId).bind("placeholder", placeholder))
                 .update()
@@ -1364,5 +1364,43 @@ public class LendingRepository {
         return count("""
                 SELECT count(*) AS cnt FROM lending_request
                 WHERE owning_station_uid = :station_uid::uuid AND status = 'REQUESTED';""", call().bind("station_uid", stationUid, StandardValueConverter.UUID_STRING));
+    }
+
+    /**
+     * The address a loan's invoice goes to.
+     *
+     * @param requestId the loan
+     * @return the address, empty until known
+     */
+    public Optional<String> billingAddress(int requestId) {
+        return query("SELECT billing_address FROM lending_request WHERE id = :id;")
+                .single(call().bind("id", requestId))
+                .map(row -> Optional.ofNullable(row.getString("billing_address")))
+                .first()
+                .flatMap(found -> found);
+    }
+
+    /**
+     * Writes the address a loan's invoice goes to.
+     *
+     * @param requestId the loan
+     * @param address   the address, or {@code null} to forget it
+     */
+    public void setBillingAddress(int requestId, @Nullable String address) {
+        query("UPDATE lending_request SET billing_address = :address WHERE id = :id;")
+                .single(call().bind("id", requestId).bind("address", address))
+                .update();
+    }
+
+    /**
+     * Locks a loan for the rest of the transaction, so changes to its charges and its invoice wait for each other.
+     *
+     * @param requestId the loan
+     */
+    public void lockRequest(int requestId) {
+        query("SELECT id FROM lending_request WHERE id = :id FOR UPDATE;")
+                .single(call().bind("id", requestId))
+                .map(row -> row.getInt("id"))
+                .first();
     }
 }

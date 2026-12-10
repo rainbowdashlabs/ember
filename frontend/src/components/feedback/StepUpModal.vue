@@ -79,6 +79,7 @@ const categoryHint = computed(() => {
     case 'FEDERATION': return t('twoFactor.stepUp.categoryFederation')
     case 'INSTANCE_CONFIG': return t('twoFactor.stepUp.categoryInstanceConfig')
     case 'ROLE_CHANGE': return t('twoFactor.stepUp.categoryRoleChange')
+    case 'WITNESS_SIGNING': return t('twoFactor.stepUp.categoryWitnessSigning')
     default: return t('twoFactor.stepUp.description')
   }
 })

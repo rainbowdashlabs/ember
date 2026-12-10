@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import type {
+    AgreementSignature,
     BatchCompleteRequest,
     BatchCompleteResponse,
     BatchStartResponse,
@@ -13,6 +14,8 @@ import type {
     WitnessFieldResponse,
     WitnessOffersResponse,
     WitnessCandidateResponse,
+    WitnessedLoan,
+    WitnessedSigning,
 } from '@/api/generated/schema'
 import type {RestrictionSelection} from '@/api/types'
 import client from './client'
@@ -124,5 +127,38 @@ export async function startWitnessedSigning(
  */
 export async function completeWitnessedSigning(confirmation: BatchCompleteRequest): Promise<BatchCompleteResponse> {
     const res = await client.post<BatchCompleteResponse>('/signing/witness/complete', confirmation)
+    return res.data
+}
+
+/**
+ * A guest loan whose rental agreement the reader may have signed in front of them, with the agreement as it
+ * stands.
+ *
+ * @param loanId the loan
+ */
+export async function getWitnessedLoan(loanId: number): Promise<WitnessedLoan> {
+    const res = await client.get<WitnessedLoan>(`/signing/witness/loans/${loanId}`)
+    return res.data
+}
+
+/**
+ * The current rental agreement of a guest loan as a PDF.
+ *
+ * @param loanId the loan
+ */
+export async function getWitnessedLoanAgreement(loanId: number): Promise<Blob> {
+    const res = await client.get<Blob>(`/signing/witness/loans/${loanId}/agreement`, {responseType: 'blob'})
+    return res.data
+}
+
+/**
+ * Records, as the witness, that the guest signed the rental agreement in front of the reader. The server asks
+ * the reader for a fresh confirmation of their own first.
+ *
+ * @param loanId  the loan
+ * @param signing the agreement read, the name signed under, the confirmed statement and the drawn picture
+ */
+export async function signWitnessedLoan(loanId: number, signing: WitnessedSigning): Promise<AgreementSignature> {
+    const res = await client.post<AgreementSignature>(`/signing/witness/loans/${loanId}/signature`, signing)
     return res.data
 }

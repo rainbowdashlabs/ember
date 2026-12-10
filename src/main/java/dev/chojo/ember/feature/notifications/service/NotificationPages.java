@@ -63,6 +63,7 @@ final class NotificationPages {
             Map.entry("station-signing", "/org/signing/{fieldId}"),
             Map.entry("waiting-lists", "/org/members/waiting-lists"),
             Map.entry("profile", "/org/profile"),
+            Map.entry("profile-inventory", "/org/profile/inventory"),
             Map.entry("profile-managed", "/org/profile/managed"),
             Map.entry("dashboard-overview", STATION_LANDING),
             Map.entry("lost-and-found", "/org/lost-and-found"),

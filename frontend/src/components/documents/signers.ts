@@ -3,7 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import {SignatureRole} from '@/api/generated/schema'
+import {SignatureRole, TemplateFinanceKind} from '@/api/generated/schema'
 
 /**
  * The signers a signature field or a signature line of a letter offers, in the order they are listed
@@ -18,6 +18,17 @@ export const SIGNERS: readonly SignatureRole[] = [
     SignatureRole.EACH_GUARDIAN,
 ]
 
+/** The signers a rental agreement offers: the person who borrows and the person who issues it, and nobody else. */
+export const RENTAL_AGREEMENT_SIGNERS: readonly SignatureRole[] = [SignatureRole.BORROWER, SignatureRole.ISSUER]
+
+/**
+ * @param financeKind the kind of document the template draws
+ * @returns the signers a signature field or a signature line of such a template offers
+ */
+export function signersOf(financeKind: TemplateFinanceKind): readonly SignatureRole[] {
+    return financeKind === TemplateFinanceKind.RENTAL_AGREEMENT ? RENTAL_AGREEMENT_SIGNERS : SIGNERS
+}
+
 /** The signers a field to fill in may ask: everybody but the issuer, whose letters are signed unattended. */
 export const FILL_IN_SIGNERS: readonly SignatureRole[] = SIGNERS.filter(role => role !== SignatureRole.ISSUER)
 
@@ -29,10 +40,14 @@ const CLASHES: Readonly<Partial<Record<SignatureRole, readonly SignatureRole[]>>
 }
 
 /**
- * @param taken the signers already asked for
+ * @param taken   the signers already asked for
+ * @param signers the signers on offer, in the order a new field takes them
  * @returns the first signer that asks nobody already asked to sign, or null where none is left
  */
-export function freeSignerOf(taken: readonly (SignatureRole | null | undefined)[]): SignatureRole | null {
+export function freeSignerOf(
+    taken: readonly (SignatureRole | null | undefined)[],
+    signers: readonly SignatureRole[] = SIGNERS,
+): SignatureRole | null {
     const used = new Set(taken)
-    return SIGNERS.find(role => !used.has(role) && !(CLASHES[role] ?? []).some(other => used.has(other))) ?? null
+    return signers.find(role => !used.has(role) && !(CLASHES[role] ?? []).some(other => used.has(other))) ?? null
 }

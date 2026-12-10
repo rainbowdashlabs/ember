@@ -28,6 +28,9 @@ import dev.chojo.ember.feature.lending.service.PublicRentalService;
 import dev.chojo.ember.feature.lending.service.PublicRentalService.PublicEstimate;
 import dev.chojo.ember.feature.lending.service.PublicRentalService.PublicTerms;
 import dev.chojo.ember.feature.lending.service.PublicRentalService.RentalAsk;
+import dev.chojo.ember.feature.lending.service.RentalAgreements;
+import dev.chojo.ember.feature.lending.service.RentalAgreements.GuestAgreementView;
+import dev.chojo.ember.feature.lending.service.RentalAgreements.GuestSigning;
 import dev.chojo.ember.feature.media.route.MediaResponses;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
@@ -58,17 +61,20 @@ public class PublicRentalRoutes implements Routes {
     private final PublicRentalRateLimiter limiter;
     private final PublicRentalService requests;
     private final GuestRentalService guests;
+    private final RentalAgreements agreements;
 
     @Inject
     public PublicRentalRoutes(
             PublicCatalogService catalog,
             PublicRentalRateLimiter limiter,
             PublicRentalService requests,
-            GuestRentalService guests) {
+            GuestRentalService guests,
+            RentalAgreements agreements) {
         this.catalog = catalog;
         this.limiter = limiter;
         this.requests = requests;
         this.guests = guests;
+        this.agreements = agreements;
     }
 
     @Override
@@ -93,6 +99,9 @@ public class PublicRentalRoutes implements Routes {
         routes.get(prefix + "/public/rental/{token}/documents", this::guestDocuments);
         routes.get(prefix + "/public/rental/{token}/documents/{attachmentId}/file", this::guestDocumentFile);
         routes.post(prefix + "/public/rental/{token}/data-deleted", this::guestDeleteData);
+        routes.get(prefix + "/public/rental/{token}/agreement", this::guestAgreement);
+        routes.get(prefix + "/public/rental/{token}/agreement/file", this::guestAgreementFile);
+        routes.post(prefix + "/public/rental/{token}/agreement/signature", this::guestSignAgreement);
     }
 
     private int resolveStation(Context ctx) {
@@ -498,6 +507,73 @@ public class PublicRentalRoutes implements Routes {
             "the token mailed to the guest is the authorisation and names one request or loan; the station follows from it")
     private void guestDeleteData(Context ctx) {
         guests.deleteData(token(ctx));
+        ctx.status(HttpStatus.NO_CONTENT);
+    }
+
+    /**
+     * The rental agreement of the guest's loan.
+     *
+     * @param agreement the agreement, or null where the loan has none
+     */
+    public record GuestAgreementResponse(@Nullable GuestAgreementView agreement) {}
+
+    @OpenApi(
+            path = "/api/v1/public/rental/{token}/agreement",
+            methods = HttpMethod.GET,
+            summary = "The rental agreement of the guest's loan, and whether the guest may sign it now",
+            pathParams = @OpenApiParam(name = "token", required = true),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = GuestAgreementResponse.class)),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "409", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "429", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    @StationFree(
+            "the token mailed to the guest is the authorisation and names one request or loan; the station follows from it")
+    private void guestAgreement(Context ctx) {
+        ctx.json(new GuestAgreementResponse(agreements.forGuest(guests.loanOf(token(ctx)))));
+    }
+
+    @OpenApi(
+            path = "/api/v1/public/rental/{token}/agreement/file",
+            methods = HttpMethod.GET,
+            summary = "Downloads the rental agreement of the guest's loan, sealed with the signature once signed",
+            pathParams = @OpenApiParam(name = "token", required = true),
+            responses = {
+                @OpenApiResponse(status = "200"),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "409", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "429", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    @StationFree(
+            "the token mailed to the guest is the authorisation and names one request or loan; the station follows from it")
+    private void guestAgreementFile(Context ctx) {
+        var file = agreements.guestFile(guests.loanOf(token(ctx)));
+        MediaResponses.send(ctx, file.content(), file.fileName());
+    }
+
+    @OpenApi(
+            path = "/api/v1/public/rental/{token}/agreement/signature",
+            methods = HttpMethod.POST,
+            summary = "Signs the rental agreement of the guest's loan with the drawn signature",
+            description =
+                    "The guest confirms the statement and gives the name to sign under. The confirmed mail address,"
+                            + " the time and a hashed network address are kept as evidence, and the agreement is sealed.",
+            pathParams = @OpenApiParam(name = "token", required = true),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = GuestSigning.class)),
+            responses = {
+                @OpenApiResponse(status = "204"),
+                @OpenApiResponse(status = "400", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "409", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "429", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    @StationFree(
+            "the token mailed to the guest is the authorisation and names one request or loan; the station follows from it")
+    private void guestSignAgreement(Context ctx) {
+        RateLimits.enforce(GeneralRefusal.REQUESTS_TOO_OFTEN, limiter.tryConfirm(ctx.ip()));
+        var loan = guests.loanOf(token(ctx));
+        agreements.signAsGuest(loan, ctx.bodyAsClass(GuestSigning.class), ctx.ip());
         ctx.status(HttpStatus.NO_CONTENT);
     }
 

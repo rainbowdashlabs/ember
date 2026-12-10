@@ -32,6 +32,9 @@ const days = computed(() => props.rental.dateFrom === props.rental.dateTo
       <RentalStateBadge :state="rental.state"/>
     </div>
     <MutedText v-if="rental.occasion" tag="p">{{ rental.occasion }}</MutedText>
+    <p v-if="rental.billingAddress" class="whitespace-pre-line text-sm" data-testid="rental-manage-billing-address">
+      {{ t('publicRentalManage.billingAddress', {address: rental.billingAddress}) }}
+    </p>
     <p v-if="rental.estimateCents != null" class="text-sm" data-testid="rental-manage-estimate">
       {{ t('publicRental.estimate', {price: formatCents(rental.estimateCents)}) }}
     </p>

@@ -163,10 +163,10 @@ public class LendingGuestRepository {
     }
 
     /**
-     * Forgets what the guests wrote and what identifies them, then deletes the guests with their answers: the text
-     * of their own messages, the occasion they gave and their loans' link and hashed address. A loan keeps the
-     * guest's name and what they agreed to. Requests waiting for a confirmation stay: a guest the retention deletes
-     * may have just asked again, and waiting requests have a sweep of their own.
+     * Forgets what the guests wrote and what identifies them, then deletes the guests with their answers: the text of
+     * their own messages, the occasion and billing address they gave and their loans' link and hashed address. A loan
+     * keeps the guest's name and what they agreed to. Requests waiting for a confirmation stay: a guest the retention
+     * deletes may have just asked again, and waiting requests have a sweep of their own.
      */
     private int deleteGuests(List<Integer> ids) {
         if (ids.isEmpty()) return 0;
@@ -175,7 +175,7 @@ public class LendingGuestRepository {
                 WHERE sender_kind = 'GUEST'
                   AND request_id IN (SELECT id FROM lending_request WHERE borrower_guest_id = ANY(:ids));""").single(call().bind("ids", ids, PostgreSqlTypes.INTEGER)).update();
         query("""
-                UPDATE lending_request SET guest_token_hash = NULL, submitter_hash = NULL, occasion = ''
+                UPDATE lending_request SET guest_token_hash = NULL, submitter_hash = NULL, occasion = '', billing_address = NULL
                 WHERE borrower_guest_id = ANY(:ids);""").single(call().bind("ids", ids, PostgreSqlTypes.INTEGER)).update();
         return query("DELETE FROM lending_guest WHERE id = ANY(:ids);")
                 .single(call().bind("ids", ids, PostgreSqlTypes.INTEGER))
@@ -239,10 +239,11 @@ public class LendingGuestRepository {
         query("""
                 INSERT INTO lending_guest_pending(station_id, name, mail, phone, answers, lines, date_from, date_to,
                                                   occasion, estimate_cents, consent_at, consent_terms_hash,
-                                                  consent_privacy_link, submitter_hash, token_hash)
+                                                  consent_privacy_link, submitter_hash, token_hash,
+                                                  billing_address)
                 VALUES (:station_id, :name, :mail, :phone, CAST(:answers AS JSONB), CAST(:lines AS JSONB), :date_from,
                         :date_to, :occasion, :estimate_cents, now(), :terms_hash, :privacy_link, :submitter_hash,
-                        :token_hash);""")
+                        :token_hash, :billing_address);""")
                 .single(call().bind("station_id", request.stationId())
                         .bind("name", request.name())
                         .bind("mail", request.mail())
@@ -256,7 +257,8 @@ public class LendingGuestRepository {
                         .bind("terms_hash", request.consentTermsHash())
                         .bind("privacy_link", request.consentPrivacyLink())
                         .bind("submitter_hash", request.submitterHash())
-                        .bind("token_hash", tokenHash))
+                        .bind("token_hash", tokenHash)
+                        .bind("billing_address", request.billingAddress()))
                 .insert();
     }
 

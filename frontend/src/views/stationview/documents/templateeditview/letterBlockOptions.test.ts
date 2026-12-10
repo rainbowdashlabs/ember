@@ -5,7 +5,7 @@
  */
 /** @vitest-environment happy-dom */
 import {describe, expect, it} from 'vitest'
-import {CellContentType, FontOrigin, FontStyle, LetterPart} from '@/api/generated/schema'
+import {CellContentType, FontOrigin, FontStyle, LetterPart, SignatureRole} from '@/api/generated/schema'
 import {letterBlockOptions} from './letterBlockOptions'
 
 const LETTERHEAD_KINDS = [CellContentType.MARKDOWN, CellContentType.IMAGE, CellContentType.DIVIDER, CellContentType.SPACER]
@@ -50,6 +50,13 @@ describe('the block editor of a letter', () => {
 
         expect(letterBlockOptions({...withPositions, invoice: true}, LetterPart.BODY).allowedKinds).toContain(CellContentType.FINANCE_POSITIONS)
         expect(letterBlockOptions(withPositions, LetterPart.BODY).allowedKinds).not.toContain(CellContentType.FINANCE_POSITIONS)
+    })
+
+    it('offers the signers the kind of template takes on a signature line', () => {
+        const rental = [SignatureRole.BORROWER, SignatureRole.ISSUER]
+
+        expect(letterBlockOptions({...catalogue, signers: rental}, LetterPart.BODY).signers).toBe(rental)
+        expect(letterBlockOptions(catalogue, LetterPart.BODY).signers).toBeUndefined()
     })
 
     it('offers no block until the server has named the parts', () => {

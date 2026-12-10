@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.finance.service;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.account.entity.Account;
+import dev.chojo.ember.feature.documents.entity.DocumentKind;
 import dev.chojo.ember.feature.documents.entity.Uploader;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
@@ -346,7 +347,7 @@ class FinanceSearchServiceTest extends RepositoryTestBase {
                 true,
                 Uploader.member(keeper.id()),
                 List.of(),
-                true);
+                DocumentKind.INVOICE);
         var invoice = invoices.create(at.id(), document.id(), direction, keeper.id(), account.id(), category.id());
         invoices.update(
                 invoice.id(),

@@ -377,6 +377,7 @@ export default {
                 GUARDIAN: 'Parent or guardian',
                 ANY_GUARDIAN: 'Parent or guardian',
                 ISSUER: 'Issuer',
+                BORROWER: 'Borrower',
             },
             state: {
                 OPEN: 'open',

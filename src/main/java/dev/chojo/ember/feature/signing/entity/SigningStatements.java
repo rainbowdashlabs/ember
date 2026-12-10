@@ -72,6 +72,8 @@ public record SigningStatements(String own, String guardian, String issuer, Map<
         if (worded != null) return worded;
         return switch (field.role()) {
             case PARTICIPANT -> own;
+            case BORROWER ->
+                throw new IllegalArgumentException("A member's document has no borrower to sign: " + field.name());
             case GUARDIAN, ANY_GUARDIAN -> guardian;
             case ISSUER -> issuer;
         };

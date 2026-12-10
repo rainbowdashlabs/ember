@@ -364,6 +364,7 @@ public class SignatureNotices {
             case PARTICIPANT -> signerOf(field).map(signer -> StationAudience.household(List.of(signer.id())));
             case GUARDIAN, ISSUER -> signerOf(field).map(signer -> StationAudience.member(signer.id()));
             case ANY_GUARDIAN -> Optional.ofNullable(member).map(id -> StationAudience.guardiansOf(List.of(id)));
+            case BORROWER -> Optional.empty();
         };
     }
 
@@ -380,6 +381,7 @@ public class SignatureNotices {
             case GUARDIAN, ISSUER ->
                 signerOf(field).map(SignatureNotices::accountOf).orElse(List.of());
             case ANY_GUARDIAN -> member == null ? List.of() : guardianAccounts(member);
+            case BORROWER -> List.of();
         };
     }
 

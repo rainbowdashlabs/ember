@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.generator.service;
 
 import dev.chojo.ember.api.refusal.DocumentRefusal;
+import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.api.refusal.Refusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.cluster.entity.Cluster;
@@ -403,6 +404,13 @@ class LetterEdgeServiceTest extends RepositoryTestBase {
                         northOwner,
                         variant.id(),
                         request(LetterEdgePart.HEADER, "Platzhalter", rowsOf("{{event.name}}"), false),
+                        author));
+        refused(
+                FederationRefusal.LENDING_LOAN_VALUES_OUTSIDE,
+                () -> edges.update(
+                        northOwner,
+                        variant.id(),
+                        request(LetterEdgePart.HEADER, "Platzhalter", rowsOf("{{loan.borrowerName}}"), false),
                         author));
         assertEquals(1, templateRepository.findById(legal.id()).orElseThrow().version());
     }

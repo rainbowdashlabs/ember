@@ -30,6 +30,7 @@ public record SignatureFieldName(String name, FieldRole role, int place) {
             case "participant" -> Optional.of(new SignatureFieldName(name, FieldRole.PARTICIPANT, 0));
             case "issuer" -> Optional.of(new SignatureFieldName(name, FieldRole.ISSUER, 0));
             case "anyGuardian" -> Optional.of(new SignatureFieldName(name, FieldRole.ANY_GUARDIAN, 0));
+            case "borrower" -> Optional.of(new SignatureFieldName(name, FieldRole.BORROWER, 0));
             default -> {
                 var guardian = GUARDIAN.matcher(name);
                 yield guardian.matches()

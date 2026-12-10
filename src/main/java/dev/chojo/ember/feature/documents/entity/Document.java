@@ -33,7 +33,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param createdAt         when it was put there
  * @param sealed            whether it is sealed and so locked: never deleted while its station exists,
  *                          its members fixed, always kept, its files its sealed versions
- * @param invoice       whether it is an invoice kept with the finances, which no document list shows
+ * @param kind          what it is: the station's paperwork, or a document of a feature that no document list shows
  */
 public record Document(
         int id,
@@ -49,7 +49,17 @@ public record Document(
         @Nullable Integer uploaderAccountId,
         Instant createdAt,
         boolean sealed,
-        boolean invoice) {
+        DocumentKind kind) {
+
+    /** @return whether it is an invoice kept with the finances */
+    public boolean invoice() {
+        return kind == DocumentKind.INVOICE;
+    }
+
+    /** @return whether it is kept apart from the document store, opened only through the feature that filed it */
+    public boolean keptApart() {
+        return kind.keptApart();
+    }
 
     public static RowMapping<Document> map() {
         return row -> new Document(
@@ -66,6 +76,6 @@ public record Document(
                 row.getObject("uploader_account_id", Integer.class),
                 row.get("created_at", INSTANT_TIMESTAMP),
                 row.getBoolean("sealed"),
-                "INVOICE".equals(row.getString("kind")));
+                row.getEnum("kind", DocumentKind.class));
     }
 }

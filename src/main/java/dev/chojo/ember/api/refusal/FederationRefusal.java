@@ -735,7 +735,122 @@ public enum FederationRefusal implements Refusal {
 
     /** Acting on a request that still waits for the guest's confirmation, where only a loan can take it. */
     LENDING_RENTAL_NOT_CONFIRMED(
-            195, HttpStatus.CONFLICT, "Confirm the request first; only then can it be changed or written about");
+            195, HttpStatus.CONFLICT, "Confirm the request first; only then can it be changed or written about"),
+
+    /** Booking the invoices of loans under a category that is no income category of the station. */
+    LENDING_INVOICING_CATEGORY_NOT_INCOME(
+            196, HttpStatus.BAD_REQUEST, "Choose an income category of this station that is still in use"),
+
+    /** Charges or a billing address asked of a loan between stations, which is never invoiced. */
+    LENDING_CHARGES_ONLY_FOR_BORROWERS(
+            197,
+            HttpStatus.CONFLICT,
+            "Only loans to members and guests carry charges, a billing address and an invoice"),
+
+    /** A charge with VAT where the holder issuing the station's loan invoices charges none. */
+    LENDING_CHARGE_VAT_NOT_CHARGED(
+            198,
+            HttpStatus.BAD_REQUEST,
+            "The holder issuing the invoices of loans charges no VAT, so every charge goes at 0 %"),
+
+    /** A guest's request without a billing address while the station invoices its loans. */
+    LENDING_RENTAL_BILLING_ADDRESS_MISSING(
+            199, HttpStatus.BAD_REQUEST, "Give the address the invoice goes to; this station invoices its rentals"),
+
+    /** A billing address longer than an invoice can print. */
+    LENDING_BILLING_ADDRESS_TOO_LONG(220, HttpStatus.BAD_REQUEST, "The billing address is at most 500 characters"),
+
+    /** A billing address kept on a member's loan, whose invoice goes to the address on the member's record. */
+    LENDING_BILLING_ADDRESS_GUESTS_ONLY(
+            230,
+            HttpStatus.CONFLICT,
+            "Only a guest's loan keeps a billing address; a member's invoice goes to the address on their record"),
+
+    /** An invoice asked of a loan that is not approved yet. */
+    LENDING_INVOICE_NOT_YET(231, HttpStatus.CONFLICT, "A loan is invoiced once it is approved"),
+
+    /** A second invoice asked of a loan whose invoice is issued and not cancelled. */
+    LENDING_INVOICE_ISSUED(
+            232, HttpStatus.CONFLICT, "This loan is invoiced already; cancel the invoice in the finances first"),
+
+    /** An invoice asked of a loan while the station does not invoice its loans. */
+    LENDING_INVOICING_NOT_SET_UP(
+            233, HttpStatus.CONFLICT, "Choose where the invoices of loans are booked before invoicing one"),
+
+    /** An invoice asked of a loan that charges nothing. */
+    LENDING_INVOICE_WITHOUT_CHARGES(234, HttpStatus.CONFLICT, "Add the charges of the loan before invoicing it"),
+
+    /** An invoice asked of a guest's loan without a billing address. */
+    LENDING_INVOICE_WITHOUT_ADDRESS(235, HttpStatus.CONFLICT, "Add the billing address before invoicing the loan"),
+
+    /** The invoice of a loan read or sent while none is issued. */
+    LENDING_INVOICE_NONE(236, HttpStatus.NOT_FOUND, "This loan has no invoice"),
+
+    /** Charges changed after the loan's invoice was issued. */
+    LENDING_CHARGES_INVOICED(
+            237,
+            HttpStatus.CONFLICT,
+            "The loan is invoiced, so its charges and billing address stay as the invoice states them"),
+
+    /** A template of an association made to draw rental agreements. */
+    LENDING_AGREEMENT_TEMPLATE_OF_ASSOCIATION(
+            200, HttpStatus.BAD_REQUEST, "Only an organisation's own template draws rental agreements"),
+
+    /** A template drawing rental agreements offered for self service or appointments. */
+    LENDING_AGREEMENT_TEMPLATE_FOR_MEMBERS(
+            201,
+            HttpStatus.BAD_REQUEST,
+            "A template for rental agreements is not offered for self service or appointments"),
+
+    /** A template using the values of a loan without drawing a rental agreement or an invoice. */
+    LENDING_LOAN_VALUES_OUTSIDE(
+            202,
+            HttpStatus.BAD_REQUEST,
+            "Only a template for rental agreements or invoices can use the values of a loan"),
+
+    /** A rental agreement drawn from a template that is no rental agreement template in use here. */
+    LENDING_AGREEMENT_TEMPLATE_UNFIT(203, HttpStatus.BAD_REQUEST, "That template does not draw rental agreements here"),
+
+    /** A rental agreement whose template uses values the loan does not have. */
+    LENDING_AGREEMENT_INCOMPLETE(204, HttpStatus.BAD_REQUEST, "Values the rental agreement uses are missing"),
+
+    /** A rental agreement drawn for a loan that is no loan to a guest. */
+    LENDING_AGREEMENT_GUESTS_ONLY(205, HttpStatus.CONFLICT, "Only a loan to a guest has a rental agreement"),
+
+    /** A document read through a loan it is not filed with. */
+    LENDING_LOAN_DOCUMENT_UNKNOWN(206, HttpStatus.NOT_FOUND, "That document is not filed with this loan"),
+
+    /** A borrower's signature outside a rental agreement, or a member's or a guardian's in one. */
+    LENDING_AGREEMENT_SIGNERS(
+            207,
+            HttpStatus.BAD_REQUEST,
+            "Only a rental agreement asks the borrower to sign, beside the issuer; it asks no member or guardian"),
+
+    /** A rental agreement template chosen for the rental that asks the borrower for no signature. */
+    LENDING_AGREEMENT_TEMPLATE_UNSIGNED(
+            208, HttpStatus.BAD_REQUEST, "The rental agreement template needs a signature line for the borrower"),
+
+    /** Handing out a guest loan whose rental agreement is not signed yet, where the station asks for it. */
+    LENDING_AGREEMENT_UNSIGNED(
+            209, HttpStatus.CONFLICT, "The rental agreement has to be signed before the gear is handed out"),
+
+    /** Signing a rental agreement that is signed already. */
+    LENDING_AGREEMENT_SIGNED_ALREADY(221, HttpStatus.CONFLICT, "The rental agreement is signed already"),
+
+    /** Signing or reading the rental agreement of a loan that has none. */
+    LENDING_AGREEMENT_MISSING(222, HttpStatus.NOT_FOUND, "This loan has no rental agreement"),
+
+    /** A signature without the confirmed statement or without the name it is given under. */
+    LENDING_AGREEMENT_NOT_CONFIRMED(
+            223, HttpStatus.BAD_REQUEST, "Confirm the statement and give the name to sign under"),
+
+    /** Signing the rental agreement of a loan that is no longer agreed or out. */
+    LENDING_AGREEMENT_CLOSED(
+            224, HttpStatus.CONFLICT, "The loan is no longer agreed or handed out, so its agreement is not signed"),
+
+    /** Signing a rental agreement that was drawn again since it was read. */
+    LENDING_AGREEMENT_REPLACED(
+            225, HttpStatus.CONFLICT, "The rental agreement was drawn again; read the new one and sign that");
 
     private static final Map<String, FederationRefusal> BY_CODE =
             Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(FederationRefusal::code, Function.identity()));

@@ -25,6 +25,7 @@ import OverviewDues from './overviewview/OverviewDues.vue'
 import OverviewBudgets from './overviewview/OverviewBudgets.vue'
 import OverviewCategories from './overviewview/OverviewCategories.vue'
 import OwnDuesCard from './overviewview/OwnDuesCard.vue'
+import OwnInvoicesCard from './overviewview/OwnInvoicesCard.vue'
 import OwnReimbursementsCard from './overviewview/OwnReimbursementsCard.vue'
 import OwnDonationsCard from './overviewview/OwnDonationsCard.vue'
 import {rollUpCategories} from './overviewview/categorySums'
@@ -84,6 +85,7 @@ const reachesOrganisation = computed(() => Object.values(shows.value).some(Boole
       <FinanceSetupChecklist until-done/>
       <OverviewGroup :title="t('finance.overview.forMe')" data-testid="finance-overview-for-me">
         <OwnDuesCard/>
+        <OwnInvoicesCard/>
         <OwnReimbursementsCard :timezone="stationTimezone"/>
         <OwnBankCard :name="name" :timezone="stationTimezone"/>
         <OwnDonationsCard/>

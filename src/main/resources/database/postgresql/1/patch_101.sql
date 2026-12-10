@@ -2730,3 +2730,215 @@ COMMENT ON COLUMN ember_schema.lending_rental_field.field_type IS 'What kind of 
 COMMENT ON COLUMN ember_schema.lending_rental_field.config IS 'The options and the placeholder of the question, as JSON.';
 COMMENT ON COLUMN ember_schema.lending_rental_field.position IS 'Where the question stands, lowest first.';
 COMMENT ON COLUMN ember_schema.lending_rental_field.required IS 'Whether a guest has to answer the question.';
+
+-- Lending: where the invoices of loans are booked
+
+CREATE TABLE ember_schema.lending_invoicing
+(
+    station_id  INTEGER     NOT NULL PRIMARY KEY REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    account_id  INTEGER     NOT NULL REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
+    fund_id     INTEGER     NOT NULL REFERENCES ember_schema.finance_fund (id) ON DELETE CASCADE,
+    category_id INTEGER     NOT NULL REFERENCES ember_schema.finance_category (id) ON DELETE CASCADE,
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_lending_invoicing_account ON ember_schema.lending_invoicing (account_id);
+CREATE INDEX idx_lending_invoicing_fund ON ember_schema.lending_invoicing (fund_id);
+CREATE INDEX idx_lending_invoicing_category ON ember_schema.lending_invoicing (category_id);
+
+COMMENT ON TABLE ember_schema.lending_invoicing IS
+    'Where a station books the invoices of its loans to guests and members. No row means loans are not invoiced; removing the account, fund or category removes the row.';
+COMMENT ON COLUMN ember_schema.lending_invoicing.station_id IS 'The station whose loans are invoiced.';
+COMMENT ON COLUMN ember_schema.lending_invoicing.account_id IS 'The finance account the invoices are booked on.';
+COMMENT ON COLUMN ember_schema.lending_invoicing.fund_id IS 'The fund of that account the invoices belong to; its holder issues them and decides whether VAT applies.';
+COMMENT ON COLUMN ember_schema.lending_invoicing.category_id IS 'The income category the invoices are booked under.';
+COMMENT ON COLUMN ember_schema.lending_invoicing.updated_at IS 'When the setting was last written.';
+
+-- An outgoing invoice another feature issued through finance, such as the rental of gear, carries that feature's mark for the list of outgoing invoices.
+
+CREATE TABLE ember_schema.finance_invoice_feature_link
+(
+    invoice_id INTEGER PRIMARY KEY REFERENCES ember_schema.finance_invoice (id) ON DELETE CASCADE,
+    feature    TEXT NOT NULL,
+    label      TEXT NOT NULL
+);
+
+COMMENT ON TABLE ember_schema.finance_invoice_feature_link IS
+    'The feature an outgoing invoice was issued by, such as the rental of gear. The station''s own list of outgoing invoices shows the label with a link the feature provides; a partner station never sees it. Kept with its invoice.';
+COMMENT ON COLUMN ember_schema.finance_invoice_feature_link.invoice_id IS 'References the outgoing invoice; the row goes with the invoice.';
+COMMENT ON COLUMN ember_schema.finance_invoice_feature_link.feature IS 'The key of the feature that issued the invoice, which finds the page the invoice belongs to.';
+COMMENT ON COLUMN ember_schema.finance_invoice_feature_link.label IS 'What the list of outgoing invoices shows beside the invoice, in the station''s language.';
+
+-- Lending: rental agreements drawn from templates of their own kind and filed with the loan, bound to no member.
+
+ALTER TABLE ember_schema.member_document
+    DROP CONSTRAINT member_document_kind_check,
+    ADD CONSTRAINT member_document_kind_check CHECK (kind IN ('GENERAL', 'INVOICE', 'RENTAL_AGREEMENT'));
+
+COMMENT ON COLUMN ember_schema.member_document.kind IS
+    'What the document is: GENERAL for the station''s paperwork, INVOICE for an invoice kept with the finances, RENTAL_AGREEMENT for the rental agreement of a loan kept with the loan. Everything but GENERAL is bound to no member, left out of every document list and opened only through the feature that filed it.';
+
+ALTER TABLE ember_schema.document_template
+    DROP CONSTRAINT document_template_finance_kind_check,
+    ADD CONSTRAINT document_template_finance_kind_check
+        CHECK (finance_kind IN ('INVOICE', 'DONATION_RECEIPT', 'COLLECTIVE_RECEIPT', 'RENTAL_AGREEMENT'));
+
+DROP INDEX ember_schema.idx_document_template_finance_kind;
+
+CREATE UNIQUE INDEX idx_document_template_finance_kind
+    ON ember_schema.document_template (station_id, finance_kind)
+    WHERE finance_kind IN ('INVOICE', 'DONATION_RECEIPT', 'COLLECTIVE_RECEIPT') AND archived_at IS NULL;
+
+COMMENT ON COLUMN ember_schema.document_template.finance_kind IS
+    'What kind of document about no member the template draws: INVOICE, DONATION_RECEIPT or COLLECTIVE_RECEIPT for an outgoing finance document, RENTAL_AGREEMENT for the rental agreement of a loan; NULL for a template of member documents. Such a template is never offered for members, self service or appointments. A station has at most one template in use per finance kind, which every document of that kind is drawn from, and a finance template carries no signatures; a station may keep any number of rental agreement templates, which may ask for signatures.';
+
+ALTER TABLE ember_schema.document_generation
+    ADD COLUMN subject_name TEXT NULL;
+
+COMMENT ON COLUMN ember_schema.document_generation.subject_name IS
+    'The name of whom a document about no member was drawn for, such as the guest a rental agreement is drawn for, as it was then; such a document is left out of the station''s generation log. NULL for a document about a member.';
+
+CREATE TABLE ember_schema.lending_request_document
+(
+    id          SERIAL PRIMARY KEY,
+    request_id  INTEGER     NOT NULL REFERENCES ember_schema.lending_request (id) ON DELETE CASCADE,
+    document_id INTEGER     NOT NULL UNIQUE REFERENCES ember_schema.member_document (id) ON DELETE CASCADE,
+    kind        TEXT        NOT NULL CHECK (kind IN ('RENTAL_AGREEMENT')),
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_lending_request_document_request ON ember_schema.lending_request_document (request_id, created_at);
+
+COMMENT ON TABLE ember_schema.lending_request_document IS
+    'A document filed with a loan to a member or a guest, such as its rental agreement. The document is bound to no member and kept apart from every document list; the lending managers read it through the loan.';
+COMMENT ON COLUMN ember_schema.lending_request_document.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.lending_request_document.request_id IS 'References the loan the document is filed with.';
+COMMENT ON COLUMN ember_schema.lending_request_document.document_id IS 'References the document, of the kind the row holds.';
+COMMENT ON COLUMN ember_schema.lending_request_document.kind IS 'What the document is for the loan: RENTAL_AGREEMENT.';
+COMMENT ON COLUMN ember_schema.lending_request_document.created_at IS 'When the document was filed with the loan.';
+
+-- Lending: charges and the billing address of a loan
+
+CREATE TABLE ember_schema.lending_charge
+(
+    id               SERIAL PRIMARY KEY,
+    request_id       INTEGER        NOT NULL REFERENCES ember_schema.lending_request (id) ON DELETE CASCADE,
+    position         INTEGER        NOT NULL CHECK (position >= 1),
+    text             TEXT           NOT NULL CHECK (length(text) BETWEEN 1 AND 200),
+    quantity         NUMERIC(12, 3) NOT NULL CHECK (quantity > 0 AND quantity <= 1000000),
+    unit             TEXT CHECK (length(unit) BETWEEN 1 AND 30),
+    unit_price_cents BIGINT         NOT NULL CHECK (unit_price_cents BETWEEN 0 AND 99999999999),
+    vat_rate         SMALLINT       NOT NULL CHECK (vat_rate IN (0, 7, 19)),
+    UNIQUE (request_id, position)
+);
+
+COMMENT ON TABLE ember_schema.lending_charge IS
+    'What a loan to a guest or a member charges, in the shape of the positions of an invoice, so the loan shows what its invoice will state. Seeded from the prices copied onto the lines when the loan is approved, then edited by the lending managers until an invoice is issued.';
+COMMENT ON COLUMN ember_schema.lending_charge.request_id IS 'References the loan the charge belongs to.';
+COMMENT ON COLUMN ember_schema.lending_charge.position IS 'Its place in the list, counted from 1.';
+COMMENT ON COLUMN ember_schema.lending_charge.text IS 'What is charged, as the invoice prints it.';
+COMMENT ON COLUMN ember_schema.lending_charge.quantity IS 'How many units are charged, above zero and with at most three decimals.';
+COMMENT ON COLUMN ember_schema.lending_charge.unit IS 'What one unit is, such as Tag or Stück, or NULL for none.';
+COMMENT ON COLUMN ember_schema.lending_charge.unit_price_cents IS 'The net price of one unit in euro cents.';
+COMMENT ON COLUMN ember_schema.lending_charge.vat_rate IS 'The VAT rate in percent: 0, 7 or 19. Above 0 only where the holder issuing the invoices charges VAT.';
+
+ALTER TABLE ember_schema.lending_request
+    ADD COLUMN billing_address TEXT CHECK (length(billing_address) <= 500);
+
+COMMENT ON COLUMN ember_schema.lending_request.billing_address IS
+    'The address an invoice for a loan to a guest goes to, as the guest gave it or a lending manager completed it; NULL until known. An invoice is issued only with one.';
+
+ALTER TABLE ember_schema.lending_guest_pending
+    ADD COLUMN billing_address TEXT CHECK (length(billing_address) <= 500);
+
+COMMENT ON COLUMN ember_schema.lending_guest_pending.billing_address IS
+    'The billing address the guest gave, asked while the station invoices its loans; copied onto the loan on confirmation.';
+
+-- Lending: the rental agreement a guest signs by link or in front of a witness, and the template the station draws it from.
+
+ALTER TABLE ember_schema.document_template_field
+    DROP CONSTRAINT document_template_field_role_check,
+    ADD CONSTRAINT document_template_field_role_check
+        CHECK (role IN ('PARTICIPANT', 'GUARDIAN_1', 'GUARDIAN_2', 'EACH_GUARDIAN', 'ANY_GUARDIAN', 'ISSUER', 'BORROWER'));
+
+CREATE TABLE ember_schema.lending_agreement_settings
+(
+    station_id            INTEGER     NOT NULL PRIMARY KEY REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    template_id           INTEGER     NULL REFERENCES ember_schema.document_template (id) ON DELETE SET NULL,
+    signed_before_handout BOOLEAN     NOT NULL DEFAULT TRUE,
+    updated_at            TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+COMMENT ON TABLE ember_schema.lending_agreement_settings IS
+    'Whether a station has its guests sign a rental agreement, one row per station that set it up.';
+COMMENT ON COLUMN ember_schema.lending_agreement_settings.station_id IS 'References the station that lends.';
+COMMENT ON COLUMN ember_schema.lending_agreement_settings.template_id IS
+    'References the station''s rental agreement template every guest loan''s agreement is drawn from when the loan is approved. NULL draws none.';
+COMMENT ON COLUMN ember_schema.lending_agreement_settings.signed_before_handout IS
+    'Whether a guest loan is only handed out once its rental agreement is signed. Has no effect without a template.';
+COMMENT ON COLUMN ember_schema.lending_agreement_settings.updated_at IS 'When the setting last changed.';
+
+CREATE TABLE ember_schema.lending_agreement_signature
+(
+    id                SERIAL PRIMARY KEY,
+    request_id        INTEGER     NOT NULL REFERENCES ember_schema.lending_request (id) ON DELETE CASCADE,
+    document_id       INTEGER     NOT NULL UNIQUE REFERENCES ember_schema.member_document (id) ON DELETE CASCADE,
+    way               TEXT        NOT NULL CHECK (way IN ('LINK', 'WITNESSED')),
+    signed_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+    signer_name       TEXT        NOT NULL,
+    statement         TEXT        NOT NULL,
+    picture           BYTEA       NOT NULL,
+    mail              TEXT        NULL,
+    submitter_hash    TEXT        NULL,
+    witness_member_id INTEGER     NULL REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    sealed_sha256     TEXT        NOT NULL CHECK (sealed_sha256 ~ '^[0-9a-f]{64}$'),
+    CONSTRAINT lending_agreement_signature_link CHECK (way <> 'LINK' OR mail IS NOT NULL)
+);
+
+CREATE INDEX idx_lending_agreement_signature_request ON ember_schema.lending_agreement_signature (request_id);
+CREATE INDEX idx_lending_agreement_signature_witness ON ember_schema.lending_agreement_signature (witness_member_id)
+    WHERE witness_member_id IS NOT NULL;
+
+COMMENT ON TABLE ember_schema.lending_agreement_signature IS
+    'The borrower''s signature on the rental agreement of a guest loan: how and when it was given, what the borrower confirmed and the picture drawn. The agreement is sealed with the station''s key once signed; this row is the evidence beside it.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.request_id IS 'References the loan the agreement belongs to.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.document_id IS
+    'References the agreement that was signed, a document of kind RENTAL_AGREEMENT whose current version is the sealed, signed one.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.way IS
+    'How it was signed: LINK by the guest on the page the station mailed them, WITNESSED on site in front of a member.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.signed_at IS 'When the borrower signed.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.signer_name IS 'The name the borrower signed under, as they gave it.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.statement IS 'The statement the borrower confirmed with the signature.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.picture IS 'The signature as drawn, a cleaned PNG, which the sealed agreement shows in the borrower''s field.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.mail IS
+    'The confirmed mail address the link was sent to, for a signature by link; NULL otherwise.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.submitter_hash IS
+    'The hashed network address the signature came from, never the address itself: the guest''s for a signature by link, the witness''s device for a witnessed one; NULL where none could be read.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.witness_member_id IS
+    'References the member in front of whom the borrower signed, for a witnessed signature; NULL otherwise and once that member was deleted.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.sealed_sha256 IS 'The SHA-256 of the sealed, signed agreement, lowercase hex.';
+
+-- Lending: the invoices issued for loans
+
+CREATE TABLE ember_schema.lending_invoice
+(
+    id                  SERIAL PRIMARY KEY,
+    request_id          INTEGER     NOT NULL REFERENCES ember_schema.lending_request (id) ON DELETE CASCADE,
+    finance_document_id INTEGER     NULL REFERENCES ember_schema.finance_document (id) ON DELETE SET NULL,
+    invoice_id          INTEGER     NULL REFERENCES ember_schema.finance_invoice (id) ON DELETE SET NULL,
+    reference           TEXT        NOT NULL,
+    issued_at           TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_lending_invoice_request ON ember_schema.lending_invoice (request_id, issued_at);
+CREATE INDEX idx_lending_invoice_invoice ON ember_schema.lending_invoice (invoice_id);
+CREATE INDEX idx_lending_invoice_document ON ember_schema.lending_invoice (finance_document_id);
+
+COMMENT ON TABLE ember_schema.lending_invoice IS
+    'The invoices issued through the finances for a loan to a guest or a member, one row per issued invoice. The current one is the last that is not cancelled; whether it is paid is read from the finances, never kept here.';
+COMMENT ON COLUMN ember_schema.lending_invoice.request_id IS 'References the loan the invoice was issued for.';
+COMMENT ON COLUMN ember_schema.lending_invoice.finance_document_id IS 'References the issued finance document, NULL once the finances deleted it after its retention.';
+COMMENT ON COLUMN ember_schema.lending_invoice.invoice_id IS 'References the outgoing invoice, NULL once the finances deleted it after its retention.';
+COMMENT ON COLUMN ember_schema.lending_invoice.reference IS 'The invoice number, copied so the loan names its invoice after the finances deleted it.';
+COMMENT ON COLUMN ember_schema.lending_invoice.issued_at IS 'When the invoice was issued.';

@@ -8,6 +8,7 @@ import client from './client'
 import {createCrudResource, queryParams} from './crud'
 import {uploadFile} from './upload'
 import type {
+    FinanceOwnIssuedInvoice,
     EventBudget,
     EventBudgetChoice,
     ReimbursementEvent,
@@ -28,6 +29,7 @@ import type {
     CounterpartyDraft,
     FinanceDocument,
     FinanceDocumentMail,
+    InvoiceFeatureMark,
     FinanceDuesEntry,
     FinanceDuesFee,
     FinanceDuesFeeChange,
@@ -105,6 +107,12 @@ export async function setAccountArchived(id: number, archived: boolean): Promise
 /** The accounts the reader keeps the books of or reads, each with which of the two it is. */
 export async function listReadableAccounts(): Promise<ReadableAccount[]> {
     const res = await client.get<ReadableAccount[]>('/finance/accounts')
+    return res.data
+}
+
+/** The marks of the outgoing invoices other features issued that the reader reads, each with its label and link. */
+export async function listInvoiceFeatureMarks(): Promise<InvoiceFeatureMark[]> {
+    const res = await client.get<InvoiceFeatureMark[]>('/finance/invoice-feature-marks')
     return res.data
 }
 
@@ -675,6 +683,22 @@ export async function reportDuesPaid(entryId: number, reported: boolean): Promis
 /** Where the payment code for dues the reader owes is drawn, for the payment code dialog. */
 export function ownDuesPaymentCodePath(entryId: number): string {
     return `/finance/dues/entries/${entryId}/payment-code`
+}
+
+/** The invoices issued to the reader and the members in their care, open first and then the newest, without dues. */
+export async function listOwnInvoices(): Promise<FinanceOwnIssuedInvoice[]> {
+    const res = await client.get<FinanceOwnIssuedInvoice[]>('/finance/me/invoices')
+    return res.data
+}
+
+/** Where the payment code for what is still open of one of the reader's invoices is read, behind the session. */
+export function ownInvoicePaymentCodePath(documentId: number): string {
+    return `/finance/me/invoices/${documentId}/payment-code`
+}
+
+/** Where the PDF of one of the reader's own documents is read, for a download with the session. */
+export function ownDocumentFilePath(documentId: number): string {
+    return `/finance/documents/mine/${documentId}/file`
 }
 
 /** Changes what a member owes. */
