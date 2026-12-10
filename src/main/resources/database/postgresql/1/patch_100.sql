@@ -2377,6 +2377,31 @@ ALTER TABLE ember_schema.inventory_attachment
 COMMENT ON COLUMN ember_schema.inventory_attachment.shared_publicly IS
     'Whether members and the public see the document in the lending catalog, on a kind or piece offered to them. Never on an internal document.';
 
+-- Lending: blocks of an appointment
+
+ALTER TABLE ember_schema.inventory_block
+    ADD COLUMN event_id   INTEGER NULL REFERENCES ember_schema.station_event (id) ON DELETE CASCADE,
+    ADD COLUMN event_date DATE    NULL,
+    ADD COLUMN need_id    INTEGER NULL REFERENCES ember_schema.event_equipment_need (id) ON DELETE SET NULL,
+    ADD CONSTRAINT inventory_block_event_date CHECK (event_date IS NULL OR event_id IS NOT NULL),
+    ADD CONSTRAINT inventory_block_need CHECK (need_id IS NULL OR event_id IS NOT NULL);
+
+CREATE INDEX idx_inventory_block_event
+    ON ember_schema.inventory_block (event_id, event_date)
+    WHERE event_id IS NOT NULL;
+
+COMMENT ON COLUMN ember_schema.inventory_block.event_id IS
+    'References the appointment of the station the gear is reserved for, or NULL for a block set by hand. The block goes when the appointment is cancelled or deleted.';
+
+CREATE INDEX idx_inventory_block_need
+    ON ember_schema.inventory_block (need_id)
+    WHERE need_id IS NOT NULL;
+
+COMMENT ON COLUMN ember_schema.inventory_block.need_id IS
+    'References the line of the appointment''s equipment the reservation answers, which counts it as covering that line even where it sets aside a substitute. NULL for a block set by hand, a reservation picked without a line, or once the line is deleted; the reservation then stays for the appointment.';
+COMMENT ON COLUMN ember_schema.inventory_block.event_date IS
+    'The date of the appointment the gear is reserved for, for one date of a series, or NULL for the appointment as a whole.';
+
 -- Lending: members
 -- A member collects what they want to borrow from their own station in a list of their own, beside the one list
 -- the station keeps for its partners. Every list gets an id of its own, and its lines name the list rather than the

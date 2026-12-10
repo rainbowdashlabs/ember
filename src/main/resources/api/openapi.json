@@ -23529,6 +23529,169 @@
         }
       }
     },
+    "/api/v1/events/{eventId}/equipment/own-offers" : {
+      "get" : {
+        "summary" : "List the station's own gear free on one date of an appointment",
+        "tags" : [ "Events" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KindOffers"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "eventId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "date",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/events/{eventId}/equipment/reservations" : {
+      "post" : {
+        "summary" : "Set own gear aside for one date of an appointment",
+        "tags" : [ "Events" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Reservation"
+                  }
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "eventId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "date",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReservationRequest"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "summary" : "List the own gear set aside for one date of an appointment",
+        "tags" : [ "Events" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Reservation"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "eventId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "date",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/events/{eventId}/equipment/reservations/{reservationId}" : {
+      "delete" : {
+        "summary" : "Give back own gear set aside for an appointment",
+        "tags" : [ "Events" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "eventId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "reservationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/events/{eventId}/equipment/{needId}" : {
       "put" : {
         "summary" : "Change what a line asks for",
@@ -98537,6 +98700,10 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "reserved" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "borrowed" : {
             "type" : "integer",
             "format" : "int32"
@@ -98567,7 +98734,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "need", "label", "from", "to", "own", "borrowed", "outstanding", "stock", "claimed", "overClaim", "covered", "missing" ]
+        "required" : [ "need", "label", "from", "to", "own", "reserved", "borrowed", "outstanding", "stock", "claimed", "overClaim", "covered", "missing" ]
       },
       "NeedRequest" : {
         "type" : "object",
@@ -108572,6 +108739,91 @@
           }
         },
         "required" : [ "forcedForms", "forcedQuizzes", "profileIncomplete", "selfChecks", "registrationUpdates", "pendingSignatures" ]
+      },
+      "Reservation" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "inventoryId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "inventoryName" : {
+            "type" : "string"
+          },
+          "artId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "artName" : {
+            "type" : [ "string", "null" ]
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "itemIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "eventDate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "needId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "id", "inventoryId", "inventoryName", "artId", "artName", "quantity", "itemIds", "eventDate", "needId" ]
+      },
+      "ReservationAsk" : {
+        "type" : "object",
+        "properties" : {
+          "inventoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "artId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "quantity" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "itemIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "needId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }
+      },
+      "ReservationRequest" : {
+        "type" : "object",
+        "properties" : {
+          "parts" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/ReservationAsk"
+            }
+          }
+        }
       },
       "ResetPasswordRequest" : {
         "type" : "object",

@@ -120,6 +120,19 @@ public record SharePolicy(
         if (!via.isEmpty()) vias.put(key, via);
     }
 
+    /**
+     * Offers every piece of the given inventories, which is what a station sees of its own stock when it
+     * sets gear aside for itself: no share rule applies, since nobody else is asking.
+     *
+     * @param inventoryIds the station's inventories
+     * @return the policy
+     */
+    public static SharePolicy granting(Collection<Integer> inventoryIds) {
+        var byInventory = new HashMap<Integer, Boolean>();
+        for (int inventoryId : inventoryIds) byInventory.put(inventoryId, true);
+        return new SharePolicy(true, Map.copyOf(byInventory), Map.of(), Map.of());
+    }
+
     /** Offers nothing at all, which is what a station that is not a partner gets. */
     public static SharePolicy closed() {
         return new SharePolicy(false, Map.of(), Map.of(), Map.of());

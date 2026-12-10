@@ -77,7 +77,8 @@ public record ClaimSnapshot(List<EquipmentClaim> claims) {
                 stock,
                 claim.from(),
                 claim.to(),
-                claim.firm());
+                claim.firm(),
+                claim.needId());
     }
 
     /**

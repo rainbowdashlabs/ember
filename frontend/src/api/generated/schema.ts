@@ -25247,6 +25247,169 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events/{eventId}/equipment/own-offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the station's own gear free on one date of an appointment */
+        get: {
+            parameters: {
+                query: {
+                    date: string;
+                };
+                header?: never;
+                path: {
+                    eventId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KindOffers"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{eventId}/equipment/reservations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the own gear set aside for one date of an appointment */
+        get: {
+            parameters: {
+                query: {
+                    date: string;
+                };
+                header?: never;
+                path: {
+                    eventId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Reservation"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Set own gear aside for one date of an appointment */
+        post: {
+            parameters: {
+                query: {
+                    date: string;
+                };
+                header?: never;
+                path: {
+                    eventId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ReservationRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Reservation"][];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{eventId}/equipment/reservations/{reservationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Give back own gear set aside for an appointment */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    eventId: number;
+                    reservationId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/events/{eventId}/fields/{fieldId}/self-register": {
         parameters: {
             query?: never;
@@ -97458,6 +97621,8 @@ export interface components {
             /** Format: int32 */
             own: number;
             /** Format: int32 */
+            reserved: number;
+            /** Format: int32 */
             stock: number;
             to: components["schemas"]["Instant"];
         };
@@ -100834,6 +100999,36 @@ export interface components {
         };
         /** @enum {string} */
         RequirementStatus: "NOT_GENERATED" | "GENERATED";
+        Reservation: {
+            /** Format: int32 */
+            artId: number | null;
+            artName: string | null;
+            eventDate: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            inventoryId: number;
+            inventoryName: string;
+            itemIds: number[];
+            /** Format: int32 */
+            needId: number | null;
+            /** Format: int32 */
+            quantity: number;
+        };
+        ReservationAsk: {
+            /** Format: int32 */
+            artId?: number | null;
+            /** Format: int32 */
+            inventoryId?: number | null;
+            itemIds?: number[] | null;
+            /** Format: int32 */
+            needId?: number | null;
+            /** Format: int32 */
+            quantity?: number | null;
+        };
+        ReservationRequest: {
+            parts?: components["schemas"]["ReservationAsk"][] | null;
+        };
         ResetPasswordRequest: {
             /** Format: int32 */
             accountId?: number;
@@ -106289,6 +106484,9 @@ export type RequirementSignatureState = components['schemas']['RequirementSignat
 export type RequirementsRequest = components['schemas']['RequirementsRequest'];
 export type RequirementsResponse = components['schemas']['RequirementsResponse'];
 export type RequirementStatus = components['schemas']['RequirementStatus'];
+export type Reservation = components['schemas']['Reservation'];
+export type ReservationAsk = components['schemas']['ReservationAsk'];
+export type ReservationRequest = components['schemas']['ReservationRequest'];
 export type ResetPasswordRequest = components['schemas']['ResetPasswordRequest'];
 export type ResidueEntry = components['schemas']['ResidueEntry'];
 export type ResolvedMember = components['schemas']['ResolvedMember'];
