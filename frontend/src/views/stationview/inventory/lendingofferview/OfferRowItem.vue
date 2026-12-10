@@ -15,15 +15,19 @@ import InfoBadge from '@/components/badge/InfoBadge.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import {pictureUrl} from '@/api/inventoryPictures'
 import {glyphFor} from '@/util/glyph'
+import SuccessBadge from '@/components/badge/SuccessBadge.vue'
 import ShareControl from './ShareControl.vue'
-import type {OfferRow} from './offerRows'
+import TermsEditor from './TermsEditor.vue'
+import {hasTerms, inheritedTerms, offersAt, partnerLevel, type OfferLevel, type OfferRow} from './offerRows'
+import {priceText} from './termsDraft'
 
 /**
- * One row of the offer page: selected for bulk changes, its photo, name and what it counts, who it
- * is offered to, and its text. A row the partner looked through does not see is greyed out. A kind with
- * pieces of its own folds them away behind a toggle.
+ * One row of the offer page at one level: selected for bulk changes, its photo, name and what it counts, who
+ * it is offered to, its text, and for the members or the public its terms. Marks show how it is offered at the
+ * other two levels and the other level's price. A row the borrower looked through does not see is greyed out. A
+ * kind with pieces of its own folds them away behind a toggle.
  */
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   row: OfferRow
   /** How many pieces the row stands for, shown beside its name. */
   count?: number
@@ -32,7 +36,9 @@ const props = defineProps<{
   readonly?: boolean
   /** Whether the pieces below the row are shown, or {@code undefined} where it has none to fold. */
   expanded?: boolean
-}>()
+  /** The level edited, with what is known of the others. */
+  level?: OfferLevel
+}>(), {count: undefined, readonly: false, expanded: undefined, level: partnerLevel})
 
 const selected = defineModel<boolean>('selected', {required: true})
 
@@ -50,6 +56,18 @@ const look = computed(() => ({
 const hidden = computed(() => props.row.visible === false)
 const nested = computed(() => props.row.depth > 0)
 const INDENT = ['', 'pl-6', 'pl-12'] as const
+
+const marks = computed(() => props.level.others.flatMap(other => {
+  const choice = other.marks.get(props.row.key)
+  return choice ? [{audience: other.audience, offered: offersAt(choice), label: t('lendingOffer.levelMark', {
+    level: t(`lendingOffer.audienceShort.${other.audience}`), state: t(`lendingOffer.markState.${choice}`),
+  })}] : []
+}))
+const otherPrice = computed(() => {
+  const other = props.level.otherTerms
+  const text = other ? priceText(other.terms.get(props.row.key), unit => t(`lendingOffer.unit.${unit}`)) : ''
+  return other && text ? t('lendingOffer.levelMark', {level: t(`lendingOffer.audienceShort.${other.audience}`), state: text}) : ''
+})
 </script>
 
 <template>
@@ -68,13 +86,22 @@ const INDENT = ['', 'pl-6', 'pl-12'] as const
       <div class="flex flex-wrap gap-1">
         <InfoBadge v-if="!nested && !row.description.trim()">{{ t('lendingOffer.noDescription') }}</InfoBadge>
         <InfoBadge v-if="!nested && !row.pictureKey">{{ t('lendingOffer.noPicture') }}</InfoBadge>
-        <MutedText v-if="hidden">{{ t('lendingOffer.hiddenFromPartner') }}</MutedText>
+        <MutedText v-if="hidden">{{ t(`lendingOffer.hiddenFor.${level.audience}`) }}</MutedText>
+        <template v-for="mark in marks" :key="mark.audience">
+          <SuccessBadge v-if="mark.offered" data-testid="lending-offer-level-mark">{{ mark.label }}</SuccessBadge>
+          <InfoBadge v-else data-testid="lending-offer-level-mark">{{ mark.label }}</InfoBadge>
+        </template>
+        <InfoBadge v-if="otherPrice" data-testid="lending-offer-other-price">{{ otherPrice }}</InfoBadge>
       </div>
     </div>
     <ShareControl :target="row.target" :target-id="row.id" :target-name="row.name" :share="row.share"
-                  :under-kind="row.target === 'item' && row.artId != null" :readonly="readonly" @changed="emit('changed')"/>
+                  :under-kind="row.target === 'item' && row.artId != null" :readonly="readonly" :audience="level.audience"
+                  @changed="emit('changed')"/>
     <SecondaryButton v-if="editable && !readonly" :icon="['fas', 'pen']" :aria-label="t('lendingOffer.editFor', {name: row.name})" @click="emit('edit')">
       {{ t('lendingOffer.edit') }}
     </SecondaryButton>
+    <TermsEditor v-if="hasTerms(level.audience)" :target="row.target" :target-id="row.id" :target-name="row.name"
+                 :audience="level.audience" :terms="level.terms.get(row.key)" :inherited="inheritedTerms(row, level.terms)"
+                 :readonly="readonly" @changed="emit('changed')"/>
   </li>
 </template>

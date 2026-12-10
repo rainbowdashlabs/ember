@@ -82,7 +82,7 @@ public final class ItemCustodySql {
         return """
                 (
                     (%1$s.custody = 'WITH_OWNER' AND %1$s.owner_kind = 'STATION' AND %2$s.station_id = %3$s)
-                    OR (%1$s.custody IN ('AT_STATION', 'WITH_MEMBER', 'WITH_PARTNER', 'LOST')
+                    OR (%1$s.custody IN ('AT_STATION', 'WITH_MEMBER', 'WITH_PARTNER', 'ON_LOAN', 'LOST')
                         AND %1$s.custody_station_id = %3$s)
                     OR (%1$s.custody = 'IN_TRANSIT' AND EXISTS(
                         SELECT 1 FROM item_movement mv
@@ -155,7 +155,7 @@ public final class ItemCustodySql {
     /**
      * The day it is at the station a loan belongs to, in its own time zone.
      *
-     * @param loanAlias the alias of {@code federation_lending_request}
+     * @param loanAlias the alias of {@code lending_request}
      * @return the SQL expression
      */
     public static String loanDay(String loanAlias) {
@@ -173,16 +173,16 @@ public final class ItemCustodySql {
     public static String notSetAsideForAnotherLoan(String itemAlias) {
         return loanHold(
                 itemAlias,
-                "(SELECT own.requested_date_from FROM federation_lending_request own WHERE own.id = :own_loan)",
-                "(SELECT own.requested_date_to FROM federation_lending_request own WHERE own.id = :own_loan)",
+                "(SELECT own.requested_date_from FROM lending_request own WHERE own.id = :own_loan)",
+                "(SELECT own.requested_date_to FROM lending_request own WHERE own.id = :own_loan)",
                 " AND loan.id <> :own_loan");
     }
 
     private static String loanHold(String itemAlias, String firstDay, String lastDay, String except) {
         return """
-                NOT EXISTS (SELECT 1 FROM federation_lending_request_item_assignment loan_piece \
-                JOIN federation_lending_request_item loan_line ON loan_line.id = loan_piece.request_item_id \
-                JOIN federation_lending_request loan ON loan.id = loan_line.request_id \
+                NOT EXISTS (SELECT 1 FROM lending_request_item_assignment loan_piece \
+                JOIN lending_request_item loan_line ON loan_line.id = loan_piece.request_item_id \
+                JOIN lending_request loan ON loan.id = loan_line.request_id \
                 WHERE loan_piece.item_id = %1$s.id AND %2$s%3$s)""".formatted(itemAlias, loanHoldsOn("loan", firstDay, lastDay), except);
     }
 
@@ -191,7 +191,7 @@ public final class ItemCustodySql {
      * handed over until it is back, whatever the days said, and agreed gear on its own days only. "Until
      * it is back" reaches to today at the station the loan belongs to.
      *
-     * @param loanAlias the alias of {@code federation_lending_request}
+     * @param loanAlias the alias of {@code lending_request}
      * @param firstDay  the first day of the span, as SQL
      * @param lastDay   the last day of the span, as SQL
      * @return the SQL condition
@@ -217,18 +217,19 @@ public final class ItemCustodySql {
     }
 
     /**
-     * A predicate matching the items out with a partner station on one of the station's own loans, which
-     * come back when the loan is checked back. A piece with a partner for any other reason is not.
+     * A predicate matching the items out with a partner station, a member or a guest on one of the
+     * station's own loans, which come back when the loan is checked back. A piece with a partner for any
+     * other reason is not.
      *
      * @param itemAlias the alias of {@code inventory_item}, or the bare table name
      * @return the SQL predicate, needing no bind of its own
      */
     public static String lentOut(String itemAlias) {
         return """
-                (%1$s.custody = 'WITH_PARTNER' AND EXISTS (SELECT 1 \
-                FROM federation_lending_request_item_assignment out_piece \
-                JOIN federation_lending_request_item out_line ON out_line.id = out_piece.request_item_id \
-                JOIN federation_lending_request out_loan ON out_loan.id = out_line.request_id \
+                (%1$s.custody IN ('WITH_PARTNER', 'ON_LOAN') AND EXISTS (SELECT 1 \
+                FROM lending_request_item_assignment out_piece \
+                JOIN lending_request_item out_line ON out_line.id = out_piece.request_item_id \
+                JOIN lending_request out_loan ON out_loan.id = out_line.request_id \
                 WHERE out_piece.item_id = %1$s.id AND out_loan.status = 'LENT'))""".formatted(itemAlias);
     }
 

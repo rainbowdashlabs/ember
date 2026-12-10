@@ -12,6 +12,7 @@ import PieceThumb from '@/components/inventory/PieceThumb.vue'
 import type {KindOffer, SetOffer} from '@/api/generated/schema'
 import {setContents} from '../lendingproductview/setContents'
 import {offerLook} from '@/util/offerLook'
+import {useCatalogSource} from '@/composables/useCatalogSource'
 
 defineProps<{
   offers: KindOffer[]
@@ -29,6 +30,7 @@ const emit = defineEmits<{
 }>()
 
 const {t} = useI18n()
+const source = useCatalogSource()
 </script>
 
 <template>
@@ -45,7 +47,7 @@ const {t} = useI18n()
         class="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-bg-light-accent/50 dark:border-bg-dark-accent/50"
         data-testid="partner-offer"
     >
-      <PieceThumb v-bind="offerLook(offer)"/>
+      <PieceThumb v-bind="offerLook(offer, source.pictureUrl)"/>
       <span class="text-sm">{{ offer.artName ?? offer.inventoryName }}</span>
       <InfoBadge>{{ t('lendingCollect.freeCount', {count: offer.availableCount}) }}</InfoBadge>
       <span class="text-xs text-(--text-muted)">{{ offer.stationName }}</span>
@@ -62,7 +64,7 @@ const {t} = useI18n()
           class="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-bg-light-accent/50 dark:border-bg-dark-accent/50"
           data-testid="partner-set-offer"
       >
-        <PieceThumb v-bind="offerLook({stationId: set.stationId, pictureKey: set.pictureKey, icon: null, color: null, homogeneous: true})"/>
+        <PieceThumb v-bind="offerLook({stationId: set.stationId, pictureKey: set.pictureKey, icon: null, color: null, homogeneous: true}, source.pictureUrl)"/>
         <div class="min-w-0">
           <p class="text-sm">{{ set.name }}</p>
           <p class="text-xs text-(--text-muted)">{{ setContents(set) }}</p>

@@ -50,7 +50,7 @@ const tentSet = computed(() => ({setId: 1, name: t('helpCenter.inventoryLendingC
     <HelpSection :title="t('helpCenter.inventoryLendingCatalog.exampleTitle')">
       <NeutralContainer class="space-y-4">
         <CatalogFilters search="" date-from="" date-to="" station="" sort="best" :only-in-cart="false"
-                     :stations="[{id: 'a', name: 'DLRG Musterstadt'}, {id: 'b', name: 'DLRG Neustadt'}]"/>
+                     :stations="[{id: 'a', name: 'DLRG Musterstadt'}, {id: 'b', name: 'DLRG Neustadt'}]" shows-stations/>
         <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <li v-for="(tile, index) in tiles" :key="tile.product.name">
             <ProductTile :summary="tile" link="" :in-cart="index === 0 ? 2 : 0" :station-in-cart="index === 2"/>

@@ -8,10 +8,10 @@ package dev.chojo.ember.tracking.engine;
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.feature.federation.entity.FederationPartner;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
-import dev.chojo.ember.feature.federation.repository.LendingRepository;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.ItemCustody;
+import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.members.entity.FilterTableType;
 import dev.chojo.ember.feature.members.entity.SavedFilter;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
@@ -288,19 +288,19 @@ class GenericTableImporterTest extends RepositoryTestBase {
         var idMap = new IdRemapper();
         var waiting = new WaitingRows();
 
-        importer.importRows(destination.id(), "federation_lending_request", requestRowsOf(asking), idMap, waiting);
+        importer.importRows(destination.id(), "lending_request", requestRowsOf(asking), idMap, waiting);
         assertEquals(
                 0,
                 importer.importRows(
                         destination.id(),
-                        "federation_lending_request_item",
-                        rowsOf("federation_lending_request_item", asking),
+                        "lending_request_item",
+                        rowsOf("lending_request_item", asking),
                         idMap,
                         waiting),
                 "the inventory it names may still come");
         assertEquals(1, importer.settle(destination.id(), idMap, waiting));
 
-        var line = requests.findItemsByRequest(idMap.get("federation_lending_request", request.id()))
+        var line = requests.findItemsByRequest(idMap.get("lending_request", request.id()))
                 .getFirst();
         assertNull(line.inventoryId(), "the lender's inventory stays with the lender");
         assertEquals(2, line.quantity());
@@ -336,14 +336,10 @@ class GenericTableImporterTest extends RepositoryTestBase {
         idMap.put("station", source.id(), destination.id());
         var waiting = new WaitingRows();
 
-        importer.importRows(destination.id(), "federation_lending_request", requestRowsOf(source), idMap, waiting);
+        importer.importRows(destination.id(), "lending_request", requestRowsOf(source), idMap, waiting);
         importer.importRows(destination.id(), "inventory", rowsOf("inventory", source), idMap, waiting);
         importer.importRows(
-                destination.id(),
-                "federation_lending_request_item",
-                rowsOf("federation_lending_request_item", source),
-                idMap,
-                waiting);
+                destination.id(), "lending_request_item", rowsOf("lending_request_item", source), idMap, waiting);
         assertEquals(
                 0,
                 importer.importRows(destination.id(), "inventory_item", items, idMap, waiting),
@@ -353,7 +349,7 @@ class GenericTableImporterTest extends RepositoryTestBase {
         var arrived = inventoryRepo.findItemsByStation(destination.id()).getFirst();
         assertEquals(ItemCustody.WITH_PARTNER, arrived.custody());
         assertNull(arrived.custodyPartnerStationId(), "a partner nowhere here is lent to on another installation");
-        var line = requests.findItemsByRequest(idMap.get("federation_lending_request", request.id()))
+        var line = requests.findItemsByRequest(idMap.get("lending_request", request.id()))
                 .getFirst();
         assertEquals(arrived.id(), line.itemId(), "the line waited for the piece instead of losing it");
     }
@@ -384,17 +380,13 @@ class GenericTableImporterTest extends RepositoryTestBase {
         var idMap = new IdRemapper();
         var waiting = new WaitingRows();
 
-        importer.importRows(destination.id(), "federation_lending_request", requestRowsOf(source), idMap, waiting);
+        importer.importRows(destination.id(), "lending_request", requestRowsOf(source), idMap, waiting);
         importer.importRows(destination.id(), "inventory_item", rowsOf("inventory_item", source), idMap, waiting);
         importer.importRows(
-                destination.id(),
-                "federation_lending_request_item",
-                rowsOf("federation_lending_request_item", source),
-                idMap,
-                waiting);
+                destination.id(), "lending_request_item", rowsOf("lending_request_item", source), idMap, waiting);
         assertEquals(1, importer.settle(destination.id(), idMap, waiting), "the line, not the item without inventory");
 
-        var line = requests.findItemsByRequest(idMap.get("federation_lending_request", request.id()))
+        var line = requests.findItemsByRequest(idMap.get("lending_request", request.id()))
                 .getFirst();
         assertNull(line.itemId());
         assertEquals(List.of(), internalIds(destination));
@@ -567,12 +559,8 @@ class GenericTableImporterTest extends RepositoryTestBase {
         assertEquals(owner.uid().toString(), String.valueOf(borrowed.getFirst().get("owner_station_uid")));
 
         importer.importRows(destination.id(), "inventory", rowsOf("inventory", source), idMap);
-        importer.importRows(destination.id(), "federation_lending_request", requestRowsOf(source), idMap);
-        importer.importRows(
-                destination.id(),
-                "federation_lending_request_item",
-                rowsOf("federation_lending_request_item", source),
-                idMap);
+        importer.importRows(destination.id(), "lending_request", requestRowsOf(source), idMap);
+        importer.importRows(destination.id(), "lending_request_item", rowsOf("lending_request_item", source), idMap);
         return new Borrowing(owner, destination, borrowed, idMap);
     }
 
@@ -619,7 +607,7 @@ class GenericTableImporterTest extends RepositoryTestBase {
 
     /** The station's lending requests, each under a fresh uid, since the source's copy shares the database. */
     private static List<Map<String, Object>> requestRowsOf(Station station) {
-        var rows = rowsOf("federation_lending_request", station);
+        var rows = rowsOf("lending_request", station);
         rows.forEach(row -> row.put("uid", UUID.randomUUID()));
         return rows;
     }

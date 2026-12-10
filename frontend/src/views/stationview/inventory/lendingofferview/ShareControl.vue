@@ -13,17 +13,17 @@ import LinkButton from '@/components/button/LinkButton.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import LendingShareModal from '@/components/lending/LendingShareModal.vue'
 import * as lending from '@/api/lending'
-import type {OfferShare} from '@/api/generated/schema'
+import {LendingAudience, type OfferShare} from '@/api/generated/schema'
 import type {ShareTarget} from '@/api/lending'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {choiceOf, choicesFor, type ShareChoice} from './offerRows'
 
 /**
- * Who a product, a kind or a piece is offered to, set with one choice: nobody (a product) or as the
- * product (a kind or piece), every partner, chosen partners, or held back. Chosen partners are picked
- * in the share dialog.
+ * Who a product, a kind or a piece is offered to at one level, set with one choice: nobody (a product) or
+ * as the product (a kind or piece), everybody at the level, chosen partners, or held back. Chosen partners
+ * are picked in the share dialog, and only partner stations can be chosen one by one.
  */
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   target: ShareTarget
   targetId: number
   targetName: string
@@ -32,7 +32,9 @@ const props = defineProps<{
   underKind?: boolean
   /** Whether the choice is only shown, as in the help centre. */
   readonly?: boolean
-}>()
+  /** The level the rule is set at. */
+  audience?: LendingAudience
+}>(), {audience: LendingAudience.PARTNERS})
 
 const emit = defineEmits<{
   changed: []
@@ -44,9 +46,9 @@ const choice = computed(() => choiceOf(props.share, props.target))
 const pickerOpen = ref(false)
 
 const {run, running, failure} = useAsyncAction(async (next: ShareChoice) => {
-  if (next === 'none' || next === 'inherit') await lending.removeShare(props.target, props.targetId)
-  else if (next === 'all') await lending.setShare(props.target, props.targetId, {grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: []})
-  else if (next === 'withheld') await lending.setShare(props.target, props.targetId, {grant: 'WITHHOLD', scope: 'ALL_PARTNERS', partnerIds: []})
+  if (next === 'none' || next === 'inherit') await lending.removeShare(props.target, props.targetId, props.audience)
+  else if (next === 'all') await lending.setShare(props.target, props.targetId, {grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: []}, props.audience)
+  else if (next === 'withheld') await lending.setShare(props.target, props.targetId, {grant: 'WITHHOLD', scope: 'ALL_PARTNERS', partnerIds: []}, props.audience)
   emit('changed')
 })
 
@@ -69,6 +71,7 @@ function label(option: ShareChoice): string {
     return t('lendingOffer.choice.someCount', {count: props.share.partnerIds.length})
   }
   if (option === 'inherit' && props.underKind) return t('lendingOffer.choice.inheritKind')
+  if (option === 'all' && props.audience !== LendingAudience.PARTNERS) return t(`lendingOffer.choiceAll.${props.audience}`)
   return t(`lendingOffer.choice.${option}`)
 }
 </script>
@@ -79,11 +82,11 @@ function label(option: ShareChoice): string {
     <MutedText v-if="readonly">{{ label(choice) }}</MutedText>
     <template v-else>
       <SelectInput :id="id" :model-value="choice" class="w-full" :disabled="running" data-testid="lending-offer-share" @change="pick">
-        <option v-for="option in choicesFor(target)" :key="option" :value="option">{{ label(option) }}</option>
+        <option v-for="option in choicesFor(target, audience)" :key="option" :value="option">{{ label(option) }}</option>
       </SelectInput>
       <LinkButton v-if="choice === 'some'" @click="pickerOpen = true">{{ t('lendingOffer.changePartners') }}</LinkButton>
     </template>
     <FailureAlert :failure="failure"/>
-    <LendingShareModal v-model="pickerOpen" :target="target" :target-id="targetId" :target-name="targetName" @saved="emit('changed')"/>
+    <LendingShareModal v-if="audience === LendingAudience.PARTNERS" v-model="pickerOpen" :target="target" :target-id="targetId" :target-name="targetName" @saved="emit('changed')"/>
   </div>
 </template>

@@ -3,29 +3,38 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import {computed} from 'vue'
+import {computed, toValue, type MaybeRefOrGetter} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import {useRouteQueryRef} from '@/composables/useRouteQueryRef'
 import {withoutKey} from '@/util/record'
+import type {CatalogSource} from '@/components/lending/catalogSource'
 
 /** The orders the catalog offers: the partners' own (best match or nearest first) or by name. */
 export type CatalogSort = 'best' | 'name'
 
 /**
  * What the catalog is narrowed to, kept in the address so a link to "radios free on the 12th" can be
- * shared and the back button returns to the same catalog. The partner station goes under `partner`,
- * because `station` names the tab's own station on every station address.
+ * shared and the back button returns to the same catalog. The lending station goes under `partner`,
+ * because `station` names the tab's own station on every station address. It and the filter to the
+ * stations in the list are read only where the catalog holds several stations' gear.
+ *
+ * @param source the catalog narrowed, a catalog of partner stations where none is given
  */
-export function useCatalogQuery() {
+export function useCatalogQuery(source?: MaybeRefOrGetter<CatalogSource>) {
     const dateFrom = useRouteQueryRef('from')
     const dateTo = useRouteQueryRef('to')
     const search = useRouteQueryRef('q')
-    const station = useRouteQueryRef('partner')
+    const partner = useRouteQueryRef('partner')
+    const showsStations = () => !source || toValue(source).showsStations
+    const station = computed<string>({
+        get: () => (showsStations() ? partner.value : ''),
+        set: value => { if (showsStations()) partner.value = value },
+    })
     const sortRaw = useRouteQueryRef('sort', 'best')
     const inCartRaw = useRouteQueryRef('incart')
     const onlyInCart = computed<boolean>({
-        get: () => inCartRaw.value === '1',
-        set: value => { inCartRaw.value = value ? '1' : '' },
+        get: () => showsStations() && inCartRaw.value === '1',
+        set: value => { if (showsStations()) inCartRaw.value = value ? '1' : '' },
     })
     const sort = computed<CatalogSort>({
         get: () => (sortRaw.value === 'name' ? 'name' : 'best'),

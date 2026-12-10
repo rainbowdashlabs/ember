@@ -55013,11 +55013,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The station's own offer, product by product, read through one partner where one is named */
+        /** The station's own offer for one level, product by product, read as one borrower of it where asked */
         get: {
             parameters: {
                 query?: {
+                    audience?: components["schemas"]["LendingAudience"];
                     partnerId?: number;
+                    viewAs?: boolean;
                 };
                 header?: never;
                 path?: never;
@@ -55592,7 +55594,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    audience?: components["schemas"]["LendingAudience"];
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -55627,7 +55631,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    audience?: components["schemas"]["LendingAudience"];
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -55647,7 +55653,9 @@ export interface paths {
         };
         put: {
             parameters: {
-                query?: never;
+                query?: {
+                    audience?: components["schemas"]["LendingAudience"];
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -55672,7 +55680,9 @@ export interface paths {
         post?: never;
         delete: {
             parameters: {
-                query?: never;
+                query?: {
+                    audience?: components["schemas"]["LendingAudience"];
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -55704,7 +55714,9 @@ export interface paths {
         /** Changes several offers at once: all are saved, or none where one is refused */
         put: {
             parameters: {
-                query?: never;
+                query?: {
+                    audience?: components["schemas"]["LendingAudience"];
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -55740,7 +55752,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    audience?: components["schemas"]["LendingAudience"];
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -55760,7 +55774,9 @@ export interface paths {
         };
         put: {
             parameters: {
-                query?: never;
+                query?: {
+                    audience?: components["schemas"]["LendingAudience"];
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -55785,7 +55801,9 @@ export interface paths {
         post?: never;
         delete: {
             parameters: {
-                query?: never;
+                query?: {
+                    audience?: components["schemas"]["LendingAudience"];
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -55815,7 +55833,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    audience?: components["schemas"]["LendingAudience"];
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -55835,7 +55855,9 @@ export interface paths {
         };
         put: {
             parameters: {
-                query?: never;
+                query?: {
+                    audience?: components["schemas"]["LendingAudience"];
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -55860,9 +55882,308 @@ export interface paths {
         post?: never;
         delete: {
             parameters: {
-                query?: never;
+                query?: {
+                    audience?: components["schemas"]["LendingAudience"];
+                };
                 header?: never;
                 path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lending/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The prices and limits of one level, members or the public */
+        get: {
+            parameters: {
+                query: {
+                    audience: components["schemas"]["LendingAudience"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LendingTerms"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lending/terms/art/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sets the terms of one level for a kind */
+        put: {
+            parameters: {
+                query: {
+                    audience: components["schemas"]["LendingAudience"];
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["TermsChange"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LendingTerms"];
+                    };
+                };
+                /** @description Terms holding nothing removed the row */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        /** Removes the terms of one level for a kind */
+        delete: {
+            parameters: {
+                query: {
+                    audience: components["schemas"]["LendingAudience"];
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lending/terms/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Changes the terms of several rows at once: all are saved, or none where one is refused */
+        put: {
+            parameters: {
+                query: {
+                    audience: components["schemas"]["LendingAudience"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["BulkTermsRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lending/terms/inventory/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sets the terms of one level for an inventory */
+        put: {
+            parameters: {
+                query: {
+                    audience: components["schemas"]["LendingAudience"];
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["TermsChange"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LendingTerms"];
+                    };
+                };
+                /** @description Terms holding nothing removed the row */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        /** Removes the terms of one level for an inventory */
+        delete: {
+            parameters: {
+                query: {
+                    audience: components["schemas"]["LendingAudience"];
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lending/terms/item/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sets the terms of one level for a piece */
+        put: {
+            parameters: {
+                query: {
+                    audience: components["schemas"]["LendingAudience"];
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["TermsChange"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LendingTerms"];
+                    };
+                };
+                /** @description Terms holding nothing removed the row */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        /** Removes the terms of one level for a piece */
+        delete: {
+            parameters: {
+                query: {
+                    audience: components["schemas"]["LendingAudience"];
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -87409,6 +87730,8 @@ export interface components {
             loanRequestId: number;
             ownerStationName: string;
         };
+        /** @enum {string} */
+        BorrowerKind: "STATION" | "MEMBER" | "GUEST";
         BreakRequest: {
             endDate?: components["schemas"]["LocalDate"];
             name?: string;
@@ -87532,6 +87855,21 @@ export interface components {
             fileIds?: number[];
             folderIds?: number[];
             removeTags?: string[];
+        };
+        BulkTermsChange: {
+            /** Format: int32 */
+            id?: number;
+            level?: components["schemas"]["ShareLevel"] | null;
+            /** Format: int32 */
+            maxPerRequest?: number | null;
+            /** Format: int32 */
+            priceCents?: number | null;
+            priceNote?: string | null;
+            priceUnit?: components["schemas"]["PriceUnit"] | null;
+            remove?: boolean;
+        };
+        BulkTermsRequest: {
+            changes?: components["schemas"]["BulkTermsChange"][] | null;
         };
         CacheStats: {
             /** Format: int64 */
@@ -89583,6 +89921,7 @@ export interface components {
             internal?: boolean | null;
             label?: string | null;
             sharedInLending?: boolean | null;
+            sharedPublicly?: boolean | null;
         };
         DocumentResponse: {
             html: string;
@@ -93529,6 +93868,7 @@ export interface components {
             /** Format: int32 */
             ownerId: number;
             sharedInLending: boolean;
+            sharedPublicly: boolean;
             /** Format: int32 */
             sortOrder: number;
         };
@@ -93769,6 +94109,7 @@ export interface components {
         InventoryShare: {
             /** Format: int32 */
             artId: number | null;
+            audience: components["schemas"]["LendingAudience"];
             /** Format: int32 */
             id: number;
             /** Format: int32 */
@@ -94059,7 +94400,7 @@ export interface components {
             sizeLabel: string | null;
         };
         /** @enum {string} */
-        ItemCustody: "WITH_OWNER" | "AT_STATION" | "WITH_MEMBER" | "WITH_PARTNER" | "IN_TRANSIT" | "LOST";
+        ItemCustody: "WITH_OWNER" | "AT_STATION" | "WITH_MEMBER" | "WITH_PARTNER" | "IN_TRANSIT" | "ON_LOAN" | "LOST";
         ItemDateValue: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -94483,6 +94824,8 @@ export interface components {
             privacyVersion: string;
             tosVersion: string;
         };
+        /** @enum {string} */
+        LendingAudience: "PARTNERS" | "MEMBERS" | "PUBLIC";
         LendingCalendar: {
             bars: components["schemas"]["CalendarBar"][];
             blocks: components["schemas"]["CalendarBlock"][];
@@ -94516,9 +94859,17 @@ export interface components {
             senderStationUid: string;
         };
         LendingRequest: {
+            /** Format: int32 */
+            borrowerGuestId: number | null;
+            borrowerKind: components["schemas"]["BorrowerKind"];
+            /** Format: int32 */
+            borrowerMemberId: number | null;
+            borrowerName: string | null;
             createdAt: components["schemas"]["Instant"];
             /** Format: int32 */
             createdBy: number | null;
+            /** Format: int32 */
+            estimateCents: number | null;
             eventDate: components["schemas"]["LocalDate"] | null;
             /** Format: int32 */
             eventId: number | null;
@@ -94530,7 +94881,7 @@ export interface components {
             requestedDateFrom: components["schemas"]["LocalDate"];
             requestedDateTo: components["schemas"]["LocalDate"];
             /** Format: uuid */
-            requestingStationUid: string;
+            requestingStationUid: string | null;
             status: components["schemas"]["LendingStatus"];
             /** Format: uuid */
             uid: string;
@@ -94568,6 +94919,27 @@ export interface components {
         };
         /** @enum {string} */
         LendingStatus: "REQUESTED" | "APPROVED" | "DECLINED" | "LENT" | "RETURNED" | "CLOSED";
+        LendingTerms: {
+            /** Format: int32 */
+            artId: number | null;
+            audience: components["schemas"]["LendingAudience"];
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            inventoryId: number | null;
+            /** Format: int32 */
+            itemId: number | null;
+            /** Format: int32 */
+            maxPerRequest: number | null;
+            /** Format: int32 */
+            position: number;
+            /** Format: int32 */
+            priceCents: number | null;
+            priceNote: string | null;
+            priceUnit: components["schemas"]["PriceUnit"] | null;
+            /** Format: uuid */
+            stationId: string;
+        };
         LentOutItem: {
             /** Format: int32 */
             assignedItemId: number | null;
@@ -97246,6 +97618,8 @@ export interface components {
             members: components["schemas"]["MemberPreview"][];
             warnings: string[];
         };
+        /** @enum {string} */
+        PriceUnit: "PER_RENTAL" | "PER_DAY" | "PER_WEEKEND";
         PrintSheetsRequest: {
             /** Format: int32 */
             count?: number | null;
@@ -101873,6 +102247,16 @@ export interface components {
             /** Format: int32 */
             templateId: number;
         };
+        TermsChange: {
+            /** Format: int32 */
+            maxPerRequest?: number | null;
+            /** Format: int32 */
+            position?: number | null;
+            /** Format: int32 */
+            priceCents?: number | null;
+            priceNote?: string | null;
+            priceUnit?: components["schemas"]["PriceUnit"] | null;
+        };
         TermView: {
             id: string;
             text: string;
@@ -103239,6 +103623,7 @@ export type BooleanConfig = components['schemas']['BooleanConfig'];
 export type BooleanValue = components['schemas']['BooleanValue'];
 export type BorrowAgainResult = components['schemas']['BorrowAgainResult'];
 export type BorrowedItemResponse = components['schemas']['BorrowedItemResponse'];
+export type BorrowerKind = components['schemas']['BorrowerKind'];
 export type BreakRequest = components['schemas']['BreakRequest'];
 export type BrowseResponse = components['schemas']['BrowseResponse'];
 export type BudgetDraft = components['schemas']['BudgetDraft'];
@@ -103256,6 +103641,8 @@ export type BulkSetRequest = components['schemas']['BulkSetRequest'];
 export type BulkSetResponse = components['schemas']['BulkSetResponse'];
 export type BulkShareRequest = components['schemas']['BulkShareRequest'];
 export type BulkTagsRequest = components['schemas']['BulkTagsRequest'];
+export type BulkTermsChange = components['schemas']['BulkTermsChange'];
+export type BulkTermsRequest = components['schemas']['BulkTermsRequest'];
 export type CacheStats = components['schemas']['CacheStats'];
 export type CalendarBar = components['schemas']['CalendarBar'];
 export type CalendarBlock = components['schemas']['CalendarBlock'];
@@ -104144,6 +104531,7 @@ export type LegalFileEntry = components['schemas']['LegalFileEntry'];
 export type LegalImportRequest = components['schemas']['LegalImportRequest'];
 export type LegalImportResponse = components['schemas']['LegalImportResponse'];
 export type LegalVersionsResponse = components['schemas']['LegalVersionsResponse'];
+export type LendingAudience = components['schemas']['LendingAudience'];
 export type LendingCalendar = components['schemas']['LendingCalendar'];
 export type LendingDocumentOwner = components['schemas']['LendingDocumentOwner'];
 export type LendingItemRequest = components['schemas']['LendingItemRequest'];
@@ -104153,6 +104541,7 @@ export type LendingRequestDetail = components['schemas']['LendingRequestDetail']
 export type LendingRequestItem = components['schemas']['LendingRequestItem'];
 export type LendingRequestResponse = components['schemas']['LendingRequestResponse'];
 export type LendingStatus = components['schemas']['LendingStatus'];
+export type LendingTerms = components['schemas']['LendingTerms'];
 export type LentOutItem = components['schemas']['LentOutItem'];
 export type LetterEdgePart = components['schemas']['LetterEdgePart'];
 export type LetterEdgeRequest = components['schemas']['LetterEdgeRequest'];
@@ -104539,6 +104928,7 @@ export type PresetRequest = components['schemas']['PresetRequest'];
 export type PreviewIssuer = components['schemas']['PreviewIssuer'];
 export type PreviewResponse = components['schemas']['PreviewResponse'];
 export type PreviewResult = components['schemas']['PreviewResult'];
+export type PriceUnit = components['schemas']['PriceUnit'];
 export type PrintSheetsRequest = components['schemas']['PrintSheetsRequest'];
 export type ProbeRequest = components['schemas']['ProbeRequest'];
 export type ProbeResult = components['schemas']['ProbeResult'];
@@ -105173,6 +105563,7 @@ export type TemplateSigning = components['schemas']['TemplateSigning'];
 export type TemplateSort = components['schemas']['TemplateSort'];
 export type TemplateUseRequest = components['schemas']['TemplateUseRequest'];
 export type TemplateUseResponse = components['schemas']['TemplateUseResponse'];
+export type TermsChange = components['schemas']['TermsChange'];
 export type TermView = components['schemas']['TermView'];
 export type TestProtocol = components['schemas']['TestProtocol'];
 export type TestProtocolItem = components['schemas']['TestProtocolItem'];
@@ -105459,6 +105850,12 @@ export const BookingAction = {
     EDIT: "EDIT",
     ISSUE_RECEIPT: "ISSUE_RECEIPT",
     MOVE: "MOVE",
+} as const;
+
+export const BorrowerKind = {
+    GUEST: "GUEST",
+    MEMBER: "MEMBER",
+    STATION: "STATION",
 } as const;
 
 export const BudgetVisibility = {
@@ -106189,6 +106586,7 @@ export const ItemCustody = {
     AT_STATION: "AT_STATION",
     IN_TRANSIT: "IN_TRANSIT",
     LOST: "LOST",
+    ON_LOAN: "ON_LOAN",
     WITH_MEMBER: "WITH_MEMBER",
     WITH_OWNER: "WITH_OWNER",
     WITH_PARTNER: "WITH_PARTNER",
@@ -106268,6 +106666,12 @@ export const LegalDocumentType = {
     imprint: "imprint",
     privacy: "privacy",
     tos: "tos",
+} as const;
+
+export const LendingAudience = {
+    MEMBERS: "MEMBERS",
+    PARTNERS: "PARTNERS",
+    PUBLIC: "PUBLIC",
 } as const;
 
 export const LendingDocumentOwner = {
@@ -106720,6 +107124,12 @@ export const PollStatus = {
     PENDING: "PENDING",
     REJECTED: "REJECTED",
     UNKNOWN: "UNKNOWN",
+} as const;
+
+export const PriceUnit = {
+    PER_DAY: "PER_DAY",
+    PER_RENTAL: "PER_RENTAL",
+    PER_WEEKEND: "PER_WEEKEND",
 } as const;
 
 export const ProblemContextState = {

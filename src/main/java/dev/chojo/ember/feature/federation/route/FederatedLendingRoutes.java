@@ -20,7 +20,7 @@ import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductL
 import dev.chojo.ember.feature.federation.service.LendingDays;
 import dev.chojo.ember.feature.federation.service.LendingDocumentService;
 import dev.chojo.ember.feature.federation.service.LendingPictureService;
-import dev.chojo.ember.feature.federation.service.LendingService;
+import dev.chojo.ember.feature.lending.service.LoanService;
 import dev.chojo.ember.feature.media.entity.MediaContent;
 import dev.chojo.ember.feature.media.route.MediaResponses;
 import dev.chojo.ember.feature.station.entity.StationModule;
@@ -51,7 +51,7 @@ import java.util.UUID;
 public class FederatedLendingRoutes implements Routes {
     private static final Logger log = LoggerFactory.getLogger(FederatedLendingRoutes.class);
 
-    private final LendingService service;
+    private final LoanService service;
 
     private final LendingPictureService pictures;
 
@@ -61,7 +61,7 @@ public class FederatedLendingRoutes implements Routes {
 
     @Inject
     public FederatedLendingRoutes(
-            LendingService service,
+            LoanService service,
             LendingPictureService pictures,
             LendingCatalogService catalog,
             LendingDocumentService documents) {

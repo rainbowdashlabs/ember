@@ -162,4 +162,12 @@ export default {
     'X-146': 'Wähle die Rolle aus, es wurde nichts gespeichert',
     'X-147': 'Eine Nachricht an die Föderationsgruppe darf höchstens 1000 Zeichen haben, es wurde nichts gesendet',
     'X-150': 'Geteilt werden kann nur mit Föderationsgruppen, in denen die Organisation Mitglied ist, es wurde nichts gespeichert',
+    'X-151': 'Nur ein Angebot für Partner-Organisationen kann einzelne Partner oder Gruppen nennen, es wurde nichts gespeichert',
+    'X-152': 'Partner-Organisationen leihen ohne Preise, es wurde nichts gespeichert',
+    'X-153': 'Gib einen Preis zusammen damit an, wofür er gilt: pro Ausleihe, pro Tag oder pro Wochenende, es wurde nichts gespeichert',
+    'X-154': 'Ein Preis kann nicht unter null liegen und die Höchstzahl pro Anfrage muss mindestens eins sein, es wurde nichts gespeichert',
+    'X-155': 'Wähle als Stufe Partner-Organisationen, Mitglieder oder die Öffentlichkeit',
+    'X-160': 'Eine Ausleihe braucht mindestens eine Position, es wurde nichts gespeichert',
+    'X-161': 'Jede Position braucht mindestens ein Stück, es wurde nichts gespeichert',
+    'X-162': 'Die Person ist kein Mitglied dieser Organisation, es wurde nichts gespeichert',
 }

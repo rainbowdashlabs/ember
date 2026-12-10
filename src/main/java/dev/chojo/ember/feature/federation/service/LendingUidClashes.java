@@ -7,7 +7,7 @@ package dev.chojo.ember.feature.federation.service;
 
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingRequestItem;
-import dev.chojo.ember.feature.federation.repository.LendingRepository;
+import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -20,6 +20,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -125,7 +126,7 @@ public class LendingUidClashes {
     }
 
     private static boolean sameParties(LendingRequest arrived, LendingRequest kept) {
-        return arrived.requestingStationUid().equals(kept.requestingStationUid())
+        return Objects.equals(arrived.requestingStationUid(), kept.requestingStationUid())
                 && arrived.owningStationUid().equals(kept.owningStationUid());
     }
 

@@ -41,6 +41,14 @@ const sample = computed<OfferProduct>(() => ({
       <p>{{ t('helpCenter.inventoryLendingOffer.whatIsText') }}</p>
       <p>{{ t('helpCenter.inventoryLendingOffer.shareText') }}</p>
     </HelpSection>
+    <HelpSection :title="t('helpCenter.inventoryLendingOffer.levelsTitle')">
+      <p>{{ t('helpCenter.inventoryLendingOffer.levelsText') }}</p>
+      <p>{{ t('helpCenter.inventoryLendingOffer.levelsText2') }}</p>
+    </HelpSection>
+    <HelpSection :title="t('helpCenter.inventoryLendingOffer.termsTitle')">
+      <p>{{ t('helpCenter.inventoryLendingOffer.termsText') }}</p>
+      <p>{{ t('helpCenter.inventoryLendingOffer.termsText2') }}</p>
+    </HelpSection>
     <HelpSection :title="t('helpCenter.inventoryLendingOffer.howTo')">
       <p>{{ t('helpCenter.inventoryLendingOffer.textText') }}</p>
       <p>{{ t('helpCenter.inventoryLendingOffer.bulkText') }}</p>

@@ -7,7 +7,9 @@
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import type {RemoteProduct, RemoteSet} from '@/api/generated/schema'
-import {useLendingCart} from '@/composables/useLendingCart'
+import {useCatalogCart} from '@/composables/useCatalogCart'
+import type {CatalogSource} from '@/components/lending/catalogSource'
+import {useCatalogSource} from '@/composables/useCatalogSource'
 import CartStepper from './CartStepper.vue'
 import {setsHeld, setsLeft} from './cartHolds'
 
@@ -20,10 +22,12 @@ const props = defineProps<{
   stationId: string
   product: RemoteProduct
   set: RemoteSet
+  /** The catalog the gear comes from, where it is not the one of the page. */
+  source?: CatalogSource
 }>()
 
 const {t} = useI18n()
-const cart = useLendingCart()
+const cart = useCatalogCart(useCatalogSource(() => props.source))
 
 const lines = computed(() => cart.shareOf(props.stationId, props.product.inventoryId)?.lines ?? [])
 const held = computed(() => setsHeld(lines.value, props.set.setId))

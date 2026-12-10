@@ -15,6 +15,7 @@ import MutedText from '@/components/typography/MutedText.vue'
 import AppLink from '@/components/navigation/AppLink.vue'
 import type {ProductDetail} from '@/api/generated/schema'
 import {offerLook} from '@/util/offerLook'
+import {useCatalogSource} from '@/composables/useCatalogSource'
 import ProductDescription from './ProductDescription.vue'
 
 /**
@@ -28,6 +29,7 @@ const props = defineProps<{
 }>()
 
 const {t} = useI18n()
+const source = useCatalogSource()
 
 const product = computed(() => props.detail.product)
 const look = computed(() => offerLook({
@@ -36,7 +38,7 @@ const look = computed(() => offerLook({
   icon: product.value.icon,
   color: product.value.color,
   homogeneous: product.value.pieces.length === 0,
-}, 512))
+}, source.value.pictureUrl, 512))
 
 const address = computed(() => {
   const place = product.value.address
@@ -60,12 +62,12 @@ const distance = computed(() => props.detail.distanceKm == null
     </div>
     <div class="min-w-0 flex-1 space-y-2">
       <div class="flex flex-wrap items-center gap-2">
-        <StationBadge :station-name="detail.stationName"/>
+        <StationBadge v-if="source.showsStations" :station-name="detail.stationName"/>
         <ViaGroupBadges :via-groups="detail.product.viaGroups"/>
         <InfoBadge v-if="stationInCart" data-testid="lending-station-in-cart">
           <AppIcon :icon="['fas', 'cart-shopping']" aria-hidden="true"/> {{ t('lendingCart.stationInCart') }}
         </InfoBadge>
-        <MutedText>{{ distance }}</MutedText>
+        <MutedText v-if="source.showsDistance">{{ distance }}</MutedText>
       </div>
       <MutedText v-if="address" tag="p" data-testid="lending-product-address">
         {{ address }} ·

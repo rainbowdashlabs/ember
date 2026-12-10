@@ -18,7 +18,7 @@ function sample(
     id: number, level: InventoryAttachmentLevel, label: string, fileName: string, extra: Partial<InventoryAttachment> = {},
 ): InventoryAttachment {
     return {
-        id, level, ownerId: 1, fileId: id, label, internal: false, sharedInLending: false, sortOrder: id,
+        id, level, ownerId: 1, fileId: id, label, internal: false, sharedInLending: false, sharedPublicly: false, sortOrder: id,
         createdAt: '2026-11-02T08:00:00Z', fileName, mimeType: 'application/pdf', fileSize: 184_320 * id,
         contentHash: `sample-${id}`, ...extra,
     }

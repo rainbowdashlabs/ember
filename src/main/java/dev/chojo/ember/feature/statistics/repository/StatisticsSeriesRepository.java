@@ -296,7 +296,7 @@ public class StatisticsSeriesRepository {
                             (SELECT count(*) FROM federation_quiz_share)             AS quiz,
                             (SELECT count(*) FROM federation_protocol_share)         AS protocol,
                             (SELECT count(*) FROM event_federation_share)            AS event,
-                            (SELECT count(*) FROM federation_inventory_share_target) AS inventory,
+                            (SELECT count(*) FROM inventory_share_target) AS inventory,
                             (SELECT count(*) FROM finance_account_share)
                                 + (SELECT count(*) FROM finance_fund_share)          AS finance;""")
                 .single()
@@ -317,8 +317,9 @@ public class StatisticsSeriesRepository {
                         SELECT
                             to_char(created_at, 'YYYY-MM') AS month,
                             count(*)                       AS count
-                        FROM federation_lending_request
-                        WHERE created_at >= date_trunc('month', (%s)::TIMESTAMP)
+                        FROM lending_request
+                        WHERE borrower_kind = 'STATION'
+                          AND created_at >= date_trunc('month', (%s)::TIMESTAMP)
                           AND created_at < date_trunc('month', now()) + INTERVAL '1 month'
                         GROUP BY month
                         ORDER BY month;""", windowStart(window))

@@ -14,6 +14,8 @@ import dev.chojo.ember.feature.events.entity.RegistrationStatus;
 import dev.chojo.ember.feature.events.entity.StationEvent;
 import dev.chojo.ember.feature.finance.service.FinanceMemberFiles;
 import dev.chojo.ember.feature.knowledgebase.service.KbFileStorageService;
+import dev.chojo.ember.feature.lending.entity.LoanBorrower;
+import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.members.entity.ProfileFieldConfig;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.messages.service.MessageFixtures;
@@ -234,6 +236,28 @@ class GdprExportServiceTest extends RepositoryTestBase {
         assertNotNull(absences);
         assertFalse(absences.isEmpty());
         assertTrue(absences.stream().anyMatch(a -> "Urlaub".equals(a.get("reason"))));
+    }
+
+    /** The gear a member borrowed from their station is theirs to see, whoever made the loan. */
+    @Test
+    @Order(25)
+    void exportMemberDataContainsTheirLoans() {
+        var loan = new LendingRepository()
+                .createBorrowerLoan(
+                        stationRepo.requireUid(stationId),
+                        new LoanBorrower.Member(member.id(), "Max Mustermann"),
+                        LocalDate.of(2026, 12, 20),
+                        LocalDate.of(2026, 12, 22),
+                        null,
+                        "Zeltlager",
+                        null);
+
+        var data = gdprService.exportMemberData(member.id());
+        @SuppressWarnings("unchecked")
+        var tables = (Map<String, List<Map<String, Object>>>) data.get("memberTables");
+        var loans = tables.get("lending_request");
+        assertNotNull(loans, "lending_request should be in memberTables");
+        assertTrue(loans.stream().anyMatch(row -> Integer.valueOf(loan.id()).equals(row.get("id"))));
     }
 
     @Test

@@ -13,6 +13,8 @@ import {useI18n} from 'vue-i18n'
 import RemoteAttachmentsCard from '@/components/attachments/RemoteAttachmentsCard.vue'
 import {productDocumentReader} from './productDocuments'
 import {offerLook} from '@/util/offerLook'
+import type {CatalogSource} from '@/components/lending/catalogSource'
+import {useCatalogSource} from '@/composables/useCatalogSource'
 import AvailabilityCalendar from './AvailabilityCalendar.vue'
 import ProductDescription from './ProductDescription.vue'
 import SharedValues from './SharedValues.vue'
@@ -25,6 +27,8 @@ const props = defineProps<{
   inventoryId: number
   dateFrom: string
   dateTo: string
+  /** The catalog the piece comes from, where it is not the one of the page. */
+  source?: CatalogSource
 }>()
 
 const emit = defineEmits<{
@@ -32,6 +36,7 @@ const emit = defineEmits<{
 }>()
 
 const {t} = useI18n()
+const source = useCatalogSource(() => props.source)
 
 const look = computed(() => offerLook({
   stationId: props.stationUid,
@@ -39,11 +44,12 @@ const look = computed(() => offerLook({
   icon: null,
   color: null,
   homogeneous: false,
-}, 512))
+}, source.value.pictureUrl, 512))
 const rows = computed(() => [{key: 'piece', label: props.piece.name}])
 
 /** The documents the partner shows with this piece. */
 const documents = computed(() => productDocumentReader(
+    source.value,
     props.stationUid,
     props.inventoryId,
     document => document.owner === LendingDocumentOwner.PIECE && document.ownerId === props.piece.itemId,

@@ -3,21 +3,20 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-/** @vitest-environment happy-dom */
 import {flushPromises, mount} from '@vue/test-utils'
 import {createI18n} from 'vue-i18n'
 import {describe, expect, it, vi} from 'vitest'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
+import {stubCatalogSource} from '@/test/catalogSource'
 import BorrowAgainPanel from './BorrowAgainPanel.vue'
 
 const borrowAgain = vi.fn()
-vi.mock('@/api/lendingCart', () => ({
-    borrowAgain: (id: number) => borrowAgain(id),
-    getCart: () => Promise.resolve({dateFrom: null, dateTo: null, occasion: '', note: '', lines: []}),
+vi.mock('@/api/lendingCart', () => ({borrowAgain: (id: number) => borrowAgain(id)}))
+const resolve = vi.fn(() => ({href: '/station/inventory/lending/cart'}))
+vi.mock('vue-router', async original => ({
+    ...(await original<typeof import('vue-router')>()),
+    useRouter: () => ({resolve}),
 }))
-const reload = vi.fn()
-vi.mock('@/composables/useLendingCart', () => ({useLendingCart: () => ({reload})}))
-vi.mock('vue-router', () => ({useRouter: () => ({resolve: () => ({href: '/station/inventory/lending/cart'})})}))
 
 const i18n = createI18n({
     legacy: false,
@@ -31,13 +30,15 @@ const i18n = createI18n({
 describe('BorrowAgainPanel', () => {
     it('puts the request back in the cart and names what was left out', async () => {
         borrowAgain.mockResolvedValue({added: 2, skipped: ['Zelt']})
-        const wrapper = mount(BorrowAgainPanel, {props: {requestId: 41}, global: {plugins: [i18n], stubs: {NuxtLink: {template: '<a><slot/></a>'}}}})
+        const source = stubCatalogSource()
+        const wrapper = mount(BorrowAgainPanel, {props: {requestId: 41, source}, global: {plugins: [i18n], stubs: {NuxtLink: {template: '<a><slot/></a>'}}}})
 
         await wrapper.findComponent(SecondaryButton).vm.$emit('click')
         await flushPromises()
 
         expect(borrowAgain).toHaveBeenCalledWith(41)
-        expect(reload).toHaveBeenCalled()
+        expect(source.cart.read).toHaveBeenCalled()
+        expect(resolve).toHaveBeenCalledWith({name: 'inventory-lending-cart', query: undefined})
         const result = wrapper.get('[data-testid="lending-borrow-again-result"]').text()
         expect(result).toContain('2 Zeilen')
         expect(result).toContain('Nicht: Zelt')

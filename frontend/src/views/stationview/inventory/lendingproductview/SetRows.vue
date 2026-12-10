@@ -10,6 +10,7 @@ import PieceThumb from '@/components/inventory/PieceThumb.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import type {RemoteSet} from '@/api/generated/schema'
 import {offerLook} from '@/util/offerLook'
+import {useCatalogSource} from '@/composables/useCatalogSource'
 import ProductDescription from './ProductDescription.vue'
 import {setContents} from './setContents'
 
@@ -31,6 +32,7 @@ defineSlots<{
 }>()
 
 const {t} = useI18n()
+const source = useCatalogSource()
 const chosenRow = useTemplateRef<HTMLElement[]>('chosenRow')
 
 onMounted(async () => {
@@ -46,7 +48,7 @@ onMounted(async () => {
         :data-testid="`lending-set-${set.setId}`" :aria-current="set.setId === chosen ? 'true' : undefined"
         class="flex flex-wrap items-start gap-3 p-3" :class="set.setId === chosen ? 'bg-primary/5' : ''">
       <PieceThumb v-bind="offerLook({stationId: stationUid, pictureKey: set.pictureKey ?? productPictureKey, icon: null,
-                                     color: null, homogeneous: true}, 128)"/>
+                                     color: null, homogeneous: true}, source.pictureUrl, 128)"/>
       <div class="min-w-0 flex-1 space-y-1">
         <p class="font-medium">{{ set.name }}</p>
         <MutedText tag="p" data-testid="lending-set-contents">{{ setContents(set) }}</MutedText>

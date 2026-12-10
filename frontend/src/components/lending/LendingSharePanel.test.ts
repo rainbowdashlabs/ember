@@ -64,28 +64,28 @@ describe('LendingSharePanel', () => {
         expect(card.find('[data-testid="lending-share-edit"]').exists()).toBe(true)
     })
 
-    it("says nothing at all where the gear is not the station's to lend", async () => {
+    it("shows nothing at all where the gear is not the station's to lend", async () => {
         const card = await settled(panel(false))
 
         expect(card.find('[data-testid="lending-share-panel"]').exists()).toBe(false)
         expect(getShare).not.toHaveBeenCalled()
     })
 
-    it('names what is currently offered so the state is read without opening it', async () => {
-        getShare.mockResolvedValue({
-            shared: true,
-            grant: ShareGrant.GRANT,
-            scope: ShareScope.ALL_PARTNERS,
-            partnerIds: [],
-        })
+    it('shows what is offered at each of the three levels, so the state is read without opening it', async () => {
+        getShare.mockImplementation(async (_target: string, _id: number, audience: string) => audience === 'MEMBERS'
+            ? {shared: false, grant: null, scope: null, partnerIds: [], groups: []}
+            : {shared: true, grant: ShareGrant.GRANT, scope: ShareScope.ALL_PARTNERS, partnerIds: [], groups: []})
 
         const card = await settled(panel(true))
+        await settled(card)
 
-        expect(card.find('[data-testid="lending-share-state"]').text())
-            .toBe(de.lendingShare.stateAllPartners)
+        expect(getShare).toHaveBeenCalledWith('inventory', 7, 'PUBLIC')
+        expect(card.findAll('[data-testid="lending-share-state"]').map(state => state.text())).toEqual([
+            de.lendingShare.stateAllPartners, de.lendingShare.stateUnshared, de.lendingShare.stateAllPublic,
+        ])
     })
 
-    it('says nothing at a station whose lending is switched off', async () => {
+    it('shows nothing at a station whose lending is switched off', async () => {
         lendingOn.value = false
         const card = await settled(panel(true))
 

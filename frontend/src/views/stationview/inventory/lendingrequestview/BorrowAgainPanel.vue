@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {ref} from 'vue'
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import Alert from '@/components/feedback/Alert.vue'
@@ -13,8 +13,9 @@ import AppLink from '@/components/navigation/AppLink.vue'
 import * as carts from '@/api/lendingCart'
 import type {BorrowAgainResult} from '@/api/generated/schema'
 import {useAsyncAction} from '@/composables/useAsyncAction'
-import {useInventoryRoutes} from '@/composables/useInventoryRoutes'
-import {useLendingCart} from '@/composables/useLendingCart'
+import {useCatalogCart} from '@/composables/useCatalogCart'
+import type {CatalogSource} from '@/components/lending/catalogSource'
+import {useCatalogSource} from '@/composables/useCatalogSource'
 import {useRouter} from 'vue-router'
 
 /**
@@ -23,12 +24,14 @@ import {useRouter} from 'vue-router'
  */
 const props = defineProps<{
   requestId: number
+  /** The catalog whose list the lines go back to, where it is not the one of the page. */
+  source?: CatalogSource
 }>()
 
 const {t} = useI18n()
-const routes = useInventoryRoutes()
 const router = useRouter()
-const cart = useLendingCart()
+const source = useCatalogSource(() => props.source)
+const cart = useCatalogCart(source)
 const result = ref<BorrowAgainResult | null>(null)
 
 const {run, running, failure} = useAsyncAction(async () => {
@@ -36,7 +39,7 @@ const {run, running, failure} = useAsyncAction(async () => {
   await cart.reload()
 })
 
-const cartHref = routes.lendingCart ? router.resolve({name: routes.lendingCart}).href : ''
+const cartHref = computed(() => router.resolve(source.value.routes.cart()).href)
 </script>
 
 <template>

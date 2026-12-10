@@ -139,11 +139,16 @@ describe('AttachmentsCard', () => {
         expect(switches).toHaveLength(2)
         expect(switches[0]!.attributes('disabled')).toBeUndefined()
         expect(switches[1]!.attributes('disabled')).toBeDefined()
+        expect(card([attachment(1)]).find('[data-testid="attachment-public"]').exists()).toBe(false)
+        const shownPublicly = lending.findAll('[data-testid="attachment-public"]')
+        expect(shownPublicly).toHaveLength(2)
+        expect(shownPublicly[0]!.attributes('disabled')).toBeUndefined()
+        expect(shownPublicly[1]!.attributes('disabled')).toBeDefined()
     })
 
     it('takes a file out of lending when it is kept internal', async () => {
         const saved: Attachment[] = []
-        const lent = {...attachment(1), sharedInLending: true}
+        const lent = {...attachment(1), sharedInLending: true, sharedPublicly: true}
         const view = mount(AttachmentsCard, {
             props: {
                 attachments: [lent], stationUid: 'station-uid', hint: 'Für die Art', internalHint: 'Nur intern',
@@ -155,6 +160,22 @@ describe('AttachmentsCard', () => {
         view.findAllComponents(ToggleInput)[0]!.vm.$emit('update:modelValue', true)
         await view.vm.$nextTick()
 
-        expect(saved[0]).toMatchObject({internal: true, sharedInLending: false})
+        expect(saved[0]).toMatchObject({internal: true, sharedInLending: false, sharedPublicly: false})
+    })
+
+    it('saves the public switch on its own', async () => {
+        const saved: Attachment[] = []
+        const view = mount(AttachmentsCard, {
+            props: {
+                attachments: [attachment(1)], stationUid: 'station-uid', hint: 'Für die Art', internalHint: 'Nur intern',
+                lendingHint: 'Leihpartner sehen es', onSave: (row: Attachment) => saved.push({...row}),
+            },
+            global: {stubs: {MediaBrowseButton: true, DragList: false}},
+        })
+
+        view.findAllComponents(ToggleInput)[2]!.vm.$emit('update:modelValue', true)
+        await view.vm.$nextTick()
+
+        expect(saved[0]).toMatchObject({sharedPublicly: true})
     })
 })

@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import type {LendingRequestResponse, LendingStatus} from '@/api/generated/schema'
+import {BorrowerKind} from '@/api/generated/schema'
 
 /** One sample request of the lending help pages. */
 interface RequestFixture {
@@ -36,6 +37,11 @@ function request(fixture: RequestFixture, isOwner: boolean): LendingRequestRespo
       requestedDateFrom: fixture.from,
       requestedDateTo: fixture.to,
       requestingStationUid: '',
+      borrowerKind: BorrowerKind.STATION,
+      borrowerMemberId: null,
+      borrowerGuestId: null,
+      borrowerName: null,
+      estimateCents: null,
       status: fixture.status,
       uid: `help-${fixture.id}`,
       updatedAt: '2026-01-15T10:00:00Z',

@@ -161,36 +161,66 @@ public class InventoryAttachmentRepository {
      * @param label           the name it is shown by, or null
      * @param internal        whether only those who edit the inventory see it
      * @param sharedInLending whether lending partners see it
+     * @param sharedPublicly  whether members and the public see it
      * @return whether the document exists
      */
-    public boolean update(int id, @Nullable String label, boolean internal, boolean sharedInLending) {
+    public boolean update(
+            int id, @Nullable String label, boolean internal, boolean sharedInLending, boolean sharedPublicly) {
         return query("""
                         UPDATE inventory_attachment
-                        SET label = :label, internal = :internal, shared_in_lending = :shared AND NOT :internal
+                        SET label = :label, internal = :internal, shared_in_lending = :shared AND NOT :internal,
+                            shared_publicly = :public AND NOT :internal
                         WHERE id = :id;""")
                 .single(call().bind("id", id)
                         .bind("label", label)
                         .bind("internal", internal)
-                        .bind("shared", sharedInLending))
+                        .bind("shared", sharedInLending)
+                        .bind("public", sharedPublicly))
                 .update()
                 .changed();
     }
 
     /**
-     * The documents shown in lending of the given kinds and pieces: open and marked for lending, kinds first,
-     * each owner's in their order.
+     * The documents shown in lending of the given kinds and pieces: open and marked for partner stations, or
+     * marked public, kinds first, each owner's in their order.
      *
-     * @param artIds  the kinds
-     * @param itemIds the pieces
+     * @param artIds   the kinds
+     * @param itemIds  the pieces
+     * @param publicly whether the documents marked public are asked for rather than those for partner stations
      * @return the documents
      */
-    public List<InventoryAttachment> findLendable(Collection<Integer> artIds, Collection<Integer> itemIds) {
+    public List<InventoryAttachment> findLendable(
+            Collection<Integer> artIds, Collection<Integer> itemIds, boolean publicly) {
         if (artIds.isEmpty() && itemIds.isEmpty()) return List.of();
         return query("""
                         SELECT %s
                         FROM inventory_attachment a
                             JOIN station_file f ON f.id = a.file_id
-                        WHERE a.shared_in_lending AND NOT a.internal
+                        WHERE (CASE WHEN :publicly THEN a.shared_publicly ELSE a.shared_in_lending END) AND NOT a.internal
+                          AND (a.art_id = ANY(:art_ids) OR a.item_id = ANY(:item_ids))
+                        ORDER BY a.item_id IS NOT NULL, a.art_id, a.item_id, a.sort_order, a.id;""", InventoryAttachment.COLUMNS)
+                .single(call().bind("art_ids", List.copyOf(artIds), PostgreSqlTypes.INTEGER)
+                        .bind("item_ids", List.copyOf(itemIds), PostgreSqlTypes.INTEGER)
+                        .bind("publicly", publicly))
+                .map(InventoryAttachment.map())
+                .all();
+    }
+
+    /**
+     * The open documents of the given kinds and pieces, whatever they are marked for, kinds first, each owner's in
+     * their order.
+     *
+     * @param artIds  the kinds
+     * @param itemIds the pieces
+     * @return the documents that are not internal
+     */
+    public List<InventoryAttachment> findOpen(Collection<Integer> artIds, Collection<Integer> itemIds) {
+        if (artIds.isEmpty() && itemIds.isEmpty()) return List.of();
+        return query("""
+                        SELECT %s
+                        FROM inventory_attachment a
+                            JOIN station_file f ON f.id = a.file_id
+                        WHERE NOT a.internal
                           AND (a.art_id = ANY(:art_ids) OR a.item_id = ANY(:item_ids))
                         ORDER BY a.item_id IS NOT NULL, a.art_id, a.item_id, a.sort_order, a.id;""", InventoryAttachment.COLUMNS)
                 .single(call().bind("art_ids", List.copyOf(artIds), PostgreSqlTypes.INTEGER)

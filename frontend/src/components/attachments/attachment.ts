@@ -21,6 +21,8 @@ export interface Attachment {
     internal: boolean
     /** Whether lending partners see it, for owners whose files can be shown in lending; left out elsewhere. */
     sharedInLending?: boolean
+    /** Whether members and the public see it, for owners whose files can be shown in lending; left out elsewhere. */
+    sharedPublicly?: boolean
     sortOrder: number
     createdAt: string
 }
@@ -33,7 +35,13 @@ export interface Attachment {
 export interface AttachmentPort<T extends Attachment = Attachment> {
     list(): Promise<T[]>
     attach(fileId: number, label: string | null, internal: boolean): Promise<T>
-    update(attachmentId: number, label: string | null, internal: boolean, sharedInLending?: boolean): Promise<void>
+    update(
+        attachmentId: number,
+        label: string | null,
+        internal: boolean,
+        sharedInLending?: boolean,
+        sharedPublicly?: boolean,
+    ): Promise<void>
     reorder(attachmentIds: number[]): Promise<void>
     detach(attachmentId: number): Promise<void>
 }

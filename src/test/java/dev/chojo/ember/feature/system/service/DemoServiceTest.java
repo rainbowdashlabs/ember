@@ -62,15 +62,11 @@ import dev.chojo.ember.feature.federation.entity.CapabilityType;
 import dev.chojo.ember.feature.federation.entity.Direction;
 import dev.chojo.ember.feature.federation.entity.FederationPartner;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
-import dev.chojo.ember.feature.federation.repository.InventoryShareRepository;
-import dev.chojo.ember.feature.federation.repository.LendingRepository;
 import dev.chojo.ember.feature.federation.service.FederationContractRefreshService;
 import dev.chojo.ember.feature.federation.service.FederationEntityResolver;
 import dev.chojo.ember.feature.federation.service.FederationFanout;
 import dev.chojo.ember.feature.federation.service.FederationHttpClient;
 import dev.chojo.ember.feature.federation.service.FederationService;
-import dev.chojo.ember.feature.federation.service.InventoryShareService;
-import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.federation.service.OutboundHttp;
 import dev.chojo.ember.feature.federation.service.RemoteUrlValidator;
 import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
@@ -123,6 +119,10 @@ import dev.chojo.ember.feature.knowledgebase.service.KbTrashService;
 import dev.chojo.ember.feature.knowledgebase.service.KnowledgeBaseFederationService;
 import dev.chojo.ember.feature.knowledgebase.service.KnowledgeBaseService;
 import dev.chojo.ember.feature.knowledgebase.service.TextCompressionPolicy;
+import dev.chojo.ember.feature.lending.TestLending;
+import dev.chojo.ember.feature.lending.repository.InventoryShareRepository;
+import dev.chojo.ember.feature.lending.repository.LendingRepository;
+import dev.chojo.ember.feature.lending.service.InventoryShareService;
 import dev.chojo.ember.feature.lostandfound.service.LostAndFoundImageService;
 import dev.chojo.ember.feature.lostandfound.service.LostAndFoundService;
 import dev.chojo.ember.feature.mail.service.EmailService;
@@ -438,7 +438,7 @@ class DemoServiceTest extends DemoTestBase {
                 federationEntityResolver,
                 federationTransport,
                 new ShareGroupTargets());
-        var lendingService = new LendingService(
+        var wiredLending = TestLending.of(
                 lendingRepo,
                 federationTransport,
                 federationService,
@@ -462,6 +462,8 @@ class DemoServiceTest extends DemoTestBase {
                         occurrenceCalendar),
                 noOpBus,
                 new InventorySearchService(new InventorySearchRepository(), stationRepo));
+        var lendingService = wiredLending.loans();
+        var lendingServiceFederated = wiredLending.federated();
         var federatedBoardService = new FederatedBoardService(federatedBoardRepo, privateTags, new ShareGroupTargets());
 
         var lostAndFoundService =
@@ -652,6 +654,7 @@ class DemoServiceTest extends DemoTestBase {
                 imageVariantWriter, inventoryRepo, artRepo, new InventorySetRepository(), stationRepo);
         var lendingSeeder = new DemoLendingSeeder(
                 lendingService,
+                lendingServiceFederated,
                 new InventoryShareService(
                         new InventoryShareRepository(),
                         federationService,

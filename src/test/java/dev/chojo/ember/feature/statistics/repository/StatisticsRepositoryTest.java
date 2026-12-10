@@ -13,6 +13,8 @@ import dev.chojo.ember.feature.events.entity.StationEvent;
 import dev.chojo.ember.feature.inventory.entity.InventoryItemMetadata;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.ItemCustody;
+import dev.chojo.ember.feature.lending.entity.LoanBorrower;
+import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.mail.entity.EmailQueueStatus;
 import dev.chojo.ember.feature.mail.entity.MailDeliveryStatus;
 import dev.chojo.ember.feature.mail.entity.MailFailureReason;
@@ -301,13 +303,25 @@ class StatisticsRepositoryTest extends RepositoryTestBase {
         inventoryRepo.updateCustody(lost.id(), ItemCustody.LOST, station.id(), null, null);
         inventoryRepo.updateCustody(lostOnAMember.id(), ItemCustody.LOST, station.id(), member, null);
         inventoryRepo.updateCustody(lent.id(), ItemCustody.WITH_PARTNER, station.id(), null, null);
+        var onLoan = inventoryRepo.createItem(radios.id(), "F-6", "Funk", null, InventoryItemMetadata.empty());
+        var memberLoan = new LendingRepository()
+                .createBorrowerLoan(
+                        station.uid(),
+                        new LoanBorrower.Member(member, "Ina Holder"),
+                        LocalDate.now(),
+                        LocalDate.now().plusDays(1),
+                        null,
+                        "",
+                        null);
+        inventoryRepo.updateCustodyOnLoan(onLoan.id(), station.id(), memberLoan.id());
 
         var inventories = statistics.stationStatistics(station.id()).inventoryStatus();
 
         assertEquals(
-                List.of(new InventoryStatus("Funk", 5, 1, 2, 1), new InventoryStatus("Leer", 0, 0, 0, 0)),
+                List.of(new InventoryStatus("Funk", 6, 1, 2, 2), new InventoryStatus("Leer", 0, 0, 0, 0)),
                 inventories,
-                "a missing piece on a member is lost and not also held, and a lent one is away, not free");
+                "a missing piece on a member is lost and not also held, and a lent one is away, not free, "
+                        + "whether a partner or a member borrowed it");
     }
 
     @Test

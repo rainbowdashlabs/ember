@@ -8,6 +8,7 @@ import {ref} from 'vue'
 import {createI18n} from 'vue-i18n'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import type {LendingRequestResponse, LendingStatus} from '@/api/generated/schema'
+import {BorrowerKind} from '@/api/generated/schema'
 import BorrowColumn from './lendingoverviewview/BorrowColumn.vue'
 import LendColumn from './lendingoverviewview/LendColumn.vue'
 import RequestsTable from './lendingoverviewview/RequestsTable.vue'
@@ -42,6 +43,8 @@ function entry(id: number, isOwner: boolean, status: LendingStatus): LendingRequ
         request: {
             id, status, requestedDateFrom: '2099-01-01', requestedDateTo: '2099-01-01', createdAt: '2030-01-01T00:00:00Z',
             createdBy: null, eventDate: null, eventId: null, occasion: '', owningStationUid: 'a', requestingStationUid: 'b', uid: String(id),
+            borrowerKind: BorrowerKind.STATION, borrowerMemberId: null, borrowerGuestId: null, borrowerName: null,
+            estimateCents: null,
         },
     } as LendingRequestResponse
 }

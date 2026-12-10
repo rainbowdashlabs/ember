@@ -8,12 +8,12 @@ import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import AsyncSection from '@/components/feedback/AsyncSection.vue'
 import MutedText from '@/components/typography/MutedText.vue'
-import * as lending from '@/api/lending'
 import type {ProductSummary, RemoteSetTile} from '@/api/generated/schema'
 import type {LendingEmptyReasonName} from '@/api/lending'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
-import {useInventoryRoutes} from '@/composables/useInventoryRoutes'
-import {useLendingCart} from '@/composables/useLendingCart'
+import type {CatalogSource} from '@/components/lending/catalogSource'
+import {useCatalogCart} from '@/composables/useCatalogCart'
+import {useCatalogSource} from '@/composables/useCatalogSource'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import {useRoute} from 'vue-router'
@@ -27,26 +27,32 @@ import GroupFilterChips from '@/components/input/GroupFilterChips.vue'
 import {useGroupFilter} from '@/composables/useGroupFilter'
 
 /**
- * The lending catalog: every partner's products as tiles, narrowed by days, a search, a station and an
- * order. Days and search are asked of the partners, a typed search only once typing pauses; the
- * station, a federation group and the order narrow what came back.
+ * The lending catalog: the products of its source as tiles, narrowed by days, a search, a station and an
+ * order. Days and search are asked of the source, a typed search only once typing pauses; the station,
+ * a federation group and the order narrow what came back.
  */
+const props = defineProps<{
+  /** The catalog shown, where it is not the one of the page. */
+  source?: CatalogSource
+}>()
+
 const {t} = useI18n()
-const {dateFrom, dateTo, search, station, sort, onlyInCart} = useCatalogQuery()
-const cart = useLendingCart()
+const source = useCatalogSource(() => props.source)
+const {dateFrom, dateTo, search, station, sort, onlyInCart} = useCatalogQuery(source)
+const cart = useCatalogCart(source)
 onMounted(cart.ensureLoaded)
 
-/** How long typing has to pause before the partners are asked again. */
+/** How long typing has to pause before the source is asked again. */
 const SEARCH_PAUSE_MS = 300
 
 const products = ref<ProductSummary[]>([])
 const groupFilter = useGroupFilter(() => products.value.map(summary => summary.product))
 const emptyReason = ref<LendingEmptyReasonName | null>(null)
-/** Every partner station seen in an answer, so a chosen one keeps its name when it offers nothing. */
+/** Every lending station seen in an answer, so a chosen one keeps its name when it offers nothing. */
 const knownStations = ref(new Map<string, string>())
 
 const {loading, failure, reload} = useAsyncLoader(async (isCurrent) => {
-  const answer = await lending.listProducts({
+  const answer = await source.value.listProducts({
     q: search.value.trim() || undefined,
     from: dateFrom.value || undefined,
     to: dateTo.value || undefined,
@@ -74,6 +80,10 @@ watch([dateFrom, dateTo, search], ([from, to], [oldFrom, oldTo]) => {
     searchTimer = null
     reload()
   }, SEARCH_PAUSE_MS)
+})
+watch(source, () => {
+  cancelPendingSearch()
+  reload()
 })
 onBeforeUnmount(cancelPendingSearch)
 
@@ -104,7 +114,7 @@ function inCartOf(tile: CatalogTile): number {
 }
 
 const emptyMessage = computed(() => {
-  if (emptyReason.value === 'NOTHING_SHARED') return t('lending.nothingShared')
+  if (emptyReason.value === 'NOTHING_SHARED') return t(source.value.labels.nothingShared)
   if (station.value && products.value.length > 0) return t('lendingCatalog.stationOffersNothing')
   if (onlyInCart.value && products.value.length > 0) return t('lendingCatalog.cartStationsOfferNothing')
   if (search.value.trim()) return t('lendingCatalog.noMatch')
@@ -112,17 +122,13 @@ const emptyMessage = computed(() => {
   return t('lending.noAvailable')
 })
 
-const routes = useInventoryRoutes()
 const route = useRoute()
 /** The catalog's own query, without the set a product page was opened for. */
 const catalogQuery = computed(() => withoutKey(route.query, 'set'))
 
 function productLink(summary: ProductSummary, set?: RemoteSetTile) {
-  return {
-    name: routes.lendingProduct,
-    params: {stationId: summary.stationId, inventoryId: summary.product.inventoryId},
-    query: set ? {...catalogQuery.value, set: String(set.setId)} : catalogQuery.value,
-  }
+  const query = set ? {...catalogQuery.value, set: String(set.setId)} : catalogQuery.value
+  return source.value.routes.product(summary.stationId, summary.product.inventoryId, query)
 }
 
 
@@ -141,12 +147,13 @@ const countLine = computed(() => shown.value.length === 1
         v-model:sort="sort"
         v-model:only-in-cart="onlyInCart"
         :stations="stations"
+        :shows-stations="source.showsStations"
     />
     <GroupFilterChips v-model="groupFilter.chosen.value" :groups="groupFilter.offered.value"/>
     <ButtonRow align="end">
-      <SecondaryButton :icon="['fas', 'cart-shopping']" :to="{name: routes.lendingCart, query: catalogQuery}"
+      <SecondaryButton :icon="['fas', 'cart-shopping']" :to="source.routes.cart(catalogQuery)"
                        data-testid="lending-catalog-cart">
-        {{ t('lendingCatalog.cart', {count: cart.lines.value.length}) }}
+        {{ t(source.labels.cartButton, {count: cart.lines.value.length}) }}
       </SecondaryButton>
     </ButtonRow>
     <MutedText v-if="!dateFrom" tag="p" data-testid="lending-catalog-today-hint">{{ t('lendingCatalog.todayHint') }}</MutedText>

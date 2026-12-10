@@ -5,28 +5,26 @@
  */
 import {describe, expect, it, vi} from 'vitest'
 import {LendingDocumentOwner, type RemoteLendingDocument} from '@/api/generated/schema'
+import {stubCatalogSource} from '@/test/catalogSource'
 import {productDocumentReader} from './productDocuments'
 
-const listProductDocuments = vi.hoisted(() => vi.fn())
-vi.mock('@/api/lending', async original => ({
-    ...(await original<typeof import('@/api/lending')>()),
-    listProductDocuments,
-}))
+const listProductDocuments = vi.fn()
+const source = stubCatalogSource({listProductDocuments})
 
 function document(id: number, owner: LendingDocumentOwner, ownerId: number): RemoteLendingDocument {
     return {id, owner, ownerId, name: `Dokument ${id}`, fileName: `d-${id}.pdf`, mimeType: 'application/pdf', fileSize: 8}
 }
 
-/** A part of the lending product page lists only the partner's documents that belong to it. */
+/** A part of the lending product page lists only the station's documents that belong to it. */
 describe('productDocumentReader', () => {
-    it('lists the documents a part of the page shows and fetches them through the partner', async () => {
+    it('lists the documents a part of the page shows and fetches them through the source', async () => {
         listProductDocuments.mockResolvedValue([
             document(1, LendingDocumentOwner.KIND, 3),
             document(2, LendingDocumentOwner.PIECE, 11),
             document(3, LendingDocumentOwner.PIECE, 12),
         ])
         const reader = productDocumentReader(
-            'partner-uid', 7, found => found.owner === LendingDocumentOwner.PIECE && found.ownerId === 11)
+            source, 'partner-uid', 7, found => found.owner === LendingDocumentOwner.PIECE && found.ownerId === 11)
 
         expect((await reader.list()).map(found => found.id)).toEqual([2])
         expect(listProductDocuments).toHaveBeenCalledWith('partner-uid', 7)

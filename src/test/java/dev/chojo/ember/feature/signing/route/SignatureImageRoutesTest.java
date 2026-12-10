@@ -19,6 +19,8 @@ import dev.chojo.ember.feature.inventory.service.LeavingMemberGear;
 import dev.chojo.ember.feature.knowledgebase.service.KbFileStorageService;
 import dev.chojo.ember.feature.legal.service.GdprDeletionService;
 import dev.chojo.ember.feature.legal.service.GdprExportService;
+import dev.chojo.ember.feature.lending.repository.LendingRepository;
+import dev.chojo.ember.feature.lending.service.LoanBorrowers;
 import dev.chojo.ember.feature.media.service.ImageVariants;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.messages.repository.ConversationRepository;
@@ -199,7 +201,8 @@ class SignatureImageRoutesTest extends RepositoryTestBase {
                         new FinanceInvoiceRepository(),
                         memberDocumentRepo,
                         documents),
-                financeChanges());
+                financeChanges(),
+                new LoanBorrowers(new LendingRepository()));
         var scope = scopeOf(member);
         deletion.deleteAccount(member.accountId());
 

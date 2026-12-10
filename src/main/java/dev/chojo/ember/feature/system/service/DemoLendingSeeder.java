@@ -7,8 +7,7 @@ package dev.chojo.ember.feature.system.service;
 
 import dev.chojo.ember.feature.federation.entity.ShareGrant;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
-import dev.chojo.ember.feature.federation.service.InventoryShareService;
-import dev.chojo.ember.feature.federation.service.LendingService;
+import dev.chojo.ember.feature.federation.service.FederatedLendingService;
 import dev.chojo.ember.feature.inventory.entity.Glyph;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventorySetPart;
@@ -17,6 +16,8 @@ import dev.chojo.ember.feature.inventory.repository.InventoryArtRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.inventory.service.InventoryPictureService;
 import dev.chojo.ember.feature.inventory.service.InventorySetService;
+import dev.chojo.ember.feature.lending.service.InventoryShareService;
+import dev.chojo.ember.feature.lending.service.LoanService;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -36,7 +37,8 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
     private static final String BEER_TABLE = "Biertisch";
     private static final String BEER_BENCH = "Bierbank";
 
-    private final LendingService lendingService;
+    private final LoanService loans;
+    private final FederatedLendingService federatedLending;
     private final InventoryShareService shareService;
     private final InventoryRepository inventoryRepository;
     private final InventoryArtRepository artRepository;
@@ -46,7 +48,8 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
 
     @Inject
     public DemoLendingSeeder(
-            LendingService lendingService,
+            LoanService loans,
+            FederatedLendingService federatedLending,
             InventoryShareService shareService,
             InventoryRepository inventoryRepository,
             InventoryArtRepository artRepository,
@@ -56,7 +59,8 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
         this.clock = clock;
         this.setService = setService;
         this.pictureService = pictureService;
-        this.lendingService = lendingService;
+        this.loans = loans;
+        this.federatedLending = federatedLending;
         this.shareService = shareService;
         this.inventoryRepository = inventoryRepository;
         this.artRepository = artRepository;
@@ -251,49 +255,49 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
             offerToPartners(partnerStationId, shelf.id());
         }
 
-        var approvedRequest = lendingService.createRequest(
+        var approvedRequest = federatedLending.createRequest(
                 stationId, partnerStationId, today.plusDays(7), today.plusDays(14), createdBy, null, null, "");
-        lendingService.addRequestItem(approvedRequest.id(), partnerFeuerloescher.id(), null, null, 2, null);
-        lendingService.approveRequest(approvedRequest.id(), partnerStationId);
+        loans.addRequestItem(approvedRequest.id(), partnerFeuerloescher.id(), null, null, 2, null);
+        loans.approveRequest(approvedRequest.id(), partnerStationId);
 
-        lendingService.sendMessage(
+        loans.sendMessage(
                 approvedRequest.id(),
                 stationId,
                 createdBy,
                 "Admin",
                 "Wir benötigen 2 Feuerlöscher für unsere Übung nächste Woche.");
-        lendingService.sendMessage(
+        loans.sendMessage(
                 approvedRequest.id(),
                 partnerStationId,
                 partnerMemberId,
                 "Partner Manager",
                 "Kein Problem, die stehen bereit. Können ab Montag abgeholt werden.");
 
-        var requestedRequest = lendingService.createRequest(
+        var requestedRequest = federatedLending.createRequest(
                 stationId, partnerStationId, today.plusDays(21), today.plusDays(28), createdBy, null, null, "");
-        lendingService.addRequestItem(requestedRequest.id(), partnerSchlaeuche.id(), null, null, 3, null);
+        loans.addRequestItem(requestedRequest.id(), partnerSchlaeuche.id(), null, null, 3, null);
 
-        lendingService.sendMessage(
+        loans.sendMessage(
                 requestedRequest.id(),
                 stationId,
                 createdBy,
                 "Admin",
                 "Für den Kreiswettbewerb bräuchten wir 3 zusätzliche Schläuche.");
 
-        var returnedRequest = lendingService.createRequest(
+        var returnedRequest = federatedLending.createRequest(
                 stationId, partnerStationId, today.minusDays(30), today.minusDays(23), createdBy, null, null, "");
-        lendingService.addRequestItem(returnedRequest.id(), partnerZelte.id(), null, null, 1, null);
-        lendingService.approveRequest(returnedRequest.id(), partnerStationId);
-        lendingService.markLent(returnedRequest.id(), partnerStationId);
-        lendingService.markReturned(returnedRequest.id(), partnerStationId);
+        loans.addRequestItem(returnedRequest.id(), partnerZelte.id(), null, null, 1, null);
+        loans.approveRequest(returnedRequest.id(), partnerStationId);
+        loans.markLent(returnedRequest.id(), partnerStationId);
+        loans.markReturned(returnedRequest.id(), partnerStationId);
 
-        lendingService.sendMessage(
+        loans.sendMessage(
                 returnedRequest.id(),
                 stationId,
                 createdBy,
                 "Admin",
                 "Danke für das Zelt! War super für unser Zeltlager.");
-        lendingService.sendMessage(
+        loans.sendMessage(
                 returnedRequest.id(), partnerStationId, partnerMemberId, "Partner Manager", "Gerne, jederzeit wieder!");
 
         var walkieTalkies = inventoryRepository.create(
@@ -332,63 +336,62 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
         shareService.setArtShare(stationId, goodRadios.id(), ShareScope.ALL_PARTNERS, ShareGrant.WITHHOLD, List.of());
         shareService.setItemShare(stationId, goodRadio.id(), ShareScope.ALL_PARTNERS, ShareGrant.GRANT, List.of());
 
-        var lentRequest = lendingService.createRequest(
+        var lentRequest = federatedLending.createRequest(
                 partnerStationId, stationId, today.minusDays(3), today.plusDays(4), createdBy, null, null, "");
-        lendingService.addRequestItem(lentRequest.id(), walkieTalkies.id(), wt1.id(), null, 1, null);
-        lendingService.addRequestItem(lentRequest.id(), walkieTalkies.id(), wt2.id(), null, 1, null);
-        lendingService.approveRequest(lentRequest.id(), stationId);
-        lendingService.markLent(lentRequest.id(), stationId);
+        loans.addRequestItem(lentRequest.id(), walkieTalkies.id(), wt1.id(), null, 1, null);
+        loans.addRequestItem(lentRequest.id(), walkieTalkies.id(), wt2.id(), null, 1, null);
+        loans.approveRequest(lentRequest.id(), stationId);
+        loans.markLent(lentRequest.id(), stationId);
 
-        lendingService.sendMessage(
+        loans.sendMessage(
                 lentRequest.id(),
                 partnerStationId,
                 partnerMemberId,
                 "Partner Manager",
                 "Könnten wir uns 2 Funkgeräte für unser Wochenende ausleihen?");
-        lendingService.sendMessage(lentRequest.id(), stationId, createdBy, "Admin", "Klar, kommt sie einfach abholen.");
+        loans.sendMessage(lentRequest.id(), stationId, createdBy, "Admin", "Klar, kommt sie einfach abholen.");
 
-        var incomingPending = lendingService.createRequest(
+        var incomingPending = federatedLending.createRequest(
                 partnerStationId, stationId, today.plusDays(14), today.plusDays(16), createdBy, null, null, "");
-        lendingService.addRequestItem(incomingPending.id(), walkieTalkies.id(), null, null, 3, null);
+        loans.addRequestItem(incomingPending.id(), walkieTalkies.id(), null, null, 3, null);
 
-        lendingService.sendMessage(
+        loans.sendMessage(
                 incomingPending.id(),
                 partnerStationId,
                 partnerMemberId,
                 "Partner Manager",
                 "Für unsere Übung am übernächsten Wochenende bräuchten wir 3 Funkgeräte.");
 
-        var aboutToLend = lendingService.createRequest(
+        var aboutToLend = federatedLending.createRequest(
                 partnerStationId, stationId, today.plusDays(1), today.plusDays(5), createdBy, null, null, "");
-        lendingService.addRequestItem(aboutToLend.id(), walkieTalkies.id(), null, null, 2, null);
-        lendingService.approveRequest(aboutToLend.id(), stationId);
+        loans.addRequestItem(aboutToLend.id(), walkieTalkies.id(), null, null, 2, null);
+        loans.approveRequest(aboutToLend.id(), stationId);
 
-        lendingService.sendMessage(
+        loans.sendMessage(
                 aboutToLend.id(),
                 partnerStationId,
                 partnerMemberId,
                 "Partner Manager",
                 "Wir bräuchten 2 Funkgeräte für die Übung am Wochenende.");
-        lendingService.sendMessage(
-                aboutToLend.id(), stationId, createdBy, "Admin", "Geht klar, könnt ihr morgen abholen.");
+        loans.sendMessage(aboutToLend.id(), stationId, createdBy, "Admin", "Geht klar, könnt ihr morgen abholen.");
 
-        var overdueRequest = lendingService.createRequest(
+        var overdueRequest = federatedLending.createRequest(
                 partnerStationId, stationId, today.minusDays(14), today.minusDays(7), createdBy, null, null, "");
-        lendingService.addRequestItem(overdueRequest.id(), walkieTalkies.id(), null, null, 1, null);
-        lendingService.approveRequest(overdueRequest.id(), stationId);
-        lendingService.markLent(overdueRequest.id(), stationId);
+        loans.addRequestItem(overdueRequest.id(), walkieTalkies.id(), null, null, 1, null);
+        loans.approveRequest(overdueRequest.id(), stationId);
+        loans.markLent(overdueRequest.id(), stationId);
 
-        lendingService.sendMessage(
+        loans.sendMessage(
                 overdueRequest.id(),
                 partnerStationId,
                 partnerMemberId,
                 "Partner Manager",
                 "Können wir ein Funkgerät für die Übung letzte Woche ausleihen?");
-        lendingService.sendMessage(overdueRequest.id(), stationId, createdBy, "Admin", "Klar, nehmt eins mit.");
+        loans.sendMessage(overdueRequest.id(), stationId, createdBy, "Admin", "Klar, nehmt eins mit.");
 
-        lendingService.createBlock(
+        loans.createBlock(
                 partnerStationId,
-                new LendingService.BlockTarget(null, null, List.of(), null),
+                new LoanService.BlockTarget(null, null, List.of(), null),
                 today.plusMonths(1).withDayOfMonth(1),
                 today.plusMonths(1).withDayOfMonth(3),
                 "Kreisfeuerwehrtag");

@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.finance.service.FinanceChangeLog;
 import dev.chojo.ember.feature.finance.service.ReimbursementClosing;
 import dev.chojo.ember.feature.inventory.service.LeavingMemberGear;
+import dev.chojo.ember.feature.lending.service.LoanBorrowers;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.members.service.MemberLookupService;
 import dev.chojo.ember.feature.messages.service.MessageErasure;
@@ -56,6 +57,7 @@ public class GdprDeletionService {
     private final MessageErasure messageErasure;
     private final LeavingMemberGear leavingGear;
     private final ReimbursementClosing reimbursements;
+    private final LoanBorrowers loanBorrowers;
     private final GenericGdprDeleter engine;
     private final FinanceChangeLog financeChanges;
 
@@ -71,7 +73,8 @@ public class GdprDeletionService {
             MessageErasure messageErasure,
             LeavingMemberGear leavingGear,
             ReimbursementClosing reimbursements,
-            FinanceChangeLog financeChanges) {
+            FinanceChangeLog financeChanges,
+            LoanBorrowers loanBorrowers) {
         this.accountRepository = accountRepository;
         this.stationMemberRepository = stationMemberRepository;
         this.memberLookupService = memberLookupService;
@@ -82,6 +85,7 @@ public class GdprDeletionService {
         this.messageErasure = messageErasure;
         this.leavingGear = leavingGear;
         this.reimbursements = reimbursements;
+        this.loanBorrowers = loanBorrowers;
         DataTracking t;
         try {
             t = DataTrackingLoader.loadFromClasspath();
@@ -136,7 +140,8 @@ public class GdprDeletionService {
      * has to show whom it is about.
      *
      * <p>Their gear is put in order before anything is erased: open movements close and every piece
-     * comes off their record (see {@link LeavingMemberGear}). Refusing, as marking somebody former does,
+     * comes off their record (see {@link LeavingMemberGear}), and the loans they borrowed keep a placeholder
+     * instead of their name (see {@link LoanBorrowers}). Refusing, as marking somebody former does,
      * would hold up an erasure the person is entitled to over gear the station can still sort out.
      *
      * <p>Their reimbursements that still run are withdrawn the way they would withdraw them, so the receipts go
@@ -155,6 +160,7 @@ public class GdprDeletionService {
             reimbursements.memberDeleted(member.stationId(), memberId);
             financeChanges.memberDeleted(memberId);
         }
+        loanBorrowers.memberDeleted(memberId);
         UUID memberUid = memberLookupService.resolveUid(memberId);
 
         var memberReport = engine.deleteByIdentity(IdentityType.MEMBER_ID, memberId);
