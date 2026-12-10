@@ -31,6 +31,7 @@ export function placeholderOf(key: string, category: PlaceholderCategory, path: 
         informal: false,
         eventOnly: false,
         dateKind: null,
+        values: [],
         ...extra,
     }
 }

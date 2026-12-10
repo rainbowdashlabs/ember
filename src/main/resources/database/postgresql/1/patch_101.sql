@@ -421,3 +421,17 @@ COMMENT ON COLUMN ember_schema.federation_board_share_target_group.required_user
 INSERT INTO ember_schema.station_permission (name)
 VALUES ('QUIZ_LIVE_HOST')
 ON CONFLICT (name) DO NOTHING;
+
+-- A check field and a check box of an uploaded form can compare their filled text with a value, so three boxes
+-- bound to the same answer tick exactly one of them.
+
+ALTER TABLE ember_schema.document_template_field
+    ADD COLUMN IF NOT EXISTS check_equals TEXT NULL;
+
+ALTER TABLE ember_schema.document_template_form_binding
+    ADD COLUMN IF NOT EXISTS check_equals TEXT NULL;
+
+COMMENT ON COLUMN ember_schema.document_template_field.check_equals IS
+    'For a check field: the value its filled text has to match, ignoring case and surrounding blanks, for the cross to print. NULL prints the cross on any text that means yes.';
+COMMENT ON COLUMN ember_schema.document_template_form_binding.check_equals IS
+    'For a check box: the value the filled text has to match, ignoring case and surrounding blanks, for the box to be ticked. NULL ticks it on any text that means yes.';

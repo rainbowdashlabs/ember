@@ -13,6 +13,7 @@ const NAMED: FormField = {
     tooltip: 'Name des Kindes', value: 'Max Mustermann',
 }
 const BARE: FormField = {name: 'Text2', kind: FormFieldKind.TEXT, rect: null, tooltip: null, value: null}
+const BOX: FormField = {name: 'Weiblich', kind: FormFieldKind.CHECK, rect: null, tooltip: null, value: null}
 
 async function mountPanel(chosen: string | null = null) {
     return mountSuspended(FormBindingsPanel, {
@@ -50,5 +51,23 @@ describe('FormBindingsPanel', () => {
         await panel.findAll('[data-testid="binding-input"]')[1]!.trigger('focusin')
 
         expect(panel.emitted('choose')).toEqual([['Text2']])
+    })
+
+    it('asks a check box, and only a check box, for the value its text has to match', async () => {
+        const panel = await mountSuspended(FormBindingsPanel, {
+            props: {
+                modelValue: [{fieldName: 'Weiblich', text: '{{profile.16}}', checkEquals: null}],
+                formFields: [NAMED, BOX], placeholders: [], legal: false, chosen: null,
+            },
+            global: {stubs: {PlaceholderTextInput: {template: '<input data-testid="binding-input"/>'}}},
+        })
+        const [text, box] = panel.findAll('[data-testid="form-binding"]')
+
+        expect(text!.find('[data-testid="check-value-text"]').exists()).toBe(false)
+        await box!.find('[data-testid="check-value-text"]').setValue('weiblich')
+
+        expect(panel.emitted('update:modelValue')?.at(-1)).toEqual([
+            [{fieldName: 'Weiblich', text: '{{profile.16}}', checkEquals: 'weiblich'}],
+        ])
     })
 })

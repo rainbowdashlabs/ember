@@ -64,6 +64,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -643,6 +644,70 @@ class PdfTemplateServiceTest extends RepositoryTestBase {
                 saved.fields());
         assertEquals(List.of(new FormBinding("person.name", "{{member.fullName}}")), saved.formBindings());
         assertEquals(3, saved.version());
+    }
+
+    /**
+     * A check field and the binding of a check box keep their value, trimmed, and a blank one as none; a text
+     * field and the binding of a text field drop one, and a value longer than an answer of a choice is refused.
+     */
+    @Test
+    void onlyACheckKeepsAValueToCompareWith() throws IOException {
+        var template = uploaded("Geschlecht", TestPdfs.withForm());
+        var other = new FieldRect(1, 100, 600, 250, 20);
+        var sent = List.of(
+                compared(PdfFieldKind.CHECK, NAME, " Divers "),
+                compared(PdfFieldKind.CHECK, other, "   "),
+                compared(PdfFieldKind.TEXT, new FieldRect(1, 100, 500, 250, 20), "divers"));
+        var bindings = List.of(
+                new FormBinding("agree", "{{member.fullName}}", " weiblich "),
+                new FormBinding("person.name", "{{member.fullName}}", "weiblich"));
+
+        var saved = withFields(template, request("Geschlecht", null, sent, bindings, false));
+
+        assertEquals(
+                Arrays.asList("Divers", null, null),
+                saved.fields().stream().map(PdfField::checkEquals).toList());
+        assertEquals(
+                List.of(
+                        new FormBinding("agree", "{{member.fullName}}", "weiblich"),
+                        new FormBinding("person.name", "{{member.fullName}}", null)),
+                saved.formBindings());
+        assertEquals(saved.fields(), templates.detail(owner, template.id()).fields());
+
+        String tooLong = "x".repeat(PdfLayoutChecks.MAX_CHECK_VALUE + 1);
+        refused(
+                DocumentRefusal.DOCUMENT_TEMPLATE_TEXT_TOO_LONG,
+                () -> withFields(template, request("Geschlecht", compared(PdfFieldKind.CHECK, NAME, tooLong))));
+        refused(
+                DocumentRefusal.DOCUMENT_TEMPLATE_TEXT_TOO_LONG,
+                () -> withFields(
+                        template,
+                        request(
+                                "Geschlecht",
+                                null,
+                                List.of(),
+                                List.of(new FormBinding("agree", "{{member.fullName}}", tooLong)),
+                                false)));
+    }
+
+    private static PdfField compared(PdfFieldKind kind, FieldRect rect, String value) {
+        return new PdfField(
+                kind,
+                rect,
+                "{{member.fullName}}",
+                11,
+                TextAlign.LEFT,
+                false,
+                null,
+                null,
+                FontStyle.REGULAR,
+                false,
+                false,
+                null,
+                false,
+                null,
+                false,
+                value);
     }
 
     /** A signature field keeps its text, trimmed, and whether it draws its line and prints the text. */

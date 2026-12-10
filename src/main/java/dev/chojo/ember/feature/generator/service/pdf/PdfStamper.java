@@ -296,7 +296,7 @@ public class PdfStamper {
                         field.fontFamily(),
                         Objects.requireNonNullElse(field.fontStyle(), FontStyle.REGULAR),
                         field.keepSize() && !field.wrap());
-            case CHECK -> YesWords.saysYes(text) ? new Mark.Cross() : new Mark.Nothing();
+            case CHECK -> CheckValues.ticks(text, field.checkEquals()) ? new Mark.Cross() : new Mark.Nothing();
             case SIGNATURE -> new Mark.Line();
             case FILL_IN -> new Mark.Nothing();
         };

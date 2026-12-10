@@ -280,6 +280,45 @@ class PdfStamperTest {
         assertFalse(TestPdfs.darkAt(picture, 310, 710));
     }
 
+    /** Three check fields bound to the same answer, each with its own value, cross exactly one. */
+    @Test
+    void checkFieldsWithAValueCrossOnlyWhereTheAnswerIsThatValue() throws IOException {
+        var female = new FieldRect(1, 100, 700, 20, 20);
+        var male = new FieldRect(1, 200, 700, 20, 20);
+        var diverse = new FieldRect(1, 300, 700, 20, 20);
+        UnaryOperator<String> fill = text -> PlaceholderTokens.fill(text, Map.of("profile.16", " Divers "));
+        var layout = new PdfLayout(
+                List.of(checkEquals(female, "weiblich"), checkEquals(male, "männlich"), checkEquals(diverse, "divers")),
+                List.of());
+
+        var picture = TestPdfs.picture(
+                stamper.stamp(TestPdfs.plain(1), layout, 2, fill, SIGNERS).pdf());
+
+        assertFalse(TestPdfs.darkAt(picture, 110, 710));
+        assertFalse(TestPdfs.darkAt(picture, 210, 710));
+        assertTrue(TestPdfs.darkAt(picture, 310, 710));
+    }
+
+    private static PdfField checkEquals(FieldRect rect, String value) {
+        return new PdfField(
+                PdfFieldKind.CHECK,
+                rect,
+                "{{profile.16}}",
+                10,
+                TextAlign.LEFT,
+                false,
+                null,
+                null,
+                FontStyle.REGULAR,
+                false,
+                false,
+                null,
+                false,
+                null,
+                false,
+                value);
+    }
+
     /** Signature fields are real, empty and named after their signer, and print as a line. */
     @Test
     void signatureFieldsAreEmptyFieldsNamedByRole() throws IOException {
@@ -526,6 +565,24 @@ class PdfStamperTest {
         var box = TestPdfs.AGREE_BOX;
         assertFalse(
                 TestPdfs.darkAt(TestPdfs.picture(stamped.pdf()), box.getLowerLeftX() + 10, box.getLowerLeftY() + 10));
+    }
+
+    /** A check box with a value is ticked by that value only, whatever the case, and not by any yes. */
+    @Test
+    void aCheckBoxWithAValueIsTickedOnlyByThatValue() throws IOException {
+        UnaryOperator<String> fill =
+                text -> PlaceholderTokens.fill(text, Map.of("profile.16", "Weiblich", "yes", "Ja"));
+        var box = TestPdfs.AGREE_BOX;
+
+        assertTrue(ticked(new FormBinding("agree", "{{profile.16}}", "weiblich"), fill, box));
+        assertFalse(ticked(new FormBinding("agree", "{{profile.16}}", "männlich"), fill, box));
+        assertFalse(ticked(new FormBinding("agree", "{{yes}}", "divers"), fill, box));
+        assertTrue(ticked(new FormBinding("agree", "{{yes}}", null), fill, box));
+    }
+
+    private boolean ticked(FormBinding binding, UnaryOperator<String> fill, PDRectangle box) throws IOException {
+        var stamped = stamper.stamp(TestPdfs.withForm(), new PdfLayout(List.of(), List.of(binding)), 0, fill, SIGNERS);
+        return TestPdfs.darkAt(TestPdfs.picture(stamped.pdf()), box.getLowerLeftX() + 10, box.getLowerLeftY() + 10);
     }
 
     /** A field kept from an earlier version of the PDF on a page the new one lacks is left out. */

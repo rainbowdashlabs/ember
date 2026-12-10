@@ -114,6 +114,7 @@ class AssociationTemplateTest extends RepositoryTestBase {
     private static StationMember southManager;
     private static int author;
     private static int passField;
+    private static int rankField;
 
     @BeforeAll
     static void setup() {
@@ -147,6 +148,20 @@ class AssociationTemplateTest extends RepositoryTestBase {
         clusterProfileFieldRepo.assignToRole(passField, ProfileFieldScope.MEMBER, 0, null, null, null);
         clusterProfileFieldRepo.assignToRole(passField, ProfileFieldScope.GUARDIAN, 0, null, null, null);
         clusterProfileFieldRepo.setValue(lena.id(), passField, StringNode.valueOf("JF-4711"));
+        rankField = clusterProfileFieldRepo
+                .create(
+                        cluster.id(),
+                        "Dienstgrad",
+                        FieldType.CHOICE,
+                        ProfileFieldConfig.parse("{\"options\":[\"Feuerwehrmann\",\"Löschmeister\"]}"),
+                        false,
+                        false,
+                        null,
+                        false,
+                        false,
+                        null)
+                .id();
+        clusterProfileFieldRepo.assignToRole(rankField, ProfileFieldScope.MEMBER, 1, null, null, null);
 
         wire();
     }
@@ -312,6 +327,26 @@ class AssociationTemplateTest extends RepositoryTestBase {
                 .placeholders());
         assertFalse(alone.contains("association.name"));
         assertTrue(alone.stream().noneMatch(key -> key.contains("associationProfile.")));
+    }
+
+    /** The answers of a choice of the association are listed alike in its own catalogue and at its stations. */
+    @Test
+    void aChoiceOfTheAssociationListsItsAnswersWhereverItIsNamed() {
+        var answers = List.of("Feuerwehrmann", "Löschmeister");
+        String key = "associationProfile." + rankField;
+
+        assertEquals(answers, valuesOf(templates.catalogue(association).placeholders(), key));
+        assertEquals(
+                answers,
+                valuesOf(templates.catalogue(new Owner.Station(north.id())).placeholders(), key));
+    }
+
+    private static List<String> valuesOf(List<Placeholder> placeholders, String key) {
+        return placeholders.stream()
+                .filter(placeholder -> placeholder.key().equals(key))
+                .findFirst()
+                .orElseThrow()
+                .values();
     }
 
     private static List<String> keys(List<Placeholder> placeholders) {

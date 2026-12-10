@@ -24,7 +24,8 @@ import java.util.regex.Pattern;
  * Fills the form fields a PDF brings and flattens all of them into the page.
  *
  * <p>A check box bound to a text is ticked through its own appearance, so it looks the way the form
- * draws it. A text field is emptied instead and its text is handed back to be drawn like any field
+ * draws it; whether its filled text ticks it follows {@link CheckValues}. A text field is emptied instead
+ * and its text is handed back to be drawn like any field
  * drawn on the page: the font the form names may lack a glyph, and only the stamper falls back to
  * another font character by character. The text keeps the field's size, its alignment and whether it
  * runs onto several lines.
@@ -74,7 +75,7 @@ final class FormFiller {
                 texts.addAll(textsOf(document, text, filled));
                 empty(text);
             } else if (field instanceof PDCheckBox box) {
-                if (YesWords.saysYes(filled)) {
+                if (CheckValues.ticks(filled, binding.checkEquals())) {
                     box.check();
                 } else {
                     box.unCheck();

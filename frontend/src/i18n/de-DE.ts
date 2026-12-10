@@ -3207,6 +3207,9 @@ export default {
         fieldTextHelp: 'Fester Text, Platzhalter oder beides, etwa Ort und Datum.',
         checkWhen: 'Angekreuzt, wenn',
         checkWhenHelp: 'Angekreuzt wird, wenn der Wert nicht leer ist und nicht „Nein" lautet. Ein Ja-Nein-Feld kreuzt also bei Ja an. Soll das Kreuz beim Erstellen gesetzt werden können, eine Abfrage vom Typ Kreuz anlegen und hier einsetzen.',
+        checkEquals: 'gleich',
+        checkEqualsHelp: 'Leer gilt die Regel darüber. Mit einem Wert wird nur angekreuzt, wenn der Wert genau so lautet, Groß- und Kleinschreibung zählen nicht. So kreuzen drei Kästchen für weiblich, männlich und divers genau eines an.',
+        checkEqualsUnset: 'nicht gesetzt',
         signerLabel: 'Wer unterschreibt',
         signerHelp: 'Das Feld bleibt leer und erscheint als Linie zum Unterschreiben. Jede Person unterschreibt in einem Dokument höchstens einmal.',
         signer: {

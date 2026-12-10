@@ -41,6 +41,8 @@ import org.jspecify.annotations.Nullable;
  *                    {@value FillInField#LONGEST_VALUE}
  * @param keepSize    for a text field that does not wrap: whether it prints at its size however long the value
  *                    is, running past its box, rather than shrinking the value to fit
+ * @param checkEquals for a check field: the value its filled text has to match, ignoring case, for the cross
+ *                    to print, or null where any text meaning yes prints it
  */
 public record PdfField(
         PdfFieldKind kind,
@@ -57,12 +59,49 @@ public record PdfField(
         @Nullable String statement,
         boolean required,
         @Nullable Integer maxLength,
-        boolean keepSize) {
+        boolean keepSize,
+        @Nullable String checkEquals) {
 
     /** The columns {@link #map()} reads, in a form a query can splice in. */
     public static final String COLUMNS = """
             kind, page, x, y, width, height, text, font_size, align, wrap, role, font_family, font_style, \
-            without_line, print_text, statement, required, max_length, keep_size""";
+            without_line, print_text, statement, required, max_length, keep_size, check_equals""";
+
+    /** A field as it was before a check field could compare its text with a value. */
+    public PdfField(
+            PdfFieldKind kind,
+            FieldRect rect,
+            @Nullable String text,
+            double fontSize,
+            TextAlign align,
+            boolean wrap,
+            @Nullable SignatureRole role,
+            @Nullable String fontFamily,
+            @Nullable FontStyle fontStyle,
+            boolean withoutLine,
+            boolean printText,
+            @Nullable String statement,
+            boolean required,
+            @Nullable Integer maxLength,
+            boolean keepSize) {
+        this(
+                kind,
+                rect,
+                text,
+                fontSize,
+                align,
+                wrap,
+                role,
+                fontFamily,
+                fontStyle,
+                withoutLine,
+                printText,
+                statement,
+                required,
+                maxLength,
+                keepSize,
+                null);
+    }
 
     /** A field as it was before a text field could keep its size. */
     public PdfField(
@@ -118,7 +157,8 @@ public record PdfField(
                 statement,
                 required,
                 maxLength,
-                keepSize);
+                keepSize,
+                checkEquals);
     }
 
     /** A field as it was before a field could be filled in by its signer. */
@@ -215,6 +255,7 @@ public record PdfField(
                 row.getString("statement"),
                 row.getBoolean("required"),
                 row.getObject("max_length", Integer.class),
-                row.getBoolean("keep_size"));
+                row.getBoolean("keep_size"),
+                row.getString("check_equals"));
     }
 }

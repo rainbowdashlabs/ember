@@ -77602,9 +77602,12 @@
           },
           "text" : {
             "type" : "string"
+          },
+          "checkEquals" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "fieldName", "text" ]
+        "required" : [ "fieldName", "text", "checkEquals" ]
       },
       "FormDraft" : {
         "type" : "object",
@@ -89994,9 +89997,12 @@
           },
           "keepSize" : {
             "type" : "boolean"
+          },
+          "checkEquals" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "kind", "rect", "text", "fontSize", "align", "wrap", "role", "fontFamily", "fontStyle", "withoutLine", "printText", "statement", "required", "maxLength", "keepSize" ]
+        "required" : [ "kind", "rect", "text", "fontSize", "align", "wrap", "role", "fontFamily", "fontStyle", "withoutLine", "printText", "statement", "required", "maxLength", "keepSize", "checkEquals" ]
       },
       "PdfFieldKind" : {
         "type" : "string",
@@ -90397,9 +90403,15 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "values" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         },
-        "required" : [ "key", "label", "category", "path", "informal", "eventOnly", "dateKind" ]
+        "required" : [ "key", "label", "category", "path", "informal", "eventOnly", "dateKind", "values" ]
       },
       "PlaceholderCatalogueResponse" : {
         "type" : "object",

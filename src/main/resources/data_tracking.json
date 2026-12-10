@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:f7488a1aa77c1d7d60bea714c289d0e6c66656308c2939637d04f49d56026838",
-  "generatedAt": "2026-12-10T11:31:38Z",
+  "schemaHash": "sha256:72d3ab03cf6f410093e02259a04d853842e43686b5b4fb3cc66b3cfec33fce13",
+  "generatedAt": "2026-12-10T19:19:03Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -8671,7 +8671,7 @@
       "description": "A template turned into a PDF for one member at a time, kept by a station (station_id) or by an association for all its stations (cluster_id). Never deleted, only archived, so every generated document keeps pointing at the template it came from."
     },
     "document_template_field": {
-      "tableHash": "sha256:bfd1f9c944426d5f119c9170b8a2bd199088cf5cec53f1af7f7fc39b134e7fda",
+      "tableHash": "sha256:cf5c256723f954394c8cf57d4bb6c52d25fe5249b8cbd24e5502737946719892",
       "columns": [
         {
           "name": "id",
@@ -8826,6 +8826,13 @@
           "nullable": false,
           "verified": true,
           "description": "Whether a text field prints at its size however long the value is, running past its box, instead of shrinking the value to fit. Set on the fields of a template made from a Word form, whose gaps are only as wide as their blank."
+        },
+        {
+          "name": "check_equals",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "For a check field: the value its filled text has to match, ignoring case and surrounding blanks, for the cross to print. NULL prints the cross on any text that means yes."
         }
       ],
       "foreignKeys": [
@@ -8850,7 +8857,7 @@
       "description": "The fields drawn on the pages of a PDF template. They are kept across new uploads of the PDF, so a new version can be checked against them."
     },
     "document_template_form_binding": {
-      "tableHash": "sha256:9c411435c72b32997a5aa59ff7bc5fa2be8e987bbd691f91f488d679b3ee7aab",
+      "tableHash": "sha256:54077520efb6762e604b9565644413e76a641654a74297c5c1988dd7e07573fc",
       "columns": [
         {
           "name": "template_id",
@@ -8872,6 +8879,13 @@
           "nullable": false,
           "verified": true,
           "description": "The text with placeholders written as {{key}}. A check box is ticked where the filled text says yes."
+        },
+        {
+          "name": "check_equals",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "For a check box: the value the filled text has to match, ignoring case and surrounding blanks, for the box to be ticked. NULL ticks it on any text that means yes."
         }
       ],
       "foreignKeys": [

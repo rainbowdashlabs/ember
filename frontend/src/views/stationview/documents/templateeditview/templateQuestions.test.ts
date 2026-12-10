@@ -45,4 +45,15 @@ describe('template questions', () => {
         })
         expect(offered[1]?.dateKind).toBeNull()
     })
+
+    it('offer the choices of a choice question as the values a check can compare with, and none for other kinds', () => {
+        const offered = answerPlaceholders([
+            {key: 'size', label: 'Größe', kind: TemplateQuestionKind.CHOICE, suggestion: '', required: false,
+                limits: {...NO_LIMITS, choices: ['S', 'M', 'L']}},
+            {key: 'grund', label: 'Grund', kind: TemplateQuestionKind.TEXT, suggestion: '', required: false, limits: NO_LIMITS},
+        ], 'Abfragen')
+
+        expect(offered[0]?.values).toEqual(['S', 'M', 'L'])
+        expect(offered[1]?.values).toEqual([])
+    })
 })

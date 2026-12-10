@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.generator.entity.PdfField;
 import dev.chojo.ember.feature.generator.entity.PdfFieldKind;
 import dev.chojo.ember.feature.generator.entity.PdfLayout;
 import dev.chojo.ember.feature.generator.entity.PdfOriginal;
+import dev.chojo.ember.feature.generator.entity.QuestionLimits;
 import dev.chojo.ember.feature.generator.entity.SignatureRole;
 import dev.chojo.ember.feature.generator.entity.TextAlign;
 import org.jspecify.annotations.Nullable;
@@ -37,6 +38,9 @@ import java.util.Objects;
  * of that name that can be filled. A binding
  * with an empty text is no binding: the form field keeps what it shows.
  *
+ * <p>Only a check field and the binding of a check box keep a value to compare their filled text with;
+ * any other field or binding drops one it was sent, since nothing would read it.
+ *
  * <p>A template without a PDF can have no fields yet, since there are no pages to hold them.
  */
 final class PdfLayoutChecks {
@@ -51,6 +55,9 @@ final class PdfLayoutChecks {
 
     /** The text size a field without one starts at. */
     static final double DEFAULT_FONT_SIZE = 10;
+
+    /** The longest value a check compares its filled text with, as long as a choice of a question. */
+    static final int MAX_CHECK_VALUE = QuestionLimits.MAX_CHOICE;
 
     private PdfLayoutChecks() {}
 
@@ -97,7 +104,7 @@ final class PdfLayoutChecks {
         requireFits(text, maxText);
         double size = checkedSize(field);
         var align = Objects.requireNonNullElse(field.align(), TextAlign.LEFT);
-        if (field.kind() != PdfFieldKind.TEXT) return new PdfField(field.kind(), rect, text, size, align, false, null);
+        if (field.kind() == PdfFieldKind.CHECK) return check(rect, text, size, align, field.checkEquals());
         return new PdfField(
                 PdfFieldKind.TEXT,
                 rect,
@@ -114,6 +121,40 @@ final class PdfLayoutChecks {
                 false,
                 null,
                 field.keepSize() && !field.wrap());
+    }
+
+    /** A check field as it is kept: its text decides, compared with its value where it has one. */
+    private static PdfField check(FieldRect rect, String text, double size, TextAlign align, @Nullable String equals) {
+        return new PdfField(
+                PdfFieldKind.CHECK,
+                rect,
+                text,
+                size,
+                align,
+                false,
+                null,
+                null,
+                FontStyle.REGULAR,
+                false,
+                false,
+                null,
+                false,
+                null,
+                false,
+                checkedValue(equals));
+    }
+
+    /**
+     * @param raw the value a check compares its filled text with, as the editor sent it
+     * @return the value without surrounding blanks, or null where it is empty
+     */
+    static @Nullable String checkedValue(@Nullable String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        String value = raw.strip();
+        if (value.length() > MAX_CHECK_VALUE) {
+            throw DocumentRefusal.DOCUMENT_TEMPLATE_TEXT_TOO_LONG.raise(RefusalDetail.count(MAX_CHECK_VALUE));
+        }
+        return value;
     }
 
     /**
@@ -215,13 +256,14 @@ final class PdfLayoutChecks {
             if (text.length() > maxText) {
                 throw DocumentRefusal.DOCUMENT_TEMPLATE_TEXT_TOO_LONG.raise(RefusalDetail.count(maxText));
             }
-            boolean fillable = original.inspection()
+            var kind = original.inspection()
                     .formField(name)
                     .map(FormField::kind)
-                    .map(FormFieldKind::fillable)
-                    .orElse(false);
-            if (!fillable) throw DocumentRefusal.DOCUMENT_TEMPLATE_FORM_FIELD_UNKNOWN.raise(RefusalDetail.text(name));
-            byName.put(name, new FormBinding(name, text));
+                    .filter(FormFieldKind::fillable)
+                    .orElseThrow(
+                            () -> DocumentRefusal.DOCUMENT_TEMPLATE_FORM_FIELD_UNKNOWN.raise(RefusalDetail.text(name)));
+            String equals = kind == FormFieldKind.CHECK ? checkedValue(binding.checkEquals()) : null;
+            byName.put(name, new FormBinding(name, text, equals));
         }
         return List.copyOf(byName.values());
     }

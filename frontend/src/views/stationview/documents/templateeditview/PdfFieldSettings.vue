@@ -16,11 +16,13 @@ import FieldTextLayout from './FieldTextLayout.vue'
 import PdfSignatureSettings from './PdfSignatureSettings.vue'
 import FillInSettings from '@/components/documents/FillInSettings.vue'
 import PlaceholderPopover from './placeholderpicker/PlaceholderPopover.vue'
+import CheckValueInput from './CheckValueInput.vue'
 import {withPlaceholder} from '@/util/placeholderText'
 import type {PlaceholderChoice} from './placeholderpicker/placeholderKey'
 
 /**
- * What the chosen field does: the text it prints and how, the value whose yes ticks it, or who signs
+ * What the chosen field does: the text it prints and how, the value whose yes ticks it, or the value it has
+ * to match ({@link CheckValueInput}), or who signs
  * in it and what goes with the signature ({@link PdfSignatureSettings}), or what a signer fills in when
  * signing ({@link FillInSettings}). Where it sits is set on the page itself.
  */
@@ -69,6 +71,9 @@ function append(choice: PlaceholderChoice) {
         <TextInput :model-value="field.text ?? ''" data-testid="pdf-field-text" @update:model-value="setText"/>
       </LabelledField>
       <PlaceholderPopover :placeholders="placeholders" :legal="legal" @pick="append"/>
+      <CheckValueInput v-if="field.kind === PdfFieldKind.CHECK" :model-value="field.checkEquals ?? null"
+                       :text="field.text" :placeholders="placeholders"
+                       @update:model-value="checkEquals => field = {...field, checkEquals}"/>
     </template>
     <template v-if="field.kind === PdfFieldKind.TEXT">
       <FieldTextLayout v-model="field"/>

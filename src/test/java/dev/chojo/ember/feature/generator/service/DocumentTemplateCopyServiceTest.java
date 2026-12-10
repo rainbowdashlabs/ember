@@ -204,6 +204,26 @@ class DocumentTemplateCopyServiceTest extends RepositoryTestBase {
         return new PdfField(PdfFieldKind.TEXT, NAME, text, 11, TextAlign.LEFT, false, null);
     }
 
+    private static PdfField checkOn(String value) {
+        return new PdfField(
+                PdfFieldKind.CHECK,
+                new FieldRect(1, 100, 600, 20, 20),
+                "{{member.firstName}}",
+                10,
+                TextAlign.LEFT,
+                false,
+                null,
+                null,
+                FontStyle.REGULAR,
+                false,
+                false,
+                null,
+                false,
+                null,
+                false,
+                value);
+    }
+
     private static DocumentTemplateResponse pdfTemplate(Owner.Station owner, String name) throws IOException {
         var created = templates.create(owner, TemplateRequestBuilder.pdf(name).build(), author);
         pdfs.upload(owner, created.id(), TestUploads.of("form.pdf", "application/pdf", TestPdfs.withForm()), author);
@@ -212,8 +232,10 @@ class DocumentTemplateCopyServiceTest extends RepositoryTestBase {
                 created.id(),
                 TemplateRequestBuilder.pdf(name)
                         .legal()
-                        .fields(List.of(text("{{member.firstName}}")))
-                        .formBindings(List.of(new FormBinding("person.name", "{{member.fullName}}")))
+                        .fields(List.of(text("{{member.firstName}}"), checkOn("Lena")))
+                        .formBindings(List.of(
+                                new FormBinding("person.name", "{{member.fullName}}"),
+                                new FormBinding("agree", "{{member.firstName}}", "Lena")))
                         .build(),
                 author);
     }
@@ -320,6 +342,8 @@ class DocumentTemplateCopyServiceTest extends RepositoryTestBase {
         assertEquals(original.inspection(), copied.inspection());
         assertEquals(source.fields(), copy.fields());
         assertEquals(source.formBindings(), copy.formBindings());
+        assertEquals("Lena", copy.fields().get(1).checkEquals());
+        assertTrue(copy.formBindings().contains(new FormBinding("agree", "{{member.firstName}}", "Lena")));
         assertTrue(copy.legal());
         assertEquals(1, copy.version());
 

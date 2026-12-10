@@ -99,11 +99,12 @@ public class PdfTemplateRepository {
         }
         for (var binding : layout.bindings()) {
             query("""
-                    INSERT INTO document_template_form_binding(template_id, field_name, text)
-                    VALUES (:template_id, :field_name, :text);""")
+                    INSERT INTO document_template_form_binding(template_id, field_name, text, check_equals)
+                    VALUES (:template_id, :field_name, :text, :check_equals);""")
                     .single(call().bind("template_id", templateId)
                             .bind("field_name", binding.fieldName())
-                            .bind("text", binding.text()))
+                            .bind("text", binding.text())
+                            .bind("check_equals", binding.checkEquals()))
                     .insert();
         }
     }
@@ -115,10 +116,10 @@ public class PdfTemplateRepository {
                 INSERT INTO document_template_field(template_id, position, kind, page, x, y, width, height, text,
                                                     font_size, align, wrap, role, font_family, font_style,
                                                     without_line, print_text, statement, required, max_length,
-                                                    keep_size)
+                                                    keep_size, check_equals)
                 VALUES (:template_id, :position, :kind, :page, :x, :y, :width, :height, :text,
                         :font_size, :align, :wrap, :role, :font_family, :font_style, :without_line, :print_text,
-                        :statement, :required, :max_length, :keep_size);""")
+                        :statement, :required, :max_length, :keep_size, :check_equals);""")
                 .single(call().bind("template_id", templateId)
                         .bind("position", position)
                         .bind("kind", field.kind())
@@ -139,7 +140,8 @@ public class PdfTemplateRepository {
                         .bind("statement", field.statement())
                         .bind("required", field.required())
                         .bind("max_length", field.maxLength())
-                        .bind("keep_size", field.keepSize()))
+                        .bind("keep_size", field.keepSize())
+                        .bind("check_equals", field.checkEquals()))
                 .insert();
     }
 
@@ -157,10 +159,10 @@ public class PdfTemplateRepository {
                 .map(PdfField.map())
                 .all();
         List<FormBinding> bindings = query("""
-                        SELECT field_name, text
+                        SELECT %s
                         FROM document_template_form_binding
                         WHERE template_id = :template_id
-                        ORDER BY field_name;""")
+                        ORDER BY field_name;""", FormBinding.COLUMNS)
                 .single(call().bind("template_id", templateId))
                 .map(FormBinding.map())
                 .all();

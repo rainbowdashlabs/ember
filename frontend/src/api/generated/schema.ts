@@ -84605,6 +84605,7 @@ export interface components {
             TEXT: components["schemas"]["TextAnswer"];
         };
         FormBinding: {
+            checkEquals: string | null;
             fieldName: string;
             text: string;
         };
@@ -88884,6 +88885,7 @@ export interface components {
         };
         PdfField: {
             align: components["schemas"]["TextAlign"];
+            checkEquals: string | null;
             fontFamily: string | null;
             fontSize: number;
             fontStyle: components["schemas"]["FontStyle"] | null;
@@ -89032,6 +89034,7 @@ export interface components {
             key: string;
             label: string;
             path: string[];
+            values: string[];
         };
         PlaceholderCatalogueResponse: {
             dateFormats: components["schemas"]["DateFormatOption"][];

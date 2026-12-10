@@ -42,13 +42,21 @@ const fillable = computed(() => props.formFields.filter(field => field.kind === 
 const others = computed(() => props.formFields.filter(field => !fillable.value.includes(field)).map(field => field.name))
 const gone = computed(() => bindings.value.filter(binding => !props.formFields.some(field => field.name === binding.fieldName)))
 
-function textOf(name: string): string {
-  return bindings.value.find(binding => binding.fieldName === name)?.text ?? ''
+function bindingOf(name: string): FormBinding | undefined {
+  return bindings.value.find(binding => binding.fieldName === name)
+}
+
+function put(name: string, text: string, checkEquals: string | null) {
+  const rest = bindings.value.filter(binding => binding.fieldName !== name)
+  bindings.value = text.length > 0 || checkEquals ? [...rest, {fieldName: name, text, checkEquals}] : rest
 }
 
 function setText(name: string, text: string) {
-  const rest = bindings.value.filter(binding => binding.fieldName !== name)
-  bindings.value = text.length > 0 ? [...rest, {fieldName: name, text}] : rest
+  put(name, text, bindingOf(name)?.checkEquals ?? null)
+}
+
+function setCheckEquals(name: string, checkEquals: string | null) {
+  put(name, bindingOf(name)?.text ?? '', checkEquals)
 }
 </script>
 
@@ -57,13 +65,15 @@ function setText(name: string, text: string) {
     <SubHeader>{{ t('documentTemplates.formFieldsTitle') }}</SubHeader>
     <MutedText size="sm" tag="p">{{ t('documentTemplates.formFieldsHint') }}</MutedText>
     <FormBindingRow v-for="field in fillable" :key="field.name" :field="field" :placeholders="placeholders" :legal="legal"
-                    :chosen="chosen === field.name" :model-value="textOf(field.name)"
-                    @update:model-value="text => setText(field.name, text)" @choose="emit('choose', field.name)"/>
+                    :chosen="chosen === field.name" :model-value="bindingOf(field.name)?.text ?? ''"
+                    :check-equals="bindingOf(field.name)?.checkEquals ?? null"
+                    @update:model-value="text => setText(field.name, text)"
+                    @update:check-equals="value => setCheckEquals(field.name, value)" @choose="emit('choose', field.name)"/>
     <MutedText v-if="others.length > 0" size="sm" tag="p">{{ t('documentTemplates.formFieldsOther', {fields: others.join(', ')}) }}</MutedText>
     <Alert v-for="binding in gone" :key="binding.fieldName" variant="error">
       <div class="flex items-center justify-between gap-2">
         <span>{{ t('documentTemplates.formFieldGone', {field: binding.fieldName}) }}</span>
-        <DeleteButton @click="setText(binding.fieldName, '')"/>
+        <DeleteButton @click="put(binding.fieldName, '', null)"/>
       </div>
     </Alert>
   </div>

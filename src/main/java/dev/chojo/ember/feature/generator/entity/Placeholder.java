@@ -23,6 +23,9 @@ import java.util.List;
  * @param eventOnly whether it has a value only where a document is generated for an appointment
  * @param dateKind  what kind of date it holds, which decides the formats it can print in, or null where
  *                  it holds no date and takes no format
+ * @param values    the texts it can fill in, exactly as a filled text holds them, where it holds one of a
+ *                  fixed set: the answers of a choice or a gender question. Empty for every other value,
+ *                  which can fill in anything
  */
 public record Placeholder(
         String key,
@@ -31,4 +34,28 @@ public record Placeholder(
         List<String> path,
         boolean informal,
         boolean eventOnly,
-        @Nullable DateKind dateKind) {}
+        @Nullable DateKind dateKind,
+        List<String> values) {
+
+    /**
+     * A placeholder that can fill in any text.
+     *
+     * @param key       the stable key a template writes as {@code {{key}}}
+     * @param label     what the editor shows for it
+     * @param category  whom or what it is about
+     * @param path      the steps the picker offers it under
+     * @param informal  whether only informal templates may use it
+     * @param eventOnly whether it has a value only where a document is generated for an appointment
+     * @param dateKind  what kind of date it holds, or null where it holds no date
+     */
+    public Placeholder(
+            String key,
+            String label,
+            PlaceholderCategory category,
+            List<String> path,
+            boolean informal,
+            boolean eventOnly,
+            @Nullable DateKind dateKind) {
+        this(key, label, category, path, informal, eventOnly, dateKind, List.of());
+    }
+}

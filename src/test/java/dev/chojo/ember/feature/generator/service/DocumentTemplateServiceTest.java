@@ -47,6 +47,8 @@ import tools.jackson.databind.node.JsonNodeFactory;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.divider;
 import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.fillIn;
@@ -87,6 +89,8 @@ class DocumentTemplateServiceTest extends RepositoryTestBase {
     private static int trialField;
     private static int unaskedField;
     private static int allergiesField;
+    private static int badgeField;
+    private static int genderField;
 
     @BeforeAll
     static void setup() {
@@ -101,6 +105,8 @@ class DocumentTemplateServiceTest extends RepositoryTestBase {
         unaskedField = field("Ungefragt");
         memberQuestion("Medizinisches", FieldType.SECTION, 1);
         allergiesField = memberQuestion("Allergien", FieldType.TEXT, 2);
+        badgeField = memberQuestion("Schwimmabzeichen", FieldType.CHOICE, 3, "Bronze", "Silber", " ", "Gold", "Silber");
+        genderField = memberQuestion("Geschlecht", FieldType.GENDER, 4, "weiblich", "männlich", "divers");
 
         var media = mock(MediaLibraryService.class);
         when(media.findByHash(any(), anyString())).thenReturn(Optional.empty());
@@ -141,10 +147,15 @@ class DocumentTemplateServiceTest extends RepositoryTestBase {
         return id;
     }
 
-    /** A question on the member's form, at the given place. */
-    private static int memberQuestion(String name, FieldType type, int position) {
+    /** A question on the member's form, at the given place, offering the answers given where it is a choice. */
+    private static int memberQuestion(String name, FieldType type, int position, String... options) {
+        var config = options.length == 0
+                ? ProfileFieldConfig.empty()
+                : ProfileFieldConfig.parse(Stream.of(options)
+                        .map(option -> '"' + option + '"')
+                        .collect(Collectors.joining(",", "{\"options\":[", "]}")));
         int id = profileFieldRepo
-                .create(station.id(), name, type, ProfileFieldConfig.empty(), false, false, null)
+                .create(station.id(), name, type, config, false, false, null)
                 .id();
         profileFieldRepo.assignToRole(id, ProfileFieldScope.MEMBER, position, null, null, null);
         return id;
@@ -794,6 +805,19 @@ class DocumentTemplateServiceTest extends RepositoryTestBase {
         assertTrue(catalogue.placeholders().stream()
                 .filter(placeholder -> placeholder.key().equals("member.calledName"))
                 .allMatch(Placeholder::informal));
+    }
+
+    /** A check can be ticked by one answer of a choice or of the gender question, exactly as it is filled in. */
+    @Test
+    void theCatalogueListsTheAnswersOfAChoiceAndOfTheGenderQuestion() {
+        assertEquals(
+                List.of("Bronze", "Silber", "Gold"),
+                placeholder("profile." + badgeField).values());
+        assertEquals(
+                List.of("weiblich", "männlich", "divers"),
+                placeholder("profile." + genderField).values());
+        assertEquals(List.of(), placeholder("profile." + textField).values());
+        assertEquals(List.of(), placeholder("member.firstName").values());
     }
 
     @Test

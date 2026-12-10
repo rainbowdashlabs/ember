@@ -46,6 +46,7 @@ export function answerPlaceholders(questions: readonly TemplateQuestion[], categ
             informal: false,
             eventOnly: false,
             dateKind: question.kind === TemplateQuestionKind.DATE ? DateKind.DATE : null,
+            values: question.kind === TemplateQuestionKind.CHOICE ? [...(question.limits?.choices ?? [])] : [],
         }))
 }
 

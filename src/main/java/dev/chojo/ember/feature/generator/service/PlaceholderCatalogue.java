@@ -50,8 +50,10 @@ import java.util.stream.Stream;
  * association's home station. The built-in keys are the same everywhere ({@link BuiltInPlaceholder}), the
  * association's only where there is an association to name. A profile question that holds an answer adds
  * a key for the member where it is put to the member, and one for each of the two guardians where it is
- * put to guardians ({@link OfferedFields}). A key the catalogue does not hold is refused when a template is
- * saved, so a template names only answers somebody is asked for.
+ * put to guardians ({@link OfferedFields}). The answer to a choice or a gender question lists the answers
+ * it can fill in, as a filled text holds them, so a check can be ticked by one of them. A key the
+ * catalogue does not hold is refused when a template is saved, so a template names only answers somebody
+ * is asked for.
  *
  * <p>A station's template names the station's own questions ({@code profile.<id>}) and the questions its
  * association puts to its members ({@code associationProfile.<id>}). An association's template names the
@@ -200,7 +202,8 @@ public class PlaceholderCatalogue {
                 List.copyOf(path),
                 false,
                 false,
-                DateKind.of(field.fieldType()));
+                DateKind.of(field.fieldType()),
+                field.options());
     }
 
     /**
