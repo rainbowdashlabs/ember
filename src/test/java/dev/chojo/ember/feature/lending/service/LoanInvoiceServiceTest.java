@@ -47,8 +47,11 @@ import org.mockito.ArgumentCaptor;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -146,7 +149,10 @@ class LoanInvoiceServiceTest extends RepositoryTestBase {
         when(invoices.findByRequest(anyInt())).thenReturn(List.of());
     }
 
-    /** A guest's loan is invoiced to the billing address and mail, with the loan's period as purpose and a rental mark. */
+    /**
+     * A guest's loan is invoiced to the billing address and mail, with the loan's period as purpose and a rental mark,
+     * issued today and due two weeks later.
+     */
     @Test
     void aGuestsLoanIsInvoicedToTheBillingAddress() {
         var loan = loan(BorrowerKind.GUEST, LendingStatus.APPROVED);
@@ -173,6 +179,12 @@ class LoanInvoiceServiceTest extends RepositoryTestBase {
         assertEquals("erika@example.test", issue.getValue().recipient().email());
         assertEquals("Miete 12.06.2030 bis 14.06.2030", issue.getValue().purpose());
         assertEquals(1, issue.getValue().positions().size());
+        var issuedOn = Objects.requireNonNull(issue.getValue().issuedOn());
+        assertTrue(Math.abs(ChronoUnit.DAYS.between(LocalDate.now(ZoneOffset.UTC), issuedOn)) <= 1);
+        assertEquals(
+                issuedOn.plusDays(LoanInvoiceService.PAYMENT_DAYS),
+                issue.getValue().dueDate());
+        assertEquals(14, LoanInvoiceService.PAYMENT_DAYS);
         assertEquals(LoanInvoiceService.FEATURE, extras.getValue().link().feature());
         assertEquals("Vermietung", extras.getValue().link().label());
         assertEquals(

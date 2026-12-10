@@ -69,6 +69,9 @@ public class LoanInvoiceService {
     private static final Set<LendingStatus> INVOICEABLE =
             EnumSet.of(LendingStatus.APPROVED, LendingStatus.LENT, LendingStatus.RETURNED);
 
+    /** How many days after it is issued the invoice of a loan is due. */
+    static final int PAYMENT_DAYS = 14;
+
     private final LendingRepository loans;
     private final LendingGuestRepository guests;
     private final StationRepository stations;
@@ -175,6 +178,7 @@ public class LoanInvoiceService {
         var texts = LOCALIZER.get("lending", language, "invoice");
         boolean guest = loan.borrowerKind() == BorrowerKind.GUEST;
         var facts = paperwork.factsOf(loan);
+        LocalDate issuedOn = StationFormat.today(station);
         var issued = documents.issueInvoice(
                 session,
                 new FinanceInvoiceIssue(
@@ -184,8 +188,8 @@ public class LoanInvoiceService {
                         positions,
                         texts.getOrDefault(guest ? "purposeGuest" : "purposeMember", "{period}")
                                 .replace("{period}", period(loan, language, texts)),
-                        null,
-                        null,
+                        issuedOn,
+                        issuedOn.plusDays(PAYMENT_DAYS),
                         setting.fundId()),
                 new InvoiceIssueExtras(
                         loanValues(stationId, facts),
