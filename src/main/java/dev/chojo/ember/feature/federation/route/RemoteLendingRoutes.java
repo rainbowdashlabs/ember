@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.transport.FederationEndpoints;
 import dev.chojo.ember.feature.inventory.entity.InventoryAttachment;
 import dev.chojo.ember.feature.inventory.entity.InventoryAttachmentLevel;
+import dev.chojo.ember.feature.lending.route.LendingRoutes;
 import io.javalin.router.JavalinDefaultRoutingApi;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;

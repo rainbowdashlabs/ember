@@ -94,6 +94,7 @@ class RouteConventionsTest {
             Map.entry("form", StationModule.FORMS),
             Map.entry("inventory", StationModule.INVENTORY),
             Map.entry("knowledgebase", StationModule.KNOWLEDGE_BASE),
+            Map.entry("lending", StationModule.INVENTORY_LENDING),
             Map.entry("lostandfound", StationModule.LOST_AND_FOUND),
             Map.entry("mailimport", StationModule.DOCUMENTS),
             Map.entry("news", StationModule.NEWS),

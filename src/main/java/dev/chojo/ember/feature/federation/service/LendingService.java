@@ -26,9 +26,6 @@ import dev.chojo.ember.feature.federation.entity.LendingMessage;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingRequestItem;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
-import dev.chojo.ember.feature.federation.entity.SharePolicy;
-import dev.chojo.ember.feature.federation.repository.LendingRepository;
-import dev.chojo.ember.feature.federation.repository.LendingRepository.OfferedIds;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteLendingAccepted;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteLendingLine;
@@ -54,6 +51,10 @@ import dev.chojo.ember.feature.inventory.service.BorrowedGearService;
 import dev.chojo.ember.feature.inventory.service.InventorySearchService;
 import dev.chojo.ember.feature.inventory.service.ItemCustodyService;
 import dev.chojo.ember.feature.inventory.service.LineTargetService;
+import dev.chojo.ember.feature.lending.entity.SharePolicy;
+import dev.chojo.ember.feature.lending.repository.LendingRepository;
+import dev.chojo.ember.feature.lending.repository.LendingRepository.OfferedIds;
+import dev.chojo.ember.feature.lending.service.InventoryShareService;
 import dev.chojo.ember.feature.notifications.entity.NotificationType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.repository.StationRepository;
@@ -308,7 +309,7 @@ public class LendingService implements FederationServer {
      * @return the partnership, or {@code null} when the two are not partners or lending is off for it
      */
     @Nullable
-    FederationPartner lendingPartnerOf(int stationId, UUID partnerStationUid) {
+    public FederationPartner lendingPartnerOf(int stationId, UUID partnerStationUid) {
         var partner = findPartnerForStation(stationId, partnerStationUid);
         return partner != null && lendsWith(partner) ? partner : null;
     }
@@ -646,7 +647,7 @@ public class LendingService implements FederationServer {
      * @param stationId the station doing the lending
      * @return the test, read once for the station
      */
-    Predicate<InventoryItem> lendableBy(int stationId) {
+    public Predicate<InventoryItem> lendableBy(int stationId) {
         return lenderAt(stationId)::owns;
     }
 
@@ -1638,7 +1639,7 @@ public class LendingService implements FederationServer {
      * @param last      the last day, inclusive
      * @return the blocks
      */
-    List<InventoryBlock> blocksBetween(int stationId, LocalDate first, LocalDate last) {
+    public List<InventoryBlock> blocksBetween(int stationId, LocalDate first, LocalDate last) {
         return repository.findActiveBlocks(stationId, first, last);
     }
 
