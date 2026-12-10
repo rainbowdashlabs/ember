@@ -286,7 +286,7 @@ class StatisticsSeriesRepositoryTest extends RepositoryTestBase {
         stationRepo.markMovedAway(moved.id(), null);
         int requester = memberOf(station.id(), "lender");
         query("""
-                        INSERT INTO federation_lending_request
+                        INSERT INTO lending_request
                             (uid, requesting_station_uid, owning_station_uid, requested_date_from, requested_date_to,
                              created_by)
                         VALUES (:uid::UUID, :requesting::UUID, :owning::UUID, CURRENT_DATE, CURRENT_DATE, :member);""")

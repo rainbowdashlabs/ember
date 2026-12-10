@@ -1870,7 +1870,7 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
     }
 
     private static LendingRequestItem lineNaming(int itemId) {
-        int requestId = query("SELECT request_id FROM federation_lending_request_item WHERE item_id = :item_id;")
+        int requestId = query("SELECT request_id FROM lending_request_item WHERE item_id = :item_id;")
                 .single(call().bind("item_id", itemId))
                 .map(row -> row.getInt("request_id"))
                 .first()
@@ -2018,7 +2018,7 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
                     if (row instanceof Map<?, ?> columns && columns.containsKey("public_uid")) {
                         ((Map<String, Object>) columns).put("public_uid", UUID.randomUUID());
                     }
-                    if ("federation_lending_request".equals(tableName) && row instanceof Map<?, ?> columns) {
+                    if ("lending_request".equals(tableName) && row instanceof Map<?, ?> columns) {
                         ((Map<String, Object>) columns).put("uid", UUID.randomUUID());
                     }
                     if ("saved_filter".equals(tableName) && row instanceof Map<?, ?> columns) {

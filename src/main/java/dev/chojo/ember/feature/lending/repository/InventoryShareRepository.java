@@ -33,7 +33,7 @@ public class InventoryShareRepository {
 
     public List<InventoryShare> findByStation(int stationId) {
         return query("""
-                SELECT %s FROM federation_inventory_share
+                SELECT %s FROM inventory_share
                 WHERE station_id = :station_id
                 ORDER BY inventory_id NULLS LAST, art_id NULLS LAST, item_id NULLS LAST;""", InventoryShare.COLUMNS)
                 .single(call().bind("station_id", stationId))
@@ -43,7 +43,7 @@ public class InventoryShareRepository {
 
     public Optional<InventoryShare> findForInventory(int stationId, int inventoryId) {
         return query("""
-                SELECT %s FROM federation_inventory_share
+                SELECT %s FROM inventory_share
                 WHERE station_id = :station_id AND inventory_id = :inventory_id;""", InventoryShare.COLUMNS)
                 .single(call().bind("station_id", stationId).bind("inventory_id", inventoryId))
                 .map(InventoryShare.map())
@@ -52,7 +52,7 @@ public class InventoryShareRepository {
 
     public Optional<InventoryShare> findForArt(int stationId, int artId) {
         return query("""
-                SELECT %s FROM federation_inventory_share
+                SELECT %s FROM inventory_share
                 WHERE station_id = :station_id AND art_id = :art_id;""", InventoryShare.COLUMNS)
                 .single(call().bind("station_id", stationId).bind("art_id", artId))
                 .map(InventoryShare.map())
@@ -61,7 +61,7 @@ public class InventoryShareRepository {
 
     public Optional<InventoryShare> findForItem(int stationId, int itemId) {
         return query("""
-                SELECT %s FROM federation_inventory_share
+                SELECT %s FROM inventory_share
                 WHERE station_id = :station_id AND item_id = :item_id;""", InventoryShare.COLUMNS)
                 .single(call().bind("station_id", stationId).bind("item_id", itemId))
                 .map(InventoryShare.map())
@@ -71,7 +71,7 @@ public class InventoryShareRepository {
     public InventoryShare upsertInventoryShare(int stationId, int inventoryId, ShareScope scope, ShareGrant grant) {
         return insertReturning(
                 """
-                INSERT INTO federation_inventory_share(station_id, inventory_id, share_scope, share_grant)
+                INSERT INTO inventory_share(station_id, inventory_id, share_scope, share_grant)
                 VALUES (:station_id, :inventory_id, :share_scope, :share_grant)
                 ON CONFLICT (station_id, inventory_id) WHERE inventory_id IS NOT NULL
                 DO UPDATE SET share_scope = :share_scope, share_grant = :share_grant
@@ -87,7 +87,7 @@ public class InventoryShareRepository {
     public InventoryShare upsertArtShare(int stationId, int artId, ShareScope scope, ShareGrant grant) {
         return insertReturning(
                 """
-                INSERT INTO federation_inventory_share(station_id, art_id, share_scope, share_grant)
+                INSERT INTO inventory_share(station_id, art_id, share_scope, share_grant)
                 VALUES (:station_id, :art_id, :share_scope, :share_grant)
                 ON CONFLICT (station_id, art_id) WHERE art_id IS NOT NULL
                 DO UPDATE SET share_scope = :share_scope, share_grant = :share_grant
@@ -103,7 +103,7 @@ public class InventoryShareRepository {
     public InventoryShare upsertItemShare(int stationId, int itemId, ShareScope scope, ShareGrant grant) {
         return insertReturning(
                 """
-                INSERT INTO federation_inventory_share(station_id, item_id, share_scope, share_grant)
+                INSERT INTO inventory_share(station_id, item_id, share_scope, share_grant)
                 VALUES (:station_id, :item_id, :share_scope, :share_grant)
                 ON CONFLICT (station_id, item_id) WHERE item_id IS NOT NULL
                 DO UPDATE SET share_scope = :share_scope, share_grant = :share_grant
@@ -118,7 +118,7 @@ public class InventoryShareRepository {
 
     public boolean deleteInventoryShare(int stationId, int inventoryId) {
         return query("""
-                DELETE FROM federation_inventory_share
+                DELETE FROM inventory_share
                 WHERE station_id = :station_id AND inventory_id = :inventory_id;""")
                 .single(call().bind("station_id", stationId).bind("inventory_id", inventoryId))
                 .delete()
@@ -136,7 +136,7 @@ public class InventoryShareRepository {
      */
     public int deleteGrantsBelow(int stationId, int inventoryId, boolean pieces) {
         return query("""
-                DELETE FROM federation_inventory_share
+                DELETE FROM inventory_share
                 WHERE station_id = :station_id
                   AND share_grant = 'GRANT'
                   AND (art_id IN (SELECT id FROM inventory_art WHERE inventory_id = :inventory_id)
@@ -150,7 +150,7 @@ public class InventoryShareRepository {
 
     public boolean deleteArtShare(int stationId, int artId) {
         return query("""
-                DELETE FROM federation_inventory_share
+                DELETE FROM inventory_share
                 WHERE station_id = :station_id AND art_id = :art_id;""")
                 .single(call().bind("station_id", stationId).bind("art_id", artId))
                 .delete()
@@ -159,7 +159,7 @@ public class InventoryShareRepository {
 
     public boolean deleteItemShare(int stationId, int itemId) {
         return query("""
-                DELETE FROM federation_inventory_share
+                DELETE FROM inventory_share
                 WHERE station_id = :station_id AND item_id = :item_id;""")
                 .single(call().bind("station_id", stationId).bind("item_id", itemId))
                 .delete()
@@ -177,12 +177,12 @@ public class InventoryShareRepository {
      * @param partnerIds the partnerships it is for
      */
     public void setTargets(int shareId, List<Integer> partnerIds) {
-        query("DELETE FROM federation_inventory_share_target WHERE share_id = :share_id;")
+        query("DELETE FROM inventory_share_target WHERE share_id = :share_id;")
                 .single(call().bind("share_id", shareId))
                 .delete();
         for (int partnerId : partnerIds) {
             query("""
-                    INSERT INTO federation_inventory_share_target(share_id, partner_id)
+                    INSERT INTO inventory_share_target(share_id, partner_id)
                     VALUES (:share_id, :partner_id);""")
                     .single(call().bind("share_id", shareId).bind("partner_id", partnerId))
                     .insert();
@@ -191,7 +191,7 @@ public class InventoryShareRepository {
 
     /** The partners one share is aimed at, empty when it is for everybody. */
     public List<Integer> findTargets(int shareId) {
-        return query("SELECT partner_id FROM federation_inventory_share_target WHERE share_id = :share_id;")
+        return query("SELECT partner_id FROM inventory_share_target WHERE share_id = :share_id;")
                 .single(call().bind("share_id", shareId))
                 .map(row -> row.getInt("partner_id"))
                 .all();
@@ -204,8 +204,8 @@ public class InventoryShareRepository {
     public List<ShareTarget> findTargetsByStation(int stationId) {
         return query("""
                 SELECT t.share_id, t.partner_id
-                FROM federation_inventory_share_target t
-                    JOIN federation_inventory_share s ON s.id = t.share_id
+                FROM inventory_share_target t
+                    JOIN inventory_share s ON s.id = t.share_id
                 WHERE s.station_id = :station_id;""")
                 .single(call().bind("station_id", stationId))
                 .map(row -> new ShareTarget(row.getInt("share_id"), row.getInt("partner_id")))
@@ -224,12 +224,12 @@ public class InventoryShareRepository {
      * @param groups  the groups by local id, with the grant each gets
      */
     public void setGroupTargets(int shareId, List<GroupGrant> groups) {
-        query("DELETE FROM federation_inventory_share_target_group WHERE share_id = :share_id;")
+        query("DELETE FROM inventory_share_target_group WHERE share_id = :share_id;")
                 .single(call().bind("share_id", shareId))
                 .delete();
         for (var group : groups) {
             query("""
-                    INSERT INTO federation_inventory_share_target_group(share_id, group_id, share_grant)
+                    INSERT INTO inventory_share_target_group(share_id, group_id, share_grant)
                     VALUES (:share_id, :group_id, :share_grant)
                     ON CONFLICT (share_id, group_id) DO UPDATE SET share_grant = excluded.share_grant;""")
                     .single(call().bind("share_id", shareId)
@@ -242,7 +242,7 @@ public class InventoryShareRepository {
     /** The federation groups one share is aimed at, ordered by uid. */
     public List<InventoryGroupTarget> findGroupTargets(int shareId) {
         return query("""
-                SELECT %s FROM federation_inventory_share_target_group t
+                SELECT %s FROM inventory_share_target_group t
                     JOIN federation_group fg ON fg.id = t.group_id
                 WHERE t.share_id = :share_id
                 ORDER BY fg.uid;""", GROUP_TARGET_COLUMNS)
@@ -254,9 +254,9 @@ public class InventoryShareRepository {
     /** Every group target of every share a station holds, read once for a resolution over the station. */
     public List<InventoryGroupTarget> findGroupTargetsByStation(int stationId) {
         return query("""
-                SELECT %s FROM federation_inventory_share_target_group t
+                SELECT %s FROM inventory_share_target_group t
                     JOIN federation_group fg ON fg.id = t.group_id
-                    JOIN federation_inventory_share s ON s.id = t.share_id
+                    JOIN inventory_share s ON s.id = t.share_id
                 WHERE s.station_id = :station_id
                 ORDER BY t.share_id, fg.uid;""", GROUP_TARGET_COLUMNS)
                 .single(call().bind("station_id", stationId))
@@ -275,7 +275,7 @@ public class InventoryShareRepository {
         return query("""
                 SELECT fpg.partner_id, gt.share_id, gt.group_id, fg.uid, gt.share_grant
                 FROM %s
-                    JOIN federation_inventory_share s ON s.id = gt.share_id
+                    JOIN inventory_share s ON s.id = gt.share_id
                 WHERE s.station_id = :station_id
                 ORDER BY fpg.partner_id, gt.share_id, fg.uid;""", ShareReachSql.heldGroupTargets(ShareTargetKind.INVENTORY, ":station_id"))
                 .single(call().bind("station_id", stationId))

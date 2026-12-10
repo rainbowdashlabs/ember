@@ -83,9 +83,9 @@ public class StationImportService {
 
     private static final Logger log = LoggerFactory.getLogger(StationImportService.class);
     private static final int PAGE_SIZE = 500;
-    private static final String LENDING_REQUESTS = "federation_lending_request";
-    private static final String LENDING_MESSAGES = "federation_lending_message";
-    private static final String LENDING_LINES = "federation_lending_request_item";
+    private static final String LENDING_REQUESTS = "lending_request";
+    private static final String LENDING_MESSAGES = "lending_message";
+    private static final String LENDING_LINES = "lending_request_item";
 
     private final AccountRepository accountRepository;
     private final AuthService authService;

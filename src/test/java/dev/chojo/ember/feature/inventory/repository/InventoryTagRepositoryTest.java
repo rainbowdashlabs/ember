@@ -308,7 +308,7 @@ class InventoryTagRepositoryTest extends RepositoryTestBase {
 
     private static void shareInventory(int stationId, int inventoryId) {
         query("""
-                INSERT INTO federation_inventory_share(station_id, inventory_id, share_scope)
+                INSERT INTO inventory_share(station_id, inventory_id, share_scope)
                 VALUES (:station_id, :inventory_id, 'ALL_PARTNERS');""")
                 .single(call().bind("station_id", stationId).bind("inventory_id", inventoryId))
                 .insert();
@@ -316,7 +316,7 @@ class InventoryTagRepositoryTest extends RepositoryTestBase {
 
     private static void shareItem(int stationId, int itemId) {
         query("""
-                INSERT INTO federation_inventory_share(station_id, item_id, share_scope)
+                INSERT INTO inventory_share(station_id, item_id, share_scope)
                 VALUES (:station_id, :item_id, 'ALL_PARTNERS');""")
                 .single(call().bind("station_id", stationId).bind("item_id", itemId))
                 .insert();
@@ -324,14 +324,14 @@ class InventoryTagRepositoryTest extends RepositoryTestBase {
 
     private static void withholdItem(int stationId, int itemId) {
         query("""
-                INSERT INTO federation_inventory_share(station_id, item_id, share_scope, share_grant)
+                INSERT INTO inventory_share(station_id, item_id, share_scope, share_grant)
                 VALUES (:station_id, :item_id, 'ALL_PARTNERS', 'WITHHOLD');""")
                 .single(call().bind("station_id", stationId).bind("item_id", itemId))
                 .insert();
     }
 
     private static void clearShares(int stationId) {
-        query("DELETE FROM federation_inventory_share WHERE station_id = :station_id;")
+        query("DELETE FROM inventory_share WHERE station_id = :station_id;")
                 .single(call().bind("station_id", stationId))
                 .delete();
     }

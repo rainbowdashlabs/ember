@@ -51,13 +51,13 @@ public class LendingRepository {
             "id, request_id, inventory_id, item_id, art_id, quantity, need_id, label";
     private static final String LENDING_MESSAGE_COLUMNS =
             "id, request_id, sender_station_uid, sender_member_id, message, is_system, created_at";
-    /** A block with its chosen pieces as an array, read from {@code federation_inventory_block b}. */
+    /** A block with its chosen pieces as an array, read from {@code inventory_block b}. */
     private static final String INVENTORY_BLOCK_SELECT = """
             SELECT b.id, b.station_id, b.inventory_id, b.art_id, b.quantity, b.block_from, b.block_to, b.reason,
                    coalesce((SELECT array_agg(bi.item_id ORDER BY bi.item_id)
-                             FROM federation_inventory_block_item bi
+                             FROM inventory_block_item bi
                              WHERE bi.block_id = b.id), '{}') AS item_ids
-            FROM federation_inventory_block b""";
+            FROM inventory_block b""";
 
     /**
      * The requests a station that moved away shares with a station still running here, with the moved
@@ -65,7 +65,7 @@ public class LendingRepository {
      */
     private static final String LEFT_BEHIND_REQUESTS = """
             SELECT r.id
-            FROM federation_lending_request r
+            FROM lending_request r
                      JOIN station other
                      ON other.uid = CASE
                                         WHEN r.owning_station_uid = :moved::uuid THEN r.requesting_station_uid
@@ -114,7 +114,7 @@ public class LendingRepository {
             String occasion) {
         return insertReturning(
                 """
-                INSERT INTO federation_lending_request(uid, requesting_station_uid, owning_station_uid, status, requested_date_from, requested_date_to, created_by, event_id, event_date, occasion)
+                INSERT INTO lending_request(uid, requesting_station_uid, owning_station_uid, status, requested_date_from, requested_date_to, created_by, event_id, event_date, occasion)
                 VALUES (:uid::uuid, :requesting_station_uid::uuid, :owning_station_uid::uuid, :status, :date_from, :date_to, :created_by, :event_id, :event_date, :occasion)
                 RETURNING %s;""",
                 call().bind("uid", uid, StandardValueConverter.UUID_STRING)
@@ -139,7 +139,7 @@ public class LendingRepository {
      */
     public List<LendingRequest> findOpenRequestsForEvent(int eventId) {
         return query("""
-                SELECT %s FROM federation_lending_request
+                SELECT %s FROM lending_request
                 WHERE event_id = :event_id AND status IN ('REQUESTED', 'APPROVED')
                 ORDER BY id;""", LENDING_REQUEST_COLUMNS)
                 .single(call().bind("event_id", eventId))
@@ -148,7 +148,7 @@ public class LendingRepository {
     }
 
     public Optional<LendingRequest> findRequestById(int id) {
-        return findById("federation_lending_request", LENDING_REQUEST_COLUMNS, id, LendingRequest.map());
+        return findById("lending_request", LENDING_REQUEST_COLUMNS, id, LendingRequest.map());
     }
 
     /**
@@ -159,7 +159,7 @@ public class LendingRepository {
      */
     public Optional<LendingRequest> findRequestByUid(UUID uid) {
         return query("""
-                SELECT %s FROM federation_lending_request
+                SELECT %s FROM lending_request
                 WHERE uid = :uid::uuid;""", LENDING_REQUEST_COLUMNS)
                 .single(call().bind("uid", uid, StandardValueConverter.UUID_STRING))
                 .map(LendingRequest.map())
@@ -173,7 +173,7 @@ public class LendingRepository {
      * @return true when a row went
      */
     public boolean deleteRequest(UUID uid) {
-        return query("DELETE FROM federation_lending_request WHERE uid = :uid::uuid;")
+        return query("DELETE FROM lending_request WHERE uid = :uid::uuid;")
                 .single(call().bind("uid", uid, StandardValueConverter.UUID_STRING))
                 .delete()
                 .changed();
@@ -189,7 +189,7 @@ public class LendingRepository {
     public void labelItems(int requestId, List<String> labels) {
         var items = findItemsByRequest(requestId);
         for (int i = 0; i < items.size() && i < labels.size(); i++) {
-            query("UPDATE federation_lending_request_item SET label = :label WHERE id = :id;")
+            query("UPDATE lending_request_item SET label = :label WHERE id = :id;")
                     .single(call().bind("id", items.get(i).id()).bind("label", labels.get(i)))
                     .update();
         }
@@ -199,7 +199,7 @@ public class LendingRepository {
         return query("""
                 SELECT %s
                 FROM
-                    federation_lending_request
+                    lending_request
                 WHERE requesting_station_uid = :station_uid::uuid
                    OR owning_station_uid = :station_uid::uuid
                 ORDER BY created_at DESC;""", LENDING_REQUEST_COLUMNS)
@@ -210,7 +210,7 @@ public class LendingRepository {
 
     /** Notes that the borrowing station was reminded of a request, so it is reminded once on its own. */
     public void markReminded(int requestId) {
-        query("UPDATE federation_lending_request SET reminded_at = now() WHERE id = :id;")
+        query("UPDATE lending_request SET reminded_at = now() WHERE id = :id;")
                 .single(call().bind("id", requestId))
                 .update();
     }
@@ -222,7 +222,7 @@ public class LendingRepository {
     public List<LendingRequest> findOverdueUnreminded() {
         return query("""
                 SELECT %s
-                FROM federation_lending_request r
+                FROM lending_request r
                 WHERE r.status = 'LENT'
                   AND r.reminded_at IS NULL
                   AND EXISTS (SELECT 1 FROM station s
@@ -258,7 +258,7 @@ public class LendingRepository {
         var from = expected.stream().map(Enum::name).toList();
         if (from.isEmpty()) return false;
         return query("""
-                UPDATE federation_lending_request SET status = :status, updated_at = now()
+                UPDATE lending_request SET status = :status, updated_at = now()
                 WHERE id = :id AND status = ANY(:from::TEXT[]);""")
                 .single(call().bind("id", id).bind("status", status).bind("from", from, PostgreSqlTypes.TEXT))
                 .update()
@@ -266,7 +266,7 @@ public class LendingRepository {
     }
 
     public boolean updateRequestStatus(int id, LendingStatus status) {
-        return query("UPDATE federation_lending_request SET status = :status, updated_at = now() WHERE id = :id;")
+        return query("UPDATE lending_request SET status = :status, updated_at = now() WHERE id = :id;")
                 .single(call().bind("id", id).bind("status", status))
                 .update()
                 .changed();
@@ -308,7 +308,7 @@ public class LendingRepository {
             OfferedIds offered) {
         return insertReturning(
                 """
-                INSERT INTO federation_lending_request_item(request_id, inventory_id, item_id, art_id, quantity, need_id, label,
+                INSERT INTO lending_request_item(request_id, inventory_id, item_id, art_id, quantity, need_id, label,
                                                             offered_inventory_id, offered_art_id, offered_item_id)
                 VALUES (:request_id, :inventory_id, :item_id, :art_id, :quantity, :need_id,
                         coalesce((SELECT name FROM inventory_art WHERE id = :art_id),
@@ -346,7 +346,7 @@ public class LendingRepository {
     public List<OfferedLine> findOfferedLines(int requestId) {
         return query("""
                 SELECT offered_inventory_id, offered_art_id, offered_item_id, quantity, label
-                FROM federation_lending_request_item
+                FROM lending_request_item
                 WHERE request_id = :request_id
                 ORDER BY id;""")
                 .single(call().bind("request_id", requestId))
@@ -387,7 +387,7 @@ public class LendingRepository {
     public List<LendingRequest> findRequestsTouching(UUID owningStationUid, LocalDate from, LocalDate to) {
         return query("""
                 SELECT %s
-                FROM federation_lending_request r
+                FROM lending_request r
                 WHERE r.owning_station_uid = :own::uuid
                   AND r.status <> 'DECLINED'
                   AND r.requested_date_from <= :last_day
@@ -410,7 +410,7 @@ public class LendingRepository {
     public Map<Integer, List<LendingRequestItem>> findItemsByRequests(Collection<Integer> requestIds) {
         if (requestIds.isEmpty()) return Map.of();
         return query(
-                        "SELECT %s FROM federation_lending_request_item WHERE request_id = ANY(:ids::INT[]) ORDER BY id;",
+                        "SELECT %s FROM lending_request_item WHERE request_id = ANY(:ids::INT[]) ORDER BY id;",
                         LENDING_REQUEST_ITEM_COLUMNS)
                 .single(call().bind("ids", List.copyOf(requestIds), PostgreSqlTypes.INTEGER))
                 .map(LendingRequestItem.map())
@@ -421,7 +421,7 @@ public class LendingRepository {
 
     public List<LendingRequestItem> findItemsByRequest(int requestId) {
         return query(
-                        "SELECT %s FROM federation_lending_request_item WHERE request_id = :request_id ORDER BY id;",
+                        "SELECT %s FROM lending_request_item WHERE request_id = :request_id ORDER BY id;",
                         LENDING_REQUEST_ITEM_COLUMNS)
                 .single(call().bind("request_id", requestId))
                 .map(LendingRequestItem.map())
@@ -435,7 +435,7 @@ public class LendingRepository {
      * @return the line, or empty when it is gone
      */
     public Optional<LendingRequestItem> findRequestItem(int requestItemId) {
-        return query("SELECT %s FROM federation_lending_request_item WHERE id = :id;", LENDING_REQUEST_ITEM_COLUMNS)
+        return query("SELECT %s FROM lending_request_item WHERE id = :id;", LENDING_REQUEST_ITEM_COLUMNS)
                 .single(call().bind("id", requestItemId))
                 .map(LendingRequestItem.map())
                 .first();
@@ -457,7 +457,7 @@ public class LendingRepository {
      */
     public boolean assignItem(int requestItemId, int assignedItemId) {
         return query("""
-                INSERT INTO federation_lending_request_item_assignment(request_item_id, item_id)
+                INSERT INTO lending_request_item_assignment(request_item_id, item_id)
                 VALUES (:request_item_id, :item_id)
                 ON CONFLICT (request_item_id, item_id) DO UPDATE SET item_id = excluded.item_id;""")
                 .single(call().bind("request_item_id", requestItemId).bind("item_id", assignedItemId))
@@ -474,8 +474,8 @@ public class LendingRepository {
     public List<HeldPiece> findHeldPieces(int requestId) {
         return query("""
                 SELECT ii.id, ii.name, ii.internal_id
-                FROM federation_lending_request_item ri
-                JOIN federation_lending_request_item_assignment a ON a.request_item_id = ri.id
+                FROM lending_request_item ri
+                JOIN lending_request_item_assignment a ON a.request_item_id = ri.id
                 JOIN inventory_item ii ON ii.id = a.item_id
                 WHERE ri.request_id = :request_id
                 ORDER BY ri.id, ii.id;""")
@@ -502,7 +502,7 @@ public class LendingRepository {
      */
     public List<Integer> findAssignedItems(int requestItemId) {
         return query("""
-                SELECT item_id FROM federation_lending_request_item_assignment
+                SELECT item_id FROM lending_request_item_assignment
                 WHERE request_item_id = :request_item_id ORDER BY item_id;""")
                 .single(call().bind("request_item_id", requestItemId))
                 .map(row -> row.getInt("item_id"))
@@ -518,7 +518,7 @@ public class LendingRepository {
      */
     public boolean unassignItem(int requestItemId, int assignedItemId) {
         return query("""
-                DELETE FROM federation_lending_request_item_assignment
+                DELETE FROM lending_request_item_assignment
                 WHERE request_item_id = :request_item_id AND item_id = :item_id;""")
                 .single(call().bind("request_item_id", requestItemId).bind("item_id", assignedItemId))
                 .delete()
@@ -538,10 +538,10 @@ public class LendingRepository {
                     r.requested_date_to   AS date_to,
                     s.name                AS requesting_station_name
                 FROM
-                    federation_lending_request_item ri
-                        JOIN federation_lending_request r
+                    lending_request_item ri
+                        JOIN lending_request r
                         ON r.id = ri.request_id
-                        LEFT JOIN federation_lending_request_item_assignment a
+                        LEFT JOIN lending_request_item_assignment a
                         ON a.request_item_id = ri.id
                         LEFT JOIN station s
                         ON s.uid = r.requesting_station_uid
@@ -559,7 +559,7 @@ public class LendingRepository {
             int requestId, UUID senderStationUid, @Nullable Integer senderMemberId, String message, boolean isSystem) {
         return insertReturning(
                 """
-                INSERT INTO federation_lending_message(request_id, sender_station_uid, sender_member_id, message, is_system)
+                INSERT INTO lending_message(request_id, sender_station_uid, sender_member_id, message, is_system)
                 VALUES (:request_id, :sender_station_uid::uuid, :sender_member_id, :message, :is_system)
                 RETURNING %s;""",
                 call().bind("request_id", requestId)
@@ -573,7 +573,7 @@ public class LendingRepository {
 
     public List<LendingMessage> findMessagesByRequest(int requestId) {
         return query(
-                        "SELECT %s FROM federation_lending_message WHERE request_id = :request_id ORDER BY created_at;",
+                        "SELECT %s FROM lending_message WHERE request_id = :request_id ORDER BY created_at;",
                         LENDING_MESSAGE_COLUMNS)
                 .single(call().bind("request_id", requestId))
                 .map(LendingMessage.map())
@@ -588,7 +588,7 @@ public class LendingRepository {
         return query("""
                 SELECT %s
                 FROM
-                    federation_lending_message
+                    lending_message
                 WHERE request_id = :request_id
                   AND sender_station_uid = :station_uid::uuid
                 ORDER BY created_at;""", LENDING_MESSAGE_COLUMNS)
@@ -622,7 +622,7 @@ public class LendingRepository {
             String reason) {
         return Transactions.call(() -> {
             int id = query("""
-                            INSERT INTO federation_inventory_block(station_id, inventory_id, art_id, quantity, block_from, block_to, reason)
+                            INSERT INTO inventory_block(station_id, inventory_id, art_id, quantity, block_from, block_to, reason)
                             VALUES (:station_id, :inventory_id, :art_id, :quantity, :block_from, :block_to, :reason)
                             RETURNING id;""")
                     .single(call().bind("station_id", stationId)
@@ -637,7 +637,7 @@ public class LendingRepository {
                     .orElseThrow();
             if (!itemIds.isEmpty()) {
                 query("""
-                        INSERT INTO federation_inventory_block_item(block_id, item_id)
+                        INSERT INTO inventory_block_item(block_id, item_id)
                         SELECT :block_id, item_id FROM unnest(:item_ids::INT[]) AS chosen(item_id)
                         ON CONFLICT DO NOTHING;""")
                         .single(call().bind("block_id", id).bind("item_ids", itemIds, PostgreSqlTypes.INTEGER))
@@ -669,8 +669,8 @@ public class LendingRepository {
     public Map<Integer, List<BlockPiece>> findBlockPieces(int stationId) {
         return query("""
                         SELECT bi.block_id, ii.id AS item_id, ii.art_id, ii.name, ii.internal_id
-                        FROM federation_inventory_block_item bi
-                        JOIN federation_inventory_block b ON b.id = bi.block_id
+                        FROM inventory_block_item bi
+                        JOIN inventory_block b ON b.id = bi.block_id
                         JOIN inventory_item ii ON ii.id = bi.item_id
                         WHERE b.station_id = :station_id
                         ORDER BY bi.block_id, ii.id;""")
@@ -700,7 +700,7 @@ public class LendingRepository {
      * silently reopens the owning station's inventory.
      */
     public boolean deleteBlock(int id, int stationId) {
-        return query("DELETE FROM federation_inventory_block WHERE id = :id AND station_id = :station_id;")
+        return query("DELETE FROM inventory_block WHERE id = :id AND station_id = :station_id;")
                 .single(call().bind("id", id).bind("station_id", stationId))
                 .delete()
                 .changed();
@@ -733,7 +733,7 @@ public class LendingRepository {
      */
     public int leaveBehind(UUID movedStationUid) {
         query("""
-                UPDATE federation_lending_request_item ri
+                UPDATE lending_request_item ri
                 SET label = coalesce((SELECT a.name FROM inventory_art a WHERE a.id = ri.art_id),
                                      (SELECT i.name FROM inventory_item i WHERE i.id = ri.item_id),
                                      (SELECT v.name FROM inventory v WHERE v.id = ri.inventory_id),
@@ -741,32 +741,32 @@ public class LendingRepository {
                 WHERE ri.label = ''
                   AND ri.request_id IN (%s);""", LEFT_BEHIND_REQUESTS).single(moved(movedStationUid)).update();
         query("""
-                DELETE FROM federation_lending_request_item_assignment a
-                USING federation_lending_request_item ri, federation_lending_request r
+                DELETE FROM lending_request_item_assignment a
+                USING lending_request_item ri, lending_request r
                 WHERE a.request_item_id = ri.id
                   AND ri.request_id = r.id
                   AND r.owning_station_uid = :moved::uuid
                   AND r.id IN (%s);""", LEFT_BEHIND_REQUESTS).single(moved(movedStationUid)).delete();
         query("""
-                UPDATE federation_lending_request_item ri
+                UPDATE lending_request_item ri
                 SET inventory_id = NULL, item_id = NULL, art_id = NULL
-                FROM federation_lending_request r
+                FROM lending_request r
                 WHERE r.id = ri.request_id
                   AND r.owning_station_uid = :moved::uuid
                   AND r.id IN (%s);""", LEFT_BEHIND_REQUESTS).single(moved(movedStationUid)).update();
         query("""
-                UPDATE federation_lending_request_item ri
+                UPDATE lending_request_item ri
                 SET need_id = NULL
-                FROM federation_lending_request r
+                FROM lending_request r
                 WHERE r.id = ri.request_id
                   AND r.requesting_station_uid = :moved::uuid
                   AND r.id IN (%s);""", LEFT_BEHIND_REQUESTS).single(moved(movedStationUid)).update();
         query("""
-                DELETE FROM federation_lending_message
+                DELETE FROM lending_message
                 WHERE sender_station_uid = :moved::uuid
                   AND request_id IN (%s);""", LEFT_BEHIND_REQUESTS).single(moved(movedStationUid)).delete();
         query("""
-                UPDATE federation_lending_request
+                UPDATE lending_request
                 SET created_by = NULL, event_id = NULL, event_date = NULL
                 WHERE requesting_station_uid = :moved::uuid
                   AND id IN (%s);""", LEFT_BEHIND_REQUESTS).single(moved(movedStationUid)).update();
@@ -788,23 +788,23 @@ public class LendingRepository {
      */
     public void joinLine(int arrivedLineId, int keptLineId) {
         query("""
-                UPDATE federation_lending_request_item kept
+                UPDATE lending_request_item kept
                 SET inventory_id = coalesce(kept.inventory_id, arrived.inventory_id),
                     item_id      = coalesce(kept.item_id, arrived.item_id),
                     art_id       = coalesce(kept.art_id, arrived.art_id),
                     need_id      = coalesce(kept.need_id, arrived.need_id),
                     label        = coalesce(nullif(kept.label, ''), arrived.label)
-                FROM federation_lending_request_item arrived
+                FROM lending_request_item arrived
                 WHERE kept.id = :kept
                   AND arrived.id = :arrived;""").single(arrivedAndKept(arrivedLineId, keptLineId)).update();
         query("""
-                INSERT INTO federation_lending_request_item_assignment(request_item_id, item_id)
-                SELECT :kept, item_id FROM federation_lending_request_item_assignment WHERE request_item_id = :arrived
+                INSERT INTO lending_request_item_assignment(request_item_id, item_id)
+                SELECT :kept, item_id FROM lending_request_item_assignment WHERE request_item_id = :arrived
                 ON CONFLICT (request_item_id, item_id) DO NOTHING;""").single(arrivedAndKept(arrivedLineId, keptLineId)).insert();
         query("UPDATE inventory_item SET loan_request_item_id = :kept WHERE loan_request_item_id = :arrived;")
                 .single(arrivedAndKept(arrivedLineId, keptLineId))
                 .update();
-        query("DELETE FROM federation_lending_request_item WHERE id = :arrived;")
+        query("DELETE FROM lending_request_item WHERE id = :arrived;")
                 .single(call().bind("arrived", arrivedLineId))
                 .delete();
     }
@@ -820,7 +820,7 @@ public class LendingRepository {
      * @param requestId the request it belongs to from now on
      */
     public void moveLine(int lineId, int requestId) {
-        query("UPDATE federation_lending_request_item SET request_id = :request_id WHERE id = :id;")
+        query("UPDATE lending_request_item SET request_id = :request_id WHERE id = :id;")
                 .single(call().bind("id", lineId).bind("request_id", requestId))
                 .update();
     }
@@ -834,21 +834,21 @@ public class LendingRepository {
      * @param keptRequestId    the request it joins
      */
     public void joinRequest(int arrivedRequestId, int keptRequestId) {
-        query("UPDATE federation_lending_message SET request_id = :kept WHERE request_id = :arrived;")
+        query("UPDATE lending_message SET request_id = :kept WHERE request_id = :arrived;")
                 .single(arrivedAndKept(arrivedRequestId, keptRequestId))
                 .update();
         query("""
-                UPDATE federation_lending_request kept
+                UPDATE lending_request kept
                 SET created_by = coalesce(kept.created_by, arrived.created_by),
                     event_id   = coalesce(kept.event_id, arrived.event_id),
                     event_date = coalesce(kept.event_date, arrived.event_date),
                     occasion   = coalesce(nullif(kept.occasion, ''), arrived.occasion),
                     status     = CASE WHEN arrived.updated_at > kept.updated_at THEN arrived.status ELSE kept.status END,
                     updated_at = greatest(kept.updated_at, arrived.updated_at)
-                FROM federation_lending_request arrived
+                FROM lending_request arrived
                 WHERE kept.id = :kept
                   AND arrived.id = :arrived;""").single(arrivedAndKept(arrivedRequestId, keptRequestId)).update();
-        query("DELETE FROM federation_lending_request WHERE id = :arrived;")
+        query("DELETE FROM lending_request WHERE id = :arrived;")
                 .single(call().bind("arrived", arrivedRequestId))
                 .delete();
     }
@@ -864,7 +864,7 @@ public class LendingRepository {
         query("""
                 UPDATE inventory_item ii
                 SET owner_station_id = s.id
-                FROM federation_lending_request_item ri, federation_lending_request r, station s
+                FROM lending_request_item ri, lending_request r, station s
                 WHERE ii.loan_request_item_id = ri.id
                   AND ri.request_id = r.id
                   AND r.id = :request_id
@@ -874,8 +874,8 @@ public class LendingRepository {
         query("""
                 UPDATE inventory_item ii
                 SET custody_partner_station_id = s.id
-                FROM federation_lending_request_item_assignment a, federation_lending_request_item ri,
-                     federation_lending_request r, station s
+                FROM lending_request_item_assignment a, lending_request_item ri,
+                     lending_request r, station s
                 WHERE a.item_id = ii.id
                   AND a.request_item_id = ri.id
                   AND ri.request_id = r.id
@@ -888,7 +888,7 @@ public class LendingRepository {
 
     public int countActionableRequests(UUID stationUid) {
         return count("""
-                SELECT count(*) AS cnt FROM federation_lending_request
+                SELECT count(*) AS cnt FROM lending_request
                 WHERE owning_station_uid = :station_uid::uuid AND status = 'REQUESTED';""", call().bind("station_uid", stationUid, StandardValueConverter.UUID_STRING));
     }
 }

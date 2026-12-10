@@ -192,7 +192,7 @@ public final class GenericTableExporter {
     /**
      * Renders the {@code IN (SELECT …)} filter that scopes {@code parentAlias.<refColumn>} via
      * the {@code customScope}'s viaTable. Recursive: when {@code viaTable} itself has a custom
-     * scope (e.g. {@code federation_lending_message} → {@code federation_lending_request} →
+     * scope (e.g. {@code lending_message} → {@code lending_request} →
      * {@code station}), the inner query nests through the chain. Otherwise the inner query
      * joins through the viaTable's FK-resolved scope path. A scope with a second column matches a
      * row by either of them.
