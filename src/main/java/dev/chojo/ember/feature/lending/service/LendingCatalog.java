@@ -37,6 +37,7 @@ import dev.chojo.ember.feature.inventory.repository.InventoryArtRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
 import dev.chojo.ember.feature.inventory.service.InventoryFieldDefinitionService;
+import dev.chojo.ember.feature.lending.entity.RentalTarget;
 import dev.chojo.ember.feature.lending.entity.SharePolicy;
 import dev.chojo.ember.feature.lending.service.LoanService.OfferedStock;
 import dev.chojo.ember.feature.notifications.service.NotificationText;
@@ -68,6 +69,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 
 /**
@@ -454,6 +456,105 @@ public class LendingCatalog {
             days.add(new RemoteDay(date, blocked, counts));
         }
         return new RemoteProductDays(days);
+    }
+
+    /**
+     * How many of each row asked about are free on each day of a window, counted the way the catalog counts: a
+     * kind or an inventory of copies up to what the claims leave of it, a single piece one or none, a set in whole
+     * sets. A day a block takes the row's inventory counts none. Only pieces of no kind are rows of their own: a
+     * piece counted under a kind is refused like one not on offer, so asking piece by piece never adds up to a
+     * kind's real stock.
+     *
+     * @param stationId the lending station
+     * @param policy    what the asking side may see
+     * @param targets   the rows
+     * @param window    the days
+     * @return for each row, where it belongs and its free count on each day of the window in order
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when a row is not on offer
+     */
+    public Map<RentalTarget, RowDays> freeOnDays(
+            int stationId, SharePolicy policy, Collection<RentalTarget> targets, Window window) {
+        if (!policy.offersAnything()) throw FederationRefusal.LENDING_PRODUCT_NOT_OFFERED.raise();
+        var stocks = loans.offeredStock(stationId, policy, null, null);
+        var rows = new LinkedHashMap<RentalTarget, Row>();
+        Map<Integer, List<InventorySet>> sets = setRepository.findByStation(stationId).stream()
+                .collect(Collectors.groupingBy(InventorySet::inventoryId));
+        for (var target : targets) rows.put(target, rowOf(target, stocks, sets));
+        Counter whole = counter(stationId, window).asking(stocks, artRepository.findByStation(stationId));
+        var free = new LinkedHashMap<RentalTarget, List<Integer>>();
+        rows.keySet().forEach(target -> free.put(target, new ArrayList<>()));
+        for (LocalDate date = window.first(); !date.isAfter(window.last()); date = date.plusDays(1)) {
+            Counter day = whole.on(date);
+            rows.forEach((target, row) -> free.get(target).add(row.count().applyAsInt(day)));
+        }
+        var answer = new LinkedHashMap<RentalTarget, RowDays>();
+        rows.forEach((target, row) ->
+                answer.put(target, new RowDays(row.inventoryId(), row.artId(), List.copyOf(free.get(target)))));
+        return answer;
+    }
+
+    /**
+     * Where a row asked about belongs and how many of it are free on each day.
+     *
+     * @param inventoryId the inventory the row belongs to
+     * @param artId       the kind the row counts or its piece belongs to, or {@code null}
+     * @param free        the free count of each day in order
+     */
+    public record RowDays(int inventoryId, @Nullable Integer artId, List<Integer> free) {}
+
+    private record Row(int inventoryId, @Nullable Integer artId, ToIntFunction<Counter> count) {}
+
+    private static Row rowOf(
+            RentalTarget target, List<OfferedStock> stocks, Map<Integer, List<InventorySet>> setsByInventory) {
+        int id = target.id();
+        for (var stock : stocks) {
+            int inventoryId = stock.inventory().id();
+            Split split = Split.of(stock);
+            switch (target.kind()) {
+                case INVENTORY -> {
+                    if (inventoryId == id && split.counted().containsKey(null)) {
+                        var pieces = split.counted().get(null);
+                        return new Row(
+                                id,
+                                null,
+                                day -> day.inventoryBlocked(id) ? 0 : day.count(LineTarget.inventory(id), pieces));
+                    }
+                }
+                case ART -> {
+                    var pieces = split.counted().get(id);
+                    if (pieces != null) {
+                        return new Row(
+                                inventoryId,
+                                id,
+                                day -> day.inventoryBlocked(inventoryId) ? 0 : day.count(LineTarget.art(id), pieces));
+                    }
+                }
+                case ITEM -> {
+                    var piece = split.singles().stream()
+                            .filter(found -> found.id() == id)
+                            .findFirst();
+                    if (piece.isPresent()) {
+                        var found = piece.get();
+                        return new Row(inventoryId, found.artId(), day -> day.free(found) ? 1 : 0);
+                    }
+                }
+                case SET -> {
+                    var sets = OfferedSet.of(
+                            setsByInventory.getOrDefault(inventoryId, List.of()).stream()
+                                    .filter(set -> set.id() == id)
+                                    .toList(),
+                            split);
+                    if (!sets.isEmpty()) {
+                        var set = sets.getFirst();
+                        return new Row(
+                                inventoryId,
+                                null,
+                                day -> day.inventoryBlocked(inventoryId) ? 0 : day.sets(inventoryId, set));
+                    }
+                }
+            }
+        }
+        throw FederationRefusal.LENDING_PRODUCT_NOT_OFFERED.raise();
     }
 
     private OfferedStock requireOffered(SharePolicy policy, int stationId, int inventoryId) {

@@ -55,7 +55,8 @@ public enum CellContentType {
     SIGNATURE(CellConfig.SignatureConfig.class),
     FILL_IN(CellConfig.FillInConfig.class),
     FINANCE_BUDGETS(CellConfig.FinanceBudgetsConfig.class),
-    FINANCE_POSITIONS(CellConfig.FinancePositionsConfig.class);
+    FINANCE_POSITIONS(CellConfig.FinancePositionsConfig.class),
+    RENTAL_CATALOG(CellConfig.RentalCatalogConfig.class);
 
     /**
      * The blocks a page may have and an article may not.
@@ -76,7 +77,8 @@ public enum CellContentType {
             FORMS_CTA,
             UPCOMING_EVENTS,
             PAST_EVENT_RECAP,
-            FINANCE_BUDGETS);
+            FINANCE_BUDGETS,
+            RENTAL_CATALOG);
 
     /** The blocks only a printed letter has, which mean nothing on a screen. */
     private static final Set<CellContentType> LETTER_ONLY = EnumSet.of(SIGNATURE, FILL_IN, FINANCE_POSITIONS);

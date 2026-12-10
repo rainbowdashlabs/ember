@@ -55134,6 +55134,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lending/guest-loans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lends gear offered to the public to a guest, agreed at once, and mails them the link to the loan */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["GuestLoanAsk"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LendingRequest"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lending/inventory/{inventoryId}/lent-out": {
         parameters: {
             query?: never;
@@ -55884,6 +55924,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    audience?: string;
                     from?: string;
                     q?: string;
                     to?: string;
@@ -55924,6 +55965,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    audience?: string;
                     from?: string;
                     to?: string;
                 };
@@ -55974,6 +56016,7 @@ export interface paths {
         get: {
             parameters: {
                 query: {
+                    audience?: string;
                     itemId?: number;
                     month: string;
                 };
@@ -56099,6 +56142,224 @@ export interface paths {
             };
         };
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lending/rental/fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The questions the station asks every guest */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RentalField"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Adds a question for guests */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FieldChange"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RentalField"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lending/rental/fields/{fieldId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rewrites a question for guests */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    fieldId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FieldChange"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        /** Removes a question for guests */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    fieldId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lending/rental/fields/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Writes the order of the questions for guests */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FieldOrder"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lending/rental/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How the station rents gear out to the public, and whether it can open the rental */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SettingsView"];
+                    };
+                };
+            };
+        };
+        /** Writes how the station rents gear out to the public */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SettingsChange"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SettingsView"];
+                    };
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -72335,6 +72596,547 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/rental/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The guest's request or loan as the guest reads it; reading changes nothing */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GuestRentalView"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        /** Changes days and lines of the guest's loan while the station has not answered it */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["GuestChange"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/rental/{token}/confirmed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirms a guest's rental request with the mailed link; confirming twice changes nothing */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/rental/{token}/data-deleted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deletes the guest's data once nothing of theirs runs any more */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/rental/{token}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The documents of the guest's loan while the gear is with them */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RemoteLendingDocument"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/rental/{token}/documents/{attachmentId}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Downloads a document of the guest's loan */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attachmentId: number;
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/rental/{token}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The messages on the guest's loan, as the guest reads them */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GuestMessage"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Writes a message to the station on the guest's loan */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["GuestMessageText"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/rental/{token}/withdrawn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraws the guest's request or loan before the gear is handed out */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/settings/maps": {
         parameters: {
             query?: never;
@@ -73206,6 +74008,610 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["NewsTeaser"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/station/{stationUid}/rental/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the rows asked for fit on each day a guest may ask for, every number capped */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    lines: string;
+                    to: string;
+                };
+                header?: never;
+                path: {
+                    stationUid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AvailabilityDay"][];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/station/{stationUid}/rental/embed-origins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The sites the station allows to show its rental in a frame */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    stationUid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmbedOrigins"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/station/{stationUid}/rental/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The price a guest can expect for rows and days, not binding */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    lines: string;
+                    to?: string;
+                };
+                header?: never;
+                path: {
+                    stationUid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicEstimate"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/station/{stationUid}/rental/pictures/{pictureKey}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A photo of gear the station rents out */
+        get: {
+            parameters: {
+                query?: {
+                    size?: number;
+                };
+                header?: never;
+                path: {
+                    pictureKey: string;
+                    stationUid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/station/{stationUid}/rental/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the station rents out to the public, one product per inventory, with the public prices */
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    q?: string;
+                    to?: string;
+                };
+                header?: never;
+                path: {
+                    stationUid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductList"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/station/{stationUid}/rental/products/{inventoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One product the station rents out, with its kinds, pieces, sets and the public prices */
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path: {
+                    inventoryId: number;
+                    stationUid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductDetail"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/station/{stationUid}/rental/products/{inventoryId}/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether a product the station rents out is free on each day of a month, every count capped */
+        get: {
+            parameters: {
+                query: {
+                    itemId?: number;
+                    month: string;
+                };
+                header?: never;
+                path: {
+                    inventoryId: number;
+                    stationUid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RemoteProductDays"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/station/{stationUid}/rental/products/{inventoryId}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The documents the station shows the public with a product */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    inventoryId: number;
+                    stationUid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RemoteLendingDocument"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/station/{stationUid}/rental/products/{inventoryId}/documents/{documentId}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a document the station shows the public with a product */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    documentId: number;
+                    inventoryId: number;
+                    stationUid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/station/{stationUid}/rental/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sends a guest's rental request; it waits until the guest confirms it with the mailed link */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    stationUid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RentalAsk"];
+                };
+            };
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/station/{stationUid}/rental/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The rental terms, privacy notice, questions and bookable days a guest reads before asking */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    stationUid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicTerms"];
                     };
                 };
                 /** @description Not Found */
@@ -88257,6 +89663,10 @@ export interface components {
         };
         /** @enum {string} */
         AuthBucket: "AUTHENTICATED" | "UNAUTHENTICATED" | "FEDERATION";
+        AvailabilityDay: {
+            day: components["schemas"]["LocalDate"];
+            lines: components["schemas"]["LineFit"][];
+        };
         AvailableClusterResponse: {
             description: string | null;
             name: string;
@@ -89329,7 +90739,7 @@ export interface components {
             /** Format: int32 */
             count: number;
         };
-        CellConfig: components["schemas"]["AccordionConfig"] | components["schemas"]["AchievementsConfig"] | components["schemas"]["AddressCardConfig"] | components["schemas"]["AudioEmbedConfig"] | components["schemas"]["BlogSignupConfig"] | components["schemas"]["CalloutConfig"] | components["schemas"]["CodeBlockConfig"] | components["schemas"]["CountdownConfig"] | components["schemas"]["DividerConfig"] | components["schemas"]["ExternalLinkCardConfig"] | components["schemas"]["FeaturedEventConfig"] | components["schemas"]["FileDownloadConfig"] | components["schemas"]["FillInConfig"] | components["schemas"]["FinanceBudgetsConfig"] | components["schemas"]["FinancePositionsConfig"] | components["schemas"]["FormsCtaConfig"] | components["schemas"]["HeroBannerConfig"] | components["schemas"]["ImageConfig"] | components["schemas"]["ImageGalleryConfig"] | components["schemas"]["KbArticleConfig"] | components["schemas"]["MapConfig"] | components["schemas"]["MarkdownConfig"] | components["schemas"]["MemberListConfig"] | components["schemas"]["MemberSpotlightConfig"] | components["schemas"]["NestedRowsConfig"] | components["schemas"]["NewsTeaserConfig"] | components["schemas"]["PageLinkConfig"] | components["schemas"]["PartnerStationsConfig"] | components["schemas"]["PastEventRecapConfig"] | components["schemas"]["PdfConfig"] | components["schemas"]["PollEmbedConfig"] | components["schemas"]["QuizTeaserConfig"] | components["schemas"]["QuoteConfig"] | components["schemas"]["SignatureConfig"] | components["schemas"]["SpacerConfig"] | components["schemas"]["StatsCounterConfig"] | components["schemas"]["TabsConfig"] | components["schemas"]["UpcomingEventsConfig"] | components["schemas"]["VideoConfig"];
+        CellConfig: components["schemas"]["AccordionConfig"] | components["schemas"]["AchievementsConfig"] | components["schemas"]["AddressCardConfig"] | components["schemas"]["AudioEmbedConfig"] | components["schemas"]["BlogSignupConfig"] | components["schemas"]["CalloutConfig"] | components["schemas"]["CodeBlockConfig"] | components["schemas"]["CountdownConfig"] | components["schemas"]["DividerConfig"] | components["schemas"]["ExternalLinkCardConfig"] | components["schemas"]["FeaturedEventConfig"] | components["schemas"]["FileDownloadConfig"] | components["schemas"]["FillInConfig"] | components["schemas"]["FinanceBudgetsConfig"] | components["schemas"]["FinancePositionsConfig"] | components["schemas"]["FormsCtaConfig"] | components["schemas"]["HeroBannerConfig"] | components["schemas"]["ImageConfig"] | components["schemas"]["ImageGalleryConfig"] | components["schemas"]["KbArticleConfig"] | components["schemas"]["MapConfig"] | components["schemas"]["MarkdownConfig"] | components["schemas"]["MemberListConfig"] | components["schemas"]["MemberSpotlightConfig"] | components["schemas"]["NestedRowsConfig"] | components["schemas"]["NewsTeaserConfig"] | components["schemas"]["PageLinkConfig"] | components["schemas"]["PartnerStationsConfig"] | components["schemas"]["PastEventRecapConfig"] | components["schemas"]["PdfConfig"] | components["schemas"]["PollEmbedConfig"] | components["schemas"]["QuizTeaserConfig"] | components["schemas"]["QuoteConfig"] | components["schemas"]["RentalCatalogConfig"] | components["schemas"]["SignatureConfig"] | components["schemas"]["SpacerConfig"] | components["schemas"]["StatsCounterConfig"] | components["schemas"]["TabsConfig"] | components["schemas"]["UpcomingEventsConfig"] | components["schemas"]["VideoConfig"];
         CellConfigByType: {
             ACCORDION: components["schemas"]["AccordionConfig"];
             ACHIEVEMENTS: components["schemas"]["AchievementsConfig"];
@@ -89365,6 +90775,7 @@ export interface components {
             POLL_EMBED: components["schemas"]["PollEmbedConfig"];
             QUIZ_TEASER: components["schemas"]["QuizTeaserConfig"];
             QUOTE: components["schemas"]["QuoteConfig"];
+            RENTAL_CATALOG: components["schemas"]["RentalCatalogConfig"];
             SIGNATURE: components["schemas"]["SignatureConfig"];
             SPACER: components["schemas"]["SpacerConfig"];
             STATS_COUNTER: components["schemas"]["StatsCounterConfig"];
@@ -89373,7 +90784,7 @@ export interface components {
             VIDEO: components["schemas"]["VideoConfig"];
         };
         /** @enum {string} */
-        CellContentType: "EMPTY" | "MARKDOWN" | "IMAGE" | "VIDEO" | "CALLOUT" | "QUOTE" | "DIVIDER" | "SPACER" | "ACCORDION" | "PDF" | "FILE_DOWNLOAD" | "COUNTDOWN" | "FEATURED_EVENT" | "UPCOMING_EVENTS" | "KB_ARTICLE" | "NEWS_TEASER" | "PAGE_LINK" | "MAP" | "ADDRESS_CARD" | "PARTNER_STATIONS" | "MEMBER_SPOTLIGHT" | "MEMBER_LIST_SPOTLIGHT" | "STATS_COUNTER" | "IMAGE_GALLERY" | "HERO_BANNER" | "PAST_EVENT_RECAP" | "TABS" | "ACHIEVEMENTS" | "EXTERNAL_LINK_CARD" | "BLOG_SIGNUP" | "AUDIO_EMBED" | "POLL_EMBED" | "QUIZ_TEASER" | "FORMS_CTA" | "CODE_BLOCK" | "NESTED_ROWS" | "SIGNATURE" | "FILL_IN" | "FINANCE_BUDGETS" | "FINANCE_POSITIONS";
+        CellContentType: "EMPTY" | "MARKDOWN" | "IMAGE" | "VIDEO" | "CALLOUT" | "QUOTE" | "DIVIDER" | "SPACER" | "ACCORDION" | "PDF" | "FILE_DOWNLOAD" | "COUNTDOWN" | "FEATURED_EVENT" | "UPCOMING_EVENTS" | "KB_ARTICLE" | "NEWS_TEASER" | "PAGE_LINK" | "MAP" | "ADDRESS_CARD" | "PARTNER_STATIONS" | "MEMBER_SPOTLIGHT" | "MEMBER_LIST_SPOTLIGHT" | "STATS_COUNTER" | "IMAGE_GALLERY" | "HERO_BANNER" | "PAST_EVENT_RECAP" | "TABS" | "ACHIEVEMENTS" | "EXTERNAL_LINK_CARD" | "BLOG_SIGNUP" | "AUDIO_EMBED" | "POLL_EMBED" | "QUIZ_TEASER" | "FORMS_CTA" | "CODE_BLOCK" | "NESTED_ROWS" | "SIGNATURE" | "FILL_IN" | "FINANCE_BUDGETS" | "FINANCE_POSITIONS" | "RENTAL_CATALOG";
         CellResponse: {
             checked: boolean;
             /** Format: int32 */
@@ -89993,6 +91404,10 @@ export interface components {
         CompleteContainerCheckRequest: {
             deep?: boolean;
             items?: components["schemas"]["CheckItemResult"][];
+        };
+        Config: {
+            options?: string[];
+            placeholder?: string;
         };
         Connect: {
             distractors: string[];
@@ -91252,6 +92667,9 @@ export interface components {
             id: number;
             name: string;
             startTime: components["schemas"]["Instant"];
+        };
+        EmbedOrigins: {
+            origins: string[];
         };
         EmbedReference: {
             /** Format: uuid */
@@ -92602,6 +94020,13 @@ export interface components {
             together: boolean;
             witnessName: string | null;
         };
+        FieldChange: {
+            fieldType?: components["schemas"]["FieldType"] | null;
+            name?: string | null;
+            options?: string[] | null;
+            placeholder?: string | null;
+            required?: boolean;
+        };
         FieldConfig: components["schemas"]["BooleanConfig"] | components["schemas"]["DateConfig"] | components["schemas"]["EnumConfig"] | components["schemas"]["NumberConfig"] | components["schemas"]["TextConfig"];
         FieldDateValueRequest: {
             date?: components["schemas"]["LocalDate"];
@@ -92626,6 +94051,9 @@ export interface components {
             sharedInLending?: boolean;
             /** Format: int32 */
             sortOrder?: number;
+        };
+        FieldOrder: {
+            fieldIds?: number[] | null;
         };
         FieldOrderRequest: {
             fieldIds?: number[];
@@ -94509,6 +95937,12 @@ export interface components {
         };
         /** @enum {string} */
         GeocodingProvider: "NONE" | "PHOTON";
+        GivenAnswer: {
+            answer: string;
+            /** Format: int32 */
+            fieldId: number;
+            question: string;
+        };
         GivenBudgetOwnersRequest: {
             owners?: components["schemas"]["RestrictionAudience"] | null;
         };
@@ -94687,6 +96121,76 @@ export interface components {
             email?: string;
             firstName?: string;
             lastName?: string;
+        };
+        GuestChange: {
+            dateFrom?: components["schemas"]["LocalDate"] | null;
+            dateTo?: components["schemas"]["LocalDate"] | null;
+            lines?: components["schemas"]["RentalLine"][] | null;
+        };
+        GuestDetail: {
+            answers: components["schemas"]["GivenAnswer"][];
+            consentAt: components["schemas"]["Instant"] | null;
+            mail: string;
+            name: string;
+            phone: string | null;
+        };
+        GuestLine: {
+            /** Format: int32 */
+            artId?: number | null;
+            /** Format: int32 */
+            inventoryId?: number | null;
+            /** Format: int32 */
+            itemId?: number | null;
+            /** Format: int32 */
+            quantity?: number;
+        };
+        GuestLoanAsk: {
+            dateFrom?: components["schemas"]["LocalDate"] | null;
+            dateTo?: components["schemas"]["LocalDate"] | null;
+            lines?: components["schemas"]["GuestLine"][] | null;
+            mail?: string | null;
+            name?: string | null;
+            occasion?: string | null;
+            phone?: string | null;
+        };
+        GuestMessage: {
+            createdAt: components["schemas"]["Instant"];
+            fromGuest: boolean;
+            system: boolean;
+            text: string;
+        };
+        GuestMessageText: {
+            text?: string | null;
+        };
+        GuestRentalLine: {
+            name: string;
+            /** Format: int32 */
+            priceCents: number | null;
+            priceNote: string | null;
+            priceUnit: components["schemas"]["PriceUnit"] | null;
+            /** Format: int32 */
+            quantity: number;
+            target: string;
+        };
+        /** @enum {string} */
+        GuestRentalState: "WAITING" | "REQUESTED" | "APPROVED" | "DECLINED" | "LENT" | "RETURNED" | "CLOSED";
+        GuestRentalView: {
+            canChange: boolean;
+            canConfirm: boolean;
+            canDeleteData: boolean;
+            canWithdraw: boolean;
+            dateFrom: components["schemas"]["LocalDate"];
+            dateTo: components["schemas"]["LocalDate"];
+            /** Format: int32 */
+            estimateCents: number | null;
+            guestName: string;
+            hasDocuments: boolean;
+            lines: components["schemas"]["GuestRentalLine"][];
+            occasion: string;
+            state: components["schemas"]["GuestRentalState"];
+            stationName: string;
+            stationSlug: string | null;
+            stationUid: string;
         };
         HandOutRequest: {
             /** Format: int32 */
@@ -96057,6 +97561,7 @@ export interface components {
             updatedAt: components["schemas"]["Instant"];
         };
         LendingRequestDetail: {
+            guest: components["schemas"]["GuestDetail"] | null;
             items: components["schemas"]["EnrichedItem"][];
             request: components["schemas"]["LendingRequestResponse"];
         };
@@ -96221,6 +97726,19 @@ export interface components {
             available: number;
             changed: boolean;
             line: components["schemas"]["CollectedLine"];
+        };
+        LineFit: {
+            fits: boolean;
+            target: string;
+            /** Format: int32 */
+            upTo: number;
+        };
+        LinePriceView: {
+            /** Format: int32 */
+            priceCents: number | null;
+            priceNote: string | null;
+            priceUnit: components["schemas"]["PriceUnit"] | null;
+            target: string;
         };
         LinkFileRequest: {
             description?: string;
@@ -97892,7 +99410,7 @@ export interface components {
             push: boolean | null;
         };
         /** @enum {string} */
-        NotificationType: "NEW_NEWS" | "NEWS_COMMENT" | "COMMENT_MENTION" | "EVENT_COMMENT" | "EVENT_REGISTRATION_STATUS" | "MOVEMENT_ADVANCED" | "MOVEMENT_RAISED" | "MOVEMENT_DECLINED" | "MOVEMENT_CANCELLED" | "NEW_EVENT" | "NEW_EVENTS_BATCH" | "MEMBER_ADDED_TO_GROUP" | "PROFILE_FIELD_CHANGED" | "PROCUREMENT_REQUESTED" | "PROCUREMENT_FULFILLED" | "PIECE_DAMAGED" | "PIECE_LOST" | "NEW_FORM" | "LOST_AND_FOUND_NEW" | "LOST_AND_FOUND_CLAIMED" | "WAITLIST_NEW_ENTRY" | "LENDING_NEW_REQUEST" | "LENDING_STATUS_CHANGE" | "LENDING_NEW_MESSAGE" | "LENDING_MEMBER_LOAN_OVERDUE" | "BOARD_TICKET_UPDATE" | "REGISTRATION_DEADLINE_EXPIRED" | "EVENT_CANCELLED" | "EVENT_REMINDER" | "REGISTRATION_CLOSING" | "REGISTRATION_ANSWER_MISSING" | "EVENT_DATE_DROPPED" | "EVENT_MOVED" | "EVENT_DATE_RESTORED" | "EVENT_CHANGED" | "PROCEDURE_ASSIGNED" | "PROCEDURE_RESOLVED" | "PROCEDURE_REOPENED" | "PROCEDURE_ITEM_CHECKED" | "PROCEDURE_DOCUMENT_WITHDRAWN" | "SELF_CHECK_ASSIGNED" | "SELF_CHECK_SUBMITTED" | "SELF_CHECK_ROW_REFUSED" | "WAITLIST_PUBLIC_REGISTRATION" | "WAITLIST_INVITATION_ANSWERED" | "WAITLIST_TRIAL_ENDED" | "WAITLIST_INVITATION_DATES_GONE" | "STORAGE_WARNING" | "MAILBOX_SUSPENDED" | "MAIL_IMPORT_UNBOUND" | "CLUSTER_APPLICATION_SUBMITTED" | "CLUSTER_APPLICATION_APPROVED" | "CLUSTER_APPLICATION_DENIED" | "CLUSTER_APPLICATION_WITHDRAWN" | "CLUSTER_STATION_RELEASED" | "CLUSTER_MODULE_DENIED" | "CLUSTER_ITEM_ISSUED" | "CLUSTER_ITEM_LOST" | "CLUSTER_QUOTA_CHANGED" | "CLUSTER_MEMBER_ROLE_CHANGED" | "CLUSTER_FIELD_VALUE_CHANGED" | "EXPIRY_REMINDER" | "FEDERATION_REQUEST_RECEIVED" | "FEDERATION_REQUEST_ACCEPTED" | "FEDERATION_REQUEST_DECLINED" | "FEDERATION_GROUP_REQUEST_RECEIVED" | "FEDERATION_GROUP_REQUEST_ACCEPTED" | "FEDERATION_GROUP_REQUEST_DECLINED" | "FEDERATION_GROUP_REMOVED" | "FEDERATION_GROUP_DISSOLVED" | "FEDERATION_GROUP_HOST_CHANGED" | "NAME_CHANGE_REQUESTED" | "NAME_CHANGE_APPROVED" | "NAME_CHANGE_DENIED" | "SIGNATURE_REQUESTED" | "SIGNATURE_REMINDER" | "DOCUMENT_SIGNED" | "DOCUMENT_SCAN_REJECTED" | "ACCOUNT_LINK_ACCEPTED" | "ASSOCIATION_LINK_ACCEPTED" | "SIGNATURE_WITHDRAWN" | "PARTNER_SIGNATURE_WITHDRAWN" | "MESSAGE_REPORTED" | "FINANCE_REIMBURSEMENT_SUBMITTED" | "FINANCE_REIMBURSEMENT_ASSIGNED" | "FINANCE_REIMBURSEMENT_APPROVED" | "FINANCE_REIMBURSEMENT_PAID" | "FINANCE_REIMBURSEMENT_REJECTED" | "FINANCE_DUES_OWED" | "FINANCE_DUES_PAID" | "FINANCE_DUES_OVERDUE" | "FINANCE_BANK_CHANGED" | "FINANCE_MEMBER_LEFT" | "FINANCE_INVOICE_DUE" | "FINANCE_INBOX_ARRIVED";
+        NotificationType: "NEW_NEWS" | "NEWS_COMMENT" | "COMMENT_MENTION" | "EVENT_COMMENT" | "EVENT_REGISTRATION_STATUS" | "MOVEMENT_ADVANCED" | "MOVEMENT_RAISED" | "MOVEMENT_DECLINED" | "MOVEMENT_CANCELLED" | "NEW_EVENT" | "NEW_EVENTS_BATCH" | "MEMBER_ADDED_TO_GROUP" | "PROFILE_FIELD_CHANGED" | "PROCUREMENT_REQUESTED" | "PROCUREMENT_FULFILLED" | "PIECE_DAMAGED" | "PIECE_LOST" | "NEW_FORM" | "LOST_AND_FOUND_NEW" | "LOST_AND_FOUND_CLAIMED" | "WAITLIST_NEW_ENTRY" | "LENDING_NEW_REQUEST" | "LENDING_STATUS_CHANGE" | "LENDING_NEW_MESSAGE" | "LENDING_MEMBER_LOAN_OVERDUE" | "LENDING_GUEST_REQUEST" | "BOARD_TICKET_UPDATE" | "REGISTRATION_DEADLINE_EXPIRED" | "EVENT_CANCELLED" | "EVENT_REMINDER" | "REGISTRATION_CLOSING" | "REGISTRATION_ANSWER_MISSING" | "EVENT_DATE_DROPPED" | "EVENT_MOVED" | "EVENT_DATE_RESTORED" | "EVENT_CHANGED" | "PROCEDURE_ASSIGNED" | "PROCEDURE_RESOLVED" | "PROCEDURE_REOPENED" | "PROCEDURE_ITEM_CHECKED" | "PROCEDURE_DOCUMENT_WITHDRAWN" | "SELF_CHECK_ASSIGNED" | "SELF_CHECK_SUBMITTED" | "SELF_CHECK_ROW_REFUSED" | "WAITLIST_PUBLIC_REGISTRATION" | "WAITLIST_INVITATION_ANSWERED" | "WAITLIST_TRIAL_ENDED" | "WAITLIST_INVITATION_DATES_GONE" | "STORAGE_WARNING" | "MAILBOX_SUSPENDED" | "MAIL_IMPORT_UNBOUND" | "CLUSTER_APPLICATION_SUBMITTED" | "CLUSTER_APPLICATION_APPROVED" | "CLUSTER_APPLICATION_DENIED" | "CLUSTER_APPLICATION_WITHDRAWN" | "CLUSTER_STATION_RELEASED" | "CLUSTER_MODULE_DENIED" | "CLUSTER_ITEM_ISSUED" | "CLUSTER_ITEM_LOST" | "CLUSTER_QUOTA_CHANGED" | "CLUSTER_MEMBER_ROLE_CHANGED" | "CLUSTER_FIELD_VALUE_CHANGED" | "EXPIRY_REMINDER" | "FEDERATION_REQUEST_RECEIVED" | "FEDERATION_REQUEST_ACCEPTED" | "FEDERATION_REQUEST_DECLINED" | "FEDERATION_GROUP_REQUEST_RECEIVED" | "FEDERATION_GROUP_REQUEST_ACCEPTED" | "FEDERATION_GROUP_REQUEST_DECLINED" | "FEDERATION_GROUP_REMOVED" | "FEDERATION_GROUP_DISSOLVED" | "FEDERATION_GROUP_HOST_CHANGED" | "NAME_CHANGE_REQUESTED" | "NAME_CHANGE_APPROVED" | "NAME_CHANGE_DENIED" | "SIGNATURE_REQUESTED" | "SIGNATURE_REMINDER" | "DOCUMENT_SIGNED" | "DOCUMENT_SCAN_REJECTED" | "ACCOUNT_LINK_ACCEPTED" | "ASSOCIATION_LINK_ACCEPTED" | "SIGNATURE_WITHDRAWN" | "PARTNER_SIGNATURE_WITHDRAWN" | "MESSAGE_REPORTED" | "FINANCE_REIMBURSEMENT_SUBMITTED" | "FINANCE_REIMBURSEMENT_ASSIGNED" | "FINANCE_REIMBURSEMENT_APPROVED" | "FINANCE_REIMBURSEMENT_PAID" | "FINANCE_REIMBURSEMENT_REJECTED" | "FINANCE_DUES_OWED" | "FINANCE_DUES_PAID" | "FINANCE_DUES_OVERDUE" | "FINANCE_BANK_CHANGED" | "FINANCE_MEMBER_LEFT" | "FINANCE_INVOICE_DUE" | "FINANCE_INBOX_ARRIVED";
         NumberConfig: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -99395,6 +100913,11 @@ export interface components {
             demoUrl: string;
             version: string;
         };
+        PublicEstimate: {
+            /** Format: int32 */
+            estimateCents: number | null;
+            lines: components["schemas"]["LinePriceView"][];
+        };
         PublicEventDetail: {
             cancelled: boolean;
             cancelledDates: components["schemas"]["LocalDate"][];
@@ -99527,6 +101050,14 @@ export interface components {
             /** Format: uuid */
             uid: string;
         };
+        PublicQuestion: {
+            config: components["schemas"]["Config"];
+            fieldType: components["schemas"]["FieldType"];
+            /** Format: int32 */
+            id: number;
+            name: string;
+            required: boolean;
+        };
         PublicQuizCatalog: {
             description: string;
             /** Format: int32 */
@@ -99553,6 +101084,7 @@ export interface components {
             hasPublicCalendar: boolean;
             hasPublicKb: boolean;
             hasPublicPages: boolean;
+            hasPublicRental: boolean;
             hasPublicWaitlist: boolean;
             landingPageSlug: string | null;
             name: string;
@@ -99560,6 +101092,21 @@ export interface components {
             sealAuthorities: components["schemas"]["SigningAuthorityInfo"][];
             stationUid: string;
             timezone: string;
+        };
+        PublicTerms: {
+            /** Format: int32 */
+            defaultMaxPerRequest: number;
+            firstDay: components["schemas"]["LocalDate"];
+            /** Format: int32 */
+            horizonMonths: number;
+            lastDay: components["schemas"]["LocalDate"];
+            /** Format: int32 */
+            longestDays: number;
+            /** Format: int32 */
+            noticeDays: number;
+            privacyLink: string | null;
+            questions: components["schemas"]["PublicQuestion"][];
+            termsText: string;
         };
         PublicTheme: {
             defaultFeel: string;
@@ -100782,6 +102329,63 @@ export interface components {
         RenameRequest: {
             label?: string;
         };
+        RentalAsk: {
+            answers?: {
+                [key: string]: string;
+            } | null;
+            consent?: boolean | null;
+            dateFrom?: components["schemas"]["LocalDate"] | null;
+            dateTo?: components["schemas"]["LocalDate"] | null;
+            lines?: components["schemas"]["RentalLine"][] | null;
+            mail?: string | null;
+            name?: string | null;
+            occasion?: string | null;
+            phone?: string | null;
+            website?: string | null;
+        };
+        RentalCatalogConfig: {
+            display?: components["schemas"]["RentalCatalogDisplay"];
+            inventoryIds?: number[];
+            title?: string;
+        };
+        /** @enum {string} */
+        RentalCatalogDisplay: "TILES" | "CATALOG";
+        RentalField: {
+            config: components["schemas"]["Config"];
+            fieldType: components["schemas"]["FieldType"];
+            /** Format: int32 */
+            id: number;
+            name: string;
+            /** Format: int32 */
+            position: number;
+            required: boolean;
+            /** Format: uuid */
+            stationId: string;
+        };
+        RentalLine: {
+            /** Format: int32 */
+            quantity?: number;
+            target?: string | null;
+        };
+        RentalSettings: {
+            /** Format: int32 */
+            defaultMaxPerRequest: number;
+            embedOrigins: string[];
+            enabled: boolean;
+            /** Format: int32 */
+            guestRetentionDays: number | null;
+            /** Format: int32 */
+            horizonMonths: number;
+            /** Format: int32 */
+            longestDays: number;
+            /** Format: int32 */
+            noticeDays: number;
+            notifyMemberIds: number[];
+            privacyLink: string | null;
+            /** Format: uuid */
+            stationId: string;
+            termsText: string;
+        };
         ReopenYearRequest: {
             reason?: string | null;
         };
@@ -101949,6 +103553,23 @@ export interface components {
         SetTimeRulesRequest: {
             rules?: components["schemas"]["TimeRuleInput"][];
         };
+        SettingsChange: {
+            /** Format: int32 */
+            defaultMaxPerRequest?: number | null;
+            embedOrigins?: string[] | null;
+            enabled?: boolean | null;
+            /** Format: int32 */
+            guestRetentionDays?: number | null;
+            /** Format: int32 */
+            horizonMonths?: number | null;
+            /** Format: int32 */
+            longestDays?: number | null;
+            /** Format: int32 */
+            noticeDays?: number | null;
+            notifyMemberIds?: number[] | null;
+            privacyLink?: string | null;
+            termsText?: string | null;
+        };
         SettingsRequest: {
             darkMode?: string;
             emailEnabled?: boolean;
@@ -101968,6 +103589,12 @@ export interface components {
                 [key: string]: components["schemas"]["NotificationToggle"];
             };
             theme: string;
+        };
+        SettingsView: {
+            canOpen: boolean;
+            /** Format: int32 */
+            longestRetentionDays: number;
+            settings: components["schemas"]["RentalSettings"];
         };
         /** @enum {string} */
         SetupMailKind: "INVITATION" | "CONFIRMATION";
@@ -102905,7 +104532,7 @@ export interface components {
             stationName: string;
         };
         /** @enum {string} */
-        StationModule: "INVENTORY" | "NEWS" | "EVENTS" | "ATTENDANCE" | "FORMS" | "LOST_AND_FOUND" | "WAITING_LIST" | "QUIZ" | "KNOWLEDGE_BASE" | "TEST_PROTOCOL" | "BOARDS" | "PROCEDURES" | "DOCUMENTS" | "FINANCE" | "INVENTORY_MOVEMENTS" | "INVENTORY_LENDING" | "INVENTORY_PROCUREMENT" | "INVENTORY_CHECKS" | "INVENTORY_MEMBER_CHECKS" | "INVENTORY_SELF_CHECKS" | "INVENTORY_CONTAINER_CHECKS";
+        StationModule: "INVENTORY" | "NEWS" | "EVENTS" | "ATTENDANCE" | "FORMS" | "LOST_AND_FOUND" | "WAITING_LIST" | "QUIZ" | "KNOWLEDGE_BASE" | "TEST_PROTOCOL" | "BOARDS" | "PROCEDURES" | "DOCUMENTS" | "FINANCE" | "INVENTORY_MOVEMENTS" | "INVENTORY_LENDING" | "INVENTORY_RENTAL" | "INVENTORY_PROCUREMENT" | "INVENTORY_CHECKS" | "INVENTORY_MEMBER_CHECKS" | "INVENTORY_SELF_CHECKS" | "INVENTORY_CONTAINER_CHECKS";
         StationPage: {
             /** Format: int32 */
             containerId: number | null;
@@ -104810,6 +106437,7 @@ export type AudioEmbedConfig = components['schemas']['AudioEmbedConfig'];
 export type AuditEntryResponse = components['schemas']['AuditEntryResponse'];
 export type AuditResponse = components['schemas']['AuditResponse'];
 export type AuthBucket = components['schemas']['AuthBucket'];
+export type AvailabilityDay = components['schemas']['AvailabilityDay'];
 export type AvailableClusterResponse = components['schemas']['AvailableClusterResponse'];
 export type AvailableItemDetail = components['schemas']['AvailableItemDetail'];
 export type AwaitingAnswer = components['schemas']['AwaitingAnswer'];
@@ -105043,6 +106671,7 @@ export type CommentRequest = components['schemas']['CommentRequest'];
 export type CommentResponse = components['schemas']['CommentResponse'];
 export type CompleteCheckRequest = components['schemas']['CompleteCheckRequest'];
 export type CompleteContainerCheckRequest = components['schemas']['CompleteContainerCheckRequest'];
+export type Config = components['schemas']['Config'];
 export type Connect = components['schemas']['Connect'];
 export type ConnectDistractorRequest = components['schemas']['ConnectDistractorRequest'];
 export type ConnectView = components['schemas']['ConnectView'];
@@ -105228,6 +106857,7 @@ export type EmailQueueStatus = components['schemas']['EmailQueueStatus'];
 export type EmailRequest = components['schemas']['EmailRequest'];
 export type EmailStatusCount = components['schemas']['EmailStatusCount'];
 export type EmbeddedEvent = components['schemas']['EmbeddedEvent'];
+export type EmbedOrigins = components['schemas']['EmbedOrigins'];
 export type EmbedReference = components['schemas']['EmbedReference'];
 export type EmptyReason = components['schemas']['EmptyReason'];
 export type EmptyTrashResponse = components['schemas']['EmptyTrashResponse'];
@@ -105394,10 +107024,12 @@ export type FeedTokenResponse = components['schemas']['FeedTokenResponse'];
 export type FeedUserAgentStat = components['schemas']['FeedUserAgentStat'];
 export type FeedUseResponse = components['schemas']['FeedUseResponse'];
 export type Field = components['schemas']['Field'];
+export type FieldChange = components['schemas']['FieldChange'];
 export type FieldConfig = components['schemas']['FieldConfig'];
 export type FieldDateValueRequest = components['schemas']['FieldDateValueRequest'];
 export type FieldDefaultEntry = components['schemas']['FieldDefaultEntry'];
 export type FieldDefinitionRequest = components['schemas']['FieldDefinitionRequest'];
+export type FieldOrder = components['schemas']['FieldOrder'];
 export type FieldOrderRequest = components['schemas']['FieldOrderRequest'];
 export type FieldOrigin = components['schemas']['FieldOrigin'];
 export type FieldRect = components['schemas']['FieldRect'];
@@ -105604,6 +107236,7 @@ export type GeocodeAnswer = components['schemas']['GeocodeAnswer'];
 export type GeocodePrecision = components['schemas']['GeocodePrecision'];
 export type GeocodeResult = components['schemas']['GeocodeResult'];
 export type GeocodingProvider = components['schemas']['GeocodingProvider'];
+export type GivenAnswer = components['schemas']['GivenAnswer'];
 export type GivenBudgetOwnersRequest = components['schemas']['GivenBudgetOwnersRequest'];
 export type GradePollResponse = components['schemas']['GradePollResponse'];
 export type GradeProposal = components['schemas']['GradeProposal'];
@@ -105631,6 +107264,15 @@ export type GrowthDay = components['schemas']['GrowthDay'];
 export type GrowthSeries = components['schemas']['GrowthSeries'];
 export type GuardianCondition = components['schemas']['GuardianCondition'];
 export type GuardianEntry = components['schemas']['GuardianEntry'];
+export type GuestChange = components['schemas']['GuestChange'];
+export type GuestDetail = components['schemas']['GuestDetail'];
+export type GuestLine = components['schemas']['GuestLine'];
+export type GuestLoanAsk = components['schemas']['GuestLoanAsk'];
+export type GuestMessage = components['schemas']['GuestMessage'];
+export type GuestMessageText = components['schemas']['GuestMessageText'];
+export type GuestRentalLine = components['schemas']['GuestRentalLine'];
+export type GuestRentalState = components['schemas']['GuestRentalState'];
+export type GuestRentalView = components['schemas']['GuestRentalView'];
 export type HandOutRequest = components['schemas']['HandOutRequest'];
 export type HandOutSelfChecksRequest = components['schemas']['HandOutSelfChecksRequest'];
 export type HandoverRequest = components['schemas']['HandoverRequest'];
@@ -105820,6 +107462,8 @@ export type LetterPartRules = components['schemas']['LetterPartRules'];
 export type Likert = components['schemas']['Likert'];
 export type LikertAnswer = components['schemas']['LikertAnswer'];
 export type LineCheck = components['schemas']['LineCheck'];
+export type LineFit = components['schemas']['LineFit'];
+export type LinePriceView = components['schemas']['LinePriceView'];
 export type LinkFileRequest = components['schemas']['LinkFileRequest'];
 export type LinkName = components['schemas']['LinkName'];
 export type LinkOrigin = components['schemas']['LinkOrigin'];
@@ -106267,6 +107911,7 @@ export type PruneRequest = components['schemas']['PruneRequest'];
 export type PublicBlogEntry = components['schemas']['PublicBlogEntry'];
 export type PublicBrowseResponse = components['schemas']['PublicBrowseResponse'];
 export type PublicConfigResponse = components['schemas']['PublicConfigResponse'];
+export type PublicEstimate = components['schemas']['PublicEstimate'];
 export type PublicEventDetail = components['schemas']['PublicEventDetail'];
 export type PublicEventResponse = components['schemas']['PublicEventResponse'];
 export type PublicForm = components['schemas']['PublicForm'];
@@ -106284,9 +107929,11 @@ export type PublicMapsConfig = components['schemas']['PublicMapsConfig'];
 export type PublicModeResponse = components['schemas']['PublicModeResponse'];
 export type PublicPageSummary = components['schemas']['PublicPageSummary'];
 export type PublicPartnerSummary = components['schemas']['PublicPartnerSummary'];
+export type PublicQuestion = components['schemas']['PublicQuestion'];
 export type PublicQuizCatalog = components['schemas']['PublicQuizCatalog'];
 export type PublicQuizQuestion = components['schemas']['PublicQuizQuestion'];
 export type PublicStationInfo = components['schemas']['PublicStationInfo'];
+export type PublicTerms = components['schemas']['PublicTerms'];
 export type PublicTheme = components['schemas']['PublicTheme'];
 export type PublicVisibilityRequest = components['schemas']['PublicVisibilityRequest'];
 export type PublicVisibilityResponse = components['schemas']['PublicVisibilityResponse'];
@@ -106453,6 +108100,12 @@ export type RemovalResponse = components['schemas']['RemovalResponse'];
 export type Renamed = components['schemas']['Renamed'];
 export type RenameFactorRequest = components['schemas']['RenameFactorRequest'];
 export type RenameRequest = components['schemas']['RenameRequest'];
+export type RentalAsk = components['schemas']['RentalAsk'];
+export type RentalCatalogConfig = components['schemas']['RentalCatalogConfig'];
+export type RentalCatalogDisplay = components['schemas']['RentalCatalogDisplay'];
+export type RentalField = components['schemas']['RentalField'];
+export type RentalLine = components['schemas']['RentalLine'];
+export type RentalSettings = components['schemas']['RentalSettings'];
 export type ReopenYearRequest = components['schemas']['ReopenYearRequest'];
 export type ReorderCategoriesRequest = components['schemas']['ReorderCategoriesRequest'];
 export type ReorderChecklistRequest = components['schemas']['ReorderChecklistRequest'];
@@ -106619,8 +108272,10 @@ export type SetShareRequest = components['schemas']['SetShareRequest'];
 export type SetTemplateGroupsRequest = components['schemas']['SetTemplateGroupsRequest'];
 export type SetTemplateUserTypesRequest = components['schemas']['SetTemplateUserTypesRequest'];
 export type SetTimeRulesRequest = components['schemas']['SetTimeRulesRequest'];
+export type SettingsChange = components['schemas']['SettingsChange'];
 export type SettingsRequest = components['schemas']['SettingsRequest'];
 export type SettingsResponse = components['schemas']['SettingsResponse'];
+export type SettingsView = components['schemas']['SettingsView'];
 export type SetupMailKind = components['schemas']['SetupMailKind'];
 export type SetupStatus = components['schemas']['SetupStatus'];
 export type SetUsernameRequest = components['schemas']['SetUsernameRequest'];
@@ -107212,6 +108867,7 @@ export const CellContentType = {
     POLL_EMBED: "POLL_EMBED",
     QUIZ_TEASER: "QUIZ_TEASER",
     QUOTE: "QUOTE",
+    RENTAL_CATALOG: "RENTAL_CATALOG",
     SIGNATURE: "SIGNATURE",
     SPACER: "SPACER",
     STATS_COUNTER: "STATS_COUNTER",
@@ -107782,6 +109438,16 @@ export const GuardianCondition = {
     SECOND_GUARDIAN: "SECOND_GUARDIAN",
 } as const;
 
+export const GuestRentalState = {
+    APPROVED: "APPROVED",
+    CLOSED: "CLOSED",
+    DECLINED: "DECLINED",
+    LENT: "LENT",
+    REQUESTED: "REQUESTED",
+    RETURNED: "RETURNED",
+    WAITING: "WAITING",
+} as const;
+
 export const IdentityType = {
     ACCOUNT_ID: "ACCOUNT_ID",
     MEMBER_ID: "MEMBER_ID",
@@ -108213,6 +109879,7 @@ export const NotificationType = {
     FINANCE_REIMBURSEMENT_PAID: "FINANCE_REIMBURSEMENT_PAID",
     FINANCE_REIMBURSEMENT_REJECTED: "FINANCE_REIMBURSEMENT_REJECTED",
     FINANCE_REIMBURSEMENT_SUBMITTED: "FINANCE_REIMBURSEMENT_SUBMITTED",
+    LENDING_GUEST_REQUEST: "LENDING_GUEST_REQUEST",
     LENDING_MEMBER_LOAN_OVERDUE: "LENDING_MEMBER_LOAN_OVERDUE",
     LENDING_NEW_MESSAGE: "LENDING_NEW_MESSAGE",
     LENDING_NEW_REQUEST: "LENDING_NEW_REQUEST",
@@ -108576,6 +110243,11 @@ export const ReminderTrigger = {
     AFTER_21_DAYS: "AFTER_21_DAYS",
     AFTER_7_DAYS: "AFTER_7_DAYS",
     MANUAL: "MANUAL",
+} as const;
+
+export const RentalCatalogDisplay = {
+    CATALOG: "CATALOG",
+    TILES: "TILES",
 } as const;
 
 export const RequestState = {
@@ -108944,6 +110616,7 @@ export const StationModule = {
     INVENTORY_MEMBER_CHECKS: "INVENTORY_MEMBER_CHECKS",
     INVENTORY_MOVEMENTS: "INVENTORY_MOVEMENTS",
     INVENTORY_PROCUREMENT: "INVENTORY_PROCUREMENT",
+    INVENTORY_RENTAL: "INVENTORY_RENTAL",
     INVENTORY_SELF_CHECKS: "INVENTORY_SELF_CHECKS",
     KNOWLEDGE_BASE: "KNOWLEDGE_BASE",
     LOST_AND_FOUND: "LOST_AND_FOUND",

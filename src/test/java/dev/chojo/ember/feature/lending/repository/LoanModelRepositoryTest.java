@@ -105,11 +105,14 @@ class LoanModelRepositoryTest extends RepositoryTestBase {
 
     @Test
     void aGuestLoanNamesItsGuest() {
+        int guestId = new LendingGuestRepository()
+                .saveConfirmed(lender.id(), "Gast", "gast@example.test", null, "[]")
+                .id();
         var loan = lendingRepo.createBorrowerLoan(
-                lender.uid(), new LoanBorrower.Guest(5, "Gast"), FIRST, LAST, member.id(), "Sommerfest", null);
+                lender.uid(), new LoanBorrower.Guest(guestId, "Gast"), FIRST, LAST, member.id(), "Sommerfest", null);
 
         assertEquals(BorrowerKind.GUEST, loan.borrowerKind());
-        assertEquals(5, loan.borrowerGuestId());
+        assertEquals(guestId, loan.borrowerGuestId());
         assertEquals(member.id(), loan.createdBy());
         assertEquals("Sommerfest", loan.occasion());
     }

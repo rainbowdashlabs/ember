@@ -885,6 +885,47 @@ public class EmailService implements TaskSource {
     }
 
     /**
+     * Writes a guest of the station about their loan, through the station's own chain: a loan entered for them
+     * (with the link they manage it with), a request agreed, declined or withdrawn, the gear handed over or taken
+     * back, or a message from the station. The link goes out only once, with the loan entered or confirmed; every
+     * later mail points back to it, because only its hash is kept.
+     *
+     * @param stationId   the station lending
+     * @param email       the guest's address
+     * @param name        the guest's name
+     * @param kind        what happened: confirm (a request waits for the guest), created, approved, declined, lent,
+     *                    returned or message
+     * @param stationName the name of the station
+     * @param window      the days of the loan as the guest reads them
+     * @param manageUrl   the link to the loan, only with the mail that hands it out
+     * @param reason      the station's reason for declining, or {@code null}
+     * @param locale      the language of the station
+     */
+    public void sendLendingGuestEmail(
+            int stationId,
+            String email,
+            String name,
+            String kind,
+            String stationName,
+            String window,
+            @Nullable String manageUrl,
+            @Nullable String reason,
+            String locale) {
+        var vars = baseVars(name, stationId);
+        vars.put("kind", kind);
+        vars.put("reason", reason == null ? "" : reason);
+        vars.put("stationName", stationName);
+        vars.put("window", window);
+        vars.put("url", manageUrl == null ? "" : manageUrl);
+        putStationLogo(vars, stationId);
+        queueStationEmail(
+                stationId,
+                email,
+                subject("lending-guest-" + kind, locale, stationSuffixPlaceholders(stationName)),
+                loadTemplate("lending-guest.html", locale, vars));
+    }
+
+    /**
      * Sends the invitation to come and look, which is the first message a station writes to
      * somebody on its waiting list of its own accord.
      *
@@ -1421,6 +1462,10 @@ public class EmailService implements TaskSource {
 
     private static Map<String, String> stationPlaceholders(String stationName) {
         return Map.of("stationName", stationName != null ? stationName : "");
+    }
+
+    private static Map<String, String> stationSuffixPlaceholders(String stationName) {
+        return waitlistPlaceholders(stationName);
     }
 
     private static Map<String, String> waitlistPlaceholders(String stationName) {

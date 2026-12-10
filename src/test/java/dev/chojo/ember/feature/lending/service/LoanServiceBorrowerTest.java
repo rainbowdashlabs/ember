@@ -30,6 +30,7 @@ import dev.chojo.ember.feature.lending.entity.LoanBorrower;
 import dev.chojo.ember.feature.lending.entity.LoanLine;
 import dev.chojo.ember.feature.lending.entity.PriceUnit;
 import dev.chojo.ember.feature.lending.entity.SenderKind;
+import dev.chojo.ember.feature.lending.repository.LendingGuestRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -170,6 +171,12 @@ class LoanServiceBorrowerTest extends RepositoryTestBase {
                 .orElse(null);
     }
 
+    private static int guestId(String mail) {
+        return new LendingGuestRepository()
+                .saveConfirmed(lender.id(), "Gast", mail, null, "[]")
+                .id();
+    }
+
     private static void refusedWith(FederationRefusal refusal, Executable call) {
         assertEquals(refusal, assertThrows(RefusalResponse.class, call).refusal());
     }
@@ -247,7 +254,7 @@ class LoanServiceBorrowerTest extends RepositoryTestBase {
     void aGuestLoanNamesTheGuest() {
         var loan = loans.openBorrowerLoan(
                 lender.id(),
-                new LoanBorrower.Guest(77, "Verein Musterstadt"),
+                new LoanBorrower.Guest(guestId("verein@example.test"), "Verein Musterstadt"),
                 FIRST,
                 LAST,
                 "",
@@ -257,7 +264,7 @@ class LoanServiceBorrowerTest extends RepositoryTestBase {
                 false);
 
         assertEquals(BorrowerKind.GUEST, loan.borrowerKind());
-        assertEquals(77, loan.borrowerGuestId());
+        assertEquals(guestId("verein@example.test"), loan.borrowerGuestId());
         assertNull(loan.borrowerMemberId());
         assertEquals("Verein Musterstadt", loan.borrowerName());
         assertNull(loan.estimateCents());
@@ -378,7 +385,7 @@ class LoanServiceBorrowerTest extends RepositoryTestBase {
     void aGuestWritesWithoutAMember() {
         var loan = loans.openBorrowerLoan(
                 lender.id(),
-                new LoanBorrower.Guest(78, "Gast"),
+                new LoanBorrower.Guest(guestId("gast@example.test"), "Gast"),
                 FIRST,
                 LAST,
                 "",

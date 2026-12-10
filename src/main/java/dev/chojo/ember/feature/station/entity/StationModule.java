@@ -57,6 +57,10 @@ public enum StationModule implements RouteRole {
      */
     INVENTORY_LENDING(INVENTORY),
     /**
+     * Renting chosen gear out to the public on the station's public pages, as guests.
+     */
+    INVENTORY_RENTAL(INVENTORY_LENDING),
+    /**
      * Ordering new items.
      */
     INVENTORY_PROCUREMENT(INVENTORY),

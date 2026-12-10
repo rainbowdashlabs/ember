@@ -2468,3 +2468,159 @@ ALTER TABLE ember_schema.lending_request
 
 COMMENT ON COLUMN ember_schema.lending_request.overdue_notified_at IS
     'When the member borrowing the gear and the station''s lending managers were notified that it is out past its last day, NULL while they were not. Only loans to members are notified, once, the day after the last day.';
+
+-- Lending: guests. Somebody outside the station borrows as a guest: a name and a mail address, never a member. A
+-- request a guest sends waits as a pending row until the guest confirms it; only then is it a loan.
+
+CREATE TABLE ember_schema.lending_guest
+(
+    id                SERIAL PRIMARY KEY,
+    station_id        INTEGER   NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    name              TEXT      NOT NULL,
+    mail              TEXT      NOT NULL,
+    phone             TEXT      NULL,
+    mail_confirmed_at TIMESTAMP NULL,
+    answers           JSONB     NOT NULL DEFAULT '[]'::JSONB,
+    created_at        TIMESTAMP NOT NULL DEFAULT now(),
+    last_used_at      TIMESTAMP NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX uq_lending_guest_mail ON ember_schema.lending_guest (station_id, lower(mail));
+
+COMMENT ON TABLE ember_schema.lending_guest IS
+    'Somebody outside the station who borrows from it: one row per station and mail address. Never a member. Deleted with their answers a while after their last loan ended.';
+COMMENT ON COLUMN ember_schema.lending_guest.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.lending_guest.station_id IS 'References the station the guest borrows from.';
+COMMENT ON COLUMN ember_schema.lending_guest.name IS 'The name the guest gave, updated when they ask again.';
+COMMENT ON COLUMN ember_schema.lending_guest.mail IS 'The mail address the guest is written to, unique per station regardless of case.';
+COMMENT ON COLUMN ember_schema.lending_guest.phone IS 'A phone number the guest gave, or NULL.';
+COMMENT ON COLUMN ember_schema.lending_guest.mail_confirmed_at IS 'When the guest confirmed the mail address, or when the management entered them; NULL before.';
+COMMENT ON COLUMN ember_schema.lending_guest.answers IS 'The answers to the station''s extra questions for guests, by question, as JSON.';
+COMMENT ON COLUMN ember_schema.lending_guest.created_at IS 'When the guest first borrowed or asked.';
+COMMENT ON COLUMN ember_schema.lending_guest.last_used_at IS 'When the guest last borrowed or asked.';
+
+ALTER TABLE ember_schema.lending_request
+    ADD CONSTRAINT lending_request_borrower_guest_id_fkey
+        FOREIGN KEY (borrower_guest_id) REFERENCES ember_schema.lending_guest (id) ON DELETE SET NULL,
+    ADD COLUMN guest_token_hash     TEXT      NULL,
+    ADD COLUMN submitter_hash       TEXT      NULL,
+    ADD COLUMN consent_at           TIMESTAMP NULL,
+    ADD COLUMN consent_terms_hash   TEXT      NULL,
+    ADD COLUMN consent_privacy_link TEXT      NULL;
+
+CREATE UNIQUE INDEX uq_lending_request_guest_token ON ember_schema.lending_request (guest_token_hash)
+    WHERE guest_token_hash IS NOT NULL;
+CREATE INDEX idx_lending_request_borrower_guest ON ember_schema.lending_request (borrower_guest_id)
+    WHERE borrower_guest_id IS NOT NULL;
+
+COMMENT ON COLUMN ember_schema.lending_request.guest_token_hash IS
+    'The SHA-256 of the link a guest manages the loan with, or NULL. Emptied when the guest is deleted.';
+COMMENT ON COLUMN ember_schema.lending_request.submitter_hash IS
+    'The hashed network address a guest sent the request from, never the address itself; NULL otherwise.';
+COMMENT ON COLUMN ember_schema.lending_request.consent_at IS 'When the guest agreed to the rental terms and the privacy notice, or NULL.';
+COMMENT ON COLUMN ember_schema.lending_request.consent_terms_hash IS 'The SHA-256 of the rental terms the guest agreed to, or NULL.';
+COMMENT ON COLUMN ember_schema.lending_request.consent_privacy_link IS 'The privacy notice the guest was shown, or NULL.';
+
+CREATE TABLE ember_schema.lending_guest_pending
+(
+    id                   SERIAL PRIMARY KEY,
+    station_id           INTEGER   NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    name                 TEXT      NOT NULL,
+    mail                 TEXT      NOT NULL,
+    phone                TEXT      NULL,
+    answers              JSONB     NOT NULL DEFAULT '[]'::JSONB,
+    lines                JSONB     NOT NULL,
+    date_from            DATE      NOT NULL,
+    date_to              DATE      NOT NULL,
+    occasion             TEXT      NOT NULL DEFAULT '',
+    estimate_cents       INTEGER   NULL,
+    consent_at           TIMESTAMP NOT NULL,
+    consent_terms_hash   TEXT      NULL,
+    consent_privacy_link TEXT      NULL,
+    submitter_hash       TEXT      NULL,
+    token_hash           TEXT      NOT NULL UNIQUE,
+    created_at           TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT lending_guest_pending_days CHECK (date_to >= date_from)
+);
+
+CREATE INDEX idx_lending_guest_pending_station ON ember_schema.lending_guest_pending (station_id, lower(mail));
+
+COMMENT ON TABLE ember_schema.lending_guest_pending IS
+    'A guest''s request waiting for the guest to confirm the mail address. It becomes the guest and a requested loan when confirmed, and is deleted after 48 hours otherwise.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.station_id IS 'References the station asked.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.name IS 'The name the guest gave.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.mail IS 'The mail address the confirmation link went to.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.phone IS 'A phone number the guest gave, or NULL.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.answers IS 'The answers to the station''s extra questions, as JSON.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.lines IS 'What is asked for, with the public prices copied when the request was sent, as JSON.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.date_from IS 'The first day asked for.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.date_to IS 'The last day asked for.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.occasion IS 'What the guest wants the gear for.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.estimate_cents IS 'The non-binding price shown to the guest, or NULL without prices.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.consent_at IS 'When the guest agreed to the rental terms and the privacy notice.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.consent_terms_hash IS 'The SHA-256 of the rental terms shown, or NULL.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.consent_privacy_link IS 'The privacy notice shown, or NULL.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.submitter_hash IS 'The hashed network address the request came from, never the address itself.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.token_hash IS 'The SHA-256 of the link mailed to the guest.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.created_at IS 'When the request was sent.';
+
+-- Lending: public rental settings and the questions guests answer. One row of settings per station.
+
+CREATE TABLE ember_schema.lending_rental_settings
+(
+    station_id              INTEGER   NOT NULL PRIMARY KEY REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    enabled                 BOOLEAN   NOT NULL DEFAULT FALSE,
+    terms_text              TEXT      NOT NULL DEFAULT '',
+    privacy_link            TEXT      NULL,
+    notice_days             INTEGER   NOT NULL DEFAULT 2,
+    longest_days            INTEGER   NOT NULL DEFAULT 14,
+    horizon_months          INTEGER   NOT NULL DEFAULT 12,
+    default_max_per_request INTEGER   NOT NULL DEFAULT 10,
+    notify_member_ids       INTEGER[] NOT NULL DEFAULT '{}',
+    embed_origins           TEXT[]    NOT NULL DEFAULT '{}',
+    guest_retention_days    INTEGER   NULL,
+    updated_at              TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT lending_rental_settings_notice CHECK (notice_days BETWEEN 0 AND 365),
+    CONSTRAINT lending_rental_settings_longest CHECK (longest_days BETWEEN 1 AND 365),
+    CONSTRAINT lending_rental_settings_horizon CHECK (horizon_months BETWEEN 1 AND 36),
+    CONSTRAINT lending_rental_settings_max CHECK (default_max_per_request >= 1),
+    CONSTRAINT lending_rental_settings_retention CHECK (guest_retention_days IS NULL OR guest_retention_days >= 1)
+);
+
+COMMENT ON TABLE ember_schema.lending_rental_settings IS
+    'How a station rents gear out to the public on its public pages. A station without a row rents nothing out.';
+COMMENT ON COLUMN ember_schema.lending_rental_settings.station_id IS 'References the station.';
+COMMENT ON COLUMN ember_schema.lending_rental_settings.enabled IS 'Whether the public rental is open; only a station that can send mail may open it.';
+COMMENT ON COLUMN ember_schema.lending_rental_settings.terms_text IS 'The rental terms a guest agrees to when asking.';
+COMMENT ON COLUMN ember_schema.lending_rental_settings.privacy_link IS 'The privacy notice shown to guests, or NULL for the instance''s.';
+COMMENT ON COLUMN ember_schema.lending_rental_settings.notice_days IS 'How many days before the first day a guest has to ask at least.';
+COMMENT ON COLUMN ember_schema.lending_rental_settings.longest_days IS 'How many days one rental may last at most.';
+COMMENT ON COLUMN ember_schema.lending_rental_settings.horizon_months IS 'How many months ahead guests may ask.';
+COMMENT ON COLUMN ember_schema.lending_rental_settings.default_max_per_request IS 'How many of one thing a request may ask for where the public terms set no maximum; also the highest count the public is ever shown.';
+COMMENT ON COLUMN ember_schema.lending_rental_settings.notify_member_ids IS 'The members told of new guest requests; empty for the lending managers.';
+COMMENT ON COLUMN ember_schema.lending_rental_settings.embed_origins IS 'The sites allowed to show the rental in a frame, as https origins.';
+COMMENT ON COLUMN ember_schema.lending_rental_settings.guest_retention_days IS 'How many days a guest is kept after their last loan ended, fewer than the instance keeps; NULL for the instance''s.';
+COMMENT ON COLUMN ember_schema.lending_rental_settings.updated_at IS 'When the settings last changed.';
+
+CREATE TABLE ember_schema.lending_rental_field
+(
+    id         SERIAL PRIMARY KEY,
+    station_id INTEGER NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    name       TEXT    NOT NULL,
+    field_type TEXT    NOT NULL,
+    config     JSONB   NOT NULL DEFAULT '{}'::JSONB,
+    position   INTEGER NOT NULL DEFAULT 0,
+    required   BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE INDEX idx_lending_rental_field_station ON ember_schema.lending_rental_field (station_id, position);
+
+COMMENT ON TABLE ember_schema.lending_rental_field IS 'A question the station asks every guest who requests gear.';
+COMMENT ON COLUMN ember_schema.lending_rental_field.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.lending_rental_field.station_id IS 'References the station asking.';
+COMMENT ON COLUMN ember_schema.lending_rental_field.name IS 'The question as the guest reads it.';
+COMMENT ON COLUMN ember_schema.lending_rental_field.field_type IS 'What kind of answer the question takes.';
+COMMENT ON COLUMN ember_schema.lending_rental_field.config IS 'The options and the placeholder of the question, as JSON.';
+COMMENT ON COLUMN ember_schema.lending_rental_field.position IS 'Where the question stands, lowest first.';
+COMMENT ON COLUMN ember_schema.lending_rental_field.required IS 'Whether a guest has to answer the question.';

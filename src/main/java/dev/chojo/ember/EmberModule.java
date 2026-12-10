@@ -29,6 +29,7 @@ import dev.chojo.ember.conf.file.elements.Database;
 import dev.chojo.ember.conf.file.elements.Demo;
 import dev.chojo.ember.conf.file.elements.Federation;
 import dev.chojo.ember.conf.file.elements.KnowledgeBase;
+import dev.chojo.ember.conf.file.elements.Lending;
 import dev.chojo.ember.conf.file.elements.Logging;
 import dev.chojo.ember.conf.file.elements.MailImport;
 import dev.chojo.ember.conf.file.elements.Mailing;
@@ -340,9 +341,13 @@ import dev.chojo.ember.feature.knowledgebase.service.KbCommentTarget;
 import dev.chojo.ember.feature.knowledgebase.service.KbTrashPurger;
 import dev.chojo.ember.feature.knowledgebase.service.KnowledgeBaseFederationService;
 import dev.chojo.ember.feature.legal.route.ConsentRoutes;
+import dev.chojo.ember.feature.lending.handler.GuestLoanMessageMailHandler;
+import dev.chojo.ember.feature.lending.handler.GuestLoanStatusMailHandler;
 import dev.chojo.ember.feature.lending.route.InventoryShareRoutes;
 import dev.chojo.ember.feature.lending.route.LendingCalendarRoutes;
 import dev.chojo.ember.feature.lending.route.LendingCartRoutes;
+import dev.chojo.ember.feature.lending.route.LendingGuestRoutes;
+import dev.chojo.ember.feature.lending.route.LendingRentalRoutes;
 import dev.chojo.ember.feature.lending.route.LendingReturnRoutes;
 import dev.chojo.ember.feature.lending.route.LendingRoutes;
 import dev.chojo.ember.feature.lending.route.LendingTermsRoutes;
@@ -350,6 +355,8 @@ import dev.chojo.ember.feature.lending.route.MemberLoanRoutes;
 import dev.chojo.ember.feature.lending.route.OwnLendingCartRoutes;
 import dev.chojo.ember.feature.lending.route.OwnLendingRoutes;
 import dev.chojo.ember.feature.lending.route.OwnLoanRoutes;
+import dev.chojo.ember.feature.lending.route.PublicRentalRoutes;
+import dev.chojo.ember.feature.lending.service.LendingGuestSweeper;
 import dev.chojo.ember.feature.lending.service.LendingReturnService;
 import dev.chojo.ember.feature.lending.service.LoanRelay;
 import dev.chojo.ember.feature.lending.service.MemberLoanOverdueService;
@@ -889,6 +896,9 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(LendingRoutes.class);
         routesBinder.addBinding().to(InventoryShareRoutes.class);
         routesBinder.addBinding().to(LendingTermsRoutes.class);
+        routesBinder.addBinding().to(LendingGuestRoutes.class);
+        routesBinder.addBinding().to(LendingRentalRoutes.class);
+        routesBinder.addBinding().to(PublicRentalRoutes.class);
         routesBinder.addBinding().to(OwnLendingRoutes.class);
         routesBinder.addBinding().to(OwnLendingCartRoutes.class);
         routesBinder.addBinding().to(OwnLoanRoutes.class);
@@ -1086,6 +1096,8 @@ public class EmberModule extends AbstractModule {
         eventBinder.addBinding().to(FederationGroupDissolvedHandler.class);
         eventBinder.addBinding().to(FederationGroupHostChangedHandler.class);
         eventBinder.addBinding().to(LendingStatusChangedHandler.class);
+        eventBinder.addBinding().to(GuestLoanStatusMailHandler.class);
+        eventBinder.addBinding().to(GuestLoanMessageMailHandler.class);
         eventBinder.addBinding().to(LendingMessageSentHandler.class);
         eventBinder.addBinding().to(MentionedInCommentHandler.class);
         eventBinder.addBinding().to(BulkMentionedInCommentHandler.class);
@@ -1160,6 +1172,7 @@ public class EmberModule extends AbstractModule {
         Multibinder<TaskSource> taskSources = Multibinder.newSetBinder(binder(), TaskSource.class);
         taskSources.addBinding().to(PageHitRecorder.class);
         taskSources.addBinding().to(LendingPictureService.class);
+        taskSources.addBinding().to(LendingGuestSweeper.class);
         taskSources.addBinding().to(QuizImportStaging.class);
         taskSources.addBinding().to(OutgoingPairRequestService.class);
         taskSources.addBinding().to(GroupHousekeeping.class);
@@ -1332,6 +1345,12 @@ public class EmberModule extends AbstractModule {
     @Singleton
     KnowledgeBase knowledgeBase(File config) {
         return config.knowledgeBase();
+    }
+
+    @Provides
+    @Singleton
+    Lending lending(File config) {
+        return config.lending();
     }
 
     @Provides

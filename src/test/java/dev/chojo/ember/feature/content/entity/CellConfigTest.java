@@ -8,7 +8,10 @@ package dev.chojo.ember.feature.content.entity;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -167,5 +170,18 @@ class CellConfigTest {
             var empty = assertInstanceOf(type.configClass(), type.emptyConfig());
             assertEquals("{}", empty.toJson(), type.name());
         }
+    }
+
+    /** A rental catalog block keeps its chosen products and how it shows them, and is a page's alone. */
+    @Test
+    void aRentalCatalogKeepsItsProductsAndItsDisplayOnAPageOnly() {
+        var config = CellConfig.bind(
+                CellContentType.RENTAL_CATALOG,
+                node("{\"title\": \"Mieten\", \"inventoryIds\": [4, 9], \"display\": \"CATALOG\"}"));
+
+        assertEquals(
+                new CellConfig.RentalCatalogConfig("Mieten", List.of(4, 9), CellConfig.RentalCatalogDisplay.CATALOG),
+                config);
+        assertFalse(CellContentType.RENTAL_CATALOG.availableInArticles());
     }
 }

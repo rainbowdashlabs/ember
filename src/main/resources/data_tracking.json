@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:644df47e6a2025b4a2f4828a0408d57aefdc40ad77715737dd3b7aa6a82ce4ff",
-  "generatedAt": "2026-12-10T14:08:35Z",
+  "schemaHash": "sha256:6180a48767b8504ecbd4823e29fa800b337c79fc03bb06a199e74edef1429fe9",
+  "generatedAt": "2026-12-10T14:33:48Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -28466,6 +28466,247 @@
       },
       "description": "One thing in a list: a count of an inventory or of one of its kinds, a whole set, or one single piece. The ids are the lending station's own and are not references here, since that station may run on another instance; on a member's list it is the member's own station."
     },
+    "lending_guest": {
+      "feature": "lending",
+      "scope": "STATION",
+      "tableHash": "sha256:e58e3c3f6aade1b31a4dd89b6e22bac6219d15454c2964a0a15d2cf707124e43",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station the guest borrows from."
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The name the guest gave, updated when they ask again."
+        },
+        {
+          "name": "mail",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The mail address the guest is written to, unique per station regardless of case."
+        },
+        {
+          "name": "phone",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "A phone number the guest gave, or NULL."
+        },
+        {
+          "name": "mail_confirmed_at",
+          "type": "timestamp",
+          "nullable": true,
+          "verified": true,
+          "description": "When the guest confirmed the mail address, or when the management entered them; NULL before."
+        },
+        {
+          "name": "answers",
+          "type": "jsonb",
+          "nullable": false,
+          "verified": true,
+          "description": "The answers to the station's extra questions for guests, by question, as JSON."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp",
+          "nullable": false,
+          "verified": true,
+          "description": "When the guest first borrowed or asked."
+        },
+        {
+          "name": "last_used_at",
+          "type": "timestamp",
+          "nullable": false,
+          "verified": true,
+          "description": "When the guest last borrowed or asked."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ],
+        "rationale": "A station's guests move with it, so the loans it lent them keep their borrower and the retention keeps running."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Guests are no members and hold no account. What is kept of a guest is shown to them on their loan's page, and it is deleted there on request or after the retention period, never through a member's request"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Guests are no members and hold no account. What is kept of a guest is shown to them on their loan's page, and it is deleted there on request or after the retention period, never through a member's request"
+      },
+      "description": "Somebody outside the station who borrows from it: one row per station and mail address. Never a member. Deleted with their answers a while after their last loan ended."
+    },
+    "lending_guest_pending": {
+      "feature": "lending",
+      "scope": "STATION",
+      "tableHash": "sha256:0fc6a7a808f8ee76cf2d756274f1503c8e7648ef718a50829b699d349e5c2752",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station asked."
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The name the guest gave."
+        },
+        {
+          "name": "mail",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The mail address the confirmation link went to."
+        },
+        {
+          "name": "phone",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "A phone number the guest gave, or NULL."
+        },
+        {
+          "name": "answers",
+          "type": "jsonb",
+          "nullable": false,
+          "verified": true,
+          "description": "The answers to the station's extra questions, as JSON."
+        },
+        {
+          "name": "lines",
+          "type": "jsonb",
+          "nullable": false,
+          "verified": true,
+          "description": "What is asked for, with the public prices copied when the request was sent, as JSON."
+        },
+        {
+          "name": "date_from",
+          "type": "date",
+          "nullable": false,
+          "verified": true,
+          "description": "The first day asked for."
+        },
+        {
+          "name": "date_to",
+          "type": "date",
+          "nullable": false,
+          "verified": true,
+          "description": "The last day asked for."
+        },
+        {
+          "name": "occasion",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What the guest wants the gear for."
+        },
+        {
+          "name": "estimate_cents",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The non-binding price shown to the guest, or NULL without prices."
+        },
+        {
+          "name": "consent_at",
+          "type": "timestamp",
+          "nullable": false,
+          "verified": true,
+          "description": "When the guest agreed to the rental terms and the privacy notice."
+        },
+        {
+          "name": "consent_terms_hash",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The SHA-256 of the rental terms shown, or NULL."
+        },
+        {
+          "name": "consent_privacy_link",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The privacy notice shown, or NULL."
+        },
+        {
+          "name": "submitter_hash",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The hashed network address the request came from, never the address itself."
+        },
+        {
+          "name": "token_hash",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The SHA-256 of the link mailed to the guest."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp",
+          "nullable": false,
+          "verified": true,
+          "description": "When the request was sent."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "A request waits at most two days for its confirmation; the guest sends it again if the station moved meanwhile"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Guests are no members and hold no account. What is kept of a guest is shown to them on their loan's page, and it is deleted there on request or after the retention period, never through a member's request"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Guests are no members and hold no account. What is kept of a guest is shown to them on their loan's page, and it is deleted there on request or after the retention period, never through a member's request"
+      },
+      "description": "A guest's request waiting for the guest to confirm the mail address. It becomes the guest and a requested loan when confirmed, and is deleted after 48 hours otherwise."
+    },
     "lending_message": {
       "feature": "lending",
       "scope": "STATION",
@@ -28570,10 +28811,211 @@
       },
       "description": "A message written on a loan."
     },
+    "lending_rental_field": {
+      "feature": "lending",
+      "scope": "STATION",
+      "tableHash": "sha256:cca521e36f93d49463d9c3c85af296901c7e1d82c972c8a44e1046d786bc79b0",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station asking."
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The question as the guest reads it."
+        },
+        {
+          "name": "field_type",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What kind of answer the question takes."
+        },
+        {
+          "name": "config",
+          "type": "jsonb",
+          "nullable": false,
+          "verified": true,
+          "description": "The options and the placeholder of the question, as JSON."
+        },
+        {
+          "name": "position",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Where the question stands, lowest first."
+        },
+        {
+          "name": "required",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether a guest has to answer the question."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ],
+        "rationale": "The questions a station asks its guests move with it; the answers its guests gave carry their question's text, so they read the same after the move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Station configuration, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Station configuration, no personal data"
+      },
+      "description": "A question the station asks every guest who requests gear."
+    },
+    "lending_rental_settings": {
+      "feature": "lending",
+      "scope": "STATION",
+      "tableHash": "sha256:e54979bc19bd282f7c069c900d046a91b7f7dea890044a2a95abf7d45f2fb6d5",
+      "columns": [
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station."
+        },
+        {
+          "name": "enabled",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether the public rental is open; only a station that can send mail may open it."
+        },
+        {
+          "name": "terms_text",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The rental terms a guest agrees to when asking."
+        },
+        {
+          "name": "privacy_link",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The privacy notice shown to guests, or NULL for the instance's."
+        },
+        {
+          "name": "notice_days",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "How many days before the first day a guest has to ask at least."
+        },
+        {
+          "name": "longest_days",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "How many days one rental may last at most."
+        },
+        {
+          "name": "horizon_months",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "How many months ahead guests may ask."
+        },
+        {
+          "name": "default_max_per_request",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "How many of one thing a request may ask for where the public terms set no maximum; also the highest count the public is ever shown."
+        },
+        {
+          "name": "notify_member_ids",
+          "type": "_int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The members told of new guest requests; empty for the lending managers."
+        },
+        {
+          "name": "embed_origins",
+          "type": "_text",
+          "nullable": false,
+          "verified": true,
+          "description": "The sites allowed to show the rental in a frame, as https origins."
+        },
+        {
+          "name": "guest_retention_days",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "How many days a guest is kept after their last loan ended, fewer than the instance keeps; NULL for the instance's."
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp",
+          "nullable": false,
+          "verified": true,
+          "description": "When the settings last changed."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "arrayReferences": [
+        {
+          "column": "notify_member_ids",
+          "refTable": "station_member"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ],
+        "rationale": "How a station rents gear out to the public moves with it; the members it notifies are remapped with the station's members."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Station configuration; the member ids it lists name who is notified and are no data about them"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Station configuration; the member ids it lists name who is notified and are no data about them"
+      },
+      "description": "How a station rents gear out to the public on its public pages. A station without a row rents nothing out."
+    },
     "lending_request": {
       "feature": "lending",
       "scope": "STATION",
-      "tableHash": "sha256:fbe4c3c4c09fa35c0000bb3f7985041f2c8e683f088545ee47e052f9dc31b301",
+      "tableHash": "sha256:9d1cafcc4d0cee74a023a4b99130c313c934abbff1daf9151c3076e3ec8101a8",
       "columns": [
         {
           "name": "id",
@@ -28713,9 +29155,50 @@
           "nullable": true,
           "verified": true,
           "description": "When the member borrowing the gear and the station's lending managers were notified that it is out past its last day, NULL while they were not. Only loans to members are notified, once, the day after the last day."
+        },
+        {
+          "name": "guest_token_hash",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The SHA-256 of the link a guest manages the loan with, or NULL. Emptied when the guest is deleted."
+        },
+        {
+          "name": "submitter_hash",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The hashed network address a guest sent the request from, never the address itself; NULL otherwise."
+        },
+        {
+          "name": "consent_at",
+          "type": "timestamp",
+          "nullable": true,
+          "verified": true,
+          "description": "When the guest agreed to the rental terms and the privacy notice, or NULL."
+        },
+        {
+          "name": "consent_terms_hash",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The SHA-256 of the rental terms the guest agreed to, or NULL."
+        },
+        {
+          "name": "consent_privacy_link",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The privacy notice the guest was shown, or NULL."
         }
       ],
       "foreignKeys": [
+        {
+          "column": "borrower_guest_id",
+          "refTable": "lending_guest",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
         {
           "column": "borrower_member_id",
           "refTable": "station_member",
@@ -28745,6 +29228,7 @@
       "stationTransfer": {
         "status": "TRACKED",
         "optionalReferences": [
+          "borrower_guest_id",
           "borrower_member_id",
           "created_by",
           "event_id"

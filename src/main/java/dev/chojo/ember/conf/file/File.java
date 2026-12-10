@@ -14,6 +14,7 @@ import dev.chojo.ember.conf.file.elements.Demo;
 import dev.chojo.ember.conf.file.elements.Documents;
 import dev.chojo.ember.conf.file.elements.Federation;
 import dev.chojo.ember.conf.file.elements.KnowledgeBase;
+import dev.chojo.ember.conf.file.elements.Lending;
 import dev.chojo.ember.conf.file.elements.Logging;
 import dev.chojo.ember.conf.file.elements.MailImport;
 import dev.chojo.ember.conf.file.elements.Mailing;
@@ -44,6 +45,7 @@ public class File {
     private Federation federation = new Federation();
     private Logging logging = new Logging();
     private KnowledgeBase knowledgeBase = new KnowledgeBase();
+    private Lending lending = new Lending();
     private Attendance attendance = new Attendance();
     private Updates updates = new Updates();
     private Changelog changelog = new Changelog();
@@ -82,6 +84,10 @@ public class File {
 
     public KnowledgeBase knowledgeBase() {
         return knowledgeBase;
+    }
+
+    public Lending lending() {
+        return lending;
     }
 
     public Logging logging() {

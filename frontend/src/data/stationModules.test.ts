@@ -41,6 +41,7 @@ describe('module parts', () => {
     const tree: [StationModule, StationModule, number][] = [
         [StationModule.INVENTORY_MOVEMENTS, StationModule.INVENTORY, 1],
         [StationModule.INVENTORY_LENDING, StationModule.INVENTORY, 1],
+        [StationModule.INVENTORY_RENTAL, StationModule.INVENTORY_LENDING, 2],
         [StationModule.INVENTORY_PROCUREMENT, StationModule.INVENTORY, 1],
         [StationModule.INVENTORY_CHECKS, StationModule.INVENTORY, 1],
         [StationModule.INVENTORY_MEMBER_CHECKS, StationModule.INVENTORY_CHECKS, 2],

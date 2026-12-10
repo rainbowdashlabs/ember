@@ -197,6 +197,39 @@ class LendingRequestViewServiceTest {
                 refusal(() -> service.requireParty(6, STATION, true)));
     }
 
+    /**
+     * A loan to a guest carries the guest's contact on its detail, so it is reached by the station's lending
+     * managers only, like a loan to a member.
+     */
+    @Test
+    void aLoanToAGuestIsALendingManagersOnly() {
+        var guestLoan = new LendingRequest(
+                8,
+                null,
+                HERE,
+                LendingStatus.REQUESTED,
+                LocalDate.of(2020, 1, 1),
+                LocalDate.of(2020, 1, 2),
+                null,
+                Instant.EPOCH,
+                Instant.EPOCH,
+                null,
+                null,
+                "",
+                UUID.randomUUID(),
+                BorrowerKind.GUEST,
+                null,
+                21,
+                "Erika",
+                null);
+        when(lending.findRequest(8)).thenReturn(Optional.of(guestLoan));
+
+        assertEquals(8, service.requireParty(8, STATION, true).id());
+        assertEquals(
+                FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS,
+                refusal(() -> service.requireParty(8, STATION, false)));
+    }
+
     @Test
     void aMemberWhoIsNoManagerNeverListsALoanToAMember() {
         var memberLoan = new LendingRequest(

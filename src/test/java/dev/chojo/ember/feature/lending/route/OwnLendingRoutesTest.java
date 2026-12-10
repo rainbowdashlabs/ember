@@ -21,6 +21,7 @@ import dev.chojo.ember.feature.lending.entity.CartOwner;
 import dev.chojo.ember.feature.lending.entity.LinePrice;
 import dev.chojo.ember.feature.lending.entity.ListPrices;
 import dev.chojo.ember.feature.lending.entity.PriceUnit;
+import dev.chojo.ember.feature.lending.service.GuestCatalogService;
 import dev.chojo.ember.feature.lending.service.LendingCartService;
 import dev.chojo.ember.feature.lending.service.LendingCartService.NewCartLine;
 import dev.chojo.ember.feature.lending.service.MemberCartService;
@@ -41,6 +42,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -49,6 +51,7 @@ import static org.mockito.Mockito.when;
  * station, and every list call reaches the list of the member signed in.
  */
 class OwnLendingRoutesTest {
+    private GuestCatalogService guestCatalog;
     private static final int STATION = 3;
     private static final UUID OWN = UUID.fromString("00000000-0000-0000-0000-000000000003");
 
@@ -64,6 +67,8 @@ class OwnLendingRoutesTest {
         carts = mock(MemberCartService.class);
         loans = mock(MemberLoanService.class);
         when(loans.today(anyInt())).thenReturn(LocalDate.of(2030, 6, 1));
+        guestCatalog = mock(GuestCatalogService.class);
+        when(guestCatalog.products(anyInt(), any(), any(), any())).thenReturn(new ProductList(List.of(), null));
         when(catalog.products(anyInt(), any(), any(), any())).thenReturn(new ProductList(List.of(), null));
         when(catalog.product(anyInt(), anyInt(), any(), any()))
                 .thenReturn(new ProductDetail(
@@ -79,7 +84,8 @@ class OwnLendingRoutesTest {
         when(carts.check(any())).thenReturn(List.of());
         when(loans.listPrices(anyInt(), anyList(), any(), any())).thenReturn(ListPrices.none());
         harness = RouteHarness.serving(
-                new OwnLendingRoutes(catalog), new OwnLendingCartRoutes(carts, mock(LendingCartService.class), loans));
+                new OwnLendingRoutes(catalog, guestCatalog),
+                new OwnLendingCartRoutes(carts, mock(LendingCartService.class), loans));
         mine = CartOwner.member(STATION, TestSessions.MEMBER_ID);
     }
 
@@ -106,6 +112,24 @@ class OwnLendingRoutesTest {
             assertEquals(403, call("GET", path, null, StationPermission.INVENTORY_LENDING_REQUEST), path);
             assertEquals(200, call("GET", path, null, StationPermission.INVENTORY_LENDING_MEMBER), path);
         }
+    }
+
+    /** The public level is read by lending managers only, to lend to a guest, and never by a plain member. */
+    @Test
+    void thePublicLevelIsTheLendingManagersOnly() {
+        String path = "/lending/own/products?audience=PUBLIC";
+        assertEquals(403, call("GET", path, null, StationPermission.INVENTORY_LENDING_MEMBER));
+        verify(guestCatalog, never()).products(anyInt(), any(), any(), any());
+        assertEquals(
+                200,
+                call(
+                        "GET",
+                        path,
+                        null,
+                        StationPermission.INVENTORY_LENDING_MEMBER,
+                        StationPermission.INVENTORY_LENDING_MANAGER));
+        verify(guestCatalog).products(STATION, null, null, null);
+        verify(catalog, never()).products(anyInt(), any(), any(), any());
     }
 
     @Test

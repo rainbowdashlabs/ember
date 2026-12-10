@@ -540,6 +540,13 @@ public class ApiServer {
             throw SystemRefusal.DEMO_BLOCKS_LENDING.raise();
         }
 
+        if ((method == HandlerType.POST || method == HandlerType.PUT)
+                && (path.matches("/api/v1/public/station/[^/]+/rental/requests")
+                        || path.matches("/api/v1/public/rental/[^/]+(/.*)?")
+                        || path.matches("/api/v1/lending/guest-loans"))) {
+            throw SystemRefusal.DEMO_BLOCKS_RENTAL.raise();
+        }
+
         if (method == HandlerType.POST && path.matches("/api/v1/ai/providers/[^/]+/models")) {
             throw SystemRefusal.DEMO_BLOCKS_AI_CALLS.raise();
         }

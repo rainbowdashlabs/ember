@@ -11,11 +11,14 @@ import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FederationRefusal;
+import dev.chojo.ember.api.refusal.GeneralRefusal;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteLendingDocument;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductDays;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductDetail;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductList;
 import dev.chojo.ember.feature.federation.service.LendingDays;
+import dev.chojo.ember.feature.lending.service.GuestCatalogService;
+import dev.chojo.ember.feature.lending.service.LevelCatalog;
 import dev.chojo.ember.feature.lending.service.OwnCatalogService;
 import dev.chojo.ember.feature.media.route.MediaResponses;
 import dev.chojo.ember.feature.station.entity.StationModule;
@@ -40,10 +43,29 @@ import java.util.UUID;
 @Singleton
 public class OwnLendingRoutes implements Routes {
     private final OwnCatalogService catalog;
+    private final GuestCatalogService guestCatalog;
 
     @Inject
-    public OwnLendingRoutes(OwnCatalogService catalog) {
+    public OwnLendingRoutes(OwnCatalogService catalog, GuestCatalogService guestCatalog) {
         this.catalog = catalog;
+        this.guestCatalog = guestCatalog;
+    }
+
+    /**
+     * The catalog a call reads: the members' level, or with {@code audience=PUBLIC} the public level as a lending
+     * manager reads it to lend to a guest.
+     *
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when somebody who does not manage lending asks for the
+     *                                                     public level, or the level is none of the two
+     */
+    private LevelCatalog catalogOf(Context ctx) {
+        String audience = ctx.queryParam("audience");
+        if (audience == null || audience.isBlank() || "MEMBERS".equals(audience)) return catalog;
+        if (!"PUBLIC".equals(audience)) throw FederationRefusal.LENDING_PRODUCT_NOT_OFFERED.raise();
+        if (!StationSession.from(ctx).hasPermission(StationPermission.INVENTORY_LENDING_MANAGER)) {
+            throw GeneralRefusal.ROUTE_PERMISSION_MISSING.raise();
+        }
+        return guestCatalog;
     }
 
     @Override
@@ -85,6 +107,7 @@ public class OwnLendingRoutes implements Routes {
             methods = HttpMethod.GET,
             summary = "What the station offers its members, one product per inventory, with the members' prices",
             queryParams = {
+                @OpenApiParam(name = "audience", description = "PUBLIC for the public level, lending managers only"),
                 @OpenApiParam(name = "q", description = "Search over names and descriptions"),
                 @OpenApiParam(name = "from", description = "First day wanted, yyyy-MM-dd"),
                 @OpenApiParam(name = "to", description = "Last day wanted, yyyy-MM-dd")
@@ -92,7 +115,7 @@ public class OwnLendingRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = ProductList.class)))
     private void listProducts(Context ctx) {
         var session = StationSession.from(ctx);
-        ctx.json(catalog.products(session.stationId(), ctx.queryParam("q"), day(ctx, "from"), day(ctx, "to")));
+        ctx.json(catalogOf(ctx).products(session.stationId(), ctx.queryParam("q"), day(ctx, "from"), day(ctx, "to")));
     }
 
     @OpenApi(
@@ -101,6 +124,7 @@ public class OwnLendingRoutes implements Routes {
             summary = "One product the station offers its members, with its kinds, pieces and the members' prices",
             pathParams = @OpenApiParam(name = "inventoryId", type = Integer.class, required = true),
             queryParams = {
+                @OpenApiParam(name = "audience", description = "PUBLIC for the public level, lending managers only"),
                 @OpenApiParam(name = "from", description = "First day wanted, yyyy-MM-dd"),
                 @OpenApiParam(name = "to", description = "Last day wanted, yyyy-MM-dd")
             },
@@ -110,8 +134,12 @@ public class OwnLendingRoutes implements Routes {
             })
     private void product(Context ctx) {
         var session = StationSession.from(ctx);
-        ctx.json(catalog.product(
-                session.stationId(), RouteSupport.pathInt(ctx, "inventoryId"), day(ctx, "from"), day(ctx, "to")));
+        ctx.json(catalogOf(ctx)
+                .product(
+                        session.stationId(),
+                        RouteSupport.pathInt(ctx, "inventoryId"),
+                        day(ctx, "from"),
+                        day(ctx, "to")));
     }
 
     @OpenApi(
@@ -120,6 +148,7 @@ public class OwnLendingRoutes implements Routes {
             summary = "What is free of a product the station offers its members on each day of a month",
             pathParams = @OpenApiParam(name = "inventoryId", type = Integer.class, required = true),
             queryParams = {
+                @OpenApiParam(name = "audience", description = "PUBLIC for the public level, lending managers only"),
                 @OpenApiParam(name = "month", required = true, description = "The month, yyyy-MM"),
                 @OpenApiParam(name = "itemId", type = Integer.class, description = "One single piece")
             },
@@ -129,11 +158,12 @@ public class OwnLendingRoutes implements Routes {
             })
     private void productDays(Context ctx) {
         var session = StationSession.from(ctx);
-        ctx.json(catalog.days(
-                session.stationId(),
-                RouteSupport.pathInt(ctx, "inventoryId"),
-                ctx.queryParam("month"),
-                itemParam(ctx)));
+        ctx.json(catalogOf(ctx)
+                .days(
+                        session.stationId(),
+                        RouteSupport.pathInt(ctx, "inventoryId"),
+                        ctx.queryParam("month"),
+                        itemParam(ctx)));
     }
 
     @OpenApi(
@@ -149,8 +179,11 @@ public class OwnLendingRoutes implements Routes {
     private void picture(Context ctx) {
         var session = StationSession.from(ctx);
         int size = ctx.queryParamAsClass("size", Integer.class).getOrDefault(0);
-        var photo = catalog.picture(
-                session.stationId(), RouteSupport.pathUuid(ctx, "pictureKey").toString(), size);
+        var photo = catalogOf(ctx)
+                .picture(
+                        session.stationId(),
+                        RouteSupport.pathUuid(ctx, "pictureKey").toString(),
+                        size);
         ctx.contentType(photo.contentType());
         ctx.header("Cache-Control", "private, max-age=86400");
         ctx.result(photo.data());
@@ -167,7 +200,7 @@ public class OwnLendingRoutes implements Routes {
             })
     private void documents(Context ctx) {
         var session = StationSession.from(ctx);
-        ctx.json(catalog.documents(session.stationId(), RouteSupport.pathInt(ctx, "inventoryId")).stream()
+        ctx.json(catalogOf(ctx).documents(session.stationId(), RouteSupport.pathInt(ctx, "inventoryId")).stream()
                 .map(RemoteLendingDocument::of)
                 .toList());
     }
@@ -186,8 +219,11 @@ public class OwnLendingRoutes implements Routes {
             })
     private void documentFile(Context ctx) {
         var session = StationSession.from(ctx);
-        var file = catalog.document(
-                session.stationId(), RouteSupport.pathInt(ctx, "inventoryId"), RouteSupport.pathInt(ctx, "documentId"));
+        var file = catalogOf(ctx)
+                .document(
+                        session.stationId(),
+                        RouteSupport.pathInt(ctx, "inventoryId"),
+                        RouteSupport.pathInt(ctx, "documentId"));
         MediaResponses.send(ctx, file.content(), file.fileName());
     }
 

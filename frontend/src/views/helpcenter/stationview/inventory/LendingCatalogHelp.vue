@@ -12,7 +12,7 @@ import GroupBadgeHelp from '@/views/helpcenter/stationview/federationgroupshelp/
 import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import type {ProductSummary} from '@/api/generated/schema'
-import ProductTile from '@/views/stationview/inventory/lendingcatalogview/ProductTile.vue'
+import ProductTile from '@/components/lending/ProductTile.vue'
 import CatalogFilters from '@/views/stationview/inventory/lendingcatalogview/CatalogFilters.vue'
 
 const {t} = useI18n()

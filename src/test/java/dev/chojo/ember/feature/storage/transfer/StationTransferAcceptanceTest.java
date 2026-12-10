@@ -112,8 +112,10 @@ import dev.chojo.ember.feature.lending.entity.LinePrice;
 import dev.chojo.ember.feature.lending.entity.LoanBorrower;
 import dev.chojo.ember.feature.lending.entity.LoanMessage;
 import dev.chojo.ember.feature.lending.entity.PriceUnit;
+import dev.chojo.ember.feature.lending.entity.RentalSettings;
 import dev.chojo.ember.feature.lending.entity.SenderKind;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
+import dev.chojo.ember.feature.lending.repository.RentalSettingsRepository;
 import dev.chojo.ember.feature.mailimport.repository.MailMailboxRepository;
 import dev.chojo.ember.feature.media.entity.MediaContent;
 import dev.chojo.ember.feature.media.image.ImageProfile;
@@ -1735,6 +1737,9 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
         lending.assignItem(tentLine, tent);
         lending.updateRequestStatus(loan.id(), LendingStatus.LENT);
         itemCustodyService.lendToBorrower(tent, loan.id());
+        new RentalSettingsRepository()
+                .save(new RentalSettings(
+                        source.id(), false, "", null, 2, 14, 12, 10, List.of(borrower.id()), List.of(), null));
 
         String token = rawToken(exportService.createTransferToken(source.id()));
         var importResult = importService.startRemoteImport(baseUrl, token);
@@ -1778,6 +1783,10 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
                         .first()
                         .orElseThrow(),
                 "the piece names the loan as it arrived");
+        assertEquals(
+                List.of(arrivedMember),
+                new RentalSettingsRepository().find(destinationId).orElseThrow().notifyMemberIds(),
+                "the member told of guest requests is the one who arrived");
     }
 
     /**
